@@ -1,6 +1,8 @@
+using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
@@ -93,6 +95,55 @@ public static class SiteReadings
     /// <summary>A building on the floor its site gives it, with its door cut where it fronts, or nothing without ground.</summary>
     public static SiteReading? House(BuildSite site, Piece piece) =>
         HouseSite.Of(site.Dressing.Context, piece) is { Bare: null } read ? At(piece, read.FloorY, read.Stated) : null;
+
+    /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
+    public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)
+        : new ChestSettings(chest.Items, Lid: false) is var settings && chest.Course is { } stated ? At(piece, stated, settings)
+        : OnFoot(site, piece, settings, ChestRecipes.Build(settings));
+
+    /// <summary>A tree on the lowest ground under its foot.</summary>
+    public static SiteReading Tree(BuildSite site, Piece piece)
+    {
+        var tree = new TreeSettings(((TreeProp)piece.Settings!).Style, ((TreeProp)piece.Settings!).Seed);
+        return OnFoot(site, piece, tree, TreeRecipe.Build(tree));
+    }
+
+    /// <summary>A schematic on the lowest ground under its lowest course.</summary>
+    public static SiteReading Schematic(BuildSite site, Piece piece)
+    {
+        var style = ((SchematicProp)piece.Settings!).Style;
+        return OnFoot(site, piece, style, SchematicRecipe.Build(style));
+    }
+
+    /// <summary>A boulder at the angle of the ground where it was drawn, on the bed of any water.</summary>
+    public static SiteReading Boulder(BuildSite site, Piece piece)
+    {
+        var boulder = (BoulderProp)piece.Settings!;
+        var ground = site.Dressing.Context.GroundFor(boulder);
+        var settings = new BoulderSettings(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
+        var built = BoulderRecipe.Build(settings);
+        var foot = built.Foot;
+        int Bed(Column column) => StandingWater.BedUnder(site.World, column.X, ground[column], column.Z);
+        int? Lowest(Frame frame) => foot.Select(cell => frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => (int?)Bed(cell)).Min();
+
+        var drawn = boulder.ToFrame();
+        var over = ground.ContainsKey(drawn.Origin) && Lowest(drawn) is { } bedded ? Bed(drawn.Origin) - bedded : 0;
+        return At(piece, (Lowest(piece.Placement.Frame) ?? Placer.NoGround) + over, settings) with { Built = built };
+    }
+
+    /// <summary>A cloud at the course it states.</summary>
+    public static SiteReading Cloud(BuildSite site, Piece piece)
+    {
+        var cloud = (CloudProp)piece.Settings!;
+        return At(piece, cloud.Course ?? 0, new CloudSettings(cloud.Form, cloud.Reach, cloud.Seed));
+    }
+
+    private static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built)
+    {
+        var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
+        return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => ground[cell])
+            .DefaultIfEmpty(Placer.NoGround).Min(), settings) with { Built = built };
+    }
 
     /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
     public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>

@@ -150,7 +150,7 @@ public sealed class DressingProvenanceTests
             .IsEqualTo(new Piece(new PieceId(PieceKinds.House, "h1", 0), new Placement(new Frame((6, 5)), new Height.Absolute(7)), Recipe: "cottage"));
         await Assert.That(listed[new PieceId(PieceKinds.House, "h1", 1)].Placement.Frame.Turn).IsEqualTo(Turn.HalfTurn);
         await Assert.That(listed[new PieceId(PieceKinds.Tree, "t1", 1)])
-            .IsEqualTo(new Piece(new PieceId(PieceKinds.Tree, "t1", 1), new Placement(new Frame((-17, -17), Turn.Anticlockwise), Height.OnGround, Writes.Yield), Recipe: "oak"));
+            .IsEqualTo(new Piece(new PieceId(PieceKinds.Tree, "t1", 1), new Placement(new Frame((-17, -17), Turn.Anticlockwise), new Height.Absolute(8), Writes.Yield), Recipe: "oak"));
         await Assert.That(listed[new PieceId(PieceKinds.Cloud, "s1", 0)].Placement.Height).IsEqualTo(new Height.Absolute(60));
     }
 }

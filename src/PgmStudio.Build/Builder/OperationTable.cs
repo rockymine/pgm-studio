@@ -50,12 +50,12 @@ public static class OperationTable
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Dressed<StrokeProp>(PieceKinds.Stroke, BuildStages.Populate, BuildOperations.Overlay, StrokeOperations.Stroke),
         Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
-        Dressed<ChestProp>(PieceKinds.Chest, BuildStages.Populate, BuildOperations.Place, PropOperations.Chest),
-        Dressed<BoulderProp>(PieceKinds.Boulder, BuildStages.Populate, BuildOperations.Place, PropOperations.Boulder),
-        Dressed<TreeProp>(PieceKinds.Tree, BuildStages.Populate, BuildOperations.Place, TreeOperations.Tree),
-        Dressed<SchematicProp>(PieceKinds.Schematic, BuildStages.Populate, BuildOperations.Place, PropOperations.Schematic),
+        Seated<ChestProp>(PieceKinds.Chest),
+        Seated<BoulderProp>(PieceKinds.Boulder),
+        Seated<TreeProp>(PieceKinds.Tree),
+        Seated<SchematicProp>(PieceKinds.Schematic),
         Dressed<FloraProp>(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, FloraOperations.Flora),
-        Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
+        Seated<CloudProp>(PieceKinds.Cloud),
         Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
         Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) =>
@@ -95,6 +95,9 @@ public static class OperationTable
 
     private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
         Together<T>(word, stage, operation, (site, copies) => run(site.Dressing, copies));
+
+    private static OperationRow Seated<T>(string word) where T : PlacedProp =>
+        Together<T>(word, BuildStages.Populate, BuildOperations.Place, PropOperations.Lay);
 
     private static OperationRow Together<T>(string word, string stage, string operation, Action<BuildSite, PropCopies<T>> run) where T : PlacedProp =>
         new(word, stage, operation, typeof(T), (site, pieces) => run(site, new PropCopies<T>((T)pieces[0].Settings!, pieces)));

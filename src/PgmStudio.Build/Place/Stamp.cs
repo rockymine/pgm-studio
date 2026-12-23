@@ -77,6 +77,17 @@ public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
     public IEnumerable<Column> Footprint =>
         Walk(default).SelectMany(owned => owned.Part.Blocks).Select(block => new Column(block.X, block.Z)).Distinct();
 
+    /// <summary>The columns of its lowest course, in its own frame.</summary>
+    public IReadOnlyList<Column> Foot
+    {
+        get
+        {
+            var blocks = Walk(default).SelectMany(owned => owned.Part.Blocks).ToList();
+            var lowest = blocks.Select(block => block.Y).DefaultIfEmpty().Min();
+            return [.. blocks.Where(block => block.Y == lowest).Select(block => new Column(block.X, block.Z)).Distinct()];
+        }
+    }
+
     /// <summary>The stamp of blocks set one after another, each cell under the part that set it last.</summary>
     public static Stamp Of(IEnumerable<PartBlock> blocks)
     {
@@ -95,6 +106,14 @@ public static class Placer
     /// <summary>The first course of air over ground where the ground map names no column.</summary>
     public const int NoGround = 1;
 
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
+    /// <summary>Whether a piece that yields or wades lays <paramref name="wanted"/> over <paramref name="stood"/>.</summary>
+    /// <param name="held">Which places a bed leaves too, or null for none.</param>
+    public static bool Lands(BlockRead stood, PartBlock wanted, Writes writes, Func<int, int, int, bool>? held = null) =>
+        wanted.Block is { Y: >= 1 and < VoxelWorld.MaxHeight } block
+        && (stood.IsAir || (writes == Writes.Wade && stood.Is(Water)) || (wanted.Part == StampParts.Bed && held?.Invoke(block.X, block.Y, block.Z) != true));
+
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
         PieceId piece, PieceId? parent = null, IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null) =>
@@ -102,22 +121,25 @@ public static class Placer
 
     /// <summary>Lays <paramref name="stamp"/> where <paramref name="piece"/> stands, and lists the piece with those set into it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Piece piece,
-        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null)
+        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, Func<int, int, int, bool>? held = null)
     {
-        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground, piece.Parent) is not { } floor) return;
+        if (Lay(world, record, stamp, piece.Placement, piece.Id, below, ground, piece.Parent, held) is not { } floor) return;
         record.List(piece);
         foreach (var child in stamp.Children(piece.Id, piece.Placement.Frame, floor)) record.List(child);
     }
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> and answers the course each column's y 0 lands on, null where nothing was laid.</summary>
     public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
-        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, PieceId? parent = null)
+        IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, PieceId? parent = null, Func<int, int, int, bool>? held = null)
     {
         var floor = FloorOf(ground ?? record, stamp, placement, below);
-        var laid = stamp.Walk(piece).Where(owned => owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
+        var replaces = placement.Writes == Writes.Replace;
+        var laid = stamp.Walk(piece).Where(owned => !replaces || owned.Part.Blocks.Any(block => block.Y >= 0) || Commit.Fits(record, piece, owned.Part.At(placement.Frame, floor).Blocks))
             .Select(owned => owned with { Part = owned.Part.At(placement.Frame, floor) })
+            .Select(owned => replaces ? owned : owned with { Part = Landing(world, owned.Part, placement.Writes, held) })
             .ToList();
         if (!Commit.Fits(record, piece, laid.SelectMany(owned => owned.Part.Blocks))) return null;
+        if (!replaces && laid.All(owned => owned.Part.Blocks.Count == 0)) return null;
 
         for (var at = 0; at < laid.Count;)
         {
@@ -128,6 +150,11 @@ public static class Placer
         }
         return floor;
     }
+
+    private static StampPart Landing(VoxelWorld world, StampPart part, Writes writes, Func<int, int, int, bool>? held) => part with
+    {
+        Blocks = [.. part.Blocks.Where(block => Lands(BlockRead.Of(world, block.X, block.Y, block.Z), new PartBlock(part.Name, block), writes, held))],
+    };
 
     /// <summary>The course each column's y 0 of <paramref name="stamp"/> lands on over <paramref name="ground"/>.</summary>
     public static Func<Column, int> FloorOf(WorldProvenance ground, Stamp stamp, Placement placement, IReadOnlyDictionary<Column, int>? below = null)

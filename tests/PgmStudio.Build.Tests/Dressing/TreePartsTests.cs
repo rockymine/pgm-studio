@@ -7,16 +7,18 @@ namespace PgmStudio.Build.Tests.Dressing;
 /// <summary>The part each block of a tree belongs to.</summary>
 public sealed class TreePartsTests
 {
-    private static Dictionary<(int X, int Y, int Z), string?> Parts(TreeStyle style) =>
-        TreeBodies.Of(new TreeProp { Id = "t", X = 0, Z = 0, Seed = 5, Style = style }).ToDictionary(block => (block.X, block.Y, block.Z), block => block.Part);
+    private static List<(string Part, int X, int Y, int Z, int Id)> Laid(TreeStyle style) =>
+        [.. TreeRecipe.Build(new TreeSettings(style, 5)).Parts.OfType<StampPart>().SelectMany(part => part.Blocks.Select(block => (part.Name, block.X, block.Y, block.Z, block.Id)))];
+
+    private static Dictionary<(int X, int Y, int Z), string> Parts(TreeStyle style) =>
+        Laid(style).ToDictionary(block => (block.X, block.Y, block.Z), block => block.Part);
 
     [Test]
     public async Task Every_species_stands_on_a_foot_with_its_stem_as_trunk_and_its_leaves_as_crown()
     {
         foreach (var species in DressingPalette.Species)
         {
-            var tree = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 5, Style = new TreeStyle { Species = species.Name, Height = 14 } };
-            var blocks = TreeBodies.Of(tree);
+            var blocks = Laid(new TreeStyle { Species = species.Name, Height = 14 });
 
             await Assert.That(blocks.All(block => (block.Part == StampParts.Foot) == (block.Y == 0))).IsTrue();
             await Assert.That(blocks.Where(block => block.Part == StampParts.Trunk).All(block => block.Id == species.Wood.LogId)).IsTrue();
@@ -29,7 +31,7 @@ public sealed class TreePartsTests
     public async Task The_arms_of_a_willow_are_crown()
     {
         var willow = DressingPalette.Species.Single(species => species.Profile == CanopyProfile.Weeping);
-        var blocks = TreeBodies.Of(new TreeProp { Id = "t", X = 0, Z = 0, Seed = 5, Style = new TreeStyle { Species = willow.Name, Height = 14 } });
+        var blocks = Laid(new TreeStyle { Species = willow.Name, Height = 14 });
 
         await Assert.That(blocks.Count(block => block.Id == willow.Wood.LogId && block.Part == StampParts.Crown)).IsGreaterThanOrEqualTo(4);
         await Assert.That(blocks.Where(block => block.Part == StampParts.Trunk).All(block => (block.X, block.Z) == (0, 0))).IsTrue();
@@ -39,7 +41,7 @@ public sealed class TreePartsTests
     public async Task A_leaning_stem_is_trunk_up_to_its_first_leaf_course()
     {
         var acacia = DressingPalette.Species.Single(species => species.Lean > 0);
-        var blocks = TreeBodies.Of(new TreeProp { Id = "t", X = 0, Z = 0, Seed = 5, Style = new TreeStyle { Species = acacia.Name, Height = 14 } });
+        var blocks = Laid(new TreeStyle { Species = acacia.Name, Height = 14 });
         var firstLeaves = blocks.Where(block => block.Id == acacia.Wood.LeafId).Min(block => block.Y);
 
         await Assert.That(blocks.Where(block => block.Part == StampParts.Trunk).Max(block => block.Y)).IsEqualTo(firstLeaves - 1);

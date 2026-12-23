@@ -30,7 +30,7 @@ public sealed class DefenseChestTests
     public async Task A_chest_stands_on_the_ground_at_its_block_fronting_its_edge()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance().Grounded(Flat(-2, -2, 3, 8)), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((-1, 4), Side.West.NorthOnto()), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(Flat(-2, -2, 3, 8)), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((-1, 4), Side.West.NorthOnto()), Height.OnGround), RecordFixtures.Built);
 
         await Assert.That(world.GetBlock(-1, 8, 4)).IsEqualTo((Blocks.Chest, 4));   // west-facing, at the ground
         await Assert.That(world.GetBlock(-1, 9, 4).Id).IsEqualTo(Blocks.Air);       // the one air block, to open the lid
@@ -40,7 +40,7 @@ public sealed class DefenseChestTests
     public async Task The_edge_decides_which_way_the_chest_fronts()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance().Grounded(Flat(-2, -2, 3, 8)), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((2, 4), Side.East.NorthOnto()), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(Flat(-2, -2, 3, 8)), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((2, 4), Side.East.NorthOnto()), Height.OnGround), RecordFixtures.Built);
 
         await Assert.That(world.GetBlock(2, 8, 4)).IsEqualTo((Blocks.Chest, 5));    // east-facing
     }
@@ -49,7 +49,7 @@ public sealed class DefenseChestTests
     public async Task A_defence_chest_carries_the_full_loadout()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance().Grounded(Flat(-2, -2, 3, 8)), ChestRecipes.Defence(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((-1, 4), Side.West.NorthOnto()), Height.OnGround), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance().Grounded(Flat(-2, -2, 3, 8)), ChestRecipes.Build(new(SeedFolder.Loadout(ChestLoadouts.Defense), null)), new Placement(new Frame((-1, 4), Side.West.NorthOnto()), Height.OnGround), RecordFixtures.Built);
 
         var dir = Path.Combine(Path.GetTempPath(), "walldef_" + Guid.NewGuid().ToString("N"));
         try

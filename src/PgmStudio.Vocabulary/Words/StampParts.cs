@@ -15,6 +15,12 @@ public static class StampParts
     /// <summary>The leaves of a tree, with the wood that branches among them.</summary>
     public const string Crown = "crown";
 
+    /// <summary>The blocks of a boulder that take the ground's place under it, whatever its piece does to standing blocks.</summary>
+    public const string Bed = "bed";
+
+    /// <summary>The blocks of a boulder over its bed.</summary>
+    public const string Rock = "rock";
+
     /// <summary>The lobes of a cloud, each a part under this name with its number.</summary>
     public const string Lobe = "lobe";
 
@@ -54,7 +60,7 @@ public static class StampParts
     /// <summary>A sky marker.</summary>
     public const string Marker = "marker";
 
-    /// <summary>A destroyable's breakable blocks.</summary>
+    /// <summary>A destroyable's breakable blocks, or the stated blocks of a schematic.</summary>
     public const string Body = "body";
 
     /// <summary>A destroyable's bedrock centre.</summary>

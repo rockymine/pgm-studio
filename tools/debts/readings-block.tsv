@@ -13,11 +13,6 @@ src/PgmStudio.Build/Overlay/StrokeOperations.cs	StrokeOperations.Stroke	1	featur
 src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Lay	4	feature task 3: cover
 src/PgmStudio.Build/Painting/TerrainPainter.cs	TerrainPainter.Paint	1	feature task 6: paint
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile..ctor	2	feature task 6: paint
-src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.Chest	2	feature task 2: seated props
-src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.ChestAt	2	feature task 2: seated props
-src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.Cloud	3	feature task 2: seated props
-src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Footed	1	feature task 2: seated props
-src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Land	1	feature task 2: seated props
 src/PgmStudio.Build/Render/ColumnReport.cs	ColumnReport.Render	1	imported worlds get a log
 src/PgmStudio.Build/Render/GroundReach.cs	GroundReach.Scan	1	imported worlds get a log
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1	imported worlds get a log

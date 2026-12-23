@@ -188,13 +188,13 @@ what is gathered here is the parked and dormant slices of the same surface.
 
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
-  (`PropSeating.Land`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The
+  (`Placer.Lands`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The
   comparison takes the stamp's blocks that stand above the ground it was placed on. Evidence, reproduced on
   this branch: a size-6 boulder at (30, 30) on a grass-over-dirt plane rising toward +x stands whole on the
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing
   position holds grass or dirt, the first at (29, 36, 30) on 30°.
 - [~] **WE222 — A buried cell keeps off a road and off an earlier prop.** A boulder whose kind rests its edge
-  on routes seats its outer ring on paving (`src/PgmStudio.Build/Dressing/PropSeating.cs`), and its buried cells
+  on routes seats its outer ring on paving (`src/PgmStudio.Build/Place/PropChecks.cs`), and its buried cells
   there write over the paved course, as they write over a block an earlier prop set. Each prop is a step of the
   build record, so `WorldProvenance.BlockAt` answers whose a block is. The pass asks it before it buries a cell,
   and a buried cell writes only into air or the ground's own. To decide first: whether a ring held off the paving
@@ -449,14 +449,19 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE253 — The site checks of a building and of every seated prop are criteria.** `HouseSite.Declines` asks clearance,
-  approach lane, ground taken, no ground and not level by hand, and `PropSeating`, `PropOperations` and `TreeOperations` do
+  approach lane, ground taken, no ground and not level by hand, and `PropChecks` does
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE254 — A block without an owner is no stand-in for the ground.** `TreeOperations.Kept` lists what stands in a tree's
+- [ ] **WE254 — A block without an owner is no stand-in for the ground.** `PropChecks.Kept` lists what stands in a tree's
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE255 — A copy of a boulder reads the ground at its own place.** `SiteReadings.Boulder` takes the height of a copy over
+  its bed from where the boulder was drawn, so a copy on ground of another height stands too high or too low. Read at each
+  copy's own place, one of 127 stored boards changes: on opus55-sootcombe the boulder `mid-1` moves in 76 columns and
+  a symmetry complaint goes. Show a picture of it before the merge. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one

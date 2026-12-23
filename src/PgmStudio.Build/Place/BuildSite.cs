@@ -90,7 +90,7 @@ public sealed class BuildSite
 
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
-        Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
+        Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground, Held);
 
     /// <summary>Lays what the recipe of <paramref name="piece"/> builds here, or says that its parent is not built.</summary>
     public void Lay(Piece piece)
@@ -101,10 +101,19 @@ public sealed class BuildSite
                 Subjects: [$"{piece.Id}", $"{parent}"]));
             return;
         }
-        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
-        if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return;
-        Place(RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
+        if (Read(piece) is { } ready) Place(ready);
     }
+
+    /// <summary>What the recipe of <paramref name="piece"/> builds where its site puts it, or null where the site gives it no place.</summary>
+    public ReadyPiece? Read(Piece piece)
+    {
+        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
+        if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return null;
+        return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
+    }
+
+    /// <summary>Lays a piece as it was read.</summary>
+    public void Place(ReadyPiece ready) => Place(ready.Stamp, ready.Piece, ready.Layer, ready.Ground);
 
     private Func<int, int, int, bool> HeldCourses()
     {
@@ -122,3 +131,10 @@ public sealed class BuildSite
         return (x, y, z) => courses.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 }
+
+/// <summary>A piece that is built and has its place, before a block of it is laid.</summary>
+/// <param name="Stamp">What its recipe built.</param>
+/// <param name="Piece">The piece at the height its site gives it.</param>
+/// <param name="Layer">Its layer, or null.</param>
+/// <param name="Ground">The log its ground is read in, or null for the current one.</param>
+public sealed record ReadyPiece(Stamp Stamp, Piece Piece, string? Layer = null, WorldProvenance? Ground = null);
