@@ -6,7 +6,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Houses;
 
-/// <summary>A joint of a plan that every criterion of <see cref="JointCriteria"/> meets.</summary>
+/// <summary>A place in a plan where the ridge of a wing runs into the side of its hall.</summary>
 /// <param name="Hall">The index of the wing whose ridge runs along the shared edge.</param>
 /// <param name="Wing">The index of the wing whose ridge runs into it.</param>
 /// <param name="Edge">The stretch of the wing's side the hall abuts.</param>
@@ -19,10 +19,11 @@ public static class WingJoints
     public static Findings Check(BuildingPlan plan) => new(Failing(plan).Select(failed =>
         failed.Judgement.Raised() with { Field = "wings", Subjects = [$"{failed.First}", $"{failed.Second}"] }));
 
-    /// <summary>Every joint where a wing meets its hall, in the order of the pairs.</summary>
+    /// <summary>Every joint where a wing meets its hall, however long the wing, in the order of the pairs.</summary>
     public static IReadOnlyList<WingJoint> Of(BuildingPlan plan)
     {
-        var failing = Failing(plan).Select(failed => (failed.First, failed.Second)).ToHashSet();
+        var failing = Failing(plan).Where(failed => failed.Judgement.Criterion != JointCriteria.WingNoLongerThanItsHall)
+            .Select(failed => (failed.First, failed.Second)).ToHashSet();
         return
         [
             .. RectLayout.Read([.. plan.Wings.Select(wing => wing.Rect)]).Joints.Where(joint => !failing.Contains((joint.A, joint.B)))
@@ -35,6 +36,11 @@ public static class WingJoints
     /// <summary>The joint at one of a wing's gable ends, or null where no hall lies past it.</summary>
     public static WingJoint? Past(IReadOnlyList<WingJoint> joints, int wing, Side end) =>
         joints.Where(joint => joint.Wing == wing && joint.Edge.Side == end).Select(joint => (WingJoint?)joint).FirstOrDefault();
+
+    /// <summary>A wing's columns carried on over every hall at its gable ends, to the far wall.</summary>
+    public static ColumnRect Across(BuildingPlan plan, int wing) => plan.Wings[wing].GableEnds.Aggregate(plan.Wings[wing].Rect, (reached, end) =>
+        Past(plan.Joints, wing, end) is { } joint
+            ? reached.Around(reached.Strip(end, Math.Max(0, -reached.InFrom(end, plan.Wings[joint.Hall].Rect.Strip(end, -1).Centre)))) : reached);
 
     private static IReadOnlyList<(int First, int Second, Judgement Judgement)> Failing(BuildingPlan plan)
     {

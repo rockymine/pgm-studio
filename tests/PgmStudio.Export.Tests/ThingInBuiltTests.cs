@@ -129,8 +129,8 @@ public sealed class ThingInBuiltTests
         var built = WorldBuilder.Build(layout, intent);
 
         var ceiling = built.Standing.MaxHeight!.Value;
-        await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Count).IsGreaterThan(0);
-        await Assert.That(PgmStudio.Measures.HeightDifference.Spans(built.Provenance, 1).Values.Min(span => span.Floor)).IsEqualTo(ceiling + BuildCeiling.MarkerOver);
+        await Assert.That(PgmStudio.Measures.HeightDifference.Floating(built.Provenance, 1).Count).IsGreaterThan(0);
+        await Assert.That(PgmStudio.Measures.HeightDifference.Floating(built.Provenance, 1).Values.Min(courses => courses.Lowest)).IsEqualTo(ceiling + BuildCeiling.MarkerOver);
     }
 
     /// <summary>And the seed as committed carries none, which is what makes the two above a signal rather than

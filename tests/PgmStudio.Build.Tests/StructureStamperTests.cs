@@ -376,8 +376,8 @@ public sealed class StructureStamperTests
     private static int StampWall(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface,
                                  IReadOnlyCollection<(int X, int Z)> cells, int topY)
     {
-        var top = StructureOperations.WallTop(surface, cells, topY);
-        Placer.Place(world, new WorldProvenance(), StructureRecipes.Wall(new([.. cells.Select(cell => ((Column)cell, 0))], top)),
+        var top = SiteReadings.WallTop(surface, cells, topY);
+        Placer.Place(world, new WorldProvenance(), StructureRecipes.Wall(new([.. cells.Select(cell => new ColumnCourse((Column)cell, 0))], top)),
             new Placement(new Frame((0, 0)), new Height.Absolute(0)), RecordFixtures.Built);
         return top;
     }
@@ -385,7 +385,7 @@ public sealed class StructureStamperTests
     private static void PlacePlate(VoxelWorld world, BlockCuboid plate)
     {
         var (x, z) = plate.Footprint.Centre;
-        Placer.Place(world, new WorldProvenance(), GoalRecipes.Plate(), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]), new Placement(new Frame((x, z)), new Height.Absolute(plate.MinY)), RecordFixtures.Built);
     }
 
     private static void PlaceGoalChest(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint)

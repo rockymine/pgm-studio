@@ -756,7 +756,7 @@ disagree with the one that runs.
   The **defence chest stands on the ground** at the footprint's centre column under both goals, beside
   the monument, not in the space the plate opens under the terrain: the plate is what goes into the
   ground, and a chest three courses down under whole terrain is a supply nobody can see or reach
-  (`GoalRecipes.Plate` and `ChestRecipes.Defence`, laid by `GoalOperations`).
+  (`GoalRecipes.Plate` and `ChestRecipes.Defence`).
 - **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and capture point carries a
   small marker — a solid 3×3×3 cube or a 3-D asterisk, the shape a per-call choice — floating clear of
   `BuildIntent.MaxHeight` (a fixed clearance above it, or above the tallest built terrain when no cap
@@ -1274,7 +1274,7 @@ same commit.
     `topY` from `approach.Surface` — the number the *piece* was drawn at — and the stamper laid bedrock to
     it, so terrain that lifted the seam left the barrier buried while its own defence chest stood correctly
     on the ground above, because the chest reads the solved surface and the wall did not. On that board the
-    bedrock stopped at y11 under ground at y12–13. `StructureOperations.Wall` now takes the solved surface
+    bedrock stopped at y11 under ground at y12–13. `SiteReadings.Wall` now takes the solved surface
     the way every other stamper in `StampStructures` already did, and `topY` is kept as the plan tier's
     answer — what the plan preview draws, and the fallback where the surface has nothing to say about a
     column.

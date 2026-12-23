@@ -2484,17 +2484,18 @@ its region; `HeightCriteria` holds a door, a porch and a goal's float, and `Room
 `HouseProp.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
 longer range, `HJ5` a wing standing longer than its hall — each a complaint beside a building that is raised.
 
-**The roof over a junction is built and has two behaviours.** A building's roof is the union of its wings'
-roofs, and each wing is extruded as the whole building it would be alone; where their volumes meet, **only the
-highest surface over a cell is written**, so the lower one does not stand inside the higher as an obstruction
-in the attic. Which of the two behaviours a joint gets is the **wing's own choice** and the one thing about a
-joint the rectangles cannot say: a wing that **marches** carries each course of its roof on into the hall's
-until that roof already stands as tall — no overhang, since an overhang is what a roof has outside a wall and
-inside another wing there is no outside, and bounded by the marching course's own distance from its own eave,
-so a course whose crown never meets a shallower or flatter neighbour's still stops rather than running the
-neighbour's whole length. A wing that **projects** (`Wing.Projects`) carries its roof clean across the hall to
-the far wall and shows a second gable standing on it. Marching is the default, because it is the shape that
-reads as one house (`G172`, `G186`).
+**A building's roof is the union of its wings' roofs, and only the highest surface over a cell is written.** Each
+wing is roofed as the whole building it would be alone. `RoofMeeting` says how a wing's roof ends at its hall:
+
+| How it ends | When | What is built |
+|---|---|---|
+| Marches | the hall's ridge stands at least as high | each course runs on into the hall's roof until that roof stands as tall |
+| Crosses | the wing states `projects` over walls no lower, or its ridge stands higher over walls no taller | the roof runs across the hall to a second gable on the far wall |
+| Ends | the wing's walls stand taller, or the hall's roof is flat | the wing keeps the roof of a building that stands alone, its gable over the hall closed |
+
+A wing that projects over a hall with fewer storeys carries its upper storeys across too, so their walls, windows
+and floors stand on the hall's far wall. The hall's eave stops where a wall of the wing stands
+over it and runs on below the wing's side overhang.
 
 Whether two wings make a junction at all is whether their **ridges cross**, and a wing's proportions cannot
 know that: a roof pitches across the shorter side, so a 10 × 5 hall and a 7 × 6 wing both ridge along x and

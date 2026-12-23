@@ -109,7 +109,7 @@ public sealed class WorldChecksTests
         };
         var world = new VoxelWorld();
         var plate = GoalRecipes.PlateUnder((0, 0), groundTop: 20);
-        if (plated) Placer.Place(world, new WorldProvenance(), GoalRecipes.Plate(),
+        if (plated) Placer.Place(world, new WorldProvenance(), new Stamp([GoalRecipes.Plate(0)]),
             new Placement(new Frame((0, 0)), new Height.Absolute(plate.MinY)), new PieceId(PieceKinds.Destroyable, "red-monument", 0));
         for (var x = -2; x <= 2; x++)
             for (var z = -2; z <= 2; z++)

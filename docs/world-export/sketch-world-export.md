@@ -507,7 +507,15 @@ core floats its float, a flag's banner stands on the ground, and a control point
 
 **A recipe builds a piece from what it states.** `RecipeCatalogue.Build` hands the settings of a piece and its material to
 the build of its recipe and gets back the stamp: named parts in a frame of its own, front or back to the north. A seed is
-one of the settings. An operation adds what only the map around the piece can say, such as the ground under a wall.
+one of the settings.
+
+**A piece that depends on its surroundings reads them in one place.** The `Reads` of its recipe answers the settings to
+build from, and where the piece stands if the site decides it: the ground under a wall, the blocks round a score box, the
+clear height over the spawn of the observers. It writes nothing. Every recipe piece is laid by the same call,
+`BuildSite.Lay`.
+
+**A stamp stands on its y 0.** What it holds under that lies in the ground, as a goal's plate and a control point's skirt
+do, and the height of the piece is measured without it. Such a part is left out alone where the world ends above it.
 
 **The placement turns a piece.** Each image of a symmetry is a piece of its own with its own frame, and no build takes a
 turn or a symmetry.
@@ -522,9 +530,8 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
 | `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
-| `GoalRecipes.Plate` | `plate` | the goal |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
-| `ChestRecipes.Defence` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
+| `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |
 | `StructureStamper.Foundation` | `foundation` | the room |
 | `HouseStamper.Stamp` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the room, or the building of the dressing |
@@ -532,9 +539,9 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `holders`, `signs` | `observer` |
 | `StructureRecipes.Pad` | `pad` | the spawner, or the spawn |
-| `GoalRecipes.Destroyable` | `body`, `core` | the intent's destroyable stamp |
+| `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's destroyable stamp |
 | `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
-| `GoalRecipes.ControlPoint`, `Skirt` | `pad`, `air`, `skirt` | the intent's control point stamp |
+| `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `StructureRecipes.Banner` | `banner` | the intent's post stamp |
 | `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
 | `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the spawn |

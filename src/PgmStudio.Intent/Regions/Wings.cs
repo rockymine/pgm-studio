@@ -58,36 +58,13 @@ public static class RidgeAxes
         : ridge == RidgeAxis.AlongX ? RidgeAxis.AlongZ : RidgeAxis.AlongX;
 }
 
-/// <summary>
-/// Everything a wing states about itself apart from where it stands — how tall, what roof, and how it meets
-/// its neighbour. <b>Stated once and read everywhere</b>: a <c>Wing</c> carries one, and so does the
-/// authored entry a dressing document draws one from, so the two cannot drift into different vocabularies for
-/// the same building.
-///
-/// <para><see cref="StoreysHigh"/> is how many of the house's storeys stand on this wing, and <b>nought takes
-/// them all</b> — which is what a building whose wings are all of a height wants, and what one wing on its own
-/// can only mean. A hall of one storey with a two-storey cross wing is the shape that needs the number. It is
-/// deliberately not <c>Storeys</c>: <c>HouseStyle.Storeys</c> is the <em>list of storey styles</em> a building
-/// is made of, and one name over a count and a list of styles reads as the same thing twice.</para>
-///
-/// <para><see cref="Form"/>, <see cref="Pitch"/> and <see cref="RoofSlab"/> are the roof this wing wears where
-/// it does not simply wear the building's; naming a slab is what makes a roof climb in halves, so a
-/// half-stepping wing is one that names one. Unset takes the style's.</para>
-///
-/// <para><b><see cref="Projects"/> is the one thing about a joint that the rectangles cannot say.</b> A wing
-/// running into a hall either <em>marches</em> — each course stepping on into the hall's roof until that roof
-/// already stands as tall, which draws the crossing as a valley and closes the building — or it
-/// <em>projects</em>, carrying its roof clean across the hall to the far wall and showing a second gable there.
-/// Both are buildings and neither is derivable: the same two rectangles make an L that closes and an L that
-/// pushes through. Marching is what a wing does unless it says otherwise, because it is the shape that reads as
-/// one house.</para></summary>
-/// <param name="StoreysHigh">How many of the house's storeys stand on this wing; 0 takes them all.</param>
-/// <param name="Form">The roof this wing wears, or absent for the building's.</param>
+/// <summary>What a wing states about itself apart from where it stands.</summary>
+/// <param name="StoreysHigh">How many of the house's storeys stand on it, 0 for all.</param>
+/// <param name="Form">The roof it wears, or absent for the building's.</param>
 /// <param name="Pitch">How steeply its roof climbs, or 0 for the building's.</param>
 /// <param name="RoofSlab">The slab its roof climbs in halves with, or absent for none.</param>
 /// <param name="Ridge">Which way its ridge runs, or absent to follow its proportions.</param>
-/// <param name="Projects">Whether it carries its roof across the wing it runs into, showing a second gable,
-/// rather than marching into that roof.</param>
+/// <param name="Projects">Whether its roof and upper storeys run on across the hall.</param>
 public readonly record struct WingSpec(
     int StoreysHigh = 0, RoofForm? Form = null, int Pitch = 0, int? RoofSlab = null,
     RidgeAxis? Ridge = null, bool Projects = false);

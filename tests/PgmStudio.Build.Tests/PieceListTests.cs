@@ -57,6 +57,29 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_recipe_built_from_more_than_its_statement_reads_the_site()
+    {
+        var unread = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces
+            .Select(piece => (piece, Recipe: RecipeCatalogue.Of(piece.Id.Kind)))
+            .Where(read => read.piece.Settings is not PlacedProp && read.Recipe.Build is { } build && !build.From.IsInstanceOfType(read.piece.Settings) && read.Recipe.Reads is null);
+        await Assert.That(unread.Select(read => read.piece.Id.Kind)).IsEquivalentTo(Array.Empty<string>());
+    }
+
+    [Test]
+    public async Task Every_image_of_a_monument_states_the_same_size_in_its_own_frame()
+    {
+        var turned = new Fold(FoldMode.Rot90, 0, 0);
+        var goal = new DestroyableIntent { Owner = "red", Anchor = new Pt(80, 9, 10), Size = new BlockSize(4, 2, 3), Style = "block" };
+        var pieces = PieceReader.Read(Board(turned) with { Destroyables = [goal], Teams = [.. Teams("red", "blue", "green", "yellow")] }, Options(turned), Ground).Pieces;
+        var monuments = pieces.Where(piece => piece.Id.Kind == PieceKinds.Destroyable).ToList();
+        await Assert.That(monuments.Count).IsEqualTo(4);
+        await Assert.That(monuments.Select(piece => ((DestroyableSettings)piece.Settings!).Size).Distinct()).IsEquivalentTo(new[] { new BlockSize(4, 2, 3) });
+        await Assert.That(monuments.Select(piece => piece.Placement.Frame.Turn).Distinct().Count()).IsEqualTo(4);
+        await Assert.That(pieces.Where(piece => piece.Id.Kind == PieceKinds.Chest && piece.Parent?.Kind == PieceKinds.Destroyable).Select(chest => chest.Placement.Frame.Origin))
+            .IsEquivalentTo(monuments.Select(monument => monument.Placement.Frame.Origin));
+    }
+
+    [Test]
     public async Task A_monument_without_a_material_is_refused_by_name()
     {
         var monument = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces.Single(piece => piece.Id.Kind == PieceKinds.Destroyable);
@@ -176,6 +199,8 @@ public sealed class PieceListTests
         await Assert.That(() => RecipeCatalogue.Checked(chest)).Throws<ArgumentException>();
         await Assert.That(() => RecipeCatalogue.Checked(chest with { Settings = null })).Throws<ArgumentException>();
     }
+
+    private static IEnumerable<TeamDef> Teams(params string[] ids) => ids.Select(id => new TeamDef { Id = id, Color = id });
 
     private static BuildOptions Options(Fold fold) => new(
         RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },

@@ -28,10 +28,6 @@ public static class RoomOperations
         site.Place(RecipeCatalogue.Build(piece), piece with { Id = room, Placement = piece.Placement with { Height = new Height.Absolute(site.RoomFloors[room]) } });
     }
 
-    /// <summary>Stands the monument of a wool on the floor of its room.</summary>
-    public static void Monument(BuildSite site, Piece piece) =>
-        site.Lay(piece with { Placement = piece.Placement with { Height = new Height.Absolute(site.RoomFloors[piece.Parent!.Value] + 1) } });
-
     /// <summary>Lays a spawn's house.</summary>
     public static void Spawn(BuildSite site, Piece piece, SpawnIntent spawn)
     {

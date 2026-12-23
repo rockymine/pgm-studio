@@ -43,10 +43,14 @@ public sealed class GoalRecipesTests
     private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
         int floatBlocks = ObjectiveDefaults.DestroyableFloat, BlockSize? size = null, BlockSize? core = null,
         Dictionary<(int X, int Z), int>? surface = null) =>
-        Placed(GoalRecipes.Destroyable(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }, material), new Height.Area(floatBlocks), surface);
+        Placed(GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(floatBlocks), surface);
+
+    private static DestroyableSettings Stated(DestroyableIntent goal, int? floating = null) => new(goal.Extent, goal.BedrockCore, floating);
 
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<(int X, int Z), int>? surface = null) =>
-        Placed(GoalRecipes.Core(new CoreIntent { OpenTop = openTop }), new Height.Area(ObjectiveDefaults.CoreFloat), surface);
+        Placed(GoalRecipes.Core(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreFloat), surface);
+
+    private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.Height, core.Shell, core.OpenTop);
 
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]
@@ -248,10 +252,38 @@ public sealed class GoalRecipesTests
     [Test]
     public async Task A_bedrock_core_touching_a_face_is_stamped_and_one_filling_the_monument_is_not()
     {
-        int Laid(BlockSize core, string part) => GoalRecipes.Destroyable(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Cube4), Core = core }, Blocks.Obsidian)
+        int Laid(BlockSize core, string part) => GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Cube4), Core = core }), Blocks.Obsidian)
             .Walk(Goal).Single(entry => entry.Part.Name == part).Part.Blocks.Count;
 
         await Assert.That((Laid(new(3, 2, 2), StampParts.Core), Laid(new(3, 2, 2), StampParts.Body))).IsEqualTo((12, 52));
         await Assert.That((Laid(new(4, 4, 4), StampParts.Core), Laid(new(4, 4, 4), StampParts.Body))).IsEqualTo((0, 64));
+    }
+
+    // ── the plate ───────────────────────────────────────────────────────────────────
+    /// <summary>A floating monument's height is measured from its own blocks: the plate buried under it moves nothing,
+    /// and higher ground over the plate alone does not lift it.</summary>
+    [Test]
+    public async Task The_plate_lies_under_the_ground_and_does_not_lift_its_monument()
+    {
+        var surface = FlatSurface(64);
+        surface[(GoalRecipes.PlateSize / 2, 0)] = 70;
+        var (record, world) = (new WorldProvenance().Grounded(surface), World());
+        Placer.Place(world, record, GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
+            new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
+
+        await Assert.That(record.LaidBox(Goal, StampParts.Body)!.Value.MinY).IsEqualTo(68);
+        await Assert.That(record.LaidBox(Goal, StampParts.Plate)).IsEqualTo(GoalRecipes.PlateUnder(default, 64));
+    }
+
+    /// <summary>Ground too thin for a plate loses the plate and keeps the monument.</summary>
+    [Test]
+    public async Task A_plate_that_would_leave_the_world_is_left_out_alone()
+    {
+        var (record, world) = (new WorldProvenance().Grounded(FlatSurface(GoalRecipes.PlateDepth)), World());
+        Placer.Place(world, record, GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
+            new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
+
+        await Assert.That(record.LaidBox(Goal, StampParts.Body)).IsNotNull();
+        await Assert.That(record.LaidBox(Goal, StampParts.Plate)).IsNull();
     }
 }

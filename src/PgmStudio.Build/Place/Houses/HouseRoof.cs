@@ -31,19 +31,31 @@ public sealed record RoofColumn(RoofSpot Spot, TerrainMaterial Material, int Sla
     public int From => Math.Max(Spot.Underside, Lowest);
 }
 
-/// <summary>The union of the wings' roofs, the highest showing, each marching or projecting into the hall at its gable end.</summary>
+/// <summary>How the roof of a wing ends where the wing meets its hall.</summary>
+public enum RoofMeeting
+{
+    /// <summary>It runs on into the slope of the hall's roof.</summary>
+    Marches,
+
+    /// <summary>It runs on across the hall to a gable on the far wall.</summary>
+    Crosses,
+
+    /// <summary>It ends over its own wall in a gable, as on a building that stands alone.</summary>
+    Ends,
+}
+
+/// <summary>The union of the wings' roofs, the highest showing, each meeting its hall as <see cref="RoofMeeting"/> says.</summary>
 public sealed class HouseRoof
 {
     private readonly HouseDesign house;
-    private readonly IReadOnlyList<WingJoint> joints;
     private readonly IReadOnlyList<IReadOnlyDictionary<Column, int>> marches;
 
     /// <summary>The roof over the wings of <paramref name="house"/>.</summary>
     public HouseRoof(HouseDesign house)
     {
         this.house = house;
-        joints = WingJoints.Of(house.Body);
-        Wings = [.. house.Body.Wings.Select(Over)];
+        Wings = [.. house.Body.Wings.Select((wing, index) => Over(wing, index, wing.Rect))];
+        Wings = [.. Wings.Select(roof => Meets(roof, RoofMeeting.Crosses) ? Over(roof.Wing, roof.Index, WingJoints.Across(house.Body, roof.Index)) : roof)];
         marches = [.. Wings.Select(March)];
         Columns = [.. Wings.SelectMany(Shown), .. Wings.SelectMany(roof => marches[roof.Index].Keys.Select(at => ColumnOf(roof, at)))];
         Bases = Columns.Where(column => column.Crown >= column.From).GroupBy(column => column.At)
@@ -62,37 +74,36 @@ public sealed class HouseRoof
     /// <summary>The size of the hole a flat roof carries over a room that wide.</summary>
     public static int HoleSpan(int span) => span % 2 == 0 ? Math.Clamp(span - 4, 2, 4) : Math.Clamp(span - 4, 1, 3);
 
-    private WingRoof Over(Wing wing, int index)
+    /// <summary>How a wing's roof ends toward one side, or null where it meets no hall there.</summary>
+    public RoofMeeting? MeetingAt(WingRoof roof, Side end)
+    {
+        if (WingJoints.Past(house.Body.Joints, roof.Index, end) is not { } joint) return null;
+        var hall = Wings[joint.Hall];
+        if (roof.Wing.Projects && roof.WallTop >= hall.WallTop) return RoofMeeting.Crosses;
+        if (roof.Field.Peak <= hall.Field.Peak) return RoofMeeting.Marches;
+        return roof.WallTop > hall.WallTop || hall.Field.Form == RoofForm.Flat ? RoofMeeting.Ends : RoofMeeting.Crosses;
+    }
+
+    private bool Meets(WingRoof roof, RoofMeeting how) => roof.Wing.GableEnds.Any(end => MeetingAt(roof, end) == how);
+
+    private WingRoof Over(Wing wing, int index, ColumnRect walls)
     {
         var (worn, top) = (wing.RoofOver(house.Style.Roof), house.WallTopOf(wing));
-        var walls = wing.Projects ? wing.GableEnds.Aggregate(wing.Rect, (reached, end) => Across(reached, index, end)) : wing.Rect;
         return new WingRoof(index, wing, walls,
             new RoofField(worn.Form, walls, worn.Overhang, top + 1, worn.Pitch, house.Front, worn.InHalves, wing.RidgeAlongX),
             top, worn.Slab);
     }
 
-    private ColumnRect Across(ColumnRect walls, int wing, Side end)
-    {
-        if (WingJoints.Past(joints, wing, end) is not { } joint) return walls;
-        var farWall = house.Body.Wings[joint.Hall].Rect.Strip(end, -1);
-        return walls.Around(walls.Strip(end, Math.Max(0, -walls.InFrom(end, farWall.Centre))));
-    }
-
     private Dictionary<Column, int> March(WingRoof roof)
     {
         var marched = new Dictionary<Column, int>();
-        var (wing, rect) = (roof.Wing, roof.Wing.Rect);
-        if (wing.Projects) return marched;
-        foreach (var end in wing.GableEnds.Where(end => WingJoints.Past(joints, roof.Index, end) is not null))
-            foreach (var edge in rect.Strip(end, -1).Cells())
-            {
-                var fromEave = Sides.All.Where(side => side.AlongX() != end.AlongX()).Min(side => rect.InFrom(side, edge));
-                for (var at = edge.Toward(end); edge.StepsTo(at) <= fromEave && house.Body.Cells.Contains(at); at = at.Toward(end))
+        foreach (var end in roof.Wing.GableEnds.Where(end => MeetingAt(roof, end) == RoofMeeting.Marches))
+            foreach (var edge in roof.Wing.Rect.Strip(end, -1).Cells())
+                for (var at = edge.Toward(end); house.Body.Cells.Contains(at); at = at.Toward(end))
                 {
                     if (Wings.Any(other => other.Index != roof.Index && other.Walls.Contains(at) && other.Field.At(at).Crown >= roof.Field.At(at).Crown)) break;
                     marched[at] = roof.Field.At(at).Crown;
                 }
-            }
         return marched;
     }
 
@@ -115,19 +126,22 @@ public sealed class HouseRoof
         rim || (house.Style.Roof.RidgeCap && spot.OnRidge) ? house.Style.Roof.Verge : house.Style.Roof.Body;
 
     private int LowestOver(Column at, int? except = null) => Wings
-        .Where(other => other.Index != except && other.Wing.Rect.Contains(at)).Select(other => other.WallTop + 1).DefaultIfEmpty(int.MinValue).Max();
+        .Where(other => other.Index != except && other.Walls.Contains(at)).Select(other => other.WallTop + 1).DefaultIfEmpty(int.MinValue).Max();
 
-    private bool PastMarch(WingRoof roof, Column at) => !roof.Wing.Projects
-        && roof.Wing.GableEnds.Any(end => roof.Wing.Rect.InFrom(end, at) < 0 && WingJoints.Past(joints, roof.Index, end) is not null);
+    private bool PastMarch(WingRoof roof, Column at) =>
+        roof.Wing.GableEnds.Any(end => roof.Wing.Rect.InFrom(end, at) < 0 && MeetingAt(roof, end) == RoofMeeting.Marches);
 
     private bool Overtopped(WingRoof roof, Column at)
     {
         var crown = roof.Field.At(at).Crown;
         return Wings.Any(other => other.Index != roof.Index
             && ((other.Field.At(at).Covered && other.Field.At(at).Crown > crown
-                    && (other.Walls.Contains(at) || (!roof.Walls.Contains(at) && other.Field.At(at).PastVerge)))
+                    && (other.Walls.Contains(at) || (!roof.Walls.Contains(at) && HangsAway(roof, other, at))))
                 || (marches[other.Index].TryGetValue(at, out var marched) && marched > crown)));
     }
+
+    private static bool HangsAway(WingRoof roof, WingRoof over, Column at) => over.WallTop <= roof.WallTop ? over.Field.At(at).PastVerge
+        : over.Walls.Contains(Sides.All.Aggregate(at, (near, side) => near.Toward(side, Math.Min(0, roof.Walls.InFrom(side, near)))));
 
     private bool OnRim(RoofSpot spot, IReadOnlyDictionary<Column, int>? marched = null) => spot.At.Beside(Neighbours.Eight).Any(next =>
         !spot.Roof.Plan.Contains(next) && marched?.ContainsKey(next) != true && !Meets(next, spot.Underside, spot.Crown));
