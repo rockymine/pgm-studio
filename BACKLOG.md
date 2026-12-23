@@ -454,6 +454,18 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
       jumps with the columns each answer passes, and wait for the author's word on them first.
+- [ ] **RP170 — One convention for a block centre on the upper line.** `RegionSpan.Blocks` counts a centre that lies on the
+  upper of two lines, as PGM does for a region. `Span.Between` and `Shape.Inside` leave it out, so two outlines that share an
+  edge share no block. They part only where an upper line ends on a half: from 3 to 6.5 a region holds 3 to 6 and an outline
+  3 to 5. No stored enclosure has such an edge. Settle whether drawn outlines keep their own convention; with one
+  convention, one of the two members goes. `docs/pgm/new-map-authoring.md`.
+
+- [ ] **RP171 — A code check counts the measures that ask for a piece alone.** A measure of a room asks
+  `Subject.BlocksIn` or `WorldProvenance.WholeOf`, which hold its pad too. `BlocksOf` leaves the pad out. Six calls are
+  left in Measures: five ask for one named part, which no pad has, and `Relations` joins neighbouring pieces one by one.
+  Add a rule to the readings family that counts `BlocksOf(` in Measures and Criteria without a named part.
+  `docs/project-structure.md`.
+
 - [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
@@ -478,6 +490,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
+  under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
+  has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE254 — A block without an owner is no stand-in for the ground.** `TreeOperations.Kept` lists what stands in a tree's
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the

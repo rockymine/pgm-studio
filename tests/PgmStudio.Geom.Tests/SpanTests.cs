@@ -28,6 +28,18 @@ public sealed class SpanTests
     }
 
     [Test]
+    [Arguments(3.0, 6.0)]
+    [Arguments(3.5, 6.0)]
+    [Arguments(3.0, 6.5)]
+    [Arguments(3.4, 6.6)]
+    public async Task A_run_between_two_lines_holds_the_blocks_an_outline_with_those_edges_covers(double low, double high)
+    {
+        var covered = Shape.Inside([[low, low], [high, low], [high, high], [low, high]]).ToList();
+        await Assert.That(covered.Select(cell => cell.X).Distinct()).IsEquivalentTo(Enumerable.Range(Span.Between(low, high).Min, Span.Between(low, high).Length));
+        await Assert.That(covered.Select(cell => cell.Z).Distinct()).IsEquivalentTo(Enumerable.Range(Span.Between(low, high).Min, Span.Between(low, high).Length));
+    }
+
+    [Test]
     public async Task Two_runs_share_their_overlap_touch_at_zero_and_read_a_gap_negative()
     {
         await Assert.That(new Span(0, 10).Shared(new Span(7, 12))).IsEqualTo(3);

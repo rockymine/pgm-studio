@@ -688,7 +688,7 @@ SolidForm.Cylinder	A7	An upright cylinder, elliptical where Width and Length dif
 SolidForm.Sphere	A7	An ellipsoid with the three semi-axes; a sphere where they agree.	
 Span	A1	A half-open run of whole blocks on one axis: Min the first block, Max one past the last.	
 Span.Around(Span)	A1	The shortest run holding both.	
-Span.Between(double,double)	A1	The blocks between two lines, in either order: from the first whose centre lies on or past the lower line up to the higher one.	
+Span.Between(double,double)	A1	The blocks a drawn outline holds between two lines, in either order; a centre on the higher line is out, where RegionSpan.Blocks counts it in.	
 Span.Contains(int)	A1	Whether block at lies in it.	
 Span.FromLast(int,int)	A1	The run from first to last, both blocks inside it.	
 Span.IsEmpty	A1	Whether it holds no block.	
