@@ -8,16 +8,16 @@ namespace PgmStudio.Geom.Algorithms;
 public static class ZhangSuen
 {
     /// <summary>Thin the set of solid cells to a 1-cell-wide skeleton.</summary>
-    public static HashSet<(int X, int Z)> Thin(IEnumerable<(int X, int Z)> cells)
+    public static HashSet<Column> Thin(IEnumerable<Column> cells)
     {
-        var set = new HashSet<(int, int)>(cells);
+        var set = new HashSet<Column>(cells);
         bool changed = true;
         while (changed)
         {
             changed = false;
             for (var step = 0; step < 2; step++)
             {
-                var remove = new List<(int, int)>();
+                var remove = new List<Column>();
                 foreach (var (x, z) in set)
                 {
                     int p2 = In(set, x, z - 1), p3 = In(set, x + 1, z - 1), p4 = In(set, x + 1, z),
@@ -39,5 +39,5 @@ public static class ZhangSuen
         return set;
     }
 
-    private static int In(HashSet<(int, int)> s, int x, int z) => s.Contains((x, z)) ? 1 : 0;
+    private static int In(HashSet<Column> s, int x, int z) => s.Contains((x, z)) ? 1 : 0;
 }

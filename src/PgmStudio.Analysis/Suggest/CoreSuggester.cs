@@ -58,10 +58,10 @@ public static class CoreSuggester
     public const int MaxLavaBlocks = 512;
 
     /// <summary>Propose every core in a decoded world (block position → id, air absent).</summary>
-    public static List<CoreSuggestion> Gather(IReadOnlyDictionary<(int X, int Y, int Z), int> world)
+    public static List<CoreSuggestion> Gather(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var lava = world.Where(entry => Lava.Holds(entry.Value, 0)).Select(entry => entry.Key).ToHashSet();
-        var visited = new HashSet<(int X, int Y, int Z)>();
+        var visited = new HashSet<BlockPlace>();
         var found = new List<CoreSuggestion>();
 
         foreach (var start in lava.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z))
@@ -76,8 +76,8 @@ public static class CoreSuggester
             // cores leave the lava flush with the casing top, so the cells directly above the lava's own top
             // layer may be obsidian (capped) or air (open), but not a mixture, which would be a spill.
             var lavaTop = interior.Max(cell => cell.Y);
-            var walls = new HashSet<(int X, int Y, int Z)>();
-            var rim = new HashSet<(int X, int Y, int Z)>();
+            var walls = new HashSet<BlockPlace>();
+            var rim = new HashSet<BlockPlace>();
             foreach (var cell in interior)
                 foreach (var face in BlockStep.Faces)
                 {
@@ -100,12 +100,12 @@ public static class CoreSuggester
         return found;
     }
 
-    private static List<(int X, int Y, int Z)> Flood((int X, int Y, int Z) start,
-                                                     HashSet<(int X, int Y, int Z)> lava,
-                                                     HashSet<(int X, int Y, int Z)> visited)
+    private static List<BlockPlace> Flood(BlockPlace start,
+                                                     HashSet<BlockPlace> lava,
+                                                     HashSet<BlockPlace> visited)
     {
-        var volume = new List<(int X, int Y, int Z)> { start };
-        var queue = new Queue<(int X, int Y, int Z)>();
+        var volume = new List<BlockPlace> { start };
+        var queue = new Queue<BlockPlace>();
         queue.Enqueue(start);
         while (queue.Count > 0)
         {
@@ -121,17 +121,17 @@ public static class CoreSuggester
 
     // The casing is the obsidian reachable outward from the seal, grown one layer at a time: a shell 2 thick
     // reads as two layers, which is what makes the thickness measurable rather than assumed.
-    private static CoreSuggestion Describe(IReadOnlyDictionary<(int X, int Y, int Z), int> world,
-                                           List<(int X, int Y, int Z)> interior,
-                                           HashSet<(int X, int Y, int Z)> seal,
+    private static CoreSuggestion Describe(IReadOnlyDictionary<BlockPlace, int> world,
+                                           List<BlockPlace> interior,
+                                           HashSet<BlockPlace> seal,
                                            bool openTop)
     {
-        var casing = new HashSet<(int X, int Y, int Z)>(seal);
+        var casing = new HashSet<BlockPlace>(seal);
         var frontier = seal;
         var shell = 1;
         while (shell < 4)
         {
-            var next = new HashSet<(int X, int Y, int Z)>();
+            var next = new HashSet<BlockPlace>();
             foreach (var cell in frontier)
                 foreach (var face in BlockStep.Faces)
                 {

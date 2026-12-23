@@ -26,7 +26,7 @@ public static class SlopeGrid
     }
 
     /// <summary>Null where the board has no ground column at all.</summary>
-    public static Result? Build(IReadOnlyDictionary<(int X, int Z), int> surface, int every)
+    public static Result? Build(IReadOnlyDictionary<Column, int> surface, int every)
     {
         if (surface.Count == 0) return null;
         every = Math.Clamp(every, 1, 8);

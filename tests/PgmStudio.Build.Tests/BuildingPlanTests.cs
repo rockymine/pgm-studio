@@ -121,7 +121,7 @@ public sealed class BuildingPlanTests
     [MethodDataSource(nameof(Plans))]
     public async Task A_plan_bends_where_the_walked_ring_does(BuildingPlan plan)
     {
-        var ring = GridBoundary.TracePerimeter(plan.Cells.Select(cell => (cell.X, cell.Z)));
+        var ring = GridBoundary.TracePerimeter(plan.Cells.Select(cell => new Column(cell.X, cell.Z)));
         var walked = GridBoundary.Turns(ring, GridBoundary.CornerWindow);
 
         foreach (var (cell, turn) in walked)

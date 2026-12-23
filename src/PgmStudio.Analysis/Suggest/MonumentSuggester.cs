@@ -153,7 +153,7 @@ public static class MonumentSuggester
             if (!WallSignFacing.TryGetValue(sb.Data, out var f)) continue;
             var color = ColorFromText(text);
             // Beside placements — the wall sign faces the monument (sign + facing); always tried.
-            var placements = new List<(int x, int y, int z)>
+            var placements = new List<BlockPlace>
             {
                 (sign.X + f.dx, sign.Y + 1, sign.Z + f.dz),   // beside, monument above (sign mounted below it)
                 (sign.X + f.dx, sign.Y - 1, sign.Z + f.dz),   // beside, monument below (sign caps it)

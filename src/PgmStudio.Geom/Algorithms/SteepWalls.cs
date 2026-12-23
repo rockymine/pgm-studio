@@ -35,10 +35,10 @@ public static class SteepWalls
     /// stands for is left.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be moved.</param>
-    public static Dictionary<(int X, int Z), int> Grade(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    public static Dictionary<Column, int> Grade(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        var near = new HashSet<(int X, int Z)>();
+        var near = new HashSet<Column>();
         foreach (var (cell, top) in tops)
             foreach (var (dx, dz) in Around)
             {
@@ -49,11 +49,11 @@ public static class SteepWalls
                         if (Math.Abs(x) + Math.Abs(z) <= Reach) near.Add((cell.X + x, cell.Z + z));
             }
 
-        var current = new Dictionary<(int X, int Z), int>(tops);
+        var current = new Dictionary<Column, int>(tops);
         for (var pass = 0; pass < Passes; pass++)
         {
-            var raise = new HashSet<(int X, int Z)>();
-            var cut = new HashSet<(int X, int Z)>();
+            var raise = new HashSet<Column>();
+            var cut = new HashSet<Column>();
             foreach (var cell in near)
             {
                 if (!current.TryGetValue(cell, out var top)) continue;

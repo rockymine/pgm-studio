@@ -57,7 +57,7 @@ public enum GroundArtefactKind
 /// the tread of a staircase, the most cells a finger or gully stands out by, the step of a seam and 1 for the others.
 /// <paramref name="Beside"/> is, for a seam, the build step that laid the lower side; null for every other kind.</summary>
 public sealed record GroundArtefact(
-    GroundArtefactKind Kind, IReadOnlyList<(int X, int Z)> Cells, (int X, int Z) At, int Top,
+    GroundArtefactKind Kind, IReadOnlyList<Column> Cells, Column At, int Top,
     int MinX, int MinZ, int MaxX, int MaxZ, int Measure, string? Beside = null);
 
 /// <summary>
@@ -89,13 +89,13 @@ public static class GroundArtefacts
     /// <param name="isGround">Whether a column counts as ground; null counts every column of the surface.</param>
     /// <param name="laidBy">The build step that laid each column, null where none is known; null finds no seam.</param>
     public static List<GroundArtefact> Find(
-        IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround = null,
+        IReadOnlyDictionary<Column, int> surface, Func<int, int, bool>? isGround = null,
         Func<int, int, string?>? laidBy = null)
     {
         var found = new List<GroundArtefact>();
         if (surface.Count == 0) return found;
         var grid = Grid.Of(surface, isGround);
-        var marks = new Dictionary<GroundArtefactKind, Dictionary<(int X, int Z), int>>();
+        var marks = new Dictionary<GroundArtefactKind, Dictionary<Column, int>>();
         void Mark(GroundArtefactKind kind, int x, int z, int measure)
         {
             if (!marks.TryGetValue(kind, out var cells)) marks[kind] = cells = [];
@@ -153,7 +153,7 @@ public static class GroundArtefacts
                 continue;
             }
             if (!marks.TryGetValue(kind, out var cells)) continue;
-            var pieces = Columns.Of(cells.Keys.Select(cell => (Column)cell)).Components(Neighbours.Eight)
+            var pieces = Columns.Of(cells.Keys).Components(Neighbours.Eight)
                 .Select(piece => Artefact(kind, piece, cells, surface))
                 .OrderByDescending(artefact => artefact.Cells.Count).ThenByDescending(artefact => artefact.Measure)
                 .ThenBy(artefact => artefact.At.X).ThenBy(artefact => artefact.At.Z);
@@ -165,9 +165,9 @@ public static class GroundArtefacts
     /// <summary>Every seam: the upper column of each block edge between ground two different build steps laid
     /// whose tops differ by a step no walk takes, grouped by the two steps and the step's height.</summary>
     private static IEnumerable<GroundArtefact> Seams(Grid grid, Func<int, int, string?> laidBy,
-        IReadOnlyDictionary<(int X, int Z), int> surface)
+        IReadOnlyDictionary<Column, int> surface)
     {
-        var runs = new Dictionary<(string Upper, string Lower, int Step), Dictionary<(int X, int Z), int>>();
+        var runs = new Dictionary<(string Upper, string Lower, int Step), Dictionary<Column, int>>();
         IReadOnlyList<(int X, int Z)> beside = Column.Steps(Neighbours.Four);
         for (var z = 0; z < grid.Depth; z++)
             for (var x = 0; x < grid.Width; x++)
@@ -186,16 +186,16 @@ public static class GroundArtefacts
                 }
             }
         return runs
-            .SelectMany(run => Columns.Of(run.Value.Keys.Select(cell => (Column)cell)).Components(Neighbours.Eight)
+            .SelectMany(run => Columns.Of(run.Value.Keys).Components(Neighbours.Eight)
                 .Select(piece => Artefact(GroundArtefactKind.Seam, piece, run.Value, surface) with { Beside = run.Key.Lower }))
             .OrderByDescending(artefact => artefact.Cells.Count).ThenByDescending(artefact => artefact.Measure)
             .ThenBy(artefact => artefact.At.X).ThenBy(artefact => artefact.At.Z);
     }
 
     private static GroundArtefact Artefact(GroundArtefactKind kind, Columns part,
-        Dictionary<(int X, int Z), int> measures, IReadOnlyDictionary<(int X, int Z), int> surface)
+        Dictionary<Column, int> measures, IReadOnlyDictionary<Column, int> surface)
     {
-        List<(int X, int Z)> piece = [.. part.Select(cell => (cell.X, cell.Z)).Order()];
+        List<Column> piece = [.. part.Select(cell => (cell.X, cell.Z)).Order()];
         double meanX = piece.Average(cell => cell.X), meanZ = piece.Average(cell => cell.Z);
         var at = piece.MinBy(cell => (cell.X - meanX) * (cell.X - meanX) + (cell.Z - meanZ) * (cell.Z - meanZ));
         var bounds = part.Bounds;
@@ -214,7 +214,7 @@ public static class GroundArtefacts
     /// the surface altogether, not a column the caller does not count as ground; null for any other column.</summary>
     private static int[]? Outline(Grid grid, int x, int z)
     {
-        (int X, int Z)[] around = [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)];
+        Column[] around = [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)];
         if (around.Count(cell => !grid.Holds(cell.X, cell.Z)) != 1) return null;
         var tops = around.Where(cell => grid.Holds(cell.X, cell.Z)).Select(cell => grid.At(cell.X, cell.Z)).ToArray();
         return tops.All(top => top is not null) ? [.. tops.Select(top => top!.Value)] : null;
@@ -296,7 +296,7 @@ public static class GroundArtefacts
     {
         foreach (var (startX, startZ) in Starts(grid, alongX, alongZ))
         {
-            var run = new List<(int X, int Z)>();
+            var run = new List<Column>();
             (int, int)? held = null;
             void Close()
             {
@@ -315,7 +315,7 @@ public static class GroundArtefacts
     }
 
     /// <summary>The first cell of every line of the grid running in the given direction.</summary>
-    private static IEnumerable<(int X, int Z)> Starts(Grid grid, int alongX, int alongZ)
+    private static IEnumerable<Column> Starts(Grid grid, int alongX, int alongZ)
     {
         if (alongZ == 0) { for (var z = 0; z < grid.Depth; z++) yield return (0, z); yield break; }
         if (alongX == 0) { for (var x = 0; x < grid.Width; x++) yield return (x, 0); yield break; }
@@ -336,7 +336,7 @@ public static class GroundArtefacts
             var length = alongX ? grid.Width : grid.Depth;
             for (var line = 0; line < lines; line++)
             {
-                (int X, int Z) Cell(int at) => alongX ? (at, line) : (line, at);
+                Column Cell(int at) => alongX ? (at, line) : (line, at);
                 var flats = new List<(int From, int To, int? Top)>();
                 var from = 0;
                 for (var at = 1; at <= length; at++)
@@ -389,7 +389,7 @@ public static class GroundArtefacts
 
         public bool Holds(int x, int z) => x >= 0 && z >= 0 && x < Width && z < Depth && Held[z * Width + x];
 
-        public static Grid Of(IReadOnlyDictionary<(int X, int Z), int> surface, Func<int, int, bool>? isGround)
+        public static Grid Of(IReadOnlyDictionary<Column, int> surface, Func<int, int, bool>? isGround)
         {
             var bounds = ColumnRect.Around(surface.Keys);
             int minX = bounds.MinX, minZ = bounds.MinZ, width = bounds.Width, depth = bounds.Depth;

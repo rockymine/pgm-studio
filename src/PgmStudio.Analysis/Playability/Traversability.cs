@@ -151,7 +151,7 @@ public static class Traversability
     /// </summary>
     private static int ComponentOf(NavPoint point, WalkGround ground,
         IReadOnlyDictionary<WalkPlace, int> components)
-        => ((Column)point.Cell).NearestWithin(SnapRadius, near => ground.Footprint.Contains(near)) is { } cell
+        => point.Cell.NearestWithin(SnapRadius, near => ground.Footprint.Contains(near)) is { } cell
             && (point with { X = cell.X, Z = cell.Z }).Seat(ground) is { } place
             ? components.GetValueOrDefault(place)
             : 0;
@@ -173,11 +173,11 @@ public static class Traversability
     /// <summary>The barred cell a goal stands in: its own, or the nearest within <see cref="SnapRadius"/>, since a
     /// wool is stated on its room's edge as often as inside it — a location of 128.5 against a room whose
     /// rectangle ends at 128 is a column the rule does not bar. Null where nothing near the goal is barred.</summary>
-    private static (int X, int Z)? BarredNear((int X, int Z) cell, IReadOnlySet<(int X, int Z)> denied)
+    private static Column? BarredNear(Column cell, IReadOnlySet<Column> denied)
     {
         for (var radius = 0; radius <= SnapRadius; radius++)
         {
-            (int X, int Z)? nearest = null; var best = int.MaxValue;
+            Column? nearest = null; var best = int.MaxValue;
             for (var dx = -radius; dx <= radius; dx++)
                 for (var dz = -radius; dz <= radius; dz++)
                 {
@@ -241,12 +241,12 @@ public static class Traversability
     /// (<see cref="EntryDenials.Protection"/>), and nothing else is given back, so a route that would have to
     /// cross a second protection is still cut. False where nothing bars the team at the goal at all — the goal is then simply
     /// out of reach, whoever walks.</summary>
-    private static bool Approaches(NavPoint goal, (int X, int Z) at, WalkGround shared,
-        EntryDenials.Barred barred, List<NavPoint> spawns, IReadOnlySet<(int X, int Z)> protection)
+    private static bool Approaches(NavPoint goal, Column at, WalkGround shared,
+        EntryDenials.Barred barred, List<NavPoint> spawns, IReadOnlySet<Column> protection)
     {
         var denied = barred.Cells;
-        var patch = Columns.Of(denied.Select(cell => (Column)cell)).Reached([at])
-            .Union(Columns.Of(protection.Where(denied.Contains).Select(cell => (Column)cell)));
+        var patch = Columns.Of(denied).Reached([at])
+            .Union(Columns.Of(protection.Where(denied.Contains)));
         if (patch.IsEmpty) return false;
 
         var upTo = WorldWalk.Without(shared, place => !patch.Contains(place.Cell) && barred.Bars(place));

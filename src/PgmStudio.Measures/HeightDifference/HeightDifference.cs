@@ -18,10 +18,10 @@ public static class HeightDifference
     public static (int Lowest, int Highest) OverCourse(BlockCuboid box, int course) => (box.MinY - course, box.LastY - course);
 
     /// <summary>For each column where a subject cut ground away over its own top, how far that ground reached over it.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int> CutAway(Space space, Subject subject)
+    public static IReadOnlyDictionary<Column, int> CutAway(Space space, Subject subject)
     {
         var own = subject.BlocksIn(space.Record);
-        var cut = new Dictionary<(int X, int Z), int>();
+        var cut = new Dictionary<Column, int>();
         foreach (var loss in space.Taking.GetValueOrDefault(subject.Thing(), []))
             if (loss.How == Taken.Removed && loss.Piece.OfTheGround && own.TryGetValue(loss.Cell, out var courses) && loss.Courses.Highest > courses.Highest)
                 cut[loss.Cell] = Math.Max(cut.GetValueOrDefault(loss.Cell), loss.Courses.Highest - courses.Highest);
@@ -29,7 +29,7 @@ public static class HeightDifference
     }
 
     /// <summary>The angle of the ground under the middle of a footprint, read across half its shorter side, in degrees.</summary>
-    public static int Slope(IReadOnlyDictionary<(int X, int Z), int> surface, ColumnRect footprint) =>
+    public static int Slope(IReadOnlyDictionary<Column, int> surface, ColumnRect footprint) =>
         SurfaceGradient.Degrees(surface, footprint.Centre.X, footprint.Centre.Z, Math.Max(SurfaceGradient.Window, footprint.ShortSide / 2));
 
     /// <summary>Every thing's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
@@ -47,9 +47,9 @@ public static class HeightDifference
     }
 
     /// <summary>A subject's height difference to the blocks under it in each column of its footprint that has any.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int> Local(WorldProvenance record, Subject subject)
+    public static IReadOnlyDictionary<Column, int> Local(WorldProvenance record, Subject subject)
     {
-        var heights = new Dictionary<(int X, int Z), int>();
+        var heights = new Dictionary<Column, int>();
         var own = subject.BlocksIn(record);
         foreach (var (cell, courses) in own)
         {
@@ -62,10 +62,10 @@ public static class HeightDifference
         others.Intersect(CourseSet.Span(0, own.Lowest - 1)) is { IsEmpty: false } under ? own.Lowest - under.Highest - 1 : null;
 
     /// <summary>For each column beside a subject's footprint, how far the highest other block there lies below the subject's top.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int?> Beside(WorldProvenance record, Subject subject)
+    public static IReadOnlyDictionary<Column, int?> Beside(WorldProvenance record, Subject subject)
     {
         var own = subject.BlocksIn(record);
-        var beside = new Dictionary<(int X, int Z), int?>();
+        var beside = new Dictionary<Column, int?>();
         if (own.Count == 0) return beside;
         var top = own.Values.Max(courses => courses.Highest);
         foreach (var (x, z) in own.Keys)
@@ -82,7 +82,7 @@ public static class HeightDifference
     public const int SideReach = 3;
 
     /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right.</summary>
-    public static IReadOnlyList<int?> Across(WorldProvenance record, IReadOnlyList<(int X, int Z)> line, int reach)
+    public static IReadOnlyList<int?> Across(WorldProvenance record, IReadOnlyList<Column> line, int reach)
     {
         var across = new List<int?>(line.Count);
         for (var i = 0; i < line.Count; i++)
@@ -97,16 +97,16 @@ public static class HeightDifference
         }
         return across;
 
-        int? Side((int X, int Z) cell, double dx, double dz) =>
+        int? Side(Column cell, double dx, double dz) =>
             new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
                 ? Ground(record, side.X, side.Z)?.Standing : null;
     }
 
     /// <summary>Along a line, each station's top less the one before: the subject's own top, else the ground's.</summary>
-    public static IReadOnlyList<int?> Along(WorldProvenance record, Subject subject, IReadOnlyList<(int X, int Z)> line)
+    public static IReadOnlyList<int?> Along(WorldProvenance record, Subject subject, IReadOnlyList<Column> line)
     {
         var own = subject.BlocksIn(record);
-        int? Top((int X, int Z) cell) => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Ground(record, cell.X, cell.Z)?.Standing;
+        int? Top(Column cell) => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Ground(record, cell.X, cell.Z)?.Standing;
         var along = new List<int?>(line.Count);
         for (var i = 0; i < line.Count; i++)
             along.Add(i > 0 && Top(line[i]) is { } here && Top(line[i - 1]) is { } before ? here - before : null);
@@ -140,7 +140,7 @@ public static class HeightDifference
     }
 
     /// <summary>Each column's courses owned by things at least <paramref name="blocks"/> over the ground.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), CourseSet> Floating(WorldProvenance record, int blocks)
+    public static IReadOnlyDictionary<Column, CourseSet> Floating(WorldProvenance record, int blocks)
     {
         var clear = AtLeast(record, blocks);
         return record.Every.Where(entry => !entry.Held.Piece.OfTheGround && clear.Contains(entry.Held.Piece))

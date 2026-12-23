@@ -23,10 +23,10 @@ public enum Taken
 /// <param name="How">What the step did to them.</param>
 /// <param name="Cell">The column.</param>
 /// <param name="Courses">The courses taken.</param>
-public sealed record Loss(PieceId Piece, string? Part, BuildStep By, Taken How, (int X, int Z) Cell, CourseSet Courses)
+public sealed record Loss(PieceId Piece, string? Part, BuildStep By, Taken How, Column Cell, CourseSet Courses)
 {
     /// <summary>The blocks taken, lowest first.</summary>
-    public IEnumerable<(int X, int Y, int Z)> Blocks => Courses.Courses().Select(course => (Cell.X, course, Cell.Z));
+    public IEnumerable<BlockPlace> Blocks => Courses.Courses().Select(course => new BlockPlace(Cell.X, course, Cell.Z));
 }
 
 /// <summary>The blocks that pieces laid and lost to other pieces.</summary>
@@ -43,8 +43,8 @@ public static class Losses
     /// <param name="only">The pieces whose losses are read, or null for all.</param>
     public static IReadOnlyList<Loss> Of(WorldProvenance record, IReadOnlySet<PieceId>? only = null)
     {
-        var stacks = new Dictionary<(int X, int Z), Stack>();
-        void TakeAt((int X, int Z) cell, BuildStep step, Taken how, CourseSet courses)
+        var stacks = new Dictionary<Column, Stack>();
+        void TakeAt(Column cell, BuildStep step, Taken how, CourseSet courses)
         {
             if (stacks.TryGetValue(cell, out var stack)) Take(stack, step, how, cell, courses);
         }
@@ -74,7 +74,7 @@ public static class Losses
         return gone == 0 ? 0 : (double)gone / (gone + subject.BlocksIn(record).Values.Sum(courses => courses.Count));
     }
 
-    private static void Take(Stack stack, BuildStep step, Taken how, (int X, int Z) cell, CourseSet courses)
+    private static void Take(Stack stack, BuildStep step, Taken how, Column cell, CourseSet courses)
     {
         for (var index = stack.Held.Count - 1; index >= 0; index--)
         {

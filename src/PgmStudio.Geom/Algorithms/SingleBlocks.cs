@@ -27,15 +27,15 @@ public static class SingleBlocks
     /// neighbour that may not move still counts as one.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be evened.</param>
-    public static Dictionary<(int X, int Z), int> Even(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    public static Dictionary<Column, int> Even(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        var current = new Dictionary<(int X, int Z), int>(tops);
-        var evened = new Dictionary<(int X, int Z), int>();
+        var current = new Dictionary<Column, int>(tops);
+        var evened = new Dictionary<Column, int>();
         var neighbours = new List<int>(4);
         for (var pass = 0; pass < Passes; pass++)
         {
-            var moves = new List<((int X, int Z) Cell, int Top)>();
+            var moves = new List<(Column Cell, int Top)>();
             foreach (var (cell, here) in current)
             {
                 if (!movable(cell)) continue;

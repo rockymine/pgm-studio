@@ -36,7 +36,7 @@ public static class RoomFraming
 
     /// <summary>The floor of a shell: the top course of the highest ground under its footprint, so it lies flush.</summary>
     public static int FrameFloor(
-        RoomFrame frame, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, HouseStyle? style = null)
+        RoomFrame frame, IReadOnlyDictionary<Column, int> surfaceTop, HouseStyle? style = null)
         => SafeFloor(
             PositionSnap.SurfaceYOver(surfaceTop, Columns.Of(new ColumnRect(frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ)), 1) - 1,
             style, frame.Width, frame.Length,

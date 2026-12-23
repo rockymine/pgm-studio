@@ -64,7 +64,7 @@ public static class SurfaceGradient
 
     /// <summary>The same reading over a surface map. A cell the surface does not carry reads as level with the
     /// cell asked about.</summary>
-    public static int Degrees(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z,
+    public static int Degrees(IReadOnlyDictionary<Column, int> surfaceTop, int x, int z,
                               int window = Window)
     {
         if (!surfaceTop.TryGetValue((x, z), out var self)) return 0;
@@ -73,7 +73,7 @@ public static class SurfaceGradient
 
     /// <summary>The same climb over a surface map. A cell the surface does not carry reads as level with the
     /// cell asked about.</summary>
-    public static (double X, double Z) Rise(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z,
+    public static (double X, double Z) Rise(IReadOnlyDictionary<Column, int> surfaceTop, int x, int z,
                                             int window = Window)
     {
         if (!surfaceTop.TryGetValue((x, z), out var self)) return (0, 0);

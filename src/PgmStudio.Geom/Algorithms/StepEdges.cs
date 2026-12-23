@@ -28,8 +28,8 @@ public static class StepEdges
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be moved.</param>
     /// <param name="pass">Which time this fix runs over the ground, from 0: it places the pieces.</param>
-    public static Dictionary<(int X, int Z), int> Break(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable, int pass)
+    public static Dictionary<Column, int> Break(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable, int pass)
     {
         var seed = 2 * pass;
         int Hash(int x, int z, int salt)
@@ -39,17 +39,17 @@ public static class StepEdges
             return (int)((hash ^ (hash >> 16)) & 0x7FFF);
         }
 
-        var moves = new Dictionary<(int X, int Z), int>();
+        var moves = new Dictionary<Column, int>();
         foreach (var down in Downhill)
         {
             var along = (down.Z, down.X);
-            int Riser((int X, int Z) cell) =>
+            int Riser(Column cell) =>
                 tops.TryGetValue(cell, out var top) && tops.TryGetValue((cell.X + down.X, cell.Z + down.Z), out var below) ? top - below : 0;
             foreach (var start in tops.Keys)
             {
                 var before = (start.X - along.Item1, start.Z - along.Item2);
                 if (Riser(start) < 1 || (Riser(before) >= 1 && tops[before] == tops[start])) continue;
-                var run = new List<(int X, int Z)> { start };
+                var run = new List<Column> { start };
                 while (true)
                 {
                     var next = (run[^1].X + along.Item1, run[^1].Z + along.Item2);

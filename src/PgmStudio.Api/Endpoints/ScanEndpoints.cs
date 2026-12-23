@@ -37,7 +37,7 @@ internal static class BlockPixels
     /// <summary>The first and last column of the cells' bounding box on each axis; the cells must not be empty.</summary>
     private static (int MinX, int MinZ, int LastX, int LastZ) Extent(IReadOnlyList<SurfaceCell> cells)
     {
-        var extent = ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z)));
+        var extent = ColumnRect.Around(cells.Select(cell => new Column(cell.X, cell.Z)));
         return (extent.MinX, extent.MinZ, extent.LastX, extent.LastZ);
     }
 

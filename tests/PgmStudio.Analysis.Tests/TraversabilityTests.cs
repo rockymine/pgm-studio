@@ -20,8 +20,8 @@ public sealed class TraversabilityTests
 
     /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
     /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>
-    private static SegmentIndex Flat(IEnumerable<(int, int)> cells)
-        => new(cells.Select(cell => (cell.Item1, cell.Item2, 0, 0)));
+    private static SegmentIndex Flat(IEnumerable<Column> cells)
+        => new(cells.Select(cell => (cell.X, cell.Z, 0, 0)));
 
     private static Dict Xz(double x, double z) => new() { ["x"] = x, ["z"] = z };
 
@@ -51,7 +51,7 @@ public sealed class TraversabilityTests
                 },
             },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 10; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 58; x < 64; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
@@ -75,7 +75,7 @@ public sealed class TraversabilityTests
             ["regions"] = new Dict { ["home"] = Rect(0, 0, 4, 4) },
             ["spawns"] = new List<object?> { new Dict { ["team"] = "red", ["regions"] = new List<object?> { new Dict { ["region"] = "home" } } } },
             ["score"] = score,
-        }, Flat(Enumerable.Range(0, 40).Select(i => (i % 10, i / 10)).ToHashSet()), bbox: new(-2, -2, 70, 10));
+        }, Flat(Enumerable.Range(0, 40).Select(i => new Column(i % 10, i / 10)).ToHashSet()), bbox: new(-2, -2, 70, 10));
 
         var only = With(new Dict { ["boxes"] = new List<object?> { BoxAt(60) } });
         await Assert.That(only.Findings.Select(finding => (finding.Key, finding.Severity)))
@@ -121,7 +121,7 @@ public sealed class TraversabilityTests
         };
 
         // Navigable surface covers both rooms but NOT the gap between them.
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 4; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 100; x < 104; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
@@ -150,7 +150,7 @@ public sealed class TraversabilityTests
         };
 
         // Continuous walkable surface from the spawn out to the wool.
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x <= 100; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface));   // no bbox — the export/gate path
@@ -173,7 +173,7 @@ public sealed class TraversabilityTests
             ["spawns"] = new List<object?> { new Dict { ["team"] = "blue", ["regions"] = new List<object?> { new Dict { ["region"] = "spawn" } } } },
             ["wools"] = new List<object?>(),
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 10; x < 20; x++) for (var z = 20; z < 30; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface), bbox: new(0, 10, 30, 40));
@@ -241,7 +241,7 @@ public sealed class TraversabilityTests
         };
 
         // Ground on both banks, nothing across the lane: the surface walk ends at x=9 and resumes at x=21.
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 10; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 21; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
@@ -267,7 +267,7 @@ public sealed class TraversabilityTests
             ["wools"] = new List<object?> { new Dict { ["color"] = "blue", ["location"] = Xz(26, 2) } },
             ["apply_rules"] = new List<object?>(),
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 10; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 21; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
@@ -301,7 +301,7 @@ public sealed class TraversabilityTests
                 ? new List<object?> { new Dict { ["region"] = "blue-prot", ["enter"] = "only-blue" } }
                 : new List<object?>(),
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 34; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var open = Walked(Data(withProtection: false), Flat(surface), bbox: new(-5, -5, 40, 15));
@@ -352,7 +352,7 @@ public sealed class TraversabilityTests
                 new Dict { ["region"] = "red-spawn", ["enter"] = "only-red" },
             },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 34; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface), bbox: new(-5, -5, 40, 15));
@@ -399,7 +399,7 @@ public sealed class TraversabilityTests
                 new Dict { ["region"] = "wool-room", ["enter"] = "not-blue" },
             },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 37; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface), bbox: new(-5, -5, 42, 15));
@@ -431,7 +431,7 @@ public sealed class TraversabilityTests
                 new Dict { ["name"] = "core", ["owner"] = "blue", ["region"] = "destroyable" },
             },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 4; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface), bbox: new(-10, -10, 20, 20));
@@ -458,7 +458,7 @@ public sealed class TraversabilityTests
             },
             ["apply_rules"] = new List<object?>(),
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         var sources = new List<WoolSources.Source>
         {
@@ -510,7 +510,7 @@ public sealed class TraversabilityTests
             ["wools"] = new List<object?> { new Dict { ["color"] = "blue", ["team"] = "blue", ["location"] = Xz(30, 2) } },
             ["apply_rules"] = new List<object?> { new Dict { ["region"] = "wool-room", ["enter"] = "not-blue" } },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 20; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 20; x < 24; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
         for (var x = 24; x < 33; x++) for (var z = -6; z < 10; z++) surface.Add((x, z));
@@ -547,7 +547,7 @@ public sealed class TraversabilityTests
             ["wools"] = new List<object?> { new Dict { ["color"] = "blue", ["team"] = "blue", ["location"] = Xz(30.5, 2) } },
             ["apply_rules"] = new List<object?> { new Dict { ["region"] = "wool-room", ["enter"] = "not-blue" } },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface), bbox: new(-5, -5, 40, 15));
@@ -587,7 +587,7 @@ public sealed class TraversabilityTests
             ["wools"] = new List<object?> { new Dict { ["color"] = "red", ["team"] = "red", ["location"] = Xz(20, 2) } },
             ["apply_rules"] = new List<object?> { new Dict { ["region"] = "blue-room", ["enter"] = "not-blue" } },
         };
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
 
         var res = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10));

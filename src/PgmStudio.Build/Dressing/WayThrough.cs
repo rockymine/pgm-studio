@@ -14,17 +14,17 @@ public sealed class WayThrough
     /// </summary>
     private const int SnapRadius = 8;
 
-    private sealed class Route(WalkPlace from, WalkPlace to, int bare, HashSet<(int X, int Z)> cells)
+    private sealed class Route(WalkPlace from, WalkPlace to, int bare, HashSet<Column> cells)
     {
         public WalkPlace From { get; } = from;
         public WalkPlace To { get; } = to;
         public int Bare { get; } = bare;
-        public HashSet<(int X, int Z)> Cells { get; set; } = cells;
+        public HashSet<Column> Cells { get; set; } = cells;
     }
 
     private readonly WalkGround board;
     private readonly List<Route> routes;
-    private readonly HashSet<(int X, int Z)> standing = [];
+    private readonly HashSet<Column> standing = [];
 
     private WayThrough(WalkGround board, List<Route> routes)
     {
@@ -40,8 +40,8 @@ public sealed class WayThrough
     /// pair of waypoints that has one.</summary>
     /// <param name="surfaceTop">The terrain's per-cell column height — a player stands at that height.</param>
     /// <param name="waypoints">The cells the map is played between: spawns, monuments, goals.</param>
-    public static WayThrough Of(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-                                IReadOnlyList<(int X, int Z)> waypoints)
+    public static WayThrough Of(IReadOnlyDictionary<Column, int> surfaceTop,
+                                IReadOnlyList<Column> waypoints)
     {
         var board = WalkGround.OfSpans(
             surfaceTop.Where(column => column.Value > 0)
@@ -50,7 +50,7 @@ public sealed class WayThrough
         var seats = new List<WalkPlace>();
         foreach (var waypoint in waypoints)
         {
-            if (((Column)waypoint).NearestWithin(SnapRadius, near => board.Footprint.Contains(near)) is not { } cell) continue;
+            if (waypoint.NearestWithin(SnapRadius, near => board.Footprint.Contains(near)) is not { } cell) continue;
             if (board.Stand(cell) is { } seat && !seats.Contains(seat)) seats.Add(seat);
         }
 
@@ -69,9 +69,9 @@ public sealed class WayThrough
     /// further round than a player would go, and the board is left as it was.</summary>
     /// <param name="propId">What the finding names.</param>
     /// <param name="footprint">Every cell the prop occupies, across the whole orbit.</param>
-    public Finding? Admit(string propId, IReadOnlyCollection<(int X, int Z)> footprint)
+    public Finding? Admit(string propId, IReadOnlyCollection<Column> footprint)
     {
-        var covered = new HashSet<(int X, int Z)>(footprint);
+        var covered = new HashSet<Column>(footprint);
 
         // A prop off every current route changes no route: the shortest way it does not touch is still there,
         // at the price it already cost. So the walk is only re-run for the routes it actually stands on.
@@ -82,7 +82,7 @@ public sealed class WayThrough
             return null;
         }
 
-        var left = WaysPast.Without(board, Columns.Of(standing.Concat(covered).Select(cell => (Column)cell)));
+        var left = WaysPast.Without(board, Columns.Of(standing.Concat(covered)));
         var walked = new List<(Route Route, WalkPath Path)>(crossed.Count);
         foreach (var route in crossed)
         {

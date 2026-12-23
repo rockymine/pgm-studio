@@ -5,6 +5,7 @@ using PgmStudio.Data.Theme;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Library;
 using PgmStudio.Build.Painting;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
@@ -83,7 +84,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
     /// <summary>A tree cut out of a world as the row the library files it under: the recipe, and the cut — the
     /// world and the foot it stood on. The time of the cut is the caller's, since the cut it is read from does
     /// not record one.</summary>
-    public static TreeStyleRow RowOf(string name, string world, (int X, int Y, int Z) foot, TreeStyle tree) => new()
+    public static TreeStyleRow RowOf(string name, string world, BlockPlace foot, TreeStyle tree) => new()
     {
         Name = name,
         Form = TreeForms.Copied,

@@ -109,7 +109,7 @@ public sealed class SketchSolidsTests
             layer = layer.Replace("\"groups\": []", "\"groups\": [ { \"id\": \"all\", \"shapeIds\": [\"w\", \"t\", \"b\"], \"mirrors\": true } ]");
         var layout = Layout(layer, mode);
 
-        var spans = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
+        var spans = new Dictionary<Column, List<(int Floor, int Top)>>();
         foreach (var segment in Of(layout, "sculpture"))
         {
             if (!spans.TryGetValue(segment.Cell, out var here)) spans[segment.Cell] = here = [];

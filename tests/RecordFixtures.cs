@@ -14,22 +14,22 @@ internal static class RecordFixtures
     public static readonly PieceId Built = new(PieceKinds.House, "built", 0);
 
     /// <summary>The same span of courses at every cell.</summary>
-    public static Dictionary<(int X, int Z), CourseSet> Courses(IEnumerable<(int X, int Z)> cells, int floor, int top) =>
+    public static Dictionary<Column, CourseSet> Courses(IEnumerable<Column> cells, int floor, int top) =>
         cells.Distinct().ToDictionary(cell => cell, _ => CourseSet.Span(floor, top));
 
     /// <summary>The courses a step sets, from one floor to top span per column.</summary>
-    public static Dictionary<(int X, int Z), CourseSet> Sets(this IEnumerable<KeyValuePair<(int, int), (int, int)>> spans) =>
+    public static Dictionary<Column, CourseSet> Sets(this IEnumerable<KeyValuePair<Column, (int, int)>> spans) =>
         spans.ToDictionary(span => span.Key, span => CourseSet.Span(span.Value.Item1, span.Value.Item2));
 
     /// <summary>Lays each column's ground from course 0 up to under its first air course.</summary>
-    public static WorldProvenance Grounded(this WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> firstAir)
+    public static WorldProvenance Grounded(this WorldProvenance record, IReadOnlyDictionary<Column, int> firstAir)
     {
         record.Lay(Ground, firstAir.ToDictionary(column => column.Key, column => CourseSet.Span(0, column.Value - 1)));
         return record;
     }
 
     /// <summary>Lays the stated courses of each column for one part of a piece, in one step.</summary>
-    public static void Lay(this WorldProvenance record, PieceId owner, IReadOnlyDictionary<(int X, int Z), CourseSet> courses, string? part = null) =>
+    public static void Lay(this WorldProvenance record, PieceId owner, IReadOnlyDictionary<Column, CourseSet> courses, string? part = null) =>
         record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, owner) { Laid = [new StepPart(part, courses)] });
 
     /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of one column.</summary>
@@ -37,7 +37,7 @@ internal static class RecordFixtures
         record.Lay([(x, z)], floor, top, owner, part);
 
     /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set.</summary>
-    public static void Lay(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, PieceId? owner = null, string? part = null) =>
+    public static void Lay(this WorldProvenance record, IEnumerable<Column> cells, int floor, int top, PieceId? owner = null, string? part = null) =>
         record.Lay(owner ?? Ground, Courses(cells, floor, top), part);
 
     /// <summary>Lays courses <paramref name="floor"/> to <paramref name="top"/> of every column in an inclusive rectangle.</summary>
@@ -47,23 +47,23 @@ internal static class RecordFixtures
                    floor, top, owner, part);
 
     /// <summary>Clears courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set for one part of a piece.</summary>
-    public static void Clear(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, PieceId owner, string? part = null) =>
+    public static void Clear(this WorldProvenance record, IEnumerable<Column> cells, int floor, int top, PieceId owner, string? part = null) =>
         record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, owner) { Removed = [new StepPart(part, Courses(cells, floor, top))] });
 
     /// <summary>Lists <paramref name="stroke"/> as a road whose line runs along <paramref name="line"/>, its paving at <paramref name="course"/>.</summary>
-    public static void Road(this WorldProvenance record, PieceId stroke, IReadOnlyList<(int X, int Z)> line, int course)
+    public static void Road(this WorldProvenance record, PieceId stroke, IReadOnlyList<Column> line, int course)
     {
         record.Stroke(stroke, line);
         record.Lay(line, course, course, stroke, StampParts.Paving);
     }
 
     /// <summary>Lists <paramref name="stroke"/> with a line along <paramref name="line"/>, laying nothing.</summary>
-    public static void Stroke(this WorldProvenance record, PieceId stroke, IReadOnlyList<(int X, int Z)> line) =>
+    public static void Stroke(this WorldProvenance record, PieceId stroke, IReadOnlyList<Column> line) =>
         record.List(new Piece(stroke, new Placement(new Frame(line[0], Turn.None), Height.OnGround),
             Shape: Shape.Line([.. line.Select(cell => (Column)cell)], 1)));
 
     /// <summary>Paints courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set with a theme's band.</summary>
-    public static void Paint(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, string theme, string? band = null) =>
+    public static void Paint(this WorldProvenance record, IEnumerable<Column> cells, int floor, int top, string theme, string? band = null) =>
         record.AddStep(new BuildStep(BuildStages.Paint, BuildOperations.Paint, new PieceId(PieceKinds.Paint, theme, 0))
             { Coloured = [new StepPart(band, Courses(cells, floor, top))] });
 }

@@ -55,7 +55,7 @@ public sealed class SketchMeshTests
 
     /// <summary>How far a column lies from the nearest column of <paramref name="held"/>, in blocks; 99 where none
     /// lies within 12.</summary>
-    private static double Clear((int X, int Z) cell, HashSet<(int X, int Z)> held)
+    private static double Clear(Column cell, HashSet<Column> held)
     {
         var nearest = 99.0;
         for (var dx = -12; dx <= 12; dx++)
@@ -76,19 +76,19 @@ public sealed class SketchMeshTests
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    private static Dictionary<Column, int> Tops(string layoutJson)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
             if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
         return tops;
     }
 
-    private static readonly (int X, int Z)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly Column[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
     /// <summary>The columns of the land that are not laid ground and stand more than <see cref="Step"/> from a
     /// neighbour. The plain board's tops say which ground is laid: every column over the land's one course.</summary>
-    private static List<string> Walls(Dictionary<(int X, int Z), int> tops, Dictionary<(int X, int Z), int> plain)
+    private static List<string> Walls(Dictionary<Column, int> tops, Dictionary<Column, int> plain)
     {
         var walls = new List<string>();
         foreach (var (cell, top) in tops.Where(column => plain[column.Key] == 1))

@@ -28,23 +28,23 @@ public static class StaircaseCreases
 
     /// <summary>One crease: its columns in order down the slope, the side its lower staircase lies on, and the most
     /// rows either staircase beside it repeats its steps for.</summary>
-    public sealed record Crease(IReadOnlyList<(int X, int Z)> Cells, (int X, int Z) Side, int Width);
+    public sealed record Crease(IReadOnlyList<Column> Cells, (int X, int Z) Side, int Width);
 
     /// <summary>Every crease of <paramref name="tops"/>. A column off the surface ends a crease and is no row.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
-    public static List<Crease> Find(IReadOnlyDictionary<(int X, int Z), int> tops)
+    public static List<Crease> Find(IReadOnlyDictionary<Column, int> tops)
     {
         var found = new List<Crease>();
         foreach (var axis in Column.Steps(Neighbours.Four).Where(step => step.Dx + step.Dz > 0))
             foreach (var side in Column.Steps(Neighbours.Four).Where(step => step.Dx * axis.Dx + step.Dz * axis.Dz == 0))
             {
-                bool Offset((int X, int Z) cell) =>
+                bool Offset(Column cell) =>
                     tops.TryGetValue(cell, out var top) && tops.TryGetValue((cell.X + side.Item1, cell.Z + side.Item2), out var beside)
                     && top - beside == 1;
                 foreach (var start in tops.Keys)
                 {
                     if (!Offset(start) || Offset((start.X - axis.Item1, start.Z - axis.Item2))) continue;
-                    var cells = new List<(int X, int Z)> { start };
+                    var cells = new List<Column> { start };
                     while (Offset((cells[^1].X + axis.Item1, cells[^1].Z + axis.Item2)))
                         cells.Add((cells[^1].X + axis.Item1, cells[^1].Z + axis.Item2));
                     if (cells.Count < Shortest || !Staircase(tops, cells)) continue;
@@ -63,14 +63,14 @@ public static class StaircaseCreases
     /// <paramref name="movable"/> allows is raised.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be raised.</param>
-    public static Dictionary<(int X, int Z), int> Jog(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    public static Dictionary<Column, int> Jog(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        var current = new Dictionary<(int X, int Z), int>(tops);
-        var raised = new Dictionary<(int X, int Z), int>();
+        var current = new Dictionary<Column, int>(tops);
+        var raised = new Dictionary<Column, int>();
         for (var pass = 0; pass < Passes; pass++)
         {
-            var moves = new Dictionary<(int X, int Z), int>();
+            var moves = new Dictionary<Column, int>();
             foreach (var crease in Find(current).Where(crease => crease.Width >= Wide))
                 for (var at = crease.Cells.Count / 2; at < crease.Cells.Count; at++)
                 {
@@ -91,7 +91,7 @@ public static class StaircaseCreases
 
     /// <summary>Whether a run of columns climbs or falls one way, with risers of one and treads no longer than
     /// <see cref="LongestTread"/>, rising at least <see cref="Shortest"/> − 2 times.</summary>
-    private static bool Staircase(IReadOnlyDictionary<(int X, int Z), int> tops, List<(int X, int Z)> cells)
+    private static bool Staircase(IReadOnlyDictionary<Column, int> tops, List<Column> cells)
     {
         var steps = cells.Zip(cells.Skip(1), (from, to) => tops[to] - tops[from]).ToList();
         if (steps.Any(step => Math.Abs(step) > 1) || steps.Where(step => step != 0).Distinct().Count() > 1) return false;
@@ -107,7 +107,7 @@ public static class StaircaseCreases
 
     /// <summary>How many rows beyond the crease, stepping along <paramref name="direction"/>, repeat its columns'
     /// heights less <paramref name="drop"/>.</summary>
-    private static int Rows(IReadOnlyDictionary<(int X, int Z), int> tops, List<(int X, int Z)> cells, (int X, int Z) direction, int drop)
+    private static int Rows(IReadOnlyDictionary<Column, int> tops, List<Column> cells, (int X, int Z) direction, int drop)
     {
         for (var row = 1; ; row++)
         {

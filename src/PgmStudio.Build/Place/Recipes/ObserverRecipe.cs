@@ -22,7 +22,7 @@ public static class ObserverRecipe
             ? [(-1, 1, -2, Side.South, name), (0, 1, -2, Side.South, authors)] : [(-1, 1, -2, Side.South, name)]);
         return new Stamp([
             StampPart.Of(StampParts.Floor, Pad.Box(0, 0).Blocks(), Blocks.Bedrock),
-            StampPart.Of(StampParts.Platform, Footprint(stand.Sides).Cells().Where(cell => !Pad.Contains(cell)).Select(cell => (cell.X, 0, cell.Z)), Blocks.Stone),
+            StampPart.Of(StampParts.Platform, Footprint(stand.Sides).Cells().Where(cell => !Pad.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone),
             .. stand.Sides.SelectMany(side => new[] { StampPart.Of(StampParts.Holders, Holder.Box(1, 1).Blocks(), Blocks.Bedrock), signs }
                 .Select(part => part.At(On(side), _ => 0))),
         ]);

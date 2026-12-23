@@ -65,7 +65,7 @@ public sealed class BuildSite
     public List<Finding> Answers { get; }
 
     /// <summary>The first air course over each column a room's foundation levels.</summary>
-    public Dictionary<(int X, int Z), int> Plinths { get; } = [];
+    public Dictionary<Column, int> Plinths { get; } = [];
 
     /// <summary>The floor course of each room.</summary>
     public Dictionary<PieceId, int> RoomFloors { get; } = [];
@@ -103,8 +103,8 @@ public sealed class BuildSite
 
     private Func<int, int, int, bool> HeldCourses()
     {
-        var courses = new Dictionary<(int X, int Z), List<(int Floor, int Top)>>();
-        void Hold((int X, int Z) cell, int floor, int top)
+        var courses = new Dictionary<Column, List<(int Floor, int Top)>>();
+        void Hold(Column cell, int floor, int top)
         {
             if (!courses.TryGetValue(cell, out var spans)) courses[cell] = spans = [];
             spans.Add((floor, top));

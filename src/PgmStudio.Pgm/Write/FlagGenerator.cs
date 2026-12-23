@@ -124,7 +124,7 @@ public static class FlagGenerator
     public static BlockCuboid NetRound(FlagPostIntent post, Standing standing)
     {
         var (x, y, z) = standing.BannerOf(post) is { } banner
-            ? (banner.MinX, banner.MinY, banner.MinZ)
+            ? new BlockPlace(banner.MinX, banner.MinY, banner.MinZ)
             : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
         const int reach = ObjectiveDefaults.FlagNetReach;
         return BlockCuboid.FromLast(x - reach, y, z - reach, x + reach, y + ObjectiveDefaults.FlagNetHeight - 1, z + reach);

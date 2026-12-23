@@ -68,7 +68,7 @@ public sealed class DressingScopeTests
     [Test]
     public async Task Nothing_is_placed_on_what_the_map_is_played_through()
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var z = 0; z < 40; z++)
         for (var x = 0; x < 40; x++)
             surface[(x, z)] = 8;
@@ -276,7 +276,7 @@ public sealed class DressingScopeTests
         };
 
         await Assert.That(DressingScope.WaypointsOf(intent))
-            .IsEquivalentTo(new[] { (0, -60), (-30, 0), (30, 0), (0, 0) });
+            .IsEquivalentTo(new Column[] { (0, -60), (-30, 0), (30, 0), (0, 0) });
     }
 
     /// <summary>A board played only for hills is still a board with places in it, so the walk has pairs to
@@ -372,10 +372,10 @@ public sealed class DressingScopeTests
 
     /// <summary>A flat grass field over <paramref name="span"/> blocks from <paramref name="origin"/>, and the
     /// surface map that goes with it — the ground every mask question below is asked against.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Surface) Ground(int origin, int span)
+    private static (VoxelWorld World, Dictionary<Column, int> Surface) Ground(int origin, int span)
     {
         var world = new VoxelWorld();
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var z = origin; z < origin + span; z++)
         for (var x = origin; x < origin + span; x++)
         {

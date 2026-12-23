@@ -26,7 +26,7 @@ public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.Non
 /// <summary>What paints one column (<see cref="TerrainPainter.Decide"/>): its profile, the cell its pattern
 /// samples at, its cell paint, the paint rule it meets, and the material a dropped patch takes in place of the
 /// rule's or the top band's, null where its own surface stands.</summary>
-public readonly record struct ColumnDecision(ColumnProfile Column, (int X, int Z) Sample, CellPaint Paint,
+public readonly record struct ColumnDecision(ColumnProfile Column, Column Sample, CellPaint Paint,
                                              PaintRule? Rule, TerrainMaterial? Top);
 
 /// <summary>
@@ -42,16 +42,16 @@ public readonly record struct ColumnDecision(ColumnProfile Column, (int X, int Z
 public static class TerrainPainter
 {
     /// <summary>Paints the whole footprint with one theme.</summary>
-    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, TerrainTheme theme,
-        Func<int, int, int>? teamDamageAt = null, Func<int, int, (int X, int Z)>? foldAt = null)
+    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, TerrainTheme theme,
+        Func<int, int, int>? teamDamageAt = null, Func<int, int, Column>? foldAt = null)
         => Paint(world, record, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, foldAt);
 
     /// <summary>Paint each layer against its own surface and theme, lowest layer first and things' layers ahead of the ground's.</summary>
     public static void Paint(VoxelWorld world, WorldProvenance record,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> surfaceByLayer,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> surfaceByLayer,
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
-        Func<int, int, (int X, int Z)>? foldAt = null,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? floorByLayer = null,
+        Func<int, int, Column>? foldAt = null,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? floorByLayer = null,
         IReadOnlySet<string>? thingLayers = null, IReadOnlyList<GroundMove>? moves = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
@@ -64,14 +64,14 @@ public static class TerrainPainter
 
     /// <summary>Where a layer's stack position is read from: the lowest surface it carries. A layer with no
     /// cells sorts first and paints nothing, which is the same answer either way.</summary>
-    private static int Lowest(IReadOnlyDictionary<(int X, int Z), int> tops) =>
+    private static int Lowest(IReadOnlyDictionary<Column, int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
     /// <summary>Paint every stone block of a layer with its cell's theme, one step a theme, coloured by band and rule.</summary>
-    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+    public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
-        Func<int, int, (int X, int Z)>? foldAt = null,
-        IReadOnlyDictionary<(int X, int Z), int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null)
+        Func<int, int, Column>? foldAt = null,
+        IReadOnlyDictionary<Column, int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
@@ -131,12 +131,12 @@ public static class TerrainPainter
     /// <summary>What paints each column of <paramref name="profile"/>: its cell paint, the cell its pattern samples
     /// at, the paint rule it meets, and the material a dropped patch takes (<see cref="SurfacePatches"/>). Every
     /// column's surface is decided before any is drawn, because a patch is a fact about its neighbours too.</summary>
-    public static IEnumerable<KeyValuePair<(int X, int Z), ColumnDecision>> Decide(
+    public static IEnumerable<KeyValuePair<Column, ColumnDecision>> Decide(
         TerrainProfile profile, Func<int, int, CellPaint> paintAt, Func<int, int, int> teamDamageAt,
-        Func<int, int, (int X, int Z)>? foldAt = null)
+        Func<int, int, Column>? foldAt = null)
     {
-        var decided = new List<KeyValuePair<(int X, int Z), ColumnDecision>>();
-        var patchColumns = new Dictionary<(int X, int Z), PatchColumn>();
+        var decided = new List<KeyValuePair<Column, ColumnDecision>>();
+        var patchColumns = new Dictionary<Column, PatchColumn>();
         foreach (var (cell, column) in profile.Columns())
         {
             var sample = foldAt?.Invoke(cell.X, cell.Z) ?? cell;
@@ -151,7 +151,7 @@ public static class TerrainPainter
         var settled = SurfacePatches.Settle(patchColumns);
         if (settled.Count == 0) return decided;
         return decided.Select(entry => settled.TryGetValue(entry.Key, out var taken)
-            ? new KeyValuePair<(int X, int Z), ColumnDecision>(entry.Key,
+            ? new KeyValuePair<Column, ColumnDecision>(entry.Key,
                 entry.Value with { Rule = taken.Rule, Top = taken.Material })
             : entry);
     }
@@ -174,7 +174,7 @@ public static class TerrainPainter
     /// </summary>
     public static IEnumerable<(int Y, int Id, int Data)> ColumnBlocks(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        (int X, int Z)? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
+        Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
         PaintRule? rule = null, TerrainMaterial? top = null)
     {
         var spans = Resolve(column, theme);
@@ -201,7 +201,7 @@ public static class TerrainPainter
     /// for a column with no top of its own — one something rests on, or one that is bedrock to the top.</summary>
     public static SurfaceChoice? Choice(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        (int X, int Z)? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
+        Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
         PaintRule? rule = null)
     {
         if (column.Covered) return null;
@@ -219,7 +219,7 @@ public static class TerrainPainter
     /// is the top cell of the topmost band. Null only for a column that paints nothing at all.</summary>
     public static (int Y, int Id, int Data)? TopBlock(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
-        (int X, int Z)? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
+        Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,
         PaintRule? rule = null, TerrainMaterial? top = null)
     {
         foreach (var block in ColumnBlocks(x, z, column, theme, teamDamage, sample, ground, turn, rule, top)) return block;

@@ -1,4 +1,5 @@
 using fNbt;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Minecraft.Anvil;
 
@@ -33,12 +34,12 @@ public static class RegionScan
     /// needs; <paramref name="wantChunk"/> (optional, chunk X/Z) skips whole chunks before decode — pass
     /// the box's chunk-intersection test, or null to scan every chunk. Entities are returned for every
     /// kept chunk (feet floored in x/z) for the caller to associate.</summary>
-    public static (Dictionary<(int, int, int), (int Id, int Data)> Blocks,
+    public static (Dictionary<BlockPlace, (int Id, int Data)> Blocks,
                    List<(int X, int Y, int Z, NbtCompound Te)> Tiles,
                    List<(int Fx, double Fy, int Fz, NbtCompound En)> Entities)
         Read(IEnumerable<AnvilRegion.Chunk> chunks, Func<int, int, int, bool> wantCell, Func<int, int, bool>? wantChunk = null)
     {
-        var blocks = new Dictionary<(int, int, int), (int, int)>();
+        var blocks = new Dictionary<BlockPlace, (int, int)>();
         var tiles = new List<(int, int, int, NbtCompound)>();
         var entities = new List<(int, double, int, NbtCompound)>();
 

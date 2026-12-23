@@ -20,26 +20,26 @@ public static class ContourSmoothing
     /// edge to shrink from.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be moved.</param>
-    public static Dictionary<(int X, int Z), int> Smooth(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    public static Dictionary<Column, int> Smooth(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
         var closed = Shrink(Grow(Grow(Shrink(tops))));
-        var moved = new Dictionary<(int X, int Z), int>();
+        var moved = new Dictionary<Column, int>();
         foreach (var (cell, top) in closed)
             if (top != tops[cell] && movable(cell)) moved[cell] = top;
         return moved;
     }
 
     /// <summary>Each column at the lowest top of the columns within a block of it, its own included.</summary>
-    private static Dictionary<(int X, int Z), int> Shrink(IReadOnlyDictionary<(int X, int Z), int> tops) => Each(tops, Math.Min);
+    private static Dictionary<Column, int> Shrink(IReadOnlyDictionary<Column, int> tops) => Each(tops, Math.Min);
 
     /// <summary>Each column at the highest top of the columns within a block of it, its own included.</summary>
-    private static Dictionary<(int X, int Z), int> Grow(IReadOnlyDictionary<(int X, int Z), int> tops) => Each(tops, Math.Max);
+    private static Dictionary<Column, int> Grow(IReadOnlyDictionary<Column, int> tops) => Each(tops, Math.Max);
 
-    private static Dictionary<(int X, int Z), int> Each(IReadOnlyDictionary<(int X, int Z), int> tops, Func<int, int, int> pick)
+    private static Dictionary<Column, int> Each(IReadOnlyDictionary<Column, int> tops, Func<int, int, int> pick)
     {
         var reach = Width / 2;
-        var result = new Dictionary<(int X, int Z), int>(tops.Count);
+        var result = new Dictionary<Column, int>(tops.Count);
         foreach (var ((x, z), top) in tops)
         {
             var value = top;

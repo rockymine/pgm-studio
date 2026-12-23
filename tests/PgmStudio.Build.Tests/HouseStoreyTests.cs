@@ -171,9 +171,9 @@ public sealed class HouseStoreyTests
         var style = Stacked(3, form: form) with { Doorway = new Doorway { Door = DoorMaterial.StainedGlass } };
         var world = House(11, 9, style);
 
-        var seeds = style.StoreyFloors.Select(at => (5, FloorY + at + 1, 4)).ToList();
-        var seen = new HashSet<(int X, int Y, int Z)>(seeds);
-        var queue = new Queue<(int X, int Y, int Z)>(seeds);
+        var seeds = style.StoreyFloors.Select(at => new BlockPlace(5, FloorY + at + 1, 4)).ToList();
+        var seen = new HashSet<BlockPlace>(seeds);
+        var queue = new Queue<BlockPlace>(seeds);
         while (queue.Count > 0)
         {
             var (x, y, z) = queue.Dequeue();
@@ -216,7 +216,7 @@ public sealed class HouseStoreyTests
         var bases = style.StoreyFloors;
 
         // A cell of interior clear of the ladder, which stands in its own column through the whole stack.
-        (int X, int Z) cell = (7, 6);
+        Column cell = (7, 6);
         var groundSlab = FloorY + bases[0] + style.ResolvedStoreys[0].Courses(topmost: false);
         var firstSlab = FloorY + bases[1] + style.ResolvedStoreys[1].Courses(topmost: false);
 

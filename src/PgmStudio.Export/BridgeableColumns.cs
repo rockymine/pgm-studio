@@ -11,11 +11,11 @@ public static class BridgeableColumns
 {
     /// <summary>The bridgeable columns of a world read from its chunks. The grid is the document's regions
     /// unioned with every chunk the world holds, each widened by <paramref name="margin"/> blocks.</summary>
-    public static HashSet<(int X, int Z)> Of(
+    public static HashSet<Column> Of(
         IReadOnlyCollection<AnvilRegion.Chunk> chunks, Dictionary<string, object?> doc, int margin = 16)
     {
-        var y0 = new HashSet<(int, int)>();
-        var marks = new HashSet<(int, int)>();
+        var y0 = new HashSet<Column>();
+        var marks = new HashSet<Column>();
         foreach (var chunk in chunks)
         {
             if (AnvilRegion.Sections(chunk).FirstOrDefault(section => section.SectionY == 0) is not { } floor)
@@ -27,15 +27,15 @@ public static class BridgeableColumns
     }
 
     /// <summary>The bridgeable columns of a world the studio has just built, read off its blocks.</summary>
-    public static HashSet<(int X, int Z)> Of(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
+    public static HashSet<Column> Of(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
         => [.. Zones(world, doc, margin).BridgeableCells()];
 
     /// <summary>The whole edit pass over a world the studio has just built, for a caller that asks more of a
     /// column than whether it is bridged.</summary>
     public static Editability.Result Zones(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
     {
-        var y0 = new HashSet<(int, int)>();
-        var marks = new HashSet<(int, int)>();
+        var y0 = new HashSet<Column>();
+        var marks = new HashSet<Column>();
         foreach (var (chunkX, chunkZ) in world.ChunkCoords)
             for (var localZ = 0; localZ < 16; localZ++)
                 for (var localX = 0; localX < 16; localX++)
@@ -46,7 +46,7 @@ public static class BridgeableColumns
         return Open(doc, world.ChunkCoords, y0, marks, margin);
     }
 
-    private static void Read(int id, (int X, int Z) cell, HashSet<(int, int)> y0, HashSet<(int, int)> marks)
+    private static void Read(int id, Column cell, HashSet<Column> y0, HashSet<Column> marks)
     {
         if (id == 0) return;
         y0.Add(cell);
@@ -54,7 +54,7 @@ public static class BridgeableColumns
     }
 
     private static Editability.Result Open(Dictionary<string, object?> doc,
-        IEnumerable<(int ChunkX, int ChunkZ)> chunks, HashSet<(int, int)> y0, HashSet<(int, int)> marks, int margin)
+        IEnumerable<(int ChunkX, int ChunkZ)> chunks, HashSet<Column> y0, HashSet<Column> marks, int margin)
     {
         var over = Editability.RegionBbox(doc, margin);
         foreach (var (chunkX, chunkZ) in chunks)

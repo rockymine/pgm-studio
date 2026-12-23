@@ -128,7 +128,7 @@ public sealed class BoulderTests
         var single = Boulder.Laid(6, 5, (0, 0));
 
         await Assert.That(laid.Max(block => block.Y)).IsGreaterThan(single.Max(block => block.Y) + 2);
-        var cells = laid.Select(block => (block.X, block.Y, block.Z)).ToHashSet();
+        var cells = laid.Select(block => new BlockPlace(block.X, block.Y, block.Z)).ToHashSet();
         await Assert.That(BlockPieces.Largest(cells).Count).IsEqualTo(cells.Count);
     }
 }

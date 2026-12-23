@@ -28,15 +28,15 @@ public static class ScoreBoxRecipe
     }
 
     /// <summary>Everything a box of a size may reach, for whoever reads what stands there.</summary>
-    public static IEnumerable<(int X, int Y, int Z)> Reach(BlockSize size) => Shell(size, MaxPassage + 1).Blocks();
+    public static IEnumerable<BlockPlace> Reach(BlockSize size) => Shell(size, MaxPassage + 1).Blocks();
 
     /// <summary>The rows from a box out to the first open one, at least the one its cobweb stands in.</summary>
-    public static int Passage(BlockSize size, IReadOnlySet<(int X, int Y, int Z)> standing) =>
+    public static int Passage(BlockSize size, IReadOnlySet<BlockPlace> standing) =>
         Math.Max(1, Enumerable.Range(0, MaxPassage + 1)
             .FirstOrDefault(row => !new ColumnRect(0, row, size.Width, row + 1).Box(0, size.Height - 1).Blocks().Any(standing.Contains)));
 
     private static BlockCuboid Shell(BlockSize size, int passage) =>
         new ColumnRect(-1, -size.Depth - 1, size.Width + 1, passage).Box(-1, size.Height);
 
-    private static bool IsDoor((int X, int Y, int Z) at) => at is { Y: 0, Z: 0 };
+    private static bool IsDoor(BlockPlace at) => at is { Y: 0, Z: 0 };
 }

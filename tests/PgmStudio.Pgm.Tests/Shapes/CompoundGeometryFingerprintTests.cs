@@ -46,7 +46,7 @@ public sealed class CompoundGeometryFingerprintTests
             "bar:0,0,9,2 | bar:0,5,9,2 | leg:0,2,2,3 | leg:6,2,3,3  voids hole:2,2,4,3");
 
         // and it still reads as a ring — identity is width-independent, which is the whole premise
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         foreach (var (rect, _) in CompoundEmitter.Donut(walls, 9, 7).Pieces)
             for (var x = rect.MinX; x < rect.MinX + rect.Width; x++)
                 for (var z = rect.MinZ; z < rect.MinZ + rect.Depth; z++) cells.Add((x, z));
@@ -165,8 +165,8 @@ public sealed class CompoundGeometryFingerprintTests
             .IsEqualTo(uniform.Vacancies.Single(v => v.Kind == "hole").Rect.Depth - 1);
 
         // and it still reads as a donut — a widened wall is the same family
-        var cells = new HashSet<(int, int)>();
-        var rooms = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
+        var rooms = new HashSet<Column>();
         foreach (var (rect, part) in widened.Pieces)
             for (var x = rect.MinX; x < rect.MinX + rect.Width; x++)
                 for (var z = rect.MinZ; z < rect.MinZ + rect.Depth; z++)

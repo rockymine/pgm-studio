@@ -29,7 +29,7 @@ public sealed record Fold(
         .All(corner => double.IsInteger(corner.X) && double.IsInteger(corner.Z));
 
     /// <summary>The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.</summary>
-    public (int X, int Z) Canonical(int x, int z)
+    public Column Canonical(int x, int z)
     {
         var best = (X: x, Z: z);
         for (var k = 1; k < Order; k++)
@@ -64,10 +64,10 @@ public sealed record Fold(
         .All(image => Math.Abs(image.X - x) <= reach && Math.Abs(image.Z - z) <= reach);
 
     /// <summary>The <paramref name="k"/>-th image of a cell, as a cell.</summary>
-    public (int X, int Z) ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
+    public Column ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
 
     /// <summary>The cell whose <paramref name="k"/>-th image is this one.</summary>
-    public (int X, int Z) AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
+    public Column AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
         .First(cell => ImageCell(cell.X, cell.Z, k) == (x, z));
 
     /// <summary>The <paramref name="k"/>-th image of an inclusive rectangle of cells.</summary>

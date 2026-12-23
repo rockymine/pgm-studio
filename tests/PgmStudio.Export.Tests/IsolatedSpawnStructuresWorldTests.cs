@@ -34,7 +34,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
 
     /// <summary>The Y an iron cube rests at: the surface across its footprint, as the stamper resolves it —
     /// probing one column of a footprint disagrees across the symmetry orbit.</summary>
-    private static int IronBase(IronResolution iron, IReadOnlyDictionary<(int X, int Z), int> surface)
+    private static int IronBase(IronResolution iron, IReadOnlyDictionary<Column, int> surface)
         => PositionSnap.SurfaceYOver(surface,
             Columns.Of(new ColumnRect(iron.MinX, iron.MinZ, iron.MinX + iron.Size, iron.MinZ + iron.Size)), 1);
 
@@ -42,7 +42,7 @@ public sealed class IsolatedSpawnStructuresWorldTests
     private static IronResolution SpawnIron(MapIntent resolved)
         => resolved.Spawns.SelectMany(s => RoomFraming.SpawnRoom(s, HouseStyle.Spawn).Iron).First(i => i.Placeable);
 
-    private static (VoxelWorld World, MapIntent Resolved, IReadOnlyDictionary<(int X, int Z), int> Surface) Build()
+    private static (VoxelWorld World, MapIntent Resolved, IReadOnlyDictionary<Column, int> Surface) Build()
     {
         var layoutJson = File.ReadAllText(SeedPath("isolated-spawn.layout.json"));
         var intent = JsonSerializer.Deserialize<MapIntent>(File.ReadAllText(SeedPath("isolated-spawn.intent.json")), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;

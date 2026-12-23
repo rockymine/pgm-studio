@@ -45,13 +45,13 @@ public static class Step
     /// <summary>The step across <paramref name="edge"/> on ground whose standing tops are
     /// <paramref name="tops"/>: from the one top inside to the nearest top outside. Null where either column holds
     /// none.</summary>
-    public static int? Across(BlockEdge edge, IReadOnlyDictionary<(int X, int Z), int> tops) =>
+    public static int? Across(BlockEdge edge, IReadOnlyDictionary<Column, int> tops) =>
         tops.TryGetValue(edge.Inside, out var from) && tops.TryGetValue(edge.Outside, out var to)
             ? Math.Abs(to - from) : null;
 
     /// <summary>The step across <paramref name="edge"/> from a top of <paramref name="from"/> to the nearest of the
     /// tops each column of <paramref name="stands"/> holds. Null where the column outside holds none.</summary>
-    public static int? Across(BlockEdge edge, int from, IReadOnlyDictionary<(int X, int Z), List<int>> stands) =>
+    public static int? Across(BlockEdge edge, int from, IReadOnlyDictionary<Column, List<int>> stands) =>
         stands.TryGetValue(edge.Outside, out var beside) && beside.Count > 0 ? Of(from, beside) : null;
 
     /// <summary>Whether a step of <paramref name="height"/> blocks, up or down, is walked.</summary>

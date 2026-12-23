@@ -56,19 +56,19 @@ public sealed class VoxelWorld : IBlockSource
         return biomes;
     }
 
-    private readonly Stack<Dictionary<(int X, int Z), CourseSet>> _recordings = new();
+    private readonly Stack<Dictionary<Column, CourseSet>> _recordings = new();
 
     /// <summary>Start noting, per column, every course set, inside any recording already running.</summary>
     public void BeginRecording() => _recordings.Push([]);
 
     /// <summary>Stop the innermost recording and answer the lowest and highest course it set per column.</summary>
-    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> EndRecording() =>
+    public IReadOnlyDictionary<Column, (int Floor, int TopCourse)> EndRecording() =>
         EndRecordingCourses().ToDictionary(column => column.Key, column => (column.Value.Lowest, column.Value.Highest));
 
     /// <summary>Stop the innermost recording and answer every course it set per column, which the enclosing recording also keeps.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> EndRecordingCourses()
+    public IReadOnlyDictionary<Column, CourseSet> EndRecordingCourses()
     {
-        if (_recordings.Count == 0) return new Dictionary<(int X, int Z), CourseSet>();
+        if (_recordings.Count == 0) return new Dictionary<Column, CourseSet>();
         var recorded = _recordings.Pop();
         if (_recordings.TryPeek(out var outer))
             foreach (var (cell, courses) in recorded)
@@ -77,9 +77,9 @@ public sealed class VoxelWorld : IBlockSource
     }
 
     /// <summary>Per column, the courses of <paramref name="courses"/> that hold a block, or with <paramref name="air"/> the ones that hold air.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> Holding(IReadOnlyDictionary<(int X, int Z), CourseSet> courses, bool air = false)
+    public IReadOnlyDictionary<Column, CourseSet> Holding(IReadOnlyDictionary<Column, CourseSet> courses, bool air = false)
     {
-        var held = new Dictionary<(int X, int Z), CourseSet>();
+        var held = new Dictionary<Column, CourseSet>();
         foreach (var (cell, set) in courses)
         {
             var kept = default(CourseSet);
@@ -119,7 +119,7 @@ public sealed class VoxelWorld : IBlockSource
     /// <summary>Every column whose blocks differ between this world and <paramref name="other"/> — any course, any
     /// block or data value — where a chunk or a section a world does not hold reads as air. A section both
     /// worlds hold identically is skipped whole.</summary>
-    public IEnumerable<(int X, int Z)> ColumnsDifferingFrom(VoxelWorld other)
+    public IEnumerable<Column> ColumnsDifferingFrom(VoxelWorld other)
     {
         foreach (var key in _chunks.Keys.Union(other._chunks.Keys))
         {

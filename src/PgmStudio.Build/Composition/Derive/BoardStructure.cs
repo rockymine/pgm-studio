@@ -33,7 +33,7 @@ public enum StoneReach
 /// <param name="Joins">What it joins.</param>
 /// <param name="Cells">Its cells.</param>
 /// <param name="Owned">The islands beside it that a team owns, by index.</param>
-public sealed record BoardZone(ZoneJoin Joins, HashSet<(int X, int Z)> Cells, IReadOnlySet<int> Owned);
+public sealed record BoardZone(ZoneJoin Joins, HashSet<Column> Cells, IReadOnlySet<int> Owned);
 
 /// <summary>The structure of one board as <see cref="BoardDeriver.Derive"/> reads it, in cells.</summary>
 /// <param name="Cell">The blocks of a cell.</param>
@@ -49,10 +49,10 @@ public sealed record BoardZone(ZoneJoin Joins, HashSet<(int X, int Z)> Cells, IR
 /// <param name="Spaces">The empty spaces between the owners.</param>
 public sealed record BoardStructure(
     int Cell,
-    IReadOnlyDictionary<(int X, int Z), (string Owner, int K)> Filled,
-    IReadOnlySet<(int X, int Z)> Build,
-    IReadOnlyList<HashSet<(int X, int Z)>> Islands,
-    IReadOnlyDictionary<(int X, int Z), int> IslandOf,
+    IReadOnlyDictionary<Column, (string Owner, int K)> Filled,
+    IReadOnlySet<Column> Build,
+    IReadOnlyList<HashSet<Column>> Islands,
+    IReadOnlyDictionary<Column, int> IslandOf,
     IReadOnlyList<StoneReach> Stones,
     IReadOnlyList<BoardZone> Zones,
     IReadOnlyList<BoardWoolRoom> WoolRooms,

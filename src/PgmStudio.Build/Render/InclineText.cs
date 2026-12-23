@@ -26,7 +26,7 @@ namespace PgmStudio.Build.Render;
 public static class InclineText
 {
     /// <summary>Null where the board has no ground column at all — the text twin of an empty picture.</summary>
-    public static string? Render(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance,
+    public static string? Render(IReadOnlyDictionary<Column, int> surface, WorldProvenance provenance,
         IReadOnlyList<(string Kind, int X, int Z)> markers, int every,
         int window = TerrainProfile.SlopeWindow)
     {

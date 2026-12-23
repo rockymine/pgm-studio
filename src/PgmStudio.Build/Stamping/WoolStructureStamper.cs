@@ -21,7 +21,7 @@ public sealed record WoolStructure
 
     /// <summary>The surface height under the footprint, one top per cell — what the stamp levels its floor
     /// against and what the plinth is filled up to.</summary>
-    public required IReadOnlyDictionary<(int X, int Z), int> Ground { get; init; }
+    public required IReadOnlyDictionary<Column, int> Ground { get; init; }
 
     /// <summary>The building around the wool, or null for wool on open ground — and one is raised only where
     /// the <see cref="Frame"/> has walls to raise it on. A house style rather than a room style, because this

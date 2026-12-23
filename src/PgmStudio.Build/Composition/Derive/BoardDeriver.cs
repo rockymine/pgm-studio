@@ -23,7 +23,7 @@ public static class BoardDeriver
             CompoundEdges.Classify(filled.Keys.ToHashSet(), filled.ToDictionary(entry => entry.Key, entry => entry.Value.Owner)).Spaces);
     }
 
-    private static IReadOnlyList<IReadOnlyList<BlockEdge>> Fronts(BoardGround ground, int islands, Dictionary<(int, int), int> islandOf, Dictionary<(int, int), int> zoneOf, Routes routes)
+    private static IReadOnlyList<IReadOnlyList<BlockEdge>> Fronts(BoardGround ground, int islands, Dictionary<Column, int> islandOf, Dictionary<Column, int> zoneOf, Routes routes)
     {
         var border = BlockEdge.Leaving(ground.Filled.Keys.Select(cell => (Column)cell), beside => ground.Filled.ContainsKey(beside)).ToList();
         var overVoid = new int[islands];
@@ -33,21 +33,21 @@ public static class BoardDeriver
         return [.. facing.GroupBy(edge => islandOf[edge.Inside]).SelectMany(BlockEdge.Chains).OrderBy(front => order[front[0]])];
     }
 
-    private static IEnumerable<(int X, int Z)> Beside(IEnumerable<(int X, int Z)> cells) =>
-        cells.SelectMany(cell => ((Column)cell).Beside()).Select(column => (column.X, column.Z));
+    private static IEnumerable<Column> Beside(IEnumerable<Column> cells) =>
+        cells.SelectMany(cell => cell.Beside());
 
-    private static Dictionary<(int, int), int> IndexOf(IReadOnlyList<HashSet<(int X, int Z)>> parts) =>
+    private static Dictionary<Column, int> IndexOf(IReadOnlyList<HashSet<Column>> parts) =>
         parts.SelectMany((part, index) => part.Select(cell => (cell, index))).ToDictionary(entry => entry.cell, entry => entry.index);
 
-    private static List<HashSet<(int X, int Z)>> PartsInOrder(IEnumerable<(int X, int Z)> cells)
+    private static List<HashSet<Column>> PartsInOrder(IEnumerable<Column> cells)
     {
-        var order = new Dictionary<(int, int), int>();
+        var order = new Dictionary<Column, int>();
         foreach (var cell in cells) order.TryAdd(cell, order.Count);
-        return Columns.Of(order.Keys.Select(cell => (Column)cell)).Components()
+        return Columns.Of(order.Keys).Components()
             .Select(part =>
             {
-                var first = part.Select(column => (column.X, column.Z)).MinBy(cell => order[cell]);
-                return (First: order[first], Cells: new HashSet<(int, int)> { first }.Concat(part.Select(column => (column.X, column.Z))).ToHashSet());
+                var first = part.MinBy(cell => order[cell]);
+                return (First: order[first], Cells: part.Prepend(first).ToHashSet());
             })
             .OrderBy(part => part.First).Select(part => part.Cells).ToList();
     }
@@ -59,7 +59,7 @@ public static class BoardDeriver
         private readonly bool[] spawn, wool, captive;
         private readonly int[] route;
 
-        public Routes(BoardGround ground, IReadOnlyList<HashSet<(int X, int Z)>> islands, IReadOnlyList<IReadOnlySet<int>> beside)
+        public Routes(BoardGround ground, IReadOnlyList<HashSet<Column>> islands, IReadOnlyList<IReadOnlySet<int>> beside)
         {
             this.beside = beside;
             team = [.. islands.Select(island => ground.Filled[island.First()].K)];

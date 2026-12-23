@@ -41,7 +41,7 @@ public static class SectionText
 
     /// <summary>The cut as characters, one every <paramref name="every"/> blocks across; <paramref name="groundLayer"/> is the layer read as terrain.</summary>
     public static string? Render(VoxelWorld world, WorldProvenance provenance,
-        IReadOnlyDictionary<(int X, int Z), int> surface, IReadOnlyList<ColumnSegment>? columns,
+        IReadOnlyDictionary<Column, int> surface, IReadOnlyList<ColumnSegment>? columns,
         string groundLayer, SectionAxis axis, int from, int to, int at, int? yMin, int? yMax, int depth,
         int every)
     {
@@ -72,7 +72,7 @@ public static class SectionText
             if (Blocks.Is(block.Id, BlockTag.Leaves | BlockTag.Growing)) return LeafOrPlant;
             if (block.Id == Blocks.Bedrock) return Bedrock;
 
-            (int X, int Z) cell = axis == SectionAxis.AlongX ? (cut, at + block.Behind) : (at + block.Behind, cut);
+            Column cell = axis == SectionAxis.AlongX ? (cut, at + block.Behind) : (at + block.Behind, cut);
             if (surface.TryGetValue(cell, out var top) && y < top) return Ground;
 
             if (byCell.TryGetValue(cell, out var segments))
@@ -120,7 +120,7 @@ public static class SectionText
         written.Append("grnd ");
         for (var cut = from; cut <= to; cut += every)
         {
-            (int X, int Z) cell = axis == SectionAxis.AlongX ? (cut, at) : (at, cut);
+            Column cell = axis == SectionAxis.AlongX ? (cut, at) : (at, cut);
             written.Append(surface.TryGetValue(cell, out var top) ? TextGrid.Base36(top - lowest) : ' ');
         }
         written.AppendLine();

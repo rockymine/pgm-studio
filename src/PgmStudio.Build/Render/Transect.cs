@@ -55,8 +55,8 @@ public static class Transect
     /// name="beside"/> above zero also lists every distinct claim within that many cells of any station.
     /// </summary>
     public static Walked Walk(VoxelWorld world, WorldProvenance provenance,
-        IReadOnlyDictionary<(int X, int Z), int> surface, IReadOnlyList<ColumnSegment>? columns,
-        IReadOnlyList<(int X, int Z)> points, int every, int beside)
+        IReadOnlyDictionary<Column, int> surface, IReadOnlyList<ColumnSegment>? columns,
+        IReadOnlyList<Column> points, int every, int beside)
     {
         var storeys = (columns ?? []).GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.Max(segment => segment.YTop));
@@ -104,7 +104,7 @@ public static class Transect
     /// summary line of the totals, and — where <paramref name="beside"/> was asked for — the claims found near
     /// it.
     /// </summary>
-    public static string Render(Walked walked, IReadOnlyList<(int X, int Z)> points, int every, int beside)
+    public static string Render(Walked walked, IReadOnlyList<Column> points, int every, int beside)
     {
         var written = new System.Text.StringBuilder();
         var via = points.Count > 2
@@ -152,7 +152,7 @@ public static class Transect
     /// was met at scanning the stations in order. Empty, not merely unsearched, where <paramref name="radius"/>
     /// is zero — nobody asked.</summary>
     private static List<Neighbour> Beside(
-        WorldProvenance provenance, IReadOnlyList<(int X, int Z)> stations, int radius)
+        WorldProvenance provenance, IReadOnlyList<Column> stations, int radius)
     {
         var near = new List<Neighbour>();
         if (radius <= 0) return near;
@@ -177,10 +177,10 @@ public static class Transect
         return (top.At.Y + 1, fluid?.At.Y + 1);
     }
 
-    private static List<(int X, int Z)> Sampled(IReadOnlyList<(int X, int Z)> points, int every)
+    private static List<Column> Sampled(IReadOnlyList<Column> points, int every)
     {
         if (every < 1) every = 1;
-        var full = Shape.Line([.. points.Select(point => (Column)point)], 0.5).Cells().ToList();
+        var full = Shape.Line([.. points], 0.5).Cells().ToList();
         return [.. full.Where((_, index) => index % every == 0)];
     }
 

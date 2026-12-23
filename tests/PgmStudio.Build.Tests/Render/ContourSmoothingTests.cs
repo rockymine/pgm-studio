@@ -8,23 +8,23 @@ namespace PgmStudio.Build.Tests.Render;
 /// <summary>Contours smoothed: every height line cleared of arms under three blocks wide, all heights at once.</summary>
 public sealed class ContourSmoothingTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);
         return surface;
     }
 
-    private static Dictionary<(int X, int Z), int> Applied(Dictionary<(int X, int Z), int> tops, Dictionary<(int X, int Z), int> moved)
+    private static Dictionary<Column, int> Applied(Dictionary<Column, int> tops, Dictionary<Column, int> moved)
     {
-        var after = new Dictionary<(int X, int Z), int>(tops);
+        var after = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in moved) after[cell] = top;
         return after;
     }
 
-    private static int Count(Dictionary<(int X, int Z), int> surface, params GroundArtefactKind[] kinds)
+    private static int Count(Dictionary<Column, int> surface, params GroundArtefactKind[] kinds)
         => GroundArtefacts.Find(surface).Where(artefact => kinds.Contains(artefact.Kind)).Sum(artefact => artefact.Cells.Count);
 
     [Test]
@@ -36,7 +36,7 @@ public sealed class ContourSmoothingTests
         await Assert.That(narrow.Values.All(top => top == 10)).IsTrue();
         await Assert.That(SingleArm(3)).IsEmpty();
 
-        static Dictionary<(int X, int Z), int> SingleArm(int width) => ContourSmoothing.Smooth(Ground(24, 24, Arm(width)), _ => true);
+        static Dictionary<Column, int> SingleArm(int width) => ContourSmoothing.Smooth(Ground(24, 24, Arm(width)), _ => true);
     }
 
     [Test]
@@ -85,7 +85,7 @@ public sealed class ContourSmoothingTests
     {
         var random = new Random(5);
         var half = Ground(20, 40, (_, _) => 10 + random.Next(0, 4));
-        var tops = new Dictionary<(int X, int Z), int>(half);
+        var tops = new Dictionary<Column, int>(half);
         foreach (var ((x, z), top) in half) tops[(-x - 1, -z - 1)] = top;
         var after = Applied(tops, ContourSmoothing.Smooth(tops, _ => true));
         foreach (var ((x, z), top) in after) await Assert.That(after[(-x - 1, -z - 1)]).IsEqualTo(top);

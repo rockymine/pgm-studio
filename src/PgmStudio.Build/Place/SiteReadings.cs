@@ -25,9 +25,9 @@ public static class SiteReadings
     }
 
     /// <summary>The top course of an approach wall over the highest ground it crosses, or <paramref name="topY"/> over none.</summary>
-    public static int WallTop(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<(int X, int Z)> cells, int topY)
+    public static int WallTop(IReadOnlyDictionary<Column, int> surfaceTop, IEnumerable<Column> cells, int topY)
     {
-        var standing = PositionSnap.SurfaceYOver(surfaceTop, cells.Select(cell => (Column)cell), topY - RoomFrames.WallCourses + 1);
+        var standing = PositionSnap.SurfaceYOver(surfaceTop, cells, topY - RoomFrames.WallCourses + 1);
         return Math.Clamp(standing + RoomFrames.WallCourses - 1, 0, VoxelWorld.MaxHeight - 1);
     }
 
@@ -57,9 +57,9 @@ public static class SiteReadings
     public static SiteReading? Outline(BuildSite site, Piece piece)
     {
         var build = (BuildIntent)piece.Settings!;
-        var hollow = Columns.Of(site.Enclosures.SelectMany(enclosure => enclosure.Void).Select(cell => (Column)cell));
+        var hollow = Columns.Of(site.Enclosures.SelectMany(enclosure => enclosure.Void));
         var line = OutlineRecipe.Along(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Ground(), build.Holes.Ground(),
-            Columns.Of(site.Terrain.Ground.Keys.Select(cell => (Column)cell)).Except(hollow)).Columns;
+            Columns.Of(site.Terrain.Ground.Keys).Except(hollow)).Columns;
         if (line.IsEmpty) return null;
         var middle = (Column)line.Bounds.Centre;
         return new(new OutlineSettings(line.Shifted(-middle.X, -middle.Z)), piece.Placement with { Frame = new Frame(middle) });
@@ -72,7 +72,7 @@ public static class SiteReadings
         var frame = piece.Placement.Frame;
         var along = frame.ToLocal(score.Box.Footprint);
         var size = new BlockSize(along.Width, score.Box.Height, along.Depth);
-        bool Stands((int X, int Y, int Z) at)
+        bool Stands(BlockPlace at)
         {
             var (x, z) = frame.ToMap((at.X, at.Z));
             return !BlockRead.Of(site.World, x, score.Box.MinY + at.Y, z).IsAir;

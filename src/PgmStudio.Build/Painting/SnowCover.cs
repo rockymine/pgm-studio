@@ -1,5 +1,6 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -45,7 +46,7 @@ public static class SnowCover
     /// <param name="ground">The first air course over each ground column.</param>
     /// <param name="paintAt">What paints a column, whose theme states its snow.</param>
     /// <param name="isGround">Whether nothing was built or planted on a column.</param>
-    public static int Lay(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> ground,
+    public static int Lay(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> ground,
                           Func<int, int, CellPaint> paintAt, Func<int, int, bool> isGround)
     {
         var depths = Depths(ground, (x, z) => paintAt(x, z).Theme.Snow);
@@ -83,11 +84,11 @@ public static class SnowCover
     /// ground, held between one and <see cref="Deepest"/>, then lowered until its snow surface stands at most one
     /// eighth over each neighbour's, unless its own ground stands higher, and to one eighth beside a column the snow
     /// does not fall on.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int> Depths(
-        IReadOnlyDictionary<(int X, int Z), int> ground, Func<int, int, SnowFall?> snowAt)
+    public static IReadOnlyDictionary<Column, int> Depths(
+        IReadOnlyDictionary<Column, int> ground, Func<int, int, SnowFall?> snowAt)
     {
         var smoothed = new SmoothedGround(ground);
-        var depths = new Dictionary<(int X, int Z), int>();
+        var depths = new Dictionary<Column, int>();
         foreach (var (cell, top) in ground)
         {
             if (snowAt(cell.X, cell.Z) is not { } fall || !Mask.AllHold(fall.Masks(), new MaskPosition(cell, cell, top - 1))) continue;
@@ -98,8 +99,8 @@ public static class SnowCover
 
         // The snow surface in eighths of a block; lowered in rising order, so each column is settled once the
         // lowest surface beside it is.
-        long Surface((int X, int Z) cell) => 8L * ground[cell] + depths[cell];
-        var queue = new PriorityQueue<(int X, int Z), long>();
+        long Surface(Column cell) => 8L * ground[cell] + depths[cell];
+        var queue = new PriorityQueue<Column, long>();
         foreach (var cell in depths.Keys.ToList())
         {
             if (Neighbours(cell).Any(next => !depths.ContainsKey(next))) depths[cell] = 1;
@@ -120,7 +121,7 @@ public static class SnowCover
         return depths;
     }
 
-    private static IEnumerable<(int X, int Z)> Neighbours((int X, int Z) cell)
+    private static IEnumerable<Column> Neighbours(Column cell)
     {
         yield return (cell.X + 1, cell.Z);
         yield return (cell.X - 1, cell.Z);

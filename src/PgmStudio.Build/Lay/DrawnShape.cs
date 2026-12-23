@@ -9,4 +9,4 @@ namespace PgmStudio.Build.Lay;
 /// <param name="Piece">The piece it is.</param>
 /// <param name="Cuts">Whether it takes ground away.</param>
 /// <param name="Courses">Per column, the courses it draws.</param>
-public sealed record DrawnShape(string Layer, int Half, PieceId Piece, bool Cuts, IReadOnlyDictionary<(int X, int Z), CourseSet> Courses);
+public sealed record DrawnShape(string Layer, int Half, PieceId Piece, bool Cuts, IReadOnlyDictionary<Column, CourseSet> Courses);

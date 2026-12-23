@@ -7,13 +7,13 @@ namespace PgmStudio.Geom.Tests.Relief;
 /// underside stays between the course under the top and the first course over the bedrock.</summary>
 public sealed class UndersideTests
 {
-    private static readonly IReadOnlySet<(int X, int Z)> NoSheer = new HashSet<(int X, int Z)>();
+    private static readonly IReadOnlySet<Column> NoSheer = new HashSet<Column>();
 
     /// <summary>A square footprint of <paramref name="side"/> cells from (0, 0), every column topped at
     /// <paramref name="top"/>.</summary>
-    private static Dictionary<(int X, int Z), int> Square(int side, int top)
+    private static Dictionary<Column, int> Square(int side, int top)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         for (var x = 0; x < side; x++)
             for (var z = 0; z < side; z++) tops[(x, z)] = top;
         return tops;
@@ -65,7 +65,7 @@ public sealed class UndersideTests
     public async Task A_sheer_side_drops_far_before_it_narrows()
     {
         var tops = Square(61, 100);
-        var rift = Enumerable.Range(0, 61).Select(z => (-1, z)).ToHashSet();
+        var rift = Enumerable.Range(0, 61).Select(z => new Column(-1, z)).ToHashSet();
         var spec = new UndersideSpec();
         var floors = Underside.Floors(tops, rift, spec, Fold.None);
         var plain = Underside.Floors(tops, NoSheer, spec, Fold.None);

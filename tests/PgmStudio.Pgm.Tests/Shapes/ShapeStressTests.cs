@@ -59,8 +59,8 @@ public sealed class ShapeStressTests
     [MethodDataSource(nameof(Cases))]
     public async Task Extreme_shape_is_wellformed_and_classifies_to_its_family(StressShape s)
     {
-        var filled = new HashSet<(int, int)>();
-        var room = new HashSet<(int, int)>();
+        var filled = new HashSet<Column>();
+        var room = new HashSet<Column>();
         int overlaps = 0;
         foreach (var p in s.Pieces)
             for (var x = p.X; x < p.X + p.W; x++)
@@ -70,7 +70,7 @@ public sealed class ShapeStressTests
                     if (p.Role == "room") room.Add((x, z));
                 }
         // connectivity: every filled cell reachable from the room (else the shape is malformed, not a break)
-        var seen = new HashSet<(int, int)>(); var q = new Queue<(int, int)>();
+        var seen = new HashSet<Column>(); var q = new Queue<Column>();
         foreach (var r in room) if (seen.Add(r)) q.Enqueue(r);
         while (q.Count > 0)
         {

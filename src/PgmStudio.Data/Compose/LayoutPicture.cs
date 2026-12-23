@@ -40,11 +40,11 @@ public static class LayoutPicture
                 _ => null,
             };
             if (color is null || SketchRasterizer.CoveredBy(room) is not { IsEmpty: false } columns) continue;
-            board.Columns(columns.Select(column => (column.X, column.Z)), "", color, 0.45);
+            board.Columns(columns, "", color, 0.45);
             board.Outline(columns, "", color);
         }
         var areas = SymmetryExpander.Expand(intent).Build?.Areas ?? [];
-        foreach (var area in areas) board.Outline(PgmStudio.Geom.Columns.Of(area.Cells().Select(column => (Geom.Column)column)), "", DebugColors.BuildZone);
+        foreach (var area in areas) board.Outline(PgmStudio.Geom.Columns.Of(area.Cells()), "", DebugColors.BuildZone);
         return board;
     }
 

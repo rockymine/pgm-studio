@@ -54,11 +54,11 @@ public static class StageAnswers
                    Severity.Complaint, Subjects: [shared.Key.Thing, shared.Key.Unit]) { Blocks = FoundBlocks.Of([.. shared]) };
     }
 
-    private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, (int X, int Z) cell) =>
+    private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, Column cell) =>
         site.Log.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece)
             .LastOrDefault(piece => piece is { Built: true, Kind: not PieceKinds.Observer } owner && !site.Ground.ThingPieces.Contains(owner) && !clear.Contains(owner));
 
-    private static bool SharesACourse(BuildSite site, (int X, int Z) cell, IReadOnlyList<(int Floor, int Top)> spans)
+    private static bool SharesACourse(BuildSite site, Column cell, IReadOnlyList<(int Floor, int Top)> spans)
     {
         if (spans.Count == 0 || !site.Terrain.Ground.TryGetValue(cell, out var ground)) return false;
         var top = ground;
@@ -77,6 +77,6 @@ public static class StageAnswers
                         + $"{Cell(stated.Location)} and built at ({carried.X}, {carried.Y}, {carried.Z})",
                         Severity.Complaint, Subjects: [wool.Owner]) { Blocks = FoundBlocks.Of([Cell(carried)]) };
 
-        static (int X, int Y, int Z) Cell(Pt at) => (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z));
+        static BlockPlace Cell(Pt at) => (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z));
     }
 }

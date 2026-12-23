@@ -12,10 +12,10 @@ namespace PgmStudio.Build.Tests;
 public sealed class TreeOnBareGroundTests
 {
     /// <summary>A flat board eight courses deep, surfaced in one block.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Ground(int surfaceId, int data = 0)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Ground(int surfaceId, int data = 0)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = 0; z < 40; z++)
         for (var x = 0; x < 40; x++)
         {
@@ -27,7 +27,7 @@ public sealed class TreeOnBareGroundTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props)
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
         => new(top, props, (_, _) => null, Fold.None);
 
     private static TreeProp Oak(string id, int x, int z) =>

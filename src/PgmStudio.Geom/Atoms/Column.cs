@@ -5,7 +5,7 @@ namespace PgmStudio.Geom;
 /// [Z, Z+1)</c> a PGM region tests at its centre <c>(X + ½, Z + ½)</c>.</summary>
 /// <param name="X">The column's block on the x axis.</param>
 /// <param name="Z">The column's block on the z axis.</param>
-public readonly record struct Column(int X, int Z)
+public readonly record struct Column(int X, int Z) : IComparable<Column>
 {
     /// <summary>The four columns that share an edge with this one.</summary>
     public IEnumerable<Column> Beside(Neighbours neighbours = Neighbours.Four)
@@ -23,7 +23,7 @@ public readonly record struct Column(int X, int Z)
     public Column FirstBlock(int size) => new(X * size, Z * size);
 
     /// <summary>The block holding a point of world space: the column holding it, at the course holding its height.</summary>
-    public static (int X, int Y, int Z) BlockHolding(double x, double y, double z) =>
+    public static BlockPlace BlockHolding(double x, double y, double z) =>
         (AxisHolding(x), AxisHolding(y), AxisHolding(z));
 
     /// <summary>The block on one axis whose span from its corner to one past it holds <paramref name="at"/>.</summary>
@@ -77,6 +77,12 @@ public readonly record struct Column(int X, int Z)
     private static readonly (int Dx, int Dz)[] FourSteps = [(1, 0), (-1, 0), (0, 1), (0, -1)];
     private static readonly (int Dx, int Dz)[] EightSteps =
         [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+
+    /// <summary>Orders columns by x, then by z.</summary>
+    public int CompareTo(Column other) => (X, Z).CompareTo((other.X, other.Z));
+
+    /// <summary>The column as a reading prints it.</summary>
+    public override string ToString() => $"({X}, {Z})";
 
     public static implicit operator Column((int X, int Z) column) => new(column.X, column.Z);
 

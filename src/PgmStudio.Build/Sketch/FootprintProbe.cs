@@ -42,24 +42,24 @@ public static class FootprintProbe
     /// <param name="HoleCells">Where the hole cells are, up to <see cref="NamedCells"/>.</param>
     public sealed record Result(
         int Cells, int Land, int Void, int Hole,
-        IReadOnlyList<(int X, int Z)> VoidCells,
-        IReadOnlyList<(int X, int Z)> HoleCells);
+        IReadOnlyList<Column> VoidCells,
+        IReadOnlyList<Column> HoleCells);
 
     /// <summary>Probe a ring against a layout's own rasterised footprint.</summary>
     public static Result Of(string layoutJson, IReadOnlyList<double[]> ring)
-        => Of(new HashSet<(int X, int Z)>(SketchRasterizer.Rasterize(layoutJson)), ring);
+        => Of(new HashSet<Column>(SketchRasterizer.Rasterize(layoutJson)), ring);
 
     /// <summary>Probe a ring against a footprint already in hand.</summary>
-    public static Result Of(IReadOnlySet<(int X, int Z)> footprint, IReadOnlyList<double[]> ring)
+    public static Result Of(IReadOnlySet<Column> footprint, IReadOnlyList<double[]> ring)
     {
         var covered = Shape.Inside(ring).ToList();
         if (covered.Count == 0 || footprint.Count == 0)
             return new Result(covered.Count, 0, covered.Count, 0, [.. covered.Take(NamedCells)], []);
 
-        var shape = Columns.Of(footprint.Select(column => (Column)column));
+        var shape = Columns.Of(footprint);
         var holes = shape.Filled().Except(shape);
-        var voids = new List<(int X, int Z)>();
-        var enclosed = new List<(int X, int Z)>();
+        var voids = new List<Column>();
+        var enclosed = new List<Column>();
         var land = 0;
         foreach (var cell in covered)
         {

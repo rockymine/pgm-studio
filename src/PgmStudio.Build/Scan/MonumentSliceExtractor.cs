@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using fNbt;
 using static PgmStudio.Minecraft.Anvil.Nbt;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -61,7 +62,7 @@ public static class MonumentSliceExtractor
     {
         // Cells we care about, so the single chunk pass can skip everything else.
         var needed = new HashSet<(int, int, int)>();
-        var footprint = new HashSet<(int, int)>();   // monument columns (±1 x/z), for the entity prefilter
+        var footprint = new HashSet<Column>();   // monument columns (±1 x/z), for the entity prefilter
         foreach (var m in monuments)
             foreach (var dz in DzOrder)
                 foreach (var dx in DxOrder)

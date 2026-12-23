@@ -15,7 +15,7 @@ public sealed record NegativeSpacePart(ColumnRect Rect, string Kind, bool Guarde
 /// <param name="Form">The compound the space itself forms, or null.</param>
 /// <param name="Mouths">Every opening with its width class.</param>
 public sealed record NegativeSpace(
-    string Kind, IReadOnlySet<(int X, int Z)> Cells, int WallDirections,
+    string Kind, IReadOnlySet<Column> Cells, int WallDirections,
     IReadOnlyList<string> Walls, IReadOnlyList<NegativeSpacePart> Parts, CompoundForm? Form,
     IReadOnlyList<EdgeSpan> Mouths);
 
@@ -61,7 +61,7 @@ public static class CompoundEdges
     /// <summary>The classification of the union of <paramref name="rects"/>, with no walls named.</summary>
     public static EdgeClassification Classify(IEnumerable<ColumnRect> rects)
     {
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         foreach (var r in rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
@@ -98,12 +98,12 @@ public static class CompoundEdges
         return Classify(cells, room, clearance, parts);
     }
 
-    private static (HashSet<(int, int)> Cells, HashSet<(int, int)> Room, Dictionary<(int, int), string> Parts)
+    private static (HashSet<Column> Cells, HashSet<Column> Room, Dictionary<Column, string> Parts)
         PieceCells(Compound compound)
     {
-        var cells = new HashSet<(int, int)>();
-        var room = new HashSet<(int, int)>();
-        var parts = new Dictionary<(int, int), string>();
+        var cells = new HashSet<Column>();
+        var room = new HashSet<Column>();
+        var parts = new Dictionary<Column, string>();
         foreach (var (r, part) in compound.Pieces)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++)
@@ -116,24 +116,24 @@ public static class CompoundEdges
     }
 
     /// <summary>Classify a cell set with no room.</summary>
-    public static EdgeClassification Classify(IReadOnlySet<(int, int)> cells) =>
-        Classify(cells, new HashSet<(int, int)>(), clearance: null, owners: null);
+    public static EdgeClassification Classify(IReadOnlySet<Column> cells) =>
+        Classify(cells, new HashSet<Column>(), clearance: null, owners: null);
 
     /// <summary>Classify a cell set whose cells are owned — each space's <see cref="NegativeSpace.Walls"/>
     /// names the owners walling it, in first-encounter order. A board passes its piece ids, so a space says
     /// which pieces it lies between.</summary>
     public static EdgeClassification Classify(
-        IReadOnlySet<(int, int)> cells, IReadOnlyDictionary<(int, int), string> owners) =>
-        Classify(cells, new HashSet<(int, int)>(), clearance: null, owners);
+        IReadOnlySet<Column> cells, IReadOnlyDictionary<Column, string> owners) =>
+        Classify(cells, new HashSet<Column>(), clearance: null, owners);
 
     /// <summary>Classify a cell set, marking boundary runs whose inner cell lies in <paramref name="room"/>
     /// (the room's own wall) — runs never merge across the terrain↔room ownership change.</summary>
-    public static EdgeClassification Classify(IReadOnlySet<(int, int)> cells, IReadOnlySet<(int, int)> room) =>
+    public static EdgeClassification Classify(IReadOnlySet<Column> cells, IReadOnlySet<Column> room) =>
         Classify(cells, room, clearance: null, owners: null);
 
     private static EdgeClassification Classify(
-        IReadOnlySet<(int, int)> cells, IReadOnlySet<(int, int)> room, ColumnRect? clearance,
-        IReadOnlyDictionary<(int, int), string>? owners)
+        IReadOnlySet<Column> cells, IReadOnlySet<Column> room, ColumnRect? clearance,
+        IReadOnlyDictionary<Column, string>? owners)
     {
         if (cells.Count == 0) return new EdgeClassification([], []);
         var bb = ColumnRect.Around(cells);
@@ -142,16 +142,16 @@ public static class CompoundEdges
         // negative spaces — 4-connected components of the bounding box's complement, each classed by the axis
         // directions the compound walls it from (or enclosed outright)
         var spaces = new List<NegativeSpace>();
-        var spaceOf = new Dictionary<(int, int), int>();
+        var spaceOf = new Dictionary<Column, int>();
         var open = Columns.Where(new ColumnRect(minX, minZ, maxX + 1, maxZ + 1), column => !cells.Contains((column.X, column.Z)));
-        foreach (var space in open.Components().OrderBy(part => part.Min(column => (column.X, column.Z))))
+        foreach (var space in open.Components().OrderBy(part => part.Min(column => column)))
         {
-            var comp = space.Select(column => (column.X, column.Z)).ToHashSet();
+            var comp = space.ToHashSet();
             foreach (var cell in comp) spaceOf[cell] = spaces.Count;
-            var enclosed = comp.All(c => c.Item1 > minX && c.Item1 < maxX && c.Item2 > minZ && c.Item2 < maxZ);
+            var enclosed = comp.All(c => c.X > minX && c.X < maxX && c.Z > minZ && c.Z < maxZ);
             var walled = new List<(int Dx, int Dz)>();
             foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
-                if (comp.Any(c => cells.Contains((c.Item1 + dx, c.Item2 + dz)))) walled.Add((dx, dz));
+                if (comp.Any(c => cells.Contains((c.X + dx, c.Z + dz)))) walled.Add((dx, dz));
             var kind = NegativeSpaceKinds.Of(walled.Count, enclosed);
             var mouths = Mouths(comp, walled, minX, minZ, maxX, maxZ);
             var parts = Decompose(comp, cells, walled);
@@ -166,9 +166,9 @@ public static class CompoundEdges
         // box is open), the inner cell's ownership, and the clearance guard (the void cell just beyond the
         // seam lies in the margin — docking there crowds the room), then merged into maximal same-key straight
         // runs: a run never continues across a terrain↔room or free↔guarded change
-        string FacingKind((int, int) n) =>
+        string FacingKind(Column n) =>
             spaceOf.TryGetValue(n, out var s) ? spaces[s].Kind : NegativeSpaceKinds.Open;
-        bool Guarded((int, int) n) => clearance is { } g && g.Contains(n.Item1, n.Item2);
+        bool Guarded(Column n) => clearance is { } g && g.Contains(n.X, n.Z);
         var vertical = new Dictionary<(int Line, string Kind, bool OnRoom, bool Guarded), List<int>>();   // line x → unit spans z
         var horizontal = new Dictionary<(int Line, string Kind, bool OnRoom, bool Guarded), List<int>>(); // line z → unit spans x
         foreach (var (x, z) in cells)
@@ -201,7 +201,7 @@ public static class CompoundEdges
 
     // the space's own compound identity — the void read as a compound through the same classifier (null when it
     // classifies to no compound)
-    private static CompoundForm? SpaceForm(HashSet<(int, int)> comp)
+    private static CompoundForm? SpaceForm(HashSet<Column> comp)
     {
         try { return ShapeClassifier.ClassifyCompound(Columns.Of(comp.Select(column => (Column)column))); }
         catch (ArgumentException) { return null; }
@@ -210,11 +210,11 @@ public static class CompoundEdges
     // the distinct owner/mark names of the pieces walling a space, in first-encounter order over a
     // deterministic scan (empty when the classification carried no owner map)
     private static IReadOnlyList<string> WallsOf(
-        HashSet<(int, int)> comp, IReadOnlySet<(int, int)> cells, IReadOnlyDictionary<(int, int), string>? owners)
+        HashSet<Column> comp, IReadOnlySet<Column> cells, IReadOnlyDictionary<Column, string>? owners)
     {
         if (owners is null) return [];
         var walls = new List<string>();
-        foreach (var c in comp.OrderBy(c => c.Item1).ThenBy(c => c.Item2))
+        foreach (var c in comp.OrderBy(c => c.X).ThenBy(c => c.Z))
             foreach (var n in ((Column)c).Beside())
                 if (cells.Contains(n) && owners.TryGetValue(n, out var s) && !walls.Contains(s)) walls.Add(s);
         return walls;
@@ -246,7 +246,7 @@ public static class CompoundEdges
     // unwalled direction always reaches the border, or the cells would have flooded further). Enclosed spaces
     // yield none.
     private static IReadOnlyList<EdgeSpan> Mouths(
-        HashSet<(int, int)> comp, List<(int Dx, int Dz)> walled, int minX, int minZ, int maxX, int maxZ)
+        HashSet<Column> comp, List<(int Dx, int Dz)> walled, int minX, int minZ, int maxX, int maxZ)
     {
         var mouths = new List<EdgeSpan>();
         foreach (var (dx, dz, side) in new[]
@@ -257,10 +257,10 @@ public static class CompoundEdges
             if (walled.Contains((dx, dz))) continue;
             var border = side switch
             {
-                Side.North => comp.Where(c => c.Item2 == minZ).Select(c => c.Item1),
-                Side.South => comp.Where(c => c.Item2 == maxZ).Select(c => c.Item1),
-                Side.West => comp.Where(c => c.Item1 == minX).Select(c => c.Item2),
-                _ => comp.Where(c => c.Item1 == maxX).Select(c => c.Item2),
+                Side.North => comp.Where(c => c.Z == minZ).Select(c => c.X),
+                Side.South => comp.Where(c => c.Z == maxZ).Select(c => c.X),
+                Side.West => comp.Where(c => c.X == minX).Select(c => c.Z),
+                _ => comp.Where(c => c.X == maxX).Select(c => c.Z),
             };
             var spans = border.ToList();
             if (spans.Count == 0) continue;
@@ -303,7 +303,7 @@ public static class CompoundEdges
     // tried and the coarser one wins; on a tie the cut runs perpendicular to a bay's mouth, so the part at the
     // mouth spans it (the U-bar of the uneven branch's bay) and the legs behind it separate.
     private static IReadOnlyList<NegativeSpacePart> Decompose(
-        HashSet<(int, int)> comp, IReadOnlySet<(int, int)> compound, List<(int Dx, int Dz)> walled)
+        HashSet<Column> comp, IReadOnlySet<Column> compound, List<(int Dx, int Dz)> walled)
     {
         var horizontal = Slabs(comp, horizontal: true);
         var vertical = Slabs(comp, horizontal: false);
@@ -319,10 +319,10 @@ public static class CompoundEdges
 
     // group consecutive lines (rows for horizontal slabs, columns for vertical) with identical interval
     // structure; every interval × line-band is one rectangle
-    private static List<ColumnRect> Slabs(HashSet<(int, int)> comp, bool horizontal)
+    private static List<ColumnRect> Slabs(HashSet<Column> comp, bool horizontal)
     {
-        int Line((int, int) c) => horizontal ? c.Item2 : c.Item1;
-        int Cross((int, int) c) => horizontal ? c.Item1 : c.Item2;
+        int Line(Column c) => horizontal ? c.Z : c.X;
+        int Cross(Column c) => horizontal ? c.X : c.Z;
 
         var rects = new List<ColumnRect>();
         List<(int Lo, int Hi)>? band = null;
@@ -352,7 +352,7 @@ public static class CompoundEdges
 
     // a part's own class: walls against real compound terrain only — sibling parts count as open, which is the
     // whole point (the bar part at a bay's mouth reads notch-grade even though the legs sit beside it)
-    private static string PartKind(ColumnRect r, IReadOnlySet<(int, int)> compound)
+    private static string PartKind(ColumnRect r, IReadOnlySet<Column> compound)
     {
         int x0 = r.MinX, z0 = r.MinZ, x1 = r.MinX + r.Width - 1, z1 = r.MinZ + r.Depth - 1;
         var walls = 0;

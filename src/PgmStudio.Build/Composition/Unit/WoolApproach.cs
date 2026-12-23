@@ -12,7 +12,7 @@ public sealed class WoolApproach
     private readonly IReadOnlyList<UnitPiece> pieces;
     private readonly Columns land;
     private readonly Columns room;
-    private readonly Dictionary<(int X, int Z), int> fromRoom;
+    private readonly Dictionary<Column, int> fromRoom;
     private readonly int cell;
 
     /// <summary>The approach to <paramref name="room"/> among the pieces of its team.</summary>

@@ -205,10 +205,10 @@ public sealed class PieceListTests
     private static BuildOptions Options(Fold fold) => new(
         RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
         [new Piece(new PieceId(PieceKinds.Carve, "adit", 0), new Placement(default, Height.OnGround), Settings: new CarveSpec())],
-        Props, [], new StackedWater(new Dictionary<(int X, int Z), WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
+        Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 
-    private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<(int X, int Z), int>(),
-        new HashSet<(int X, int Z)>(), new HashSet<(int X, int Z)>(), new HashSet<(int X, int Z)>(), new HashSet<(int X, int Z)>(), []);
+    private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
+        new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), []);
 
     private static readonly BuildGround Ground = new(
         Columns: [],
@@ -217,7 +217,7 @@ public sealed class PieceListTests
         [
             new GroundMove(GroundKinds.Shapes)
             {
-                Owned = new Dictionary<(int X, int Z), IReadOnlyList<ColumnPiece>>
+                Owned = new Dictionary<Column, IReadOnlyList<ColumnPiece>>
                 {
                     [(0, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 0), CourseSet.Span(0, 4))],
                     [(9, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 1), CourseSet.Span(0, 4))],

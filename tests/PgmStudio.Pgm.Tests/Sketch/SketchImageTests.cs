@@ -61,9 +61,9 @@ public sealed class SketchImageTests
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string mode, bool sides, bool mesh = false)
+    private static Dictionary<Column, int> Tops(string mode, bool sides, bool mesh = false)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var column in SketchRasterizer.RasterizeColumns(Board(mode, sides, mesh)))
             if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
         return tops;

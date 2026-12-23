@@ -31,7 +31,7 @@ public static class TreeBodies
     public static double CanopyRadius(TreeProp tree)
     {
         var leaves = tree.Style.Form == TreeForm.Copied
-            ? tree.Style.BodyCells.Where(at => IsLeaf(at.Id)).Select(at => (at.X, at.Y, at.Z))
+            ? tree.Style.BodyCells.Where(at => IsLeaf(at.Id)).Select(at => new BlockPlace(at.X, at.Y, at.Z))
             : Template(tree).Leaves;
         return leaves.Select(leaf => new Column(leaf.X, leaf.Z).DistanceTo(default)).DefaultIfEmpty(0).Max();
     }

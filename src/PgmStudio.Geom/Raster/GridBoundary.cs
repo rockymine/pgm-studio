@@ -27,16 +27,16 @@ public static class GridBoundary
     /// clockwise; a cell revisited (a thin neck) keeps its first index. An empty or single-cell input yields at
     /// most that one cell.
     /// </summary>
-    public static Dictionary<(int X, int Z), int> TracePerimeter(IEnumerable<(int X, int Z)> landmass)
+    public static Dictionary<Column, int> TracePerimeter(IEnumerable<Column> landmass)
     {
-        var cells = landmass as HashSet<(int, int)> ?? new HashSet<(int, int)>(landmass);
-        var arc = new Dictionary<(int X, int Z), int>();
+        var cells = landmass as HashSet<Column> ?? new HashSet<Column>(landmass);
+        var arc = new Dictionary<Column, int>();
         if (cells.Count == 0) return arc;
 
         bool Solid(int x, int z) => cells.Contains((x, z));
         static int Idx(int dx, int dz) { for (var i = 0; i < 8; i++) if (Cw[i].dx == dx && Cw[i].dz == dz) return i; return -1; }
 
-        var start = cells.OrderBy(c => c.Item2).ThenBy(c => c.Item1).First();   // on the boundary, entered from the west
+        var start = cells.OrderBy(c => c.Z).ThenBy(c => c.X).First();   // on the boundary, entered from the west
         var p = start;
         int backIdx = Idx(-1, 0), s = 0;
         // The walk is fully determined by its state — the cell it stands on plus the direction it came from —
@@ -46,7 +46,7 @@ public static class GridBoundary
         // re-entering the start cell from the original direction — never fires on a plain
         // filled square: every trace would run to a millionth-iteration backstop, a
         // flat ~110 ms per landmass whatever its size.)
-        var walked = new HashSet<((int, int) Cell, int Back)>();
+        var walked = new HashSet<(Column Cell, int Back)>();
         if (!arc.ContainsKey(start)) arc[start] = s++;
         while (walked.Add((p, backIdx)))
         {
@@ -54,12 +54,12 @@ public static class GridBoundary
             for (var k = 1; k <= 8; k++)
             {
                 int idx = (backIdx + k) % 8;
-                if (Solid(p.Item1 + Cw[idx].dx, p.Item2 + Cw[idx].dz)) { found = idx; break; }
+                if (Solid(p.X + Cw[idx].dx, p.Z + Cw[idx].dz)) { found = idx; break; }
             }
             if (found < 0) break;                                       // isolated cell
-            var c = (p.Item1 + Cw[found].dx, p.Item2 + Cw[found].dz);
+            var c = p.Shifted(Cw[found].dx, Cw[found].dz);
             int prevIdx = (found - 1 + 8) % 8;                          // last background checked = new backtrack
-            int newBack = Idx(p.Item1 + Cw[prevIdx].dx - c.Item1, p.Item2 + Cw[prevIdx].dz - c.Item2);
+            int newBack = Idx(p.X + Cw[prevIdx].dx - c.X, p.Z + Cw[prevIdx].dz - c.Z);
             if (!arc.ContainsKey(c)) arc[c] = s++;
             p = c; backIdx = newBack;
         }
@@ -100,7 +100,7 @@ public static class GridBoundary
     /// caller marking corners wants both. The window shrinks on a loop too small to hold it, and a loop of
     /// fewer than three cells has no bend to report.</para>
     /// </summary>
-    public static double TurnAt(IReadOnlyList<(int X, int Z)> loop, int index, int window)
+    public static double TurnAt(IReadOnlyList<Column> loop, int index, int window)
     {
         var count = loop.Count;
         if (count < 3) return 0;
@@ -122,20 +122,20 @@ public static class GridBoundary
 
     /// <summary>The loop a <see cref="TracePerimeter"/> result describes, in walking order — arc 0 first.
     /// Inverting the map rather than returning it from the trace keeps the trace's own contract unchanged.</summary>
-    public static (int X, int Z)[] Loop(IReadOnlyDictionary<(int X, int Z), int> perimeter)
+    public static Column[] Loop(IReadOnlyDictionary<Column, int> perimeter)
     {
-        var loop = new (int X, int Z)[perimeter.Count];
+        var loop = new Column[perimeter.Count];
         foreach (var (cell, arc) in perimeter) loop[arc] = cell;
         return loop;
     }
 
     /// <summary>Every boundary cell mapped to its <see cref="TurnAt"/>, for a caller that wants the whole ring
     /// measured once rather than a cell at a time.</summary>
-    public static Dictionary<(int X, int Z), double> Turns(IReadOnlyDictionary<(int X, int Z), int> perimeter,
+    public static Dictionary<Column, double> Turns(IReadOnlyDictionary<Column, int> perimeter,
                                                            int window)
     {
         var loop = Loop(perimeter);
-        var turns = new Dictionary<(int X, int Z), double>(loop.Length);
+        var turns = new Dictionary<Column, double>(loop.Length);
         for (var index = 0; index < loop.Length; index++) turns[loop[index]] = TurnAt(loop, index, window);
         return turns;
     }
@@ -151,7 +151,7 @@ public static class GridBoundary
     /// looking. On a diagonal the chord is neither axis and the dominant one is taken: a raster diagonal is a
     /// staircase of short runs, and the longer leg is the one the eye reads the wall as following.</para>
     /// </summary>
-    public static int RunAt(IReadOnlyList<(int X, int Z)> loop, int index, int window)
+    public static int RunAt(IReadOnlyList<Column> loop, int index, int window)
     {
         var count = loop.Count;
         if (count < 2) return RunAlongX;
@@ -176,11 +176,11 @@ public static class GridBoundary
     public const int RunsBothWays = 3;
 
     /// <summary>Every boundary cell mapped to its <see cref="RunAt"/>, the companion to <see cref="Turns"/>.</summary>
-    public static Dictionary<(int X, int Z), int> Runs(IReadOnlyDictionary<(int X, int Z), int> perimeter,
+    public static Dictionary<Column, int> Runs(IReadOnlyDictionary<Column, int> perimeter,
                                                        int window)
     {
         var loop = Loop(perimeter);
-        var runs = new Dictionary<(int X, int Z), int>(loop.Length);
+        var runs = new Dictionary<Column, int>(loop.Length);
         for (var index = 0; index < loop.Length; index++) runs[loop[index]] = RunAt(loop, index, window);
         return runs;
     }

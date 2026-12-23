@@ -6,7 +6,7 @@ namespace PgmStudio.World;
 /// <summary>The blocks one part of a piece takes in one step, column by column.</summary>
 /// <param name="Name">The part's name, or null for a piece of one part.</param>
 /// <param name="Columns">Per column, the courses the part takes.</param>
-public sealed record StepPart(string? Name, IReadOnlyDictionary<(int X, int Z), CourseSet> Columns);
+public sealed record StepPart(string? Name, IReadOnlyDictionary<Column, CourseSet> Columns);
 
 /// <summary>One step of a build: what one operation of one piece did to the blocks.</summary>
 /// <param name="Stage">The stage it ran in, a <see cref="BuildStages"/> word.</param>
@@ -38,10 +38,10 @@ public sealed record BuildStep(string Stage, string Operation, PieceId Piece)
     };
 
     /// <summary>Every column the step laid, coloured or removed a block in.</summary>
-    public IEnumerable<(int X, int Z)> Columns =>
+    public IEnumerable<Column> Columns =>
         Laid.Concat(Coloured).Concat(Removed).SelectMany(part => part.Columns.Keys).Distinct();
 
     /// <summary>Every course of a column the step laid, coloured or removed.</summary>
-    public CourseSet CoursesAt((int X, int Z) cell) =>
+    public CourseSet CoursesAt(Column cell) =>
         Laid.Concat(Coloured).Concat(Removed).Aggregate(default(CourseSet), (all, part) => all.Union(part.Columns.GetValueOrDefault(cell)));
 }

@@ -22,14 +22,14 @@ public static class RightAngles
     /// moved, and a column off the surface is no edge.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be moved.</param>
-    public static Dictionary<(int X, int Z), int> Round(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    public static Dictionary<Column, int> Round(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        bool On((int X, int Z) cell, int level) => tops.TryGetValue(cell, out var top) && top >= level;
+        bool On(Column cell, int level) => tops.TryGetValue(cell, out var top) && top >= level;
 
         // How far an edge runs straight from `cell` along `along`: the column stays on its side of the height line
         // and its neighbour across `side` stays on the other.
-        int Edge((int X, int Z) cell, (int X, int Z) along, (int X, int Z) side, int level, bool inside)
+        int Edge(Column cell, (int X, int Z) along, (int X, int Z) side, int level, bool inside)
         {
             for (var run = 0; ; run++)
             {
@@ -40,7 +40,7 @@ public static class RightAngles
             }
         }
 
-        var moves = new Dictionary<(int X, int Z), int>();
+        var moves = new Dictionary<Column, int>();
         foreach (var ((x, z), top) in tops)
             foreach (var level in new[] { top, top + 1 })
             {

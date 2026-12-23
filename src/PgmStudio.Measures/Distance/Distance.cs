@@ -55,13 +55,13 @@ public static class Distance
         (Alignment.Of(around.X, inner.X).OffCentre / 2.0, Alignment.Of(around.Z, inner.Z).OffCentre / 2.0);
 
     /// <summary>The columns of <paramref name="subject"/> that share a side with a column of <paramref name="others"/>.</summary>
-    public static IReadOnlyList<(int X, int Z)> Beside(WorldProvenance record, Subject subject, IReadOnlySet<(int X, int Z)> others) =>
-        [.. subject.BlocksIn(record).Keys.Where(cell => ((Column)cell).Beside().Any(near => others.Contains(near))).Order()];
+    public static IReadOnlyList<Column> Beside(WorldProvenance record, Subject subject, IReadOnlySet<Column> others) =>
+        [.. subject.BlocksIn(record).Keys.Where(cell => cell.Beside().Any(near => others.Contains(near))).Order()];
 
     /// <summary>The nearest column holding <paramref name="against"/>, by steps across the plan, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(Space space, Subject subject, string against, int within) =>
         Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.Thing()) is { } whole
-            ? Across([.. subject.BlocksIn(space.Record).Keys.Order().Select(cell => (Column)cell)],
+            ? Across([.. subject.BlocksIn(space.Record).Keys.Order()],
                 space.Holding(against, CourseSet.Span(own.MinY, whole.LastY)), within)
             : null;
 
@@ -76,11 +76,11 @@ public static class Distance
     }
 
     /// <summary>The first piece of <paramref name="kind"/> that <paramref name="thing"/> shares a block or a face with, and where, or null.</summary>
-    public static (PieceId Piece, (int X, int Y, int Z) At)? Touching(Space space, PieceId thing, string kind)
+    public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId thing, string kind)
     {
         var (record, before) = (space.Record, space.Record.Before);
         foreach (var (cell, own) in record.BlocksOf(thing).OrderBy(column => column.Key))
-            foreach (var near in ((Column)cell).Beside().Prepend(cell))
+            foreach (var near in cell.Beside().Prepend(cell))
             {
                 var reach = near == (Column)cell ? own.Union(own.Up()).Union(own.Down()) : own;
                 var standing = record.StackAt(near.X, near.Z).Concat(before == record ? [] : before.StackAt(near.X, near.Z));
@@ -118,7 +118,7 @@ public static class Distance
         int At(int x, int y, int z) => ((x - bounds.MinX) * depth + (z - bounds.MinZ)) * height + y;
         bool Inside(int x, int y, int z) =>
             x >= bounds.MinX && x <= bounds.MaxX && z >= bounds.MinZ && z <= bounds.MaxZ && y >= 0 && y < height;
-        var floor = new Queue<(int X, int Y, int Z)>();
+        var floor = new Queue<BlockPlace>();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
             foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
                 for (var y = run.YBottom; y <= run.YTopCourse; y++)
@@ -135,15 +135,15 @@ public static class Distance
                 for (var y = 1; y < height; y++)
                 {
                     if (state[At(x, y, z)] != carrying) continue;
-                    var blocks = new List<(int X, int Y, int Z)>();
+                    var blocks = new List<BlockPlace>();
                     state[At(x, y, z)] = grouped;
-                    Spread(new Queue<(int X, int Y, int Z)>([(x, y, z)]), grouped, blocks);
+                    Spread(new Queue<BlockPlace>([(x, y, z)]), grouped, blocks);
                     groups.Add(new(blocks, blocks.Any(block => BlockStep.Corners.Select(step => step.From(block)).Any(near =>
                         Inside(near.X, near.Y, near.Z) && state[At(near.X, near.Y, near.Z)] == held))));
                 }
         return groups;
 
-        void Spread(Queue<(int X, int Y, int Z)> open, byte mark, List<(int X, int Y, int Z)>? reached)
+        void Spread(Queue<BlockPlace> open, byte mark, List<BlockPlace>? reached)
         {
             while (open.TryDequeue(out var block))
             {

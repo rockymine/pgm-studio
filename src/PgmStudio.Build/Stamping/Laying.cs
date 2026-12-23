@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
 
@@ -6,8 +7,8 @@ namespace PgmStudio.Build.Stamping;
 /// <summary>The blocks a builder sets one by one, read back over the world they land in, until they are committed piece by piece.</summary>
 public sealed class Laying(VoxelWorld world) : IBlockSource
 {
-    private readonly Dictionary<(int X, int Y, int Z), (int Id, int Data, PieceId Piece, string? Part, bool Colours)> _set = [];
-    private readonly List<(int X, int Y, int Z)> _order = [];
+    private readonly Dictionary<BlockPlace, (int Id, int Data, PieceId Piece, string? Part, bool Colours)> _set = [];
+    private readonly List<BlockPlace> _order = [];
 
     /// <summary>The block at x, y, z: the one set here, else the world's.</summary>
     public (int Id, int Data) GetBlock(int x, int y, int z) =>
@@ -21,7 +22,7 @@ public sealed class Laying(VoxelWorld world) : IBlockSource
     public void Colour(PieceId piece, int x, int y, int z, int id, int data = 0) =>
         Put((x, y, z), (id, data & 0xF, piece, null, !_set.TryGetValue((x, y, z), out var here) || here.Colours));
 
-    private void Put((int X, int Y, int Z) at, (int Id, int Data, PieceId Piece, string? Part, bool Colours) block)
+    private void Put(BlockPlace at, (int Id, int Data, PieceId Piece, string? Part, bool Colours) block)
     {
         if (at.Y is < 0 or >= VoxelWorld.MaxHeight) throw new ArgumentOutOfRangeException(nameof(at), at.Y, "y must be 0..255");
         if (_set.TryAdd(at, block)) _order.Add(at);
@@ -39,7 +40,7 @@ public sealed class Laying(VoxelWorld world) : IBlockSource
         _order.Clear();
     }
 
-    private List<(string? Part, IReadOnlyList<LaidBlock> Blocks)> Parts(IEnumerable<(int X, int Y, int Z)> blocks, bool colours) =>
+    private List<(string? Part, IReadOnlyList<LaidBlock> Blocks)> Parts(IEnumerable<BlockPlace> blocks, bool colours) =>
         [.. blocks.Where(at => _set[at].Colours == colours).GroupBy(at => _set[at].Part)
             .Select(part => (part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => new LaidBlock(at.X, at.Y, at.Z, _set[at].Id, _set[at].Data))]))];
 }

@@ -36,8 +36,8 @@ public sealed class HouseStamperTests
     private static bool Leaks(VoxelWorld world, int width, int depth, int reach = 6)
     {
         var start = (width / 2, FloorY + 1, depth / 2);
-        var seen = new HashSet<(int X, int Y, int Z)> { start };
-        var queue = new Queue<(int X, int Y, int Z)>([start]);
+        var seen = new HashSet<BlockPlace> { start };
+        var queue = new Queue<BlockPlace>([start]);
         while (queue.Count > 0)
         {
             var (x, y, z) = queue.Dequeue();
@@ -1280,7 +1280,7 @@ public sealed class HouseStamperTests
             },
         });
 
-        var sill = new HashSet<(int X, int Z)>();
+        var sill = new HashSet<Column>();
         for (var x = plan.Bounds.MinX - 2; x <= plan.Bounds.LastX + 2; x++)
             for (var z = plan.Bounds.MinZ - 2; z <= plan.Bounds.LastZ + 2; z++)
                 if (!plan.Cells.Contains((x, z)) && world.GetBlock(x, FloorY, z).Id != Blocks.Air) sill.Add((x, z));
@@ -1305,8 +1305,8 @@ public sealed class HouseStamperTests
 
         // Started in the crook, which is the cell furthest from any one wing's own walls.
         var start = (4, FloorY + 1, 5);
-        var seen = new HashSet<(int X, int Y, int Z)> { start };
-        var queue = new Queue<(int X, int Y, int Z)>([start]);
+        var seen = new HashSet<BlockPlace> { start };
+        var queue = new Queue<BlockPlace>([start]);
         var escaped = false;
         while (queue.Count > 0 && !escaped)
         {
@@ -1487,8 +1487,8 @@ public sealed class HouseStamperTests
         for (var y = FloorY + style.WallCourses + 1; y <= FloorY + 24; y++)
         {
             bool Solid(int x, int z) => world.GetBlock(x, y, z).Id != Blocks.Air;
-            var seen = new HashSet<(int, int)>();
-            var outside = new Queue<(int X, int Z)>();
+            var seen = new HashSet<Column>();
+            var outside = new Queue<Column>();
             for (var x = lo; x <= hi; x++) { outside.Enqueue((x, lo)); outside.Enqueue((x, hi)); }
             for (var z = lo; z <= hi; z++) { outside.Enqueue((lo, z)); outside.Enqueue((hi, z)); }
             while (outside.Count > 0)
@@ -1500,13 +1500,13 @@ public sealed class HouseStamperTests
             }
 
             var pockets = 0;
-            var counted = new HashSet<(int, int)>();
+            var counted = new HashSet<Column>();
             for (var x = lo; x <= hi; x++)
                 for (var z = lo; z <= hi; z++)
                 {
                     if (Solid(x, z) || seen.Contains((x, z)) || counted.Contains((x, z))) continue;
                     pockets++;
-                    var fill = new Queue<(int X, int Z)>();
+                    var fill = new Queue<Column>();
                     fill.Enqueue((x, z));
                     while (fill.Count > 0)
                     {
@@ -1595,7 +1595,7 @@ public sealed class HouseStamperTests
         var verge = (SolidMaterial)style.Roof.Verge;
 
         var ridge = FloorY + style.WallCourses + 3;
-        var found = new List<(int X, int Z)>();
+        var found = new List<Column>();
         for (var x = -4; x <= 16; x++)
             for (var z = -4; z <= 16; z++)
             {
@@ -2021,7 +2021,7 @@ public sealed class HouseStamperTests
         LaidHouse.Into(world, new BuildingPlan(ColumnRect.FromSize(0, 0, width, depth)), FloorY, style);
 
         // Any course of the wall answers, so a cell the doorway took lower down is still read at the top.
-        var inked = new HashSet<(int X, int Z)>();
+        var inked = new HashSet<Column>();
         foreach (var (x, z) in Perimeter(width, depth))
             for (var y = FloorY + 1; y <= FloorY + style.WallCourses; y++)
                 if (world.GetBlock(x, y, z).Id == Blocks.Stone) inked.Add((x, z));
@@ -2138,14 +2138,14 @@ public sealed class HouseStamperTests
         }
     }
 
-    private static IEnumerable<(int X, int Z)> Cells(int width, int depth)
+    private static IEnumerable<Column> Cells(int width, int depth)
     {
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 yield return (x, z);
     }
 
-    private static IEnumerable<(int X, int Z)> Perimeter(int width, int depth)
+    private static IEnumerable<Column> Perimeter(int width, int depth)
         => Cells(width, depth).Where(c => c.X == 0 || c.X == width - 1 || c.Z == 0 || c.Z == depth - 1);
 
     /// <summary>A door stated on a wing's outer wall is cut there, and where two walls face its way and both hold

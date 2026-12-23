@@ -62,7 +62,7 @@ public static class DressingScope
     /// <param name="enclosures">The underground sections of the map.</param>
     /// <param name="ground">Every column of ground, which its islands are read from.</param>
     public static IReadOnlyDictionary<string, Columns> Regions(Standing standing, RoomShells shells,
-        IEnumerable<(int X, int Z)>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<(int X, int Z)>? ground = null)
+        IEnumerable<Column>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<Column>? ground = null)
     {
         var intent = standing.Intent;
         var wools = intent.Wools ?? [];
@@ -72,14 +72,14 @@ public static class DressingScope
             [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
                 wools.SelectMany(wool => wool.Monuments.Select(monument => monument.Location).Prepend(wool.Spawn))),
             [PlayRegions.DoorApproach] = Approaches(standing, shells),
-            [PlayRegions.KeptClear] = Columns.Of((keepClear ?? []).Select(cell => (Column)cell)),
+            [PlayRegions.KeptClear] = Columns.Of((keepClear ?? [])),
             [PlayRegions.Goal] = GoalStructures(standing),
             [PlayRegions.GoalMarker] = Ground([], (intent.Destroyables ?? []).Select(goal => goal.Anchor)
                 .Concat((intent.Cores ?? []).Select(goal => goal.Anchor)).Concat((intent.ControlPoints ?? []).Select(goal => goal.Anchor))
                 .Concat(FlagPosts(intent).Select(post => post.At))),
             [PlayRegions.EntryPlate] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Entries)
-                .SelectMany(entry => entry.Place.Keys).Select(cell => (Column)cell)),
-            [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void).Select(cell => (Column)cell)),
+                .SelectMany(entry => entry.Place.Keys)),
+            [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),
             [PlayRegions.SharedGround] = TeamTerritory.Shared(ground ?? [], intent),
         };
 
@@ -89,10 +89,10 @@ public static class DressingScope
 
     /// <summary>What the dressing leaves bare and why, read from the map's regions and the build record.</summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
-        WorldProvenance record, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, MapIntent intent,
+        WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, MapIntent intent,
         IReadOnlyDictionary<string, Columns> regions, int margin = DressingLimits.KeptClearDistance)
     {
-        var blocked = new Dictionary<(int X, int Z), KeepOut>();
+        var blocked = new Dictionary<Column, KeepOut>();
 
         void Keep(Columns columns, KeepOut why)
         {
@@ -110,21 +110,21 @@ public static class DressingScope
                 .Concat(structures.IronCubes.Select(cube => cube.Stamp)).Concat(structures.RedstoneLines.Select(line => line.Stamp))
                 .ToHashSet()
             : [];
-        foreach (var placed in record.ColumnsOf(stated)) Keep(Columns.Of(placed.Cells.Select(cell => (Column)cell)), KeepOut.Structure);
+        foreach (var placed in record.ColumnsOf(stated)) Keep(Columns.Of(placed.Cells), KeepOut.Structure);
 
         // A shape that says it is not ground to dress, marked exactly and with no margin: the wall a road runs
         // through a gate of has to keep its own columns and not a two-block verge either side of them.
         foreach (var cell in regions[PlayRegions.KeptClear])
             blocked[cell] = KeepOut.Structure;
 
-        var built = new HashSet<(int X, int Z)>();
+        var built = new HashSet<Column>();
         foreach (var (cell, top) in surfaceTop)
             if (top <= 1 || record.BlockAt(cell.X, top - 1, cell.Z) is { } block && Stamps(block.Laid))
                 built.Add(cell);
         var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
                 held.Piece.Kind is PieceKinds.Schematic or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
-        Keep(Columns.Of(built.Concat(things).Select(cell => (Column)cell)), KeepOut.Beside);
+        Keep(Columns.Of(built.Concat(things)), KeepOut.Beside);
         foreach (var cell in things) blocked[cell] = KeepOut.Thing;
         foreach (var cell in built) blocked[cell] = KeepOut.Built;
 
@@ -139,9 +139,9 @@ public static class DressingScope
     /// measured between (<c>DR-WAY</c>), and deliberately the same set a coverage read walks its journeys over
     /// (<c>NavPoints</c>) — a corridor is only a corridor because someone travels it, so the two must not
     /// disagree about who travels.</summary>
-    public static IReadOnlyList<(int X, int Z)> WaypointsOf(MapIntent intent)
+    public static IReadOnlyList<Column> WaypointsOf(MapIntent intent)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         void At(double x, double z) => cells.Add(((int)Math.Floor(x), (int)Math.Floor(z)));
 
         foreach (var spawn in intent.Spawns) At(spawn.Point.X, spawn.Point.Z);
@@ -252,11 +252,11 @@ public static class DressingScope
     }
 
     /// <summary>The cells the trees, boulders, schematics and buildings stand on, copies included.</summary>
-    public static IReadOnlyList<(int X, int Z)> DecorCells(string layoutJson)
+    public static IReadOnlyList<Column> DecorCells(string layoutJson)
     {
         var carries = SymmetryOf(layoutJson).Images(default).ToList();
         return [.. PropsOf(layoutJson).Select(StandsOn)
-            .SelectMany(cells => carries.SelectMany(carry => cells.Select(cell => ((int X, int Z))carry.ToMap(cell))))];
+            .SelectMany(cells => carries.SelectMany(carry => cells.Select(cell => (Column)carry.ToMap(cell))))];
     }
 
     private static List<Column> StandsOn(PlacedProp prop) => prop switch

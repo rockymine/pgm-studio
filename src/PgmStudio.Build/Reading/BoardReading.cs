@@ -41,11 +41,11 @@ public static class BoardReading
         var owners = Owners(intent);
         var images = intent.Spawns.ToLookup(spawn => spawn.Stamp.Image, spawn => spawn.Team);
         var anchored = board.Islands.Select(island => Only(island.Select(cell => owners.GetValueOrDefault(board.Filled[cell].Owner)).OfType<string>())).ToList();
-        string? TeamAt((int X, int Z) cell) => anchored[board.IslandOf[cell]] ?? Only(images[board.Filled[cell].K]) ?? Nearest(intent, cell, board.Cell);
-        string? TeamOf(IEnumerable<(int, int)> cells) => Only(cells.Select(TeamAt).OfType<string>());
+        string? TeamAt(Column cell) => anchored[board.IslandOf[cell]] ?? Only(images[board.Filled[cell].K]) ?? Nearest(intent, cell, board.Cell);
+        string? TeamOf(IEnumerable<Column> cells) => Only(cells.Select(TeamAt).OfType<string>());
 
         var regions = new List<BoardRegion>();
-        void Add(string word, string? team, IEnumerable<(int, int)> cells, IEnumerable<BlockEdge>? edges = null, IEnumerable<BlockEdge>? entered = null, int? number = null) =>
+        void Add(string word, string? team, IEnumerable<Column> cells, IEnumerable<BlockEdge>? edges = null, IEnumerable<BlockEdge>? entered = null, int? number = null) =>
             regions.Add(new BoardRegion(word, number ?? regions.Count(region => region.Word == word) + 1, team,
                 Blocks(cells, board.Cell), [.. (edges ?? []).SelectMany(edge => Blocks(edge, board.Cell))],
                 entered is null ? null : [.. entered.SelectMany(edge => Blocks(edge, board.Cell))]));
@@ -56,26 +56,26 @@ public static class BoardReading
             if (board.Stones[island] is not StoneReach.NoStone and var reach)
                 Add(BoardRegions.SteppingStone, reach == StoneReach.OneTeam ? TeamOf(board.Islands[island]) : null, board.Islands[island]);
         foreach (var front in board.Fronts)
-            Add(BoardRegions.FrontLine, TeamOf(front.Select(edge => ((int, int))edge.Inside)), front.Select(edge => ((int, int))edge.Inside), front);
+            Add(BoardRegions.FrontLine, TeamOf(front.Select(edge => (Column)edge.Inside)), front.Select(edge => (Column)edge.Inside), front);
 
         var joining = board.Zones.Where(zone => zone.Joins == ZoneJoin.Teams).ToList();
         for (var index = 0; index < joining.Count; index++)
         {
             var (zone, number) = (joining[index], index + 1);
             foreach (var team in LandBeside(board, zone.Cells, zone.Owned).GroupBy(edge => TeamAt(edge.Inside)))
-                Add(BoardRegions.Crossing, team.Key, team.Select(edge => ((int, int))edge.Inside), team, number: number);
+                Add(BoardRegions.Crossing, team.Key, team.Select(edge => (Column)edge.Inside), team, number: number);
         }
 
         foreach (var room in board.WoolRooms.Where(room => room.Cells.Any(board.Filled.ContainsKey)))
         {
             var owner = owners.GetValueOrDefault(board.Filled[room.Cells.First(board.Filled.ContainsKey)].Owner);
             foreach (var (lane, door, entered) in Lanes(board, intent, room, owner))
-                Add(BoardRegions.Lane, owner, lane.Select(cell => ((int, int))cell), door, entered);
+                Add(BoardRegions.Lane, owner, lane, door, entered);
         }
         foreach (var zone in board.Zones.Where(zone => zone.Joins == ZoneJoin.OwnSide))
-            Add(BoardRegions.IsolationCut, TeamOf(LandBeside(board, zone.Cells, zone.Owned).Select(edge => ((int, int))edge.Inside)), zone.Cells);
+            Add(BoardRegions.IsolationCut, TeamOf(LandBeside(board, zone.Cells, zone.Owned).Select(edge => (Column)edge.Inside)), zone.Cells);
         foreach (var hole in board.Holes)
-            Add(BoardRegions.Hole, null, hole.Select(column => (column.X, column.Z)));
+            Add(BoardRegions.Hole, null, hole);
         if (joining.Count > 0)
             Add(BoardRegions.MiddleZone, null, joining.SelectMany(zone => zone.Cells));
         return regions;
@@ -89,7 +89,7 @@ public static class BoardReading
             Columns.Of(intent.Spawns.Where(of).Select(spawn => Column.CellHolding(spawn.Point.X, spawn.Point.Z, board.Cell)));
         var fronts = new[]
         {
-            Set(board.Fronts.SelectMany(front => front).Select(edge => ((int, int))edge.Inside)).Intersect(island),
+            Set(board.Fronts.SelectMany(front => front).Select(edge => (Column)edge.Inside)).Intersect(island),
             Columns.Where(island.Bounds, cell => island.Contains(cell) && cell.Beside().Any(beside => board.Build.Contains(beside))),
             Spawns(spawn => spawn.Team != owner).Intersect(island),
         }.FirstOrDefault(found => !found.IsEmpty) ?? Columns.Empty;
@@ -99,15 +99,15 @@ public static class BoardReading
         return lanes.Select(lane => (lane, BlockEdge.Leaving(lane, beside => !cells.Contains(beside)), BlockEdge.Leaving(lane, beside => !beyond.Contains(beside))));
     }
 
-    private static List<BlockEdge> LandBeside(BoardStructure board, IEnumerable<(int, int)> zone, IReadOnlySet<int> islands) =>
+    private static List<BlockEdge> LandBeside(BoardStructure board, IEnumerable<Column> zone, IReadOnlySet<int> islands) =>
     [
-        .. BlockEdge.Leaving(zone.Select(cell => (Column)cell), beside => !board.IslandOf.TryGetValue(beside, out var island) || !islands.Contains(island))
+        .. BlockEdge.Leaving(zone, beside => !board.IslandOf.TryGetValue(beside, out var island) || !islands.Contains(island))
             .Select(edge => new BlockEdge(edge.Outside, edge.Inside)),
     ];
 
     private static string? Only(IEnumerable<string> teams) => teams.Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToList() is [var only] ? only : null;
 
-    private static string? Nearest(MapIntent intent, (int X, int Z) cell, int size) => Blocks([cell], size).Middle is var middle
+    private static string? Nearest(MapIntent intent, Column cell, int size) => Blocks([cell], size).Middle is var middle
         ? intent.Spawns.MinBy(spawn => middle.DistanceTo(Column.Holding(spawn.Point.X, spawn.Point.Z)))?.Team : null;
 
     private static Dictionary<string, string> Owners(MapIntent intent)
@@ -118,9 +118,9 @@ public static class BoardReading
         return owners;
     }
 
-    private static Columns Set(IEnumerable<(int X, int Z)> cells) => Columns.Of(cells.Select(cell => (Column)cell));
+    private static Columns Set(IEnumerable<Column> cells) => Columns.Of(cells);
 
-    private static Columns Blocks(IEnumerable<(int X, int Z)> cells, int size) =>
+    private static Columns Blocks(IEnumerable<Column> cells, int size) =>
         Columns.Of(cells.SelectMany(cell => Columns.Of(ColumnRect.FromSize(cell.X, cell.Z, 1, 1).Scaled(size))));
 
     private static IEnumerable<BlockEdge> Blocks(BlockEdge edge, int size)

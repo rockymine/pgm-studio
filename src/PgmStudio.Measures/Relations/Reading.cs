@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Measures;
 
 /// <summary>What a measure or a relation answers for one subject.</summary>
@@ -8,7 +10,7 @@ namespace PgmStudio.Measures;
 /// <param name="Against">What the subject was measured to.</param>
 /// <param name="Subject">The thing found, where the whole map was asked.</param>
 /// <param name="Step">The build step that laid most of the blocks.</param>
-public sealed record Reading(bool Holds = true, double? Value = null, IReadOnlyList<(int X, int Y, int Z)>? Where = null,
+public sealed record Reading(bool Holds = true, double? Value = null, IReadOnlyList<BlockPlace>? Where = null,
     string? Says = null, Subject? Against = null, Subject? Subject = null, string? Step = null)
 {
     /// <summary>The bare answer of a relation.</summary>

@@ -1,6 +1,7 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Analysis.Footprint;
 using PgmStudio.Export;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.World;
@@ -15,9 +16,9 @@ namespace PgmStudio.Export.Tests;
 public sealed class TeamTerritoryTests
 {
     // Big island A (100 cells, id 1) at the origin; small island B (25 cells, id 2) far away.
-    private static List<(int X, int Z)> TwoIslands()
+    private static List<Column> TwoIslands()
     {
-        var f = new List<(int, int)>();
+        var f = new List<Column>();
         for (var x = 0; x < 10; x++) for (var z = 0; z < 10; z++) f.Add((x, z));
         for (var x = 50; x < 55; x++) for (var z = 0; z < 5; z++) f.Add((x, z));
         return f;
@@ -183,7 +184,7 @@ public sealed class TeamTerritoryTests
     public async Task Islands_are_numbered_as_the_stored_islands_are()
     {
         // Islands of 4, 9, 9 and 1 cells, two of them touching only at a corner of a third.
-        List<(int X, int Z)> footprint =
+        List<Column> footprint =
         [
             .. Square(40, 0, 2), .. Square(0, 0, 3), .. Square(20, 0, 3), (60, 60), .. Square(80, 0, 2), .. Square(82, 2, 2),
         ];
@@ -197,7 +198,7 @@ public sealed class TeamTerritoryTests
             await Assert.That(owners.Single(owner => owner.Value == "red").Key).IsEqualTo(island.Id.ToString());
         }
 
-        static IEnumerable<(int X, int Z)> Square(int x, int z, int side) =>
-            from dx in Enumerable.Range(0, side) from dz in Enumerable.Range(0, side) select (x + dx, z + dz);
+        static IEnumerable<Column> Square(int x, int z, int side) =>
+            from dx in Enumerable.Range(0, side) from dz in Enumerable.Range(0, side) select new Column(x + dx, z + dz);
     }
 }

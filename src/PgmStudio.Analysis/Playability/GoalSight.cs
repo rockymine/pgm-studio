@@ -22,7 +22,7 @@ namespace PgmStudio.Analysis.Playability;
 /// <param name="Narrowest">The walk's narrowest stretch, read off its stations' breadths
 /// (<see cref="WalkGrade.Narrowest"/>).</param>
 public sealed record GoalJourney(string Team, bool Attacks, WalkPlace From, int Length, double? SeenAhead,
-    double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<(int X, int Y, int Z)> Hiders,
+    double? SeenAround, double Roofed, int SkySwitches, IReadOnlyList<BlockPlace> Hiders,
     IReadOnlyList<JourneyStation> Stations, WalkClimb? Climb, WalkNarrow? Narrowest)
 {
     /// <summary>The crowded share of each station's space (<see cref="Crowding"/>), averaged over the walk.</summary>
@@ -60,11 +60,11 @@ public sealed record JourneyStation(WalkPlace Place, double Along, double Facing
 /// <param name="Crowd">What stands round its box, or null without a seat.</param>
 /// <param name="Rise">How high its seat stands, or null without one.</param>
 public sealed record GoalRead(GoalTarget Goal, WalkPlace? Seat, int? SkyWalk, int Around, double SeenFrom,
-    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<(int X, int Y, int Z)> Hiders, IReadOnlyList<GoalWay> Ways,
+    IReadOnlyList<GoalJourney> Journeys, IReadOnlyList<BlockPlace> Hiders, IReadOnlyList<GoalWay> Ways,
     IReadOnlyList<JourneyStation>? SkyWay = null, Crowd? Crowd = null, SeatRise? Rise = null)
 {
     /// <summary>The block that roofs the goal's seat, or null where the seat is under open sky.</summary>
-    public (int X, int Y, int Z)? Roof(WalkGround ground) =>
+    public BlockPlace? Roof(WalkGround ground) =>
         Seat is { } seat && ground.RoofOver(seat) is { } roof ? (seat.X, roof, seat.Z) : null;
 }
 
@@ -117,8 +117,8 @@ public static class GoalSight
 
     /// <summary>The build step that laid most of <paramref name="blocks"/>, with one of its blocks to check in
     /// game, or null where no step is recorded for any of them.</summary>
-    public static (string Step, (int X, int Y, int Z) Block)? MostlyBy(Func<int, int, int, string?> causeAt,
-        IEnumerable<(int X, int Y, int Z)> blocks)
+    public static (string Step, BlockPlace Block)? MostlyBy(Func<int, int, int, string?> causeAt,
+        IEnumerable<BlockPlace> blocks)
     {
         var tally = blocks.Select(block => (Block: block, Step: causeAt(block.X, block.Y, block.Z)))
             .Where(entry => entry.Step is not null)
@@ -167,10 +167,10 @@ public static class GoalSight
 
     private static string Along(double? share) => share is { } at ? $"at {Percent(at)}" : "never";
 
-    private static string By(Func<int, int, int, string?> causeAt, IEnumerable<(int X, int Y, int Z)> blocks) =>
+    private static string By(Func<int, int, int, string?> causeAt, IEnumerable<BlockPlace> blocks) =>
         MostlyBy(causeAt, blocks) is { } most ? $" by {most.Step}" : "";
 
-    private static string Hidden(Func<int, int, int, string?> causeAt, IReadOnlyList<(int X, int Y, int Z)> hiders) =>
+    private static string Hidden(Func<int, int, int, string?> causeAt, IReadOnlyList<BlockPlace> hiders) =>
         MostlyBy(causeAt, hiders) is { } most
             ? $"; hidden mostly by {most.Step}, such as ({most.Block.X}, {most.Block.Y}, {most.Block.Z})"
             : "";
@@ -184,7 +184,7 @@ public static class GoalSight
         var breadths = places.Select((_, i) => GoalFooting.Breadth(places, i, ground)).ToList();
 
         double? ahead = null, turned = null;
-        var hiders = new List<(int X, int Y, int Z)>();
+        var hiders = new List<BlockPlace>();
         var stations = new List<JourneyStation>(places.Count);
         var roofed = 0;
         var switches = 0;

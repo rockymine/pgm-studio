@@ -14,7 +14,7 @@ namespace PgmStudio.Measures;
 public sealed record Sought(BlockCuboid Box, WalkPlace Seat, WalkGround Ground, Outlook Outlook)
 {
     /// <summary>The block over the seat, or null under open sky.</summary>
-    public (int X, int Y, int Z)? Roof => Ground.RoofOver(Seat) is { } roof ? (Seat.X, roof, Seat.Z) : null;
+    public BlockPlace? Roof => Ground.RoofOver(Seat) is { } roof ? (Seat.X, roof, Seat.Z) : null;
 }
 
 /// <summary>One attacking walk to what is sought.</summary>
@@ -22,7 +22,7 @@ public sealed record Sought(BlockCuboid Box, WalkPlace Seat, WalkGround Ground, 
 /// <param name="Length">Its length in blocks.</param>
 /// <param name="Seen">The share walked when first in view, or null for never.</param>
 /// <param name="Hiders">What hides it at each place before that.</param>
-public sealed record Approach(Placed From, int Length, double? Seen, IReadOnlyList<(int X, int Y, int Z)> Hiders);
+public sealed record Approach(Placed From, int Length, double? Seen, IReadOnlyList<BlockPlace> Hiders);
 
 /// <summary>How a goal or a wool room is seen and stood at.</summary>
 public static class Lookout
@@ -53,7 +53,7 @@ public static class Lookout
         foreach (var spawn in space.Placed.Where(start => start.Word == from && !start.Beside(placed)))
         {
             if (Walks.Between(spawn.Seat, sought.Seat, sought.Ground, MeasureWay.FewestBlocksWalk) is not { } way) continue;
-            var hiders = new List<(int X, int Y, int Z)>();
+            var hiders = new List<BlockPlace>();
             double? seen = null;
             foreach (var glance in Sight.Along(way.Places, sought.Ground.BlocksPerCell, sought.Box, Sightline.Stops(space.World!)))
             {

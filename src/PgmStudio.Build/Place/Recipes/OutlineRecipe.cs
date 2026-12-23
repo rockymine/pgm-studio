@@ -22,7 +22,7 @@ public static class OutlineRecipe
 
     /// <summary>The line as unpowered wire.</summary>
     public static Stamp Build(OutlineSettings outline) =>
-        new([StampPart.Of(StampParts.Outline, outline.Columns.Select(cell => (cell.X, 0, cell.Z)), Blocks.RedstoneWire)]);
+        new([StampPart.Of(StampParts.Outline, outline.Columns.Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.RedstoneWire)]);
 
     /// <summary>The line: along each edge that faces the void, round the corner where two meet.</summary>
     public static OutlineSettings Along(Columns areas, Columns holes, Columns ground)

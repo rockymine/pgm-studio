@@ -181,7 +181,7 @@ public static class SideLoft
     }
 
     /// <summary>The course each column tops at under the sides' rungs, lofted in runs of <see cref="LoftRungs"/>.</summary>
-    public static Dictionary<(int X, int Z), int> Columns(IEnumerable<IReadOnlyList<Shape>> sides)
+    public static Dictionary<Column, int> Columns(IEnumerable<IReadOnlyList<Shape>> sides)
         => sides.SelectMany(Lofts).SelectMany(loft => loft.Tops)
             .GroupBy(column => column.Key, column => column.Value)
             .ToDictionary(column => column.Key, column => column.Max());

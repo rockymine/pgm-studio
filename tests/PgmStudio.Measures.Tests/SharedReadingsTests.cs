@@ -41,7 +41,7 @@ public sealed class SharedReadingsTests
 
         await Assert.That(Cover.Roofs(record, Chest, PieceKinds.Tree)).IsTrue();
         await Assert.That(Cover.Roofs(record, Chest, PieceKinds.House)).IsFalse();
-        await Assert.That(Cover.Over(new Space(record), Chest)).IsEquivalentTo(new Dictionary<(int X, int Z), int?> { [(0, 0)] = null, [(1, 0)] = 0 });
+        await Assert.That(Cover.Over(new Space(record), Chest)).IsEquivalentTo(new Dictionary<Column, int?> { [(0, 0)] = null, [(1, 0)] = 0 });
         await Assert.That(Cover.Over(new Space(record), Chest, piece => piece.Kind == PieceKinds.House)[(1, 0)]).IsNull();
     }
 

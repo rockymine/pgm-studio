@@ -29,7 +29,7 @@ public static class StructureStamper
     /// open sky. Nothing is filled <b>downward</b>: what keeps a room from being entered from below is its own
     /// protection region, and a plinth sunk to <c>y 0</c> is a wall nobody drew.</para></summary>
     public static void StampFoundation(
-        VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+        VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop,
         int minX, int minZ, int maxX, int maxZ, WorldProvenance record, PieceId piece)
     {
         var frame = new Frame(new ColumnRect(minX, minZ, maxX, maxZ).Centre);
@@ -39,11 +39,11 @@ public static class StructureStamper
     }
 
     /// <summary>The stone that raises every column to the footprint's highest ground, in <paramref name="frame"/> with y 0 at <paramref name="floor"/>.</summary>
-    public static Stamp Foundation(IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
+    public static Stamp Foundation(IReadOnlyDictionary<Column, int> surfaceTop,
         int minX, int minZ, int maxX, int maxZ, Frame frame, int floor) =>
         new([StampPart.Of(StampParts.Foundation, FoundationTops(surfaceTop, minX, minZ, maxX, maxZ)
             .SelectMany(top => Enumerable.Range(surfaceTop[top.Key], Math.Max(0, top.Value - surfaceTop[top.Key]))
-                .Select(y => (Local: frame.ToLocal(top.Key), Y: y))).Select(block => (block.Local.X, block.Y - floor, block.Local.Z)), Blocks.Stone)]);
+                .Select(y => (Local: frame.ToLocal(top.Key), Y: y))).Select(block => new BlockPlace(block.Local.X, block.Y - floor, block.Local.Z)), Blocks.Stone)]);
 
 
     /// <summary>The surface <see cref="StampFoundation"/> leaves behind: every footprint cell with ground under
@@ -54,11 +54,11 @@ public static class StructureStamper
     /// ground by reading a surface map, so a room's plinth stays raw stone until the map handed to the painter
     /// says the ground reaches the levelled top. A cell the plinth did not have to raise is in here too, at the
     /// top it already had — the footprint's own surface, whether or not it moved.</para></summary>
-    public static Dictionary<(int X, int Z), int> FoundationTops(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int minX, int minZ, int maxX, int maxZ)
+    public static Dictionary<Column, int> FoundationTops(
+        IReadOnlyDictionary<Column, int> surfaceTop, int minX, int minZ, int maxX, int maxZ)
     {
         var level = FoundationLevel(surfaceTop, FoundationCells(minX, minZ, maxX, maxZ));
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var cell in FoundationCells(minX, minZ, maxX, maxZ))
             if (surfaceTop.ContainsKey(cell)) tops[cell] = level;             // no ground here to stand on
         return tops;
@@ -68,7 +68,7 @@ public static class StructureStamper
     /// <paramref name="cells"/>, and never below <c>y 1</c>. The one reading of a foundation's floor, for the
     /// stamp that lays it and for a check measuring what it lays.</summary>
     public static int FoundationLevel(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<(int X, int Z)> cells)
+        IReadOnlyDictionary<Column, int> surfaceTop, IEnumerable<Column> cells)
     {
         var level = 1;
         foreach (var cell in cells) level = Math.Max(level, surfaceTop.GetValueOrDefault(cell, 1));
@@ -82,7 +82,7 @@ public static class StructureStamper
     /// footprint is <b>max-exclusive</b> and a provenance rect is max-inclusive, so the two disagree by a
     /// column on each axis wherever the bounds are carried across by hand rather than walked — which is what
     /// this exists to stop.</summary>
-    public static IEnumerable<(int X, int Z)> FoundationCells(int minX, int minZ, int maxX, int maxZ)
+    public static IEnumerable<Column> FoundationCells(int minX, int minZ, int maxX, int maxZ)
     {
         for (var x = minX; x < maxX; x++)
         for (var z = minZ; z < maxZ; z++)
@@ -93,5 +93,5 @@ public static class StructureStamper
     public static Stamp EnclosureRim(IEnumerable<ColumnSegment> runs, Frame frame, int floor) =>
         new([StampPart.Of("rim", runs.Select(run => (run, Local: frame.ToLocal(run.Cell))).SelectMany(at =>
             Enumerable.Range(Math.Max(at.run.YFloor, 0), Math.Max(0, Math.Min(at.run.YTop, VoxelWorld.MaxHeight) - Math.Max(at.run.YFloor, 0)))
-                .Select(y => (at.Local.X, y - floor, at.Local.Z))), Blocks.Bedrock)]);
+                .Select(y => new BlockPlace(at.Local.X, y - floor, at.Local.Z))), Blocks.Bedrock)]);
 }

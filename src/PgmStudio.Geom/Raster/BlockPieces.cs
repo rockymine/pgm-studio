@@ -6,15 +6,15 @@ public static class BlockPieces
     /// <summary>The largest piece of a body whose blocks are joined face to face; every block touching it by no
     /// face is a stray and is dropped. Ties keep the piece whose first block comes first in x, y, z
     /// order.</summary>
-    public static HashSet<(int X, int Y, int Z)> Largest(IEnumerable<(int X, int Y, int Z)> body)
+    public static HashSet<BlockPlace> Largest(IEnumerable<BlockPlace> body)
     {
         var remaining = body.ToHashSet();
-        var largest = new HashSet<(int X, int Y, int Z)>();
+        var largest = new HashSet<BlockPlace>();
         foreach (var seed in remaining.OrderBy(cell => cell.X).ThenBy(cell => cell.Y).ThenBy(cell => cell.Z).ToList())
         {
             if (!remaining.Remove(seed)) continue;
-            var piece = new HashSet<(int X, int Y, int Z)> { seed };
-            var frontier = new Queue<(int X, int Y, int Z)>([seed]);
+            var piece = new HashSet<BlockPlace> { seed };
+            var frontier = new Queue<BlockPlace>([seed]);
             while (frontier.Count > 0)
             {
                 var (x, y, z) = frontier.Dequeue();

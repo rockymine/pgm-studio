@@ -23,7 +23,7 @@ public static class FloraOperations
         var claims = site.Claims(copies);
         var laying = new Laying(site.World);
         var growths = PlantGrowth.Of(area.Spec, area.Seed);
-        var grown = new List<List<(int X, int Z)>>();
+        var grown = new List<List<Column>>();
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
             var ring = area.Points.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z }).ToList();

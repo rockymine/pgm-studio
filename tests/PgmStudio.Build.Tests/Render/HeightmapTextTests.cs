@@ -1,4 +1,5 @@
 using PgmStudio.Build.Render;
+using PgmStudio.Geom;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests.Render;
@@ -7,7 +8,7 @@ namespace PgmStudio.Build.Tests.Render;
 /// spawns, goals, houses and water overprinted.</summary>
 public sealed class HeightmapTextTests
 {
-    private static Dictionary<(int X, int Z), int> Surface(params ((int X, int Z) Cell, int Height)[] cells) =>
+    private static Dictionary<Column, int> Surface(params (Column Cell, int Height)[] cells) =>
         cells.ToDictionary(entry => entry.Cell, entry => entry.Height);
 
     [Test]
@@ -44,7 +45,7 @@ public sealed class HeightmapTextTests
     [Test]
     public async Task Every_2_halves_the_grid_width()
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x <= 9; x++) surface[(x, 0)] = 5;
 
         var one = HeightmapText.Render(surface, new WorldProvenance(), [], every: 1)!;
@@ -58,7 +59,7 @@ public sealed class HeightmapTextTests
     [Test]
     public async Task A_board_with_no_ground_column_has_nothing_to_print()
     {
-        await Assert.That(HeightmapText.Render(new Dictionary<(int X, int Z), int>(), new WorldProvenance(), [], every: 1))
+        await Assert.That(HeightmapText.Render(new Dictionary<Column, int>(), new WorldProvenance(), [], every: 1))
             .IsNull();
     }
 }

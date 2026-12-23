@@ -48,7 +48,7 @@ public static class StagedWorld
         var world = new VoxelWorld();
         var copies = new List<Copy>();
         var nextX = int.MinValue;
-        (int X, int Y, int Z)? spawn = null;
+        BlockPlace? spawn = null;
 
         foreach (var stage in stages)
         {
@@ -65,7 +65,7 @@ public static class StagedWorld
             var middle = (signs.Count - 1) / 2;
             Placer.Place(world, new WorldProvenance(), new Stamp(
             [
-                StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (i - middle, 0, 0)), Blocks.Bedrock),
+                StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => new BlockPlace(i - middle, 0, 0)), Blocks.Bedrock),
                 SignRecipe.OnWalls("signs", signs.Select((lines, i) => (i - middle, 0, 1, Side.South, lines))),
             ]), new Placement(new Frame((labelX + middle, labelZ)), new Height.Absolute(1)), new PieceId(PieceKinds.Marker, stage, 0));
             nextX = bounds.MaxX + offset + 1 + Gap;

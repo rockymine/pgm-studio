@@ -25,14 +25,14 @@ public static class GoalWays
 
     private static readonly (int X, int Z)[] Sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
-    private static readonly (int X, int Z)[] Around =
+    private static readonly Column[] Around =
         [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
     /// <summary>Every way into the ground within <paramref name="margin"/> blocks of <paramref name="box"/>,
     /// reached from <paramref name="seat"/>, widest first.</summary>
     public static IReadOnlyList<GoalWay> Of(BlockCuboid box, WalkPlace seat, WalkGround ground, int margin = Margin)
     {
-        bool Within((int X, int Z) cell) =>
+        bool Within(Column cell) =>
             cell.X >= box.MinX - margin && cell.X <= box.LastX + margin
             && cell.Z >= box.MinZ - margin && cell.Z <= box.LastZ + margin;
 

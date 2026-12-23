@@ -62,7 +62,7 @@ public sealed class Standing
     /// <summary>A flag's banner and the block it stands on.</summary>
     public BlockCuboid HolderOf(FlagPostIntent post)
     {
-        var (x, y, z) = BannerOf(post) is { } banner ? (banner.MinX, banner.MinY, banner.MinZ) : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
+        var (x, y, z) = BannerOf(post) is { } banner ? new BlockPlace(banner.MinX, banner.MinY, banner.MinZ) : Column.BlockHolding(post.At.X, post.At.Y, post.At.Z);
         return BlockCuboid.FromLast(x, y - 1, z, x, y + 1, z);
     }
 

@@ -27,10 +27,10 @@ public static class StaircaseSmear
     /// as given. Only a column <paramref name="movable"/> allows is raised.</summary>
     /// <param name="tops">The course each column's ground tops at.</param>
     /// <param name="movable">Whether a column may be raised.</param>
-    public static Dictionary<(int X, int Z), int> Smear(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    public static Dictionary<Column, int> Smear(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        var raised = new Dictionary<(int X, int Z), int>();
+        var raised = new Dictionary<Column, int>();
         foreach (var (cell, top) in tops)
         {
             if (!movable(cell) || Noise(cell.X, cell.Z) < Threshold) continue;
@@ -49,7 +49,7 @@ public static class StaircaseSmear
 
     /// <summary>How many columns beside <paramref name="cell"/>, stepping along <paramref name="across"/> with
     /// <paramref name="sign"/>, stand at its height with the column uphill of each one block higher.</summary>
-    private static int Repeat(IReadOnlyDictionary<(int X, int Z), int> tops, (int X, int Z) cell, (int X, int Z) up,
+    private static int Repeat(IReadOnlyDictionary<Column, int> tops, Column cell, (int X, int Z) up,
                               (int X, int Z) across, int sign)
     {
         var top = tops[cell];

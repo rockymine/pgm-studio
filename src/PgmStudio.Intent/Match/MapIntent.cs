@@ -252,7 +252,7 @@ public readonly record struct WallStructure(
     public Shape Line() => Shape.Line([.. Points.Select(point => new double[] { point[0], point[1] })], Thickness / 2.0);
 
     /// <summary>The columns the wall stands in.</summary>
-    public IEnumerable<(int X, int Z)> Cells() => Line().Cells();
+    public IEnumerable<Column> Cells() => Line().Cells();
 
     /// <summary>The block rectangle those columns span, max-exclusive; empty at its first corner where it has none.</summary>
     public ColumnRect Bounds()

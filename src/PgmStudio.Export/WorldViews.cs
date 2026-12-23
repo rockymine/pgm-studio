@@ -144,7 +144,7 @@ public static class WorldViews
                                     int? stated = null)
     {
         var (lookX, lookZ) = Centre(room);
-        var cells = Columns.Of(room).Select(column => (column.X, column.Z)).ToList();
+        var cells = room.Cells().ToList();
         var grounds = cells.Where(built.Surface.ContainsKey).Select(cell => built.Surface[cell]).Order().ToList();
         if (grounds.Count == 0) return new WorldView(id, name, lookX, lookZ);
         var ground = grounds[grounds.Count / 2];
@@ -217,7 +217,7 @@ public static class WorldViews
     public static WorldView? PictureOf(BuiltWorld built, IEnumerable<WorldView> kept) =>
         kept.FirstOrDefault(view => view.Picture) ?? Overview(built.Surface);
 
-    private static WorldView? Overview(IReadOnlyDictionary<(int X, int Z), int> surface)
+    private static WorldView? Overview(IReadOnlyDictionary<Column, int> surface)
     {
         if (surface.Count == 0) return null;
         var bounds = ColumnRect.Around(surface.Keys);
@@ -262,7 +262,7 @@ public static class WorldViews
     private const double HighestEye = 320;
 
     /// <summary>The middle of the board's ground, which a building is seen from the side facing.</summary>
-    private static (double X, double Z) Middle(IReadOnlyDictionary<(int X, int Z), int> surface) =>
+    private static (double X, double Z) Middle(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? (0, 0) : Middle(ColumnRect.Around(surface.Keys));
 
     private static (double X, double Z) Middle(ColumnRect bounds) =>
@@ -271,7 +271,7 @@ public static class WorldViews
     private static WorldView At(string id, string name, Pt anchor) =>
         new(id, name, Column.AxisHolding(anchor.X), Column.AxisHolding(anchor.Z));
 
-    private static WorldView Over(string id, string name, IReadOnlyList<(int X, int Z)> cells) =>
+    private static WorldView Over(string id, string name, IReadOnlyList<Column> cells) =>
         new(id, name, (int)Math.Round(cells.Average(cell => cell.X)), (int)Math.Round(cells.Average(cell => cell.Z)));
 
     private static string TeamName(MapIntent intent, string team) =>
@@ -290,7 +290,7 @@ public static class WorldViews
         return top;
     }
 
-    private static (int X, int Z) Centre(ColumnRect room) =>
+    private static Column Centre(ColumnRect room) =>
         ((int)Math.Floor((room.MinX + room.MaxX - 1) / 2.0), (int)Math.Floor((room.MinZ + room.MaxZ - 1) / 2.0));
 
     /// <summary>The way a yaw faces, as a step on the board. The yaw is the game's — 0 faces south (+z), 90

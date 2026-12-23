@@ -42,7 +42,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     {
         var list = columns as IReadOnlyCollection<Column> ?? columns.ToList();
         if (list.Count == 0) return Empty;
-        var frame = ColumnRect.Around(list.Select(column => (column.X, column.Z)));
+        var frame = ColumnRect.Around(list);
         var bits = new ulong[Words(frame)];
         foreach (var column in list) Set(bits, Index(frame, column.X, column.Z));
         return Trimmed(frame, bits);
@@ -201,15 +201,15 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     }
 
     /// <summary>How many edge steps each held column lies in from the rim, up to <paramref name="most"/>.</summary>
-    public Dictionary<(int X, int Z), int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null, int? most = null) =>
+    public Dictionary<Column, int> StepsIn(Neighbours rim = Neighbours.Four, ColumnRect? within = null, int? most = null) =>
         StepsFrom(this.Where(column => column.Beside(rim).Any(next => !Contains(next) || (within is { } frame && !frame.Contains(next)))), most);
 
     /// <summary>How many edge steps through the set each held column lies from the nearest of <paramref name="seeds"/>.</summary>
     /// <param name="seeds">The columns that answer 0.</param>
     /// <param name="most">The count it stops at, or null.</param>
-    public Dictionary<(int X, int Z), int> StepsFrom(IEnumerable<Column> seeds, int? most = null)
+    public Dictionary<Column, int> StepsFrom(IEnumerable<Column> seeds, int? most = null)
     {
-        var steps = new Dictionary<(int X, int Z), int>(Count);
+        var steps = new Dictionary<Column, int>(Count);
         var frontier = new Queue<Column>();
         foreach (var seed in seeds)
             if (Contains(seed) && steps.TryAdd(seed, 0)) frontier.Enqueue(seed);
@@ -410,7 +410,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
 
     /// <summary>The set held by <paramref name="bits"/> over <paramref name="frame"/>, re-framed to the
     /// smallest rectangle round its columns so that two equal sets carry equal frames.</summary>
-    private static IEnumerable<(int X, int Z)> Set(ColumnRect frame, ulong[] bits)
+    private static IEnumerable<Column> Set(ColumnRect frame, ulong[] bits)
     {
         for (var z = frame.MinZ; z < frame.MaxZ; z++)
             for (var x = frame.MinX; x < frame.MaxX; x++)

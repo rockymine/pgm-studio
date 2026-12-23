@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using System.Security.Cryptography;
 using System.Text;
@@ -203,7 +204,7 @@ public static class FeatureData
                                 File.Exists(lifts) ? await ReadSegments(lifts) : null);
     }
 
-    public static async Task<List<(int, int)>> ReadFloorMarks(string path) =>
+    public static async Task<List<Column>> ReadFloorMarks(string path) =>
         [.. (await ReadParquet(path)).Select(r => (Convert.ToInt32(r["world_x"]), Convert.ToInt32(r["world_z"])))];
 
     public static async Task<List<(int, int, int, int)>> ReadSegments(string path) =>

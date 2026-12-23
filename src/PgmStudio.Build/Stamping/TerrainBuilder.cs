@@ -15,12 +15,12 @@ namespace PgmStudio.Build.Stamping;
 public sealed record BuiltTerrain(
     VoxelWorld World,
     WorldProvenance Record,
-    IReadOnlyDictionary<(int X, int Z), int> SurfaceTop,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> SurfaceByLayer,
-    IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>> FloorByLayer,
+    IReadOnlyDictionary<Column, int> SurfaceTop,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> SurfaceByLayer,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> FloorByLayer,
     IReadOnlySet<string>? ThingLayers = null)
 {
-    private IReadOnlyDictionary<(int X, int Z), int>? ground;
+    private IReadOnlyDictionary<Column, int>? ground;
 
     /// <summary><b>Where the ground is</b> — <see cref="SurfaceTop"/> with the things taken out, and the
     /// one answer everything that RESTS on the board reads: a room's floor, a goal's box and the plate under
@@ -29,36 +29,36 @@ public sealed record BuiltTerrain(
     /// <para><see cref="SurfaceTop"/> answers a different question — the highest thing standing at a cell —
     /// and that is not a place to stand: a cloud drawn at y78 over a car park is the top of every column under it,
     /// so a goal reading it would stand on the cloud, eighty-three blocks up. Read it for the cells it covers; read this for a height.</para></summary>
-    public IReadOnlyDictionary<(int X, int Z), int> Ground =>
+    public IReadOnlyDictionary<Column, int> Ground =>
         ground ??= ThingLayers is { Count: > 0 } things ? SurfaceExcept(things) : SurfaceTop;
 
     /// <summary>The ground a thing placed on <paramref name="layer"/> stands on: that layer's own surfaces,
     /// or — for a placement naming no layer, and for one naming a layer this board does not have —
     /// <see cref="Ground"/>. Naming the layer is how a monument sits in a hall instead of on the deck roofing
     /// it; naming none takes the board's ground, which is where everything already authored goes.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> SurfaceFor(string? layer) =>
+    public IReadOnlyDictionary<Column, int> SurfaceFor(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : Ground;
 
     /// <summary>The first air courses of the layer <paramref name="layer"/> names, which a placement's ground stays under, or null for none.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int>? Under(string? layer) =>
+    public IReadOnlyDictionary<Column, int>? Under(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer.TryGetValue(named, out var tops) ? tops : null;
 
     /// <summary>The floor of the ground a thing placed on <paramref name="layer"/> stands on, per cell of
     /// <see cref="SurfaceFor"/>: the lowest course of that layer's runs, or — for no layer, or one this board does
     /// not have — of the layer whose top is <see cref="Ground"/> there. A wall rises from it, so one stood on
     /// ground over a hall's roof starts on the roof instead of filling the hall.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> FloorFor(string? layer)
+    public IReadOnlyDictionary<Column, int> FloorFor(string? layer)
     {
         if (layer is { Length: > 0 } named && FloorByLayer.TryGetValue(named, out var floors)
             && SurfaceByLayer.ContainsKey(named)) return floors;
         return groundFloor ??= GroundFloor();
     }
 
-    private IReadOnlyDictionary<(int X, int Z), int>? groundFloor;
+    private IReadOnlyDictionary<Column, int>? groundFloor;
 
-    private Dictionary<(int X, int Z), int> GroundFloor()
+    private Dictionary<Column, int> GroundFloor()
     {
-        var floor = new Dictionary<(int X, int Z), int>(Ground.Count);
+        var floor = new Dictionary<Column, int>(Ground.Count);
         foreach (var (layer, tops) in SurfaceByLayer)
         {
             if (ThingLayers?.Contains(layer) == true || !FloorByLayer.TryGetValue(layer, out var floors)) continue;
@@ -75,10 +75,10 @@ public sealed record BuiltTerrain(
     /// is the highest thing standing at those cells and therefore <see cref="SurfaceTop"/>'s answer for them,
     /// which puts the ground under it out of reach of every pass that decorates terrain. Naming the prop
     /// layers here is what leaves that ground readable.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int> SurfaceExcept(IReadOnlySet<string> layers)
+    public IReadOnlyDictionary<Column, int> SurfaceExcept(IReadOnlySet<string> layers)
     {
         if (layers.Count == 0) return SurfaceTop;
-        var surface = new Dictionary<(int X, int Z), int>(SurfaceTop.Count);
+        var surface = new Dictionary<Column, int>(SurfaceTop.Count);
         foreach (var (layer, tops) in SurfaceByLayer)
         {
             if (layers.Contains(layer)) continue;
@@ -123,9 +123,9 @@ public static class TerrainBuilder
     /// <summary>An empty world for <paramref name="columns"/> to be laid into, their surfaces read already.</summary>
     public static BuiltTerrain Read(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
-        var byLayer = new Dictionary<string, Dictionary<(int X, int Z), int>>();
-        var floorOf = new Dictionary<string, Dictionary<(int X, int Z), int>>();
+        var surface = new Dictionary<Column, int>();
+        var byLayer = new Dictionary<string, Dictionary<Column, int>>();
+        var floorOf = new Dictionary<string, Dictionary<Column, int>>();
 
         foreach (var (x, z, yFloor, yTop, layer) in columns)
         {
@@ -141,21 +141,21 @@ public static class TerrainBuilder
 
         return new BuiltTerrain(new VoxelWorld(), new WorldProvenance(), surface,
             byLayer.ToDictionary(entry => entry.Key,
-                                 entry => (IReadOnlyDictionary<(int X, int Z), int>)entry.Value),
+                                 entry => (IReadOnlyDictionary<Column, int>)entry.Value),
             floorOf.ToDictionary(entry => entry.Key,
-                                 entry => (IReadOnlyDictionary<(int X, int Z), int>)entry.Value),
+                                 entry => (IReadOnlyDictionary<Column, int>)entry.Value),
             propLayers);
     }
 
     /// <summary>The first air course over each column of <paramref name="columns"/>, with no world laid.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int> SurfaceTops(IEnumerable<ColumnSegment> columns)
+    public static IReadOnlyDictionary<Column, int> SurfaceTops(IEnumerable<ColumnSegment> columns)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         foreach (var segment in columns) AddSurface(surface, segment.X, segment.Z, segment.YTop);
         return surface;
     }
 
-    private static void AddSurface(Dictionary<(int X, int Z), int> surface, int x, int z, int yTop)
+    private static void AddSurface(Dictionary<Column, int> surface, int x, int z, int yTop)
     {
         var top = Math.Clamp(yTop, 1, VoxelWorld.MaxHeight);
         if (!surface.TryGetValue((x, z), out var cur) || top > cur) surface[(x, z)] = top;

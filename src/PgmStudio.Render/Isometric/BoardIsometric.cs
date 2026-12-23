@@ -29,7 +29,7 @@ public static class BoardIsometric
     /// <param name="Underground">Whether the ground roofs it: a block a sketch layer laid, not a thing's,
     /// stands over some of its air. A building's rooms and the shade under a crown are not; on a world with no
     /// layer attribution every void is.</param>
-    public sealed record Cavity(int Cells, (int X, int Y, int Z) Min, (int X, int Y, int Z) Max, bool Sealed,
+    public sealed record Cavity(int Cells, BlockPlace Min, BlockPlace Max, bool Sealed,
                                 bool Underground);
 
     /// <summary>The smallest roofed void worth naming, in blocks of air.</summary>
@@ -65,14 +65,14 @@ public static class BoardIsometric
     /// <param name="ground">The blocks of the ground, or null where nothing tells them apart.</param>
     /// <param name="within">The drawn box; the voids are the whole board's.</param>
     public static (byte[] Png, IReadOnlyList<Cavity> Cavities)? XRay(
-        VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)>? ground, int quarter, int scale, string name,
+        VoxelWorld world, IReadOnlySet<BlockPlace>? ground, int quarter, int scale, string name,
         BlockCuboid? within = null)
     {
         var (blocks, found) = Found(world, ground);
         if (blocks.Count == 0) return null;
         var air = found.Where(entry => entry.Cavity.Underground).SelectMany(entry => entry.Air).ToHashSet();
 
-        var lining = new Dictionary<(int X, int Y, int Z), int>();
+        var lining = new Dictionary<BlockPlace, int>();
         foreach (var (x, y, z) in air)
             foreach (var cell in Around(x, y, z))
                 if (blocks.TryGetValue(cell, out var rgb)
@@ -110,16 +110,16 @@ public static class BoardIsometric
     /// <summary>Every roofed void of the board, largest first, and how many blocks it holds.</summary>
     /// <param name="ground">The blocks of the ground, or null where nothing tells them apart.</param>
     public static (IReadOnlyList<Cavity> Cavities, int Blocks) Scan(
-        VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)>? ground)
+        VoxelWorld world, IReadOnlySet<BlockPlace>? ground)
     {
         var (blocks, found) = Found(world, ground);
         return ([.. found.Select(entry => entry.Cavity)], blocks.Count);
     }
 
     /// <summary>The whole world's blocks and every roofed void in them, each told whether the ground roofs it.</summary>
-    private static (Dictionary<(int X, int Y, int Z), int> Blocks,
-                    List<(Cavity Cavity, HashSet<(int X, int Y, int Z)> Air)> Found) Found(
-        VoxelWorld world, IReadOnlySet<(int X, int Y, int Z)>? ground)
+    private static (Dictionary<BlockPlace, int> Blocks,
+                    List<(Cavity Cavity, HashSet<BlockPlace> Air)> Found) Found(
+        VoxelWorld world, IReadOnlySet<BlockPlace>? ground)
     {
         var blocks = Coloured(world, within: null);
         return (blocks, blocks.Count == 0 ? [] : Voids(blocks, ground));
@@ -140,9 +140,9 @@ public static class BoardIsometric
 
     // ── the blocks ─────────────────────────────────────────────────────────────────
 
-    private static Dictionary<(int X, int Y, int Z), int> Coloured(VoxelWorld world, BlockCuboid? within)
+    private static Dictionary<BlockPlace, int> Coloured(VoxelWorld world, BlockCuboid? within)
     {
-        var blocks = new Dictionary<(int X, int Y, int Z), int>();
+        var blocks = new Dictionary<BlockPlace, int>();
         foreach (var (x, z, runs) in WorldColumns.Of(world, within))
         {
             var biome = world.GetBiome(x, z);
@@ -159,9 +159,9 @@ public static class BoardIsometric
 
     /// <summary>The blocks turned <paramref name="quarter"/> quarters about the vertical, which is what stands
     /// the camera at that corner.</summary>
-    private static Dictionary<(int X, int Y, int Z), int> Turn(Dictionary<(int X, int Y, int Z), int> blocks, int quarter)
+    private static Dictionary<BlockPlace, int> Turn(Dictionary<BlockPlace, int> blocks, int quarter)
     {
-        var turned = new Dictionary<(int X, int Y, int Z), int>(blocks.Count);
+        var turned = new Dictionary<BlockPlace, int>(blocks.Count);
         foreach (var ((x, y, z), rgb) in blocks)
         {
             var (turnedX, turnedZ) = (x, z);
@@ -172,18 +172,18 @@ public static class BoardIsometric
     }
 
     /// <summary>Whether a block shows the camera anything: one of its three camera-facing neighbours is missing.</summary>
-    private static bool Shows<T>(Dictionary<(int X, int Y, int Z), T> blocks, (int X, int Y, int Z) cell) =>
+    private static bool Shows<T>(Dictionary<BlockPlace, T> blocks, BlockPlace cell) =>
         !blocks.ContainsKey((cell.X + 1, cell.Y, cell.Z)) || !blocks.ContainsKey((cell.X, cell.Y + 1, cell.Z))
         || !blocks.ContainsKey((cell.X, cell.Y, cell.Z + 1));
 
-    private static (int X, int Y, int Z)[] Around(int x, int y, int z) =>
+    private static BlockPlace[] Around(int x, int y, int z) =>
         [(x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)];
 
     // ── painting ───────────────────────────────────────────────────────────────────
 
     /// <summary>The blocks painted back to front with a caption under them. Depth along the camera is x + y + z,
     /// so ascending order draws the near ones last and no depth buffer is needed.</summary>
-    private static byte[] Paint(Dictionary<(int X, int Y, int Z), int> shown, int scale, string caption)
+    private static byte[] Paint(Dictionary<BlockPlace, int> shown, int scale, string caption)
     {
         int across = scale, down = Math.Max(1, scale / 2), up = scale;
         int leftmost = int.MaxValue, rightmost = int.MinValue, topmost = int.MaxValue, bottommost = int.MinValue;
@@ -271,10 +271,10 @@ public static class BoardIsometric
     /// its highest, so a run too tall to be a room is dropped without dropping the room in the same column. A
     /// void that no air reaching the open sky reaches is sealed; the sky is flooded from the shell of air padded
     /// a block round the board.</summary>
-    private static List<(Cavity Cavity, HashSet<(int X, int Y, int Z)> Air)> Voids(
-        Dictionary<(int X, int Y, int Z), int> blocks, IReadOnlySet<(int X, int Y, int Z)>? ground)
+    private static List<(Cavity Cavity, HashSet<BlockPlace> Air)> Voids(
+        Dictionary<BlockPlace, int> blocks, IReadOnlySet<BlockPlace>? ground)
     {
-        var columns = new Dictionary<(int X, int Z), List<int>>();
+        var columns = new Dictionary<Column, List<int>>();
         foreach (var (x, y, z) in blocks.Keys)
         {
             if (!columns.TryGetValue((x, z), out var heights)) columns[(x, z)] = heights = [];
@@ -333,7 +333,7 @@ public static class BoardIsometric
             }
         }
 
-        var found = new List<(Cavity Cavity, HashSet<(int X, int Y, int Z)> Air)>();
+        var found = new List<(Cavity Cavity, HashSet<BlockPlace> Air)>();
         roofed.Sort();
         foreach (var start in roofed)
         {
@@ -355,7 +355,7 @@ public static class BoardIsometric
             }
             if (held.Count < SmallestCavity) continue;
 
-            var air = held.Select((int X, int Y, int Z) (index) =>
+            var air = held.Select(BlockPlace (index) =>
             {
                 var (rest, x) = Math.DivRem(index, spanX);
                 var (y, z) = Math.DivRem(rest, spanZ);

@@ -19,9 +19,9 @@ public static class HouseOperations
 {
     private const string Word = "building";
 
-    private readonly record struct SeatedHouse(Piece Piece, Frame Carry, BuildingPlan Plan, IReadOnlyList<(int X, int Z)> Covered, int FloorY);
+    private readonly record struct SeatedHouse(Piece Piece, Frame Carry, BuildingPlan Plan, IReadOnlyList<Column> Covered, int FloorY);
 
-    private readonly record struct Excavation(int FloorY, int Columns, int Blocks, int Deepest, (int X, int Z) At);
+    private readonly record struct Excavation(int FloorY, int Columns, int Blocks, int Deepest, Column At);
 
     /// <summary>Places a building and its copies, or none and an answer.</summary>
     public static void House(DressingSite site, PropCopies<HouseProp> copies)
@@ -78,9 +78,9 @@ public static class HouseOperations
     }
 
     private static Finding? Declines(DressingSite site, HouseProp house, GroundClaims.LayerClaims claims, BuildingPlan plan,
-        IReadOnlyList<(int X, int Z)> covered, out int floorY)
+        IReadOnlyList<Column> covered, out int floorY)
     {
-        var (context, cells) = (site.Context, plan.Cells.Select(cell => (cell.X, cell.Z)).ToList());
+        var (context, cells) = (site.Context, plan.Cells.ToList());
         var (lowest, highest, bare) = SiteLevel.Read(context.GroundFor(house), cells);
         floorY = lowest - 1;
 
@@ -102,11 +102,11 @@ public static class HouseOperations
                 + $"its footprint, at least {Wording.Count(buries, "block", "blocks")}"), site.Answers, out var notLevel)
             ? notLevel : null;
 
-        Finding On(string rule, (int X, int Z) cell, string what) => Declined(rule, house.Id, Word, $"stands on ({cell.X}, {cell.Z}), {what}");
+        Finding On(string rule, Column cell, string what) => Declined(rule, house.Id, Word, $"stands on ({cell.X}, {cell.Z}), {what}");
     }
 
-    private static (int X, int Z)? First(IEnumerable<(int X, int Z)> cells, Func<(int X, int Z), bool> among) =>
-        cells.Where(among).Select(cell => ((int X, int Z)?)cell).FirstOrDefault();
+    private static Column? First(IEnumerable<Column> cells, Func<Column, bool> among) =>
+        cells.Where(among).Select(cell => (Column?)cell).FirstOrDefault();
 
     private static Finding? Closes(DressingSite site, HouseProp house, List<SeatedHouse> seats)
     {
@@ -137,16 +137,16 @@ public static class HouseOperations
         return dug;
     }
 
-    private static List<LaidBlock> Standing(VoxelWorld world, IReadOnlyList<(int X, int Z)> columns) =>
+    private static List<LaidBlock> Standing(VoxelWorld world, IReadOnlyList<Column> columns) =>
         [.. columns.SelectMany(column => Enumerable.Range(0, VoxelWorld.MaxHeight)
             .Select(y => (Y: y, Block: world.GetBlock(column.X, y, column.Z)))
             .Where(at => at.Block.Id != Blocks.Air)
             .Select(at => new LaidBlock(column.X, at.Y, column.Z, at.Block.Id, at.Block.Data)))];
 
-    private static IReadOnlyList<(int X, int Z)> Covered(BuildingPlan plan, HouseStyle style) =>
+    private static IReadOnlyList<Column> Covered(BuildingPlan plan, HouseStyle style) =>
         [.. plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, style).Cells()).Distinct().Select(at => (at.X, at.Z))];
 
-    private static Excavation Excavate(Laying world, PieceId piece, IReadOnlyDictionary<(int X, int Z), int> ground, BuildingPlan plan, int floorY)
+    private static Excavation Excavate(Laying world, PieceId piece, IReadOnlyDictionary<Column, int> ground, BuildingPlan plan, int floorY)
     {
         var dug = new Excavation(floorY, 0, 0, 0, default);
         foreach (var (x, z) in plan.Cells)

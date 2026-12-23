@@ -1,5 +1,6 @@
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;
@@ -20,7 +21,7 @@ public sealed class EmitterPlacementKnobTests
     private static (CompoundForm? Family, bool Overlap) Read(Compound a)
     {
         var (family, _) = ShapeClassifier.Classify(a);
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         var overlap = false;
         foreach (var p in a.Pieces)
             for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)

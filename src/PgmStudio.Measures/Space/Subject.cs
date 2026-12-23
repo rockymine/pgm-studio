@@ -51,10 +51,10 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
         ?? (Kind == SubjectKind.Region ? Word + (Number is { } number ? $" {number}" : "") + (Part is { } team ? $" of {team}" : "") : Word ?? "map");
 
     /// <summary>The blocks the subject owns, column by column.</summary>
-    public IReadOnlyDictionary<(int X, int Z), CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);
+    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);
 
     /// <summary>The blocks of a column owned by anything outside the subject, given the subject's own blocks.</summary>
-    public static CourseSet Others(WorldProvenance record, (int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), CourseSet> own) =>
+    public static CourseSet Others(WorldProvenance record, Column cell, IReadOnlyDictionary<Column, CourseSet> own) =>
         Extent.Held(record, cell.X, cell.Z).Except(own.GetValueOrDefault(cell));
 
     /// <summary>Every thing the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
@@ -68,7 +68,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     public static IReadOnlyList<PieceId> Rooms(WorldProvenance record) => [.. Things(record).Where(thing => Array.IndexOf(PieceKinds.Rooms, thing.Kind) >= 0)];
 
     /// <summary>Every column holding a block of a thing of <paramref name="kind"/>, or of a part named <paramref name="part"/>.</summary>
-    public static IReadOnlySet<(int X, int Z)> Columns(WorldProvenance record, string kind, string? part = null) =>
+    public static IReadOnlySet<Column> Columns(WorldProvenance record, string kind, string? part = null) =>
         record.Every.Where(entry => entry.Held.Piece.Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))
             .Select(entry => entry.Cell).ToHashSet();
 }

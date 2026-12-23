@@ -63,12 +63,12 @@ public static class ShapeMesh
     /// staying ground. A stated point past the mesh's outline states its edge, and then no point is derived on
     /// the columns beside no ground. Every point is joined by its images, so the surface runs on across a line of
     /// symmetry.</para></summary>
-    public static Dictionary<(int X, int Z), int> Courses(
-        IReadOnlyDictionary<(int X, int Z), int> own, Func<(int X, int Z), int?> staying,
-        IReadOnlySet<(int X, int Z)> beyond, IReadOnlyList<(double X, double Z, double Course)> stated,
+    public static Dictionary<Column, int> Courses(
+        IReadOnlyDictionary<Column, int> own, Func<Column, int?> staying,
+        IReadOnlySet<Column> beyond, IReadOnlyList<(double X, double Z, double Course)> stated,
         IReadOnlyList<Func<double, double, (double X, double Z)>> images)
     {
-        var courses = new Dictionary<(int X, int Z), int>();
+        var courses = new Dictionary<Column, int>();
         if (own.Count == 0) return courses;
         var columns = own.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
 
@@ -82,12 +82,12 @@ public static class ShapeMesh
         foreach (var cell in columns)
             foreach (var (dx, dz) in Around)
             {
-                var beside = (X: cell.X + dx, Z: cell.Z + dz);
+                var beside = cell.Shifted(dx, dz);
                 if (own.ContainsKey(beside) || beyond.Contains(beside)) continue;
                 var rim = staying(beside);
                 if (rim is null && edgeStated) continue;
                 var (at, course) = rim is { } held ? (beside, held) : (cell, own[cell]);
-                var middle = ((Column)at).Centre;
+                var middle = at.Centre;
                 derived.TryAdd((Math.DivRem(at.X - Mod(at.X), PointSpacing).Quotient,
                                 Math.DivRem(at.Z - Mod(at.Z), PointSpacing).Quotient, rim is null),
                                (middle[0], middle[1], course));
@@ -104,7 +104,7 @@ public static class ShapeMesh
             }
         if (points.Count == 0) return courses;
 
-        var grid = ColumnRect.Around(columns.Select(cell => (cell.X, cell.Z))).Grown(BlurReach);
+        var grid = ColumnRect.Around(columns).Grown(BlurReach);
         int minX = grid.MinX, minZ = grid.MinZ, width = grid.Width, depth = grid.Depth;
 
         var mesh = Shape.Mesh([.. points.DistinctBy(point => (Math.Round(point.X * 1e6), Math.Round(point.Z * 1e6)))

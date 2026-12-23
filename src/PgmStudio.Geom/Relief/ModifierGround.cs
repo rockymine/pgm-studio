@@ -45,7 +45,7 @@ internal sealed class AreaView
 /// a shifted position without seeing its own change.</summary>
 internal sealed class Ground
 {
-    private Dictionary<(int X, int Z), int>? _index;
+    private Dictionary<Column, int>? _index;
 
     public double[] Heights { get; }
     public double[] Xs { get; }
@@ -62,7 +62,7 @@ internal sealed class Ground
     {
         if (_index is null)
         {
-            _index = new Dictionary<(int X, int Z), int>(Heights.Length);
+            _index = new Dictionary<Column, int>(Heights.Length);
             for (var i = 0; i < Heights.Length; i++) _index[((int)Math.Floor(Xs[i]), (int)Math.Floor(Zs[i]))] = i;
         }
         return _index.TryGetValue((cellX, cellZ), out var found) ? found : -1;

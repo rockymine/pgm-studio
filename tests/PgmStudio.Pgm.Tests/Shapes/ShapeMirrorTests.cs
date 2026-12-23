@@ -21,7 +21,7 @@ public sealed class ShapeMirrorTests
     // a cell covered by more than one piece is a bug
     private static int Overlaps(Compound a)
     {
-        var seen = new HashSet<(int, int)>(); int n = 0;
+        var seen = new HashSet<Column>(); int n = 0;
         foreach (var p in a.Pieces)
             for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
                 for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++) if (!seen.Add((x, z))) n++;

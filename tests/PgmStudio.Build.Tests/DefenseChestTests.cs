@@ -17,9 +17,9 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class DefenseChestTests
 {
-    private static Dictionary<(int X, int Z), int> Flat(int minX, int minZ, int maxX, int maxZ, int top = 8)
+    private static Dictionary<Column, int> Flat(int minX, int minZ, int maxX, int maxZ, int top = 8)
     {
-        var surface = new Dictionary<(int, int), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = minX; x <= maxX; x++)
         for (var z = minZ; z <= maxZ; z++)
             surface[(x, z)] = top;

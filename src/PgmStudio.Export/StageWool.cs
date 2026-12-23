@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Lay;
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
@@ -32,15 +33,15 @@ public static class StageWool
 
     /// <summary>Repaint <paramref name="built"/>'s ground, laid from <paramref name="layoutJson"/>, by the stage
     /// that laid each column, and answer each column with the kind it was painted for.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), string> Paint(BuiltWorld built, string layoutJson)
+    public static IReadOnlyDictionary<Column, string> Paint(BuiltWorld built, string layoutJson)
     {
         var overridden = SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null && shape.Override)
             .Keys.Select(cell => (cell.X, cell.Z)).ToHashSet();
-        var lastBy = new Dictionary<(int X, int Z), string>();
+        var lastBy = new Dictionary<Column, string>();
         foreach (var move in built.Moves ?? [])
             foreach (var cell in move.Columns) lastBy[cell] = move.Kind;
 
-        var painted = new Dictionary<(int X, int Z), string>();
+        var painted = new Dictionary<Column, string>();
         foreach (var (cell, laid) in SketchRasterizer.Courses(built.Columns ?? []))
         {
             if (!lastBy.TryGetValue(cell, out var kind)) continue;

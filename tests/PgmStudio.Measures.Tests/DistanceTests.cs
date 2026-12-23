@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -103,8 +104,8 @@ public sealed class UnheldTests
         var record = new WorldProvenance();
         record.LayRect(0, 0, 2, 0, 10, 12, marker);
 
-        var beside = Distance.Beside(record, marker, new HashSet<(int X, int Z)> { (3, 0), (1, 1), (4, 4) });
+        var beside = Distance.Beside(record, marker, new HashSet<Column> { (3, 0), (1, 1), (4, 4) });
 
-        await Assert.That(beside).IsEquivalentTo(new[] { (1, 0), (2, 0) });
+        await Assert.That(beside).IsEquivalentTo(new Column[] { (1, 0), (2, 0) });
     }
 }

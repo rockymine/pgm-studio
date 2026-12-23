@@ -70,6 +70,6 @@ internal static class ZoneReadings
     private static IEnumerable<Reading>? EachPiece(Space space, Func<Columns, Reading> read) =>
         BuildZones.Pieces(space) is { Count: > 0 } pieces ? pieces.Select(read) : null;
 
-    private static Reading At((int X, int Z) cell, bool holds, string says, double? value = null) =>
+    private static Reading At(Column cell, bool holds, string says, double? value = null) =>
         new(holds, value, [(cell.X, 0, cell.Z)], says, Subject: Subject.Map);
 }

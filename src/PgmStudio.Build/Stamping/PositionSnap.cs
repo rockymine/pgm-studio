@@ -13,12 +13,12 @@ public static class PositionSnap
 
     /// <summary>The surface top at <paramref name="cell"/> (the first air Y — where a structure floor rests),
     /// or <paramref name="fallback"/> when the cell has no terrain column.</summary>
-    public static int SurfaceY((int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int fallback)
+    public static int SurfaceY(Column cell, IReadOnlyDictionary<Column, int> surfaceTop, int fallback)
         => surfaceTop.GetValueOrDefault(cell, fallback);
 
     /// <summary>The highest surface top among <paramref name="columns"/>, or <paramref name="fallback"/> where none has ground.</summary>
     public static int SurfaceYOver(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<Column> columns, int fallback)
+        IReadOnlyDictionary<Column, int> surfaceTop, IEnumerable<Column> columns, int fallback)
     {
         var top = int.MinValue;
         foreach (var column in columns)
