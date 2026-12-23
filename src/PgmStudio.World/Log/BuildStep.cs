@@ -28,8 +28,13 @@ public sealed record BuildStep(string Stage, string Operation, PieceId Piece)
     /// <summary>Per column, the blocks the step turned to air, which nothing owns after it.</summary>
     public IReadOnlyDictionary<(int X, int Z), CourseSet> Removed { get; init; } = None;
 
-    /// <summary>The step as a read prints it: its piece, with the part where it took blocks of one alone.</summary>
-    public string Name => Laid.Concat(Coloured).ToList() is [{ Name: { } part }] ? $"{Piece} {part}" : $"{Piece}";
+    /// <summary>The step as a read prints it: its piece, with the one part it took or the stamp all its parts are set in under.</summary>
+    public string Name => Laid.Concat(Coloured).Select(part => part.Name).ToList() switch
+    {
+        [{ } only] => $"{Piece} {only}",
+        [{ } first, ..] parts when StampParts.Outer(first) is { } outer && parts.All(part => StampParts.Within(part, outer)) => $"{Piece} {outer}",
+        _ => $"{Piece}",
+    };
 
     /// <summary>Every column the step laid, coloured or removed a block in.</summary>
     public IEnumerable<(int X, int Z)> Columns =>

@@ -90,6 +90,7 @@ public sealed class HousePartsTests
         await Assert.That(record.BlocksOf(Hall, StampParts.House).Values.Sum(courses => courses.Count))
             .IsEqualTo(record.BlocksOf(Hall).Values.Sum(courses => courses.Count));
         await Assert.That(record.BlocksOf(Hall, StampParts.Roof)).IsEmpty();
+        await Assert.That(record.Steps.Single().Name).IsEqualTo($"{Hall} {StampParts.House}");
     }
 
     [Test]
