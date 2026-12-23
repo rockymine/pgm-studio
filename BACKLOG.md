@@ -473,6 +473,20 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
+- [ ] **WE261 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
+  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
+  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
+  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
+  `docs/tools/sketch.md`.
+- [ ] **WE262 — The ladder of a shaft turns with the copy it stands in.** `SiteReadings.Carve` hangs it on the south wall of
+  the map in every copy, so on a turned map one team's ladder is at the wall their opponents' is not. Live board
+  untitled-sketch-7 has one at (-10, 1, -27). Hanging it on the turned wall lets `CarveSettings.LadderWall` go. Five
+  boards change, so show the author pictures first. `docs/tools/sketch.md`.
+- [ ] **WE263 — A carve reads its ground alike on every copy.** Where an end of a tunnel lies on a whole number, the ground
+  under it is read in the column east and south of the point on the map, which in a copy is another column than in the
+  drawn half. The copy's floor or roof then differs: gauntfell, tour-fell, hollin-spar and map-hybrid, 30 to 99 blocks each.
+  Reading it in the frame of the copy lets `CarveGround.Holding` go. Show the author pictures first.
+
 - [ ] **WE246 — A room lays its pads as pieces of its own.** `RoomOperations.Pad` lays a wool spawn and a spawn
   point under the id of their room, so the reader lists two pieces the record never holds, and their floor travels
   in `BuildSite.RoomFloors`. When rooms and the enclosure rim get a recipe, the pad is set into the room's stamp
@@ -509,6 +523,20 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   shape. Flora and the snow of a theme lay blocks under a piece the record's list does not hold, because the list wants a
   shape. Give both the area they cover as their shape and list them, then drop the test for a line.
   `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE258 — A cover's material is the one material format.** `CoverEntry.Material` is a function from a position to the blocks
+  of a stack, because the format of `Build/Paint` lacks two things: a material that answers several courses, such as a
+  cactus or a tall plant, and a pick among block lists by noise, such as the flowers of a meadow. Add both to the format
+  and state every entry of `FloraOverlay`, `SnowOverlay` and `StrokeOverlay` in it. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE259 — One place asks what a piece writes over.** `OverlayOperations.Lay` is the only code that asks
+  `Placement.Writes`. `Placer.Place` does not, and trees and chests yield by their own seating. Hold the rule in the
+  commit, so that a piece that yields keeps off standing blocks whoever lays it. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE260 — Small ends of the cover.** `MaskPosition.Around` may be null, so a mask that looks beside its position throws when
+  the paint asks it: such a mask says what it needs. `DressingPalette.Stamped` is a block list made by a predicate over
+  ids and belongs with the named block groups. `SnowOverlay.LayerAt` and `SnowOverlay.OpenGround` are readings of the site
+  written in the cover. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one

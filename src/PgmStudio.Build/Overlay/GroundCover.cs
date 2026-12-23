@@ -9,7 +9,7 @@ namespace PgmStudio.Build.Overlay;
 /// <param name="Piece">The piece, replacing the ground or yielding to it.</param>
 /// <param name="Cells">The columns of its shape, in the order they are laid.</param>
 /// <param name="Ground">The first air course over each column of its ground.</param>
-/// <param name="Entries">What it may lay on a column, the first one whose masks all hold.</param>
+/// <param name="Entries">What it may lay, the first whose masks all hold.</param>
 /// <param name="Part">The part its blocks belong to, or null.</param>
 public sealed record GroundCover(Piece Piece, IEnumerable<Column> Cells, IReadOnlyDictionary<Column, int> Ground,
     IReadOnlyList<CoverEntry> Entries, string? Part = null);
