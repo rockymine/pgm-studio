@@ -325,7 +325,8 @@ and a fall counted but not charged, routing around voids — never the straight 
 - **FR9 [author; amendment 2026-08-31]** **A crossing is at least 15 blocks of frontline.** The
   share `FR8` measures cannot see a front that is narrow in blocks and wide in proportion: a
   10-block frontline on a 10-block exposed face reads **1.00** and is still a funnel. Lint fires on
-  any face carrying a frontline under **15** blocks.
+  any front line under **15** blocks. A narrow one that faces a wider front line of the other team is
+  fine: one end is the funnel, the other the wide point (author, 2026-12-23).
 
 ## MD — Mid / stepping stones
 

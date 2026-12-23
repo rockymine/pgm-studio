@@ -48,8 +48,8 @@ public static class LayoutCriteria
     public static readonly Criterion FrontLineWidth = Complaint("frontLineWidth", "The widest front line of a map with wools is 5 to 80 blocks wide.",
         new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.FrontLine), new Limit("front line width", 5, 80, MeasureUnit.Blocks), LayoutRules.FrontlineFaceWidth);
 
-    /// <summary>Every front line is at least 15 blocks wide.</summary>
-    public static readonly Criterion FrontLineNarrow = Complaint("frontLineNarrow", "Every front line is at least 15 blocks wide.",
+    /// <summary>Every front line is at least 15 blocks wide, unless it faces a wider one of another team.</summary>
+    public static readonly Criterion FrontLineNarrow = Complaint("frontLineNarrow", "Every front line is at least 15 blocks wide, unless it faces a wider one of another team.",
         new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Least, MeasuredPlaces.FrontLine), Limit.Least("front line width", 15, MeasureUnit.Blocks), LayoutRules.MinimumFrontline);
 
     /// <summary>Front lines of 10 blocks or more take a third of the open side of their island.</summary>
