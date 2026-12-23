@@ -102,8 +102,7 @@ public static class ObjectiveRules
     /// <summary>A wool monument has no ground under it.</summary>
     /// <remarks>Move the room piece of the spawn in <c>pieces</c> until the monument stands on ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish,
-        Name = "wool monument over void", Group = CriteriaGroups.Goals,
-        RefusesAt = [RuleMoments.Map], KeptInMinimal = true)]
+        KeptInMinimal = true)]
     public const string WoolMonumentOverVoid = "OB31";
 
     /// <summary>A tree, boulder or building stands within 4 blocks of an objective's structure, or less than 10

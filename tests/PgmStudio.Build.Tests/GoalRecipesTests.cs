@@ -266,20 +266,20 @@ public sealed class GoalRecipesTests
     public async Task The_plate_lies_under_the_ground_and_does_not_lift_its_monument()
     {
         var surface = FlatSurface(64);
-        surface[(GoalRecipes.PlateSize / 2, 0)] = 70;
+        surface[(ObjectiveFootprint.PlateSize / 2, 0)] = 70;
         var (record, world) = (new WorldProvenance().Grounded(surface), World());
         Placer.Place(world, record, GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
             new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
 
         await Assert.That(record.LaidBox(Goal, StampParts.Body)!.Value.MinY).IsEqualTo(68);
-        await Assert.That(record.LaidBox(Goal, StampParts.Plate)).IsEqualTo(GoalRecipes.PlateUnder(default, 64));
+        await Assert.That(record.LaidBox(Goal, StampParts.Plate)).IsEqualTo(ObjectiveFootprint.PlateUnder(default, 64));
     }
 
     /// <summary>Ground too thin for a plate loses the plate and keeps the monument.</summary>
     [Test]
     public async Task A_plate_that_would_leave_the_world_is_left_out_alone()
     {
-        var (record, world) = (new WorldProvenance().Grounded(FlatSurface(GoalRecipes.PlateDepth)), World());
+        var (record, world) = (new WorldProvenance().Grounded(FlatSurface(ObjectiveFootprint.PlateDepth)), World());
         Placer.Place(world, record, GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Pillar3) }, floating: 4), Blocks.Obsidian),
             new Placement(new Frame((0, 0)), new Height.Area(4)), Goal);
 

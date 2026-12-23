@@ -25,9 +25,27 @@ public sealed record StatedRect(string Role, ColumnRect Rect, bool AlongX = fals
     public double Height => Top - Foot;
 }
 
-/// <summary>Rectangles laid against each other, stated by a document or read as the boxes of built pieces.</summary>
+/// <summary>The ground of one layer.</summary>
+/// <param name="Name">The layer's id.</param>
+/// <param name="Lowest">The lowest course of the layer in each column it has ground in.</param>
+/// <param name="OfAPiece">Whether a piece other than the ground was laid under it.</param>
+public sealed record StatedLayer(string Name, IReadOnlyDictionary<Column, int> Lowest, bool OfAPiece = false);
+
+/// <summary>An underground section, one image of it.</summary>
+/// <param name="Id">Its id, which every image shares.</param>
+/// <param name="Hall">The courses of its hall, from its lowest floor to under its roof.</param>
+/// <param name="Ring">The columns of its bedrock ring.</param>
+/// <param name="Fill">The columns of ground between the ring and the hall.</param>
+/// <param name="Slab">The course of the roof's slab in each column under it.</param>
+/// <param name="Whole">Whether every part of it is to be laid.</param>
+public sealed record StatedEnclosure(string Id, CourseSet Hall, IReadOnlyCollection<Column> Ring, IReadOnlyCollection<Column> Fill,
+    IReadOnlyDictionary<Column, int> Slab, bool Whole = true);
+
+/// <summary>What a map states before a block is laid: rectangles laid against each other, and the ground with its underground sections.</summary>
 /// <param name="Rects">The rectangles, numbered in this order.</param>
-public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects)
+/// <param name="Layers">The ground, layer by layer, or null where it is not known.</param>
+/// <param name="Enclosures">The underground sections, or null where they are not known.</param>
+public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null)
 {
     /// <summary>The rectangles stated as <paramref name="role"/>, as subjects.</summary>
     public IEnumerable<Subject> Named(string role) => Every.Where(subject => At(subject).Role == role);

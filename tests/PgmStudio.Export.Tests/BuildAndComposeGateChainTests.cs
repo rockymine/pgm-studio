@@ -4,6 +4,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Export.Tests;
 
@@ -56,6 +57,16 @@ public sealed class BuildAndComposeGateChainTests
         Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 2, 60), Yaw = 0 }],
     };
 
+    /// <summary><see cref="Intent"/> with a monument and a third team, which the check of the stored documents refuses.</summary>
+    private static MapIntent MonumentForThree() => Intent() with
+    {
+        Teams = [.. Intent().Teams!, new TeamDef { Id = "green", Color = "green" }],
+        Destroyables = [new DestroyableIntent { Id = "red", Owner = "red", Style = "cube-3", Anchor = new Pt(0, 2, 0), Float = 2, Stamp = new PieceId(PieceKinds.Destroyable, "red", 0) }],
+    };
+
+    /// <summary>Leaves the document one no check of the map file can read.</summary>
+    private static void BreakTheWools(Dict doc) => doc["wools"] = new List<object?> { "no wool" };
+
     private static Dict Doc(params string[] gamemodes) => new()
     {
         ["name"] = "m", ["version"] = "1.0.0",
@@ -93,7 +104,7 @@ public sealed class BuildAndComposeGateChainTests
         var result = MapExportComposer.BuildAndCompose(Doc("not-a-real-mode"), TwoIslands, MonumentOffTheBoard());
 
         var rules = result.Refusal!.Findings.Select(finding => finding.Rule).ToList();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("objective placement; unknown gamemode; the map cannot be played");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode; the map cannot be played");
         await Assert.That(rules).Contains(ObjectiveRules.WoolMonumentOverVoid);
         await Assert.That(rules).Contains(ObjectiveRules.UnknownGamemode);
         await Assert.That(rules).Contains(ExportRules.NotTraversable);
@@ -104,18 +115,17 @@ public sealed class BuildAndComposeGateChainTests
             .IsEquivalentTo(result.Refusal!.Error.Split("; "));
     }
 
-    /// <summary>A check that breaks on what an earlier gate refused leaves the refusal incomplete, and the refusal says
+    /// <summary>A check that breaks after an earlier gate refused leaves the refusal incomplete, and the refusal says
     /// whose checks did not answer.</summary>
     [Test]
     public async Task A_refusal_a_later_check_broke_past_names_the_checks_not_asked()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentOffTheBoard(),
-            decorate: _ => throw new InvalidOperationException("reads the goal the world check refused"));
+        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools);
 
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid);
+        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
         var missing = result.Refusal!.Findings.Single(finding => finding.Rule == ExportRules.NotAsked);
         await Assert.That(missing.Severity).IsNull();
-        await Assert.That(missing.Message).Contains("the stored documents, the map file, the walk");
+        await Assert.That(missing.Message).Contains("the map file, the walk");
     }
 
     /// <summary>Asked to override its refusals, the board cut in two is exported: its world and its map file are
@@ -136,16 +146,16 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(remarks.Any(finding => finding.Rule == ExportRules.NotTraversable)).IsTrue();
     }
 
-    /// <summary>A wool monument over the void fails a check of the built world, and everything after that check reads
-    /// a goal it refused. Asked to override, the export still answers: a world with the refusal as a complaint, or a refusal,
+    /// <summary>A wool monument over the void refuses the built map. Asked to override, the export still answers: a world with the refusal as a complaint, or a refusal,
     /// and never an exception.</summary>
     [Test]
-    public async Task A_board_failing_a_world_check_answers_when_its_refusals_are_overridden()
+    public async Task A_board_with_a_wool_monument_over_the_void_answers_when_its_refusals_are_overridden()
     {
         var overVoid = MonumentOffTheBoard();
         var refused = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid);
         await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid)
-            .Because("the monument has to fail a world check for this to ask anything");
+            .Because("the monument has to be refused for this to ask anything");
+        await Assert.That(refused.Refusal!.Findings.First(finding => finding.Rule == ObjectiveRules.WoolMonumentOverVoid).SubjectIds).IsEquivalentTo(["blue"]);
 
         var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid, overrideRefusals: true);
 
@@ -156,17 +166,16 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(result.Remarks!.Any(finding => finding.Rule == ObjectiveRules.WoolMonumentOverVoid)).IsTrue();
     }
 
-    /// <summary>Code past an overridden check may read what the check refused. Where it cannot go on, the export
+    /// <summary>Code past an overridden check may break. Where it cannot go on, the export
     /// answers the refusal it overrode, the one a plain export would have answered, rather than an exception.</summary>
     [Test]
     public async Task An_export_that_cannot_go_past_an_overridden_refusal_answers_that_refusal()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentOffTheBoard(),
-            decorate: _ => throw new InvalidOperationException("reads the goal the world check refused"), overrideRefusals: true);
+        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools, overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("objective placement");
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid);
+        await Assert.That(result.Refusal!.Error).IsEqualTo(DocumentChecks.PlayGate);
+        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
     }
 
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
