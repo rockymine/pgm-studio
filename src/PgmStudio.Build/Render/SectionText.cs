@@ -133,18 +133,20 @@ public static class SectionText
 
     private static Gathered Gather(VoxelWorld world, SectionAxis axis, int rangeMin, int rangeMax, int fixedCoord, int depth)
     {
-        var cutBox = axis == SectionAxis.AlongX
-            ? BlockCuboid.FromLast(rangeMin, 0, fixedCoord, rangeMax, VoxelWorld.MaxHeight - 1, fixedCoord + depth)
-            : BlockCuboid.FromLast(fixedCoord, 0, rangeMin, fixedCoord + depth, VoxelWorld.MaxHeight - 1, rangeMax);
-
         var columns = new Dictionary<int, Dictionary<int, (int Id, int Data, int Behind)>>();
-        foreach (var (x, z, runs) in WorldColumns.Of(world, cutBox))
+        for (var behind = 0; behind <= depth; behind++)
         {
-            var (cut, behind) = axis == SectionAxis.AlongX ? (x, z - fixedCoord) : (z, x - fixedCoord);
-            if (!columns.TryGetValue(cut, out var stack)) columns[cut] = stack = [];
-            foreach (var run in runs)
-                for (var y = run.YBottom; y <= run.YTopCourse; y++)
-                    if (!stack.TryGetValue(y, out var standing) || behind < standing.Behind) stack[y] = (run.BlockId, run.BlockData, behind);
+            var at = fixedCoord + behind;
+            var plane = axis == SectionAxis.AlongX
+                ? BlockCuboid.FromLast(rangeMin, 0, at, rangeMax, VoxelWorld.MaxHeight - 1, at)
+                : BlockCuboid.FromLast(at, 0, rangeMin, at, VoxelWorld.MaxHeight - 1, rangeMax);
+            foreach (var (x, z, runs) in WorldColumns.Of(world, plane))
+            {
+                var cut = axis == SectionAxis.AlongX ? x : z;
+                if (!columns.TryGetValue(cut, out var stack)) columns[cut] = stack = [];
+                foreach (var run in runs)
+                    for (var y = run.YBottom; y <= run.YTopCourse; y++) stack.TryAdd(y, (run.BlockId, run.BlockData, behind));
+            }
         }
         return new Gathered(columns, [.. world.ChunkCoords]);
     }
