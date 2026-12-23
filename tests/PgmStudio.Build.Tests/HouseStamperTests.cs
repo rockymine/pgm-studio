@@ -2176,4 +2176,59 @@ public sealed class HouseStamperTests
         await Assert.That(Cut(outer, 0)).IsTrue();
         await Assert.That(Cut(outer, 9)).IsFalse();
     }
+
+    private static readonly HouseStyle Stairs = new()
+    {
+        Roof = new RoofStyle
+        {
+            Stair = Blocks.SpruceStairs, Body = new SolidMaterial(Blocks.Planks, 1), Verge = new SolidMaterial(Blocks.Planks, 5),
+        },
+    };
+
+    /// <summary>A hall of 17 by 8 with a wing of 7 by 8 running into its long side.</summary>
+    private static Dictionary<Column, (int Y, int Id)> RoofTops(HouseStyle style)
+    {
+        var world = new VoxelWorld();
+        LaidHouse.Into(world, new BuildingPlan([new Wing(ColumnRect.FromSize(0, 0, 17, 8)), new Wing(ColumnRect.FromSize(5, 8, 7, 8))]), FloorY, style);
+        return ColumnRect.FromSize(0, 0, 17, 16).Grown(2).Cells()
+            .Select(at => (at, Y: Enumerable.Range(0, 48).Select(up => FloorY + 47 - up).FirstOrDefault(y => world.GetBlock(at.X, y, at.Z).Id != Blocks.Air)))
+            .Where(top => top.Y > 0).ToDictionary(top => top.at, top => (top.Y, world.GetBlock(top.at.X, top.Y, top.at.Z).Id));
+    }
+
+    [Test]
+    public async Task The_rim_runs_through_the_corner_where_two_eaves_meet()
+    {
+        var tops = RoofTops(Stairs);
+        var edge = tops.Where(top => top.Key.Beside(Neighbours.Eight).Any(next => !tops.ContainsKey(next))).ToList();
+
+        await Assert.That(edge.Where(top => top.Value.Id != Blocks.DarkOakStairs && !Blocks.Is(top.Value.Id, BlockTag.Slab)).Select(top => top.Key)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(RoofForm.Gable, 1)]
+    [Arguments(RoofForm.Gable, 2)]
+    [Arguments(RoofForm.Hip, 1)]
+    public async Task A_roof_in_stairs_shows_no_whole_block(RoofForm form, int pitch)
+    {
+        var tops = RoofTops(Stairs with { Roof = Stairs.Roof with { Form = form, Pitch = pitch } });
+
+        await Assert.That(tops.Where(top => top.Value.Id == Blocks.Planks).Select(top => top.Key)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_steep_wing_closes_every_step_where_it_runs_into_the_hall()
+    {
+        var world = new VoxelWorld();
+        var plan = new BuildingPlan([new Wing(ColumnRect.FromSize(0, 0, 17, 8)), new Wing(ColumnRect.FromSize(5, 8, 7, 8))]);
+        LaidHouse.Into(world, plan, FloorY, Stairs with { Roof = Stairs.Roof with { Pitch = 2 } });
+        var tops = RoofTops(Stairs with { Roof = Stairs.Roof with { Pitch = 2 } });
+        var open = from at in plan.Cells
+                   from next in at.Beside()
+                   where tops.ContainsKey(next)
+                   from y in Enumerable.Range(0, 48).Select(up => FloorY + up)
+                   where y > tops[next].Y && y < tops[at].Y && world.GetBlock(at.X, y, at.Z).Id == Blocks.Air
+                   select (at, y);
+
+        await Assert.That(open).IsEmpty();
+    }
 }
