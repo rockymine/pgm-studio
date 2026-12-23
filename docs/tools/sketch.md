@@ -705,8 +705,9 @@ The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round
 bottom to the roof, so they follow a void the shape adds and the sides of an opening. Every
 size of an enclosure stands in `EnclosureLimits`, by its role: the origin floor or an entry.
 The export writes the ring, the cores and the roof's slab
-as bedrock under the paint. Two checks of the built world read the enclosure, `ST13` and `ST14`, and the criterion
-`enclosureVoidOpen` (`LN7`) asks that no column of its void holds a block under the roof.
+as bedrock under the paint. One check of the built world reads the enclosure, `ST13`. The criterion `bedrockHidden` asks
+that none of its bedrock faces air, and `enclosureVoidOpen` (`LN7`) that no column of its void holds a block under
+the roof.
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
 floor under it plus the largest `clearance` of 13 or more any shape states, 13 where none does. Over the slab lies the

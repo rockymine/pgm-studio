@@ -27,6 +27,9 @@ public static class PlayRegions
     /// <summary>The void beside the floor of each enclosure.</summary>
     public const string EnclosureVoid = "enclosure void";
 
+    /// <summary>The islands the spawns of more than one team stand on.</summary>
+    public const string SharedGround = "shared ground";
+
     /// <summary>Every region word.</summary>
-    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid];
+    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid, SharedGround];
 }

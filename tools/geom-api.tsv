@@ -59,7 +59,6 @@ BlockRelation.Unrelated	O1	What an empty set answers against anything.
 BlockSize	A2	A block volume's extent, in whole blocks along each axis: what an author states for a cuboid before anything places it, and what a placed BlockCuboid measures.	
 BlockSize.IsSolid	A2	True when every side is at least one block.	
 BlockSize.Longest	A2	Its longest side.	
-BlockSize.StrictlyInside(BlockSize)	A2	True when a volume of this size, centred in outer, leaves at least one block of outer on both sides along every axis, so it touches none of its faces.	
 BlockSize.Volume	A2	How many blocks it holds.	
 BlockSize.Within(BlockSize)	A2	True when a volume of this size lies in outer and leaves at least one block of it uncovered.	
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	

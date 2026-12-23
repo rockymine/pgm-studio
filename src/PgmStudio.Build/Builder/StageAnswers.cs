@@ -17,9 +17,8 @@ namespace PgmStudio.Build.Builder;
 /// <summary>What is said of a whole stage once its last piece is built.</summary>
 public static class StageAnswers
 {
-    /// <summary>What is said of the game pieces: moved monuments, shared tint.</summary>
-    public static IEnumerable<Finding> OfGamePieces(BuildSite site) =>
-        [.. MovedMonuments(site), .. TintOverSharedGround(site)];
+    /// <summary>What is said of the game pieces: moved monuments.</summary>
+    public static IEnumerable<Finding> OfGamePieces(BuildSite site) => MovedMonuments(site);
 
     /// <summary>The capture points whose pad or sky marker holds no block that takes a team's colour.</summary>
     public static IEnumerable<Finding> CapturePointsShowColour(VoxelWorld world, Standing standing)
@@ -81,13 +80,4 @@ public static class StageAnswers
 
         static (int X, int Y, int Z) Cell(Pt at) => (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z));
     }
-
-    private static IEnumerable<Finding> TintOverSharedGround(BuildSite site) =>
-        TeamTerritory.Shared(site.Terrain.SurfaceTop.Keys, site.Map.Intent)
-            .Where(island => island.Cells.Any(cell => Materials.TintsByTeam(site.Map.Options.Paint.At(SketchLayer.GroundId, cell.X, cell.Z).Theme)))
-            .Select(island => new Finding(TerrainThemeRules.TintOverSharedGround,
-                $"island '{island.Island}' of {island.Cells.Count} cells has the spawns of "
-                + $"{string.Join(" and ", island.Teams.Select(team => $"'{team}'"))} "
-                + "and is painted with a team colour pattern",
-                Severity.Complaint, Field: $"islandTeams.{island.Island}", Subjects: [.. island.Teams]));
 }

@@ -34,10 +34,9 @@ its commit names the id. The skill `backlog` files and closes tasks.
   piece families together. `docs/tools/sketch.md`.
 
 - [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* pgmvox lays a single snow layer on
-  exposed leaf tops (`snow_on_crowns`); the author's walk names snow columns on trees as a fault,
-  and `PT6` complains of any snow on a tree's block. The question for the author: is one layer on a crown wanted.
-  With a yes, a step after the `snow` stage lays it over the snow line and `PT6`'s tree half allows exactly one
-  layer on a leaf top. `docs/tools/sketch.md`.
+  exposed leaf tops (`snow_on_crowns`). The criteria `snowCarried` and `snowShallow` allow snow on leaves, up to 2
+  blocks of it. The question for the author: is one layer on a crown wanted. With a yes, a step after the `snow` stage
+  lays it over the snow line. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
   makes.* `BoardVoids.Declare` names the markers only when it adds a buffer (`ComposedBoard.WithPieces`), so a
   composed board with an enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.Stamp`).
@@ -149,9 +148,9 @@ what is gathered here is the parked and dormant slices of the same surface.
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
 - [ ] **WE46 — A building is told when it is walled in its ground's colour.** Ore walls are refused (`HS5`). Left:
-  a complaint for a house whose wall material and the ground ringing its footprint resolve to one `TerrainPalette`
-  family — the house analogue of `DR-TONE` (`RockTone.cs`), raised where `SketchMaterialGate` reads the ground.
-  `docs/tools/sketch.md`.
+  a complaint for a house whose wall material and the ground ringing its footprint share their tones. The measure
+  stands (cover, overlap, ratio, as `boulderStandsOut` asks it); a criterion on the house with the author's limit is
+  missing. `docs/tools/sketch.md`.
 
   *9 of 50 buildings on the spec boards are walled in the ground's own family — `opus5-siderite-bowl` puts
   three grey-stone houses on grey stone, `sonnet-gantry` two brick houses on brick.*

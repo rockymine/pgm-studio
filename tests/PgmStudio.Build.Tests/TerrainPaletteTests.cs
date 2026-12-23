@@ -61,9 +61,9 @@ public sealed class TerrainPaletteTests
     {
         // Granite and andesite are both stone by id, and grouping them by that would put a warm rock in with
         // the grey — the single thing a family exists to distinguish.
-        await Assert.That(TerrainPalette.FamilyOf(Blocks.Stone, 1)).IsEqualTo("brick");
-        await Assert.That(TerrainPalette.FamilyOf(Blocks.Stone, 5)).IsEqualTo("grey stone");
-        await Assert.That(TerrainPalette.FamilyOf(Blocks.Stone, 0)).IsEqualTo("grey stone");
+        await Assert.That(BlockGroups.ToneOf(Blocks.Stone, 1)?.Name).IsEqualTo("brick");
+        await Assert.That(BlockGroups.ToneOf(Blocks.Stone, 5)?.Name).IsEqualTo("grey stone");
+        await Assert.That(BlockGroups.ToneOf(Blocks.Stone, 0)?.Name).IsEqualTo("grey stone");
     }
 
     [Test]
@@ -81,7 +81,7 @@ public sealed class TerrainPaletteTests
             foreach (var block in family.Blocks)
             {
                 await Assert.That(offered.Contains((block.Id, block.Data))).IsTrue();
-                await Assert.That(TerrainPalette.FamilyOf(block.Id, block.Data)).IsEqualTo(family.Name);
+                await Assert.That(BlockGroups.ToneOf(block.Id, block.Data)?.Name).IsEqualTo(family.Name);
             }
         }
     }
@@ -162,14 +162,14 @@ public sealed class TerrainPaletteTests
         // A shade that fell through to the plain "Stained clay" shade row would leave a themed board built on
         // the other eight dyes painted mostly as unnamed magenta.
         for (var data = 0; data < 16; data++)
-            await Assert.That(TerrainPalette.FamilyOf(Blocks.StainedClay, data)).IsNotNull();
+            await Assert.That(BlockGroups.ToneOf(Blocks.StainedClay, data)?.Name).IsNotNull();
     }
 
     [Test]
     public async Task Hay_bale_and_packed_ice_resolve_to_a_tone_family()
     {
-        await Assert.That(TerrainPalette.FamilyOf(170, 0)).IsNotNull(); // hay bale
-        await Assert.That(TerrainPalette.FamilyOf(174, 0)).IsNotNull(); // packed ice
+        await Assert.That(BlockGroups.ToneOf(170, 0)?.Name).IsNotNull(); // hay bale
+        await Assert.That(BlockGroups.ToneOf(174, 0)?.Name).IsNotNull(); // packed ice
     }
 
     [Test]
@@ -179,11 +179,11 @@ public sealed class TerrainPaletteTests
         // which is the vocabulary reporting its own gap. Four of these sit beside a variant of the same id the
         // vocabulary already claims; the fifth is the block an iron cube is built of, which stands on the
         // ground of every board that carries one.
-        await Assert.That(TerrainPalette.FamilyOf(24, 2)).IsEqualTo("sand");        // smooth sandstone, beside 24:0
-        await Assert.That(TerrainPalette.FamilyOf(98, 1)).IsEqualTo("cobble");      // mossy stone brick, beside 48:0
-        await Assert.That(TerrainPalette.FamilyOf(98, 3)).IsEqualTo("grey stone");  // chiselled stone brick, beside 98:0
-        await Assert.That(TerrainPalette.FamilyOf(99, 0)).IsEqualTo("sand");        // mushroom pores, a warm tan
-        await Assert.That(TerrainPalette.FamilyOf(42, 0)).IsEqualTo("ash");         // iron block
+        await Assert.That(BlockGroups.ToneOf(24, 2)?.Name).IsEqualTo("sand");        // smooth sandstone, beside 24:0
+        await Assert.That(BlockGroups.ToneOf(98, 1)?.Name).IsEqualTo("cobble");      // mossy stone brick, beside 48:0
+        await Assert.That(BlockGroups.ToneOf(98, 3)?.Name).IsEqualTo("grey stone");  // chiselled stone brick, beside 98:0
+        await Assert.That(BlockGroups.ToneOf(99, 0)?.Name).IsEqualTo("sand");        // mushroom pores, a warm tan
+        await Assert.That(BlockGroups.ToneOf(42, 0)?.Name).IsEqualTo("ash");         // iron block
     }
 
     [Test]
@@ -192,7 +192,7 @@ public sealed class TerrainPaletteTests
         // Bedrock is what a board stands on and what its rim is cut from, not a ground an author paints, so
         // the picker does not offer it. It is a full cube, so a column whose surface is bedrock still reports
         // as unnamed material.
-        await Assert.That(TerrainPalette.FamilyOf(Blocks.Bedrock, 0)).IsNull();
+        await Assert.That(BlockGroups.ToneOf(Blocks.Bedrock, 0)?.Name).IsNull();
         await Assert.That(Blocks.Is(Blocks.Bedrock, BlockTag.Full)).IsTrue();
     }
 

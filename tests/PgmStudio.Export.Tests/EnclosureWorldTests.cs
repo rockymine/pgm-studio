@@ -188,7 +188,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(lane.Fill.Contains((0, 60)) && lane.Fill.Contains((-9, 55))).IsTrue()
             .Because("the fill stands flush behind and beside the room");
         await Assert.That(Rules(Checks.Run(CheckStation.World, built)))
-            .DoesNotContain(LayoutRules.EnclosureNotBedrock).And.DoesNotContain(LayoutRules.EnclosureLining);
+            .DoesNotContain(LayoutRules.EnclosureNotBedrock);
     }
 
     [Test]
@@ -348,17 +348,17 @@ public sealed class EnclosureWorldTests
         [.. CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Regions: built.Regions), EnclosureCriteria.EnclosureVoidOpen).Where(judged => !judged.Met)];
 
     [Test]
-    public async Task A_built_enclosure_raises_none_of_the_three()
+    public async Task A_built_enclosure_raises_nothing()
     {
         var built = WorldBuilder.Build(Board, Turned);
 
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(ShownInside(built)).IsEmpty();
         await Assert.That(VoidClosed(built)).IsEmpty();
     }
 
     [Test]
-    public async Task A_flight_is_solid_to_each_tread_and_open_over_it_and_the_three_stay_silent()
+    public async Task A_flight_is_solid_to_each_tread_and_open_over_it_and_nothing_is_raised()
     {
         var built = WorldBuilder.Build(Board.Replace("\"width\": 5", "\"width\": 5, \"rise\": 4"), Turned);
         var world = built.World;
@@ -381,7 +381,7 @@ public sealed class EnclosureWorldTests
             }
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(ShownInside(built)).IsEmpty();
         await Assert.That(VoidClosed(built)).IsEmpty();
     }
 
@@ -402,24 +402,29 @@ public sealed class EnclosureWorldTests
     }
 
     [Test]
-    public async Task Bedrock_against_the_hall_and_a_slab_with_nothing_over_it_are_named()
+    public async Task Bedrock_against_the_hall_and_a_slab_with_nothing_over_it_face_the_air()
     {
         var built = WorldBuilder.Build(Board, Turned);
         var enclosure = built.Enclosures![0];
         var hall = enclosure.Hall.ToHashSet();
         var against = enclosure.Fill.First(cell => hall.Contains((cell.X + 1, cell.Z)) || hall.Contains((cell.X - 1, cell.Z)));
+        await Assert.That(Shown(built)).DoesNotContain((against.X, enclosure.RoofY - 1, against.Z));
         built.World.SetBlock(against.X, enclosure.RoofY - 1, against.Z, Blocks.Bedrock);
-
-        await Assert.That(Rules(WorldChecks.EnclosuresAreLinedAndCovered(built))).IsEquivalentTo([LayoutRules.EnclosureLining]);
+        await Assert.That(Shown(built)).Contains((against.X, enclosure.RoofY - 1, against.Z));
 
         var bare = WorldBuilder.Build(Board, Turned);
         var roofed = bare.Enclosures![0].Roofed.First();
         for (var y = bare.Enclosures[0].RoofY + 1; y < 60; y++) bare.World.SetBlock(roofed.X, y, roofed.Z, Blocks.Air);
-
-        var findings = WorldChecks.EnclosuresAreLinedAndCovered(bare).ToList();
-        await Assert.That(Rules(findings)).IsEquivalentTo([LayoutRules.EnclosureLining]);
-        await Assert.That(findings[0].Message).Contains("1 blocks of its roof slab");
+        await Assert.That(Shown(bare)).Contains((roofed.X, bare.Enclosures[0].RoofY, roofed.Z));
     }
+
+    private static IReadOnlyList<(int X, int Y, int Z)> Shown(BuiltWorld built) =>
+        CriteriaCatalogue.Judge(new Space(built.Provenance, built.World), BlockCriteria.BedrockHidden).Single().Where;
+
+    // Without the outer side of the ring and the edge of the slab over an entry's opening.
+    private static IEnumerable<(int X, int Y, int Z)> ShownInside(BuiltWorld built) =>
+        Shown(built).Where(block => built.Enclosures!.All(enclosure => !enclosure.Bedrock.Contains((block.X, block.Z))
+            && (block.Y != enclosure.RoofYAt((block.X, block.Z)) || built.World.GetBlock(block.X, block.Y + 1, block.Z).Id == Blocks.Air)));
 
     [Test]
     public async Task A_block_in_the_void_is_named_and_so_is_an_enclosure_with_no_void()
@@ -452,7 +457,7 @@ public sealed class EnclosureWorldTests
         """);
 
     [Test]
-    public async Task Added_void_and_openings_are_open_to_y_0_and_the_three_stay_silent()
+    public async Task Added_void_and_openings_are_open_to_y_0_and_nothing_is_raised()
     {
         var built = WorldBuilder.Build(Stated, Turned);
         var world = built.World;
@@ -472,7 +477,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosuresAreLinedAndCovered(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(ShownInside(built)).IsEmpty();
         await Assert.That(VoidClosed(built)).IsEmpty();
     }
 

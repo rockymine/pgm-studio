@@ -52,11 +52,7 @@ public enum LayoutReading
 
 public static class SketchLayoutCheck
 {
-    /// <summary>The rules read off the rasterized spans, which a <see cref="LayoutReading.Document"/> check
-    /// does not answer. Stated here, beside the code that skips them, because it is what the answer names to
-    /// a caller who took the shallower reading. What the caller is actually handed is
-    /// <c>SketchMaterialGate.GroundRules</c>, which is this list and the one rule that gate skips with them —
-    /// a rule id in <c>Minecraft</c>, which this project does not see.</summary>
+    /// <summary>The rules a <see cref="LayoutReading.Document"/> check leaves unanswered, read off the rasterized spans.</summary>
     public static readonly string[] GroundRules =
     [
         SketchRules.StackedInOneLayer, SketchRules.LayersOverlap, SketchRules.MassUnreached,

@@ -189,43 +189,6 @@ public static class Materials
         : material.Block() is { } block ? [block]
         : material.Entries().SelectMany(entry => Walk(entry.Material, fixtures));
 
-    /// <summary>Every block this material can resolve to <b>where something can rest on it</b> — the answer a
-    /// column a prop may stand on gets.
-    ///
-    /// <para>A depth stack narrows to its top course, which is the only one anything stands on. A slope stack
-    /// narrows to the bands under its <see cref="CliffAngle"/>: ground graded past that is a face, nothing
-    /// rests against a face, and what a board paints there says nothing about what a rock standing on the
-    /// meadow below meets. An inward or a height stack answers all of its bands — a ring in from the edge and
-    /// a course at a stated Y are both ground a prop can sit on.</para></summary>
-    public static IEnumerable<(int Id, int Data)> Resting(TerrainMaterial? material) => material switch
-    {
-        BandedMaterial { Axis: BandAxis.Depth } stacked
-            when stacked.Stack?.Bands is { Count: > 0 } bands => Resting(bands[0].Material),
-        BandedMaterial { Axis: BandAxis.Slope } graded =>
-            StoodOn(graded).SelectMany(band => Resting(band.Material)),
-        BandedMaterial banded => (banded.Stack?.Bands ?? []).SelectMany(band => Resting(band.Material))
-                                                              .Concat(Resting(banded.Beyond)),
-        TeamTintedMaterial tinted => Resting(tinted.Neutral),
-        CheckerMaterial checker => Resting(checker.Even).Concat(Resting(checker.Odd)),
-        _ => BlocksOf(material),
-    };
-
-    /// <summary>The bands of a slope stack that paint ground a prop may stand on — every band beginning under
-    /// the stack's <see cref="CliffAngle"/>. At least the first, so a stack whose every band is a face still
-    /// answers the shallowest of them rather than nothing.</summary>
-    private static IEnumerable<Band> StoodOn(BandedMaterial graded)
-    {
-        var bands = graded.Stack?.Bands ?? [];
-        var cliff = CliffAngle(graded);
-        var at = 0;
-        for (var index = 0; index < bands.Count; index++)
-        {
-            if (index > 0 && at >= cliff) yield break;
-            yield return bands[index];
-            at += Math.Max(1, bands[index].Thickness);
-        }
-    }
-
     /// <summary>The angle, in degrees from level, at which this ground stops being something a prop stands on
     /// and becomes a face — the start of the band that paints the steepest ground there is.
     ///
@@ -286,20 +249,6 @@ public static class Materials
     /// the 34 authored themes that do state it, which run 18° to 45°; the other 191 say nothing and this is
     /// what they are read at.</summary>
     public const int DefaultCliffAngle = 30;
-
-    /// <summary>Whether this material paints the owning team's colour anywhere in it.</summary>
-    public static bool TintsByTeam(TerrainMaterial? material) =>
-        material is TeamTintedMaterial
-        || (material is not null && !material.Draws() && material.Entries().Any(entry => TintsByTeam(entry.Material)));
-
-    /// <summary>Whether any bucket this theme actually paints tints by team. A bucket its own toggle turns
-    /// off writes nothing, so it states no colour; the fill has no toggle and always claims what the rest
-    /// left.</summary>
-    public static bool TintsByTeam(TerrainTheme theme) =>
-        (theme.Rim.Enabled && TintsByTeam(theme.Rim.Material))
-        || (theme.Surface.Enabled && TintsByTeam(theme.Surface.Material))
-        || (theme.WallEnabled && TintsByTeam(theme.Wall))
-        || TintsByTeam(theme.Fill);
 }
 
 /// <summary> A <see cref="BandStack"/> read along a distance — grass over two dirt, a wall's banded riser,

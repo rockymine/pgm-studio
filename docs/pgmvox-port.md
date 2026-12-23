@@ -200,7 +200,7 @@ authored export, and the `World` station reads each monument's plate back off th
 |---|---|---|
 | tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
 | bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
-| an underground section not enclosed in bedrock, or its bedrock not behind 1–2 blocks | `ST13`, `ST14`, asked of every build by the `World` station | `WE186`, `WE207`, landed |
+| an underground section not enclosed in bedrock, or its bedrock in sight | `ST13`, asked of every build by the `World` station, and the criterion `bedrockHidden` | `WE186`, `WE207`, landed |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml` | `OB34`, `EX9`, `ST6` on every export | `WE187`, landed |
 | houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane (landed, `LN7`); wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 
@@ -259,7 +259,7 @@ does is not ported again.
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
 | Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), all placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
-| Snow | the `snow` stage (`SnowCover`) and `PT6`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
+| Snow | the `snow` stage (`SnowCover`) and the criteria `snowCarried` and `snowShallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
 | Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
@@ -403,7 +403,7 @@ read with trees, plants and water left out:
 | D30 | Where boards live | **board scripts in `pgm-studio-mapgen/specs/<slug>/`, found by a relative `#:project` path to the sibling checkout; worlds in `maps/<mode>/<name>/`;** the studio's `tools/` gets nothing new |
 | D31 | Where the rules are stated | **in code, once.** The live list is `GET /api/rules`, families included, `rules.md` is history, and tags are dropped |
 | D32 | Whether a built world is turned | **no whole-world turn.** The stepwise ground fans its halves through `Symmetry`, and pgmvox's two half-turns go with the Python |
-| D33 | Where bedrock's rules sit | **three kinds — floor, defence wall, enclosure of an underground section — and the enclosure stays in `ST` as `ST13` and `ST14`,** with no new family |
+| D33 | Where bedrock's rules sit | **three kinds — floor, defence wall, enclosure of an underground section — and the enclosure stays in `ST` as `ST13`,** with no new family |
 | D34 | What happens to duplicate rules | **removed:** `EX2` and `WX17` stay, `PL2` and `PL8` go, their ids never reused |
 | D35 | How far a boulder may meet a path | **by one block at its edge,** the path staying passable |
 | D36 | What a place gains for the stepwise ground | **an optional kind and an optional height, and nothing else;** step parameters stay in the board script |

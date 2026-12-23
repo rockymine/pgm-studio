@@ -59,8 +59,9 @@ public static class DressingScope
     /// <param name="shells">The rooms the doors are read from.</param>
     /// <param name="keepClear">The columns of the shapes marked as kept clear.</param>
     /// <param name="enclosures">The underground sections of the map.</param>
+    /// <param name="ground">Every column of ground, which its islands are read from.</param>
     public static IReadOnlyDictionary<string, Columns> Regions(Standing standing, RoomShells shells,
-        IEnumerable<(int X, int Z)>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null)
+        IEnumerable<(int X, int Z)>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<(int X, int Z)>? ground = null)
     {
         var intent = standing.Intent;
         var wools = intent.Wools ?? [];
@@ -78,6 +79,7 @@ public static class DressingScope
             [PlayRegions.EntryPlate] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Entries)
                 .SelectMany(entry => entry.Place.Keys).Select(cell => (Column)cell)),
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void).Select(cell => (Column)cell)),
+            [PlayRegions.SharedGround] = TeamTerritory.Shared(ground ?? [], intent),
         };
 
         static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>

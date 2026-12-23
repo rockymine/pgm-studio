@@ -8,18 +8,11 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Criteria;
 
 namespace PgmStudio.Export.Tests;
 
-/// <summary>
-/// <c>PT5</c> — a team tint painted over land more than one team enters. The tint is one colour per canonical
-/// island, so an island both teams' spawns stand on wears one team's colour everywhere; a board whose ground
-/// is a single landmass, which is the ordinary shape of a capture board, is then the whole map in one colour.
-///
-/// <para>The finding is raised over the themes the painter resolves rather than over the registry, so the
-/// three cases are the three combinations that matter: shared ground with a tint, shared ground without one,
-/// and a tint over ground each team has to itself.</para>
-/// </summary>
+/// <summary>A board both teams spawn on, painted with and without the colour of a team.</summary>
 public sealed class TeamTintWorldTests
 {
     private static TerrainTheme Tinted => TerrainTheme.Default with
@@ -57,27 +50,19 @@ public sealed class TeamTintWorldTests
         Meta = new MetaIntent { Name = "Tint", Authors = [] },
     };
 
-    private static IReadOnlyList<Finding> Tint(BuiltWorld built) =>
-        [.. built.Declines.Where(finding => finding.Rule == TerrainThemeRules.TintOverSharedGround)];
+    private static IReadOnlyList<Judgement> Tint(BuiltWorld built) =>
+        [.. CriteriaCatalogue.Judge(MapWalk.Built(built, []).Space!, SurfaceCriteria.SharedGroundNeutral).Where(judged => !judged.Met)];
 
-    /// <summary>One landmass, both teams on it, a tint on its surface: the whole board wears red because red
-    /// compiled first, and the complaint says so with the island, the teams and how much ground it is.</summary>
     [Test]
     public async Task A_tint_over_one_island_both_teams_enter_is_a_complaint()
     {
         var built = WorldBuilder.Build(Board(Tinted, Slab("a", -40, 40)), TwoTeams);
 
-        // The defect the complaint is about, in the blocks: a cell in the far corner of blue's half wears
-        // red's clay, because the island's one owner is whichever spawn was read first.
-        await Assert.That(built.World.GetBlock(38, 3, 28))
-            .IsEqualTo((Blocks.StainedClay, WoolColors.DamageOf("red")));
+        var found = Tint(built).Single();
 
-        var found = Tint(built);
-        await Assert.That(found.Count).IsEqualTo(1);
-        await Assert.That(found[0].Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(found[0].Field).IsEqualTo("islandTeams.1");
-        await Assert.That(found[0].SubjectIds).IsEquivalentTo(new[] { "red", "blue" });
-        await Assert.That(found[0].Message).Contains("has the spawns of 'red' and 'blue'");
+        await Assert.That(found.Raised().Severity).IsEqualTo(Severity.Complaint);
+        await Assert.That(found.Measured!.Value).IsGreaterThan(0.9);
+        await Assert.That(found.Where).Contains((38, 3, 28));
     }
 
     /// <summary>The same board painted by a theme that states no team says nothing: shared ground is only a

@@ -54,10 +54,8 @@ public sealed class ChecksTests
         var gates = Checks.Each(CheckStation.World, WorldBuilder.Build(Layout, Intent(blueSpawns: true))).Select(asked => asked.Gate);
         await Assert.That(gates).IsEquivalentTo(new[] { "objective placement", "objectives do not float",
                                                 "a monument has its platform",
-                                                "snow lies on the ground",
                                                 "bedrock lies under ground", "ground over the void is marked",
-                                                "a building or a boulder stands whole", "an underground section is enclosed in bedrock",
-                                                "the bedrock of an underground section is lined and covered" },
+                                                "a building or a boulder stands whole", "an underground section is enclosed in bedrock" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -76,21 +74,6 @@ public sealed class ChecksTests
     {
         var raised = ComposedOf(WorldBuilder.Build(Layout, Intent(blueSpawns: true)));
         await Assert.That(raised.Any(finding => finding.Rule == ObjectiveRules.WoolCapturers)).IsFalse();
-    }
-
-    private static TreeOutline Tree(string unit, int x, int z, int height) =>
-        new(new PieceId("tree", unit, 0), [.. Enumerable.Range(1, height).Select(y => (x, y, z))]);
-
-    private static BuiltWorld Dressed(BuiltWorld built, params TreeOutline[] trees)
-    {
-        var record = new WorldProvenance();
-        foreach (var tree in trees)
-        {
-            var courses = tree.Blocks.GroupBy(block => (block.X, block.Z))
-                .ToDictionary(column => column.Key, column => column.Aggregate(default(CourseSet), (set, block) => set.With(block.Y)));
-            record.Lay(tree.Owner, courses);
-        }
-        return built with { Dressing = built.Dressing with { Owners = [.. trees.Select(tree => tree.Owner)], Record = record } };
     }
 
     [Test]
@@ -116,26 +99,7 @@ public sealed class ChecksTests
     }
 
     [Test]
-    public async Task Snow_resting_on_a_tree_and_a_column_of_snow_over_two_blocks_are_each_named()
-    {
-        var built = WorldBuilder.Build(Layout, Intent(blueSpawns: true));
-        var tree = Tree("a", 5, 5, 4);
-        var top = built.Surface[(5, 5)];
-        foreach (var (x, y, z) in tree.Blocks) built.World.SetBlock(x, top + y - 1, z, Minecraft.Palette.Blocks.Log, 0);
-        built = Dressed(built, tree with { Blocks = [.. tree.Blocks.Select(block => (block.X, top + block.Y - 1, block.Z))] });
-        built.World.SetBlock(5, top + 4, 5, Minecraft.Palette.Blocks.SnowLayer, 0);
-        for (var y = 0; y < 3; y++) built.World.SetBlock(-12, built.Surface[(-12, -12)] + y, -12, Minecraft.Palette.Blocks.SnowBlock, 0);
-
-        var snow = Checks.Run(CheckStation.World, built).Where(finding => finding.Rule == Build.Painting.TerrainThemeRules.SnowOffGround).ToList();
-
-        await Assert.That(snow.Count).IsEqualTo(2);
-        await Assert.That(snow.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
-        await Assert.That(snow[0].Message).Contains($"(5, {top + 4}, 5)");
-        await Assert.That(snow[1].Message).Contains("(-12,");
-    }
-
-    [Test]
-    public async Task A_snowy_dressed_build_lays_snow_and_raises_no_snow_off_the_ground()
+    public async Task A_snowy_dressed_build_lays_snow_and_meets_every_snow_criterion()
     {
         var layout = Layout.Replace("\"height\":1", "\"height\":8").TrimEnd()[..^1]
             + ",\"themes\":{\"cold\":{\"snow\":{\"depth\":3}}},\"mapTheme\":\"cold\",\"dressing\":{\"props\":["
@@ -147,6 +111,8 @@ public sealed class ChecksTests
             built.World.GetBlock(entry.Key.X, entry.Value, entry.Key.Z).Id == Minecraft.Palette.Blocks.SnowLayer);
         await Assert.That(built.Dressing.Trees).IsGreaterThan(0);
         await Assert.That(snowy).IsGreaterThan(built.Surface.Count / 2);
-        await Assert.That(Checks.Run(CheckStation.World, built).Any(finding => finding.Rule == Build.Painting.TerrainThemeRules.SnowOffGround)).IsFalse();
+        var judged = CriteriaCatalogue.Judge(new Measures.Space(built.Provenance, built.World, Surface: built.Surface), SurfaceCriteria.SnowCarried, SurfaceCriteria.SnowShallow);
+        await Assert.That(judged.Select(judgement => judgement.Criterion).Distinct().Count()).IsEqualTo(2);
+        await Assert.That(judged.Where(judgement => !judgement.Met)).IsEmpty();
     }
 }

@@ -19,9 +19,4 @@ public readonly record struct BlockSize(int Width, int Height, int Depth)
     /// <summary>True when a volume of this size lies in <paramref name="outer"/> and leaves at least one block of it uncovered.</summary>
     public bool Within(BlockSize outer) =>
         Width <= outer.Width && Height <= outer.Height && Depth <= outer.Depth && this != outer;
-
-    /// <summary>True when a volume of this size, centred in <paramref name="outer"/>, leaves at least one block of
-    /// <paramref name="outer"/> on both sides along every axis, so it touches none of its faces.</summary>
-    public bool StrictlyInside(BlockSize outer) =>
-        outer.Width - Width >= 2 && outer.Height - Height >= 2 && outer.Depth - Depth >= 2;
 }

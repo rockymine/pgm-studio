@@ -289,7 +289,7 @@ internal sealed class MapReport(
         if (PlacedProp.PavingStandoffOf(kind) is not { } standoff) return null;
         var level = kind == PieceKinds.House ? new ClaimRaster.Level(built.Surface, SiteLevel.Limit(new HouseStyle())) : null;
         return ClaimRaster.RenderSeats(
-            ClaimRaster.Seat(claims, kind, standoff, width, depth, level, SurfaceSoil.Of(built)));
+            ClaimRaster.Seat(claims, kind, standoff, width, depth, level, SurfaceSoil.Of(built, width, depth)));
     }
 
     /// <summary>The board's own extent, the ground's least and greatest x and z.</summary>

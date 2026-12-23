@@ -393,11 +393,4 @@ public static class LayoutRules
     /// surround, or delete the carve that cuts the surround from <c>carves</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World)]
     public const string EnclosureNotBedrock = "ST13";
-
-    /// <summary>The bedrock of an underground section has fewer than 1 or more than 2 blocks of other material
-    /// between it and the hall, or the roof's slab has no block over it.</summary>
-    /// <remarks>Either move the shape whose <c>operation</c> is <c>enclose</c> until nothing else is laid in its
-    /// surround, or set its <c>cover</c> to at least 1.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World)]
-    public const string EnclosureLining = "ST14";
 }

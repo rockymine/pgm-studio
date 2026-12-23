@@ -1,4 +1,5 @@
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
@@ -23,6 +24,9 @@ public static class TreeCriteria
 
     /// <summary>The fewest columns between two things that may not share one.</summary>
     public const int ApartLeast = 1;
+
+    /// <summary>The least share of the ground round a tree's foot a tree roots in.</summary>
+    public const double SoilLeast = 0.5;
 
     /// <summary>A tree stands clear of a goal's structure.</summary>
     public static readonly Criterion TreeOffGoal = Off("treeOffGoal", "A tree's foot keeps the limit from a goal's structure.",
@@ -97,9 +101,11 @@ public static class TreeCriteria
     public static readonly Criterion TreesApart = new("treesApart", CriteriaGroups.Pieces, "A tree shares no block and no block face with another tree.",
         Subject.Each(PieceKinds.Tree), null, Severity.Decline, [], Against: PieceKinds.Tree, Relation: "sharesNoFace", Alias: DressingRules.TreesTouch);
 
-    /// <summary>The ground under a tree's trunk is soil.</summary>
-    public static readonly Criterion TreeOnSoil = Criterion.Complaint("treeOnSoil", CriteriaGroups.Pieces, "The ground under a tree's trunk is soil.", Subject.Each(PieceKinds.Tree), "rootsInSoil")
-        with { Alias = DressingRules.TreeOnBareGround };
+    /// <summary>A tree stands among soil.</summary>
+    public static readonly Criterion TreeOnSoil = Criterion.Complaint("treeOnSoil", CriteriaGroups.Pieces,
+        "The ground round a tree's foot is soil for at least the limit.", Subject.Each(PieceKinds.Tree, StampParts.Foot),
+        new MeasureAsked(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), Limit.Least(nameof(SoilLeast), SoilLeast, MeasureUnit.Share))
+        with { Against = BlockGroups.RootingSoil, Alias = DressingRules.TreeOnBareGround };
 
     private static readonly IReadOnlyList<Criterion> Distances =
     [

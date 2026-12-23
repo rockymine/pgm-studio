@@ -4,8 +4,7 @@ using PgmStudio.Build.Painting;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// Where a board stops calling its ground a meadow (<see cref="Materials.CliffAngle"/>), and which of a slope
-/// stack's bands therefore paint ground a prop may stand on (<see cref="Materials.Resting"/>).
+/// Where a board stops calling its ground a meadow (<see cref="Materials.CliffAngle"/>).
 ///
 /// <para>A surface graded by slope states the boundary itself: the band that paints the steepest ground is its
 /// cliff, and where that band begins is the answer. Everything here is read off band thicknesses, which on the
@@ -96,36 +95,6 @@ public sealed class CliffAngleTests
         await Assert.That(Materials.CliffAngle(scattered)).IsEqualTo(18);
     }
 
-    /// <summary>The bands a prop may stand on are the ones under the cliff — the meadow and the graded band
-    /// between it and the face, which is the author's ruling. The face's own blocks are not ground anything
-    /// rests on and are not what a rock standing below it is read against.</summary>
-    [Test]
-    public async Task Resting_ground_is_every_band_under_the_face()
-    {
-        var surface = Graded(BandEnding.Hold,
-            new Band(new SolidMaterial(Grass), 16),
-            new Band(new SolidMaterial(Dirt), 14),
-            new Band(new SolidMaterial(Stone), 60));
-
-        await Assert.That(Materials.Resting(surface).Select(block => block.Id))
-            .IsEquivalentTo(new[] { Grass, Dirt });
-        // And the whole-tree walk still answers all three, which is what a question about the paint asks.
-        await Assert.That(Materials.BlocksOf(surface).Select(block => block.Id))
-            .IsEquivalentTo(new[] { Grass, Dirt, Stone });
-    }
-
-    /// <summary>A two-band stack has one band under its face, so the meadow is the whole of the ground a prop
-    /// can stand on.</summary>
-    [Test]
-    public async Task A_two_band_stack_rests_only_on_its_meadow()
-    {
-        var surface = Graded(BandEnding.Hold,
-            new Band(new SolidMaterial(Grass), 18),
-            new Band(new SolidMaterial(Stone), 72));
-
-        await Assert.That(Materials.Resting(surface).Select(block => block.Id)).IsEquivalentTo(new[] { Grass });
-    }
-
     /// <summary>One region is no grading. A single band painting every angle alike says nothing about where a
     /// face begins — calling its own start the cliff would make every cell of the board one — so it is read at
     /// the stated angle like any ground that grades by nothing, and every cell of it is ground.</summary>
@@ -137,7 +106,6 @@ public sealed class CliffAngleTests
         var surface = Graded(BandEnding.Hold, new Band(new SolidMaterial(Stone), span));
 
         await Assert.That(Materials.CliffAngle(surface)).IsEqualTo(Materials.DefaultCliffAngle);
-        await Assert.That(Materials.Resting(surface).Select(block => block.Id)).IsEquivalentTo(new[] { Stone });
     }
 
     /// <summary>One band that hands over is two regions and does grade: the band, then whatever is under the

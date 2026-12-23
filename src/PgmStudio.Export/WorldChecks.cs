@@ -85,47 +85,6 @@ public static class WorldChecks
         }
     }
 
-    /// <summary><b><c>PT6</c> — snow lies on the ground</b>: no snow rests on a block of a standing tree, and no column
-    /// of snow over the board's ground is more than <see cref="TerrainThemeRules.SnowColumnMost"/> blocks high.</summary>
-    [Check(CheckStation.World, Gate = "snow lies on the ground", Order = 5)]
-    public static IEnumerable<Finding> SnowLiesOnGround(BuiltWorld built)
-    {
-        var world = built.World;
-        foreach (var tree in built.Dressing.TreeOutlines)
-        {
-            var own = tree.Blocks.ToHashSet();
-            foreach (var (x, y, z) in tree.Blocks)
-                if (!own.Contains((x, y + 1, z)) && IsSnow(world.GetBlock(x, y + 1, z).Id))
-                {
-                    yield return new Finding(TerrainThemeRules.SnowOffGround,
-                        $"snow at ({x}, {y + 1}, {z}) rests on tree '{tree.Owner.Unit}'",
-                        Severity.Complaint, Field: "dressing.props", Subjects: [tree.Owner.Unit]);
-                    break;
-                }
-        }
-
-        var columns = 0;
-        (int X, int Y, int Z, int Run) first = default;
-        foreach (var (x, z) in built.Surface.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
-        {
-            var run = 0;
-            var tallest = (Low: 0, Run: 0);
-            for (var y = 0; y < VoxelWorld.MaxHeight; y++)
-            {
-                run = IsSnow(world.GetBlock(x, y, z).Id) ? run + 1 : 0;
-                if (run > tallest.Run) tallest = (y - run + 1, run);
-            }
-            if (tallest.Run <= TerrainThemeRules.SnowColumnMost) continue;
-            if (columns++ == 0) first = (x, tallest.Low, z, tallest.Run);
-        }
-        if (columns > 0)
-            yield return new Finding(TerrainThemeRules.SnowOffGround,
-                $"snow stands more than {TerrainThemeRules.SnowColumnMost} blocks high on {columns} "
-                + $"column{(columns == 1 ? "" : "s")}, first at ({first.X}, {first.Y}, {first.Z}) where it is {first.Run} blocks high",
-                Severity.Complaint);
-    }
-
-    private static bool IsSnow(int blockId) => blockId is Blocks.SnowLayer or Blocks.SnowBlock;
     /// <summary>Whether PGM reads the column at (<paramref name="x"/>, <paramref name="z"/>) as void: nothing
     /// stands at y 0. Block 36 there counts as standing, since PGM remembers it after taking it out on
     /// load.</summary>
@@ -187,8 +146,6 @@ public static class WorldChecks
         }
     }
 
-    /// <summary>The four steps from a cell to the cells sharing a side with it.</summary>
-    private static readonly IReadOnlyList<(int X, int Z)> Sides = Column.Steps(Neighbours.Four);
 
     /// <summary><b><c>ST13</c> — an underground section is enclosed in bedrock</b>: every block of each
     /// enclosure's bedrock ring over the height of its hall and every block of its roof's slab is bedrock, and
@@ -218,49 +175,6 @@ public static class WorldChecks
                 + $"{open.Count} blocks of its fill open between y {lowest} and y {enclosure.RoofY}, first at "
                 + $"({first.X}, {first.Y}, {first.Z})",
                 Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(bare.Count + open.Count, High: 0));
-        }
-    }
-
-    /// <summary><b><c>ST14</c> — the bedrock of an underground section carries 1 to 2 blocks of other material</b>:
-    /// at the course under the roof, no block of the surround sharing a side with the hall or a passage is
-    /// bedrock, every block of it further than 2 from them is, and over every block of the roof's slab lies a
-    /// block that is neither air nor bedrock.</summary>
-    [Check(CheckStation.World, Gate = "the bedrock of an underground section is lined and covered", Order = 12)]
-    public static IEnumerable<Finding> EnclosuresAreLinedAndCovered(BuiltWorld built)
-    {
-        foreach (var enclosure in (built.Enclosures ?? []).Where(enclosure => enclosure.Through is null))
-        {
-            var course = enclosure.RoofY - 1;
-            var inside = enclosure.Hall.Concat(enclosure.Entries.SelectMany(entry => entry.Passage.Keys)).ToHashSet();
-            bool Within((int X, int Z) cell, int reach)
-            {
-                for (var dx = -reach; dx <= reach; dx++)
-                for (var dz = -reach; dz <= reach; dz++)
-                    if (inside.Contains((cell.X + dx, cell.Z + dz))) return true;
-                return false;
-            }
-
-            var wrong = new List<(int X, int Z, bool Bare)>();
-            foreach (var cell in enclosure.Fill.Concat(enclosure.Bedrock))
-            {
-                var bedrock = built.World.GetBlock(cell.X, course, cell.Z).Id == Blocks.Bedrock;
-                if (bedrock && Sides.Any(step => inside.Contains((cell.X + step.X, cell.Z + step.Z)))) wrong.Add((cell.X, cell.Z, true));
-                else if (!bedrock && !Within(cell, EnclosureLimits.Fill.Lowest)) wrong.Add((cell.X, cell.Z, false));
-            }
-            var uncovered = enclosure.Roofed
-                .Where(cell => built.World.GetBlock(cell.X, enclosure.RoofYAt(cell) + 1, cell.Z).Id is Blocks.Air or Blocks.Bedrock)
-                .OrderBy(cell => cell.X).ThenBy(cell => cell.Z).ToList();
-            if (wrong.Count == 0 && uncovered.Count == 0) continue;
-
-            var where = wrong.Count > 0
-                ? wrong.OrderBy(block => block.X).ThenBy(block => block.Z).Select(block =>
-                    $"({block.X}, {course}, {block.Z}) with {(block.Bare ? "none" : $"more than {EnclosureLimits.Fill.Lowest}")}").First()
-                : $"({uncovered[0].X}, {enclosure.RoofYAt(uncovered[0]) + 1}, {uncovered[0].Z}) with nothing over the slab";
-            yield return new Finding(LayoutRules.EnclosureLining,
-                $"enclosure '{enclosure.Id}' has {wrong.Count} places where its bedrock does not stand behind 1 or "
-                + $"{EnclosureLimits.Fill.Lowest} blocks of other material and {uncovered.Count} blocks of its roof slab with no "
-                + $"block of other material over them, first at {where}",
-                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(wrong.Count + uncovered.Count, High: 0));
         }
     }
 }

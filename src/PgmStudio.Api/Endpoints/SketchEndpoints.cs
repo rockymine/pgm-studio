@@ -23,6 +23,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;
@@ -456,7 +457,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
             }
             level = new ClaimRaster.Level(board.Built.Surface, SiteLevel.Limit(style));
         }
-        var seating = ClaimRaster.Seat(board.Claims, kind, standoff, width, depth, level, SurfaceSoil.Of(board.Built));
+        var seating = ClaimRaster.Seat(board.Claims, kind, standoff, width, depth, level, SurfaceSoil.Of(board.Built, width, depth));
 
         if (TextAnswer.Wanted(HttpContext))
         {
@@ -474,15 +475,21 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
     }
 }
 
-/// <summary>What the surface block at a cell is rooted in, for the one placement rule that reads it
-/// (<c>DR-ROOT</c>): the block under the standing level of the built board, asked of the same world the
-/// dressing pass writes into. A cell off the board is not soil, which refuses it as the ground rule would.
-/// </summary>
+/// <summary>Whether the ground round a footprint is soil for as much as <see cref="TreeCriteria.TreeOnSoil"/> asks.</summary>
 internal static class SurfaceSoil
 {
-    public static Func<int, int, bool> Of(BuiltWorld built) => (x, z) =>
-        built.Surface.TryGetValue((x, z), out var standing) && standing > 0
-        && Blocks.RootsATree(built.World.GetBlock(x, standing - 1, z).Id);
+    /// <summary>Answers for a footprint of <paramref name="width"/> by <paramref name="depth"/> by its lowest corner; one off the ground is on none.</summary>
+    public static Func<int, int, bool> Of(BuiltWorld built, int width, int depth)
+    {
+        var soil = BlockGroups.Named(BlockGroups.RootingSoil)!;
+        return (x, z) =>
+        {
+            var foot = Columns.Of(ColumnRect.FromSize(x, z, width, depth)).Where(column => built.Surface.GetValueOrDefault(column) > 0)
+                .ToDictionary(column => (column.X, column.Z), column => CourseSet.Span(built.Surface[column], built.Surface[column]));
+            var ring = GroupShare.Beside(built.World, built.Provenance, foot, bare: true);
+            return ring.Count > 0 && ring.Count(block => soil.Holds(block.Id, block.Data)) >= TreeCriteria.SoilLeast * ring.Count;
+        };
+    }
 }
 
 /// <summary>POST /api/map/{slug}/sketch/probe-footprint — whether a ring stands on ground, asked of the

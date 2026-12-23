@@ -125,9 +125,9 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string HeldDry = "DR-HELD";
 
-    /// <summary>A boulder has no tone family apart from those of the ground under it.</summary>
-    /// <remarks>Change the <c>rock</c> of the boulder's recipe in <c>dressing.styles</c> to a material with a tone
-    /// family that the ground under it does not have.</remarks>
+    /// <summary>A boulder shares more than 50 percent of its tones with the ground round it.</summary>
+    /// <remarks>Change the <c>rock</c> of the boulder's recipe in <c>dressing.styles</c> to a material of a tone
+    /// family that the ground round it does not have.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
@@ -138,9 +138,9 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 
-    /// <summary>The ground under the trunk of a tree is not soil.</summary>
+    /// <summary>The ground round the foot of a tree has less than 50 percent soil.</summary>
     /// <remarks>Either move the tree in <c>dressing.props</c> onto soil, or change the <c>surface</c> of the
-    /// palette under it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
+    /// palette round it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string TreeOnBareGround = "DR-ROOT";
 

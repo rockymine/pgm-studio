@@ -89,6 +89,27 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
+    [Arguments(PieceKinds.Destroyable)]
+    [Arguments(PieceKinds.ScoreBox)]
+    public async Task Bedrock_of_a_monument_or_a_score_box_is_at_fault_where_it_shows_and_not_where_it_is_cased(string kind)
+    {
+        var (world, record) = Column();
+        var cells = new List<(int X, int Z)>();
+        for (var x = 0; x < 3; x++)
+            for (var z = 0; z < 3; z++)
+            {
+                cells.Add((x, z));
+                for (var y = 10; y <= 12; y++) world.SetBlock(x, y, z, Blocks.Obsidian);
+            }
+        record.Lay(cells, 10, 12, new PieceId(kind, "a", 0), StampParts.Body);
+        world.SetBlock(1, 11, 1, Blocks.Bedrock);
+        await Assert.That(Faults(world, record, BlockCriteria.BedrockHidden)).IsEqualTo(0);
+
+        world.SetBlock(1, 12, 1, Blocks.Bedrock);
+        await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), BlockCriteria.BedrockHidden).Single().Where).IsEquivalentTo([(1, 12, 1)]);
+    }
+
+    [Test]
     public async Task A_lone_source_by_the_void_is_alone_and_one_beside_ground_faces_the_air()
     {
         var (world, record) = Column();

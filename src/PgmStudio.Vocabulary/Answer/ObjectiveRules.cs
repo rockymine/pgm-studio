@@ -225,13 +225,12 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style)]
     public const string LargerThanThePresets = "OB48";
 
-    /// <summary>A monument's bedrock core touches a face of the monument, or leaves no block of it to
-    /// break.</summary>
+    /// <summary>A monument has no block to break round its bedrock core.</summary>
     /// <remarks>Either set the <c>core</c> of the monument in <c>destroyables</c> at least 2 blocks smaller than
     /// its <c>size</c> on every side, or set its <c>core</c> to 0 blocks on each side for a solid
     /// monument.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective, RuleConcern.Style, Stops = RuleStop.Finish)]
-    public const string CoreOnTheFace = "OB49";
+    public const string CoreFillsTheGoal = "OB49";
 
     /// <summary>A map has teams that score, and no score limit, time limit or objective that ends the match.</summary>
     /// <remarks>Either set the <c>scoreLimit</c> of the game settings to at least 1, or set the <c>duration</c> of its

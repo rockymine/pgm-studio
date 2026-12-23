@@ -43,7 +43,7 @@ public sealed record DressingContext(
     public static DressingContext Of(BuildSite site)
     {
         var (terrain, options, intent) = (site.Terrain, site.Map.Options, site.Map.Intent);
-        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures);
+        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys);
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
             DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.CliffAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),

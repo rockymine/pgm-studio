@@ -28,7 +28,7 @@ public static class SketchPartWrite
         var layout = SketchLayout.Stated(layoutJson);
         Complaints.Unread(http, layoutJson, layout);
         Complaints.Add(http, SketchLayoutCheck.Check(layout, LayoutReading.Document).AsComplaints());
-        Complaints.Unwalked(http, SketchMaterialGate.GroundRules);
+        Complaints.Unwalked(http, SketchLayoutCheck.GroundRules);
 
         var written = await DocumentWrite.StoreAsync(artifacts, mapId, ArtifactKind.SketchLayoutJson,
             "sketch layout", Encoding.UTF8.GetBytes(ProjectedLayout.Stored(layoutJson)), Revisions.Expected(http), ct);

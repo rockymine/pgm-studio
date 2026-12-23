@@ -42,7 +42,6 @@ src/PgmStudio.Api/Services/MapSource.cs	MapSource.ApplyAsync	2
 src/PgmStudio.Api/Services/SketchGeometryWrite.cs	SketchGeometryWrite.ReadAsync	2
 src/PgmStudio.Api/Services/SketchPartWrite.cs	SketchPartWrite.StoreAsync	1
 src/PgmStudio.Api/Services/SketchPreviews.cs	SketchPreviews.Of	1
-src/PgmStudio.Build/Builder/StageAnswers.cs	StageAnswers.TintOverSharedGround	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.AuthoredRoom	1
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	3
 src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildLayout	4
@@ -155,8 +154,6 @@ src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1
 src/PgmStudio.Export/DocumentChecks.cs	DocumentChecks.Rooms	2
-src/PgmStudio.Export/RockTone.cs	RockTone.Check	2
-src/PgmStudio.Export/RockTone.cs	RockTone.Standing	1
 src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.Materials	2
 src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.UnreadableRooms	1
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.BuildStagesOf	1
