@@ -11,11 +11,12 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public sealed class MapExportComposerGamemodeTests
 {
-    private static Dict Doc(params string[] gamemodes) => new()
+    private static Dict Doc(params string[] gamemodes)
     {
-        ["name"] = "m", ["version"] = "1.0.0", ["objective"] = "o",
-        ["gamemode"] = gamemodes.Cast<object?>().ToList(),
-    };
+        var doc = BareMap.Doc();
+        doc["gamemode"] = gamemodes.Cast<object?>().ToList();
+        return doc;
+    }
 
     [Test]
     public async Task An_unrecognized_gamemode_id_refuses_OB20()

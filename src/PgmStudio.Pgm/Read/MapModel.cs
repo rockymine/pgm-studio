@@ -362,6 +362,9 @@ public sealed class ScoreBox
 /// </summary>
 public sealed class Flag
 {
+    /// <summary>The fields of a flag that name a kit.</summary>
+    public static readonly string[] KitFields = ["pickup-kit", "drop-kit", "carry-kit"];
+
     public string Id = "";
     public string Name = "";                    // "" = PGM's "<Color> Flag", or "Flag"
     public string Color = "";                   // a dye; "" = the banner's own base colour
