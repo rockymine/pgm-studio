@@ -482,7 +482,7 @@ all.
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
 ground, the paint, the caves, the fluids and the snow commit their blocks themselves. A dressing prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. A house is built into a copy
-of its window of the world (`Stamp.Recorded`), and the placer lays what it recorded.
+of its window of the world, and the placer lays the stamp the house stamper answers.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
@@ -511,7 +511,7 @@ core floats its float, a flag's banner stands on the ground, and a control point
 | `DefenseChest.Chest` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
 | `WoolChests.Stack` | `lower/chest`, `upper/chest` | the wool room |
 | `StructureStamper.Foundation` | `foundation` | the room |
-| `HouseRecipe.Place` | `house` | the room |
+| `HouseStamper.Stamp` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the room, or the building of the dressing |
 | `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal |
 | `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
 | `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |
@@ -529,10 +529,19 @@ prefixed by the piece's name. A spawn room's contents are one recipe: the spawn'
 set in at each seat one course over the floor. A wool room's contents are one too: its `pad`, with a chest stack set in
 at each stack's cell.
 
-**A room's house is a recipe a function makes.** `Stamp.Recorded` runs the house stamper into a copy of the world's
-window around the house and takes every block it set, as it left it, as the part `house`; the placer then lays it at
-the room's floor. The foundation is the stone that raises the footprint to its level, the part `foundation`. Both
-belong to the room, block by block.
+**A house is a stamp of named parts.** The house stamper runs in a copy of the world's window around the house and
+answers every block it set under the part that set it last (`Stamp.Of`). The parts go by kind over the whole house and
+never by wing or storey. A room and a building of the dressing both set the house in under the name `house`, so the
+record holds its roof as `house/roof`.
+
+**The part `house` answers for the whole house.** The record reads a part by its own name or by the name of the stamp it was set
+in under (`StampParts.Within`), so a criterion asks for the house or for one part of it.
+
+**A window in a gable belongs to the gable.** The head course of a storey belongs to the wall, and the log ends past the
+corners to the posts and beams. A porch keeps its canopy, posts and rail.
+
+**A room's house stands on the room's floor.** The stone that raises the footprint to its level is the part `foundation`
+of the room, beside the house's own `house/foundation`. Both belong to the room, block by block.
 
 **Every image of a house is built of the same blocks.** The house stamper takes the board's `Fold` and reads each
 wall's, roof's and window's material at the cell that stands for all images (`Fold.Canonical`), the cell the terrain

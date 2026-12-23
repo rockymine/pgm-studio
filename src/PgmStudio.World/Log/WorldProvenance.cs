@@ -83,7 +83,7 @@ public sealed class WorldProvenance
     /// <summary>The pieces a step of which laid <paramref name="part"/>, in the order they were listed.</summary>
     public IReadOnlyList<Piece> PiecesLaying(string part)
     {
-        var laying = Steps.Where(step => step.Laid.Any(laid => laid.Name == part)).Select(step => step.Piece).ToHashSet();
+        var laying = Steps.Where(step => step.Laid.Any(laid => StampParts.Within(laid.Name, part))).Select(step => step.Piece).ToHashSet();
         return [.. Pieces.Where(piece => laying.Contains(piece.Id))];
     }
 
@@ -163,13 +163,13 @@ public sealed class WorldProvenance
         var blocks = new Dictionary<(int X, int Z), CourseSet>();
         foreach (var laid in _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid))
         {
-            if (part is not null && laid.Name != part) continue;
+            if (part is not null && !StampParts.Within(laid.Name, part)) continue;
             foreach (var cell in laid.Columns.Keys)
             {
                 if (blocks.ContainsKey(cell)) continue;
                 var owned = default(CourseSet);
                 foreach (var held in StackAt(cell.X, cell.Z))
-                    if (held.Piece == piece && (part is null || held.Part == part)) owned = owned.Union(held.Courses);
+                    if (held.Piece == piece && (part is null || StampParts.Within(held.Part, part))) owned = owned.Union(held.Courses);
                 if (!owned.IsEmpty) blocks[cell] = owned;
             }
         }
@@ -182,7 +182,7 @@ public sealed class WorldProvenance
     /// <summary>The smallest box holding every block <paramref name="piece"/> laid as one of <paramref name="parts"/>, or null.</summary>
     public BlockCuboid? LaidBox(PieceId piece, params string[] parts) =>
         Around([.. _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid)
-            .Where(laid => parts.Contains(laid.Name)).SelectMany(laid => laid.Columns)]);
+            .Where(laid => parts.Any(part => StampParts.Within(laid.Name, part))).SelectMany(laid => laid.Columns)]);
 
     private static BlockCuboid? Around(IReadOnlyCollection<KeyValuePair<(int X, int Z), CourseSet>> blocks) =>
         blocks.Count == 0 ? null

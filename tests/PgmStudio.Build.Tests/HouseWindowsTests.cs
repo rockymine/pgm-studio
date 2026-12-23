@@ -13,6 +13,11 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class HouseWindowsTests
 {
+    private static void Cut(VoxelWorld world, WindowSeat seat, WindowStyle style, int floorY)
+    {
+        foreach (var (x, y, z, id, data) in HouseWindows.Cut(seat, style, floorY)) world.SetBlock(x, y, z, id, data);
+    }
+
     private const int FloorY = 64;
 
     /// <summary>The runs of wall a plain rectangle stands in — four, one per side.</summary>
@@ -95,7 +100,7 @@ public sealed class HouseWindowsTests
     public async Task A_stair_lattice_turns_its_four_stairs_away_from_the_light_between_them()
     {
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(Side.North, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
+        Cut(world, new WindowSeat(Wall(Side.North, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
 
         // The raised half of each stair sits on the outside of the group, so the quarter each is missing points
         // at the centre and the four missing quarters meet there.
@@ -113,7 +118,7 @@ public sealed class HouseWindowsTests
         // The same window in a wall running the other way climbs north and south rather than east and west: the
         // step faces along the wall, not out through it.
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(Side.West, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
+        Cut(world, new WindowSeat(Wall(Side.West, 15, 11), 4, 2, 2, 2), WindowStyle.Lattice, 64);
 
         await Assert.That(world.GetBlock(0, 66, 4)).IsEqualTo((Blocks.OakStairs, Blocks.StairNorth));
         await Assert.That(world.GetBlock(0, 66, 5)).IsEqualTo((Blocks.OakStairs, Blocks.StairSouth));
@@ -123,7 +128,7 @@ public sealed class HouseWindowsTests
     public async Task A_slab_band_is_a_sill_a_lintel_and_open_air_between_them()
     {
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(Side.North, 15, 11), 4, 2, 2, 3), WindowStyle.Band, 64);
+        Cut(world, new WindowSeat(Wall(Side.North, 15, 11), 4, 2, 2, 3), WindowStyle.Band, 64);
 
         for (var x = 4; x <= 5; x++)
         {
@@ -137,7 +142,7 @@ public sealed class HouseWindowsTests
     public async Task A_pane_window_is_glazed_the_whole_way_across()
     {
         var world = new VoxelWorld();
-        HouseWindows.Cut(world, new WindowSeat(Wall(Side.South, 15, 11), 4, 2, 2, 2), WindowStyle.Glazed, 64);
+        Cut(world, new WindowSeat(Wall(Side.South, 15, 11), 4, 2, 2, 2), WindowStyle.Glazed, 64);
 
         for (var x = 4; x <= 5; x++)
             for (var y = 66; y <= 67; y++)
@@ -367,7 +372,7 @@ public sealed class HouseWindowsTests
         var (builtWidth, builtHeight) = style.Normalized();
         var world = new VoxelWorld();
         var seat = new WindowSeat(Wall(Side.North, 13, 9), 3, builtWidth, 2, builtHeight);
-        HouseWindows.Cut(world, seat, style, FloorY);
+        Cut(world, seat, style, FloorY);
 
         for (var step = 0; step < builtWidth; step++)
             for (var course = 0; course < builtHeight; course++)
