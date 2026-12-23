@@ -225,9 +225,16 @@ public static class Relations
         bool OfTheGround(int x, int y, int z) => space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true;
     }
 
-    /// <summary>Whether no ice of the ground lies on snow.</summary>
-    public static Reading? IceOffSnow(Space space, Subject map) =>
-        Sweep(space, block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block), (world, x, y, z) => y == 0 || world.GetBlock(x, y - 1, z) is var (under, data) && !Snow.Holds(under, data));
+    /// <summary>Whether every layer of ice on snow with a block over it is hidden at its sides.</summary>
+    public static Reading? IceOffSnow(Space space, Subject map)
+    {
+        return Sweep(space, block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block), (world, x, y, z) =>
+            y == 0 || world.GetBlock(x, y - 1, z) is var (under, data) && !Snow.Holds(under, data)
+            || !Blocks.Is(world.GetBlock(x, y + 1, z).Id, BlockTag.Full)
+            || !new Column(x, z).Beside().Any(side => Open(world, side, y) && Open(world, side, y - 1)));
+
+        static bool Open(VoxelWorld world, Column side, int y) => !Blocks.Is(world.GetBlock(side.X, y, side.Z).Id, BlockTag.Full | BlockTag.Liquid);
+    }
 
     /// <summary>Whether half the ice of the ground lies in patches of a course with more blocks than stone beside them.</summary>
     public static Reading? IceTogether(Space space, Subject map)

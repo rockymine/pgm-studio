@@ -86,7 +86,7 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
-    public async Task Ice_of_the_ground_on_snow_is_at_fault_and_snow_on_ice_is_not()
+    public async Task Ice_seen_between_two_layers_of_snow_is_at_fault_and_at_the_top_or_hidden_it_is_not()
     {
         var (world, record) = Column();
         world.SetBlock(0, 4, 0, Blocks.Ice);
@@ -95,7 +95,15 @@ public sealed class BlockCriteriaTests
 
         world.SetBlock(0, 4, 0, Blocks.SnowBlock);
         world.SetBlock(0, 5, 0, Blocks.PackedIce);
+        await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(0);
+
+        world.SetBlock(0, 3, 0, Blocks.SnowBlock);
+        world.SetBlock(0, 4, 0, Blocks.Ice);
+        world.SetBlock(0, 5, 0, Blocks.SnowBlock);
         await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(1);
+
+        foreach (var side in new Column(0, 0).Beside()) world.SetBlock(side.X, 4, side.Z, Blocks.StationaryWater);
+        await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(0);
     }
 
     [Test]
