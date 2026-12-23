@@ -15,10 +15,6 @@ public sealed record Compound(
     /// <summary>The piece the compound ends in, or null for a compound with no room.</summary>
     public FormRect? Room => Rects.FirstOrDefault(piece => piece.Part == CompoundParts.Room);
 
-    /// <summary>The same compound without its room and marker: the ground that leads to the room.</summary>
-    public Compound WithoutRoom() =>
-        new([.. Rects.Where(piece => piece.Part != CompoundParts.Room)], Vacancies);
-
     /// <summary>The compound, its pieces, vacancies, mouths and marker, turned onto its own box.</summary>
     public Compound Turned(Turn turn, int width, int height) => turn == Turn.None ? this : new(
         [.. Rects.Select(piece => piece with { Rect = turn.Rect(piece.Rect, width, height) })],

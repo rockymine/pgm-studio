@@ -3,11 +3,11 @@ using PgmStudio.Intent;
 using System.Text.Json;
 using PgmStudio.Geom;
 using System.Text.Json.Nodes;
-using PgmStudio.Build.Composition.Boards;
+using PgmStudio.Export.Authors;
 using PgmStudio.Vocabulary;
 using TUnit.Assertions.Enums;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// <see cref="Refinement.Apply"/> — everything a board states that its plan cannot, applied onto the documents

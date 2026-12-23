@@ -4,8 +4,8 @@ using PgmStudio.Build.Composition.Shapes;
 namespace PgmStudio.Pgm.Tests.Shapes;
 
 /// <summary>
-/// An emitted compound ends in its room: the room is the last piece, its part is <see cref="CompoundParts.Room"/>, the
-/// marker stands inside it, and <see cref="Compound.WithoutRoom"/> is every other piece with the vacancies unchanged.
+/// An emitted compound ends in its room: the room is the last piece, its part is <see cref="CompoundParts.Room"/>, and
+/// the marker stands inside it.
 /// </summary>
 public sealed class CompoundTests
 {
@@ -19,12 +19,6 @@ public sealed class CompoundTests
         var (x, z) = emit.Marker!.Value;
         var r = room!.Rect;
         await Assert.That(x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ).IsTrue();
-
-        var ground = emit.WithoutRoom();
-        await Assert.That(ground.Rects.SequenceEqual(emit.Rects.Take(emit.Rects.Count - 1))).IsTrue();
-        await Assert.That(ground.Room).IsNull();
-        await Assert.That(ground.Marker).IsNull();
-        await Assert.That(ground.Vacancies.SequenceEqual(emit.Vacancies)).IsTrue();
     }
 
     [Test]
