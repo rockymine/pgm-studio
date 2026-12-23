@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
@@ -18,7 +19,11 @@ public static class PieceReader
     public static ReadMap Read(MapIntent intent, BuildOptions options, BuildGround ground)
     {
         var map = new ReadMap(PieceNames.Assign(SymmetryExpander.Expand(intent with { ScoreBoxes = Faced(intent) })), options, ground);
-        return map with { Pieces = [.. ReaderTable.Rows.SelectMany(row => row.Pieces(map)).Select(RecipeCatalogue.Checked)] };
+        return map with
+        {
+            Pieces = [.. ReaderTable.Rows.SelectMany(row => row.Pieces(map)).Select(RecipeCatalogue.Checked)],
+            Answers = [.. ground.Raised, .. FieldCheck.Of(GoalFields.Rows, map.Intent), .. map.Intent.Observer is null ? [] : IntentFields.Author.Of(map.Intent)],
+        };
     }
 
     private static List<ScoreBoxIntent>? Faced(MapIntent intent)

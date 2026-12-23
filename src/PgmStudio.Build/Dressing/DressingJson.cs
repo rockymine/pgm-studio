@@ -250,7 +250,7 @@ public static class DressingJson
             for (var at = 0; at < item.Enchantments.Count; at++)
             {
                 var enchantment = item.Enchantments[at];
-                if (Stamping.ChestBuilder.EnchantmentId(enchantment.Name) is null)
+                if (ChestRecipes.EnchantmentId(enchantment.Name) is null)
                     throw new DressingParseException(subject, $"{field}.enchantments[{at}].name",
                         $"names enchantment '{enchantment.Name}', which does not exist");
                 if (enchantment.Level < 1)

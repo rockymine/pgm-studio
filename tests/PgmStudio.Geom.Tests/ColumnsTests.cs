@@ -300,6 +300,8 @@ public sealed class ColumnsTests
         await Assert.That(moved.Contains(10, -4)).IsTrue();
         await Assert.That(moved.Contains(11, -3)).IsTrue();
         await Assert.That(moved.Shifted(-10, 4)).IsEqualTo(set);
+        await Assert.That(set.Shifted(Side.North, 2)).IsEqualTo(set.Shifted(0, -2));
+        await Assert.That(set.Shifted(Side.East, 2)).IsEqualTo(set.Shifted(2, 0));
     }
 
     [Test]

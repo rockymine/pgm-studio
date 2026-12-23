@@ -27,7 +27,8 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("writes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault),
             JsonConverter(typeof(WritesConverter))] Writes Writes = Writes.Replace,
         [property: JsonPropertyName("recipe"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Recipe = null,
-        [property: JsonPropertyName("line"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LineEntry? Line = null);
+        [property: JsonPropertyName("line"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LineEntry? Line = null,
+        [property: JsonPropertyName("material"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Material = null);
 
     private sealed record LineEntry(
         [property: JsonPropertyName("points")] IReadOnlyList<double[]> Points,
@@ -85,7 +86,7 @@ public static class WorldProvenanceFile
             if (entry is { X: { } x, Z: { } z, Height: { } height })
                 provenance.List(new Piece(IdOf(slot), new Placement(new Frame((x, z), entry.Turn), height, entry.Writes),
                     entry.ParentId > 0 ? IdOf(entry.ParentId) : null, entry.Recipe,
-                    entry.Line is { } line ? Shape.Line(line.Points, line.HalfWidth) : null));
+                    entry.Line is { } line ? Shape.Line(line.Points, line.HalfWidth) : null, Material: entry.Material));
         foreach (var step in steps)
             provenance.AddStep(new BuildStep(step.Stage, step.Operation, IdOf(step.PieceSlot))
                 { Laid = Parts(step.Laid), Coloured = Parts(step.Coloured), Removed = Columns(step.Removed ?? []) });
@@ -121,7 +122,7 @@ public static class WorldProvenanceFile
                 ParentId = piece.Parent is { } parent ? slots[parent] : 0,
                 X = piece.Placement.Frame.Origin.X, Z = piece.Placement.Frame.Origin.Z,
                 Turn = piece.Placement.Frame.Turn, Height = piece.Placement.Height,
-                Writes = piece.Placement.Writes, Recipe = piece.Recipe, Line = Encode(piece.Shape),
+                Writes = piece.Placement.Writes, Recipe = piece.Recipe, Line = Encode(piece.Shape), Material = piece.Material,
             };
         });
         return new Sidecar([.. pieces], steps);

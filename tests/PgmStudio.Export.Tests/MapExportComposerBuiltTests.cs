@@ -43,7 +43,7 @@ public sealed class MapExportComposerBuiltTests
 
     private static BuildOptions Options() => new(
         RoomStyleScope.StylesOf((SketchLayout?)null),
-        MapPaint.Plain, [], [], [], null, null, ChestLoadouts.Seeded);
+        MapPaint.Plain, [], [], [], null, null, PgmStudio.Build.ChestLoadouts.Seeded);
 
     [Test]
     public async Task A_world_built_on_a_ground_composes_into_a_map_the_parser_reads()

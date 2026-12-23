@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Library;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build;
 
 /// <summary>The loadouts a map's stamped chests hold, by role: the map's own copy where its sketch states one, else the library seed's.</summary>
 public sealed class ChestLoadouts(IReadOnlyDictionary<string, IReadOnlyList<ChestItem>> stated)
@@ -10,8 +10,17 @@ public sealed class ChestLoadouts(IReadOnlyDictionary<string, IReadOnlyList<Ches
     /// <summary>The sketch member that states a map's loadouts.</summary>
     public const string Member = "loadouts";
 
+    /// <summary>The role of a chest beside a goal.</summary>
+    public const string Defense = "defense";
+
+    /// <summary>The role of the lower chest of a wool room's stack.</summary>
+    public const string WoolLower = "wool lower";
+
+    /// <summary>The role of the upper chest of a wool room's stack.</summary>
+    public const string WoolUpper = "wool upper";
+
     /// <summary>The chest roles a map may state a loadout for.</summary>
-    public static readonly string[] Roles = [DefenseChest.Loadout, WoolChests.LowerLoadout, WoolChests.UpperLoadout];
+    public static readonly string[] Roles = [Defense, WoolLower, WoolUpper];
 
     /// <summary>The seed's loadouts for every role.</summary>
     public static readonly ChestLoadouts Seeded = new(new Dictionary<string, IReadOnlyList<ChestItem>>());

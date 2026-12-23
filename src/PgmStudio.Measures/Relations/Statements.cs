@@ -8,10 +8,19 @@ internal static class Statements
     {
         ["observerStated"] = ObserverStated,
         ["pointsNamed"] = PointsNamed,
+        ["observerAtHeight"] = ObserverAtHeight,
     };
 
     private static IEnumerable<Reading>? ObserverStated(Space space, Subject map, Other? against, int broken) =>
         space.Standing?.Intent is { } intent ? [new(intent.Observer is not null, Says: "no observer spawn", Where: [])] : null;
+
+    private static IEnumerable<Reading>? ObserverAtHeight(Space space, Subject map, Other? against, int broken)
+    {
+        if (space is not { World: not null, Standing: { Intent.Observer: { } stated, Observer: { } stands } }) return null;
+        var (x, z) = ((int)stands.Point.X, (int)stands.Point.Z);
+        var (wanted, floor) = (Math.Max(1, (int)Math.Round(stated.Point.Y, MidpointRounding.AwayFromZero)), (int)stands.Point.Y - 1);
+        return [new(floor <= wanted, Where: [(x, floor, z)], Says: $"stated at y{wanted} and built at y{floor} at ({x}, {z})")];
+    }
 
     private static IEnumerable<Reading>? PointsNamed(Space space, Subject map, Other? against, int broken)
     {

@@ -17,7 +17,6 @@ src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Bays	1
 src/PgmStudio.Build/Sketch/SideLoft.cs	SideLoft.Behind	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.LoftSides	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.FadeIn	2
-src/PgmStudio.Build/Stamping/ControlPointStamper.cs	ControlPointStamper.Cells	1
 src/PgmStudio.Client/Features/Configure/WoolSpawnStep.razor.cs	WoolSpawnStep.Partners	1
 src/PgmStudio.Client/Features/Configure/WoolSpawnStep.razor.cs	WoolSpawnStep.ReDerivePartners	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1

@@ -3,11 +3,20 @@ using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Stamping;
+namespace PgmStudio.Build;
 
 /// <summary>The block a destroyable is laid in, out of the material its intent states.</summary>
 public static class DestroyableBlocks
 {
+    /// <summary>Whether a monument names a style and a size it can be built in.</summary>
+    public static bool IsBuildable(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
+        && goal.Size is not { IsSolid: false } && (style != DestroyableStyle.Block || goal.Size is not null)
+        && (goal.BedrockCore is not { } core || core.Within(goal.Extent));
+
+    /// <summary>The material a monument is built in, whatever it asked for, or what it asked for in an unknown style.</summary>
+    public static string Resolve(DestroyableIntent goal) =>
+        DestroyableStyles.TryParse(goal.Style, out var style) ? Resolve(style, goal.Materials, goal.Size, goal.Core) : goal.Materials;
+
     /// <summary>The block a material match names, or obsidian where it names none the studio builds.</summary>
     public static int BlockId(string? materials)
     {

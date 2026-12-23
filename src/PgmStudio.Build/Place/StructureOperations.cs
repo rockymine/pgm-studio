@@ -1,73 +1,51 @@
-using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Minecraft;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
-/// <summary>Builds the structures of a match that are neither a room nor a goal.</summary>
+/// <summary>Builds the structures whose recipe is told what stands around them.</summary>
 public static class StructureOperations
 {
     /// <summary>Raises an approach wall from the floor of its layer over the highest ground it crosses.</summary>
     public static void Wall(BuildSite site, Piece piece, WallStructure wall)
     {
         var cells = wall.Cells().ToList();
-        var surface = site.Terrain.SurfaceFor(wall.Layer);
         var floor = site.Terrain.FloorFor(wall.Layer);
-        var top = StructureStamper.WallTop(surface, cells, wall.TopY);
         var foot = cells.Min(cell => floor.GetValueOrDefault(cell));
         var frame = piece.Placement.Frame;
-        site.Place(StructureStamper.Wall(cells.Select(cell => (frame.ToLocal(cell), floor.GetValueOrDefault(cell) - foot)), top - foot),
-            piece with { Placement = new Placement(frame, new Height.Absolute(foot)) });
+        site.Lay(piece with { Placement = new Placement(frame, new Height.Absolute(foot)) }, settings: new WallSettings(
+            [.. cells.Select(cell => (frame.ToLocal(cell), floor.GetValueOrDefault(cell) - foot))],
+            WallTop(site.Terrain.SurfaceFor(wall.Layer), cells, wall.TopY) - foot));
     }
 
-    /// <summary>Lays an iron cube on the ground as it was before any piece.</summary>
-    public static void IronCube(BuildSite site, Piece piece, CubeSettings cube) =>
-        site.Place(StructureStamper.IronCube(cube.Size), piece, cube.Layer, site.LaidGround);
-
-    /// <summary>Lays a chest with its loadout.</summary>
-    public static void Chest(BuildSite site, Piece piece, ChestSettings chest) =>
-        site.Place(DefenseChest.Chest(chest.Facing, site.Map.Options.Loadouts.Of(chest.Loadout)), piece, chest.Layer);
-
-    /// <summary>Lays an entrance line over the ground it crosses.</summary>
-    public static void RedstoneLine(BuildSite site, Piece piece, RedstoneLine line)
+    /// <summary>The top course of an approach wall over the highest ground it crosses, or <paramref name="topY"/> over none.</summary>
+    public static int WallTop(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<(int X, int Z)> cells, int topY)
     {
-        var frame = piece.Placement.Frame;
-        site.Place(StructureStamper.RedstoneLine(frame.ToLocal((line.X1, line.Z1)), frame.ToLocal((line.X2, line.Z2))), piece, line.Layer);
+        var standing = PositionSnap.SurfaceYOver(surfaceTop, cells.Select(cell => (Column)cell), topY - RoomFrames.WallCourses + 1);
+        return Math.Clamp(standing + RoomFrames.WallCourses - 1, 0, VoxelWorld.MaxHeight - 1);
     }
 
     /// <summary>Lays the line round the build areas, clear of them and of the ground.</summary>
     public static void Outline(BuildSite site, Piece piece, BuildIntent build)
     {
-        var outline = BuildMarkerStamper.MarkerCells(
-            build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Ground(),
-            build.Holes.Ground(), GroundOverTheBottom(site));
-        if (outline.Count == 0) return;
-        var frame = new Frame(ColumnRect.Around(outline).Centre);
-        site.Place(BuildMarkerStamper.Outline(outline.Select(cell => ((int X, int Z))frame.ToLocal(cell))),
-            piece with { Placement = piece.Placement with { Frame = frame } });
-    }
-
-    /// <summary>Stands a flag's banner at its post.</summary>
-    public static void Banner(BuildSite site, Piece piece, BannerSettings banner) =>
-        site.Place(FlagStamper.Banner(banner.Color, banner.Yaw), piece, banner.Layer);
-
-    /// <summary>Lays the pad an item spawner drops on.</summary>
-    public static void SpawnerPad(BuildSite site, Piece piece, SpawnerIntent spawner)
-    {
-        if (Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad)
-            site.Place(PadStamp.Pad(pad.Size, block.Id, block.Data), piece);
+        var hollow = Columns.Of(site.Enclosures.SelectMany(enclosure => enclosure.Void).Select(cell => (Column)cell));
+        var line = OutlineRecipe.Along(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Ground(), build.Holes.Ground(),
+            Columns.Of(site.Terrain.Ground.Keys.Select(cell => (Column)cell)).Except(hollow)).Columns;
+        if (line.IsEmpty) return;
+        var middle = (Column)line.Bounds.Centre;
+        site.Lay(piece with { Placement = piece.Placement with { Frame = new Frame(middle) } },
+            settings: new OutlineSettings(line.Shifted(-middle.X, -middle.Z)));
     }
 
     /// <summary>Sets a score box into the wall that stands round it, and closes it where none does.</summary>
     public static void ScoreBox(BuildSite site, Piece piece, ScoreBoxIntent score)
     {
-        if (!score.Box.Size.IsSolid) return;
         var frame = piece.Placement.Frame;
         var along = frame.ToLocal(score.Box.Footprint);
         var size = new BlockSize(along.Width, score.Box.Height, along.Depth);
@@ -76,34 +54,23 @@ public static class StructureOperations
             var (x, z) = frame.ToMap((at.X, at.Z));
             return site.World.GetBlock(x, score.Box.MinY + at.Y, z).Id != Blocks.Air;
         }
-        var color = TeamColours.DamageOf(score.Team, site.Map.Intent.Teams);
-        site.Place(StructureStamper.ScoreBox(size, StructureStamper.ScoreBoxPassage(size, Stands), color, Stands), piece);
+        site.Lay(piece, settings: new ScoreBoxSettings(size, TeamColours.SlugOf(score.Team, site.Map.Intent.Teams),
+            ScoreBoxRecipe.Reach(size).Where(Stands).ToHashSet()));
     }
 
     /// <summary>Stands the observer stand at its stated height, or over what is built there.</summary>
     public static void Observer(BuildSite site, Piece piece, ObserverIntent observer)
     {
-        var (x, z) = piece.Placement.Frame.Origin;
-        var (sides, _) = site.Standing.ObserverFacing();
-        var stated = RoomFraming.SafeFloor((int)Math.Round(observer.Point.Y, MidpointRounding.AwayFromZero));
-        var floor = RoomFraming.SafeFloor(ObserverStandStamper.ClearFloorAt(site.World, ObserverStandStamper.Footprint(x, z, sides), stated));
-        if (floor != stated)
-            site.Answers.Add(new Finding(ExportRules.ObserverSeated,
-                $"the observer stand at ({x}, {z}) is stated at y{stated} "
-                + $"and the layout builds up to y{floor - 1} there",
-                Severity.Complaint, Subjects: ["observer"]));
-
         var intent = site.Map.Intent;
-        var authors = intent.Meta?.Authors.Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name)).ToList() ?? [];
-        site.Answers.AddRange(IntentFields.Author.Of(intent));
-        site.Place(ObserverStandStamper.Stand(sides, intent.Meta?.Name ?? "", authors, intent.Gamemodes),
-            piece with { Placement = piece.Placement with { Height = new Height.Absolute(floor) } });
+        var sides = site.Standing.ObserverFacing().Sides;
+        var footprint = piece.Placement.Frame.ToMap(ObserverRecipe.Footprint(sides));
+        var floor = RoomFraming.SafeFloor(ClearFloorAt(site.World, footprint, ((Height.Absolute)piece.Placement.Height).Y));
+        site.Lay(piece with { Placement = piece.Placement with { Height = new Height.Absolute(floor) } }, settings: new ObserverSettings(sides, intent.Meta?.Name ?? "",
+            [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
     }
 
-    private static IReadOnlyDictionary<(int X, int Z), int> GroundOverTheBottom(BuildSite site)
-    {
-        if (site.Enclosures.Count == 0) return site.Terrain.Ground;
-        var hollow = site.Enclosures.SelectMany(enclosure => enclosure.Void).ToHashSet();
-        return site.Terrain.Ground.Where(column => !hollow.Contains(column.Key)).ToDictionary(column => column.Key, column => column.Value);
-    }
+    /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
+    public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>
+        footprint.Box(wanted, VoxelWorld.MaxHeight - 1).Blocks().Where(at => world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
+            .Select(at => at.Y + 1).DefaultIfEmpty(wanted).Max();
 }

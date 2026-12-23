@@ -62,6 +62,14 @@ public sealed class BlockMaterialTests
     }
 
     [Test]
+    public async Task Every_block_of_the_catalogue_has_a_material_that_names_it_again()
+    {
+        var lost = Blocks.All.Select(entry => new BlockState(entry.Id, entry.Data)).Where(block => Blocks.FromMaterial(Blocks.MaterialOf(block)) != (block.Id, block.Data));
+        await Assert.That(lost).IsEmpty();
+        await Assert.That(() => Blocks.MaterialOf(new BlockState(4000))).Throws<ArgumentException>();
+    }
+
+    [Test]
     public async Task A_name_both_lists_hold_is_Bukkits()
     {
         await Assert.That(Blocks.FromMaterial("grass")).IsEqualTo((Blocks.Grass, 0));

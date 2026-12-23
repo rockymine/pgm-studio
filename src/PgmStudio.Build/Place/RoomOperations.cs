@@ -16,27 +16,30 @@ public static class RoomOperations
     public static void WoolRoom(BuildSite site, Piece piece, WoolIntent wool)
     {
         var room = RoomOf(site, wool, out var unjoined);
-        Answer(site, "wool", wool.Owner, room.Frame, unjoined);
+        site.Answers.AddRange(unjoined);
         site.WoolDoors.UnionWith(WoolStructureStamper.StampShell(site.World, room, site.Log, piece.Id).Select(door => (door.X, door.Y, door.Z)));
-        Level(site, room.Frame, room.Ground, room.Wings);
+        Level(site, piece, room.Frame, room.FloorY, room.Ground, room.Wings);
     }
 
-    /// <summary>Lays a wool's pad and the chests of its room.</summary>
-    public static void WoolSpawn(BuildSite site, Piece piece, WoolIntent wool) =>
-        WoolStructureStamper.StampContents(site.World, RoomOf(site, wool, out _), site.Log, piece.Parent!.Value, site.Map.Options.Loadouts);
+    /// <summary>Lays a pad and what stands on its floor into the floor of its room, as the room's own.</summary>
+    public static void Pad(BuildSite site, Piece piece)
+    {
+        var room = piece.Parent!.Value;
+        site.Place(RecipeCatalogue.Build(piece), piece with { Id = room, Placement = piece.Placement with { Height = new Height.Absolute(site.RoomFloors[room]) } });
+    }
+
+    /// <summary>Stands the monument of a wool on the floor of its room.</summary>
+    public static void Monument(BuildSite site, Piece piece) =>
+        site.Lay(piece with { Placement = piece.Placement with { Height = new Height.Absolute(site.RoomFloors[piece.Parent!.Value] + 1) } });
 
     /// <summary>Lays a spawn's house.</summary>
     public static void Spawn(BuildSite site, Piece piece, SpawnIntent spawn)
     {
         var room = RoomOf(site, spawn, out var unjoined);
-        Answer(site, "spawn", spawn.Team, room.Frame, unjoined);
+        site.Answers.AddRange(unjoined);
         SpawnStructureStamper.StampShell(site.World, room, site.Log, piece.Id);
-        Level(site, room.Frame, site.Terrain.SurfaceFor(spawn.Layer), room.Wings);
+        Level(site, piece, room.Frame, room.FloorY, site.Terrain.SurfaceFor(spawn.Layer), room.Wings);
     }
-
-    /// <summary>Lays a spawn's pad and the monuments of its team.</summary>
-    public static void SpawnPoint(BuildSite site, Piece piece, SpawnIntent spawn) =>
-        SpawnStructureStamper.StampContents(site.World, RoomOf(site, spawn, out _), site.Log, piece.Parent!.Value);
 
     private static WoolStructure RoomOf(BuildSite site, WoolIntent wool, out IReadOnlyList<Finding> unjoined)
     {
@@ -49,8 +52,7 @@ public static class RoomOperations
         return new WoolStructure
         {
             Frame = frame, FloorY = RoomFraming.FrameFloor(frame, ground, shell), WoolSlug = TeamColours.SlugOf(wool, site.Map.Intent.Teams),
-            Ground = ground, Under = site.Terrain.Under(wool.Layer), Shell = shell, Wings = wings, Carry = carry,
-            Chests = StampSwitches.On(wool.StampsOff, StampSwitches.Loot) ? RoomHouse.Interior(wool.House, frame, out _).Chests : [],
+            Ground = ground, Shell = shell, Wings = wings, Carry = carry,
         };
     }
 
@@ -66,19 +68,14 @@ public static class RoomOperations
         {
             Frame = frame, FloorY = RoomFraming.FrameFloor(frame, site.Terrain.SurfaceFor(spawn.Layer), shell),
             TeamColor = TeamColours.DamageOf(spawn.Team, teams),
-            CapturedWools = [.. site.Standing.CapturedBy(spawn.Team).Select(wool => TeamColours.SlugOf(wool, teams))],
             Shell = shell, Wings = wings, Carry = carry,
-            Seats = RoomHouse.Interior(spawn.House, frame, out _).Monuments,
         };
     }
 
-    private static void Answer(BuildSite site, string kind, string owner, RoomFrame frame, IReadOnlyList<Finding> unjoined)
+    private static void Level(BuildSite site, Piece room, RoomFrame frame, int floor, IReadOnlyDictionary<(int X, int Z), int> ground, IReadOnlyList<Wing> wings)
     {
-        site.Answers.AddRange(unjoined);
-    }
-
-    private static void Level(BuildSite site, RoomFrame frame, IReadOnlyDictionary<(int X, int Z), int> ground, IReadOnlyList<Wing> wings)
-    {
+        site.RoomFloors[room.Id] = floor;
+        site.Log.List(room with { Placement = room.Placement with { Height = new Height.Absolute(floor) } });
         foreach (var (minX, minZ, maxX, maxZ) in wings.Skip(1).Select(wing => wing.Rect).Prepend(frame.Footprint))
             foreach (var (cell, top) in StructureStamper.FoundationTops(ground, minX, minZ, maxX, maxZ))
                 if (!site.Plinths.TryGetValue(cell, out var held) || top > held) site.Plinths[cell] = top;

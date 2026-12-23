@@ -63,7 +63,7 @@ score box!". A map scored by its boxes alone ends after 7 entries where the auth
 whose kills pay too ends on the clock (`match.md` §7). A box board plays for control, so nothing is built
 on it unless the author says otherwise (`new-map-authoring.md` §5c).
 
-The world build sets each box in as a cutout in a wall (`StructureStamper.ScoreBox`), one piece `scoreBox` of four
+The world build sets each box in as a cutout in a wall (`ScoreBoxRecipe`), one piece `scoreBox` of four
 parts:
 
 | part | blocks |

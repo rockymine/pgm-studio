@@ -676,8 +676,8 @@ the plan layer and the stamper for exactly that reason).
 The export-time gate judges every goal over the ground the rasterizer actually produced, an absolutely placed
 goal included, and refuses a void placement outside every build region.
 
-*Over void outside every build region* (`EZ3`). The build slice applies `block_place=deny(void)` to the complement of the build areas, so
-blocks hanging off the land cannot be broken and the objective can never be completed. A one-block pillar at
+*Over void outside every build region* (`EZ3`). The build slice closes the void outside the build areas, and everywhere where none is
+stated, so blocks hanging off the land cannot be broken and the objective can never be completed. A one-block pillar at
 the very edge of an island is fine; the 4×4 cube centred on the same block is not. Inside a build area the rule is not
 applied, so a goal may stand over the void there.
 

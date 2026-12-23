@@ -171,7 +171,7 @@ which face has the smaller coordinate, and only the piece it looks out at is inv
 every fanned decision should follow.
 
 **MG22 — Iron is authorable the same way and equally unasked-for.** A spawn's `Iron` in the intent carries the
-cubes, `RoomFrames.PlaceIron` resolves each, and `StructureStamper.IronCube` builds it on the surface
+cubes, `RoomFrames.PlaceIron` resolves each, and `StructureRecipes.IronCube` builds it on the surface
 (ST2/ST3). The composer states no iron, so no generated board carries a resource
 to fight over. Iron wants placing regularly through the map rather than once near a spawn — it is a reason to
 leave cover, which is the same argument as MG9 about trees.

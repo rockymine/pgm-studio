@@ -211,6 +211,9 @@ public static partial class Blocks
     /// <summary>The slab bit for the upper half of its cube.</summary>
     public const int SlabUpperHalf = 8;
 
+    /// <summary>The data of redstone wire at full strength.</summary>
+    public const int RedstoneFullPower = 15;
+
     /// <summary>The stair bit for upside down.</summary>
     public const int StairUpsideDown = 4;
 

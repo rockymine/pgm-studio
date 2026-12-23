@@ -32,8 +32,8 @@ public sealed class Standing
     /// <summary>The material a destroyable is laid in.</summary>
     public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Materials;
 
-    /// <summary>The build rules played by, the default ones where a built world or a scoring map states none.</summary>
-    public BuildIntent? Build => Intent.Build ?? (BuiltHeight is null && !MatchEnd.Scores(Intent) ? null : new BuildIntent());
+    /// <summary>The build rules played by, the default ones where a built, scored or built-on map states none.</summary>
+    public BuildIntent? Build => Intent.Build ?? (BuiltHeight is null && !MatchEnd.Scores(Intent) && !BuildIntent.IsBuiltOn(Intent) ? null : new BuildIntent());
 
     /// <summary>The highest course a player builds to, or null for no limit.</summary>
     public int? MaxHeight => BuiltHeight ?? Intent.Build?.MaxHeight;

@@ -25,14 +25,4 @@ public static class PositionSnap
             if (surfaceTop.TryGetValue(column, out var t) && t > top) top = t;
         return top == int.MinValue ? fallback : top;
     }
-
-    /// <summary>The lowest surface top among <paramref name="columns"/>, or <paramref name="fallback"/> where none has ground.</summary>
-    public static int SurfaceYUnder(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<Column> columns, int fallback)
-    {
-        var low = int.MaxValue;
-        foreach (var column in columns)
-            if (surfaceTop.TryGetValue(column, out var t) && t < low) low = t;
-        return low == int.MaxValue ? fallback : low;
-    }
 }
