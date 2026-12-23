@@ -129,6 +129,9 @@ public static class StampParts
     /// <summary>The canopy, posts and rail of a house's porch.</summary>
     public const string Porch = "porch";
 
+    /// <summary>The air inside a house, from its floor to its roof.</summary>
+    public const string Inside = "inside";
+
     /// <summary>The name of the stamp <paramref name="part"/> was set in under, or null for a part of the piece itself.</summary>
     public static string? Outer(string part) => part.IndexOf('/') is var end and > 0 ? part[..end] : null;
 
@@ -140,6 +143,12 @@ public static class StampParts
 
     /// <summary>What closes a house at the ground: its walls and posts, with the openings in them.</summary>
     public static readonly string[] HouseRing = [$"{House}/{Wall}", HouseDoor, $"{House}/{Window}", $"{House}/{PostAndBeam}"];
+
+    /// <summary>The parts whose cleared cells take no block of another piece.</summary>
+    public static readonly string[] KeptClear = [Inside, Door];
+
+    /// <summary>Whether <paramref name="part"/>, or the part it ends in, is one of <see cref="KeptClear"/>.</summary>
+    public static bool KeepsClear(string? part) => part is not null && Array.IndexOf(KeptClear, part[(part.LastIndexOf('/') + 1)..]) >= 0;
 
     /// <summary>Whether <paramref name="part"/> is <paramref name="whole"/> or a part of a stamp set in under that name.</summary>
     public static bool Within(string? part, string whole) =>

@@ -26,6 +26,12 @@ public sealed record BuildStep(string Stage, string Operation, PieceId Piece)
     /// <summary>The blocks each part turned to air, which nothing owns after the step.</summary>
     public IReadOnlyList<StepPart> Removed { get; init; } = [];
 
+    /// <summary>Whether what it lays may stand inside a house it does not belong to.</summary>
+    public bool MayStandInside => StandsInside(Stage, Piece);
+
+    /// <summary>Whether a piece laid in <paramref name="stage"/> may stand inside any house: what the match is played with, or a chest.</summary>
+    public static bool StandsInside(string stage, PieceId piece) => stage == BuildStages.GamePieces || piece.Kind == PieceKinds.Chest;
+
     /// <summary>The step as a read prints it: its piece, with its one part or the stamp holding all its parts.</summary>
     public string Name => Laid.Concat(Coloured).Select(part => part.Name).ToList() switch
     {
