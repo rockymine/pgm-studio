@@ -80,7 +80,7 @@ public static class LaidColumns
         var water = new HashSet<(int X, int Z)>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
         var over = HeightDifference.Floating(provenance, blocks: 1);
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         foreach (var (x, z, read) in WorldColumns.Of(world))
         {
             foreach (var run in read)

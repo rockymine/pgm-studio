@@ -24,7 +24,11 @@ public static class GoalSightCriteria
 
     /// <summary>No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
     public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goal under no thing", CriteriaGroups.Goals,
-        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoThing") with { Alias = ObjectiveRules.GoalUnderAThing };
+        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoThing") with
+    {
+        Against = Other.AnyOf([PieceKinds.House, PieceKinds.Schematic, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall, .. PieceKinds.Rooms]),
+        Alias = ObjectiveRules.GoalUnderAThing,
+    };
 
     /// <summary>The longest walk from a goal to open sky, in blocks.</summary>
     public const int SkyWalkMost = 20;

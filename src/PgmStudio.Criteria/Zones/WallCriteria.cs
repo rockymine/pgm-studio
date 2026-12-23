@@ -24,10 +24,10 @@ public static class WallCriteria
         "An approach wall keeps 10 blocks from a wool room.", Subject.Each(PieceKinds.Wall), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least),
         Limit.Least(nameof(RoomLeast), RoomLeast, MeasureUnit.Blocks)) with { Against = PieceKinds.WoolRoom, Alias = LayoutRules.ApproachWallStandoff };
 
-    /// <summary>An approach wall has air over it up to the next ground or schematic.</summary>
+    /// <summary>An approach wall has air over it up to the next ground, schematic or enclosure.</summary>
     public static readonly Criterion WallHasAirOver = Criterion.Complaint("wall has air over", CriteriaGroups.Zones,
-        "An approach wall has 15 blocks of air over it up to the next ground or schematic.", Subject.Each(PieceKinds.Wall), new MeasureAsked(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least),
-        Limit.Least("air over the wall", RoomFrames.WallHeadroom, MeasureUnit.Blocks)) with { Alias = LayoutRules.WallUnderRoof };
+        "An approach wall has 15 blocks of air over it up to the next ground, schematic or enclosure.", Subject.Each(PieceKinds.Wall), new MeasureAsked(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least),
+        Limit.Least("air over the wall", RoomFrames.WallHeadroom, MeasureUnit.Blocks)) with { Against = Other.AnyOf([PieceKinds.Schematic, PieceKinds.Enclosure]), Alias = LayoutRules.WallUnderRoof };
 
     /// <summary>Every wall criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom, WallBackFromWoolRoom, WallHasAirOver];

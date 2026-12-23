@@ -58,7 +58,7 @@ public static class SectionText
         var highest = yMax ?? Math.Min(255, highestFound + 1);
         if (highest < lowest) (lowest, highest) = (highest, lowest);
 
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         var byCell = (columns ?? []).GroupBy(segment => segment.Cell)
             .ToDictionary(group => group.Key, group => group.ToList());
 
