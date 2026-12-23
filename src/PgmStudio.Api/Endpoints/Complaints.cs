@@ -45,7 +45,7 @@ internal static class Complaints
     private const string Key = "warnings";
 
     /// <summary>The header a success answers the same findings' shape under: the count, then each rule id
-    /// once. It is what a caller reads where the body cannot hold a key, and a cheap read where it can.</summary>
+    /// once, or its name joined by hyphens where it has no id. It is what a caller reads where the body cannot hold a key, and a cheap read where it can.</summary>
     private const string Header = "Pgm-Warnings";
 
     /// <summary>The header an answer names the rules it did not run under. Separate from
@@ -74,9 +74,11 @@ internal static class Complaints
     private static void Announce(HttpContext http, List<Finding> carried)
     {
         if (carried.Count == 0 || http.Response.HasStarted) return;
-        var rules = carried.Select(finding => finding.Rule).Distinct().Order(StringComparer.Ordinal);
+        var rules = carried.Select(Named).Distinct().Order(StringComparer.Ordinal);
         http.Response.Headers[Header] = $"{carried.Count} {string.Join(' ', rules)}";
     }
+
+    private static string Named(Finding finding) => finding.Rule ?? finding.Name.Replace(' ', '-');
 
     /// <summary>Say which rules this answer did not run, and why a caller would ask elsewhere for them.
     /// A write takes the document reading of the sketch gate — the seven rules read off the rasterized spans
@@ -199,7 +201,7 @@ internal static class Complaints
                 .CreateLogger("PgmStudio.Api.Complaints")
                 .LogError("{Count} complaint(s) could not ride on {Method} {Path} — {Why}: {Rules}",
                     carried.Count, http.Request.Method, http.Request.Path, why,
-                    string.Join(", ", carried.Select(finding => finding.Rule)));
+                    string.Join(", ", carried.Select(Named)));
 
         public override bool CanRead => false;
         public override bool CanSeek => false;

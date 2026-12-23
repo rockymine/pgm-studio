@@ -30,7 +30,7 @@ public sealed class RoomCheckTests
 
     private static MapIntent Clean() => new() { Spawns = [Spawn()], Wools = [Wool("wool-lime")] };
 
-    private static IEnumerable<string> Rules(MapIntent intent) => RoomCheck.Check(intent, RoomShells.BuiltIn).Select(finding => finding.Rule);
+    private static IEnumerable<string> Rules(MapIntent intent) => RoomCheck.Check(intent, RoomShells.BuiltIn).Select(finding => finding.Key);
 
     [Test]
     public async Task Rooms_that_frame_on_their_regions_break_nothing()

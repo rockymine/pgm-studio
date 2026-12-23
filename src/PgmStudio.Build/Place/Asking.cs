@@ -20,7 +20,7 @@ public static class Asking
         {
             var finding = judgement.Raised(stands: false);
             if (finding.Severity == Severity.Decline && RulePolicy.Enforces(finding.Rule)) return finding;
-            if (!said.Any(before => before.Rule == finding.Rule)) said.Add(judgement.Raised());
+            if (!said.Any(before => before.Key == finding.Key)) said.Add(judgement.Raised());
         }
         remarks.AddRange(said);
         return null;

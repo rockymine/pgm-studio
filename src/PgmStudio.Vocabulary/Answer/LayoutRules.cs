@@ -157,13 +157,15 @@ public static class LayoutRules
     /// <summary>A gap beside a room piece is less than 14 blocks across toward the front line.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 14 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn,
+        Name = "room gap toward the front", Group = CriteriaGroups.Layout)]
     public const string RoomFrontGapWidth = "WL12";
 
     /// <summary>A gap beside a room piece is less than 12 blocks across toward its own team side.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 12 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn,
+        Name = "room gap toward home", Group = CriteriaGroups.Layout)]
     public const string RoomHomeGapWidth = "WL20";
 
     /// <summary>A wool room's door has no place a player stands within 1 block of its sill outside it.</summary>
@@ -188,7 +190,8 @@ public static class LayoutRules
     /// <summary>A wool's room touches the room of its team's spawn along an edge.</summary>
     /// <remarks>Either move the wool's room until it no longer touches the spawn's room, or add a shape to
     /// <c>shapes</c> between them.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn,
+        Name = "wool room touches the spawn", Group = CriteriaGroups.Goals)]
     public const string WoolRoomTouchesSpawn = "WL14";
 
     /// <summary>The walking distance from a spawn to its team's farthest wool is more than 1.22 times that to its
@@ -268,7 +271,8 @@ public static class LayoutRules
     /// <summary>A build region or water lane touches a spawn's room piece.</summary>
     /// <remarks>Either shrink the <c>rect</c> of the build region or water lane in <c>zones</c>, or move it, until
     /// void lies between it and the spawn's room piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn,
+        Name = "zone touches a spawn", Group = CriteriaGroups.Zones)]
     public const string ZoneTouchesSpawn = "BZ5";
 
     /// <summary>The build region between the fronts is less than 10 blocks from a wool's room, in any symmetry
@@ -288,7 +292,8 @@ public static class LayoutRules
     /// <summary>A water lane overlaps a piece that makes ground.</summary>
     /// <remarks>Shrink the <c>rect</c> of the water lane in <c>zones</c> until it no longer overlaps the
     /// piece.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Terrain,
+        Name = "water lane over ground", Group = CriteriaGroups.Zones)]
     public const string WaterLaneOverGround = "BZ12";
 
     /// <summary>The walking distance from a monument or core to the nearest enemy spawn is not between 3 and 4
@@ -330,7 +335,8 @@ public static class LayoutRules
     /// between the plate and that top.</summary>
     /// <remarks>Move the monument in the <c>destroyables</c> of the game settings until the ground under it is at
     /// least 4 blocks deep and no carve cuts it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World,
+        Name = "monument platform", Group = CriteriaGroups.Goals)]
     public const string MonumentPlatform = "ST6";
 
     /// <summary>The shared edge an approach wall bars is not between 10 and 20 blocks long.</summary>
@@ -349,7 +355,8 @@ public static class LayoutRules
     /// side.</summary>
     /// <remarks>Shrink the <c>rect</c> of the room piece in <c>pieces</c> until it is at most 20 by 30
     /// blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Objective)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Objective,
+        Name = "room piece too large", Group = CriteriaGroups.Goals)]
     public const string RoomRegionSize = "ST10";
 
     /// <summary>The distance from an approach wall to its wool room's nearest parallel entrance is not between 10
@@ -368,13 +375,15 @@ public static class LayoutRules
 
     /// <summary>A map has an approach wall and has no wool.</summary>
     /// <remarks>Either delete the pair from <c>walls</c>, or add a wool to <c>wools</c> for the walls to stand in front of.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Objective)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Objective,
+        Name = "wall without a wool", Group = CriteriaGroups.Zones)]
     public const string WallWithoutWool = "ST15";
 
     /// <summary>A block of the bedrock ring or of the roof's slab of an underground section is not bedrock, or a
     /// block of its fill is air.</summary>
     /// <remarks>Either move the shape whose <c>operation</c> is <c>enclose</c> until nothing else is laid in its
     /// surround, or delete the carve that cuts the surround from <c>carves</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World,
+        Name = "enclosure not of bedrock", Group = CriteriaGroups.Pieces)]
     public const string EnclosureNotBedrock = "ST13";
 }

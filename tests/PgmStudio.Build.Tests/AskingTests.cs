@@ -50,7 +50,7 @@ public sealed class AskingTests
         var remarks = new List<Finding>();
 
         await Assert.That(Asking.Stops(space, images, remarks)).IsNull();
-        await Assert.That(remarks.Select(remark => (remark.Rule, remark.Severity)))
+        await Assert.That(remarks.Select(remark => (remark.Key, remark.Severity)))
             .IsEquivalentTo([(DressingRules.TreeOnBareGround, (Severity?)Severity.Complaint)]);
     }
 }

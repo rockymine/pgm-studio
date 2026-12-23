@@ -90,11 +90,11 @@ world carries it under `warnings` and in `Pgm-Warnings`. An export that override
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one
-block above or below the world is not laid at all, and the criterion `pieceInsideWorld` names it (`EX11`).
+block above or below the world is not laid at all, and the criterion `piece inside world` names it (`EX11`).
 
 **Grass turns to dirt under what stands on it.** The soil is the last blocks the build changes. Under every full block
 of a piece on the ground, grass, podzol or another surfacing block becomes dirt. Leaves and snow leave it as it is.
-Each piece that stands on grass gets one step, a `change` that colours the blocks. The criterion `surfaceOneCourse`
+Each piece that stands on grass gets one step, a `change` that colours the blocks. The criterion `surface one course`
 complains of grass that a theme or a drawn shape buries.
 
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
@@ -296,7 +296,7 @@ floor course is bedrock written through whatever occupies those cells; a lift is
 The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default
 platform** of stone, one block wider on every side than the pad, the sign rows and the holders, so the holders
 stand on it and a stand over the void is walkable to its signs. The platform is a stand-in for a piece the map
-builds itself, and the criterion `observerDecorated` complains wherever it is laid (`GET /map/{slug}/criteria`).
+builds itself, and the criterion `observer decorated` complains wherever it is laid (`GET /map/{slug}/criteria`).
 Top-down, a stand with a holder to the north and one to the south (`H` = holder, `s` = sign, `P` = pad, `.` = the
 platform, the platform's course under the signs and holders too):
 
@@ -462,7 +462,7 @@ display region, since the marker is what that region names.
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
 column of the structure there is at least its `float` of air before whatever stands below.
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
-complaint of the criterion `goalKeepsFloat`. A goal the block rules keep from being broken, as over void outside every
+complaint of the criterion `goal keeps float`. A goal the block rules keep from being broken, as over void outside every
 build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it. A goal meant to rest lower switches its
 `floatCheck` off.

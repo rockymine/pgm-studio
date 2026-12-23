@@ -35,10 +35,11 @@ public static class RulePolicy
         current = current with { Studio = new Dictionary<string, string>(levels) };
 
     /// <summary>The level stated for <paramref name="rule"/> and where it was stated, or null where the rule
-    /// does what its code says.</summary>
-    public static (string Level, string Source)? LevelOf(string rule)
+    /// does what its code says. A finding without an id has the level of the mode.</summary>
+    public static (string Level, string Source)? LevelOf(string? rule)
     {
         var settings = current;
+        if (rule is null) return settings.Minimal is null ? null : (RuleLevels.Hint, RuleLevelSources.Mode);
         if (settings.Studio.TryGetValue(rule, out var studio)) return (studio, RuleLevelSources.Studio);
         if (settings.Config.TryGetValue(rule, out var config)) return (config, RuleLevelSources.Config);
         if (settings.Measured.Contains(rule)) return (RuleLevels.Measure, RuleLevelSources.Tier);
@@ -48,10 +49,10 @@ public static class RulePolicy
 
     /// <summary>Whether a refusal or a decline citing <paramref name="rule"/> stops the work or turns something
     /// away.</summary>
-    public static bool Enforces(string rule) => LevelOf(rule)?.Level is not (RuleLevels.Hint or RuleLevels.Measure);
+    public static bool Enforces(string? rule) => LevelOf(rule)?.Level is not (RuleLevels.Hint or RuleLevels.Measure);
 
     /// <summary>The severity a finding is answered with, a decline as it is.</summary>
-    public static Severity? Apply(string rule, Severity? severity) => (severity, LevelOf(rule)?.Level) switch
+    public static Severity? Apply(string? rule, Severity? severity) => (severity, LevelOf(rule)?.Level) switch
     {
         (Severity.Refusal, RuleLevels.Hint or RuleLevels.Measure) => Severity.Complaint,
         (Severity.Complaint or null, RuleLevels.Refuse) => Severity.Refusal,

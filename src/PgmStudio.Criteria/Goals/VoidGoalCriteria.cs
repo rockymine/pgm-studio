@@ -13,17 +13,17 @@ public static class VoidGoalCriteria
     public const int OffTheEdge = 1;
 
     /// <summary>Land lies on two sides of a goal over the void.</summary>
-    public static readonly Criterion GoalBesideLand = Criterion.Complaint("goalBesideLand", CriteriaGroups.Goals,
+    public static readonly Criterion GoalBesideLand = Criterion.Complaint("goal beside land", CriteriaGroups.Goals,
         "Land lies on at least two sides of a goal over the void, at most 5 blocks off.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.SecondLand),
         Limit.Most(nameof(LandWithin), LandWithin, MeasureUnit.Blocks));
 
     /// <summary>A goal over the void touches no land and lies over none.</summary>
-    public static readonly Criterion GoalClearOfEdge = Criterion.Complaint("goalClearOfEdge", CriteriaGroups.Goals,
+    public static readonly Criterion GoalClearOfEdge = Criterion.Complaint("goal clear of edge", CriteriaGroups.Goals,
         "A goal over the void keeps 1 block to the land beside it.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.LandBeside),
         Limit.Least(nameof(OffTheEdge), OffTheEdge, MeasureUnit.Blocks));
 
     /// <summary>A goal over the void floats a few blocks over the land beside it.</summary>
-    public static readonly Criterion GoalOverLandBeside = Criterion.Complaint("goalOverLandBeside", CriteriaGroups.Goals,
+    public static readonly Criterion GoalOverLandBeside = Criterion.Complaint("goal over land beside", CriteriaGroups.Goals,
         "A goal over the void floats 2 to 6 blocks over the land beside it.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Least, MeasuredPlaces.LandBeside),
         new Limit("float over land", 2, 6, MeasureUnit.Blocks));
 

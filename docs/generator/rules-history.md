@@ -145,7 +145,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   egress bridge is an authored motif; a *buffer* is exactly the declared emptiness this keeps off
   the doorstep (the `entrance-void` fault: a 25-deep drop at the door face).
 - **SP10 [author]** **A spawn stands at least 55 blocks by the walk from the crossing's build band**
-  (`spawnFromCrossing`). A spawn nearer than that walks straight out onto the frontline, and its team
+  (`spawn from crossing`). A spawn nearer than that walks straight out onto the frontline, and its team
   defends from the crossing rather than from its own ground. Judged off composed boards: every spawn the
   author called too close walked 43 blocks or less to the band, every one accepted 58 or more. The
   composer's gate holds its boards to it, and a drawn map takes a complaint.
@@ -190,8 +190,8 @@ and a fall counted but not charged, routing around voids — never the straight 
 - **WL9 [author]** **Spawn↔wool balance.** A team's wools sit **comparably far from the spawn**: the
   spread (max − min) of the per-wool spawn→wool traversal distances stays modest. A large spread means
   one wool is trivially defended (the spawn on its doorstep) while another is left to fend for itself.
-  Bands learned from the teaching seeds (`woolSpawnSpread`). The **size-independent factor read**
-  is the ratio max ÷ min of the same distances (`woolSpawnRatio`) — a 40-vs-105 pair on a big board
+  Bands learned from the teaching seeds (`wool spawn spread`). The **size-independent factor read**
+  is the ratio max ÷ min of the same distances (`wool spawn ratio`) — a 40-vs-105 pair on a big board
   and a 20-vs-52 pair on a small one read the same 2.6× — with an **authored cap**: the intent seeds
   set the tolerable factor; traced maps do not widen it. Both ratio reads state an **ideal of 1**
   (amendment 44), where two wools are the same walk from their spawn: a band learned off the seeds
@@ -199,18 +199,18 @@ and a fall counted but not charged, routing around voids — never the straight 
   rather than something it refuses.
 - **WL10 [author]** **The spawn–wool–frontline triangle.** Two reads, both by surface traversal:
   (a) each wool keeps a real distance to the **frontline edge** — the seam where the mid build band
-  meets the land, the line an attacker crosses (`woolFromCrossing`, measured at the most exposed
+  meets the land, the line an attacker crosses (`wool from crossing`, measured at the most exposed
   wool); (b) across a team's wools the triangle stays **balanced**: per wool, the *defence deficit* is
   its spawn distance minus its frontline distance, and the deficits' spread stays modest
-  (`woolFrontBalance`). The failure this bans: a front-near wool whose spawn is far (free to
+  (`wool front balance`). The failure this bans: a front-near wool whose spawn is far (free to
   capture) beside a back wool whose spawn is adjacent (trivially defended) — the defender always
   guards the wrong door. Bands learned from the teaching seeds. Two **size-independent, authored-cap**
-  companions: (c) the ratio max ÷ min of the per-wool frontline distances (`woolCrossingRatio`) catches
+  companions: (c) the ratio max ÷ min of the per-wool frontline distances (`wool crossing ratio`) catches
   the equal-spawn-but-unequal-front boards at any size; (d) the **remoteness cap**
-  (`farthestWoolFromCrossing`, the largest per-wool front distance, any wool count) catches the stalemate
+  (`farthest wool from crossing`, the largest per-wool front distance, any wool count) catches the stalemate
   the balance reads are blind to — a wool far from the front *and* far from everything can carry a
   perfectly balanced deficit while forcing the attacker to run the whole board into a defended
-  chokepoint. (e) On a composed board, a **floor** (`woolOffCrossing`): every wool at least 59 blocks
+  chokepoint. (e) On a composed board, a **floor** (`wool off crossing`): every wool at least 59 blocks
   by the walk from the build band. Judged off composed boards: every wool the author called too close to
   the frontline walked 58 or less, and the nearest one called fine 59 (amendment 46).
 - **WL11 [author]** A wool room's **approach steps by 1 level or takes a ramp**: an entry seam at
@@ -308,7 +308,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   2026-09-02): 6–8 cells is the wool board's figure, where a wide front feeds a wool lane and the
   strait it crosses is `CT12`'s 15–40. A destroy board's front may be as broad as the ground it docks
   — Weirbank's is 60 blocks — and what bounds it is `BZ9`'s geometry rather than a number: the zone
-  abuts its pieces and does not carry on past them. `frontLineWidth` answers nothing on such a
+  abuts its pieces and does not carry on past them. `front line width` answers nothing on such a
   board, so it is neither scored nor banded there.
 - **FR7 [author]** **Variable-length parallel bands are a rot_180 device, not mirror.** Dual
   frontlines with parallel bands may run **different lengths** (mirror-mid `ex-5`: `band-5a` z0–3 vs
@@ -351,7 +351,7 @@ and a fall counted but not charged, routing around voids — never the straight 
   least 24 blocks wide at nano, 32 at micro, 40 at milli and 48 at centi, and no longer front to front
   than twice its width. A band under either reads as a stretch to walk rather than ground to fight over,
   and with nowhere to pass each other the two sides simply push through it. Scored, not refused: the
-  `middleZoneWidth` criterion adds each shortfall over half the width needed, so such a board ranks badly.
+  `middle zone width` criterion adds each shortfall over half the width needed, so such a board ranks badly.
 
 ## CT — The mid interface & fragmentation (read from the closure) [expert]
 
@@ -1031,7 +1031,7 @@ between its two exits rather than at one of them.
     Author's call. A board played for cores or destroyables may carry a front as wide as the ground
     it docks — the original Weirbank crossed 60 blocks — and the 6–8 cells `FR6` stated was read by
     an agent as law and narrowed a board that was right. Nothing measured had complained: the plan
-    tier scored that board 0. So the cap goes on those boards, `frontLineWidth` answers null there,
+    tier scored that board 0. So the cap goes on those boards, `front line width` answers null there,
     and what carries the weight moves to `BZ9`, which now names the fault it always meant — a stretch
     of zone beyond the last ground it meets — and says outright that partial face coverage, a zone
     wider than one face docking the mirrored corners, and the untouched span between two docked ends
@@ -1103,7 +1103,7 @@ same commit.
     accepted (58 or more). Both floors bind the composer only: `EvaluationProfile.Composer` gates on them
     and `EvaluationProfile.Default`, which the editor lint runs, leaves them off.
 44. **A band never calls the ideal a fault (2026-09-22).** Author's call, settling a complaint on
-    `opus5c-emberhowe`. `WL9`'s `woolSpawnRatio` and `WL10`'s `woolCrossingRatio` are both max ÷ min, so
+    `opus5c-emberhowe`. `WL9`'s `wool spawn ratio` and `WL10`'s `wool crossing ratio` are both max ÷ min, so
     they cannot read below 1 and 1 is two wools the same walk apart — the balance each rule asks for. Their
     learned lower edges (1.031 and its sibling) are artifacts of where the closest teaching seed happened to
     land, and a board mirrored down its own team's middle measures exactly 1 and was scored a violation for
@@ -1368,7 +1368,7 @@ same commit.
 61. **Build zones and goals over the void are criteria (2026-12-23).** Author's rulings on five sheets of pictures.
     `WL12` takes 14 blocks instead of 16, whatever land up to 10 blocks deep lies before the gap, and reads the side
     of the room the nearest enemy spawn lies on. `WL20` keeps 12 on the other sides. `SP9` measures from the door of
-    the built house, 8 blocks straight ahead. `BZ9` allows no block past the land. `frontIsCrossed` asks that ground
+    the built house, 8 blocks straight ahead. `BZ9` allows no block past the land. `front is crossed` asks that ground
     or zones span 60 percent of the facing coasts, first crossed row to last, and replaces `zoneClosesFront`,
     `crossingHasZone` and `SP11`. `BZ11` is gone: two zones forming one rectangle are one zone. `OB17` and `OB38` are
     gone: `EZ3` refuses a goal nobody can break, and three complaints hold a goal over the void to the land beside it.

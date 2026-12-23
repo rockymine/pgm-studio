@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
 namespace PgmStudio.Contracts;
 
@@ -27,9 +28,10 @@ public sealed record ComposeRequestDto(
 
 /// <summary>One criterion a composed board fails.</summary>
 /// <param name="Criterion">The criterion's name.</param>
-/// <param name="Rule">The rule it cites, to ask <c>GET /api/rules</c> about.</param>
+/// <param name="Rule">The rule it cites, to ask <c>GET /api/rules</c> about; absent where the criterion has none.</param>
 /// <param name="Says">What was read, in words.</param>
-public sealed record BoardComplaintDto(string Criterion, string Rule, string Says);
+public sealed record BoardComplaintDto(string Criterion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule, string Says);
 
 /// <summary>A board's structural read — the sieve/bucket vocabulary as display tokens: the sorted wool
 /// forms, the hub body form, and the frontline form (<c>none</c> when the unit has no frontline).

@@ -1206,8 +1206,8 @@ public partial class SketchTool
     private void Recheck()
     {
         IReadOnlyList<Finding> answered = [.. downloadRefusal?.Findings ?? [], .. saveFindings];
-        var said = answered.Select(finding => (finding.Rule, finding.Message)).ToHashSet();
-        problems = Problem.Of([.. answered, .. boardFindings.Where(finding => !said.Contains((finding.Rule, finding.Message))), .. isoNotBuilt]);
+        var said = answered.Select(finding => (finding.Key, finding.Message)).ToHashSet();
+        problems = Problem.Of([.. answered, .. boardFindings.Where(finding => !said.Contains((finding.Key, finding.Message))), .. isoNotBuilt]);
     }
 
     /// <summary>Whether something stops the map: a save or a download refused, or a play rule the export refuses
@@ -1217,7 +1217,7 @@ public partial class SketchTool
     private bool ProblemsShown => Stopped || problems.Count > 0;
 
     /// <summary>The rules the list has rows for, which is the count the button carries.</summary>
-    private int ProblemRules => problems.Select(p => (p.Kind, p.Finding.Rule)).Distinct().Count();
+    private int ProblemRules => problems.Select(p => (p.Kind, p.Finding.Key)).Distinct().Count();
 
     private string? StoppedWord => saveError is not null && downloadRefusal is null ? "Save blocked" : Stopped ? "Download blocked" : null;
 
@@ -1240,8 +1240,8 @@ public partial class SketchTool
     /// all but the board's play rules, which are answered on the drawing.</summary>
     private IReadOnlyDictionary<string, RenderFragment>? ConfigureActions =>
         exportRefused && downloadRefusal is { Findings.Count: > 0 } refusal
-            ? refusal.Findings.Select(finding => finding.Rule).Distinct()
-                .Where(rule => rule != ExportRules.NotTraversable && boardFindings.All(finding => finding.Rule != rule))
+            ? refusal.Findings.Select(finding => finding.Key).Distinct()
+                .Where(rule => rule != ExportRules.NotTraversable && boardFindings.All(finding => finding.Key != rule))
                 .ToDictionary(rule => rule, _ => OpenConfigure)
             : null;
 

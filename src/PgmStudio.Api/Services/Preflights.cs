@@ -78,7 +78,7 @@ public static class Preflights
         var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log);
 
         Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach]);
-        foreach (var finding in found) log.Add($"{finding.Rule}: {finding.Message}");
+        foreach (var finding in found) log.Add(finding.Line);
 
         // The first gate that refuses closes the export, as it does the export itself; the rest are complaints
         // it exports with.

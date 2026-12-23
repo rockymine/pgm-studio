@@ -148,7 +148,7 @@ the blocks it replaces and the record says so.
 | Pair | Rule | Owner of shared blocks | In the studio |
 |---|---|---|---|
 | Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | a road may end on it or at the void, `DR-END` (`WE209`) |
-| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building takes the paving under it, `DR-CROSS` if it cuts a road; the criterion `strokeOutsideBuildings` complains about paint inside a house |
+| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building takes the paving under it, `DR-CROSS` if it cuts a road; the criterion `stroke outside buildings` complains about paint inside a house |
 | Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
@@ -200,7 +200,7 @@ authored export, and the `World` station reads each monument's plate back off th
 |---|---|---|
 | tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
 | bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
-| an underground section not enclosed in bedrock, or its bedrock in sight | `ST13`, asked of every build by the `World` station, and the criterion `bedrockHidden` | `WE186`, `WE207`, landed |
+| an underground section not enclosed in bedrock, or its bedrock in sight | `ST13`, asked of every build by the `World` station, and the criterion `bedrock hidden` | `WE186`, `WE207`, landed |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml` | `OB34`, `EX9`, `ST6` on every export | `WE187`, landed |
 | houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane (landed, `LN7`); wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 
@@ -259,7 +259,7 @@ does is not ported again.
 | Undersides of floating land | `Geom/Relief/Underside` | nothing; a layer's `underside` states it | — |
 | Cumulus clouds in white glass | `CloudProp`, `CloudShapes` | the four puff shapes laid as lobe data, in white stained glass at the heart, light grey beneath and plain glass at the rim | — |
 | Boulders | four forms, each parts of one boulder brush (`Geom.Boulder`), all placed by `PropOperations`; every rock laid at the slope's angle up to 45°, stray blocks pruned on every form; steeper ground is a face where `DR-STEEP` declines any boulder | the brush (`ground/arceon.py` `rock`, `icosphere_arceon`) and the laying (`stepwise/rocks.py` `lie_on`, `prune`) are ported; `arceon.py` stays until the stepwise Python goes | `WE191` |
-| Snow | the `snow` stage (`SnowCover`) and the criteria `snowCarried` and `snowShallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
+| Snow | the `snow` stage (`SnowCover`) and the criteria `snow carried` and `snow shallow`; no crown snow | `terrain.smooth_snow` and the snow line of `lay`, as a finish step on ground only; crown snow only as a single layer | — |
 | Paint by place | a paint rule held near a modifier or a place (`near.place`) | the same limit, by a place | — |
 | Small-patch removal | the patch floor (`SurfacePatches`) | patches under about 12 columns dropped after the cut; on a stepwise board 186 pieces of dirt became 11 patches of nearly the same area | — |
 | Paint and route records | landed | entries of the build record, so rocks and trees read where paint and paths went | `WE183` |
@@ -285,7 +285,7 @@ and `map-hybrid-r5` is restated the same way, its underground section six polygo
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
-| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, the criterion `strokeOutsideBuildings` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
+| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, the criterion `stroke outside buildings` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
 | 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the `Ground` station asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`, `WE188` | nothing |
 | 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Fold.ImageCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |

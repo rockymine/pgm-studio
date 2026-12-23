@@ -4,6 +4,7 @@ using PgmStudio.Intent;
 using System.Reflection;
 using FastEndpoints;
 using PgmStudio.Contracts;
+using PgmStudio.Criteria;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
@@ -67,13 +68,16 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         typeof(RulesEndpoint).Assembly,
     ];
 
+    private static Criterion? Citing(string rule) => CriteriaCatalogue.All.FirstOrDefault(criterion => criterion.Alias == rule);
+
     private static readonly List<RuleDto> Catalog =
     [
         .. RuleCatalog.Read(Declaring)
             .Select(rule => new RuleDto(
                 rule.Rule, rule.Family, rule.Owner, rule.Means, rule.Fix,
                 rule.Category, rule.Concerns is { Count: > 0 } about ? about : null,
-                Stops: rule.Stops is RuleStop.None ? null : rule.Stops)),
+                Stops: rule.Stops is RuleStop.None ? null : rule.Stops,
+                Name: rule.Name ?? Citing(rule.Rule)?.Name ?? rule.Rule, Group: rule.Group ?? Citing(rule.Rule)?.Group)),
     ];
 
     public override async Task HandleAsync(CancellationToken ct)

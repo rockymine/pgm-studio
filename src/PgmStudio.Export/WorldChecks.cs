@@ -52,13 +52,13 @@ public static class WorldChecks
                     $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
                     + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
                     Severity: null, Field: "destroyables", Subjects: [name],
-                    Measured: new Measurement(bare.Count, High: 0));
+                    Measured: new Measurement(bare.Count, High: 0)) { Blocks = FoundBlocks.Of([.. bare.Select(cell => (cell.X, plate.MinY, cell.Z))]) };
             if (hollow.Count > 0)
                 yield return new Finding(LayoutRules.MonumentPlatform,
                     $"monument '{name}' stands on ground thinner than {StructureStamper.PlatformDepth + 1} courses over its plate: "
                     + $"{Wording.Count(hollow.Count, "block")} of air or fluid under it, first at ({hollow[0].X}, {hollow[0].Y}, {hollow[0].Z})",
                     Severity: null, Field: "destroyables", Subjects: [name],
-                    Measured: new Measurement(hollow.Count, High: 0));
+                    Measured: new Measurement(hollow.Count, High: 0)) { Blocks = FoundBlocks.Of(hollow) };
         }
     }
 
@@ -76,7 +76,7 @@ public static class WorldChecks
             yield return new Finding(DressingRules.PropCut,
                 $"{kind} '{stamp.Owner.Unit}' has {Wording.Count(missing.Count, "block", "blocks")} of its "
                 + $"{stamp.Blocks.Count} missing against its stamp, first at ({missing[0].X}, {missing[0].Y}, {missing[0].Z})",
-                Severity: null, Field: "dressing.props", Subjects: [stamp.Owner.Unit]);
+                Severity: null, Field: "dressing.props", Subjects: [stamp.Owner.Unit]) { Blocks = FoundBlocks.Of([.. missing.Select(block => (block.X, block.Y, block.Z))]) };
         }
     }
 
@@ -105,7 +105,7 @@ public static class WorldChecks
             yield return new Finding(EditZoneRules.BedrockUnderVoid,
                 $"{patch.Count} columns from ({box.MinX}, {box.MinZ}) to ({box.MaxX - 1}, {box.MaxZ - 1}) hold bedrock at y 0 "
                 + $"and nothing over it, first at ({patch.First().X}, 0, {patch.First().Z})",
-                Severity.Complaint);
+                Severity.Complaint) { Blocks = FoundBlocks.Of([.. patch.Select(cell => (cell.X, 0, cell.Z))]) };
         }
 
         static bool OnlyBedrock(VoxelWorld world, int x, int z)
@@ -133,11 +133,12 @@ public static class WorldChecks
             .OrderBy(layer => layer.Key, StringComparer.Ordinal);
         foreach (var layer in floating)
         {
-            var first = layer.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).First();
+            var cells = layer.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z).ToList();
+            var first = cells[0];
             yield return new Finding(EditZoneRules.UnmarkedIsland,
-                $"layer '{layer.Key}' has {layer.Count()} columns of ground with nothing at y 0 under them, first at "
+                $"layer '{layer.Key}' has {cells.Count} columns of ground with nothing at y 0 under them, first at "
                 + $"({first.Key.X}, 0, {first.Key.Z}) under ground from y {first.Item2.YFloor}",
-                Severity.Complaint, Subjects: [layer.Key]);
+                Severity.Complaint, Subjects: [layer.Key]) { Blocks = FoundBlocks.Of([.. cells.Select(entry => (entry.Key.X, entry.Item2.YFloor, entry.Key.Z))]) };
         }
     }
 
@@ -164,12 +165,13 @@ public static class WorldChecks
                     if (built.World.GetBlock(cell.X, y, cell.Z).Id == Blocks.Air) open.Add((cell.X, y, cell.Z));
             if (bare.Count == 0 && open.Count == 0) continue;
 
-            var first = bare.Concat(open).OrderBy(block => block.X).ThenBy(block => block.Z).ThenBy(block => block.Y).First();
+            var found = bare.Concat(open).OrderBy(block => block.X).ThenBy(block => block.Z).ThenBy(block => block.Y).ToList();
+            var first = found[0];
             yield return new Finding(LayoutRules.EnclosureNotBedrock,
                 $"enclosure '{enclosure.Id}' has {bare.Count} blocks of its bedrock ring and roof slab without bedrock and "
                 + $"{open.Count} blocks of its fill open between y {lowest} and y {enclosure.RoofY}, first at "
                 + $"({first.X}, {first.Y}, {first.Z})",
-                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(bare.Count + open.Count, High: 0));
+                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(found.Count, High: 0)) { Blocks = FoundBlocks.Of(found) };
         }
     }
 }

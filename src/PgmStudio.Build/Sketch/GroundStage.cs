@@ -13,18 +13,21 @@ public static class GroundRules
     /// another standing shape, a modifier the ground of a held shape.</summary>
     /// <remarks>Either move the shape in <c>shapes</c> or the modifier in <c>modifiers</c> until it cuts no ground
     /// of the stage the finding names, or delete the modifier from <c>modifiers</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain,
+        Name = "cuts it may not make", Group = CriteriaGroups.Ground)]
     public const string CutsUnread = "GS1";
 
     /// <summary>The studio failed to record a stage of the ground: the top course of a column is not where the
     /// record of the stages leaves it.</summary>
     /// <remarks>Report the error with the column the finding names.</remarks>
-    [Rule(RuleCategory.Internal, RuleConcern.Terrain, RuleConcern.Studio)]
+    [Rule(RuleCategory.Internal, RuleConcern.Terrain, RuleConcern.Studio,
+        Name = "record disagrees", Group = CriteriaGroups.Ground)]
     public const string RecordDisagrees = "GS2";
 
     /// <summary>A stage of the ground moves a column that has no drawn shape of the layout under it.</summary>
     /// <remarks>Add a shape to <c>shapes</c> that covers the column the finding names.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain,
+        Name = "ground off the land", Group = CriteriaGroups.Ground)]
     public const string OffTheLand = "GS3";
 }
 

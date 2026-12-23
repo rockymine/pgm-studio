@@ -659,7 +659,7 @@ the ground is, so it is not named.
 *mean* top of the terrain the map builds — the ground alone, and deliberately nothing standing on it, the
 goal included, or this complaint could never fire (`BuildCeiling`). It is a number the
 plan does not have: it comes
-from the terrain the rasterizer produced, after the modifier stack. So the criterion `goalUnderCeiling` asks it of the built map, of the highest
+from the terrain the rasterizer produced, after the modifier stack. So the criterion `goal under ceiling` asks it of the built map, of the highest
 block of the goal's body. It is a **complaint**, not a refusal: blocks above the line can still be broken, so nothing is
 unwinnable; what is wrong is a goal contested from ground nobody may build up to reach. It takes both knobs to
 get there — at the most a goal may float (OB22), only a structure taller than the clearance leaves can top out
@@ -681,9 +681,9 @@ blocks hanging off the land cannot be broken and the objective can never be comp
 the very edge of an island is fine; the 4×4 cube centred on the same block is not. Inside a build area the rule is not
 applied, so a goal may stand over the void there.
 
-**A goal over the void is held by the land beside it.** Three criteria complain of one that is not. `goalBesideLand`
-asks for land on two of its sides, at most 5 blocks off, two sides at a corner included. `goalClearOfEdge` asks for 1
-block of void between the goal and any land, so a goal half over land is named. `goalOverLandBeside` asks that its
+**A goal over the void is held by the land beside it.** Three criteria complain of one that is not. `goal beside land`
+asks for land on two of its sides, at most 5 blocks off, two sides at a corner included. `goal clear of edge` asks for 1
+block of void between the goal and any land, so a goal half over land is named. `goal over land beside` asks that its
 lowest block lies 2 to 6 blocks over that land.
 
 *Inside a spawn* (`OB30`). Spawn protection emits `block="never"` over the shared `spawns` union — not "enemies may not
@@ -704,7 +704,7 @@ columns the room was stamped on count, whatever the size of the ground prepared 
 
 **Each of the three is stated once.** `GoalEdits` holds the void: it asks the written block rules whether the goal's
 material may be broken in each of its columns. The criteria
-`goalOutsideSpawns` and `goalOutsideWoolRooms` hold the two rooms, and are met where no column of a goal lies in
+`goal outside spawns` and `goal outside wool rooms` hold the two rooms, and are met where no column of a goal lies in
 the rectangle round the room's blocks. Every finding carries `EZ3` or `OB30` as its rule id, and a wool monument with no ground under it
 carries `OB31`. The export gate answers **409** rather than the round-trip's plain 500.
 

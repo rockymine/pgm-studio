@@ -7,11 +7,11 @@ namespace PgmStudio.Criteria;
 public static class AlignmentCriteria
 {
     /// <summary>A goal over a rectangular floor shares the floor's odd or even width along both axes.</summary>
-    public static readonly Criterion GoalCentres = Criterion.Complaint("goalCentres", CriteriaGroups.Layout,
+    public static readonly Criterion GoalCentres = Criterion.Complaint("goal centres", CriteriaGroups.Layout,
         "A goal over a rectangular floor shares the floor's odd or even width along both axes.", Subject.Region(PlayRegions.Goal), "sharesFloorWidth");
 
     /// <summary>A goal over a rectangular floor sits at the floor's middle along both axes.</summary>
-    public static readonly Criterion GoalCentred = Criterion.Complaint("goalCentred", CriteriaGroups.Layout,
+    public static readonly Criterion GoalCentred = Criterion.Complaint("goal centred", CriteriaGroups.Layout,
         "A goal over a rectangular floor sits at the floor's middle along both axes.", Subject.Region(PlayRegions.Goal), "centredOnFloor");
 
     /// <summary>Every alignment criterion, each a complaint.</summary>

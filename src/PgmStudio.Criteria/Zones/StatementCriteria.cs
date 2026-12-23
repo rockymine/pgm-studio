@@ -7,11 +7,11 @@ namespace PgmStudio.Criteria;
 public static class StatementCriteria
 {
     /// <summary>The intent states where observers spawn.</summary>
-    public static readonly Criterion ObserverStated = Criterion.Complaint("observerStated", CriteriaGroups.Zones,
+    public static readonly Criterion ObserverStated = Criterion.Complaint("observer stated", CriteriaGroups.Zones,
         "The intent states where observers spawn.", Subject.Map, "observerStated");
 
     /// <summary>Every control point is named with a compass word or a team.</summary>
-    public static readonly Criterion PointNamed = Criterion.Complaint("pointNamed", CriteriaGroups.Zones,
+    public static readonly Criterion PointNamed = Criterion.Complaint("point named", CriteriaGroups.Zones,
         "Every control point is named with a compass word or a team.", Subject.Map, "pointsNamed");
 
     /// <summary>Every statement criterion, each a complaint.</summary>

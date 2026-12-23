@@ -45,6 +45,13 @@ public static class WorldBuilder
         };
         var built = site.Answers;
         built.AddRange(ground.Raised);
+        Stamp(BuildStages.Ground);
+
+        void Stamp(string stage)
+        {
+            foreach (var said in new[] { built, site.Dressing.Answers })
+                for (var index = 0; index < said.Count; index++) said[index] = said[index] with { Stage = said[index].Stage ?? stage };
+        }
 
         BuiltWorld Stopped(StageEnd? ended)
         {
@@ -67,6 +74,7 @@ public static class WorldBuilder
         {
             var goesOn = BuildLoop.Run(site, stage);
             if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site));
+            Stamp(stage);
             if (stage == BuildStages.Populate) break;
             var ended = options.PastRefusals || provenance.Steps.Count == judged ? null
                 : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: terrain.Ground, Mirror: map.Fold), stage);

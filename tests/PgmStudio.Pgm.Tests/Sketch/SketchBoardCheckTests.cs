@@ -103,7 +103,7 @@ public sealed class SketchBoardCheckTests
         intent = intent with { Build = null, Wools = [.. wools] };
 
         var found = SketchBoardCheck.Check(layout, intent)
-            .Where(finding => finding.Rule == LayoutRules.RoomFrontGapWidth && finding.Message.StartsWith("woolRoomFrontGap")).ToList();
+            .Where(finding => finding.Rule == LayoutRules.RoomFrontGapWidth && finding.Message.StartsWith("wool room front gap")).ToList();
 
         await Assert.That(found.Count > 0).IsEqualTo(named);
         if (named) await Assert.That(found[0].Measured!.Value).IsEqualTo(gap);

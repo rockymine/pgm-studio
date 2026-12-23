@@ -21,7 +21,7 @@ public static class PropAnswers
             return true;
         }
         decline = null;
-        if (!remarks.Any(remark => remark.Rule == finding.Rule && remark.SubjectIds.SequenceEqual(finding.SubjectIds)))
+        if (!remarks.Any(remark => remark.Key == finding.Key && remark.SubjectIds.SequenceEqual(finding.SubjectIds)))
             remarks.Add(finding with { Severity = Severity.Complaint });
         return false;
     }

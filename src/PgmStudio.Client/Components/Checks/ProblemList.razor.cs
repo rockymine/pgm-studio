@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Contracts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
@@ -28,7 +29,7 @@ public partial class ProblemList
     /// <summary>Open the first row when the list first has one.</summary>
     [Parameter] public bool OpenFirst { get; set; }
 
-    /// <summary>Buttons a row carries, by rule id: the move that settles that rule.</summary>
+    /// <summary>Buttons a row carries, by <see cref="Finding.Key"/>: the move that settles that rule.</summary>
     [Parameter] public IReadOnlyDictionary<string, RenderFragment>? Actions { get; set; }
 
     /// <summary>The findings to light: the pressed place, else every place of every open row; none restores
@@ -44,8 +45,8 @@ public partial class ProblemList
     private Problem? pressed;
     private bool relight;
 
-    /// <summary>One rule's row: its findings of one kind, and for a measured value, its reading.</summary>
-    private sealed record Row(string Key, ProblemKind Kind, string Rule, List<Problem> Places, Reading? Reading);
+    /// <summary>One rule's row: the first finding, its findings of one kind, and for a measured value, its reading.</summary>
+    private sealed record Row(string Key, ProblemKind Kind, Finding Said, List<Problem> Places, Reading? Reading);
 
     /// <summary>A measured value against its range: the value as the row's header shows it, a sentence, and a bar
     /// where both edges are known.</summary>
@@ -89,9 +90,9 @@ public partial class ProblemList
         var grouped = new List<Row>();
         foreach (var problem in problems)
         {
-            var key = $"{problem.Kind}|{problem.Finding.Rule}";
+            var key = $"{problem.Kind}|{problem.Finding.Key}";
             if (grouped.FirstOrDefault(row => row.Key == key) is { } row) row.Places.Add(problem);
-            else grouped.Add(new Row(key, problem.Kind, problem.Finding.Rule, [problem], ReadingOf(problem)));
+            else grouped.Add(new Row(key, problem.Kind, problem.Finding, [problem], ReadingOf(problem)));
         }
         return grouped;
     }
@@ -113,12 +114,12 @@ public partial class ProblemList
         return new Reading(Said(value), sentence, bar);
     }
 
-    private RuleDto? RuleOf(string rule) => rules.GetValueOrDefault(rule);
+    private RuleDto? RuleOf(string? rule) => rule is null ? null : rules.GetValueOrDefault(rule);
 
     /// <summary>What a row says on its one line: the rule's first sentence, else the first finding's own
     /// message.</summary>
     private static string Title(Row row, RuleDto? rule) =>
-        rule is not null ? RuleWords.FirstSentence(rule.Means) : row.Places[0].Finding.Message;
+        rule is not null ? RuleWords.FirstSentence(rule.Means) : row.Said.Message;
 
     private async Task ToggleAsync(Row row)
     {

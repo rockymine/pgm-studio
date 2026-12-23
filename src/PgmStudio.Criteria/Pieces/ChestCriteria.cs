@@ -7,7 +7,7 @@ namespace PgmStudio.Criteria;
 public static class ChestCriteria
 {
     /// <summary>Every chest holds at least one item stack.</summary>
-    public static readonly Criterion ChestFilled = Criterion.Complaint("chestFilled", CriteriaGroups.Pieces,
+    public static readonly Criterion ChestFilled = Criterion.Complaint("chest filled", CriteriaGroups.Pieces,
         "Every chest holds at least one item stack.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Chest), Limit.Least("stacks", 1, MeasureUnit.Count, "stacks"));
 
     /// <summary>Every chest criterion, each a complaint.</summary>

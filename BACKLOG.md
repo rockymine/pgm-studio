@@ -34,7 +34,7 @@ its commit names the id. The skill `backlog` files and closes tasks.
   piece families together. `docs/tools/sketch.md`.
 
 - [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* pgmvox lays a single snow layer on
-  exposed leaf tops (`snow_on_crowns`). The criteria `snowCarried` and `snowShallow` allow snow on leaves, up to 2
+  exposed leaf tops (`snow_on_crowns`). The criteria `snow carried` and `snow shallow` allow snow on leaves, up to 2
   blocks of it. The question for the author: is one layer on a crown wanted. With a yes, a step after the `snow` stage
   lays it over the snow line. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer

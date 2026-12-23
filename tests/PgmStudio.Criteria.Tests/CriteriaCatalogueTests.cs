@@ -13,7 +13,7 @@ public sealed class CriteriaCatalogueTests
 {
     private static readonly Assembly Criteria = typeof(CriteriaCatalogue).Assembly;
 
-    private static readonly string[] Uncatalogued = ["observerStated", "pointNamed"];
+    private static readonly string[] Uncatalogued = ["observer stated", "point named"];
 
     [Test]
     public async Task Every_criterion_is_judged_by_the_one_judge()
@@ -26,11 +26,11 @@ public sealed class CriteriaCatalogueTests
     }
 
     [Test]
-    public async Task Every_criterion_is_named_once_in_lower_camel_case()
+    public async Task Every_criterion_is_named_once_in_plain_words()
     {
         var names = CriteriaCatalogue.All.Select(criterion => criterion.Name).ToList();
         await Assert.That(names.Distinct().Count()).IsEqualTo(names.Count);
-        await Assert.That(names.Where(name => !Regex.IsMatch(name, "^[a-z][A-Za-z]+$"))).IsEmpty();
+        await Assert.That(names.Where(name => !Regex.IsMatch(name, "^[a-z]+( [a-z]+)+$"))).IsEmpty();
     }
 
     [Test]

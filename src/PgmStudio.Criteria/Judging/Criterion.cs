@@ -76,19 +76,29 @@ public sealed record Judgement(
     public string? Prop =>
         Criterion.Alias is not null && Subject.Piece is { } piece && Array.IndexOf(PieceKinds.Props, piece.Kind) >= 0 ? piece.Unit : null;
 
-    /// <summary>The finding a failed judgement raises, citing its criterion's alias or <see cref="CriteriaRules.Unmet"/>.</summary>
+    /// <summary>The finding a failed judgement raises, named by its criterion and citing its older rule where it has one.</summary>
     /// <param name="stands">Whether the subject stands, which makes a decline a complaint.</param>
-    public Finding Raised(bool stands = true)
+    /// <param name="listed">The most blocks it lists.</param>
+    public Finding Raised(bool stands = true, int listed = FoundBlocks.Most) =>
+        Said("fails", stands && Criterion.Verdict == Severity.Decline ? Severity.Complaint : Criterion.Verdict, listed);
+
+    /// <summary>The report a met judgement makes.</summary>
+    /// <param name="listed">The most blocks it lists.</param>
+    public Finding Reported(int listed = FoundBlocks.Most) => Said("holds for", null, listed) with { Severity = null };
+
+    private Finding Said(string verb, Severity? verdict, int listed)
     {
-        var where = Where.Count == 0 ? ""
-            : $", {Where.Count} blocks from ({Where.Min(block => block.X)}, {Where.Min(block => block.Y)}, {Where.Min(block => block.Z)})"
-              + $" to ({Where.Max(block => block.X)}, {Where.Max(block => block.Y)}, {Where.Max(block => block.Z)})";
-        var verdict = Criterion.Verdict;
-        return new Finding(Criterion.Alias ?? CriteriaRules.Unmet,
-            $"{Criterion.Name} fails {Subject}{where}" + (Step is { } step ? $", laid by {step}" : "") + (Says is { } says ? $": {says}" : ""),
-            stands && verdict == Severity.Decline ? Severity.Complaint : verdict,
+        var blocks = FoundBlocks.Of(Where, listed);
+        return new Finding(Criterion.Alias,
+            $"{Criterion.Name} {verb} {Subject}" + (blocks is null ? "" : $", {blocks.Words}") + (Step is { } step ? $", laid by {step}" : "")
+            + (Says is { } says ? $": {says}" : ""),
+            verdict,
             Field: Prop is null ? null : "dressing.props",
             Subjects: [Prop ?? Subject.ToString()], Edit: Edit,
-            Measured: Measured is { } value && Criterion.Limits is [var limit, ..] ? new Measurement(value, limit.Low, limit.High) : null);
+            Measured: Measured is { } value && Criterion.Limits is [var limit, ..]
+                ? new Measurement(value, limit.Low, limit.High, Criterion.Reads?.Measure, limit.Unit) : null)
+        {
+            Name = Criterion.Name, Group = Criterion.Group, Blocks = blocks,
+        };
     }
 }

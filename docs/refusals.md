@@ -58,7 +58,7 @@ the open task that would resolve it.
 ```json
 {
   "rule": "WX11",
-  "message": "woolRoomLevelWithGround fails woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
+  "message": "wool room level with ground fails woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
   "severity": "complaint",
   "subjects": ["woolRoom:red-blue#0"],
   "edit": {
