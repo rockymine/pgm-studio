@@ -185,7 +185,8 @@ public sealed class ComposeEndpointsTests
 
         var after = await Feed();
         await Assert.That(after.Select(card => card.Descriptor.Seed)).IsEquivalentTo(before.Select(card => card.Descriptor.Seed));
-        await Assert.That(after[0].Complaints).IsEquivalentTo(before[0].Complaints!);
+        await Assert.That(after[0].Complaints!.Select(finding => finding.Line)).IsEquivalentTo(before[0].Complaints!.Select(finding => finding.Line));
+        await Assert.That(before.SelectMany(card => card.Complaints!).All(finding => finding is { Severity: not null, Group: not null, Name.Length: > 0 })).IsTrue();
     }
 
     /// <summary>The census the filter chips read counts every board the library holds for the band and symmetry,

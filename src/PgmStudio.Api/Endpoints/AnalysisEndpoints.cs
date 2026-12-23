@@ -160,9 +160,10 @@ public sealed class WoolAvailabilityEndpoint(MapRepository repo, MapReader reade
 
         var have = await feature.HasScanAsync(map.Id, ct);
         var sources = await feature.WoolSourcesAsync(map.Id, doc, ct);
-        var wools = WoolSources.CheckAvailability(doc, sources, (await feature.MapBboxAsync(map.Id, ct))?.bounds)
-            .Select(e => new WoolAvailabilityDto(e.WoolId, e.Color, e.Obtainable, e.Repeatable, e.OneTime, e.Severity, e.SourceTypes, e.Message)).ToList();
-        await Send.OkAsync(new WoolAvailabilityResponseDto(wools, have), ct);
+        var wools = WoolSources.CheckAvailability(doc, sources, (await feature.MapBboxAsync(map.Id, ct))?.bounds);
+        await Send.OkAsync(new WoolAvailabilityResponseDto(
+            [.. wools.Select(e => new WoolAvailabilityDto(e.WoolId, e.Color, e.Obtainable, e.Repeatable, e.OneTime, e.SourceTypes))],
+            [.. wools.Select(e => e.Finding).OfType<Finding>()], have), ct);
     }
 }
 

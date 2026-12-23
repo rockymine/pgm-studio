@@ -483,11 +483,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **WE265 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
-  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
-  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
-  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
-  `docs/tools/sketch.md`.
 - [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
   places. Lay a cover through the placer, or give both one step that answers which blocks land.
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
@@ -530,6 +525,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   that stand at one place the id of the first, so that both turns of its crown are recorded under one tree. The other
   kinds list each copy. The reader states it once for all kinds: copies with one origin share an id, or the second is not
   made where it is the same body. The proof is the record of the boards with a prop on the centre. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
+  `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
+  so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
+  the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
   boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
@@ -637,9 +638,3 @@ it off the refused list. `docs/pgm/supported-maps.md`.
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
   one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
   `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.
-
-- [ ] **WE255 — The pre-flight asks every gate the export asks.** `GET /map/{slug}/preflight` leaves out the checks of the
-  built world and the board's play rules, so its last line can name fewer gates than the export's refusal. Evidence: a
-  board of two islands with a wool monument over the void at (62, 17) is refused at the export by "objective placement;
-  the map cannot be played", and its pre-flight names only the second. Ask both in `Preflights`. Owner: task 4 of the step
-  "one answer and one rule list", every read answers in findings. `docs/refusals.md`.

@@ -2048,8 +2048,8 @@ protection holds its whole column, since its region runs from the world's bottom
 cross a tunnel there.
 
 With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
-andesite, clay and cobble, a loose block or a mushroom here and there, stalactites from the roof that always leave two blocks of
-headroom under them, and coal and iron in the faces,
+andesite, clay and cobble, a mushroom here and there under a roof and a loose block under the open sky, stalactites
+from the roof that always leave two blocks of headroom under them, and coal and iron in the faces,
 every draw hashed at the folded cell so the two halves of a board match. The sketch's 3-D view draws the ground's
 top and so does not show a carve; `render/eye`, `column` and `transect` read the built world and do.
 
