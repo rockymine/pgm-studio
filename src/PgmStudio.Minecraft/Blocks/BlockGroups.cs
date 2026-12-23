@@ -42,6 +42,11 @@ public static class BlockGroups
     /// <summary>Snow, whole or in layers.</summary>
     public const string Snow = "snow";
 
+    /// <summary>The tones of stone that read as one grey beside each other.</summary>
+    public const string Greys = "grey";
+
+    private static readonly string[] GreyTones = ["ash", "grey stone", "cobble"];
+
     private static readonly (string Name, int Rgb, string[] Members)[] Stated =
     [
         ("verdant",   0x4E8A33, [
@@ -96,8 +101,9 @@ public static class BlockGroups
     [
         new(RootingSoil, [(Blocks.Grass, null), (Blocks.Dirt, null)]),
         new(TeamColours, Every(BlockTag.Dyed)),
-        new(CarriesSnow, [.. Every(BlockTag.Full), (Blocks.SnowLayer, 7)]),
+        new(CarriesSnow, [.. Every(BlockTag.Full), (Blocks.SnowLayer, null)]),
         new(Snow, [(Blocks.SnowLayer, null), (Blocks.SnowBlock, null)]),
+        new(Greys, [.. Tones.Where(tone => GreyTones.Contains(tone.Name)).SelectMany(tone => tone.Blocks)]),
         .. Tones,
     ];
 
@@ -111,6 +117,10 @@ public static class BlockGroups
 
     /// <summary>The tone of a block, or null for one that has none.</summary>
     public static BlockGroup? ToneOf(int id, int data) => ToneByBlock.GetValueOrDefault((id, data));
+
+    /// <summary>The tone a block reads as, with one grey and planks apart from earth, or null.</summary>
+    public static string? LooksLike(int id, int data) => ToneOf(id, data) is not { } tone ? null
+        : id == Blocks.Planks ? $"{tone.Name} wood" : GreyTones.Contains(tone.Name) ? Greys : tone.Name;
 
     private static IReadOnlyList<(int Id, int? Data)> Every(BlockTag tag) => [.. Blocks.Ids(tag).Distinct().Select(id => (id, (int?)null))];
 

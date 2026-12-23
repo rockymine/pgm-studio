@@ -28,11 +28,11 @@ public sealed class BlockGroupTests
     }
 
     [Test]
-    public async Task Snow_may_lie_on_leaves_and_whole_blocks_and_not_on_fluid_or_a_slab()
+    public async Task Snow_may_lie_on_leaves_whole_blocks_and_snow_and_not_on_fluid_or_a_slab()
     {
         var carries = BlockGroups.Named(BlockGroups.CarriesSnow)!;
         await Assert.That(new[] { Blocks.Leaves, Blocks.Grass, Blocks.Stone, Blocks.SnowBlock }.All(id => carries.Holds(id, 0))).IsTrue();
-        await Assert.That(new[] { Blocks.Air, Blocks.StationaryWater, Blocks.StationaryLava, Blocks.StoneSlab, Blocks.SnowLayer }.Any(id => carries.Holds(id, 0))).IsFalse();
-        await Assert.That(carries.Holds(Blocks.SnowLayer, 7)).IsTrue();
+        await Assert.That(new[] { Blocks.Air, Blocks.StationaryWater, Blocks.StationaryLava, Blocks.StoneSlab }.Any(id => carries.Holds(id, 0))).IsFalse();
+        await Assert.That(carries.Holds(Blocks.SnowLayer, 0) && carries.Holds(Blocks.SnowLayer, 7)).IsTrue();
     }
 }

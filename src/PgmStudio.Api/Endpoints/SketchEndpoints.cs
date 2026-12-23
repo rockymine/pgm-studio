@@ -486,9 +486,11 @@ internal static class SurfaceSoil
         {
             var foot = Columns.Of(ColumnRect.FromSize(x, z, width, depth)).Where(column => built.Surface.GetValueOrDefault(column) > 0)
                 .ToDictionary(column => (column.X, column.Z), column => CourseSet.Span(built.Surface[column], built.Surface[column]));
-            var ring = GroupShare.Beside(built.World, built.Provenance, foot, bare: true);
-            return ring.Count > 0 && ring.Count(block => soil.Holds(block.Id, block.Data)) >= TreeCriteria.SoilLeast * ring.Count;
+            var ring = GroupShare.InsideTheRim(GroupShare.Beside(built.World, built.Provenance, foot, bare: true), Rooting, built.Surface);
+            return ring.Count > 0 && ring.Count(Rooting) >= TreeCriteria.SoilLeast * ring.Count;
         };
+
+        bool Rooting(BlockRead block) => soil.Holds(block.Id, block.Data);
     }
 }
 

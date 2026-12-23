@@ -13,9 +13,13 @@ internal static class BlockReadings
         return Shared(blocks, holds, against, named: [.. blocks.Where(holds)]);
     }
 
-    internal static IEnumerable<Reading>? Beside(Space space, Subject subject, Other? against, int broken) =>
-        GroupShare.Beside(space, subject, bare: true) is not { } blocks ? null
-            : Shared(blocks, Holding(space, against), against, named: [.. blocks.Where(block => !Holding(space, against)(block))]);
+    internal static IEnumerable<Reading>? Beside(Space space, Subject subject, Other? against, int broken)
+    {
+        if (GroupShare.Beside(space, subject, bare: true) is not { } ring) return null;
+        var holds = Holding(space, against);
+        var blocks = GroupShare.InsideTheRim(ring, holds, space.Surface);
+        return Shared(blocks, holds, against, named: [.. blocks.Where(block => !holds(block))]);
+    }
 
     internal static IEnumerable<Reading>? Under(Space space, Subject subject, Other? against, int broken) =>
         GroupShare.Under(space, subject) is not { } blocks ? null

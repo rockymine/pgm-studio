@@ -123,6 +123,19 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
+    [Arguments(6, true)]
+    [Arguments(8, false)]
+    public async Task A_rim_of_stone_beside_a_tree_among_soil_does_not_count(int land, bool met)
+    {
+        var (world, record) = Meadow(Blocks.Stone);
+        for (var z = 4; z <= 6; z++) world.SetBlock(4, 9, z, Blocks.Grass);
+        var surface = Enumerable.Range(0, land + 1).SelectMany(x => Enumerable.Range(0, 11).Select(z => (x, z))).ToDictionary(cell => cell, _ => 10);
+        var space = With(world, record, null, Tree(Oak, 5, 5)) with { Surface = surface };
+
+        await Assert.That(CriteriaCatalogue.Judge(space, TreeCriteria.TreeOnSoil).Single().Met).IsEqualTo(met);
+    }
+
+    [Test]
     [Arguments(4, true)]
     [Arguments(3, false)]
     public async Task A_tree_stands_among_soil_where_half_the_ground_round_its_foot_is_soil(int soil, bool met)
