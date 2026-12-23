@@ -167,7 +167,7 @@ public static class CorpusGoldens
             await FeatureData.ResourceBlocks(dir), null, ResourceSources.RenewableRegions(doc, RegionFootprint.ReaderOf(doc), over));
 
         var detail = availability
-            .Select(a => $"{a.Color}\t{a.Obtainable}/{a.Repeatable}/{a.OneTime}\t{a.Severity}\t{string.Join(",", a.SourceTypes)}")
+            .Select(a => $"{a.Color}\t{a.Obtainable}/{a.Repeatable}/{a.OneTime}\t{(a.Finding is null ? "ok" : a.Obtainable ? "info" : a.SourceTypes.Count > 0 ? "warning" : "error")}\t{string.Join(",", a.SourceTypes)}")
             .Concat(resources.Select(t => $"{t.Type}\t{t.Total}\t{t.Renewable}\t{t.AllRenewable}"));
         return Digest(string.Join("\n", detail),
             $"{availability.Count(a => a.Obtainable)}/{availability.Count} obtainable · {resources.Count} resources");

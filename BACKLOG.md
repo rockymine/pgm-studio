@@ -462,11 +462,22 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
       and the image of a loose position. Show that the points land in the same order for every stored refinement.
-- [ ] **RP175 — Two answers to how high a region reaches.** `RegionBoxes` in Pgm answers the blocks of a region as boxes
-      with their heights, for the declared places and the blocks a map erases; `RegionFootprint` answers the span of
-      heights beside the columns, for the walk and the goals. A block, a cylinder, a union and a move are read by only
-      one of them, or by both in their own way. Let the boxes ask the footprint for columns and heights, and list every
-      stored map whose declared places or erased blocks change.
+- [ ] **RP175 — Two answers to how high and how wide a region reaches.** `RegionBoxes` in Pgm answers the blocks of a
+      region as boxes with their heights, for the declared places and the blocks a map erases; `RegionFootprint` answers
+      the span of heights beside the columns, for the walk and the goals. `RegionFootprint.Reach` and `RegionBoundsDeriver`
+      both answer the rectangle round a region, one over the document and one over the typed regions. Let the boxes ask
+      the footprint, keep one rectangle, and list every stored map whose declared places or erased blocks change. A sphere
+      is read at its widest: in 74 published ones, 488 rim columns hold no block centre, since the centre lies between courses.
+- [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
+      (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
+      that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
+      by block through a set of edges. Let `Rings` go run by run, and read a region once where the tree names it twice.
+- [ ] **RP177 — The recorded corpus goldens are out of date.** `PgmStudio.RoundTrip -- --goldens` reports 442 of 1,147 maps
+      moved and 11 new on an unchanged main, so the net catches nothing. Find the changes that moved them, and record the
+      file again once each is known to be meant.
+- [ ] **RP178 — A goal without a height is looked for on the lowest floor.** `NavPoint.Seat` takes the lowest place of a
+      column where the region states no height. In `koth/sandy` the middle of Hill B is the column -892,-642, which has the
+      hill at 17 and a closed pocket at 2, so the hill is reported as cut off. Ask for the place that joins the other goals.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
@@ -482,11 +493,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **WE265 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
-  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
-  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
-  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
-  `docs/tools/sketch.md`.
 - [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
   places. Lay a cover through the placer, or give both one step that answers which blocks land.
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
@@ -518,6 +524,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **WE254 — A block without an owner is no stand-in for the ground.** `TreeOperations.Kept` lists what stands in a tree's
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
+  `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
+  so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
+  the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
   boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
@@ -629,9 +641,3 @@ it off the refused list. `docs/pgm/supported-maps.md`.
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
   one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
   `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.
-
-- [ ] **WE255 — The pre-flight asks every gate the export asks.** `GET /map/{slug}/preflight` leaves out the checks of the
-  built world and the board's play rules, so its last line can name fewer gates than the export's refusal. Evidence: a
-  board of two islands with a wool monument over the void at (62, 17) is refused at the export by "objective placement;
-  the map cannot be played", and its pre-flight names only the second. Ask both in `Preflights`. Owner: task 4 of the step
-  "one answer and one rule list", every read answers in findings. `docs/refusals.md`.

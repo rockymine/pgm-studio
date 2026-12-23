@@ -1,0 +1,45 @@
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Export;
+
+/// <summary>What the gates of an export answered, station by station.</summary>
+/// <param name="stations">Every station the export asks.</param>
+public sealed class ExportGates(params CheckStation[] stations)
+{
+    private readonly List<(string Gate, Findings Findings)> each = [];
+
+    private readonly List<CheckStation> open = [.. stations];
+
+    /// <summary>Every gate asked and what it raised, in the order they were asked.</summary>
+    public IReadOnlyList<(string Gate, Findings Findings)> Each => each;
+
+    /// <summary>Every finding the gates raised, in the order they were asked.</summary>
+    public IReadOnlyList<Finding> Raised => [.. each.SelectMany(entry => entry.Findings)];
+
+    /// <summary>The walk over the built world, or null where the gates ended before it.</summary>
+    public MapWalk? Walk { get; internal set; }
+
+    /// <summary>The report of the stations that did not answer, or null where all did.</summary>
+    public Finding? NotAsked => open.Count == 0 ? null : Finding.NotAsked(
+        $"the checks of {string.Join(", ", open.Select(Read))} did not answer, and may refuse the map as well", open.Select(Read));
+
+    /// <summary>The refusal of every gate that refuses, with the stations that did not answer, or null where none refuses.</summary>
+    public Refusal? Refusal => Checks.Refused(each) is not { } refusal ? null
+        : NotAsked is { } missing ? refusal with { Findings = [.. refusal.Findings, missing] } : refusal;
+
+    /// <summary>Takes what every gate of <paramref name="station"/> answered.</summary>
+    public void Asked(CheckStation station, IReadOnlyList<(string Gate, Findings Findings)> answered)
+    {
+        each.AddRange(answered);
+        open.Remove(station);
+    }
+
+    private static string Read(CheckStation station) => station switch
+    {
+        CheckStation.Document => "the stored documents",
+        CheckStation.Xml => "the map file",
+        CheckStation.Walk => "the walk",
+        CheckStation.Ground => "the ground",
+        _ => "the built world",
+    };
+}

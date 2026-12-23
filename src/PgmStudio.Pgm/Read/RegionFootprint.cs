@@ -14,6 +14,9 @@ public static class RegionFootprint
 
     private const int Slack = 1;
 
+    // Bukkit's Vector.equals, which PGM compares a point region with.
+    private const double SamePoint = 0.000001;
+
     /// <summary>The columns of <paramref name="over"/> a region covers, or null where it bounds no column.</summary>
     public static Columns? Of(object? reference, Dict regions, ColumnRect over) => Of(reference, regions, over, 0);
 
@@ -189,7 +192,7 @@ public static class RegionFootprint
             case "point":
             {
                 double atX = At(region, "position", "x"), atZ = At(region, "position", "z");
-                return (x, z) => x == atX && z == atZ;
+                return (x, z) => Math.Abs(x - atX) < SamePoint && Math.Abs(z - atZ) < SamePoint;
             }
             case "half":
                 return Half(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
@@ -215,9 +218,9 @@ public static class RegionFootprint
             case "mirror":
             {
                 if (Inner(region.GetValueOrDefault("source_id")) is not { } source) return null;
-                double normalX = At(region, "normal", "x"), normalZ = At(region, "normal", "z");
-                double originX = At(region, "origin", "x"), originZ = At(region, "origin", "z");
-                return (x, z) => Reflection.Point(x, z, normalX, normalZ, originX, originZ) is var image && source(image.X, image.Z);
+                var plane = new HalfPlane(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
+                if (plane is { NormalX: 0, NormalZ: 0 }) return source;
+                return (x, z) => plane.Image(x, z) is var image && source(image.X, image.Z);
             }
             case "translate":
             {

@@ -26,6 +26,16 @@ public sealed class HalfPlaneTests
     }
 
     [Test]
+    public async Task A_point_and_its_image_lie_as_far_from_the_plane_on_either_side()
+    {
+        await Assert.That(new HalfPlane(2, 0, 3, 0).Image(5, 7)).IsEqualTo((-1.0, 7.0));
+        var (x, z) = new HalfPlane(0.5, 0.5, 1, 1).Image(-3.5, -1.5);
+        await Assert.That(x).IsEqualTo(2.5).Within(1e-9);
+        await Assert.That(z).IsEqualTo(4.5).Within(1e-9);
+        await Assert.That(z).IsLessThan(4.5);
+    }
+
+    [Test]
     [MethodDataSource(nameof(Rings))]
     public async Task PGM_holds_exactly_the_blocks_the_studio_draws((int X, int Z)[] corners)
     {

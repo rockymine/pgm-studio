@@ -127,9 +127,9 @@
                 }
                 else
                 {
-                  @foreach (var line in data?.Log ?? [])
+                  @foreach (var (tone, text) in LogLines())
                   {
-                    <div class="@LineClass(line)">@line</div>
+                    <div class="console-line console-line--@tone">@text</div>
                   }
                 }
               </div>

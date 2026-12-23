@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using System.Net;
 using System.Net.Http.Json;
@@ -209,11 +210,10 @@ public sealed class SketchGeometryEndpointsTests
         var moved = await client.PatchAsync($"{Sketch}/shapes/coast/vertices/0", Body("""{"x":-4,"z":-4}"""));
         moved.EnsureSuccessStatusCode();
 
-        await Assert.That(moved.Headers.TryGetValues("Pgm-Unwalked", out var unwalked)).IsTrue()
-            .Because("a write that did not walk the ground says so");
-        var named = string.Join(" ", unwalked!).Split(' ');
-        await Assert.That(named.Order(StringComparer.Ordinal))
-            .IsEquivalentTo(SketchLayoutCheck.GroundRules.Order(StringComparer.Ordinal));
+        var report = JsonDocument.Parse(await moved.Content.ReadAsStringAsync()).RootElement.GetProperty("unasked")[0];
+        await Assert.That((report.GetProperty("rule").GetString(), report.TryGetProperty("severity", out _))).IsEqualTo((ExportRules.NotAsked, false));
+        await Assert.That(report.GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!))
+            .IsEquivalentTo(SketchLayoutCheck.GroundRules.Select(RuleNames.NameOf));
     }
 
     /// <summary>And the rules a write leaves out are answered where it says they are. The stack below is

@@ -10,10 +10,27 @@ public readonly record struct HalfPlane(double OriginX, double OriginZ, double N
     /// <summary>Whether PGM holds the point, by its own arithmetic: unit normal, then <c>n · p ≥ n · origin</c>.</summary>
     public bool HoldsPoint(double x, double z)
     {
-        // PGM HalfspaceRegion: the normal is normalized once and the offset is its dot with the origin.
-        var length = Math.Sqrt(NormalX * NormalX + NormalZ * NormalZ);
-        double unitX = NormalX / length, unitZ = NormalZ / length;
-        return unitX * x + unitZ * z >= unitX * OriginX + unitZ * OriginZ;
+        var (unitX, unitZ, offset) = Plane;
+        return unitX * x + unitZ * z >= offset;
+    }
+
+    /// <summary>The mirror image of a point across the plane, rounded as PGM rounds a <c>mirror</c> region's.</summary>
+    public (double X, double Z) Image(double x, double z)
+    {
+        var (unitX, unitZ, offset) = Plane;
+        var twice = 2 * (x * unitX + z * unitZ - offset);
+        return (x - unitX * twice, z - unitZ * twice);
+    }
+
+    // PGM HalfspaceRegion and MirroredRegion: the normal is normalized once and the offset is its dot with the origin.
+    private (double UnitX, double UnitZ, double Offset) Plane
+    {
+        get
+        {
+            var length = Math.Sqrt(NormalX * NormalX + NormalZ * NormalZ);
+            double unitX = NormalX / length, unitZ = NormalZ / length;
+            return (unitX, unitZ, unitX * OriginX + unitZ * OriginZ);
+        }
     }
 
     /// <summary>Whether PGM holds the block column at <paramref name="x"/>, <paramref name="z"/>, tested at its centre.</summary>

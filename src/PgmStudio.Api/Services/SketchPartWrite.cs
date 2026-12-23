@@ -28,7 +28,9 @@ public static class SketchPartWrite
         var layout = SketchLayout.Stated(layoutJson);
         Complaints.Unread(http, layoutJson, layout);
         Complaints.Add(http, SketchLayoutCheck.Check(layout, LayoutReading.Document).AsComplaints());
-        Complaints.Unwalked(http, SketchLayoutCheck.GroundRules);
+        Complaints.NotAsked(http, Finding.NotAsked(
+            "a write of one part does not ask the rules that read the ground the layout draws; ask GET /api/map/{slug}/findings",
+            SketchLayoutCheck.GroundRules.Select(RuleNames.NameOf)));
 
         var written = await DocumentWrite.StoreAsync(artifacts, mapId, ArtifactKind.SketchLayoutJson,
             "sketch layout", Encoding.UTF8.GetBytes(ProjectedLayout.Stored(layoutJson)), Revisions.Expected(http), ct);

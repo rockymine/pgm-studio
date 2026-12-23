@@ -117,6 +117,23 @@ public sealed class CaveRecipesTests
     }
 
     [Test]
+    public async Task A_cave_floor_grows_mushrooms_under_a_roof_and_carries_loose_blocks_under_the_sky()
+    {
+        IReadOnlyList<LaidBlock> On(string name, bool roofed)
+        {
+            var runs = Columns.Of(new ColumnRect(0, 0, 100, 100)).Select(at => new CaveRun(at, CaveFloor, CaveTop, Stands: true, roofed, FreeUnder: 0)).ToList();
+            return CaveRecipes.Dressing(new CaveDressingSettings(3, runs, (x, z) => new Column(x, z))).Parts.OfType<StampPart>()
+                .Single(part => part.Name == name).Blocks;
+        }
+
+        await Assert.That(On(StampParts.Mushrooms, roofed: true).Count).IsGreaterThan(80);
+        await Assert.That(On(StampParts.Mushrooms, roofed: true).All(block => block.Y == CaveFloor && (block.Id is Blocks.BrownMushroom or Blocks.RedMushroom))).IsTrue();
+        await Assert.That(On(StampParts.Loose, roofed: true)).IsEmpty();
+        await Assert.That(On(StampParts.Mushrooms, roofed: false)).IsEmpty().Because("a mushroom in daylight breaks off");
+        await Assert.That(On(StampParts.Loose, roofed: false).Count).IsGreaterThan(80);
+    }
+
+    [Test]
     public async Task Nothing_that_hangs_or_lies_in_a_cave_takes_its_headroom()
     {
         for (var seed = 1; seed <= 12; seed++)

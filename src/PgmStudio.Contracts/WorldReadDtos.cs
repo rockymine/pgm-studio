@@ -307,24 +307,19 @@ public sealed record MapViewKeepRequest(string? Name, int LookX, int LookZ,
     int? FromX = null, int? FromZ = null, double? Y = null, double? Pitch = null, double? Yaw = null,
     bool? Picture = null);
 
-/// <summary>One reading in a map's report (<c>GET /api/map/{slug}/report</c>): what it is, the route that
-/// answers the same reading on its own, and the reading itself — or why there is none.</summary>
-/// <param name="Name">What the reading is, as the report names it — <c>slopes</c>,
-/// <c>transect spawn-0 along x</c>.</param>
-/// <param name="Route">The route, relative to the map, that answers the same reading alone, with the words that
-/// pick it. A posted read is prefixed <c>POST</c> and takes the stored layout as its body.</param>
+/// <summary>One reading of a map's report, or the finding that says why there is none.</summary>
+/// <param name="Name">The name of the reading, such as <c>slopes</c>.</param>
+/// <param name="Route">The route that answers it alone, prefixed <c>POST</c> where posted.</param>
 /// <param name="Text">The reading as text, or null where there is none.</param>
-/// <param name="Missing">Why there is no reading — a map with no plan has no grid — or null where there is
-/// one.</param>
-public sealed record MapReportReadDto(string Name, string Route, string? Text, string? Missing);
+/// <param name="Missing">Why there is no reading, or null where there is one.</param>
+public sealed record MapReportReadDto(string Name, string Route, string? Text, Vocabulary.Finding? Missing);
 
-/// <summary>One picture a map's report names: what it shows, the route that draws it, and — where the report
-/// was asked for its pictures — the picture itself.</summary>
-/// <param name="Name">What the picture shows — <c>isometric</c>, <c>heightmap</c>, a view's own id.</param>
-/// <param name="Route">The <c>GET</c> route, relative to the map, that draws it.</param>
-/// <param name="Png">The picture, base64 PNG, drawn only on <c>?pictures=true</c>.</param>
-/// <param name="Missing">Why it could not be drawn, or null.</param>
-public sealed record MapReportPictureDto(string Name, string Route, string? Png, string? Missing);
+/// <summary>One picture of a map's report, or the finding that says why there is none.</summary>
+/// <param name="Name">What it shows, such as <c>isometric</c> or a view.</param>
+/// <param name="Route">The <c>GET</c> route under the map that draws it.</param>
+/// <param name="Png">The picture as base64 PNG, drawn only on <c>?pictures=true</c>.</param>
+/// <param name="Missing">Why it was not drawn, or null.</param>
+public sealed record MapReportPictureDto(string Name, string Route, string? Png, Vocabulary.Finding? Missing);
 
 /// <summary>The three numbers a board is wrong or right by: how much of its ground steps further than a player
 /// walks, whether every prop its document names is in the world, and the worst step between a spawn and a

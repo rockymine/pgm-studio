@@ -76,6 +76,17 @@ public sealed class RegionFootprintTests
     }
 
     [Test]
+    public async Task A_turned_mirror_rounds_a_centre_on_its_sources_edge_as_PGM_does()
+    {
+        var turned = Of("""<rectangle id="source" min="1,4.5" max="5,9"/><mirror id="asked" region="source" origin="0.5,0,0.5" normal="1,0,1"/>""")!;
+        await Assert.That(turned.Contains(-5, -2)).IsTrue();
+        await Assert.That(turned.Contains(-4, -2)).IsFalse();
+        await Assert.That(turned.Contains(-4, -1)).IsFalse();
+        await Assert.That(Of("""<point id="source">2.5,1,4.5</point><mirror id="asked" region="source" origin="0.5,0,0.5" normal="1,0,1"/>"""))
+            .IsEqualTo(Rect(-4, -2, -3, -1));
+    }
+
+    [Test]
     public async Task A_half_holds_the_side_its_normal_points_to_and_its_plane()
     {
         await Assert.That(Of("""<half id="asked" origin="2.5,0,0" normal="1,0,0"/>""")).IsEqualTo(Rect(2, -8, 12, 12));

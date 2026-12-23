@@ -26,13 +26,6 @@ public sealed record ComposeRequestDto(
     string ComposerVersion,
     int Schema);
 
-/// <summary>One criterion a composed board fails.</summary>
-/// <param name="Criterion">The criterion's name.</param>
-/// <param name="Rule">The id of its older rule; absent where it has none.</param>
-/// <param name="Says">What was read, in words.</param>
-public sealed record BoardComplaintDto(string Criterion,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule, string Says);
-
 /// <summary>A board's structural read — the sieve/bucket vocabulary as display tokens: the sorted wool
 /// forms, the hub body form, and the frontline form (<c>none</c> when the unit has no frontline).
 /// The tokens double as the card badges and the filter values.</summary>
@@ -96,7 +89,7 @@ public sealed record ComposeCard(
     ComposeRequestDto Descriptor,
     int WoolCount,
     StructureSummaryDto Structure,
-    IReadOnlyList<BoardComplaintDto>? Complaints,
+    IReadOnlyList<Finding>? Complaints,
     string Svg,
     LandSpendDto? Spend = null);
 
