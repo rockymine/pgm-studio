@@ -490,6 +490,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **RP178 — A goal without a height is looked for on the lowest floor.** `NavPoint.Seat` takes the lowest place of a
       column where the region states no height. In `koth/sandy` the middle of Hill B is the column -892,-642, which has the
       hill at 17 and a closed pocket at 2, so the hill is reported as cut off. Ask for the place that joins the other goals.
+- [ ] **RP179 — Two answers to the mirror image of a point.** `HalfPlane.Image` rounds as PGM's `MirroredRegion` does, and
+      `RegionFootprint` asks it for the columns of a mirror region. `Reflection.Point` divides by the normal's square, and two
+      places in Pgm ask it: `RegionBoundsDeriver` for the bounds of a mirror region and `MapParser` for the block a monument
+      stands on. For a mirror at an angle they differ in the last digits, which decides a block whose centre lies on an edge.
+      A board's own symmetry asks `Fold`, not these. Keep one, and list the monuments and bounds of stored maps that move.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
