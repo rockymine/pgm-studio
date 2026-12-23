@@ -63,10 +63,16 @@ public static class LayoutRoles
     /// <summary>The highest course players build to.</summary>
     public const string BuildCeiling = "build ceiling";
 
+    /// <summary>The floor an enclosure is grown outward from.</summary>
+    public const string OriginFloor = "origin floor";
+
+    /// <summary>The mouth of a form: the side of it a player comes in by.</summary>
+    public const string Entry = "entry";
+
     /// <summary>Every role.</summary>
     public static readonly string[] All =
     [
         Wing, Hall, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
-        SpawnPlace, GoalBody, MonumentBody, CoreLava, HousePlan, BoulderSite, BuildCeiling,
+        SpawnPlace, GoalBody, MonumentBody, CoreLava, OriginFloor, Entry, HousePlan, BoulderSite, BuildCeiling,
     ];
 }

@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -99,7 +100,7 @@ public static class ProjectedLayout
                                        wool.Protection, wool.Raised(), rooms))
             {
                 if (shape.Role == StructuralRoles.WoolRoom && wool.Layer is { } layer && halls?.Contains(layer) == true)
-                    shape.Clearance = shellClearance?.Invoke(wool) ?? Enclosure.ShellClearance;
+                    shape.Clearance = shellClearance?.Invoke(wool) ?? EnclosureLimits.ShellClearance.Lowest;
                 yield return shape;
             }
     }

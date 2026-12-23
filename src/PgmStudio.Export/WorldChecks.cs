@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Measures;
@@ -244,7 +245,7 @@ public static class WorldChecks
             {
                 var bedrock = built.World.GetBlock(cell.X, course, cell.Z).Id == Blocks.Bedrock;
                 if (bedrock && Sides.Any(step => inside.Contains((cell.X + step.X, cell.Z + step.Z)))) wrong.Add((cell.X, cell.Z, true));
-                else if (!bedrock && !Within(cell, Enclosure.FillWidth)) wrong.Add((cell.X, cell.Z, false));
+                else if (!bedrock && !Within(cell, EnclosureLimits.Fill.Lowest)) wrong.Add((cell.X, cell.Z, false));
             }
             var uncovered = enclosure.Roofed
                 .Where(cell => built.World.GetBlock(cell.X, enclosure.RoofYAt(cell) + 1, cell.Z).Id is Blocks.Air or Blocks.Bedrock)
@@ -253,11 +254,11 @@ public static class WorldChecks
 
             var where = wrong.Count > 0
                 ? wrong.OrderBy(block => block.X).ThenBy(block => block.Z).Select(block =>
-                    $"({block.X}, {course}, {block.Z}) with {(block.Bare ? "none" : $"more than {Enclosure.FillWidth}")}").First()
+                    $"({block.X}, {course}, {block.Z}) with {(block.Bare ? "none" : $"more than {EnclosureLimits.Fill.Lowest}")}").First()
                 : $"({uncovered[0].X}, {enclosure.RoofYAt(uncovered[0]) + 1}, {uncovered[0].Z}) with nothing over the slab";
             yield return new Finding(LayoutRules.EnclosureLining,
                 $"enclosure '{enclosure.Id}' has {wrong.Count} places where its bedrock does not stand behind 1 or "
-                + $"{Enclosure.FillWidth} blocks of other material and {uncovered.Count} blocks of its roof slab with no "
+                + $"{EnclosureLimits.Fill.Lowest} blocks of other material and {uncovered.Count} blocks of its roof slab with no "
                 + $"block of other material over them, first at {where}",
                 Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(wrong.Count + uncovered.Count, High: 0));
         }

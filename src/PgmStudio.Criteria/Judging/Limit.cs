@@ -17,9 +17,19 @@ public sealed record Limit(string Name, double? Low, double? High, MeasureUnit U
     /// <summary>A limit met up to <paramref name="high"/>.</summary>
     public static Limit Most(string name, double high, MeasureUnit unit, string? counts = null) => new(name, null, high, unit, counts);
 
-    /// <summary>The range in words, without its unit: "3 to 4", "at least 3" or "at most 4".</summary>
+    /// <summary>A limit met by <paramref name="value"/> alone.</summary>
+    public static Limit Exactly(string name, double value, MeasureUnit unit, string? counts = null) => new(name, value, value, unit, counts);
+
+    /// <summary>Its lower edge as a whole number, 0 where open.</summary>
+    public int Lowest => (int)(Low ?? 0);
+
+    /// <summary>Its upper edge as a whole number, 0 where open.</summary>
+    public int Highest => (int)(High ?? 0);
+
+    /// <summary>The range in words, without its unit: "3 to 4", "exactly 3", "at least 3" or "at most 4".</summary>
     public string Words => (Low, High) switch
     {
+        ({ } low, { } high) when low == high => $"exactly {Number(low)}",
         ({ } low, { } high) => $"{Number(low)} to {Number(high)}",
         ({ } low, null) => $"at least {Number(low)}",
         (null, { } high) => $"at most {Number(high)}",

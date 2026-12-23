@@ -200,6 +200,8 @@ public static class SketchLayoutCheck
                     $"{drawn.Named} {unmeshed}",
                     Severity.Complaint, Field: $"{where}.points", Subjects: drawn.Subjects));
 
+            findings.AddRange(FieldCheck.Of(EnclosureFields.Rows, drawn));
+
             if (Enclosure.Unread(shape) is { } unenclosed)
                 findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
                     $"{drawn.Named} {unenclosed}",

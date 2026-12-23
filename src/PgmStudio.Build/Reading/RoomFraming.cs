@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Stamping;
@@ -45,7 +46,7 @@ public static class RoomFraming
     public static int ShellClearance(WoolIntent wool, HouseStyle? woolStyle)
     {
         if (RoomStyleScope.StyleOf(wool.House, woolStyle, HouseStyle.Wool) is not { } shell)
-            return Enclosure.LeastClearance;
+            return EnclosureLimits.Clearance.Lowest;
         var frame = WoolFrame(wool, woolStyle);
         return shell.TopCourseOver(frame.Width, frame.Length, frame.Doors.Count > 0 ? frame.Doors[0].Edge : null);
     }
