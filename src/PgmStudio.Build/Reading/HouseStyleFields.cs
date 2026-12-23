@@ -108,8 +108,8 @@ public static class HouseStyleFields
             Severity.Complaint, takes, plane => [new(plane.Field, read(plane.Part) is { } block ? [block] : null, $"`{plane.Field}`")]);
 
     private static FieldRow<HouseStyle> Laid(string field, string rule, BlockOf takes,
-        Func<HouseStyle, IEnumerable<(string Field, TerrainMaterial Material)>> read) =>
+        Func<HouseStyle, IEnumerable<PartAt<TerrainMaterial>>> read) =>
         new FieldRow<HouseStyle, IReadOnlyList<(int Id, int Data)>?>(Document, field, "block", rule, Severity.Complaint, takes,
             style => read(style).GroupBy(entry => entry.Field).Select(part => new FieldPlace<IReadOnlyList<(int Id, int Data)>?>(
-                part.Key, [.. part.SelectMany(entry => Materials.Laid(entry.Material))], $"the `{part.Key}` of the house")));
+                part.Key, [.. part.SelectMany(entry => Materials.Laid(entry.Part))], $"the `{part.Key}` of the house")));
 }

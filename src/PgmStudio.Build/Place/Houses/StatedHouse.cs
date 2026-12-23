@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Houses;
 
@@ -11,6 +12,12 @@ namespace PgmStudio.Build.Houses;
 /// <param name="Doors">The doors to cut; none cuts one in the front.</param>
 public sealed record StatedHouse(BuildingPlan Plan, int FloorY, HouseStyle Style, int Color = -1, IReadOnlyList<RoomDoor>? Doors = null)
 {
+    /// <summary>The frame of the middle column of its plan, unturned.</summary>
+    public Frame Middle => new(Plan.Bounds.Centre);
+
+    /// <summary>Where the image of it stands that <paramref name="carry"/> makes.</summary>
+    public Placement PlacedBy(Frame carry = default) => new(Middle.Then(carry), new Height.Absolute(FloorY));
+
     /// <summary>The house of a room, read back from the image <paramref name="carry"/> made of it, over <paramref name="wings"/> or its frame.</summary>
     public static StatedHouse OfRoom(RoomFrame frame, IReadOnlyList<Wing> wings, int floorY, HouseStyle style, int color, Frame carry = default)
     {

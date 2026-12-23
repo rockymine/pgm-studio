@@ -110,7 +110,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
             if (!shelf.Storeys.TryGetValue(binding.StoreyStyleId, out var row)) continue;
             var storey = HousePartLibrary.StoreyOf(
                 row, PartBands.Of(shelf.StoreyBands[binding.StoreyStyleId], shelf.Styles));
-            storeys.Add(binding.Clear > 0 ? storey with { Clear = Math.Max(3, binding.Clear) } : storey);
+            storeys.Add(binding.Clear > 0 ? storey with { Clear = Math.Max(Storey.LeastHeadroom, binding.Clear) } : storey);
         }
         return storeys;
     }

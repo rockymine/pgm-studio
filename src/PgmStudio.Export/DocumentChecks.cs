@@ -30,9 +30,9 @@ public static class DocumentChecks
     [Check(CheckStation.Document, Gate = "the rooms", Order = 2)]
     public static IEnumerable<Finding> Rooms(MapDocuments documents) => documents switch
     {
-        { Intent: { } intent, LayoutJson: null } => RoomCheck.Check(intent, RoomStyleScope.StylesOf((SketchLayout?)null)),
+        { Intent: { } intent, LayoutJson: null } => RoomCheck.Check(intent, RoomShells.BuiltIn),
         { Intent: { } intent, LayoutJson: { } layout } =>
-            RoomCheck.Check(intent, RoomStyleScope.StylesOf(SketchLayout.Parse(layout)), WoolDoors.Over(layout, intent)),
+            RoomCheck.Check(intent, RoomStyleScope.StylesOf(layout), WoolDoors.Over(layout, intent)),
         _ => Findings.None,
     };
 

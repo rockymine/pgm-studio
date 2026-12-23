@@ -51,6 +51,6 @@ public static class SpawnStructureStamper
         if (room.Shell is not { } shell || frame.Wall <= 0) return;
         var house = StatedHouse.OfRoom(frame, room.Wings, room.FloorY,
             shell with { Doorway = shell.Doorway with { Door = DoorMaterial.Air } }, room.TeamColor, room.Carry);
-        HouseRecipe.Place(world, record, new Piece(spawn, HouseRecipe.PlacementOf(house, room.Carry)), house, room.Carry);
+        Placer.Place(world, record, HouseRecipe.Build(house), house.PlacedBy(room.Carry), spawn);
     }
 }
