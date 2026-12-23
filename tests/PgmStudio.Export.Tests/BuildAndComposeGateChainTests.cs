@@ -85,6 +85,21 @@ public sealed class BuildAndComposeGateChainTests
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX1");
     }
 
+    /// <summary>A board refused by several gates hears all of them at once, each named in the error and each with its
+    /// own findings.</summary>
+    [Test]
+    public async Task A_board_several_gates_refuse_names_every_one()
+    {
+        var result = MapExportComposer.BuildAndCompose(Doc("not-a-real-mode"), TwoIslands, MonumentOffTheBoard());
+
+        var rules = result.Refusal!.Findings.Select(finding => finding.Rule).ToList();
+        await Assert.That(result.Refusal!.Error).IsEqualTo("objective placement; unknown gamemode; the map cannot be played");
+        await Assert.That(rules).Contains(ObjectiveRules.WoolMonumentOverVoid);
+        await Assert.That(rules).Contains(ObjectiveRules.UnknownGamemode);
+        await Assert.That(rules).Contains(ExportRules.NotTraversable);
+        await Assert.That(result.Refusal!.Findings.All(finding => finding.Refuses)).IsTrue();
+    }
+
     /// <summary>Asked to override its refusals, the board cut in two is exported: its world and its map file are
     /// written, the refusal rides on them as a complaint under its own rule, and <c>EX10</c> names it.</summary>
     [Test]

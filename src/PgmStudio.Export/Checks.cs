@@ -42,18 +42,21 @@ public static class Checks
         new([.. Each(station, input).SelectMany(asked => asked.Findings)]);
 
     /// <summary>Ask every check of <paramref name="station"/> that reads <paramref name="input"/>, in order, and
-    /// answer each one's gate with what it raised: what a caller reads to name the first gate that refuses.</summary>
+    /// answer each one's gate with what it raised: what a caller reads to name the gates that refuse.</summary>
     public static IReadOnlyList<(string Gate, Findings Findings)> Each(CheckStation station, object input) =>
         [.. Registered.Value
             .Where(entry => entry.Station == station && entry.Reads.IsInstanceOfType(input))
             .Select(entry => (entry.Gate, new Findings((IEnumerable<Finding>)entry.Method.Invoke(null, [input])!)))];
 
-    /// <summary>The first gate among <paramref name="asked"/> that refuses, with what it refused, or null where
-    /// none does: the gate a refusal is named by.</summary>
-    public static (string Gate, IReadOnlyList<Finding> Refusals)? FirstRefusing(IReadOnlyList<(string Gate, Findings Findings)> asked) =>
-        asked.FirstOrDefault(entry => entry.Findings.Refuses) is { Gate: { } gate } refusing
-            ? (gate, [.. refusing.Findings.Refusals])
-            : null;
+    /// <summary>The refusal of every gate among <paramref name="asked"/> that refuses, labelled by their names in the
+    /// order they were asked, or null where none does.</summary>
+    public static Refusal? Refused(IEnumerable<(string Gate, Findings Findings)> asked)
+    {
+        var refusing = asked.Where(entry => entry.Findings.Refuses).ToList();
+        return refusing.Count == 0 ? null
+            : new Refusal(409, string.Join("; ", refusing.Select(entry => entry.Gate).Distinct()),
+                [.. refusing.SelectMany(entry => entry.Findings.Refusals)]);
+    }
 
     /// <summary>Every station a check is registered at, and the gates each names, in the checks' order.</summary>
     public static IReadOnlyList<(CheckStation Station, IReadOnlyList<string> Gates)> Gates() =>

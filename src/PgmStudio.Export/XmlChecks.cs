@@ -23,7 +23,7 @@ public sealed record ComposedMap(
 }
 
 /// <summary>The checks of the composed <c>map.xml</c> document, asked by the export of every map and by the
-/// pre-flight of an authored one. The first gate that refuses names the export's refusal.</summary>
+/// pre-flight of an authored one. Every gate that refuses is named in the export's refusal.</summary>
 public static class XmlChecks
 {
     /// <summary><b><c>OB20</c> — every declared <c>gamemode</c> is one PGM has.</b> An id outside PGM's closed enum
