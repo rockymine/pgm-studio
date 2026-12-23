@@ -1241,7 +1241,7 @@ public partial class SketchTool
     private IReadOnlyDictionary<string, RenderFragment>? ConfigureActions =>
         exportRefused && downloadRefusal is { Findings.Count: > 0 } refusal
             ? refusal.Findings.Select(finding => finding.Rule).Distinct()
-                .Where(rule => boardFindings.All(finding => finding.Rule != rule))
+                .Where(rule => rule != ExportRules.NotTraversable && boardFindings.All(finding => finding.Rule != rule))
                 .ToDictionary(rule => rule, _ => OpenConfigure)
             : null;
 

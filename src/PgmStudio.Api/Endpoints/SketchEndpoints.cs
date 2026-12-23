@@ -389,22 +389,7 @@ internal static class DressedBoard
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/seats — where a prop of a stated kind and footprint <b>may</b> stand,
-/// which the five declines only ever answer backwards. The dressing pass refuses a placement for the ground
-/// it rests on — a goal's clearance, the map's keep-out, another prop's claim, a route's standoff, no ground
-/// at all — and every one of those is a predicate over a cell, so running them forwards over the whole board
-/// answers where to put the thing instead of whether one guess landed.
-///
-/// <para>The footprint is a box, <c>width</c> by <c>depth</c> blocks, and a cell answers for the box laid
-/// with its minimum corner there. A tree or a boulder is 1×1 at its trunk and needs no more; a building
-/// states its <b>walls</b>, and the way past it is asked too (<c>DR-PASS</c>): the passage is measured from
-/// the roof over those walls, and a candidate joins the group of any building standing within a passage of
-/// it, exactly as the pass groups them. Its site is asked to be level (<c>DR-SLOPE</c>) against the style
-/// <c>style</c> names — a house recipe in the posted layout's dressing, or the default building. What is
-/// still the pass's to raise is named in the answer's <c>unasked</c>: <c>DR-CROSS</c> and <c>DR-WAY</c>, which
-/// walk the board's routes and waypoints with the footprint taken out.</para>
-///
-/// <para>Body: the layout, as <c>sketch/dressing</c> takes it. The cost is the same build.</para></summary>
+/// <summary>POST /api/map/{slug}/sketch/seats: the cells where a prop of a footprint may stand, a building by its walls.</summary>
 [CostlyRead]
 [Queued]
 [Operation(Area.Sketch, "Find where a prop of a given footprint may stand")]

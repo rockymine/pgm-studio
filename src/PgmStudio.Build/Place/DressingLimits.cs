@@ -5,9 +5,6 @@ namespace PgmStudio.Build;
 /// <summary>The limits the dressing holds a prop to that no criterion states yet.</summary>
 public static class DressingLimits
 {
-    /// <summary>The narrowest passage along a side of a building, in blocks.</summary>
-    public const int PassAroundWidth = 8;
-
     /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks.</summary>
     public const int RouteRunGap = 2;
 

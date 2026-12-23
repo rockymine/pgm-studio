@@ -12,7 +12,7 @@ public sealed class MapCriteriaTests
     private static readonly string[] Naming =
     [
         "PgmStudio.Vocabulary/Answer/LayoutRules.cs", "PgmStudio.Build/Composition/Boards/BoardRules.cs", "PgmStudio.Api/MeasuredRules.cs",
-        "PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs",
+        "PgmStudio.Build/Composition/Evaluate/Terms/SpawnTerms.cs", "PgmStudio.Client/Features/Sketch/SketchTool.razor.cs",
     ];
 
     private static readonly string[] Pinned = 

@@ -13,7 +13,7 @@ public static class CriteriaCatalogue
         .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
         .. SpawnCriteria.All, .. ScoreBoxCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. PlacementCriteria.All,
         .. TreeCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
-        .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All,
+        .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
         .. LayoutCriteria.All,
         .. GoalBlockCriteria.All,
     ];

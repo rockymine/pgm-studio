@@ -24,8 +24,8 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   fused mass as intended. Cheap to detect (the prop's own bounds against the axis) and to test, since the fairness
   check that counts unmirrored cover cells exists.
 
-- **WE108 — A dressing budget, and the props that narrow a lane.** A building is held to its passage (`DR-PASS`,
-  `DR-SPAN`), its walking detour (`DR-WAY`) and the road it crosses (`DR-CROSS`); every prop keeps off the spawns,
+- **WE108 — A dressing budget, and the props that narrow a lane.** A building is held to the width of the way past it
+  (`DR-PASS`, `DR-SPAN`), its walking detour (`DR-WAY`) and the road it crosses (`DR-CROSS`); every prop keeps off the spawns,
   wool rooms, structures and door approaches (`DR-KEEP`) and a road's standoff (`DR-ROAD`); and a goal reads its
   own ground. Open: a **density cap per region kind** — a lane takes far less than a
   backfield — so restraint is a control rather than an afterthought; a corridor-width guard for the props that are

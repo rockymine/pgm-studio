@@ -169,7 +169,7 @@ public sealed class BuildAndComposeGateChainTests
     }
 
     /// <summary>Two plates two blocks apart, nothing drawn or buildable between them: a sprint jump clears the
-    /// gap, so the built world's walk joins them, but no walk a match is played over does.</summary>
+    /// gap, so the walk of a team joins them.</summary>
     private const string TwoPlatesAJumpApart =
         """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
@@ -194,18 +194,10 @@ public sealed class BuildAndComposeGateChainTests
         ],
     };
 
-    /// <summary>The sides of a board are joined by ground or a build area, never by a jump: a wool the other
-    /// team cannot walk to refuses the export under the rule <c>GET /findings</c> names it by.</summary>
     [Test]
-    public async Task Sides_a_jump_apart_refuse_under_the_rule_the_findings_name()
+    public async Task Sides_a_jump_apart_compose()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), TwoPlatesAJumpApart, Sides());
-
-        await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("the board is not playable as drawn");
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(BoardRules.WoolUnreachable);
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule).Distinct())
-            .IsEquivalentTo(SketchPlayCheck.Check(TwoPlatesAJumpApart, Sides()).Refusals.Select(finding => finding.Rule).Distinct());
+        await Assert.That(MapExportComposer.BuildAndCompose(Doc(), TwoPlatesAJumpApart, Sides()).Refusal).IsNull();
     }
 
     /// <summary>A King of the Flag board: a spawn on the left plate and a flag post on the right one.</summary>

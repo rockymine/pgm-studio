@@ -98,10 +98,11 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string SharedAttackRoute = "CT14";
 
-    /// <summary>A wool's room piece has no route from the front line that avoids a spawn's room piece.</summary>
-    /// <remarks>Either add a piece to <c>pieces</c> that joins the front line to the wool's room piece around the
-    /// spawn, or move the spawn in <c>placements.spawns</c> to a piece off the route.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective, Stops = RuleStop.Finish)]
+    /// <summary>The way of a team to a wool past the room of a spawn is less than 10 blocks wide, and no wider way is
+    /// left.</summary>
+    /// <remarks>Either add a shape to <c>shapes</c> that leads to the wool's room around the spawn, or move the spawn in
+    /// <c>spawns</c> off the way.</remarks>
+    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string SpawnOnWoolRoute = "SP1";
 
     /// <summary>A spawn is not in the half of its room piece farther from the symmetry centre, along the piece's

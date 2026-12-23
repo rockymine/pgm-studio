@@ -500,7 +500,7 @@ public sealed class DressingPreviewTests
             .ReadFromJsonAsync<JsonElement>();
         await Assert.That(house.GetProperty("slopeLimit").GetInt32()).IsGreaterThan(0);
         await Assert.That(house.GetProperty("unasked").EnumerateArray().Select(rule => rule.GetString()!))
-            .IsEquivalentTo(["DR-CROSS", "DR-WAY"]);
+            .IsEquivalentTo(["DR-CROSS", "DR-WAY", "DR-PASS"]);
 
         var tree = await (await PostSeatsAsync(client, slug, "?kind=tree")).Content
             .ReadFromJsonAsync<JsonElement>();
