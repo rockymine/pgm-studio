@@ -13,7 +13,7 @@ public static class WindowBuilder
         foreach (var storey in house.Storeys)
             foreach (var seat in HouseWindows.Seats(
                 storey.Windows, storey.Plan.Segments, storey.Style.Headroom, storey == house.Storeys[0] ? house.Openings : null,
-                house.Reflected, Hosts(storey, blocks), storey.Bays.Count == 0 ? null : storey.NearBay))
+                Hosts(storey, blocks), storey.Bays.Count == 0 ? null : storey.NearBay))
                 Cut(blocks, StampParts.Window, seat, storey.Windows, storey.FloorY);
     }
 

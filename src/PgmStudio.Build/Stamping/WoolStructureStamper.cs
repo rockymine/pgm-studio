@@ -59,8 +59,8 @@ public sealed record WoolStructure
     /// joined to it, max-inclusive. Empty stamps the frame alone.</summary>
     public IReadOnlyList<Wing> Wings { get; init; } = [];
 
-    /// <summary>The board's symmetry, by which a house wall's pattern is the same on every image.</summary>
-    public Fold Symmetry { get; init; } = Fold.None;
+    /// <summary>The frame that carries the room as its author stated it onto this image of it.</summary>
+    public Frame Carry { get; init; }
 }
 
 /// <summary>Stamps a <see cref="WoolStructure"/> (docs/world-export/sketch-world-export.md §2).</summary>
@@ -82,7 +82,7 @@ public static class WoolStructureStamper
         foreach (var wing in room.Wings.Skip(1))
             StructureStamper.StampFoundation(world, room.Ground, wing.Rect.MinX, wing.Rect.MinZ, wing.Rect.MaxX, wing.Rect.MaxZ, record, thing);
         return room.Shell is { } shell && frame.Wall > 0
-            ? HouseRecipe.Place(world, record, thing, frame, room.FloorY, shell, WoolColors.DamageOf(room.WoolSlug), room.Wings, room.Symmetry)
+            ? HouseRecipe.Place(world, record, thing, frame, room.FloorY, shell, WoolColors.DamageOf(room.WoolSlug), room.Wings, room.Carry)
             : [];
     }
 

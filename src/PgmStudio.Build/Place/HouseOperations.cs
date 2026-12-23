@@ -19,9 +19,7 @@ public static class HouseOperations
 {
     private const string Word = "building";
 
-    private static readonly Placement InWorld = new(default, new Height.Absolute(0));
-
-    private readonly record struct SeatedHouse(Piece Piece, Turn Turn, BuildingPlan Plan, IReadOnlyList<(int X, int Z)> Covered, int FloorY);
+    private readonly record struct SeatedHouse(Piece Piece, Frame Carry, BuildingPlan Plan, IReadOnlyList<(int X, int Z)> Covered, int FloorY);
 
     private readonly record struct Excavation(int FloorY, int Columns, int Blocks, int Deepest, (int X, int Z) At);
 
@@ -42,7 +40,7 @@ public static class HouseOperations
                 site.Answers.Add(decline);
                 return;
             }
-            seats.Add(new SeatedHouse(piece, carry.Turn, image, covered, floorY));
+            seats.Add(new SeatedHouse(piece, carry, image, covered, floorY));
         }
         if (Closes(site, house, seats) is { } closed)
         {
@@ -50,7 +48,7 @@ public static class HouseOperations
             return;
         }
 
-        var deepest = seats.Select(seat => Raise(site, house, seat)).ToList().MaxBy(dug => dug.Deepest);
+        var deepest = seats.Select(seat => Raise(site, house, plan, seat)).ToList().MaxBy(dug => dug.Deepest);
         site.Count(PieceKinds.House, seats.Count);
         if (deepest.Deepest > DressingLimits.SettleDepth)
             site.Answers.Add(Said(DressingRules.SiteDug, house,
@@ -120,21 +118,20 @@ public static class HouseOperations
             && TurnsAway(closed, site.Answers, out _) ? closed : null;
     }
 
-    private static Excavation Raise(DressingSite site, HouseProp house, SeatedHouse seat)
+    private static Excavation Raise(DressingSite site, HouseProp house, BuildingPlan authored, SeatedHouse seat)
     {
         var (world, plan, floorY) = (site.World, seat.Plan, seat.FloorY);
         var laying = new Laying(world);
         var dug = Excavate(laying, seat.Piece.Id, site.Context.GroundFor(house), plan, floorY);
         laying.Lay(site.Log, BuildOperations.Change);
 
-        var window = ColumnRect.Around(seat.Covered);
         var before = Standing(world, seat.Covered);
-        var doors = house.Front is { } front ? Doorway(house.Style, plan, front.Turned(seat.Turn), seat.Turn.Reflects()) : null;
-        var scratch = world.Window(window.MinX, window.MinZ, window.LastX, window.LastZ);
-        var building = HouseStamper.Stamp(scratch, plan, floorY, house.Style, doors: doors, turn: seat.Turn, symmetry: site.Context.Symmetry);
-        Placer.Lay(world, site.Log, building.Stamp.As(StampParts.House), InWorld, seat.Piece.Id);
+        var doors = house.Front is { } front ? Doorway(house.Style, authored, front) : null;
+        var scratch = new VoxelWorld();
+        var building = HouseStamper.Stamp(scratch, authored, floorY, house.Style, doors: doors);
+        Placer.Lay(world, site.Log, building.Stamp.As(StampParts.House), new Placement(seat.Carry, new Height.Absolute(0)), seat.Piece.Id);
         site.Stamps.Add(new PropStamp(seat.Piece.Id, [.. Standing(world, seat.Covered).Except(before)]));
-        site.Raise(seat.Piece with { Placement = new Placement(new Frame(plan.Bounds.Centre, seat.Turn), new Height.Absolute(floorY)) });
+        site.Raise(seat.Piece with { Placement = new Placement(new Frame(plan.Bounds.Centre, seat.Carry.Turn), new Height.Absolute(floorY)) });
         return dug;
     }
 
@@ -166,11 +163,11 @@ public static class HouseOperations
         return dug;
     }
 
-    private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, Side front, bool reflected)
+    private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, Side front)
     {
         var centreTwice = HouseDoorways.TwiceMiddle(plan, front);
         return plan.WallFacing(front, centreTwice / 2) is { } wall
-            && HouseDoorways.Fit(wall, style.Doorway.CutWidth, centreTwice, reflected) is { } fitted
+            && HouseDoorways.Fit(wall, style.Doorway.CutWidth, centreTwice) is { } fitted
             ? [new RoomDoor(front, fitted.Lo, fitted.Width)]
             : [];
     }

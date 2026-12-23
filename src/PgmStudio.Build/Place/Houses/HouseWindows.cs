@@ -123,11 +123,6 @@ public sealed record WindowStyle
     /// <summary>How tall the opening is asked for, normalized the same way.</summary>
     public int Height { get; init; } = 2;
 
-    internal WindowStyle Turned(Turn turn) => this with
-    {
-        Data = BlockGeometry.Turned(Block, Data, turn), HostData = BlockGeometry.Turned(HostBlock, HostData, turn),
-    };
-
     /// <summary>Clear blocks of wall between one window and the next.</summary>
     public int Spacing { get; init; } = 3;
 
@@ -269,24 +264,16 @@ public readonly record struct WindowSeat(WallSegment Wall, int Lo, int Width, in
 /// </summary>
 public static class HouseWindows
 {
-    /// <summary>Every window seat on a building's walls, run by run in the order the plan lists them. Empty when
-    /// the style asks for none, when the wall is too short to hold one clear of its corners, or when the opening
-    /// would not fit between the floor and the wall's last course. <para>A run rather than a facing is what a
-    /// window is seated in, so a building that turns a corner seats each of its walls on its own length: an L's
-    /// six walls are six runs, and the short one beside the turn takes what it can hold rather than what the
-    /// whole side could.</para>
-    /// <para><b>hosts</b> — Whether the wall at one cell of a run is a block the window may be cut into, or null
-    /// where the style names no host and any cell will do. Passed as a question rather than as the wall itself:
-    /// the seater decides <em>where</em> a window goes and has no business knowing what a wall is made of, and
-    /// the caller that does know can answer by resolving it.</para>
-    /// <para><b>keepOff</b> — Whether a cell of a run is one no window may take, or null where every cell
-    /// between the corners may: a bay post and the block either side of it. A run broken by such cells is
-    /// seated panel by panel, as a run broken by its host is.</para>
-    /// <para><b>reflected</b> — Whether the building is a mirror image of the one authored, so each row is laid
-    /// out from the other hand (<see cref="Sides.Handed"/>).</para></summary>
+    /// <summary>Every window seat on the walls of a building, run by run and clear of its corners and doorways.</summary>
+    /// <param name="style">The windows asked for.</param>
+    /// <param name="walls">The runs of wall.</param>
+    /// <param name="wallExtent">How many courses of wall they have.</param>
+    /// <param name="doors">The doorways on them, if any.</param>
+    /// <param name="hosts">Whether a cell may be cut, null for any.</param>
+    /// <param name="keepOff">Whether a cell is kept clear, null for none.</param>
     public static List<WindowSeat> Seats(
         WindowStyle style, IReadOnlyList<WallSegment> walls,
-        int wallExtent, IReadOnlyList<WallOpening>? doors, bool reflected,
+        int wallExtent, IReadOnlyList<WallOpening>? doors,
         Func<WallSegment, int, bool>? hosts = null, Func<WallSegment, int, bool>? keepOff = null)
     {
         var seats = new List<WindowSeat>();
@@ -298,14 +285,8 @@ public static class HouseWindows
 
         foreach (var wall in walls)
         {
-            // Two blocks in from each end rather than one: clearing the corner cell still leaves an opening
-            // hard against the corner post, and a window meeting the post reads as a hole knocked through the
-            // frame. The post wants a block of wall beside it before anything is taken out.
-            // The row is laid out from the left hand and put back on the axis after, so what a run cannot
-            // centre — a spare block, a panel skipped for spacing — falls on the same hand of every image of
-            // the building, a reflected one counting from the other hand.
             var seat = wall.Seat;
-            int Axis(int fromLeft, int span = 1) => wall.Facing.Handed(reflected, seat.Min, seat.Last, fromLeft, span);
+            int Axis(int fromLeft, int span = 1) => wall.Facing.Handed(reflected: false, seat.Min, seat.Last, fromLeft, span);
             var hosted = style.HostBlock >= 0 && hosts is not null;
             var placed = hosted || keepOff is not null
                 ? Panels(seat, width, Math.Max(0, style.Spacing),

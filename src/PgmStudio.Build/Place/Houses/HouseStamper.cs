@@ -22,9 +22,8 @@ public static class HouseStamper
     public static ColumnRect StampedCells(ColumnRect walls, HouseStyle style) => walls.Grown(Eaves(style));
 
     /// <summary>Stamps the house of a room over its frame, or over its wings where it has some.</summary>
-    public static StampedHouse Stamp(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style, int color = -1,
-        IReadOnlyList<Wing>? wings = null, Turn turn = Turn.None, Fold? symmetry = null) =>
-        Stamp(world, wings is { Count: > 0 } ? new BuildingPlan(wings) : new BuildingPlan(frame.Footprint), floorY, style, color, frame.Doors, turn, symmetry);
+    public static StampedHouse Stamp(VoxelWorld world, RoomFrame frame, int floorY, HouseStyle style, int color = -1, IReadOnlyList<Wing>? wings = null) =>
+        Stamp(world, wings is { Count: > 0 } ? new BuildingPlan(wings) : new BuildingPlan(frame.Footprint), floorY, style, color, frame.Doors);
 
     /// <summary>Stamps a house over a plan, and nothing where the walls leave no room inside.</summary>
     /// <param name="world">The world the blocks are set in.</param>
@@ -33,13 +32,11 @@ public static class HouseStamper
     /// <param name="style">The style to build.</param>
     /// <param name="color">The dye of a team tinted material, -1 for none.</param>
     /// <param name="doors">The doors to cut; null cuts one in the front.</param>
-    /// <param name="turn">The turn from the house the style describes.</param>
-    /// <param name="symmetry">The symmetry of the board.</param>
     public static StampedHouse Stamp(VoxelWorld world, BuildingPlan ground, int floorY, HouseStyle style, int color = -1,
-        IReadOnlyList<RoomDoor>? doors = null, Turn turn = Turn.None, Fold? symmetry = null)
+        IReadOnlyList<RoomDoor>? doors = null)
     {
         if (ground.Walls.Count == ground.Cells.Count) return new StampedHouse(Stamping.Stamp.Of([]), []);
-        var house = new HouseDesign(ground, floorY, style, color, doors, turn, symmetry);
+        var house = new HouseDesign(ground, floorY, style, color, doors);
         var blocks = new HouseBlocks(world, house);
 
         FoundationBuilder.Lay(house, blocks);

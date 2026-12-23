@@ -42,14 +42,13 @@ public sealed class HouseDesign
     public const int LeastBodyAcross = 4;
 
     /// <summary>Settles <paramref name="style"/> on <paramref name="ground"/>.</summary>
-    public HouseDesign(BuildingPlan ground, int floorY, HouseStyle style, int color, IReadOnlyList<RoomDoor>? doors, Turn turn, Fold? symmetry)
+    public HouseDesign(BuildingPlan ground, int floorY, HouseStyle style, int color, IReadOnlyList<RoomDoor>? doors)
     {
-        (Ground, FloorY, Style, Color, Turn, Symmetry) = (ground, floorY, style, color, turn, symmetry);
-        Front = FrontOf(doors, style, ground.Bounds, turn);
+        (Ground, FloorY, Style, Color) = (ground, floorY, style, color);
+        Front = FrontOf(doors, style, ground.Bounds);
         (Body, Deck) = PorchTaken(ground, style.Porch, Front);
-        (Body, Deck) = (Body.Settled(turn), Deck?.Settled(turn));
         FrontWall = FrontWallOf(Body);
-        Openings = HouseDoorways.Of(doors, style, Body, FrontWall, Reflected);
+        Openings = HouseDoorways.Of(doors, style, Body, FrontWall);
         Storeys = Settle();
         DoorHeight = Math.Min(
             doors is { Count: > 0 } ? style.Doorway.Height : Math.Max(3, style.Doorway.Height), Math.Max(1, Storeys[0].Style.Headroom));
@@ -73,15 +72,6 @@ public sealed class HouseDesign
 
     /// <summary>The dye of a team tinted material, -1 for none.</summary>
     public int Color { get; }
-
-    /// <summary>How the house is turned from the authored one.</summary>
-    public Turn Turn { get; }
-
-    /// <summary>The board's symmetry, or null for none.</summary>
-    public Fold? Symmetry { get; }
-
-    /// <summary>Whether the turn swaps the hands of the house.</summary>
-    public bool Reflected => Turn.Reflects();
 
     /// <summary>The side the house fronts on.</summary>
     public Side Front { get; }
@@ -118,11 +108,11 @@ public sealed class HouseDesign
     /// <summary>The wall a house fronts on where nothing says: one of its longer sides.</summary>
     public static Side DefaultFront(ColumnRect walls) => walls.Depth <= walls.Width ? Side.North : Side.West;
 
-    private static Side FrontOf(IReadOnlyList<RoomDoor>? doors, HouseStyle style, ColumnRect ground, Turn turn)
+    private static Side FrontOf(IReadOnlyList<RoomDoor>? doors, HouseStyle style, ColumnRect ground)
     {
-        if (style.Porch?.Edge is { } porch) return porch.Turned(turn);
+        if (style.Porch?.Edge is { } porch) return porch;
         if (doors is { Count: > 0 }) return doors[0].Edge;
-        return (style.Front ?? DefaultFront(new Frame(default, turn).Inverse().ToMap(ground))).Turned(turn);
+        return style.Front ?? DefaultFront(ground);
     }
 
     private List<HouseStorey> Settle()
@@ -133,7 +123,7 @@ public sealed class HouseDesign
         {
             var storey = styles[level];
             settled.Add(new HouseStorey(storey, plan, FloorY + Style.StoreyFloors[level], storey.Courses(level == styles.Count - 1),
-                storey.Wall ?? Style.Wall, storey.Post ?? Style.Post, (storey.Windows ?? Style.Windows).Turned(Turn)));
+                storey.Wall ?? Style.Wall, storey.Post ?? Style.Post, storey.Windows ?? Style.Windows));
         }
         return settled;
     }

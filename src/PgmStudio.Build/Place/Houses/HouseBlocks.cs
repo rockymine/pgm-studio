@@ -45,7 +45,7 @@ public sealed class HouseBlocks(VoxelWorld world, HouseDesign house)
         var place = ring.PlaceOf(at);
         return material.Resolve(Context(at, y, depth) with
         {
-            PerimeterArc = ring.HandedArc(place.Arc, house.Front, house.Reflected), PerimeterTurn = place.Turn, PerimeterRun = run ?? place.Run,
+            PerimeterArc = ring.HandedArc(place.Arc, house.Front), PerimeterTurn = place.Turn, PerimeterRun = run ?? place.Run,
         });
     }
 
@@ -55,11 +55,11 @@ public sealed class HouseBlocks(VoxelWorld world, HouseDesign house)
     /// <summary>Whether nothing stands at the block.</summary>
     public bool IsClear(Column at, int y) => world.GetBlock(at.X, y, at.Z).Id == Blocks.Air;
 
-    /// <summary>A number between 0 and 1 for a block, the same on every image of the house.</summary>
-    public double Noise(Column at, int y, uint seed) => Context(at, y, 0).Sample is var sample ? PatternNoise.Unit(sample.X, y, sample.Z, seed) : 0;
+    /// <summary>A number between 0 and 1 for a block.</summary>
+    public static double Noise(Column at, int y, uint seed) => PatternNoise.Unit(at.X, y, at.Z, seed);
 
     private static bool InWorld(int y) => y is > 0 and < VoxelWorld.MaxHeight;
 
     private BucketContext Context(Column at, int y, int depth) =>
-        new(at.X, y, at.Z, TerrainBucket.Fill, depth, house.Color) { Sample = house.Symmetry?.Canonical(at.X, at.Z) ?? at, Turn = house.Turn };
+        new(at.X, y, at.Z, TerrainBucket.Fill, depth, house.Color);
 }
