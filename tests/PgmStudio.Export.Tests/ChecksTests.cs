@@ -59,7 +59,6 @@ public sealed class ChecksTests
                                                 "an approach wall has 15 blocks of air over it", "a building or a boulder stands whole",
                                                 "a road ends at a place", "an underground section is enclosed in bedrock",
                                                 "the bedrock of an underground section is lined and covered",
-                                                "a lane under the ground has void beside it",
                                                 "what floats stands above the build ceiling" },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }

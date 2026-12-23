@@ -76,6 +76,7 @@ public static partial class RuleWords
         ["frontLineWidth"] = "Front line width", ["laneLength"] = "Longest lane",
         ["frontLineNarrow"] = "Narrow front lines", ["frontLineShare"] = "Front line share",
         ["holeWidth"] = "Hole width", ["teamGapWidth"] = "Team gap", ["voidHop"] = "Void hop",
+        ["corridorWidth"] = "Zone width", ["approachWallMouth"] = "Approach wall mouth",
         ["middleZoneWidth"] = "Middle zone width", ["middleZoneLength"] = "Middle zone length",
         ["laneWidth"] = "Lane width", ["wool-wool-distance"] = "Wool to wool",
         ["spawn-wool-distance"] = "Spawn to wool", ["spawn-wool-spread"] = "Spawn-to-wool spread",

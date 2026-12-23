@@ -106,7 +106,7 @@ public static class SketchMeasures
 
     private static IEnumerable<(int, int)> AuthoredBuild(MapIntent intent, BoardGround ground)
     {
-        var authored = SketchGround.AuthoredAreas(intent).SelectMany(area => area.Cells()).ToHashSet();
+        var authored = (intent.Build?.Areas ?? []).Authored(intent.Symmetry).SelectMany(area => area.Cells()).ToHashSet();
         return ground.Build.Where(cell => authored.Contains(((int)Math.Floor((cell.Item1 + 0.5) * ground.Cell), (int)Math.Floor((cell.Item2 + 0.5) * ground.Cell))));
     }
 

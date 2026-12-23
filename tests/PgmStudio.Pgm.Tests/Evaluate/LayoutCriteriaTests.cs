@@ -39,7 +39,7 @@ public sealed class LayoutCriteriaTests
     public async Task A_board_without_a_region_of_the_word_is_not_asked_how_many_it_has()
     {
         var board = BoardTestSupport.SketchContext(Ground(), 1);
-        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength, LayoutCriteria.FrontLineNarrow, LayoutCriteria.FrontLineShare, LayoutCriteria.HoleWidth, LayoutCriteria.TeamGapWidth, LayoutCriteria.VoidHop })
+        foreach (var criterion in new[] { LayoutCriteria.CrossingCount, LayoutCriteria.TeamSideCuts, LayoutCriteria.HoleCount, LayoutCriteria.FrontLineCount, LayoutCriteria.FrontLineWidth, LayoutCriteria.LaneWidth, LayoutCriteria.LaneLength, LayoutCriteria.MiddleZoneWidth, LayoutCriteria.MiddleZoneLength, LayoutCriteria.FrontLineNarrow, LayoutCriteria.FrontLineShare, LayoutCriteria.HoleWidth, LayoutCriteria.TeamGapWidth, LayoutCriteria.VoidHop, LayoutCriteria.CorridorWidth, LayoutCriteria.ApproachWallMouth })
             await Assert.That(CriteriaCatalogue.Judge(board.Space, criterion)).IsEmpty().Because(criterion.Name);
     }
 
@@ -171,5 +171,44 @@ public sealed class LayoutCriteriaTests
     {
         var judged = CriteriaCatalogue.Judge(space, criterion).Single();
         return (judged.Met, judged.Measured);
+    }
+
+    [Test]
+    public async Task Build_regions_and_water_lanes_are_held_to_their_shorter_side_and_an_image_is_not_asked_again()
+    {
+        var board = BoardTestSupport.SketchContext(new TestBoard().Land(20, 20, 60, 60, 9).With(intent => intent with
+        {
+            Build = new BuildIntent { Areas = [PieceArea.Rectangle(0, 20, 20, 30, "wide"), PieceArea.Rectangle(-20, -30, 0, -20, "image"), PieceArea.Rectangle(60, 20, 65, 60, "narrow")] },
+            WaterLanes = new WaterLaneIntent { Rects = [PieceArea.Rectangle(30, 60, 50, 67, "water")] },
+        }), 1);
+
+        var judged = CriteriaCatalogue.Judge(board.Space, LayoutCriteria.CorridorWidth);
+
+        await Assert.That(judged.Select(one => one.Subject.ToString())).IsEquivalentTo(["wide", "narrow", "water"]);
+        await Assert.That(judged.Where(one => !one.Met).Select(one => one.Says!)).IsEquivalentTo(
+        [
+            "build region 'narrow' is 5 blocks across its shorter side, at least 10",
+            "water lane 'water' is 7 blocks across its shorter side, at least 10",
+        ]);
+    }
+
+    // Land 20 blocks deep and a wall across it.
+    private static Judgement Walled(params int[][] line) => CriteriaCatalogue.Judge(BoardTestSupport.SketchContext(
+        new TestBoard("none").Land(30, -10, 60, 10, 8).With(intent => intent with
+        {
+            Structures = new StructureIntent { Walls = [new WallStructure(line, 12, Id: "wall")] },
+        }), 1).Space, LayoutCriteria.ApproachWallMouth).Single();
+
+    [Test]
+    public async Task An_approach_wall_is_held_to_the_ground_on_both_its_faces()
+    {
+        await Assert.That(Walled([40, -15], [40, 15]).Met).IsTrue()
+            .Because("the wall is longer than the land it crosses, which is 20 blocks deep");
+        await Assert.That(Walled([40, -3], [40, 3]).Measured).IsEqualTo(6);
+        await Assert.That(Walled([30, -10], [30, 10]).Measured).IsEqualTo(0)
+            .Because("ground lies on one face alone");
+        await Assert.That(Walled([40, -3], [45, 0], [40, 3]).Measured).IsEqualTo(6)
+            .Because("a bent wall is asked as the line between its ends");
+        await Assert.That(Walled([36, -4], [42, 2]).Measured).IsEqualTo(8);
     }
 }

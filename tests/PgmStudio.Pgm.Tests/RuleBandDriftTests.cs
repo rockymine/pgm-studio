@@ -38,6 +38,8 @@ public sealed class RuleBandDriftTests
         ("holeWidth", "LN6", "least"),
         ("teamGapWidth", "CT12", "between"),
         ("voidHop", "G5", "between"),
+        ("corridorWidth", "G2", "least"),
+        ("approachWallMouth", "ST8", "between"),
         ("goal-spawn-ratio", "GO1", "between"),
         ("own-goal-distance", "GO2", "between"),
         ("opposing-goal-distance", "GO3", "between"),
