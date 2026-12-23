@@ -251,9 +251,8 @@ src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	10
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Breadth	2
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.GridOf	6
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Matching	3
-src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	6
+src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	8
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Beside	4
-src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Side	2
 src/PgmStudio.Measures/Relations/Relations.cs	Relations.FloatsWithWhatItTouches	4
 src/PgmStudio.Measures/Relations/Relations.cs	Relations.MeetsNothingAtCornersAlone	2
 src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs	VoxelWorld.CopyInto	6

@@ -232,7 +232,7 @@ public static class Relations
     public static Reading? IceTogether(Space space, Subject map)
     {
         if (space.World is not { } world) return null;
-        var ice = Swept(space, world).Where(block => Ice.Holds(block.Id, block.Data) && Extent.OfTheGround(space.Record, block.X, block.Y, block.Z)).ToList();
+        var ice = SweptBlock.Of(space).Where(block => Ice.Holds(block.Id, block.Data) && Extent.OfTheGround(space.Record, block.X, block.Y, block.Z)).ToList();
         var scattered = ice.GroupBy(block => block.Y)
             .SelectMany(course => Columns.Of(course.Select(block => new Column(block.X, block.Z))).Components().Where(patch => Stone(patch, course.Key) >= patch.Count)
                 .SelectMany(patch => patch.Select(cell => (cell.X, course.Key, cell.Z)))).ToList();
@@ -251,25 +251,9 @@ public static class Relations
     private static Reading? Sweep(Space space, Func<SweptBlock, bool> asked, Func<VoxelWorld, int, int, int, bool> holds)
     {
         if (space.World is not { } world) return null;
-        var broken = Swept(space, world).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
+        var broken = SweptBlock.Of(space).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
         return new Reading(broken.Count == 0, Where: broken);
     }
-
-    private static IReadOnlyList<SweptBlock> Swept(Space space, VoxelWorld world) => space.Once(nameof(Swept), () =>
-    {
-        var swept = new List<SweptBlock>();
-        var recorded = space.Record.Every.Select(entry => entry.Cell).ToHashSet();
-        foreach (var (x, z, runs) in WorldColumns.Of(world).Where(column => recorded.Contains((column.X, column.Z))).OrderBy(column => column.Z).ThenBy(column => column.X))
-            foreach (var (highest, lowest, id, data) in runs)
-            {
-                var asked = id == Blocks.Bedrock || Blocks.Is(id, BlockTag.Liquid) || Blocks.Is(id, data, BlockTag.Surfacing) || Ice.Holds(id, data);
-                for (var y = highest; y >= lowest; y--)
-                    if (asked || y == runs[0].YTopCourse) swept.Add(new(x, y, z, id, data, y == runs[0].YTopCourse));
-            }
-        return swept;
-    });
-
-    private readonly record struct SweptBlock(int X, int Y, int Z, int Id, int Data, bool Top);
 
     private static IReadOnlyList<WalkPlace>? Inside(Space space, Subject subject) =>
         space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.Thing()) : null;

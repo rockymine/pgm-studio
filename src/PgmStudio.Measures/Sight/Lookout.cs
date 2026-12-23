@@ -71,7 +71,8 @@ public static class Lookout
     public static SeatRise? Rise(Space space, Subject subject) =>
         Of(space, subject) is { } sought ? SeatRise.Of(sought.Box, sought.Seat, sought.Ground) : null;
 
-    private static BlockCuboid? Box(WorldProvenance record, Subject subject)
+    /// <summary>The box a player looks for: the subject, or the lowest courses of a wool room from its pad up.</summary>
+    public static BlockCuboid? Box(WorldProvenance record, Subject subject)
     {
         if (subject.Piece is not { Kind: PieceKinds.WoolRoom } room) return Extent.Box(record, subject);
         if (Extent.Box(record, new Subject(room, StampParts.Pad)) is not { MinY: var floor }) return null;

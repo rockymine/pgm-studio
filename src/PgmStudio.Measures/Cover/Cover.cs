@@ -69,7 +69,8 @@ public static class Cover
     public static FreeCourses FreeUnder(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
         Free(world, x, y, z, -1, free);
 
-    private static FreeCourses Free(IBlockSource world, int x, int y, int z, int step, Func<BlockRead, bool>? free)
+    /// <summary>The free courses from a cell on, up for a step of 1 and down for one of -1.</summary>
+    public static FreeCourses Free(IBlockSource world, int x, int y, int z, int step, Func<BlockRead, bool>? free)
     {
         var count = 0;
         for (var course = y + step; course is >= 0 and < VoxelWorld.MaxHeight; course += step, count++)

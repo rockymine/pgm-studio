@@ -91,11 +91,15 @@ public static class HeightDifference
             var (dx, dz) = (ahead.X - back.X, ahead.Z - back.Z);
             var length = Math.Sqrt(dx * dx + dz * dz);
             if (length == 0) { across.Add(null); continue; }
-            var left = Side(record, line[i], -dz / length * reach, dx / length * reach);
-            var right = Side(record, line[i], dz / length * reach, -dx / length * reach);
+            var left = Side(line[i], -dz / length * reach, dx / length * reach);
+            var right = Side(line[i], dz / length * reach, -dx / length * reach);
             across.Add(left is { } high && right is { } low ? high - low : null);
         }
         return across;
+
+        int? Side((int X, int Z) cell, double dx, double dz) =>
+            new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
+                ? Ground(record, side.X, side.Z)?.Standing : null;
     }
 
     /// <summary>Along a line, each station's top less the one before: the subject's own top, else the ground's.</summary>
@@ -110,10 +114,6 @@ public static class HeightDifference
     }
 
     private const int Heading = 2;
-
-    private static int? Side(WorldProvenance record, (int X, int Z) cell, double dx, double dz) =>
-        new Column(cell.X, cell.Z).Centre is var centre && Column.Holding(centre[0] + dx, centre[1] + dz) is var side
-            ? Ground(record, side.X, side.Z)?.Standing : null;
 
     /// <summary>The highest ground block of a column under course <paramref name="below"/>, or null where the column has none.</summary>
     public static GroundHeight? Ground(WorldProvenance record, int x, int z, int below = int.MaxValue)
