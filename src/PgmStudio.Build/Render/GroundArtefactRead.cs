@@ -74,12 +74,11 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     }
 
     /// <summary>The read narrowed to the artefacts whose middle cell lies in a box and whose kind is asked for.</summary>
-    public GroundArtefactRead Where((int MinX, int MinZ, int MaxX, int MaxZ)? box, IReadOnlySet<string>? kinds)
+    public GroundArtefactRead Where(ColumnRect? box, IReadOnlySet<string>? kinds)
         => this with
         {
             Found = [.. Found.Where(laid => (kinds is null || kinds.Contains(laid.Kind))
-                && (box is not { } inside || laid.Artefact.At.X >= inside.MinX && laid.Artefact.At.X <= inside.MaxX
-                    && laid.Artefact.At.Z >= inside.MinZ && laid.Artefact.At.Z <= inside.MaxZ))],
+                && (box is not { } inside || inside.Contains(laid.Artefact.At)))],
         };
 
     /// <summary>The read as text: how many of each kind and over how many cells, how many each build step laid,

@@ -22,11 +22,10 @@ public sealed class ControlPointSymmetryTests
     private static List<ControlPointIntent> Fan(MapIntent intent)
         => SymmetryExpander.Expand(intent).ControlPoints!;
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Pad(ControlPointIntent point)
+    private static ColumnRect Pad(ControlPointIntent point)
     {
         var (x, z) = ObjectiveFootprint.AnchorCell(point.Anchor);
-        var footprint = ObjectiveFootprint.Centred(x, z, point.Size, point.Size);
-        return (footprint.MinX, footprint.MinZ, footprint.LastX, footprint.LastZ);
+        return ObjectiveFootprint.Centred(x, z, point.Size, point.Size);
     }
 
     // ── two teams ───────────────────────────────────────────────────────────────────
@@ -39,8 +38,7 @@ public sealed class ControlPointSymmetryTests
     {
         var points = Fan(Board("rot_180", (0, 30)));
         await Assert.That(points.Count).IsEqualTo(2);
-        var (minX, minZ, maxX, maxZ) = Pad(points[0]);
-        await Assert.That(Pad(points[1])).IsEqualTo(new Fold(FoldMode.Rot180).ImageCellRect(minX, minZ, maxX, maxZ, 1))
+        await Assert.That(Pad(points[1])).IsEqualTo(new Fold(FoldMode.Rot180).Image(Pad(points[0]), 1))
             .Because("the image's pad is the authored pad's cells turned");
     }
 

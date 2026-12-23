@@ -113,7 +113,7 @@ public sealed class ResourceRenewablesTests
         // on the spawns union — but a cube standing inside a spawn is still behind the blanket deny, and a
         // renewable regrowing a block nobody may break is scenery.
         var m = WithSpawns();
-        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [(-7, -7, -4, -4)]));   // inside red-spawn
+        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [ColumnRect.FromLast(-7, -7, -4, -4)]));   // inside red-spawn
 
         await Assert.That(m.Renewables.Single().RegionId).IsEqualTo("iron-cube-0");
         await Assert.That(m.ApplyRules.Any(r => r.BlockFilter == "never")).IsFalse();
@@ -123,12 +123,37 @@ public sealed class ResourceRenewablesTests
         await Assert.That(stated.Message).IsEqualTo("You may not edit spawn!");
     }
 
+    // ── the renewable's region covers the cube, its last row and column included ──
+    [Test]
+    public async Task An_iron_cube_regrows_in_every_column_it_stands_on()
+    {
+        var m = WithSpawns();
+        var cube = ColumnRect.FromSize(100, 100, 4, 4);
+        StructureRenewables.Apply(m, [cube]);
+
+        await Assert.That(RegionSpan.Blocks(m.Regions["iron-cube-0"].Bounds2d!.Value)).IsEqualTo(cube);
+    }
+
+    // ── red-spawn covers blocks -10 to 9: a cube is ore in it from its first shared column on ──
+    [Test]
+    [Arguments(10, -2, false)]    // against its east side
+    [Arguments(-14, -2, false)]   // against its west side
+    [Arguments(10, 10, false)]    // corner to corner
+    [Arguments(9, -2, true)]      // its first column inside
+    [Arguments(-13, -2, true)]    // its last column inside
+    public async Task An_iron_cube_is_ore_in_a_spawn_only_where_they_share_a_column(int minX, int minZ, bool inSpawn)
+    {
+        var ores = StructureRenewables.Apply(WithSpawns(), [ColumnRect.FromSize(minX, minZ, 4, 4)]);
+
+        await Assert.That(ores.Count > 0).IsEqualTo(inSpawn);
+    }
+
     // ── a cube outside every spawn is nobody's to protect, so the deny stands ──
     [Test]
     public async Task An_iron_cube_clear_of_the_spawns_leaves_the_protection_alone()
     {
         var m = WithSpawns();
-        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [(100, 100, 103, 103)]));
+        SpawnOreProtection.State(m, StructureRenewables.Apply(m, [ColumnRect.FromLast(100, 100, 103, 103)]));
 
         await Assert.That(m.Renewables.Single().RegionId).IsEqualTo("iron-cube-0");   // still renews
         await Assert.That(m.ApplyRules.Count(r => r.BlockFilter == "never")).IsEqualTo(2);   // nothing relaxed

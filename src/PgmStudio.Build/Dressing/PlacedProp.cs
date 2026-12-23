@@ -518,8 +518,7 @@ public sealed record HouseProp : PlacedProp
                 return Findings.Of(new Finding(HousePropRules.WingWithoutInside,
                     $"wing {wing} is not two corners with an x and a z each",
                     Field: "wings", Subjects: [wing]));
-            var (minX, minZ, maxX, maxZ) = Corners(corners);
-            var footprint = ColumnRect.Around([(minX, minZ), (maxX, maxZ)]);
+            var footprint = Between(corners);
             if (footprint.ShortSide >= RoomFrames.LeastWing) continue;
             return Findings.Of(new Finding(HousePropRules.WingWithoutInside,
                 $"wing {wing} is {footprint.Width} by {footprint.Depth} blocks, less than {RoomFrames.LeastWing} blocks across its shorter side",
@@ -541,15 +540,11 @@ public sealed record HouseProp : PlacedProp
         {
             var corners = authored.Corners;
             if (corners.Count < 2 || corners[0].Length < 2 || corners[1].Length < 2) return null;
-            var (minX, minZ, maxX, maxZ) = Corners(corners);
-            wings.Add(new Wing(ColumnRect.FromLast(minX, minZ, maxX, maxZ), authored.Spec));
+            wings.Add(new Wing(Between(corners), authored.Spec));
         }
         return new BuildingPlan(wings);
     }
 
-    private static (int MinX, int MinZ, int MaxX, int MaxZ) Corners(IReadOnlyList<double[]> corners) => (
-        (int)Math.Floor(Math.Min(corners[0][0], corners[1][0])),
-        (int)Math.Floor(Math.Min(corners[0][1], corners[1][1])),
-        (int)Math.Floor(Math.Max(corners[0][0], corners[1][0])),
-        (int)Math.Floor(Math.Max(corners[0][1], corners[1][1])));
+    private static ColumnRect Between(IReadOnlyList<double[]> corners) =>
+        ColumnRect.Around(corners.Take(2).Select(corner => Column.Holding(corner[0], corner[1])));
 }
