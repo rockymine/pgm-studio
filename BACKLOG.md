@@ -76,6 +76,16 @@ its commit names the id. The skill `backlog` files and closes tasks.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
 
+- [ ] **WE277 — Ask the bedrock round an enclosure of each enclosure.** `enclosure in bedrock` is asked of the map and its
+  reading names the enclosures itself (`UndergroundReadings.Rim`), while `enclosure void open` and its neighbour are
+  asked of each enclosure. It can join them once the record holds the fill and the slab, which `StatedLayout.Enclosures`
+  states today. `docs/tools/sketch.md`.
+
+- [ ] **WE278 — Decide which reports an export raises.** A criterion without a verdict is a report, and an export raises only
+  those `MapCriteria.Reported` lists: `monument over plate` and `monument on solid ground`. Every other report is heard
+  from the criteria read alone. Waits for the author, once the table of which reports fire now is there.
+  `docs/world-export/sketch-world-export.md`.
+
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative

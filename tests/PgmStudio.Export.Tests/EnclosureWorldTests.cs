@@ -68,8 +68,8 @@ public sealed class EnclosureWorldTests
         var built = WorldBuilder.Build(Board, Turned, stopAfter: "ground");
 
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.BedrockLiesUnderGround(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, GroundCriteria.GroundMarkedOverVoid).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, GroundCriteria.BedrockUnderGround).Select(finding => finding.Message)).IsEmpty();
     }
 
     [Test]
@@ -80,7 +80,7 @@ public sealed class EnclosureWorldTests
             + "\"vertices\": [[40, 40], [44, 40], [44, 44], [40, 44]] }], \"groups\": []");
         var built = WorldBuilder.Build(floating, Turned, stopAfter: "ground");
 
-        await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Key))
+        await Assert.That(Of(built, GroundCriteria.GroundMarkedOverVoid).Select(finding => finding.Key))
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
     }
 
@@ -188,7 +188,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(lane.Void.Where(near.Contains)).IsEmpty();
         await Assert.That(lane.Fill.Contains((0, 60)) && lane.Fill.Contains((-9, 55))).IsTrue()
             .Because("the fill stands flush behind and beside the room");
-        await Assert.That(Rules(Checks.Run(CheckStation.World, built)))
+        await Assert.That(Rules(Of(built, EnclosureCriteria.EnclosureInBedrock)))
             .DoesNotContain(LayoutRules.EnclosureNotBedrock);
     }
 
@@ -212,6 +212,9 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(lane.Floor.ContainsKey((0, 55))).IsFalse();
     }
+
+    private static List<Finding> Of(BuiltWorld built, Criterion asked) =>
+        [.. MapCriteria.Failing(MapWalk.Built(built, null)).Where(finding => finding.Name == asked.Name)];
 
     private static string[] Rules(IEnumerable<Finding> findings) => [.. findings.Select(finding => finding.Key)];
 
@@ -339,7 +342,7 @@ public sealed class EnclosureWorldTests
         var built = WorldBuilder.Build(Bedded, Turned);
 
         await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
-        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(WorldChecks.PropsStandWhole(built).Where(finding => finding.Message.StartsWith("boulder"))
                 .Select(finding => finding.Message)).IsEmpty()
             .Because("every form beds one course, which the cover holds");
@@ -353,7 +356,7 @@ public sealed class EnclosureWorldTests
     {
         var built = WorldBuilder.Build(Board, Turned);
 
-        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(ShownInside(built)).IsEmpty();
         await Assert.That(VoidClosed(built)).IsEmpty();
     }
@@ -381,7 +384,7 @@ public sealed class EnclosureWorldTests
                 }
             }
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(ShownInside(built)).IsEmpty();
         await Assert.That(VoidClosed(built)).IsEmpty();
     }
@@ -396,10 +399,10 @@ public sealed class EnclosureWorldTests
         var fill = enclosure.Fill.First();
         built.World.SetBlock(fill.X, enclosure.RoofY - 2, fill.Z, Blocks.Air);
 
-        var findings = WorldChecks.EnclosuresStandInBedrock(built).ToList();
+        var findings = Of(built, EnclosureCriteria.EnclosureInBedrock).ToList();
 
         await Assert.That(Rules(findings)).IsEquivalentTo([LayoutRules.EnclosureNotBedrock]);
-        await Assert.That(findings[0].Message).Contains("1 blocks of its bedrock ring and roof slab without bedrock and 1 blocks of its fill open");
+        await Assert.That(findings[0].Message).Contains("1 block of its ring and roof slab without bedrock and 1 block of its fill open");
     }
 
     [Test]
@@ -476,8 +479,8 @@ public sealed class EnclosureWorldTests
                 for (var y = 0; y < enclosure.RoofY; y++) await Assert.That(world.GetBlock(cell.X, y, cell.Z).Id).IsEqualTo(Blocks.Bedrock);
         }
         await Assert.That(built.Declines.Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.EnclosuresStandInBedrock(built).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, GroundCriteria.GroundMarkedOverVoid).Select(finding => finding.Message)).IsEmpty();
+        await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
         await Assert.That(ShownInside(built)).IsEmpty();
         await Assert.That(VoidClosed(built)).IsEmpty();
     }

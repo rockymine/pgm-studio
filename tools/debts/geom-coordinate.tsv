@@ -141,7 +141,6 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Seat	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Stops	8
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
-src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Centre	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	16
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
