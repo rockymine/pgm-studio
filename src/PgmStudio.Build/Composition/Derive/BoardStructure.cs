@@ -46,7 +46,6 @@ public sealed record BoardZone(ZoneJoin Joins, HashSet<(int X, int Z)> Cells, IR
 /// <param name="WoolRooms">The room of each wool at each image.</param>
 /// <param name="Fronts">The edges of each front line.</param>
 /// <param name="Holes">The empty places land and build zones enclose.</param>
-/// <param name="Spaces">The empty spaces between the owners.</param>
 public sealed record BoardStructure(
     int Cell,
     IReadOnlyDictionary<(int X, int Z), (string Owner, int K)> Filled,
@@ -57,5 +56,4 @@ public sealed record BoardStructure(
     IReadOnlyList<BoardZone> Zones,
     IReadOnlyList<BoardWoolRoom> WoolRooms,
     IReadOnlyList<IReadOnlyList<BlockEdge>> Fronts,
-    IReadOnlyList<Columns> Holes,
-    IReadOnlyList<NegativeSpace> Spaces);
+    IReadOnlyList<Columns> Holes);

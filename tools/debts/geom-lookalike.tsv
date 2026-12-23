@@ -1,6 +1,5 @@
 # geom-lookalike: A method takes and returns Geom's types only where Geom has no method of the same signature.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Build/Composition/Shapes/ShapeClassifier.cs	ShapeClassifier.HasBay	1
 src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.StatedFootprint	1
 src/PgmStudio.Pgm/Edit/RegionBoundsDeriver.cs	RegionBoundsDeriver.Union	1
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	Pivot.Edge	1

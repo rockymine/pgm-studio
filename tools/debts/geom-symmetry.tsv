@@ -1,15 +1,6 @@
 # geom-symmetry: Only the reader asks the fold for a team image.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Door	3
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Spawn	3
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Structures	1
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Turned	1
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Wool	2
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Zones	1
-src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs	ComposedSketch.Framed	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	1
-src/PgmStudio.Build/Composition/Crossing/MidCarver.cs	MidCarver.BandContactsOk	2
-src/PgmStudio.Build/Composition/Crossing/MidCarver.cs	MidCarver.StoneLandCells	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.TreeFootprints	1
 src/PgmStudio.Build/Reading/PropPieces.cs	PropPieces.Copies	2
 src/PgmStudio.Build/Reading/ReadMap.cs	ReadMap.CarryTo	1

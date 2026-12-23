@@ -105,4 +105,36 @@ public sealed class ColumnRectTests
         await Assert.That(ColumnRect.FromSize(0, 0, 9, 6).Middle(3, 2)).IsEqualTo(ColumnRect.FromSize(3, 2, 3, 2));
         await Assert.That(ColumnRect.FromSize(0, 0, 8, 8).Middle(3, 5)).IsEqualTo(ColumnRect.FromSize(2, 1, 3, 5));
     }
+
+    [Test]
+    [Arguments(Side.North)]
+    [Arguments(Side.South)]
+    [Arguments(Side.West)]
+    [Arguments(Side.East)]
+    public async Task Growing_one_side_adds_the_strip_outside_it_and_leaves_the_others(Side side)
+    {
+        var rect = ColumnRect.FromSize(3, 5, 7, 4);
+
+        await Assert.That(rect.Grown(side, 2)).IsEqualTo(rect.Around(rect.Strip(side, 2)));
+        await Assert.That(rect.Grown(side, 2).Grown(side, -2)).IsEqualTo(rect);
+        await Assert.That(rect.Grown(side, -1).Intersect(rect.Strip(side, -1))).IsNull();
+    }
+
+    [Test]
+    public async Task Between_two_rectangles_lies_what_parts_them_over_the_run_they_share()
+    {
+        var low = new ColumnRect(0, 0, 4, 10);
+
+        await Assert.That(low.Between(new ColumnRect(6, 3, 9, 14))).IsEqualTo(new ColumnRect(4, 3, 6, 10));
+        await Assert.That(new ColumnRect(6, 3, 9, 14).Between(low)).IsEqualTo(new ColumnRect(4, 3, 6, 10));
+        await Assert.That(low.Between(new ColumnRect(1, 13, 9, 15))).IsEqualTo(new ColumnRect(1, 10, 4, 13));
+        await Assert.That(low.Between(new ColumnRect(4, 0, 6, 10))).IsNull();
+        await Assert.That(low.Between(new ColumnRect(6, 12, 9, 14))).IsNull();
+    }
+
+    [Test]
+    public async Task The_side_of_a_square_covers_its_area()
+    {
+        await Assert.That(ColumnRect.SquareSide(49)).IsEqualTo(7);
+    }
 }

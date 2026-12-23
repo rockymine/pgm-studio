@@ -92,6 +92,7 @@ Column.CellHolding(double,double,int)	A4	The cell holding a point, cells being s
 Column.DistanceTo(Column)	A4	The straight-line distance between the two columns' centres, in blocks.	
 Column.FirstBlock(int)	A4	The lowest block of this cell, cells being size blocks across.	
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
+Column.InBlocks(double,double,int)	A4	The point in blocks of a point in cells, cells being size blocks across.	
 Column.NearestWithin(int,Func<Column,bool>)	A4	The nearest column holds answers true for, searched outward in square rings from this one (ring 0 is the column itself) up to rings; null where none within holds.	
 Column.OnHalves(double,double)	A4	The nearest point on the half block grid of edges and middles, a tie going away from zero.	
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	
@@ -107,6 +108,7 @@ ColumnRect.Area	A2	How many columns it holds.
 ColumnRect.Around(ColumnRect)	A2	The smallest rectangle holding both.	
 ColumnRect.Around(IEnumerable<(intX,intZ)>)	A2	The smallest rect holding every one of columns, which must not be empty — the footprint a read of a world's columns is drawn over.	
 ColumnRect.At(int)	A2	The column at a place counted as IndexOf counts it.	
+ColumnRect.Between(ColumnRect)	A2	The columns between two rectangles that face each other, over the run both sides share, or null.	
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
 ColumnRect.CenterX	A2		geom-manifest
@@ -118,6 +120,7 @@ ColumnRect.Contains(int,int)	A2	Whether the column at x, z lies inside.
 ColumnRect.Depth	A2		geom-manifest
 ColumnRect.FromLast(int,int,int,int)	A2	The rect from its first and last column on each axis.	
 ColumnRect.FromSize(int,int,int,int)	A2	The rect from its min corner and its size along x and z.	
+ColumnRect.Grown(Side,int)	A2	The rectangle with by columns added on one side, or taken for a negative count.	
 ColumnRect.Grown(int)	A2	The rectangle with margin columns added on every side.	
 ColumnRect.InFrom(Side,Column)	A2	How many columns in from side a column lies: 0 on the row along that side, negative outside it.	
 ColumnRect.IndexOf(Column)	A2	The place of a column it holds, counted row by row from the low corner, x first.	
@@ -131,6 +134,7 @@ ColumnRect.Middle(int,int)	A2	The rectangle of that size in its middle, the lowe
 ColumnRect.Scaled(int)	A3	The rect with every bound multiplied by factor, as cells become blocks.	
 ColumnRect.Shifted(int,int)	A2	The rectangle moved by dx and dz.	
 ColumnRect.ShortSide	A2	The span of its shorter side, in blocks.	
+ColumnRect.SquareSide(double)	A2	The side of a square of that area.	
 ColumnRect.Stretches(Func<Column,TValue?>)	A2	Its rows cut into the longest stretches of one value, left out where a column has none.	
 ColumnRect.Strip(Side,int)	A2	The depth rows just outside side, or just inside for a negative depth.	
 ColumnRect.Width	A2		geom-manifest
@@ -229,6 +233,7 @@ Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a poi
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
 Fold.Carries(Columns,Columns,int)	O7	Whether to is the k-th image of from.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
+Fold.Frames	O7	The frame of every image, the drawn one first.	
 Fold.HoldsNear(double,double,double)	O7	Whether every image of a point lies within reach of it on both axes.	
 Fold.Image(BlockCuboid,int)	O7	The k-th image of a block volume, at the same heights.	
 Fold.Image(ColumnRect,int)	O7	Where the k-th image carries a rectangle of columns, as many columns as it holds.	
@@ -247,6 +252,7 @@ Fold.Order	O7	How many images an orbit has, this one included.
 Fold.Point(double,double,int)	O7	The k-th image of a point.	
 Fold.Reflects(int)	O7	Whether the k-th image is a reflection, whose left and right hands are swapped.	
 Fold.RunsBack(IReadOnlyList<double[]>)	O7	Whether some image lands an open path back on itself, reversed.	
+Fold.SamePlace((doubleX,doubleZ),(doubleX,doubleZ))	O7	Whether two points are one place, less than a hundredth of a block apart on each axis.	
 Fold.SelfImage(IReadOnlyList<double[]>)	O7	For a ring that is its own image, the vertex each vertex lands on under each further image; null for any other ring.	
 FoldMode	O7	How a board repeats about its centre.	
 FoldMode.MirrorD1	O7	The halves mirror each other across the main diagonal.	

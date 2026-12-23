@@ -2,8 +2,6 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.GeometricPairSupport	2
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	1
-src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Yaw	2
-src/PgmStudio.Build/Composition/Envelope.cs	Envelope.Derive	2
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Bearing	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Cos	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Sin	1
@@ -65,5 +63,3 @@ src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Frame	8
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Of	5
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1
 src/PgmStudio.Render/Eye/StructurePicture.cs	StructurePicture.Camera	12
-src/PgmStudio.Build/Composition/Boxes/HubDesign.cs	HubDesign.Size	1
-src/PgmStudio.Build/Composition/Boxes/WoolDesign.cs	WoolDesign.Draw	1

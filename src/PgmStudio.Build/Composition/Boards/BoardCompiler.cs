@@ -28,7 +28,7 @@ internal static class BoardCompiler
             Spawns = [.. spawns.Select(spawn => spawn.Room)],
             Wools = [.. wools.Select(wool => wool.Room)],
             Observer = new ObserverIntent { Point = new Pt(0, plan.Surface + 15, 0), Yaw = 0 },
-            Build = new BuildIntent { Areas = [.. Zones(plan, board.Fold).Select(zone => (PieceArea)Area(zone))], Holes = [] },
+            Build = new BuildIntent { Areas = [.. Zones(plan, board).Select(zone => (PieceArea)Area(zone))], Holes = [] },
             Meta = new MetaIntent { Name = plan.Name },
             Structures = Structures(plan, board) is { IsEmpty: false } structures ? structures : null,
         });
@@ -43,18 +43,18 @@ internal static class BoardCompiler
     private static (SpawnIntent Room, IReadOnlyList<Side> Doors) Spawn(ComposedBoard plan, ContactGraph board, SpawnMarker spawn, int index, int image)
     {
         var rect = board[spawn.RectId];
-        var (x, z) = BoardMarkers.Block(rect.Rect, spawn.At);
+        var frame = board.Fold.Frames[image];
         var (dx, dz) = SpawnFacings.Direction(spawn.Facing);
-        var doors = Turned(RoomDoors.ForSpawn(board.Openings(rect), spawn.Facing), board.Fold, image);
-        var point = board.Fold.Point(x, z, image);
+        var (lookX, lookZ) = frame.Turn.Direction(dx, dz);
+        var doors = Turned(RoomDoors.ForSpawn(board.Openings(rect), spawn.Facing), frame);
         return (new SpawnIntent
         {
             Team = Teams[image].Id,
             Stamp = Stamp(PieceKinds.Spawn, spawn.Id, index, image),
-            Reflected = board.Fold.Reflects(image),
-            Point = new Pt(point.X, plan.Surface, point.Z),
-            Protection = [Area(board.Fold.Image(rect.Rect, image))],
-            Yaw = Yaw(point, board.Fold.Point(x + dx, z + dz, image)),
+            Reflected = frame.Turn.Reflects(),
+            Point = Place(rect.Rect, spawn.At, frame, plan.Surface),
+            Protection = [Area(frame.ToMap(rect.Rect))],
+            Yaw = Math.Round(Heading.YawTo(0, 0, lookX, lookZ) + 360) % 360,
             Doors = [.. doors.Select(StatedDoor.Centred)],
         }, doors);
     }
@@ -63,32 +63,36 @@ internal static class BoardCompiler
     {
         var rect = board[wool.RectId];
         var openings = board.Openings(rect);
-        var (x, z) = BoardMarkers.Block(rect.Rect, wool.At);
-        var point = board.Fold.Point(x, z, image);
+        var frame = board.Fold.Frames[image];
         return (new WoolIntent
         {
             Owner = Teams[image].Id,
             Stamp = Stamp(PieceKinds.WoolRoom, wool.Id, index, image),
-            Reflected = board.Fold.Reflects(image),
+            Reflected = frame.Turn.Reflects(),
             Color = color,
-            Protection = [Area(board.Fold.Image(rect.Rect, image))],
-            Doors = [.. openings.Select(opening => Door(rect.Rect, opening, board.Fold, image))],
-            Spawn = new Pt(point.X, plan.Surface, point.Z),
-        }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
+            Protection = [Area(frame.ToMap(rect.Rect))],
+            Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Fanned(board.Fold, image))],
+            Spawn = Place(rect.Rect, wool.At, frame, plan.Surface),
+        }, Turned(openings.Select(opening => opening.Side), frame));
     }
 
-    private static IEnumerable<ColumnRect> Zones(ComposedBoard plan, Fold fold) =>
-        plan.Zones.SelectMany(zone => Enumerable.Range(0, fold.Order).Select(image => fold.Image(zone.Rect.Scaled(plan.Cell), image))).Distinct();
+    private static Pt Place(ColumnRect room, double[] at, Frame image, int surface)
+    {
+        var (x, z) = new Frame(room.At(0)).Then(image).ToMap(at[0], at[1]);
+        return new Pt(x, surface, z);
+    }
 
-    private static StatedDoor Door(ColumnRect room, EdgeSpan opening, Fold fold, int image)
+    private static IEnumerable<ColumnRect> Zones(ComposedBoard plan, ContactGraph board) =>
+        plan.Zones.SelectMany(zone => board.Fold.Frames.Select(image => image.ToMap(zone.Rect.Scaled(plan.Cell)))).Distinct();
+
+    private static StatedDoor Door(ColumnRect room, EdgeSpan opening)
     {
         var across = opening.Side.Positive() ? room.Across(opening.Side).Max : room.Across(opening.Side).Min;
         var along = (opening.Span.Min + opening.Span.Max) / 2.0;
-        var (x, z) = opening.Side.AlongX() ? fold.Point(along, across, image) : fold.Point(across, along, image);
-        return StatedDoor.At(opening.Side.Turned(fold.ImageTurn(image)), x, z);
+        return opening.Side.AlongX() ? StatedDoor.At(opening.Side, along, across) : StatedDoor.At(opening.Side, across, along);
     }
 
-    private static IReadOnlyList<Side> Turned(IEnumerable<Side> sides, Fold fold, int image) => [.. sides.Select(side => side.Turned(fold.ImageTurn(image)))];
+    private static IReadOnlyList<Side> Turned(IEnumerable<Side> sides, Frame image) => [.. sides.Select(side => side.Turned(image.Turn))];
 
     private static StructureIntent Structures(ComposedBoard plan, ContactGraph board)
     {
@@ -96,9 +100,9 @@ internal static class BoardCompiler
         var entrances = board.Rects.Where(rect => rect.Role == PieceRoles.WoolRoom)
             .SelectMany(room => board.Openings(room).Select(opening => RectLayout.Lay(room.Rect, opening.LocalTo(room.Rect), depth: 1, inside: 1)));
         foreach (var (entrance, index) in entrances.Select((entrance, index) => (entrance, index)))
-            for (var image = 0; image < board.Fold.Order; image++)
+            foreach (var (image, frame) in board.Fold.Frames.Index())
             {
-                var row = board.Fold.Image(entrance, image);
+                var row = frame.ToMap(entrance);
                 structures.RedstoneLines.Add(new RedstoneLine(row.MinX, row.MinZ, row.LastX, row.LastZ, Stamp(PieceKinds.RedstoneLine, "", index, image)));
             }
 
@@ -124,10 +128,4 @@ internal static class BoardCompiler
 
     private static PieceId Stamp(string kind, string id, int index, int image) =>
         new(kind, id.Length == 0 ? index.ToString(CultureInfo.InvariantCulture) : id, image);
-
-    private static double Yaw((double X, double Z) from, (double X, double Z) to)
-    {
-        var yaw = Math.Round(Math.Atan2(from.X - to.X, to.Z - from.Z) * 180 / Math.PI);
-        return ((yaw % 360) + 360) % 360;
-    }
 }

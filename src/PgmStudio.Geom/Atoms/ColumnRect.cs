@@ -115,6 +115,29 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>The rectangle with <paramref name="margin"/> columns added on every side.</summary>
     public ColumnRect Grown(int margin) => new(MinX - margin, MinZ - margin, MaxX + margin, MaxZ + margin);
 
+    /// <summary>The rectangle with <paramref name="by"/> columns added on one <paramref name="side"/>, or taken for a negative count.</summary>
+    public ColumnRect Grown(Side side, int by) => side switch
+    {
+        Side.North => this with { MinZ = MinZ - by },
+        Side.South => this with { MaxZ = MaxZ + by },
+        Side.West => this with { MinX = MinX - by },
+        _ => this with { MaxX = MaxX + by },
+    };
+
+    /// <summary>The columns between two rectangles that face each other, over the run both sides share, or null.</summary>
+    public ColumnRect? Between(ColumnRect other)
+    {
+        foreach (var side in Sides.All)
+        {
+            var gap = side.Positive() ? other.Across(side).Min - Across(side).Max : Across(side).Min - other.Across(side).Max;
+            if (gap > 0) return Strip(side, gap).Intersect(other.Strip(side.Opposite(), gap));
+        }
+        return null;
+    }
+
+    /// <summary>The side of a square of that <paramref name="area"/>.</summary>
+    public static double SquareSide(double area) => Math.Sqrt(area);
+
     /// <summary>The fewest columns between <paramref name="inner"/> and any side, negative where it reaches past one.</summary>
     public int MarginRound(ColumnRect inner) =>
         Math.Min(Math.Min(inner.MinX - MinX, MaxX - inner.MaxX), Math.Min(inner.MinZ - MinZ, MaxZ - inner.MaxZ));
