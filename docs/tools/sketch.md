@@ -2031,19 +2031,21 @@ areas column by column.
 
 **A carve cuts the built world, after the paint, and keeps the ground over it.** Tunnel, Chamber and Shaft move no
 column's top, so the stack passes over them — they read no step and count no changed columns — and the world build
-cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`, `CaveCarver`): a
-cave's walls are the theme's fill, and the relief over it stays. Its areas fan by the symmetry like any mask's.
+cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`): a cave's walls are the
+theme's fill, and the relief over it stays.
 
-**Each carve is a step of the build record.** It is filed for the piece `carve:<id>` after the modifier's id (`carve:2` for the
-second carve where it states none), so the record and the stage worlds say which carve emptied a block.
+**A carve is one piece an image, and its dressing is another.** The carve is `carve:<id>` after the modifier's id
+(`carve:2` for the second carve where it states none), and the dressing it asks for is `caveDressing:<id>`, whose parent
+is the carve of the same image. Each is cut or laid in the frame of its image by the recipes of `CaveRecipes`, and each is
+a step of the build record, so the record and the stage worlds say which carve emptied a block and what was laid after.
 
-**A carve never cuts what is held.** It leaves water, the block under water, bedrock and a course a stamp or a thing
-holds, the record the props are held off with, so a tunnel runs under a monument. A wool room's or a spawn's
+**A carve never cuts what is held.** The masks of its recipe leave water, lava, the block under water, bedrock and a
+course a stamp or a thing holds, so a tunnel runs under a monument. A wool room's or a spawn's
 protection holds its whole column, since its region runs from the world's bottom to its top and no enemy could
 cross a tunnel there.
 
 With `dress` (the default) what it cut is dressed as pgmvox's `dress_cave` dresses a cave: floors of gravel,
-andesite, clay and cobble, a mushroom here and there, stalactites from the roof that always leave two blocks of
+andesite, clay and cobble, a loose block or a mushroom here and there, stalactites from the roof that always leave two blocks of
 headroom under them, and coal and iron in the faces,
 every draw hashed at the folded cell so the two halves of a board match. The sketch's 3-D view draws the ground's
 top and so does not show a carve; `render/eye`, `column` and `transect` read the built world and do.

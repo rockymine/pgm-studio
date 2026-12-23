@@ -93,7 +93,7 @@ public static class StampParts
     /// <summary>An enclosure's flat entry plates.</summary>
     public const string Plates = "plates";
 
-    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or the floors of a house.</summary>
+    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or the floors of a house or a cave.</summary>
     public const string Floor = "floor";
 
     /// <summary>The void beside an enclosure's floor.</summary>
@@ -140,6 +140,24 @@ public static class StampParts
 
     /// <summary>The air inside a house, from its floor to its roof.</summary>
     public const string Inside = "inside";
+
+    /// <summary>The ground a tunnel, a chamber or a shaft opens.</summary>
+    public const string Opened = "opened";
+
+    /// <summary>The ladder up a shaft.</summary>
+    public const string Ladder = "ladder";
+
+    /// <summary>The blocks lying loose on the floor of a cave.</summary>
+    public const string Loose = "loose";
+
+    /// <summary>The mushrooms of a cave.</summary>
+    public const string Mushrooms = "mushrooms";
+
+    /// <summary>What hangs from the roof of a cave.</summary>
+    public const string Stalactites = "stalactites";
+
+    /// <summary>The ore in the walls and the roof of a cave.</summary>
+    public const string Ore = "ore";
 
     /// <summary>The name of the stamp <paramref name="part"/> was set in under, or null for a part of the piece itself.</summary>
     public static string? Outer(string part) => part.IndexOf('/') is var end and > 0 ? part[..end] : null;

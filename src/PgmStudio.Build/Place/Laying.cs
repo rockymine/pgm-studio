@@ -19,8 +19,8 @@ public sealed class Laying(VoxelWorld world) : IBlockSource
         Put((x, y, z), (id, data & 0xF, piece, part, false));
 
     /// <summary>Gives the standing block at x, y, z another material for <paramref name="piece"/>; its owner stays.</summary>
-    public void Colour(PieceId piece, int x, int y, int z, int id, int data = 0) =>
-        Put((x, y, z), (id, data & 0xF, piece, null, !_set.TryGetValue((x, y, z), out var here) || here.Colours));
+    public void Colour(PieceId piece, int x, int y, int z, int id, int data = 0, string? part = null) =>
+        Put((x, y, z), (id, data & 0xF, piece, part, !_set.TryGetValue((x, y, z), out var here) || here.Colours));
 
     private void Put(BlockPlace at, (int Id, int Data, PieceId Piece, string? Part, bool Colours) block)
     {

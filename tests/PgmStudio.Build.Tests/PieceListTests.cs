@@ -123,7 +123,7 @@ public sealed class PieceListTests
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())
-            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve]).Append(PieceKinds.Schematic));
+            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Schematic));
     }
 
     [Test]
@@ -163,7 +163,7 @@ public sealed class PieceListTests
                 await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Schematic, "hulk", 0));
                 continue;
             }
-            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline) || row.Words.Contains(PieceKinds.Carve);
+            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
             foreach (var word in row.Words)
                 await Assert.That(pieces.Count(piece => piece.Id.Kind == word)).IsEqualTo(once ? 1 : 2).Because($"{row.Field} becomes {word}");
         }
@@ -229,7 +229,11 @@ public sealed class PieceListTests
 
     private static BuildOptions Options(Fold fold) => new(
         RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
-        [new Piece(new PieceId(PieceKinds.Carve, "adit", 0), new Placement(default, Height.OnGround), Settings: new CarveSpec())],
+        SketchRasterizer.CarvesOf(new SketchLayout
+        {
+            Symmetry = fold,
+            Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = MaskKinds.Ellipse, At = [9, 9], Rx = 2 }] } }],
+        }),
         Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 
     private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
