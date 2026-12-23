@@ -6,19 +6,19 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria a tree is asked before it is laid and again on the finished map.</summary>
 public static class TreeCriteria
 {
-    /// <summary>The fewest columns from a tree's foot to a goal's structure.</summary>
+    /// <summary>The fewest blocks from a tree's foot to a goal's structure.</summary>
     public const int GoalLeast = 5;
 
-    /// <summary>The fewest columns from a tree's foot to a goal's marker.</summary>
+    /// <summary>The fewest blocks from a tree's foot to a goal's marker.</summary>
     public const int GoalMarkerLeast = 10;
 
-    /// <summary>The fewest columns from a tree's foot to what the map is played with.</summary>
+    /// <summary>The fewest blocks from a tree's foot to what the map is played with.</summary>
     public const int KeptClearLeast = 3;
 
-    /// <summary>The fewest columns from a tree's foot to a road.</summary>
+    /// <summary>The fewest blocks from a tree's foot to a road.</summary>
     public const int RoadLeast = 3;
 
-    /// <summary>The fewest columns from a tree's foot to a house.</summary>
+    /// <summary>The fewest blocks from a tree's foot to a house.</summary>
     public const int HouseLeast = 2;
 
     /// <summary>The fewest columns between two things that may not share one.</summary>

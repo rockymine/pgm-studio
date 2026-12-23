@@ -366,7 +366,7 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IRead
 /// <param name="Part">The part judged, or null for the whole thing.</param>
 /// <param name="Against">The kind, part, stage or region measured to, or null.</param>
 /// <param name="Whose">Whose the thing measured to is, or null.</param>
-/// <param name="Relation">The named relation or statement asked, or null.</param>
+/// <param name="Relation">The relation or statement it names, or null.</param>
 /// <param name="Measure">What is measured, or null for a statement.</param>
 /// <param name="Way">How it is measured, or null for a statement.</param>
 /// <param name="Value">How many readings become one number, or null for a statement.</param>

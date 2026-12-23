@@ -6,10 +6,10 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria that a prop keeps most of the blocks it laid when later pieces are built.</summary>
 public static class LossCriteria
 {
-    /// <summary>The percent of its blocks a prop may lose to other pieces.</summary>
+    /// <summary>The share of its blocks a prop may lose to other pieces.</summary>
     public const double PropLoss = 0.33;
 
-    /// <summary>A tree, boulder, house, schematic or cloud loses at most <see cref="PropLoss"/> percent of its blocks to other pieces.</summary>
+    /// <summary>A tree, boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
     public static readonly Criterion PropKeepsItsBlocks = Criterion.Complaint("propKeepsItsBlocks", CriteriaGroups.Pieces,
         "A tree, boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share));

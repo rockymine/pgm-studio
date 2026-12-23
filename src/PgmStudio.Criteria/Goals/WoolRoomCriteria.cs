@@ -9,7 +9,7 @@ public static class WoolRoomCriteria
     /// <summary>The fewest faces on the void a wool room may have.</summary>
     public const int FacesOnVoidLeast = 2;
 
-    /// <summary>The most columns between a door and its entrance redstone line.</summary>
+    /// <summary>The most blocks between a door and its entrance redstone line.</summary>
     public const int MarkReach = 2;
 
     private static readonly Subject Rooms = Subject.Each(PieceKinds.WoolRoom) with { Outdoors = true };
@@ -31,7 +31,7 @@ public static class WoolRoomCriteria
     public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn", CriteriaGroups.Goals,
         "A wool room shares no face with a spawn's room.", Rooms, "standsApartFrom") with { Against = PieceKinds.Spawn, Alias = LayoutRules.WoolRoomTouchesSpawn };
 
-    /// <summary>A redstone line lies within <see cref="MarkReach"/> columns of every wool room door.</summary>
+    /// <summary>A redstone line lies within <see cref="MarkReach"/> blocks of every wool room door.</summary>
     public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked", CriteriaGroups.Goals,
         "A redstone line lies within MarkReach blocks of every wool room door.", Rooms, new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door),
         Limit.Most(nameof(MarkReach), MarkReach, MeasureUnit.Blocks)) with { Against = StampParts.Line };
