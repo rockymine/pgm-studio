@@ -595,7 +595,7 @@ leads them, naming the rules that would have stopped it.
 
 **What leaves nothing to write is still refused.** A board too large to build (`SK2`) and a dressing document
 that does not parse are refused, because no world comes out of either. An export that cannot be written past
-what a refusal found answers the first refusal it overrode.
+what a refusal found answers the refusals it overrode.
 
 **The XML carries rules no step authors** (`MapStandards`), written at export and never stored: `itemkeep` is
 the spawn kit's loadout, `toolrepair` its tools, hunger is off, and `itemremove` is the kit's armour plus the

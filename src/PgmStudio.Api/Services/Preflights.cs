@@ -75,10 +75,8 @@ public static class Preflights
         Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach]);
         foreach (var finding in found) log.Add(finding.Line);
 
-        // The first gate that refuses closes the export, as it does the export itself; the rest are complaints
-        // it exports with.
-        var refusing = Checks.FirstRefusing(asked);
-        log.Add(refusing is { } closed ? $"Export is blocked: {closed.Gate}." : "Export is open.");
+        var refusing = Checks.Refused(asked);
+        log.Add(refusing is { } closed ? $"Export is blocked: {closed.Error}." : "Export is open.");
 
         var trav = Traversability.Check(doc, walk.Ground, declared);
         var travDto = new TraversabilityDto(

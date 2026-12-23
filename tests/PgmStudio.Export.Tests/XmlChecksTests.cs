@@ -221,9 +221,9 @@ public sealed class XmlChecksTests
         var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: false));
 
         await Assert.That(asked.Where(entry => entry.Findings.Count > 0).Select(entry => entry.Gate)).IsEquivalentTo(new[] { "unknown gamemode" });
-        await Assert.That(PgmStudio.Export.Checks.FirstRefusing(asked)?.Gate).IsEqualTo("unknown gamemode");
+        await Assert.That(PgmStudio.Export.Checks.Refused(asked)?.Error).IsEqualTo("unknown gamemode");
 
         var bare = PgmStudio.Export.Checks.Each(CheckStation.Xml, new ComposedMap(BaseDoc(), null, Authored: false));
-        await Assert.That(PgmStudio.Export.Checks.FirstRefusing(bare)?.Gate).IsEqualTo("PGM does not load the map");
+        await Assert.That(PgmStudio.Export.Checks.Refused(bare)?.Error).IsEqualTo("PGM does not load the map");
     }
 }

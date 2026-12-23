@@ -466,11 +466,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
-- [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
-  `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
-  which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
-  a whole cell rectangle included, asked through its one `Contains`; `RectilinearUnion`, `MapReport`
-  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `Rectangle`'s and are read after. `docs/project-structure.md`.
+- [ ] **RP166 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
+  writes the exclusive maximum into `islands.json`; `IslandDto` documents it as inclusive. Of 75 maps on the studio, 53 have
+  islands, 266 in all. The wizard shows an island's middle half a block too far on x and z, and scans one row and one
+  column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
+  correcting the documentation and `AuthoringContext` (`CentreX`, `CentreZ`, `MapBox`) is enough and needs no migration.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
@@ -533,3 +533,9 @@ it off the refused list. `docs/pgm/supported-maps.md`.
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;
   one migrated before the word check is not affected. State the kind as `PieceKinds.RedstoneLine`, with a case in
   `PlansBecomeSketchesMigrationTests` whose plan has such an entrance. Found by reading, not run.
+
+- [ ] **WE255 — The pre-flight asks every gate the export asks.** `GET /map/{slug}/preflight` leaves out the checks of the
+  built world and the board's play rules, so its last line can name fewer gates than the export's refusal. Evidence: a
+  board of two islands with a wool monument over the void at (62, 17) is refused at the export by "objective placement;
+  the map cannot be played", and its pre-flight names only the second. Ask both in `Preflights`. Owner: task 4 of the step
+  "one answer and one rule list", every read answers in findings. `docs/refusals.md`.

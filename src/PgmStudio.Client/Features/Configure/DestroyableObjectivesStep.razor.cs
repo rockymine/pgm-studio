@@ -77,12 +77,12 @@ public partial class DestroyableObjectivesStep
 
     // The stored proposals, optionally narrowed to the box the author drew. Also the one place the style,
     // material and float defaults arrive from — the client must not carry a second copy of ObjectiveDefaults.
-    private async Task LoadSuggestionsAsync((int MinX, int MinZ, int MaxX, int MaxZ)? box)
+    private async Task LoadSuggestionsAsync(ColumnRect? box)
     {
         try
         {
             var query = $"api/map/{Slug}/destroyable-suggestions";
-            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX + 1},256,{b.MaxZ + 1}";
+            if (box is { } b) query += $"?box={b.MinX},0,{b.MinZ},{b.MaxX},256,{b.MaxZ}";
             var suggestions = await Http.GetFromJsonAsync<DestroyableSuggestionsDto>(query);
 
             if (suggestions?.Defaults is { } d)
@@ -124,12 +124,12 @@ public partial class DestroyableObjectivesStep
     // footprint, which is how a goal the detector missed — or one on a map with no scan at all — is authored.
     private async Task OnBoxDrawn((double MinX, double MinZ, double MaxX, double MaxZ) rect)
     {
-        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
+        var drawn = Ctx.DrawnBlocks(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 
-        await LoadSuggestionsAsync((minX, minZ, maxX, maxZ));
+        await LoadSuggestionsAsync(drawn);
         var fresh = Unconfirmed.ToList();
         if (fresh.Count > 0) foreach (var proposal in fresh) Add(proposal);
-        else await AddManualAsync(minX, minZ, maxX, maxZ);
+        else await AddManualAsync(drawn);
 
         Write();
         await Paint();
@@ -158,9 +158,9 @@ public partial class DestroyableObjectivesStep
     // over the ground under it — the world-export stamper's own rule, so a goal placed here and one built from
     // a plan stand at the same height over the same terrain. A column with no segment data leaves the volume
     // unresolved rather than guessing a Y.
-    private async Task AddManualAsync(int minX, int minZ, int maxX, int maxZ)
+    private async Task AddManualAsync(ColumnRect drawn)
     {
-        double centreX = (minX + maxX + 1) / 2.0, centreZ = (minZ + maxZ + 1) / 2.0;
+        double centreX = drawn.CenterX, centreZ = drawn.CenterZ;
         var goal = new D.Destroyable
         {
             Owner = Ctx.IslandTeamAt(centreX, centreZ, islands, islandTeams) ?? "",
@@ -171,7 +171,7 @@ public partial class DestroyableObjectivesStep
         {
             var baseY = restingY + goal.Float;
             goal.AnchorY = restingY;
-            goal.Volume = BlockCuboid.FromLast(minX, baseY, minZ, maxX, baseY, maxZ);
+            goal.Volume = drawn.Box(baseY, baseY);
         }
         Add(goal);
     }

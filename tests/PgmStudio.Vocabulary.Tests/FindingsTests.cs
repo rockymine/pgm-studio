@@ -25,12 +25,11 @@ public class FindingsTests
         await Assert.That(complaints.Count).IsEqualTo(2);
         await Assert.That(complaints.Refuses).IsFalse();
         await Assert.That(complaints.Refusals).IsEmpty();
-        await Assert.That(complaints.Complaints.Count()).IsEqualTo(2);
+        await Assert.That(complaints.All(finding => finding.Severity == Severity.Complaint)).IsTrue();
 
         var mixed = Findings.Of(Complaint, Refusal);
         await Assert.That(mixed.Refuses).IsTrue();
         await Assert.That(mixed.Refusals.Single().Rule).IsEqualTo("PL1");
-        await Assert.That(mixed.Complaints.Single().Rule).IsEqualTo("PL3");
     }
 
     /// <summary>An edit rides on the wire only where a gate stated one, and then in the document's own
@@ -138,8 +137,7 @@ public class FindingsTests
     /// <summary>
     /// <b>A decline is neither of the other two, and each question it is asked has a different answer.</b> It
     /// does not stop the work, so <see cref="Findings.Refuses"/> is false and it rides on the success. It is
-    /// not a remark either, so it is not among the complaints — the one thing it says is that a piece of what
-    /// the author posted is gone, and a caller counting complaints would read that as "nothing was lost".
+    /// not a remark either: the one thing it says is that a piece of what the author posted is gone.
     /// </summary>
     [Test]
     public async Task A_decline_stops_nothing_and_is_not_a_remark()
@@ -151,7 +149,6 @@ public class FindingsTests
 
         await Assert.That(carried.Refuses).IsFalse();
         await Assert.That(carried.Refusals).IsEmpty();
-        await Assert.That(carried.Complaints.Single().Rule).IsEqualTo("PL3");
         await Assert.That(carried.Single(finding => finding.Severity == Severity.Decline)).IsEqualTo(declined);
     }
 
@@ -179,10 +176,10 @@ public class FindingsTests
 
         var full = Keys(new Finding("HJ2", "half on", Severity.Complaint, "wings", ["0", "1"], "G172")
         {
-            Name = "wing half on", Group = CriteriaGroups.Pieces, Stage = BuildStages.Populate, Blocks = FoundBlocks.Of([(1, 2, 3)]),
+            Name = "wing half on", Group = CriteriaGroups.Pieces, Stage = BuildStages.Populate, Gate = "the pieces", Blocks = FoundBlocks.Of([(1, 2, 3)]),
         });
         await Assert.That(full.Keys.Order())
-            .IsEquivalentTo(new[] { "blocks", "cites", "field", "group", "message", "name", "rule", "severity", "stage", "subjects" });
+            .IsEquivalentTo(new[] { "blocks", "cites", "field", "gate", "group", "message", "name", "rule", "severity", "stage", "subjects" });
         await Assert.That(full["severity"].GetString()).IsEqualTo("complaint");
         await Assert.That(full["cites"].GetString()).IsEqualTo("G172");
         await Assert.That(full["blocks"].EnumerateObject().Select(part => part.Name)).IsEquivalentTo(["count", "min", "max", "listed"]);

@@ -19,9 +19,8 @@ public static class StructureRenewables
 {
     private const int AvoidPlayers = 2;
 
-    /// <summary>Adds a renewable per stamped cube, and answers whether any of them stands in a spawn — the
-    /// ore the caller states the spawns' block protection over.</summary>
-    public static List<SpawnOreProtection.Ore> Apply(MapXml m, IReadOnlyList<(int MinX, int MinZ, int MaxX, int MaxZ)> cubes)
+    /// <summary>Adds a renewable per cube and answers the ore that stands in a spawn.</summary>
+    public static List<SpawnOreProtection.Ore> Apply(MapXml m, IReadOnlyList<ColumnRect> cubes)
     {
         if (cubes.Count == 0) return [];
 

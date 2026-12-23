@@ -98,13 +98,12 @@ public partial class ScoreBoxesStep
             {
                 var team = teams[(index + k) % teams.Count].Id;
                 if (!have.Add(team)) continue;
-                var (minX, minZ, maxX, maxZ) =
-                    fold.ImageCellRect(source.MinX, source.MinZ, source.MaxX, source.MaxZ, k);
+                var image = fold.Image(ColumnRect.FromLast(source.MinX, source.MinZ, source.MaxX, source.MaxZ), k);
                 copies.Add(new Box
                 {
                     Id = -(copies.Count + 1), Team = team, Source = source,
-                    MinX = minX, MinY = source.MinY, MinZ = minZ,
-                    MaxX = maxX, MaxY = source.MaxY, MaxZ = maxZ,
+                    MinX = image.MinX, MinY = source.MinY, MinZ = image.MinZ,
+                    MaxX = image.LastX, MaxY = source.MaxY, MaxZ = image.LastZ,
                     Points = source.Points, Home = source.Home,
                 });
             }
@@ -117,12 +116,12 @@ public partial class ScoreBoxesStep
 
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
-        var (minX, minZ, maxX, maxZ) = Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ);
-        if (await ColumnFloor.RestingYAsync(Http, Slug, (minX + maxX + 1) / 2.0, (minZ + maxZ + 1) / 2.0, playLevel) is not { } y) return;
+        var drawn = Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ);
+        if (await ColumnFloor.RestingYAsync(Http, Slug, drawn.CenterX, drawn.CenterZ, playLevel) is not { } y) return;
         var box = new Box
         {
             Id = nextId++, Team = teams.FirstOrDefault()?.Id ?? "",
-            MinX = minX, MinY = y, MinZ = minZ, MaxX = maxX, MaxY = y + BoxHeight - 1, MaxZ = maxZ,
+            MinX = drawn.MinX, MinY = y, MinZ = drawn.MinZ, MaxX = drawn.LastX, MaxY = y + BoxHeight - 1, MaxZ = drawn.LastZ,
         };
         boxes.Add(box);
         selectedId = box.Id;
@@ -133,7 +132,8 @@ public partial class ScoreBoxesStep
     private async Task OnGeometrySaved((string Id, double MinX, double MinZ, double MaxX, double MaxZ) e)
     {
         if (BoxFromRegion(e.Id) is not { Authored: true } box) return;
-        (box.MinX, box.MinZ, box.MaxX, box.MaxZ) = Ctx.DrawnBlocks(e.MinX, e.MinZ, e.MaxX, e.MaxZ);
+        var drawn = Ctx.DrawnBlocks(e.MinX, e.MinZ, e.MaxX, e.MaxZ);
+        (box.MinX, box.MinZ, box.MaxX, box.MaxZ) = (drawn.MinX, drawn.MinZ, drawn.LastX, drawn.LastZ);
         Write();
         await Paint();
     }
