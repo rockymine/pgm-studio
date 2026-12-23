@@ -309,6 +309,10 @@ public sealed class MaskArea
         return fanned;
     }
 
+    /// <summary>The images of <paramref name="fold"/> this area stands on, the drawn one first and no outline twice.</summary>
+    public IReadOnlyList<int> OwnImages(Fold fold) =>
+        IsBoard ? [0] : [.. Fanned([this], fold).Select(area => Enumerable.Range(0, fold.Order).First(image => fold.ImageTurn(image) == area._turn))];
+
     // This line marked as running both ways, standing where it stands and an image of what this one is an image of.
     private MaskArea BothWays()
     {
