@@ -47,7 +47,7 @@ public sealed class MapCriteriaTests
         var cited = CriteriaCatalogue.All.Select(criterion => criterion.Alias).OfType<string>().ToHashSet();
         var constants = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(file => !Ignored(file))
-            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"const string (\w+) = ""([A-Z]{1,3}[0-9]+|DR-[A-Z]+)"";")
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"const string (\w+) = ""([A-Z]{1,3}[0-9]+|(?:DR|PC)-[A-Z]+)"";")
                 .Select(match => (Name: $"{Path.GetFileNameWithoutExtension(file)}.{match.Groups[1].Value}", Rule: match.Groups[2].Value)))
             .Where(constant => cited.Contains(constant.Rule))
             .Select(constant => constant.Name)

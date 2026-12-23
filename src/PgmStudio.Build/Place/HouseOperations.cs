@@ -1,3 +1,6 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Stamping;
@@ -68,9 +71,8 @@ public static class HouseOperations
                 Declined(refusal.Rule, house.Id, Word, $"makes no building: {refusal.Message}")));
             return null;
         }
-        if (plan.Bounds.ShortSide >= DressingLimits.FootprintMin) return plan;
-        site.Answers.Add(Declined(DressingRules.FootprintFloor, house.Id, Word,
-            $"has a footprint of {plan.Width} by {plan.Length} blocks, less than {DressingLimits.FootprintMin} blocks across its shorter side"));
+        if (StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id)) is not { } narrow) return plan;
+        site.Answers.Add(narrow);
         return null;
     }
 

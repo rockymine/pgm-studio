@@ -40,14 +40,3 @@ public sealed class StructuralIntegrity : ILayoutTerm
         return TermScores.Violated(this, message, subjects);
     }
 }
-
-/// <summary>A hard reject on a finding the sketch's play check raises under one rule: the composer resamples
-/// rather than emit a board carrying it. One instance per rejected rule id.</summary>
-public sealed class LintRejectTerm(string ruleId) : ILayoutTerm
-{
-    public string Id => $"lint-{ruleId.ToLowerInvariant()}";
-    public string RuleId => ruleId;
-    public TermKind Kind => TermKind.Hard;
-
-    public TermScore Measure(EvalContext ctx) => TermScores.Raised(this, ctx);
-}

@@ -264,12 +264,6 @@ public sealed class StructureStamperTests
         await Assert.That(w.GetBlock(-21, top, 39).Id).IsEqualTo(Blocks.Bedrock);
         await Assert.That(w.GetBlock(-30, top + 1, 39).Id).IsEqualTo(Blocks.Air);
         await Assert.That(w.GetBlock(-21, top + 1, 39).Id).IsEqualTo(Blocks.Air);
-
-        // So the three blocks the seam falls are added to the face at the low end: three courses proud at
-        // the high end and six at the low, which is what ST4's cap of four is asked of.
-        await Assert.That(StructureStamper.WallCoursesProud(surface, Box(-30, 39, -20, 41), top)).IsEqualTo(6);
-        await Assert.That(StructureStamper.WallCoursesProud(
-            surface, Box(-25, 39, -20, 41), top)).IsEqualTo(RoomFrames.WallCourses);
     }
 
     [Test]

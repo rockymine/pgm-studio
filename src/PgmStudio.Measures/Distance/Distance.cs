@@ -92,8 +92,10 @@ public static class Distance
     }
 
     /// <summary>Whether a block carries what lies on it: ground, a schematic or an enclosure.</summary>
-    public static bool Carries(RecordedBlock? block) =>
-        block is { Piece.OfTheGround: true } or { Piece.Kind: PieceKinds.Schematic or PieceKinds.Enclosure };
+    public static bool Carries(RecordedBlock? block) => block is { Piece: var piece } && Carries(piece);
+
+    /// <summary>Whether a piece carries what lies on it: ground, a schematic or an enclosure.</summary>
+    public static bool Carries(PieceId piece) => piece is { OfTheGround: true } or { Kind: PieceKinds.Schematic or PieceKinds.Enclosure };
 
     /// <summary>The places to stand on each drawn shape, on land that holds a place walked to from a spawn.</summary>
     public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Standing(Space space, WalkGround ground)

@@ -11,8 +11,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// The float check over a built world (<c>OB37</c>, <c>OB38</c>): every column under a monument or core has its float
-/// of air before whatever stands below and a block at y 0, and a goal switching its <c>floatCheck</c> off is not
+/// The void check over a built world (<c>OB38</c>): every column under a monument or core has a block at y 0, and a goal switching its <c>floatCheck</c> off is not
 /// asked.
 /// </summary>
 public sealed class GoalFloatCheckTests
@@ -41,24 +40,6 @@ public sealed class GoalFloatCheckTests
             },
         ],
     };
-
-    [Test]
-    public async Task A_monument_with_its_float_of_air_under_every_column_passes()
-    {
-        await Assert.That(MapExportComposer.CheckGoalsFloat(Floating(), Standing.Stated(Monument(5))).Count).IsEqualTo(0);
-    }
-
-    [Test]
-    public async Task Something_standing_under_a_monument_cuts_its_float_short()
-    {
-        var world = Floating();
-        world.SetBlock(1, 8, 1, Blocks.Stone);
-
-        var findings = MapExportComposer.CheckGoalsFloat(world, Standing.Stated(Monument(3)));
-
-        await Assert.That(findings.Single().Rule).IsEqualTo(ObjectiveRules.FloatShort);
-        await Assert.That(findings.Single().Measured!.Value).IsEqualTo(1);
-    }
 
     [Test]
     public async Task A_column_with_nothing_at_y_zero_is_void_under_the_goal()

@@ -79,11 +79,6 @@ public static class WorldBuilder
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
             ? ((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
             : SpawnOnGround();
-        foreach (var (piece, at) in provenance.OutsideTheWorld)
-            built.Add(new Finding(ExportRules.OutsideTheWorld,
-                $"{piece.Kind} '{piece.Unit}' reaches y{at.Y} at ({at.X}, {at.Z}), outside the world, and none of it is built",
-                Severity.Complaint, Subjects: [piece.Unit]));
-
         var colourless = StageAnswers.CapturePointsShowColour(world, standing).ToList();
         List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0
             ? [.. built, .. dressed.Declines, .. colourless]

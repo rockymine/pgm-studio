@@ -132,10 +132,10 @@ internal static class Readings
                 .SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))])]
             : null;
 
-    private static IReadOnlySet<PieceId> Paths(Space space) =>
+    internal static IReadOnlySet<PieceId> Paths(Space space) =>
         space.Once(nameof(Paths), () => space.Record.PiecesLaying(StampParts.Paving).Select(path => path.Id).ToHashSet());
 
-    private static IReadOnlyList<(int X, int Z)>? Line(Space space, Subject subject) =>
+    internal static IReadOnlyList<(int X, int Z)>? Line(Space space, Subject subject) =>
         Paths(space).Contains(subject.Thing()) ? space.Record.Listed(subject.Thing())?.Shape?.Centreline() : null;
 
     private static IReadOnlyList<Reading> Stations(Space space, Subject subject, IReadOnlyList<(int X, int Z)> line,

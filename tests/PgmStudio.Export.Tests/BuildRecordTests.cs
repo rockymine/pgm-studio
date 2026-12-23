@@ -179,8 +179,8 @@ public sealed class BuildRecordTests
         var cube = new IronCube(-26, 24, false, new PieceId(PieceKinds.IronCube, "high", 0));
         var built = WorldBuilder.Build(Layout.Replace("\"height\":9", "\"height\":255"), Intent() with { Structures = new StructureIntent { IronCubes = [cube] } });
 
-        var said = built.Declines.Single(finding => finding.Rule == ExportRules.OutsideTheWorld);
-        await Assert.That((said.Severity, said.Subjects!.Single())).IsEqualTo((Severity.Complaint, "high"));
+        var said = MapCriteria.OfGoals(built).Single(finding => finding.Rule == ExportRules.OutsideTheWorld);
+        await Assert.That((said.Severity, said.SubjectIds[0])).IsEqualTo((Severity.Complaint, $"{cube.Stamp}"));
         await Assert.That(built.Provenance.BlocksOf(cube.Stamp)).IsEmpty();
         await Assert.That(built.World.GetBlock(-26, 255, 24).Id).IsEqualTo(0);
     }

@@ -168,7 +168,7 @@ internal sealed class DebugMosaicEndpoint(MapRepository repo, MapReader reader, 
     {
         if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
             return (null, "", new Vocabulary.Refusal(404, "no world to draw",
-                [new Vocabulary.Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")]));
+                [new Vocabulary.Finding(PgmStudio.Vocabulary.SketchRules.NothingStored, "the map has no stored sketch layout")]));
 
         var stage = word("stage");
         if (WorldReads.NoSuchStage(documents, stage) is { } noStage) return (null, "", noStage);

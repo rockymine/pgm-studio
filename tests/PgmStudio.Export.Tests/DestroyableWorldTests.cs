@@ -424,7 +424,7 @@ public sealed class DestroyableWorldTests
                 Anchor = new Pt(20, 8, 20), Stamp = new PieceId("destroyable", "blue-pillar", 0),
             }));
 
-        var findings = Checks.Run(CheckStation.World, built).ToList();
+        var findings = Checks.Run(CheckStation.World, built).Concat(MapCriteria.OfGoals(built)).ToList();
         await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort or ObjectiveRules.VoidUnderGoal
                                                     or LayoutRules.MonumentPlatform)).IsFalse();
         await Assert.That(built.Standing.BoxOf(built.Intent.Destroyables!.Single(goal => goal.Owner == "blue")))

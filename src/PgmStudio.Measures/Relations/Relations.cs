@@ -93,6 +93,43 @@ public static class Relations
         return new Reading(touching.Count == 0, Where: [.. touching.Select(cell => (cell.X, own[cell].Lowest, cell.Z))]);
     }
 
+    /// <summary>Whether a goal hangs over as much air as its float, or null where no float is asked.</summary>
+    public static Reading? KeepsItsFloat(Space space, Subject goal)
+    {
+        if (space.World is not { } world) return null;
+        var asked = (space.Stated.Destroyables ?? []).Where(stated => !stated.Grounded).Select(stated => (stated.Stamp, stated.Float, stated.StampsOff))
+            .Concat((space.Stated.Cores ?? []).Select(core => (core.Stamp, core.Float, core.StampsOff)))
+            .Where(stated => stated.Stamp == goal.Piece && StampSwitches.On(stated.StampsOff, StampSwitches.FloatCheck)).ToList();
+        if (asked is not [var (_, wanted, _), ..]) return null;
+        var own = goal.BlocksIn(space.Record);
+        var air = own.ToDictionary(column => column.Key, column => Enumerable.Range(1, Math.Max(0, column.Value.Lowest - 1)).Reverse()
+            .TakeWhile(y => world.GetBlock(column.Key.X, y, column.Key.Z).Id is Blocks.Air or Blocks.Chest).Count());
+        var least = air.Values.Min();
+        return new Reading(least >= wanted, Where: [.. air.Where(column => column.Value == least).Select(column => (column.Key.X, own[column.Key].Lowest, column.Key.Z)).Order()],
+            Says: $"{least} blocks of air under it, its float is {wanted}");
+    }
+
+    /// <summary>Whether a piece at course 0 shares a column with the ground, or null for one higher up.</summary>
+    public static Reading? OffTheBareFloor(Space space, Subject subject) =>
+        space.Surface is { } surface && subject.BlocksIn(space.Record) is var own && own.Values.Min(courses => courses.Lowest) == 0
+            ? new Reading(own.Keys.Any(surface.ContainsKey), Says: "it stands on the bottom of the world with no ground in any of its columns") : null;
+
+    /// <summary>Whether both ends of a road lie at a piece, a cave mouth, another road or the void.</summary>
+    public static Reading? EndsAtAPlace(Space space, Subject road, Subject other)
+    {
+        if (space.Surface is not { } surface || Readings.Line(space, road) is not { } line) return null;
+        var carved = space.Record.Steps.Where(step => step.Stage == BuildStages.Caves).ToList();
+        var roads = Readings.Paths(space).Where(path => path != road.Piece).Select(path => Readings.Line(space, path)!.ToHashSet()).ToList();
+        var nowhere = new[] { line[0], line[^1] }.Distinct().Where(end => !(Built(end) || Mouth(end) || Void(end) || roads.Any(path => path.Contains(end)))).ToList();
+        return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.TopOf(end))],
+            Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on no objective, {other.Word}, cave mouth, other road or void");
+
+        bool Built((int X, int Z) end) => space.Record.StackAt(end.X, end.Z).Any(held => held.Piece.Kind == other.Word || Objectives.Contains(held.Piece.Kind));
+        bool Mouth((int X, int Z) end) => surface.TryGetValue(end, out var top)
+            && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
+        bool Void((int X, int Z) end) => surface.ContainsKey(end) && ((Column)end).Beside().Any(near => !surface.ContainsKey(near));
+    }
+
     /// <summary>Whether a spawn reaches a place inside the house, or null where nobody can stand in it.</summary>
     public static Reading? EnteredOnFoot(Space space, Subject subject) =>
         Inside(space, subject) is { } inside

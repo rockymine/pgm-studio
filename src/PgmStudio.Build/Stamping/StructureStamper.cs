@@ -197,14 +197,4 @@ public static class StructureStamper
         var standing = PositionSnap.SurfaceYOver(surfaceTop, cells.Select(cell => (Column)cell), topY - RoomFrames.WallCourses + 1);
         return Math.Clamp(standing + RoomFrames.WallCourses - 1, 0, VoxelWorld.MaxHeight - 1);
     }
-
-    /// <summary>How many courses of bedrock a wall stamped to <paramref name="top"/> stands proud of the
-    /// lowest ground along its own run — the number ST4 caps, and the one a player at the low end meets.
-    /// Answers <see cref="RoomFrames.WallCourses"/> on a seam whose ground is level.</summary>
-    public static int WallCoursesProud(
-        IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<(int X, int Z)> cells, int top)
-    {
-        var lowest = PositionSnap.SurfaceYUnder(surfaceTop, cells.Select(cell => (Column)cell), int.MaxValue);
-        return lowest == int.MaxValue ? RoomFrames.WallCourses : top - lowest + 1;
-    }
 }

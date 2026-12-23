@@ -30,6 +30,19 @@ public static class SizeCriteria
         "A house covers at most 192 columns.", Subject.Region(LayoutRoles.HouseGround), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count),
         Limit.Most(nameof(LargestHouse), LargestHouse, MeasureUnit.Columns)) with { Alias = HousePropRules.PastCap };
 
+    /// <summary>The fewest blocks across a placed house.</summary>
+    public const int HouseLeast = 5;
+
+    /// <summary>A placed house is at least 5 blocks across.</summary>
+    public static readonly Criterion HouseWideEnough = new("houseWideEnough", CriteriaGroups.Pieces,
+        "A placed house is at least 5 blocks across.", Subject.Region(LayoutRoles.HousePlan), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least), Severity.Decline,
+        [Limit.Least(nameof(HouseLeast), HouseLeast, MeasureUnit.Blocks)], Alias: DressingRules.FootprintFloor);
+
+    /// <summary>Every piece fits between the bottom and the top of the world.</summary>
+    public static readonly Criterion PieceInsideWorld = Criterion.Complaint("pieceInsideWorld", CriteriaGroups.Pieces,
+        "Every block of a piece lies between the bottom and the top of the world.", Subject.Map, new MeasureAsked(MeasureName.Extent, MeasureWay.Column, MeasureValue.Count))
+        with { Alias = ExportRules.OutsideTheWorld };
+
     /// <summary>The building over a room is at most 20 blocks long.</summary>
     public static readonly Criterion RoomBuildingNotTooLong = Criterion.Complaint("roomBuildingNotTooLong", CriteriaGroups.Pieces,
         "The building over a room is at most 20 blocks long.", Subject.Region(LayoutRoles.RoomBuilding), new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest),
@@ -64,5 +77,6 @@ public static class SizeCriteria
     public static readonly IReadOnlyList<Criterion> All =
     [
         WingWideEnough, RoomWideEnough, RoomWingWideEnough, HouseNotTooLarge, RoomBuildingNotTooLong, RoomRegionNotTooWide, RoomRegionNotTooLong, MonumentNotTooLarge, CoreLavaAcross, CoreLavaHigh,
+        HouseWideEnough, PieceInsideWorld,
     ];
 }

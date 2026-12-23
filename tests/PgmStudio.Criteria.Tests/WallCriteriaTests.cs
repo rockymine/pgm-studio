@@ -36,7 +36,7 @@ public sealed class WallCriteriaTests
         record.LayRect(0, 0, 4, 4, 10, 13, new PieceId(PieceKinds.WoolRoom, "red", 0));
         record.LayRect(5, 0, 5, 4, 10, 13, wall);
 
-        var faults = Failing.Of(new Space(record, Ground: new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 7, 6))), WallCriteria.All);
+        var faults = Failing.Of(new Space(record, Ground: new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 7, 6))), WallCriteria.WallApartFromWoolRoom);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo([(WallCriteria.WallApartFromWoolRoom, wall.ToString())]);
     }

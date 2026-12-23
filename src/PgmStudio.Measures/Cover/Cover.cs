@@ -16,13 +16,18 @@ public static class Cover
             .Any(held => held.Piece.Kind == kind && held.Courses.Highest > box.MinY));
 
     /// <summary>Each column's courses of air up to the block over the subject's top, null where the sky is open.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), int?> Over(Space space, Subject subject)
+    /// <param name="space">What may be read.</param>
+    /// <param name="subject">The one piece measured.</param>
+    /// <param name="counted">The pieces that count as standing over it, or null for all.</param>
+    public static IReadOnlyDictionary<(int X, int Z), int?> Over(Space space, Subject subject, Func<PieceId, bool>? counted = null)
     {
         var own = subject.BlocksIn(space.Record);
         var over = new Dictionary<(int X, int Z), int?>();
         foreach (var (cell, courses) in own)
         {
-            var above = Subject.Others(space.Record, cell, own).Intersect(CourseSet.Span(courses.Highest + 1, CourseSet.Height - 1));
+            var others = space.Record.StackAt(cell.X, cell.Z).Where(held => counted?.Invoke(held.Piece) != false)
+                .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
+            var above = others.Except(courses).Intersect(CourseSet.Span(courses.Highest + 1, CourseSet.Height - 1));
             over[cell] = above.IsEmpty ? null : above.Lowest - courses.Highest - 1;
         }
         return over;

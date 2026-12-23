@@ -90,7 +90,7 @@ world carries it under `warnings` and in `Pgm-Warnings`. An export that override
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one
-block above or below the world is not laid at all, and the build reports it as `EX11`.
+block above or below the world is not laid at all, and the criterion `pieceInsideWorld` names it (`EX11`).
 
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
 ground, game pieces, paint, caves, fluids or populate. The operation is a `BuildOperations` word: lay, change, solve,
@@ -455,10 +455,10 @@ as before, and only the blocks of that one stamp are not laid. A control point w
 display region, since the marker is what that region names.
 
 **The float check asks the built world that every monument and core floats** (`OB37`, `OB38`). Under each
-column of the structure there is at least its `float` of air before whatever stands below, and a block at y 0
-or a build region over the column, or PGM's void rule refuses breaking the goal's block and placing the lava a core lets out. It is asked by the
-export after `OB17`, over the world just built (`MapExportComposer.CheckGoalsFloat`), so a tree, a house or a
-wall standing under a goal is seen. Too little air is a complaint, and void under a goal refuses the export. The goal's own defence chest (§2c) stands in that
+column of the structure there is at least its `float` of air before whatever stands below. There is also a block at y 0
+or a build region over the column, or PGM's void rule refuses breaking the goal's block and placing the lava a core lets out.
+Both are asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
+complaint of the criterion `goalKeepsFloat`, and void under a goal refuses the export (`MapExportComposer.CheckGoalsFloat`). The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it. A goal meant to rest lower switches its
 `floatCheck` off.
 

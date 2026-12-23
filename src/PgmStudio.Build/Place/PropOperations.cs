@@ -1,3 +1,6 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
@@ -107,12 +110,10 @@ public static class PropOperations
     private static bool Lies(DressingSite site, BoulderProp boulder)
     {
         var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{boulder.X},{boulder.Z}";
-        var degrees = SurfaceGradient.Degrees(site.Context.GroundFor(boulder), boulder.X, boulder.Z);
-        if (degrees > Brushes.Boulder.SteepestLie)
+        var at = ColumnRect.FromSize(boulder.X, boulder.Z, 1, 1);
+        if (StatedCheck.Declines(SlopeCriteria.BoulderOffTheFace, new StatedRect(LayoutRoles.BoulderSite, at, Name: named), site.Context.GroundFor(boulder)) is { } steep)
         {
-            if (!TurnsAway(Declined(DressingRules.BoulderOnAFace, named, "boulder",
-                    $"stands at ({boulder.X}, {boulder.Z}) on ground inclined {degrees} degrees, more than the "
-                    + $"{Brushes.Boulder.SteepestLie} degrees a boulder lies on"), site.Answers, out var decline)) return true;
+            if (!TurnsAway(steep, site.Answers, out var decline)) return true;
             site.Answers.Add(decline!);
             return false;
         }

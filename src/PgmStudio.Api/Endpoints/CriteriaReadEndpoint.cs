@@ -32,7 +32,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
+                [new Finding(PgmStudio.Vocabulary.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
             return;
         }
 
@@ -60,7 +60,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         await Send.OkAsync(new CriteriaReadDto(criteria, [.. judged.Where(judgement => listsMet || !judgement.Met).Select(judgement => Dto(judgement, limit))], front), ct);
     }
 
-    private static CriterionDto Dto(Criterion criterion, int met)
+    internal static CriterionDto Dto(Criterion criterion, int met)
     {
         var read = CriteriaCatalogue.Measure(criterion);
         return new(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against?.Word, criterion.Against?.Whose,

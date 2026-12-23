@@ -1187,8 +1187,8 @@ ship does not settle onto the ship's deck unless it says it should: it states no
 drawn, or seats and finds the water beneath.
 
 A thing whose footprint covers no ground at all has nothing to measure against and stays at the height it was
-drawn; `SK16` says so as a complaint, because a sculpture in open sky is a legitimate board and the word for it
-is to state no seat.
+drawn. The criterion `pieceOnGround` (`SK16`) complains about every piece that ends up on the bottom of the world with no
+ground in any of its columns.
 
 **A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface. A
 thing's layer's bands run over `[its own floor, its own top]` instead, so a hull flying at y24 is not filled
@@ -2626,8 +2626,8 @@ to their stamps instead.
 **A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
 `BuildCeiling.MarkerOver` (5) blocks over the build ceiling. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
-the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. A
-course at or under the map's max build height is a `DR-SKY` complaint, naming the cloud and its lowest block.
+the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. The
+criteria `cloudOverCeiling` and `markerOverCeiling` (`DR-SKY`) complain where the lowest block lies at the map's max build height or under it.
 
 **On a stacked board a prop says which storey it rests on.** Every entry takes an optional `layer` — the id of
 the layer whose surface it sits on, as the tree above states it. Naming none takes the board's **ground** —

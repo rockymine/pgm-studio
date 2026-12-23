@@ -8,9 +8,6 @@ public static class DressingLimits
     /// <summary>How far apart two paved cells may lie and still be one run of road, in blocks.</summary>
     public const int RouteRunGap = 2;
 
-    /// <summary>The shortest side of a building's footprint, in blocks.</summary>
-    public const int FootprintMin = 5;
-
     /// <summary>How many blocks around what a building stamps stay clear of every later prop.</summary>
     public const int StructureClearance = TreeCriteria.HouseLeast - 1;
 

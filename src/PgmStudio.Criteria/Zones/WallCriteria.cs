@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 
@@ -15,6 +16,19 @@ public static class WallCriteria
         "An approach wall shares no face with a wool room.", Subject.Each(PieceKinds.Wall), null, Severity.Complaint, [],
         Against: PieceKinds.WoolRoom, Relation: "standsApartFrom", Alias: BoardRules.WallOnWoolRoom);
 
+    /// <summary>The fewest blocks from an approach wall to a wool room.</summary>
+    public const int RoomLeast = 10;
+
+    /// <summary>An approach wall stands back from the wool room it guards.</summary>
+    public static readonly Criterion WallBackFromWoolRoom = Criterion.Complaint("wallBackFromWoolRoom", CriteriaGroups.Zones,
+        "An approach wall keeps 10 blocks from a wool room.", Subject.Each(PieceKinds.Wall), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least),
+        Limit.Least(nameof(RoomLeast), RoomLeast, MeasureUnit.Blocks)) with { Against = PieceKinds.WoolRoom, Alias = LayoutRules.ApproachWallStandoff };
+
+    /// <summary>An approach wall has air over it up to the next ground or schematic.</summary>
+    public static readonly Criterion WallHasAirOver = Criterion.Complaint("wallHasAirOver", CriteriaGroups.Zones,
+        "An approach wall has 15 blocks of air over it up to the next ground or schematic.", Subject.Each(PieceKinds.Wall), new MeasureAsked(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least),
+        Limit.Least("air over the wall", RoomFrames.WallHeadroom, MeasureUnit.Blocks)) with { Alias = LayoutRules.WallUnderRoof };
+
     /// <summary>Every wall criterion.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom];
+    public static readonly IReadOnlyList<Criterion> All = [WallNotRounded, WallApartFromWoolRoom, WallBackFromWoolRoom, WallHasAirOver];
 }

@@ -35,5 +35,5 @@ internal static class SketchPreviews
             SketchLayoutCheck.Check(layout),
             WorldColumnPayload.Of(world.World, world.Columns),
             (List<Finding>)[.. MapExportComposer.CheckGoalPlacement(world.Columns!, world.Standing), .. MapCriteria.OfGoals(world)],
-            MapExportComposer.CheckStructureSites(world)));
+            (List<Finding>)[.. MapCriteria.OfRooms(world)]));
 }

@@ -48,8 +48,8 @@ public sealed class RuleBandDriftTests
         ("goal-spawn-distance", "GO4", "between"),
     ];
 
-    // Their rules say the limit in a sentence of their own: a half, a third, as wide as it needs to be.
-    private static readonly string[] Unstated = ["middleZoneWidth", "middleZoneLength", "frontLineShare"];
+    // Their rules say the limit in a sentence of their own: a half, a third, as wide as it needs to be, never at a corner alone.
+    private static readonly string[] Unstated = ["landMeetsByEdge", "middleZoneWidth", "middleZoneLength", "frontLineShare"];
 
     [Test]
     public async Task Every_banded_term_is_stated()

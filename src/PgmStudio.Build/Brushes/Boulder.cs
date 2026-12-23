@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Fields.Random;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -18,7 +19,7 @@ public static class Boulder
     public const int Smoothness = 2;
 
     /// <summary>The steepest ground a body is laid on, in degrees.</summary>
-    public const int SteepestLie = 45;
+    public const int SteepestLie = SlopeCriteria.BoulderMost;
 
     /// <summary>How many courses of a laid boulder stand under the ground.</summary>
     public const int Bed = 1;

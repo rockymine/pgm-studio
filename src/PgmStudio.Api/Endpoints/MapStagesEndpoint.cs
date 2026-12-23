@@ -41,7 +41,7 @@ public sealed class MapStagesEndpoint(MapRepository repo, MapReader reader, MapA
         if (documents is null)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
-                [new Finding(PgmStudio.Build.Sketch.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
+                [new Finding(PgmStudio.Vocabulary.SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
             return;
         }
 

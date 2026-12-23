@@ -17,9 +17,9 @@ namespace PgmStudio.Build.Builder;
 /// <summary>What is said of a whole stage once its last piece is built.</summary>
 public static class StageAnswers
 {
-    /// <summary>What is said of the game pieces: moved monuments, high goals, shared tint.</summary>
+    /// <summary>What is said of the game pieces: moved monuments, shared tint.</summary>
     public static IEnumerable<Finding> OfGamePieces(BuildSite site) =>
-        [.. MovedMonuments(site), .. OverTheBuildHeight(site), .. TintOverSharedGround(site)];
+        [.. MovedMonuments(site), .. TintOverSharedGround(site)];
 
     /// <summary>The capture points whose pad or sky marker holds no block that takes a team's colour.</summary>
     public static IEnumerable<Finding> CapturePointsShowColour(VoxelWorld world, Standing standing)
@@ -80,18 +80,6 @@ public static class StageAnswers
                         Severity.Complaint, Subjects: [wool.Owner]);
 
         static (int X, int Y, int Z) Cell(Pt at) => (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z));
-    }
-
-    private static IEnumerable<Finding> OverTheBuildHeight(BuildSite site)
-    {
-        var (standing, limit) = (site.Standing, site.Standing.BuiltHeight);
-        var goals = (site.Map.Intent.Destroyables ?? []).Select(goal => ("monument", goal.GoalName, goal.Stamp, Box: standing.BoxOf(goal)))
-            .Concat((site.Map.Intent.Cores ?? []).Select(core => ("core", core.GoalName, core.Stamp, Box: standing.BoxOf(core))));
-        foreach (var (kind, name, piece, box) in goals)
-            if (box is { } stands && stands.LastY > limit)
-                yield return new Finding(ObjectiveRules.OverBuildCeiling,
-                    $"{kind} '{name}' tops out at y{stands.LastY}, more than the build ceiling of y{limit}",
-                    Severity.Complaint, Subjects: [piece.Unit]);
     }
 
     private static IEnumerable<Finding> TintOverSharedGround(BuildSite site) =>

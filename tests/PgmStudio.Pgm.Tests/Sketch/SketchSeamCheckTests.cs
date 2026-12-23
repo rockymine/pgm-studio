@@ -58,7 +58,7 @@ public sealed class SketchSeamCheckTests
     [
         LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
         LayoutRules.WaterLaneOverGround,
-        LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
+        LayoutRules.SpawnDoorGround,
     ];
 
 
@@ -104,19 +104,5 @@ public sealed class SketchSeamCheckTests
 
         await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.SpawnDoorGround).Message)
             .Contains("bare void 0 blocks from its north door");
-    }
-
-    [Test]
-    public async Task A_wall_crowding_the_entrance_is_a_standoff_and_one_seated_or_farther_out_is_not()
-    {
-        var near = Check(intent => WithWall(intent, -10, -10, 10, -10), Apron(-15, 5, 9));
-        var seated = Check(intent => WithWall(intent, -10, 0, 10, 0), Apron(-15, 12, 9));
-        var farther = Check(intent => WithWall(intent, -10, 10, 10, 10), Apron(-15, 12, 9));
-
-        await Assert.That(near.Single(finding => finding.Rule == LayoutRules.ApproachWallStandoff).Message)
-            .Contains("stands 5 blocks from the entrance");
-        await Assert.That(seated.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.ApproachWallStandoff);
-        await Assert.That(farther.Select(finding => finding.Rule)).DoesNotContain(LayoutRules.ApproachWallStandoff)
-            .Because("a wool takes a wall per approach, and one 25 blocks out guards its own");
     }
 }

@@ -11,7 +11,7 @@ public sealed class CriterionTerm(Criterion criterion) : ILayoutTerm
     public static readonly IReadOnlyList<ILayoutTerm> All = [.. LayoutCriteria.All.Select(criterion => new CriterionTerm(criterion))];
 
     private static readonly IReadOnlyList<Criterion> Gating =
-        [LayoutCriteria.VoidHop, LayoutCriteria.CorridorWidth, LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolOffCrossing];
+        [LayoutCriteria.LandMeetsByEdge, LayoutCriteria.VoidHop, LayoutCriteria.CorridorWidth, LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolOffCrossing];
 
     public string Id => criterion.Name;
     public string RuleId => criterion.Alias!;

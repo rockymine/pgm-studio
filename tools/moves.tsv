@@ -75,6 +75,7 @@ src/PgmStudio.Fields/Random/	PgmStudio.Geom	PgmStudio.Fields	seeded numbers and 
 src/PgmStudio.Fields/Grids/	PgmStudio.Build	PgmStudio.Fields	the checker and the stripes are numbers over coordinates, and the material keeps its blocks
 ObserverSides.Of(int,int,double,Fold,IReadOnlyList<(stringTeam,doubleX,doubleZ)>)	PgmStudio.Build	PgmStudio.Intent	the build log answers which way the observer looks, and the document reads that answer
 ObjectiveFootprint.Capture(BlockCuboid)	PgmStudio.Build	PgmStudio.Intent	the capture volume is read from the laid pad where the document is written
+SketchRules	PgmStudio.Build	PgmStudio.Vocabulary	a criterion cites a sketch rule, and every rule list a criterion cites stands in the vocabulary
 src/PgmStudio.Build/Brushes/	PgmStudio.Geom	PgmStudio.Build	a brush roughens a shape with noise, and Geom holds shapes alone
 src/PgmStudio.Measures/Space/ZoneStatements.cs	PgmStudio.Criteria	PgmStudio.Measures	the space holds the intent, and what it states about building is read from there
 src/PgmStudio.Build/Builder/WorldBuilder.cs	PgmStudio.Export	PgmStudio.Build	the builder lives in Build, above the reader and the operations it runs
