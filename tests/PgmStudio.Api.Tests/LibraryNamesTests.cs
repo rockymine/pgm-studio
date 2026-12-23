@@ -86,7 +86,7 @@ public sealed class LibraryNamesTests
         await Assert.That((int)none.StatusCode).IsEqualTo(422).Because(text);
         var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo("SR6");
-        await Assert.That(finding.GetProperty("message").GetString()).Contains("names library entry 'weir-dunez', which the library does not have");
+        await Assert.That(finding.GetProperty("message").GetString()).Contains("names the library entry 'weir-dunez', which");
         // The entry it was nearest to rides as the edit that names it instead.
         var edit = finding.GetProperty("edit");
         await Assert.That(edit.GetProperty("document").GetString()).IsEqualTo("refinement");

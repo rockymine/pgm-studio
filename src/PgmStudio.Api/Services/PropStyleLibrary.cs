@@ -49,10 +49,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
     /// (<see cref="DressingRules.UncutCopy"/>), and a template the species it grows as (<c>RQ1</c>).</summary>
     public static Findings Check(TreeStyleSaveRequest req) =>
         TreeForms.Canonical(req.Form) == TreeForms.Copied
-            ? req.Cut is { World.Length: > 0 }
-                ? Findings.None
-                : Findings.Of(new Finding(DressingRules.UncutCopy, $"copied tree '{req.Name}' has no cut record",
-                    Field: "cut"))
+            ? new Findings(TreeFields.Cut.Of(req))
             : req.Species is { Length: > 0 }
                 ? Findings.None
                 : Findings.Of(new Finding(RequestRules.Unreadable,

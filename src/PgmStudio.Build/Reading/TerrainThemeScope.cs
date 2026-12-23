@@ -149,24 +149,9 @@ public static class TerrainThemeScope
         SketchLayout? layout;
         try { layout = SketchLayout.Parse(layoutJson); }
         catch (System.Text.Json.JsonException) { yield break; }
-        var modifiers = (layout?.Modifiers ?? []).Select(modifier => modifier.Id).ToHashSet(StringComparer.Ordinal);
-        var places = PlaceAreas.Ids(documents.PlacesJson);
-        var at = 0;
-        foreach (var rule in layout?.Paint ?? [])
-        {
-            var field = $"paint[{at++}].near";
-            if (rule.Near is not { } near) continue;
-            var named = (near.Modifier, near.Place) switch
-            {
-                ({ } modifier, null) => modifiers.Contains(modifier) ? null : $"modifier '{modifier}'",
-                (null, { } place) => places.Contains(place) ? null : $"place '{place}'",
-                (null, null) => "no modifier and no place",
-                _ => "a modifier and a place",
-            };
-            if (named is not null)
-                yield return new Finding(TerrainThemeRules.HeldToNothing, $"paint rule '{rule.Id}' is held to {named}",
-                    Severity.Complaint, Field: field, Subjects: [rule.Id]);
-        }
+        if (layout is null) yield break;
+        foreach (var finding in FieldCheck.Of(LayoutFields.Near, new PlacedPaint(layout, [.. PlaceAreas.Ids(documents.PlacesJson)])))
+            yield return finding;
     }
 
     /// <summary>SK23 — every themed shape whose theme cannot show itself on it, because the shape has no

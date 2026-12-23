@@ -234,7 +234,7 @@ public sealed class HouseStyleValidationTests
         // roof is a course of slabs at a whole block of rise — see-through.
         var style = Roofed(SeededHouses.Desert, new SolidMaterial(Blocks.WoodenSlab));
         var findings = HouseStyleValidation.Check(style);
-        await Assert.That(findings.Any(f => f.Rule == HouseStyleRules.RoofOfSlabs && f.Field == "roof.body")).IsTrue();
+        await Assert.That(findings.Any(f => f.Rule == HouseStyleRules.RoofOfSlabs && f.Field == "roof.slab")).IsTrue();
     }
 
     /// <summary>A <b>bare</b> log has no axis, so every one of them stands upright and shows a sawn face out

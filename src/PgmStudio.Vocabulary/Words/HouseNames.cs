@@ -1,6 +1,4 @@
-using PgmStudio.Vocabulary;
-
-namespace PgmStudio.Build.Houses;
+namespace PgmStudio.Vocabulary;
 
 /// <summary>
 /// What a library house style may be called: lowercase words joined by hyphens, every one of them a
@@ -47,25 +45,7 @@ public static class HouseNames
         "tower", "twin", "quay", "mountain", "and",
     };
 
-    /// <summary>The words of <paramref name="name"/> that are in neither list where they stand, and whether the
-    /// name has the shape at all — at least two words, the last of them a building. Empty for a good name.</summary>
-    public static Findings Check(string name)
-    {
-        var words = (name ?? "").Split('-');
-        if (words.Length < 2 || words.Any(word => word.Length == 0 || !word.All(char.IsAsciiLetterLower)))
-            return Complain(name ?? "", "is not at least two lowercase words joined by hyphens");
-
-        var last = words[^1];
-        var strangers = words[..^1].Where(word => !Describing.Contains(word)).Distinct().ToList();
-        var problems = new List<string>();
-        if (!Buildings.Contains(last)) problems.Add($"ends on '{last}', which is not a building word");
-        if (strangers.Count > 0)
-            problems.Add($"has {Wording.Ids(strangers)} before its building word, "
-                         + (strangers.Count == 1 ? "which is not a describing word" : "which are not describing words"));
-        return problems.Count == 0 ? Findings.None : Complain(name!, string.Join(", and ", problems));
-    }
-
-    private static Findings Complain(string name, string why) => Findings.Of(new Finding(HouseStyleRules.LibraryName,
-        $"house '{name}' {why}",
-        Severity.Complaint, Field: "name"));
+    /// <summary>Whether a name is at least two lowercase words joined by hyphens.</summary>
+    public static bool IsJoined(string name) =>
+        name.Split('-') is { Length: >= 2 } words && words.All(word => word.Length > 0 && word.All(char.IsAsciiLetterLower));
 }

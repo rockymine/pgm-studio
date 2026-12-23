@@ -140,10 +140,7 @@ public static class RegionEditor
         if (!CompoundTypes.Contains(compType)) throw EditException.Unreadable($"region type '{compType}' is not one of {string.Join(", ", CompoundTypes)}", "type");
 
         var childIds = (payload.GetValueOrDefault("child_ids") as List<object?> ?? []).Select(c => c?.ToString() ?? "").ToList();
-        var minChildren = compType == "negative" ? 1 : 2;
-        if (childIds.Count < minChildren) throw EditException.Inapplicable(
-            $"the {compType} region holds {Wording.Count(childIds.Count, "region")}, less than {minChildren}",
-            EditRules.Inapplicable);
+        EditException.Hold(EditFields.Children, new DocumentEntry(data, new Dict(payload) { ["type"] = compType }), EditException.NotApplicable);
 
         var regions = Regions(data);
         var missing = childIds.Where(c => !regions.ContainsKey(c)).ToList();

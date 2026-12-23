@@ -198,12 +198,8 @@ public sealed record Refinement
         {
             if (registry[used] is not { } material)
             {
-                findings.Add(new Finding(SourceRules.UsesNoMaterial,
-                    $"`{path}` uses material '{used}', which "
-                    + (registry.Count > 0
-                        ? $"is not one of {string.Join(", ", registry.Select(pair => pair.Key))}"
-                        : "`materials` does not have"),
-                    Field: $"refinement.{path}.use"));
+                findings.AddRange(FieldCheck.Of(RefinementFields.Named, new NamedId(
+                    RefinementFields.Use, $"refinement.{path}.use", $"`{path}`", used, [.. registry.Select(pair => pair.Key)])));
                 return node;
             }
             var beside = new JsonObject();
@@ -268,9 +264,9 @@ public sealed record Refinement
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         foreach (var (id, theme) in byId)
             if (shapes.TryGetValue(id, out var shape)) shape["theme"] = theme;
-            else findings.Add(NamesNothing("themeById", id, shapes.Keys));
+            else findings.AddRange(NamesNothing("themeById", id, shapes.Keys));
         foreach (var (id, fields) in propsById ?? [])
-            if (!shapes.TryGetValue(id, out var shape)) findings.Add(NamesNothing("shapePropsById", id, shapes.Keys));
+            if (!shapes.TryGetValue(id, out var shape)) findings.AddRange(NamesNothing("shapePropsById", id, shapes.Keys));
             else if (fields is JsonObject stated) Merge(shape, stated);
     }
 
@@ -281,18 +277,12 @@ public sealed record Refinement
         if (refinement["addLayers"] is not JsonArray added) return;
         var taken = layers.OfType<JsonObject>().Select(layer => layer["id"]?.GetValue<string>())
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
-        foreach (var (entry, index) in added.OfType<JsonObject>().Select((entry, index) => (entry, index)))
+        findings.AddRange(FieldCheck.Of(RefinementFields.Layers,
+            new AddedLayers([.. taken], [.. added.OfType<JsonObject>().Select(entry => entry["id"]?.GetValue<string>())])));
+        foreach (var entry in added.OfType<JsonObject>())
         {
             var id = entry["id"]?.GetValue<string>() ?? "";
-            if (id.Length == 0 || !taken.Add(id))
-            {
-                findings.Add(new Finding(SourceRules.LayerStatedTwice,
-                    id.Length == 0
-                        ? $"`addLayers[{index}]` has no `id`"
-                        : $"`addLayers[{index}]` adds layer '{id}', which the layout already has",
-                    Field: $"addLayers[{index}].id", Subjects: id.Length == 0 ? null : [id]));
-                continue;
-            }
+            if (id.Length == 0 || !taken.Add(id)) continue;
             var layer = new JsonObject
             {
                 ["id"] = id,
@@ -327,10 +317,10 @@ public sealed record Refinement
 
             var edit = SketchGeometryEdit.AddShape(layoutJson, layerId, shape, groupId);
             if (edit.Layout is { } drawn) { layoutJson = drawn; continue; }
-            findings.Add(edit.Refusal?.AsComplaint() ?? new Finding(SourceRules.NamesNothing,
-                $"`addShapes[{index}]` names layer '{layerId}', which the layout does not have",
-                Severity.Complaint, Field: $"addShapes[{index}].layer",
-                Subjects: shape["id"]?.GetValue<string>() is { } id ? [id] : null));
+            if (edit.Refusal is { } refused) { findings.Add(refused.AsComplaint()); continue; }
+            findings.AddRange(FieldCheck.Of(RefinementFields.Named, new NamedId(RefinementFields.ShapeLayer, $"addShapes[{index}].layer",
+                $"`addShapes[{index}]`", layerId, LayoutFields.LayerIds(layoutJson),
+                shape["id"]?.GetValue<string>() is { } id ? [id] : null)));
         }
         return layoutJson;
     }
@@ -399,7 +389,7 @@ public sealed record Refinement
                     $"outline '{id}' is stated for {string.Join(" and ", unread)}, none of which takes an outline",
                     Severity.Complaint, Field: field, Subjects: [id]));
             else if (reached == 0)
-                findings.Add(NamesNothing("outlines", id,
+                findings.AddRange(NamesNothing("outlines", id,
                     shapes.Concat(props).Select(thing => thing["id"].Word()).OfType<string>().Distinct()));
         }
 
@@ -420,10 +410,7 @@ public sealed record Refinement
                     var named = ((string[])["after", "index", "remove", "pulls"]).Where(op.ContainsKey).ToList();
                     if (named.Count != 1)
                     {
-                        findings.Add(new Finding(SourceRules.EditStatesNoIndex,
-                            $"point edit `{field}` names {named.Count} of `after`, `index`, `remove` and `pulls`, "
-                            + $"{(named.Count == 0 ? "less" : "more")} than 1",
-                            Field: field, Subjects: [shapeId]));
+                        findings.AddRange(FieldCheck.Of(RefinementFields.Edits, new PointEdit(field, shapeId, named.Count)));
                         return layoutJson;
                     }
                     var fans = op["fan"] is not JsonValue fan || !fan.TryGetValue<bool>(out var stated) || stated;
@@ -585,26 +572,17 @@ public sealed record Refinement
     private static string Applied(GeometryEdit edit, string layoutJson, string field, string shapeId, List<Finding> findings)
     {
         if (edit.Layout is { } done) return done;
-        findings.Add(edit.Refusal is { } refused
-            ? refused.AsComplaint() with { Field = field }
-            : NamesNothing(field[..field.IndexOf('.')], shapeId, ShapeIds(layoutJson)));
+        if (edit.Refusal is { } refused) findings.Add(refused.AsComplaint() with { Field = field });
+        else findings.AddRange(NamesNothing(field[..field.IndexOf('.')], shapeId, ShapeIds(layoutJson)));
         return layoutJson;
     }
 
     private static IEnumerable<string> ShapeIds(string layoutJson) =>
         SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id);
 
-    private static Finding NamesNothing(string key, string id, IEnumerable<string> drawn)
-    {
-        var have = drawn.Order(StringComparer.Ordinal).ToList();
-        return new Finding(SourceRules.NamesNothing,
-            $"`{key}` names '{id}', which "
-            + (have.Count > 0
-                ? $"is not one of {string.Join(", ", have.Take(24))}"
-                  + (have.Count > 24 ? $" and {have.Count - 24} others" : "")
-                : "the layout does not have"),
-            Severity.Complaint, Field: $"{key}.{id}", Subjects: [id]);
-    }
+    private static Findings NamesNothing(string key, string id, IEnumerable<string> drawn) =>
+        FieldCheck.Of(RefinementFields.Named,
+            new NamedId(key, $"{key}.{id}", $"`{key}`", id, [.. drawn.Order(StringComparer.Ordinal)], [id]));
 
     private static Dictionary<string, string> Strings(JsonNode? node) =>
         (node as JsonObject)?.Where(pair => pair.Value is JsonValue)

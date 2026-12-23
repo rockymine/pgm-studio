@@ -45,7 +45,8 @@ under one of five kinds:
 | `unresolved` | the field names an id that nothing in the document states |
 
 Such a rule is a `FieldRow`: the document, the field, what it takes, whether it has to be stated, the rule and its
-verdict. `FieldCheck` walks the rows of a document.
+verdict. `FieldCheck` walks the rows of a document. The rows of a document stand in one `*Fields` class, such as
+`LayoutFields`, `IntentFields`, `HouseStyleFields` or `XmlFields`, and `FieldTableTests` reads them all.
 
 **`cites` names what to read next** where the rule id is not enough: the layout rule the fault falls under, or
 the open task that would resolve it.
@@ -182,7 +183,8 @@ documentation, so the answer and the code are one text.
    grammar it states.
 3. Give it a `[Rule]` attribute with its category and concerns, and `Stops` where it refuses on one of the three
    grounds. `RulesEndpointTests` fails on a rule without one.
-4. Raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`
+4. Where the rule asks one field of a document, add a `FieldRow` to the `*Fields` class of that document.
+5. Otherwise raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`
    the caller asks. Answer through `Refusals.StopAsync` from an endpoint or `Refusals.Of` from a typed body.
 
 A rule about a map as it is played is the author's to state first, as `CLAUDE.md` says,

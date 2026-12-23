@@ -1,5 +1,5 @@
 using PgmStudio.Vocabulary;
-namespace PgmStudio.Export;
+namespace PgmStudio.Pgm;
 
 /// <summary>
 /// What a shop cannot be, beyond what its own elements say. The menu's shape is PGM's and the parser holds
