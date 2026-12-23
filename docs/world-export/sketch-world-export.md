@@ -220,7 +220,7 @@ footprint, never embedded in or floating above it.
 ## 2. Room shell template (the shipped styles)
 
 Both the **wool cage** and the **spawn cube** are one shell whose footprint comes from the room's resolved
-frame — its plan piece inset one block, or the 8×8 marker-anchored default (WX1: the shipped 10×10 piece yields the original 8×8 shell) — finished by
+frame — its plan piece inset one block, or the 8×8 marker-anchored default (the shipped 10×10 piece yields the original 8×8 shell) — finished by
 a `RoomStyle` (that file's §7: a course stack per part, plus the pad and doorway stamped over them). Layers
 are numbered **from the floor** (floor = layer 0, roof = layer 8).
 
@@ -240,7 +240,7 @@ away from being something else.
 | 1 (doors begin) | bedrock + door opening | bedrock + door opening |
 | 0 (floor) | bedrock, **wool pad** (room colour) — wool spawn point | bedrock, **wool pad** (team colour) — player spawn |
 
-**Doors** (begin at layer 1; widths per `WX7` — 4 on a roomy even wall, 3 on an odd wall, 2 at
+**Doors** (begin at layer 1; widths — 4 on a roomy even wall, 3 on an odd wall, 2 at
 the 4-across minimum, or the width the room's house states):
 - **Wool cage:** one door per **stated door** — the plan states one at each entry interface, a land seam or an
   abutting build zone (WX6) — **3 tall**
@@ -448,9 +448,8 @@ block reads:
 export XML only — none of the structure synthesis or the constraints below touch them.
 
 - **The room's plan piece sizes the structure; the marker places the pad.** A wool or spawn marker on a
-  role piece takes the shell its piece resolves to (the frame rules,
-  WX1–WX7); a marker with no piece (hand-authored / sketch-origin intents) keeps the marker-anchored 8×8
-  default shell. The exported spawn/wool point is the **pad centre**, following any clearance shift (WX5).
+  role piece takes the shell its piece resolves to (`RoomFrames`); a marker with no piece (hand-authored / sketch-origin intents) keeps the marker-anchored 8×8
+  default shell. The exported spawn/wool point is the **pad centre**, following any clearance shift.
 - **X / Z live on the half-block lattice.** A whole coordinate is a grid line (the 2×2 pad straddles it); a
   `.5` coordinate is a block centre (a 1×1/3×3 pad). Parity must match on both axes — the pad is always
   square (WX3). A marker that mixes them is moved half a block onto one parity, with a complaint.

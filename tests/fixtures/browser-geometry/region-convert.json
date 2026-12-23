@@ -1,0 +1,76 @@
+[
+  {
+    "name": "a block west of the origin",
+    "function": "blockToExtentBounds",
+    "ask": {"block":[-4,7]},
+    "answer": {"min_x":-4,"min_z":7,"max_x":-3,"max_z":8}
+  },
+  {
+    "name": "dragged back to the north-west",
+    "function": "drawnBoundsFromBlocks",
+    "ask": {"blocks":[[6,9],[-2,3]]},
+    "answer": {"min_x":-2,"min_z":3,"max_x":7,"max_z":10}
+  },
+  {
+    "name": "one block",
+    "function": "drawnBoundsFromBlocks",
+    "ask": {"blocks":[[5,5],[5,5]]},
+    "answer": {"min_x":5,"min_z":5,"max_x":6,"max_z":6}
+  },
+  {
+    "name": "a rectangle",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"rectangle","bounds_2d":{"min":{"x":-4,"z":2},"max":{"x":15,"z":10}}}},
+    "answer": {"min_x":-4,"min_z":2,"max_x":15,"max_z":10}
+  },
+  {
+    "name": "a cuboid",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"cuboid","min":{"x":-4,"y":0,"z":2},"max":{"x":15,"y":9,"z":10}}},
+    "answer": {"min_x":-4,"min_z":2,"max_x":15,"max_z":10}
+  },
+  {
+    "name": "a cylinder",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"cylinder","base":{"x":0.5,"y":4,"z":8.5},"radius":6}},
+    "answer": {"min_x":-5.5,"min_z":2.5,"max_x":6.5,"max_z":14.5}
+  },
+  {
+    "name": "a circle",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"circle","center":{"x":3,"z":-2},"radius":4.5}},
+    "answer": {"min_x":-1.5,"min_z":-6.5,"max_x":7.5,"max_z":2.5}
+  },
+  {
+    "name": "a sphere",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"sphere","origin":{"x":3,"y":9,"z":-2},"radius":4}},
+    "answer": {"min_x":-1,"min_z":-6,"max_x":7,"max_z":2}
+  },
+  {
+    "name": "a block",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"block","position":{"x":-4,"y":9,"z":7}}},
+    "answer": {"min_x":-4,"min_z":7,"max_x":-3,"max_z":8}
+  },
+  {
+    "name": "a point",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"point","position":{"x":-4.5,"y":9,"z":7.5}}},
+    "answer": {"min_x":-5,"min_z":7,"max_x":-4,"max_z":8}
+  },
+  {
+    "name": "a rectangle whose corners are the other way round",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"rectangle","bounds_2d":{"min":{"x":15,"z":10},"max":{"x":-4,"z":2}}}},
+    "answer": {"min_x":-4,"min_z":2,"max_x":15,"max_z":10},
+    "browser": {"min_x":15,"min_z":10,"max_x":-4,"max_z":2},
+    "why": "C# puts the corners in order, the script passes them on."
+  },
+  {
+    "name": "a block stated at its centre",
+    "function": "regionToBounds2d",
+    "ask": {"region":{"id":"r","type":"block","position":{"x":-3.5,"y":9,"z":7.5}}},
+    "answer": {"min_x":-3.5,"min_z":7.5,"max_x":-2.5,"max_z":8.5}
+  }
+]

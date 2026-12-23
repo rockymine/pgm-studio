@@ -67,6 +67,14 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
                 yield return new Column(x, z);
     }
 
+    /// <summary>Every column it holds, one line along z after the other.</summary>
+    public IEnumerable<Column> CellsAlongZ()
+    {
+        for (var x = MinX; x < MaxX; x++)
+            for (var z = MinZ; z < MaxZ; z++)
+                yield return new Column(x, z);
+    }
+
     /// <summary>Its rows cut into the longest stretches of one value, left out where a column has none.</summary>
     public IEnumerable<(ColumnRect Stretch, TValue Value)> Stretches<TValue>(Func<Column, TValue?> valueOf) where TValue : class
     {

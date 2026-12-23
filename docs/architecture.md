@@ -297,13 +297,13 @@ open moves is the one being waited on.
 
 ## A fault carries an id, a class and what it is about
 
-The studio declares **234 rule constants in 31 families**, and answers `GET /api/rules` by reading each
+The studio declares its rules as constants, and answers `GET /api/rules` by reading each
 constant's own XML docstring and the `[Rule]` attribute beside it — so a rule's meaning, its fix and its
 classification all have one home and no catalogue can fall out of step with any of them. That mechanism is
 the best thing in the codebase.
 
 What it lacked was a **class**. A caller that wants to know whether to fix the request, change the design,
-change the map or report a bug had to know all 234 ids to find out, because the only machine-legible thing a
+change the map or report a bug had to know every id to find out, because the only machine-legible thing a
 finding carried was the id itself. It now reads a **category** — one of eight words, each defined by the
 action it implies — and a **concerns** list of one to several of thirteen words saying what the rule is about.
 Both belong to the rule rather than to the finding: a category is fixed by the id, and a rule raised from

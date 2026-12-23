@@ -545,7 +545,7 @@ than one statement about is an object of its own**: `foundation` is what the bui
 the footing round it and how the plate's top course is zoned; `roof` is everything above the eave, its three
 materials and the seven numbers that shape them; and `doorway` is the way in, its size, what fills it — open,
 cobweb, glass, panes, or an oak, spruce or dark oak door, the choices `GET /api/room-styles/doors` serves — and
-the beam over it. A `width` of `null` is the default — two on a house, the wall's own on a room (`WX7`) — and a
+the beam over it. A `width` of `null` is the default — two on a house, the wall's own on a room — and a
 width of 1 is a single door, a wooden leaf in the opening whatever fills a wider one. None of the three appears as a field beside the rest. Which wall the doorway is cut through is
 **not** one of them: that is `front`, the wall the whole building fronts on and the one a shed roof falls
 toward, which is why it is the style's own. `wall` and the foundation's `plate` are **band stacks** — a

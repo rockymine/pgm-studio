@@ -10,7 +10,9 @@ namespace PgmStudio.Vocabulary;
 public sealed record RuleDoc(
     string Rule, string Family, string Owner, string Means, string? Fix = null,
     RuleCategory? Category = null, IReadOnlyList<RuleConcern>? Concerns = null,
-    RuleStop Stops = RuleStop.None, string? Name = null, string? Group = null)
+    RuleStop Stops = RuleStop.None, string? Name = null, string? Group = null,
+    IReadOnlyList<string>? RefusesAt = null, string? Verdict = null, bool Measured = false, bool KeptInMinimal = false,
+    string? Question = null, string? Asks = null)
 {
     /// <summary>What the rule is about, never null.</summary>
     public IReadOnlyList<RuleConcern> About => Concerns ?? [];
@@ -71,9 +73,15 @@ public static class RuleCatalog
                     id, FamilyOf(id), $"{type.FullName!.Replace('+', '.')}.{field.Name}",
                     summary ?? "", remarks,
                     Category: classification?.Category, Concerns: classification?.Concerns,
-                    Stops: classification?.Stops ?? RuleStop.None, Name: classification?.Name, Group: classification?.Group);
+                    Stops: classification?.Stops ?? RuleStop.None, Name: classification?.Name, Group: classification?.Group,
+                    RefusesAt: classification?.RefusesAt, Verdict: classification?.Verdict, Measured: classification?.Measured ?? false,
+                    KeptInMinimal: classification is null or { KeptInMinimal: true } || Readable(classification.Category),
+                    Question: classification?.Question, Asks: classification?.Asks);
             }
     }
+
+    private static bool Readable(RuleCategory? category) => category is null or RuleCategory.Malformed or RuleCategory.Unknown
+        or RuleCategory.Unfinished or RuleCategory.Forbidden or RuleCategory.Unavailable or RuleCategory.Internal;
 
     /// <summary>Every rule id <paramref name="assembly"/> declares with the attribute beside it.</summary>
     internal static IEnumerable<(string Id, RuleAttribute Attribute)> Attributes(Assembly assembly) =>

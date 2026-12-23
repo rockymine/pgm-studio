@@ -354,33 +354,17 @@ public sealed record MapReportDto(string Slug, long Change, MapReportHeadlineDto
     IReadOnlyList<MapReportReadDto> Reads, IReadOnlyList<MapReportPictureDto> Pictures);
 
 /// <summary>Every criterion the map is judged by, and what the built map fails of them.</summary>
-/// <param name="Criteria">Each criterion of the catalogue.</param>
+/// <param name="Criteria">How many subjects meet each criterion of the catalogue.</param>
 /// <param name="Findings">A finding for each failed judgement.</param>
 /// <param name="Front">The middle zone against the front, in words, or null.</param>
 /// <param name="Met">A report for each met judgement; absent unless asked for.</param>
-public sealed record CriteriaReadDto(IReadOnlyList<CriterionDto> Criteria, IReadOnlyList<Finding> Findings, string? Front,
+public sealed record CriteriaReadDto(IReadOnlyList<CriterionMetDto> Criteria, IReadOnlyList<Finding> Findings, string? Front,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Finding>? Met = null);
 
-/// <summary>One criterion of the catalogue, as the criteria route lists it.</summary>
+/// <summary>One criterion the map is judged by; <c>GET /api/rules</c> says what it asks.</summary>
 /// <param name="Name">The criterion's name.</param>
-/// <param name="Group">What it is about, one word.</param>
-/// <param name="Asks">The sentence stating it.</param>
-/// <param name="Kind">The piece kind or region judged, or null.</param>
-/// <param name="Part">The part judged, or null for the whole thing.</param>
-/// <param name="Against">The kinds, part, stage or region measured to, or null.</param>
-/// <param name="Whose">Whose the thing measured to is, or null.</param>
-/// <param name="Relation">The relation or statement it names, or null.</param>
-/// <param name="Measure">What is measured, or null for a statement.</param>
-/// <param name="Way">How it is measured, or null for a statement.</param>
-/// <param name="Value">How many readings become one number, or null for a statement.</param>
-/// <param name="Found">What the measure looks for by itself, or null.</param>
-/// <param name="Limits">The numbers it holds the reading to.</param>
-/// <param name="Verdict">The verdict where it is not met, or null for a report.</param>
-/// <param name="Met">How many subjects meet it, 0 where no map is asked.</param>
-/// <param name="Over">What the reading is divided by, in words, or null.</param>
-/// <param name="Rule">The rule a finding of it cites, or null.</param>
-public sealed record CriterionDto(string Name, string Group, string Asks, string? Kind, string? Part, string? Against, Whose? Whose,
-    string? Relation, MeasureName? Measure, MeasureWay? Way, MeasureValue? Value, string? Found, IReadOnlyList<LimitDto> Limits, Severity? Verdict, int Met, string? Over, string? Rule);
+/// <param name="Met">How many subjects meet it.</param>
+public sealed record CriterionMetDto(string Name, int Met);
 
 /// <summary>One of a criterion's limits.</summary>
 /// <param name="Name">The limit's name.</param>

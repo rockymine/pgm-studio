@@ -220,7 +220,7 @@ shape drawn across the strait bridges it, a quay narrows it — so the board is 
 compile: the strait is the sketch's own `CT12`, measured on the drawn ground (`docs/tools/sketch.md`).
 
 **A room is the intent's, and the layout says only how the ground meets it.** The compiled layout holds no
-rectangle for a spawn or a wool room: the Sketch tool draws each one from the intent, with `WX1`'s default
+rectangle for a spawn or a wool room: the Sketch tool draws each one from the intent, with its default
 building (`docs/tools/sketch.md`). What the compile writes for the authored image of a
 spawn-role or wool-room-role piece is its entry in the layout's `rooms` record, under the piece's id — the
 piece's surface as its top and the sides its doors stand on. A room's ground is held against the modifier
@@ -230,7 +230,7 @@ stack, so the floor stays at the piece's own surface and the ground round it is 
 Each spawn fans to one per team, with its yaw fanned from the facing; each wool fans team-outer, its entries
 the room's land seams and build-zone frontages. Both carry the same two rectangles, and they say different
 things: **`Protection`** is the whole piece — the anti-grief region *and* the ground the room is framed on,
-rather than the stamped cube — and the building raised on it is `WX1`'s default, since a composed board states
+rather than the stamped cube — and the building raised on it is the default one, since a composed board states
 none. The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
 measure. The observer sits at `(0, surface + 15, 0)`, and the intent's `meta` carries the board's name.
 
