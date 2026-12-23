@@ -201,14 +201,17 @@ public static class Relations
             || BedrockAllowed.Any(allowed => held?.Piece.Kind == allowed.Kind && (allowed.Part is null || held?.Part == allowed.Part));
     });
 
-    /// <summary>Whether no surfacing block lies on another; the lower one is named.</summary>
+    /// <summary>Whether no surfacing block lies under another, or under a block of the ground that laid it.</summary>
     public static Reading? SurfaceOneCourse(Space space, Subject map)
     {
-        if (space.World is not { } world) return null;
-        var buried = Swept(space, world).Where(block => block.Y > 0 && Blocks.Is(block.Id, block.Data, BlockTag.Surfacing)
-                && world.GetBlock(block.X, block.Y - 1, block.Z) is var (below, data) && Blocks.Is(below, data, BlockTag.Surfacing))
-            .Select(block => (block.X, block.Y - 1, block.Z)).ToList();
-        return new Reading(buried.Count == 0, Where: buried);
+        var read = Sweep(space, block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), (world, x, y, z) =>
+            world.GetBlock(x, y + 1, z) is var (over, data) && !Blocks.Is(over, data, BlockTag.Surfacing)
+            && !(Blocks.Is(over, BlockTag.Full) && OfTheGround(x, y, z) && OfTheGround(x, y + 1, z)));
+        var themes = (read?.Where ?? []).Select(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Coloured?.Piece.Unit)
+            .OfType<string>().Distinct().Order(StringComparer.Ordinal).ToList();
+        return themes.Count == 0 ? read : read! with { Says = $"painted by {string.Join(", ", themes)}" };
+
+        bool OfTheGround(int x, int y, int z) => space.Record.BlockAt(x, y, z)?.Piece.OfTheGround == true;
     }
 
     private static Reading? Blockwise(Space space, Func<int, bool> asked, Func<VoxelWorld, int, int, int, bool> holds) =>

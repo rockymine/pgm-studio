@@ -169,25 +169,9 @@ public static class Materials
     public static bool IsAir(this TerrainMaterial? material) =>
         material is null or SolidMaterial { Id: Blocks.Air };
 
-    /// <summary>Every block this material can resolve to, patterns walked to their leaves. The data travels
-    /// with the id because a variant is a block — podzol is a dirt and andesite is a stone, and nothing else
-    /// tells either pair apart.
-    ///
-    /// <para>The patterns that <b>pick</b> from a set answer that set; the ones that <b>draw</b> geometry — a
-    /// wall run's stripes, a diagonal's, a frame's edge, a laid or checkered log — answer nothing, because
-    /// what they place is a fixture rather than a ground a question about tone is asked of.</para></summary>
-    public static IEnumerable<(int Id, int Data)> BlocksOf(TerrainMaterial? material) => Walk(material, fixtures: false);
-
-    /// <summary>Every block this material can lay in a wall: <see cref="BlocksOf"/>'s answer, and the fixtures
-    /// the drawing patterns place as well — a wall run's stripes, a diagonal's, a frame's edge and fill, a laid
-    /// or checkered log. What a question about what a building is made of walks, since a stripe of ore is ore in
-    /// the wall whatever drew it there.</summary>
-    public static IEnumerable<(int Id, int Data)> Laid(TerrainMaterial? material) => Walk(material, fixtures: true);
-
-    private static IEnumerable<(int Id, int Data)> Walk(TerrainMaterial? material, bool fixtures) =>
-        material is null || (material.Draws() && !fixtures) ? []
-        : material.Block() is { } block ? [block]
-        : material.Entries().SelectMany(entry => Walk(entry.Material, fixtures));
+    /// <summary>Every block a material can lay, patterns walked to their leaves.</summary>
+    public static IEnumerable<(int Id, int Data)> Laid(TerrainMaterial? material) =>
+        material is null ? [] : material.Block() is { } block ? [block] : material.Entries().SelectMany(entry => Laid(entry.Material));
 
     /// <summary>The angle, in degrees from level, at which this ground stops being something a prop stands on
     /// and becomes a face — the start of the band that paints the steepest ground there is.

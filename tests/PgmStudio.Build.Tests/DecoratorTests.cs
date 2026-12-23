@@ -774,7 +774,7 @@ public sealed class DecoratorTests
         await Assert.That(tally.Boulders).IsEqualTo(1);
         // The blocks the rock is cut from, whatever its recipe says — the seating is what is being measured,
         // and a rock made of one block and a rock made of three are bedded alike.
-        var cut = Materials.BlocksOf(BoulderStyle.DefaultRock).Select(block => block.Id).ToHashSet();
+        var cut = Materials.Laid(BoulderStyle.DefaultRock).Select(block => block.Id).ToHashSet();
         var rock = Placed(world, top.Keys, 4, 20).Where(b => cut.Contains(b.Id) && b.Y >= 8).ToList();
         // An erratic is a mass left standing on a surface, so its bulk is over the ground …
         await Assert.That(rock.Max(b => b.Y)).IsGreaterThanOrEqualTo(13);

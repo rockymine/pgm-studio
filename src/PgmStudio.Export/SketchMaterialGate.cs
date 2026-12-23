@@ -69,12 +69,6 @@ public static class SketchMaterialGate
         return findings;
     }
 
-    /// <summary>Every shape stating what it is <b>made of</b>, against the same rules a theme's buckets answer
-    /// — because a shape's material is a theme with one bucket (<see cref="TerrainTheme.OfMaterial"/>) and it
-    /// is checked as the one it is. The depth rule is the one that bites here and does not on ground: a
-    /// material claims the shape's <em>whole span</em>, so a block that only surfaces ground — grass, podzol,
-    /// a path — would be written into every course of it (<c>PT1</c>), which a theme's one-course surface
-    /// bucket never does.</summary>
     private static Findings Materials(string layoutJson)
     {
         var layout = SketchLayout.Parse(layoutJson);

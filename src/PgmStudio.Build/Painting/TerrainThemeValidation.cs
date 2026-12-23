@@ -8,14 +8,6 @@ namespace PgmStudio.Build.Painting;
 /// finding about a theme is about, the way <c>HS*</c> names a house-style fault.</summary>
 public static class TerrainThemeRules
 {
-    /// <summary>A surfacing block in a palette part is more than 1 block thick, or lies below the first band of its
-    /// band stack.</summary>
-    /// <remarks>Either change the pattern to a <c>banded</c> one whose first band is the surfacing block at a
-    /// <c>thickness</c> of 1, or delete the surfacing block from the <c>bands</c>, <c>palette</c> or <c>stops</c>
-    /// of the pattern.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain)]
-    public const string SurfaceBlockBuried = "PT1";
-
     /// <summary>A band, stop or side of a pattern has no material.</summary>
     /// <remarks>Add a <c>material</c> to the <c>bands</c> entry or the <c>stack</c> entry the finding names. Set
     /// the <c>stops</c> entry the finding names to a block or a pattern.</remarks>
@@ -46,31 +38,14 @@ public static class TerrainThemeRules
     public const int BrushFloor = 2;
 }
 
-/// <summary>
-/// What a terrain theme's own materials cannot do, whatever ground they are painted on.
-///
-/// <para>The one rule here is about <b>depth</b>, which is where a theme's materials and its buckets meet: a
-/// bucket carries a depth and a material carries no notion of one, so a material that is a <em>pick</em> —
-/// a cell, a voronoi, a noise field — writes whichever block it picked into every course the bucket claims.
-/// That is the whole of the fault: a block whose meaning is "this is the surface" repeated three courses down
-/// is a ground made of its own skin, and it is the single most repeated authoring mistake in this repository
-/// (author).</para>
-///
-/// <para>A <see cref="BandedMaterial"/> is the exception and the answer both: it is a stack rather than a
-/// pick, so a surfacing block is legal as its <b>top band at one course</b>, which is what the standard
-/// grass-over-two-dirt surface already is.</para>
-/// </summary>
+/// <summary>What a terrain theme's own materials cannot do, whatever ground they are painted on.</summary>
 public static class TerrainThemeValidation
 {
-    /// <summary>Every fault a theme's own materials can name. Buckets that carry a depth are the ones asked:
-    /// the rim and the surface state their own, and the fill claims everything under them.</summary>
+    /// <summary>Every fault a theme's own materials can name.</summary>
     public static Findings Check(TerrainTheme theme)
     {
         var findings = new List<Finding>();
         findings.AddRange(FieldCheck.Of(ThemeFields.Rows, theme));
-        CheckDepth("rim", theme.Rim.Material, theme.Rim.Depth, findings);
-        CheckDepth("surface", theme.Surface.Material, theme.Surface.Depth, findings);
-        CheckDepth("fill", theme.Fill, int.MaxValue, findings);
         CheckBrush("rim", theme.Rim.Material, findings);
         CheckBrush("surface", theme.Surface.Material, findings);
         CheckBrush("fill", theme.Fill, findings);
@@ -137,55 +112,4 @@ public static class TerrainThemeValidation
 
     private static IEnumerable<(TerrainMaterial? Material, string Path)> Children(TerrainMaterial material, string path) =>
         material.Entries().Where(entry => !entry.Fallback).Select(entry => (entry.Material, $"{path}.{entry.Field}"));
-
-    /// <summary>Whether <paramref name="material"/> may fill <paramref name="depth"/> courses. A stack is read
-    /// band by band, since a stack is what a depth is <em>for</em>; anything else is a pick, and a pick over
-    /// more than one course writes one block into all of them.</summary>
-    private static void CheckDepth(string bucket, TerrainMaterial material, int depth, List<Finding> findings)
-    {
-        // Only the depth axis measures courses. A stack read inward, by world height or by inclination states
-        // its thicknesses in rings, in world Y or in degrees, so each of its bands covers the bucket's whole
-        // depth and is asked the same question the bucket was.
-        if (material is BandedMaterial { Axis: not BandAxis.Depth } across)
-        {
-            foreach (var band in across.Stack?.Bands ?? []) CheckDepth(bucket, band.Material, depth, findings);
-            if (across.Beyond is { } beyond) CheckDepth(bucket, beyond, depth, findings);
-            return;
-        }
-
-        if (material is BandedMaterial banded)
-        {
-            var course = 0;
-            foreach (var band in banded.Stack?.Bands ?? [])
-            {
-                // The top band at one course is the surface itself, which is the whole point of the stack.
-                var surfacing = Surfacing(band.Material).ToList();
-                if (surfacing.Count > 0 && (course > 0 || band.Thickness > 1))
-                    findings.Add(Buried(bucket, surfacing[0],
-                        course > 0
-                            ? $"stands {Wording.Count(course, "course")} below the top of the {bucket}"
-                            : $"is {band.Thickness} courses thick at the top of the {bucket}"));
-                course += Math.Max(1, band.Thickness);
-            }
-            return;
-        }
-
-        if (depth <= 1) return;
-        foreach (var block in Surfacing(material))
-        {
-            findings.Add(Buried(bucket, block,
-                $"fills {(depth == int.MaxValue ? "every one" : $"all {depth}")} of the {bucket}'s courses"));
-            break;
-        }
-    }
-
-    private static Finding Buried(string bucket, (int Id, int Data) block, string how) =>
-        new(TerrainThemeRules.SurfaceBlockBuried,
-            $"surfacing block {Blocks.Name(block.Id, block.Data)} {how}", Severity.Complaint,
-            Field: bucket);
-
-    /// <summary>Every surfacing block a material can resolve to, patterns walked to their leaves by
-    /// <see cref="Materials.BlocksOf"/>.</summary>
-    private static IEnumerable<(int Id, int Data)> Surfacing(TerrainMaterial material) =>
-        Materials.BlocksOf(material).Where(block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing));
 }
