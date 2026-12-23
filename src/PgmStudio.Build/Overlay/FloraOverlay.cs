@@ -108,7 +108,9 @@ public sealed record ClumpMask(double Coverage, int Scale, int Octaves, uint See
 /// <param name="Claims">Who holds the ground, as the claimant sees it.</param>
 public sealed record ClaimMask(GroundClaims.LayerClaims Claims) : Mask
 {
+    private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
+
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => Claims.At(position.Cell.X, position.Cell.Z) is not { } holder
-        || (Overlaps.Of(new Claimant(Claims.Kind), holder.Kind) == Overlap.Shares && Blocks.Is(position.Below.Id, BlockTag.Liquid));
+        || (Overlaps.Of(new Claimant(Claims.Kind), holder.Kind) == Overlap.Shares && Water.Holds(position.Below.Id, position.Below.Data));
 }
