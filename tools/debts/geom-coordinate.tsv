@@ -64,12 +64,12 @@ src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	4
+src/PgmStudio.Build/Overlay/FloraOverlay.cs	FloraOverlay.Crop	2
 src/PgmStudio.Build/Paint/Mask.cs	NoiseMask.Holds	2
 src/PgmStudio.Build/Painting/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Painting/BiomeField.cs	NoiseBiome.At	1
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Mean	4
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Of	2
-src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours	4
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Least	2
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Classify	4

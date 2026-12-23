@@ -1,0 +1,110 @@
+using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
+using PgmStudio.Fields.Noise;
+using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Build.Overlay;
+
+/// <summary>Cover that grows inside a drawn area: grass, flowers, crops, cacti and lily pads.</summary>
+public static class FloraOverlay
+{
+    private const double FlowersInAPatch = 0.7;
+
+    private static readonly BlockMask OnFertile = new(BlockGroups.Named(BlockGroups.RootingSoil)!.Blocks, Below: true);
+    private static readonly BlockMask OnDirt = On((Blocks.Dirt, null));
+    private static readonly BlockMask OnSand = On((Blocks.Sand, null));
+    private static readonly BlockMask OnDry = On((Blocks.Sand, null), (Blocks.HardenedClay, null), (Blocks.StainedClay, null));
+    private static readonly BlockMask OnMushroomSoil = On((Blocks.Mycelium, null), (Blocks.Dirt, DressingPalette.PodzolData));
+    private static readonly BlockMask OnFarmland = On((Blocks.Farmland, null));
+    private static readonly BlockMask OnStillWater = On((Blocks.Water, 0), (Blocks.StationaryWater, 0));
+
+    /// <summary>The overlay of an area of cover and of each of its copies, on whatever ground is still free.</summary>
+    public static IEnumerable<GroundCover> Of(DressingSite site, PropCopies<FloraProp> copies)
+    {
+        var (context, area) = (site.Context, copies.Prop);
+        var (ground, claims) = (context.GroundFor(area), site.Claims(copies));
+        return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
+        {
+            var ring = area.Points.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z }).ToList();
+            var cells = Shape.Inside(ring).OrderBy(cell => cell.Z).Where(cell => IsFree(site, claims, cell, ground.GetValueOrDefault(cell))).ToList();
+            return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())));
+        });
+    }
+
+    /// <summary>What a cover grows, in the order a position is asked.</summary>
+    /// <param name="flora">The cover and its shares.</param>
+    /// <param name="seed">The seed of its area.</param>
+    /// <param name="tall">Where cover may hide a player.</param>
+    public static IReadOnlyList<CoverEntry> Entries(FloraSpec flora, uint seed, Mask tall)
+    {
+        var grown = new ClumpMask(flora.Coverage, flora.Scale, flora.Octaves, seed);
+        CoverEntry Wild(IReadOnlyList<Plant> plants, uint draw, params Mask[] masks) =>
+            new([.. masks, grown], position => plants[(int)(PatternNoise.Unit(position.Sample.X, position.Sample.Z, draw) * plants.Count) % plants.Count].Courses);
+        CoverEntry One(Plant plant, params Mask[] masks) => Wild([plant], 0, masks) with { Carried = plant.Tall ? [tall] : [], Whole = plant.Tall };
+        return
+        [
+            new([OnStillWater, new PatchMask(flora.LilyShare, flora.Scale, seed + 55), grown], _ => [Blocks.LilyPad]),
+            new([OnFarmland, new DrawMask(flora.CropShare, seed + 91)], position => Crop(flora, seed, position.Sample)),
+            Wild(DressingPalette.Mushrooms, seed + 52, OnMushroomSoil, new DrawMask(flora.MushroomShare, seed + 51)),
+            new([OnSand, new DrawMask(flora.CactusShare, seed + 81), grown], position => CactusOf(seed, position.Sample))
+            {
+                Carried = [tall, new LoneDrawMask(flora.CactusShare, seed + 81), new OpenSidesMask(BlockTag.Growing | BlockTag.Liquid)],
+            },
+            One(DressingPalette.DeadBush, OnDry, new DrawMask(flora.DeadBushShare, seed + 71)),
+            One(DressingPalette.LargeFern, OnFertile, new DrawMask(flora.TallShare, seed + 61), new DrawMask(flora.FernShare, seed + 62)),
+            One(DressingPalette.TallGrass, OnFertile, new DrawMask(flora.TallShare, seed + 61)),
+            Wild(DressingPalette.Flowers, seed + 88,
+                OnFertile, new PatchMask(flora.FlowerShare, flora.FlowerScale, seed + 33), new DrawMask(FlowersInAPatch, seed + 44)),
+            One(DressingPalette.DeadBush, OnDirt, new DrawMask(flora.DeadBushShare, seed + 71)),
+            One(DressingPalette.Fern, OnFertile, new DrawMask(flora.FernShare, seed + 21)),
+            One(DressingPalette.Grass, OnFertile),
+        ];
+    }
+
+    private static bool IsFree(DressingSite site, GroundClaims.LayerClaims claims, Column cell, int top)
+    {
+        if (site.Context.KeptClearAt(cell.X, cell.Z) is not (null or KeepOut.Beside)) return false;
+        return claims.At(cell.X, cell.Z) is not { } holder
+            || (Overlaps.Of(new Claimant(PieceKinds.Flora), holder.Kind) == Overlap.Shares && StandingWater.In(site.World, cell.X, top, cell.Z) is not null);
+    }
+
+    private static IReadOnlyList<BlockState> CactusOf(uint seed, Column sample) =>
+        [.. Enumerable.Repeat<BlockState>(Blocks.Cactus, 1 + (int)(PatternNoise.Unit(sample.X, sample.Z, seed + 82) * DressingPalette.CactusTallest))];
+
+    private static IReadOnlyList<BlockState> Crop(FloraSpec flora, uint seed, Column sample)
+    {
+        IReadOnlyList<string> crops = flora.Crops is { Count: > 0 } named ? named : [CropKinds.Wheat];
+        var width = Math.Max(1, flora.Scale);
+        var plot = (X: (int)Math.Floor(sample.X / (double)width), Z: (int)Math.Floor(sample.Z / (double)width));
+        var pick = (int)(PatternNoise.Unit(plot.X, plot.Z, seed + 92) * crops.Count) % crops.Count;
+        if (DressingPalette.CropBlock(crops[pick]) is not { } block) return [];
+
+        var stage = (int)Math.Round(Math.Clamp(flora.Ripeness, 0, 1) * DressingPalette.CropRipe, MidpointRounding.AwayFromZero)
+            + (int)(PatternNoise.Unit(plot.X, plot.Z, seed + 93) * 3) - 1;
+        if (PatternNoise.Unit(sample.X, sample.Z, seed + 94) < 0.2) stage -= 1;
+        return [(block, Math.Clamp(stage, 0, DressingPalette.CropRipe))];
+    }
+
+    private static BlockMask On(params (int Id, int? Data)[] blocks) => new(blocks, Below: true);
+}
+
+/// <summary>Clumps of cover, thinner on ground that takes less.</summary>
+/// <param name="Coverage">The share of the columns that pass on fertile ground.</param>
+/// <param name="Scale">The width of a clump in blocks.</param>
+/// <param name="Octaves">The layers of noise a clump is made of.</param>
+/// <param name="Seed">The clumps' seed.</param>
+public sealed record ClumpMask(double Coverage, int Scale, int Octaves, uint Seed) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position)
+    {
+        var (x, z) = position.Sample;
+        var share = Math.Clamp(Coverage * DressingPalette.SoilShare(position.Below.Id, position.Below.Data), 0, 1);
+        var clump = PatternNoise.Field(x, z, Seed, Scale, Octaves, PatternNoise.NoiseShape.Plain);
+        return PatternNoise.Unit(x, z, Seed + 17) < share + Math.Min(share, 1 - share) * (clump - 0.5);
+    }
+}

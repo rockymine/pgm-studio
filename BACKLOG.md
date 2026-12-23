@@ -462,6 +462,17 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
+  `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in
+  one column with a depth each, a depth that follows the slope below through the ground's shape, and a mask that asks what
+  the layer beneath is. The author named it as the harder half of the cover. Waits for the ground to become pieces, since
+  the layers ride on them. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE257 — The record lists every piece of cover.** `OverlayOperations.Lay` lists a stroke, which has a line for its
+  shape. Flora and the snow of a theme lay blocks under a piece the record's list does not hold, because the list wants a
+  shape. Give both the area they cover as their shape and list them, then drop the test for a line.
+  `docs/world-export/sketch-world-export.md`.
+
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
