@@ -16,20 +16,15 @@ public static class RightAngles
 
     private static readonly int[] Signs = [1, -1];
 
-    /// <summary>The columns of <paramref name="tops"/> that are moved, each with the top it is given. Every corner
-    /// is found on the tops as given, so the answer does not depend on the order the columns are read in; a column
-    /// two corners move takes the lower cut or the higher fill. Only a column <paramref name="movable"/> allows is
-    /// moved, and a column off the surface is no edge.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
-    public static Dictionary<(int X, int Z), int> Round(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    /// <summary>The columns moved at a corner, each with its new top, the lower cut or higher fill where two meet.</summary>
+    public static Dictionary<Column, int> Round(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        bool On((int X, int Z) cell, int level) => tops.TryGetValue(cell, out var top) && top >= level;
+        bool On(Column cell, int level) => tops.TryGetValue(cell, out var top) && top >= level;
 
         // How far an edge runs straight from `cell` along `along`: the column stays on its side of the height line
         // and its neighbour across `side` stays on the other.
-        int Edge((int X, int Z) cell, (int X, int Z) along, (int X, int Z) side, int level, bool inside)
+        int Edge(Column cell, (int X, int Z) along, (int X, int Z) side, int level, bool inside)
         {
             for (var run = 0; ; run++)
             {
@@ -40,7 +35,7 @@ public static class RightAngles
             }
         }
 
-        var moves = new Dictionary<(int X, int Z), int>();
+        var moves = new Dictionary<Column, int>();
         foreach (var ((x, z), top) in tops)
             foreach (var level in new[] { top, top + 1 })
             {

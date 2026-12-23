@@ -20,22 +20,16 @@ public static class SingleBlocks
 
     private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns of <paramref name="tops"/> that are evened, each with the top it is given. Every pass
-    /// reads the tops the pass before it left and moves its columns together, so the answer does not depend on
-    /// the order the columns are read in. A column is judged against the neighbours <paramref name="tops"/> holds,
-    /// so an outline column is judged against its three, and only where <paramref name="movable"/> allows; a
-    /// neighbour that may not move still counts as one.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be evened.</param>
-    public static Dictionary<(int X, int Z), int> Even(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    /// <summary>The columns evened against the neighbours the surface holds, each with its new top.</summary>
+    public static Dictionary<Column, int> Even(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
-        var current = new Dictionary<(int X, int Z), int>(tops);
-        var evened = new Dictionary<(int X, int Z), int>();
+        var current = new Dictionary<Column, int>(tops);
+        var evened = new Dictionary<Column, int>();
         var neighbours = new List<int>(4);
         for (var pass = 0; pass < Passes; pass++)
         {
-            var moves = new List<((int X, int Z) Cell, int Top)>();
+            var moves = new List<(Column Cell, int Top)>();
             foreach (var (cell, here) in current)
             {
                 if (!movable(cell)) continue;

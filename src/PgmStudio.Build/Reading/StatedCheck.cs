@@ -25,7 +25,7 @@ public static class StatedCheck
     /// <param name="criterion">The criterion asked.</param>
     /// <param name="stated">The rectangle.</param>
     /// <param name="ground">The first air course over each column of ground, or null.</param>
-    public static Finding? Declines(Criterion criterion, StatedRect stated, IReadOnlyDictionary<(int X, int Z), int>? ground = null)
+    public static Finding? Declines(Criterion criterion, StatedRect stated, IReadOnlyDictionary<Column, int>? ground = null)
     {
         var space = new Space(new WorldProvenance(), Surface: ground, Layout: new StatedLayout([stated]));
         return Judge.Ask(space, criterion).Where(judgement => !judgement.Met)

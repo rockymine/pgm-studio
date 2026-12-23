@@ -73,7 +73,7 @@ public static class SketchFinish
             return Refused(Refusal.At(422, "the board cannot be built as drawn", [.. checkedBoard.Refusals]));
 
         var cells = SketchRasterizer.RasterizeColumns(layoutJson);
-        var islands = IslandDetector.Detect(cells.Select(cell => (cell.X, cell.Z)), minIslandSize: 1);
+        var islands = IslandDetector.Detect(cells.Select(cell => new Column(cell.X, cell.Z)), minIslandSize: 1);
         if (islands.Count == 0)
             return Refused(Refusal.At(422, "nothing is drawn", new Finding(SketchRules.NothingDrawn,
                 "the stored layout has no shape that draws ground")));
@@ -112,7 +112,7 @@ public static class SketchFinish
 
         if (await artifacts.LoadLayoutAsync(mapId, ct) is not { } data) return false;
         var cells = SketchRasterizer.RasterizeColumns(Encoding.UTF8.GetString(data));
-        var islands = IslandDetector.Detect(cells.Select(cell => (cell.X, cell.Z)), minIslandSize: 1);
+        var islands = IslandDetector.Detect(cells.Select(cell => new Column(cell.X, cell.Z)), minIslandSize: 1);
         if (islands.Count == 0) return false;
         await writer.WriteSketchAsync(mapId, cells, islands, source, ct);
         return true;

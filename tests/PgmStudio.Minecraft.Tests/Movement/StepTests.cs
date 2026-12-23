@@ -56,7 +56,7 @@ public sealed class StepTests
     [Test]
     public async Task A_step_across_an_edge_needs_a_top_on_both_sides()
     {
-        var tops = new Dictionary<(int X, int Z), int> { [(0, 0)] = 10, [(1, 0)] = 13 };
+        var tops = new Dictionary<Column, int> { [(0, 0)] = 10, [(1, 0)] = 13 };
 
         await Assert.That(Step.Across(new BlockEdge(new(0, 0), new(1, 0)), tops)).IsEqualTo(3);
         await Assert.That(Step.Across(new BlockEdge(new(0, 0), new(0, 1)), tops)).IsNull();

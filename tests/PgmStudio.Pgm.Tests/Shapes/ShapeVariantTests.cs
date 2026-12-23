@@ -52,10 +52,10 @@ public sealed class ShapeVariantTests
     }
 
     // grid -> cell sets; h counts as plain terrain (a docked neighbour mass), scaled uniformly
-    private static (HashSet<(int, int)> Filled, HashSet<(int, int)> Room) BuildCells(string[] rows, int scale)
+    private static (HashSet<Column> Filled, HashSet<Column> Room) BuildCells(string[] rows, int scale)
     {
-        var filled = new HashSet<(int, int)>();
-        var room = new HashSet<(int, int)>();
+        var filled = new HashSet<Column>();
+        var room = new HashSet<Column>();
         for (var z = 0; z < rows.Length; z++)
             for (var x = 0; x < rows[z].Length; x++)
             {

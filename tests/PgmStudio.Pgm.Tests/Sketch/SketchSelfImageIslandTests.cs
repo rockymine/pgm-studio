@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -31,9 +32,9 @@ public sealed class SketchSelfImageIslandTests
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string json)
+    private static Dictionary<Column, int> Tops(string json)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var (x, z, _, top, _) in SketchRasterizer.RasterizeColumns(json))
             if (!tops.TryGetValue((x, z), out var current) || top > current) tops[(x, z)] = top;
         return tops;

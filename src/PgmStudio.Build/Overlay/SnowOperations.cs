@@ -1,5 +1,6 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -17,7 +18,7 @@ public static class SnowOperations
                       && log.BlockAt(x, top - 1, z) is { Piece: { OfTheGround: true } or { Kind: PieceKinds.Enclosure } });
     }
 
-    private static string? LayerAt(BuildSite site, IReadOnlyDictionary<(int X, int Z), int> ground, int x, int z)
+    private static string? LayerAt(BuildSite site, IReadOnlyDictionary<Column, int> ground, int x, int z)
     {
         if (ground.TryGetValue((x, z), out var top))
             foreach (var (layer, tops) in site.Terrain.SurfaceByLayer)
@@ -25,11 +26,11 @@ public static class SnowOperations
         return null;
     }
 
-    private static IReadOnlyDictionary<(int X, int Z), int> OpenGround(BuildSite site)
+    private static IReadOnlyDictionary<Column, int> OpenGround(BuildSite site)
     {
         var terrain = site.Terrain;
         if (site.Enclosures.Count == 0) return terrain.Ground;
-        var open = new Dictionary<(int X, int Z), int>(terrain.Ground);
+        var open = new Dictionary<Column, int>(terrain.Ground);
         foreach (var layer in site.Enclosures.SelectMany(enclosure => enclosure.Layers).Distinct(StringComparer.Ordinal))
             if (terrain.SurfaceByLayer.TryGetValue(layer, out var tops))
                 foreach (var (cell, top) in tops)

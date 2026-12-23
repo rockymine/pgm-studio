@@ -502,7 +502,7 @@ public static class RoomFrames
         var seatRefusal = Unseatable(frame, monuments, "monument seat", Severity.Refusal);
         refusal = seatRefusal ?? chestRefusal;
 
-        IReadOnlyList<(int X, int Z)> chestCells = chests is not null && chestRefusal?.Rule != RoomFrameRules.InteriorCellOutside
+        IReadOnlyList<Column> chestCells = chests is not null && chestRefusal?.Rule != RoomFrameRules.InteriorCellOutside
             ? [.. Absolute(frame, chests).Distinct()]
             : InteriorCorners(frame);
         IReadOnlyList<MonumentSlot> seats = monuments is not null && seatRefusal is null
@@ -513,13 +513,13 @@ public static class RoomFrames
             seats);
     }
 
-    private static List<(int X, int Z)> Absolute(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)> cells) =>
-        [.. cells.Select(cell => ((int X, int Z))new Frame(new Column(frame.MinX, frame.MinZ)).ToMap(new Column(cell.Dx, cell.Dz)))];
+    private static List<Column> Absolute(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)> cells) =>
+        [.. cells.Select(cell => new Frame(new Column(frame.MinX, frame.MinZ)).ToMap(new Column(cell.Dx, cell.Dz)))];
 
     private static Finding? Unseatable(RoomFrame frame, IReadOnlyList<(int Dx, int Dz)>? cells, string what, Severity shared)
     {
         if (cells is null) return null;
-        var taken = new HashSet<(int X, int Z)>();
+        var taken = new HashSet<Column>();
         foreach (var (at, cell) in Absolute(frame, cells).Index())
         {
             var onPad = frame.Pad.Footprint.Contains(cell);
@@ -534,10 +534,10 @@ public static class RoomFrames
         return null;
     }
 
-    private static Side ChestFacing(RoomFrame frame, Side doorEdge, (int X, int Z) cell) =>
+    private static Side ChestFacing(RoomFrame frame, Side doorEdge, Column cell) =>
         RowsFromWall(frame, doorEdge, cell) < RowsFromWall(frame, doorEdge.Opposite(), cell) ? doorEdge.Opposite() : doorEdge;
 
-    private static Side NearestWall(RoomFrame frame, Side doorEdge, (int X, int Z) cell)
+    private static Side NearestWall(RoomFrame frame, Side doorEdge, Column cell)
     {
         var (lowSide, highSide) = doorEdge.AlongX() ? (Side.West, Side.East) : (Side.North, Side.South);
         var leftSide = doorEdge.AlongRunsRight(frame.Reflected) ? lowSide : highSide;
@@ -545,10 +545,10 @@ public static class RoomFrames
         return ranked.MinBy(wall => RowsFromWall(frame, wall, cell));
     }
 
-    private static int RowsFromWall(RoomFrame frame, Side wall, (int X, int Z) cell) =>
+    private static int RowsFromWall(RoomFrame frame, Side wall, Column cell) =>
         -1 - Frame.OfSide(frame.Interior, wall).ToLocal(cell).Z;
 
-    private static IReadOnlyList<(int X, int Z)> InteriorCorners(RoomFrame frame) =>
+    private static IReadOnlyList<Column> InteriorCorners(RoomFrame frame) =>
     [
         (frame.Interior.MinX, frame.Interior.MinZ), (frame.Interior.LastX, frame.Interior.MinZ),
         (frame.Interior.MinX, frame.Interior.LastZ), (frame.Interior.LastX, frame.Interior.LastZ),

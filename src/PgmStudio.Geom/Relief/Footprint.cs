@@ -32,15 +32,15 @@ public sealed class Footprint
     public bool InBounds(int x, int z) => x >= MinX && z >= MinZ && x < MinX + Width && z < MinZ + Depth;
     public bool Inside(int x, int z) => InBounds(x, z) && _inside[Index(x, z)];
     public bool InsideAt(int index) => index >= 0 && index < _inside.Length && _inside[index];
-    public (int X, int Z) CellAt(int index) => (MinX + index % Width, MinZ + index / Width);
+    public Column CellAt(int index) => (MinX + index % Width, MinZ + index / Width);
 
-    public IEnumerable<(int X, int Z)> Land()
+    public IEnumerable<Column> Land()
     {
         for (var index = 0; index < _inside.Length; index++)
             if (_inside[index]) yield return CellAt(index);
     }
 
-    public void Add(IEnumerable<(int X, int Z)> cells)
+    public void Add(IEnumerable<Column> cells)
     {
         foreach (var (x, z) in cells) if (InBounds(x, z)) _inside[Index(x, z)] = true;
     }

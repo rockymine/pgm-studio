@@ -32,7 +32,7 @@ public static class ClaimRaster
 
     /// <summary>The class of every cell of <paramref name="surface"/>: its claim, else a goal's clearance, else what keeps it clear.</summary>
     public static Grid Read(
-        IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> placements, IReadOnlyDictionary<(int X, int Z), int> surface,
+        IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> placements, IReadOnlyDictionary<Column, int> surface,
         Func<int, int, KeepOut?> keptClearAt, Func<int, int, bool> goalClearanceAt)
     {
         if (surface.Count == 0) return new Grid(0, 0, 0, 0, []);
@@ -84,7 +84,7 @@ public static class ClaimRaster
 
     /// <summary>The ground a building's site is read against and the rise its style may not reach
     /// (<see cref="SiteLevel"/>).</summary>
-    public sealed record Level(IReadOnlyDictionary<(int X, int Z), int> Ground, int Limit);
+    public sealed record Level(IReadOnlyDictionary<Column, int> Ground, int Limit);
 
     /// <summary>Every cell a footprint may stand on with its minimum corner, and the rules that refuse the others.</summary>
     /// <param name="grid">The claims.</param>
@@ -144,7 +144,7 @@ public static class ClaimRaster
         return bare is not null || lowest == int.MaxValue || highest - lowest < level.Limit;
     }
 
-    private static IEnumerable<(int X, int Z)> Box(int minX, int minZ, int width, int depth)
+    private static IEnumerable<Column> Box(int minX, int minZ, int width, int depth)
     {
         for (var dz = 0; dz < depth; dz++)
             for (var dx = 0; dx < width; dx++)
@@ -187,7 +187,7 @@ public static class ClaimRaster
         return Held(Structure).Grown(Eave + DressingLimits.StructureClearance, Neighbours.Eight).Union(Held(Fluid).Grown(Eave, Neighbours.Eight));
 
         Columns Held(int kind) => Columns.Of(Box(0, 0, grid.Width, grid.Height)
-            .Where(cell => At(grid.Rows[cell.Z][cell.X]) == kind).Select(cell => (Column)cell));
+            .Where(cell => At(grid.Rows[cell.Z][cell.X]) == kind));
     }
 
     private static int Places(int claimedClass) => ReaderTable.PlaceOfProp(claimedClass switch
@@ -202,11 +202,11 @@ public static class ClaimRaster
     {
         var near = new bool[grid.Width * grid.Height];
         if (standoff <= 0) return near;
-        var route = new List<(int X, int Z)>();
+        var route = new List<Column>();
         for (var row = 0; row < grid.Height; row++)
             for (var column = 0; column < grid.Width; column++)
                 if (At(grid.Rows[row][column]) == Route) route.Add((column, row));
-        foreach (var cell in Columns.Of(route.Select(column => (Geom.Column)column)).Grown(standoff - 1, Neighbours.Eight))
+        foreach (var cell in Columns.Of(route).Grown(standoff - 1, Neighbours.Eight))
             if (cell.X >= 0 && cell.X < grid.Width && cell.Z >= 0 && cell.Z < grid.Height) near[cell.Z * grid.Width + cell.X] = true;
         return near;
     }
@@ -242,7 +242,7 @@ public static class ClaimRaster
     }
 
     private static int ClassAt(
-        (int X, int Z) cell, IReadOnlyDictionary<(int X, int Z), int> claimed,
+        Column cell, IReadOnlyDictionary<Column, int> claimed,
         Func<int, int, KeepOut?> keptClearAt, Func<int, int, bool> goalClearanceAt)
     {
         if (claimed.TryGetValue(cell, out var claimedClass)) return claimedClass;
@@ -257,10 +257,10 @@ public static class ClaimRaster
         };
     }
 
-    private static Dictionary<(int X, int Z), int> ClaimedClasses(
-        IReadOnlyList<(PieceId Piece, IReadOnlyList<(int X, int Z)> Cells)> placements)
+    private static Dictionary<Column, int> ClaimedClasses(
+        IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> placements)
     {
-        var claimed = new Dictionary<(int X, int Z), int>();
+        var claimed = new Dictionary<Column, int>();
         foreach (var claim in placements)
         {
             var claimedClass = claim.Piece.Kind switch

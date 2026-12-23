@@ -27,8 +27,8 @@ public sealed class PlainCriteriaTests
 
     private static Standing Ceiling(int maxHeight) => Standing.Stated(new MapIntent { Build = new BuildIntent { MaxHeight = maxHeight } });
 
-    private static Dictionary<(int X, int Z), int> Ground(Func<int, int> topAt) =>
-        ColumnRect.FromSize(-20, -20, 61, 61).Cells().ToDictionary(cell => (cell.X, cell.Z), cell => topAt(cell.X));
+    private static Dictionary<Column, int> Ground(Func<int, int> topAt) =>
+        ColumnRect.FromSize(-20, -20, 61, 61).Cells().ToDictionary(cell => new Column(cell.X, cell.Z), cell => topAt(cell.X));
 
     [Test]
     [Arguments(40, false)]
@@ -98,7 +98,7 @@ public sealed class PlainCriteriaTests
         var lower = new WorldProvenance();
         lower.LayRect(-20, -20, 5, 40, 0, 9);
         lower.LayRect(6, -20, 40, 40, 0, beside);
-        lower.Lay(ColumnRect.FromSize(0, 0, 6, 6).Cells().Select(cell => (cell.X, cell.Z)), 0, 9, Room, StampParts.HouseFoundation);
+        lower.Lay(ColumnRect.FromSize(0, 0, 6, 6).Cells().Select(cell => new Column(cell.X, cell.Z)), 0, 9, Room, StampParts.HouseFoundation);
 
         var faults = Failing.Of(new Space(lower), HeightCriteria.WoolRoomLevelWithGround);
 
@@ -117,7 +117,7 @@ public sealed class PlainCriteriaTests
     public async Task A_wool_room_at_the_rim_of_the_ground_has_no_ground_beside_it_to_stand_over()
     {
         var record = new WorldProvenance();
-        record.Lay(ColumnRect.FromSize(0, 0, 6, 6).Cells().Select(cell => (cell.X, cell.Z)), 0, 9, Room, StampParts.HouseFoundation);
+        record.Lay(ColumnRect.FromSize(0, 0, 6, 6).Cells().Select(cell => new Column(cell.X, cell.Z)), 0, 9, Room, StampParts.HouseFoundation);
 
         await Fails(new Space(record), HeightCriteria.WoolRoomLevelWithGround);
     }
@@ -130,7 +130,7 @@ public sealed class PlainCriteriaTests
         var stream = new PieceId(PieceKinds.Fluid, "beck", 0);
         var record = Field();
         record.LayRect(0, 0, 0, 5, 10, 9 + bank);
-        var bed = Enumerable.Range(0, 6).Select(z => (0, z)).ToList();
+        var bed = Enumerable.Range(0, 6).Select(z => new Column(0, z)).ToList();
         record.AddStep(new BuildStep(BuildStages.Fluids, BuildOperations.Change, stream)
         {
             Removed = [new StepPart(null, bed.ToDictionary(cell => cell, _ => CourseSet.Span(8, 9 + bank)))],
@@ -235,7 +235,7 @@ public sealed class PlainCriteriaTests
         record.LayRect(-10, 0, -10, 0, 9, 12, Wall);
         foreach (var (carve, cell, floor, top) in new[] { ("mouth", (0, 20), 4, 8), ("tunnel", (10, 20), 2, 4) })
             record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, carve, 0))
-                { Removed = [new StepPart(null, new Dictionary<(int X, int Z), CourseSet> { [cell] = CourseSet.Span(floor, top) })] });
+                { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [cell] = CourseSet.Span(floor, top) })] });
         record.Road(good, [(2, 2), (12, 0), (40, 5)], 8);
         record.Road(joins, [(0, 20), (12, 0)], 8);
         record.Road(bad, [(10, 20), (-10, 0)], 8);

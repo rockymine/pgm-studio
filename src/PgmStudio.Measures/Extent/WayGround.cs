@@ -31,7 +31,7 @@ public static class WayGround
     {
         if (space.Board is null || space.Ground is not { } ground) return null;
         var middle = (RegionCount.Of(space, BoardRegions.MiddleZone) ?? []).SelectMany(region => region.Columns)
-            .Select(column => ((int, int))Column.CellHolding(column.X, column.Z, ground.BlocksPerCell)).ToHashSet();
+            .Select(column => (Column)Column.CellHolding(column.X, column.Z, ground.BlocksPerCell)).ToHashSet();
         var starts = Seated.All(space).Where(thing => thing.Role == PlayRole.Start).ToList();
 
         var shared = new List<(Seated, Columns, Columns)>();

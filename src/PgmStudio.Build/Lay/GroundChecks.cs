@@ -51,7 +51,7 @@ public static class GroundChecks
         if (apart.Count == 0) yield break;
 
         var first = apart[0];
-        string Top(IReadOnlyDictionary<(int X, int Z), CourseSet> courses) =>
+        string Top(IReadOnlyDictionary<Column, CourseSet> courses) =>
             courses.TryGetValue(first, out var laid) ? $"its top course at y {laid.Highest}" : "nothing";
         yield return new Finding(GroundRules.RecordDisagrees,
             $"{apart.Count} {Columns(apart.Count)} of the built ground {(apart.Count == 1 ? "does" : "do")} not stand where the record of "
@@ -71,7 +71,7 @@ public static class GroundChecks
         var off = stage.Step.Columns.Where(cell => !stage.Land.Contains(cell))
             .OrderBy(cell => cell.Z).ThenBy(cell => cell.X).ToList();
         if (off.Count == 0) yield break;
-        CourseSet Moved((int X, int Z) cell) => stage.Step.Courses.GetValueOrDefault(cell).Union(stage.Step.Removed.GetValueOrDefault(cell));
+        CourseSet Moved(Column cell) => stage.Step.Courses.GetValueOrDefault(cell).Union(stage.Step.Removed.GetValueOrDefault(cell));
         var moved = Moved(off[0]);
         yield return new Finding(GroundRules.OffTheLand,
             $"stage '{stage.Step.Name}' moves {off.Count} {Columns(off.Count)} the drawn shapes do not cover, first at "

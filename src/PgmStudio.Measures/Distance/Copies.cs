@@ -30,7 +30,7 @@ public static class Copies
         Of(space, id) is { Count: > 1 } copies
             ? Math.Min(copies.Count, Turns) - copies.Select(copy => copy.Placement.Frame.Turn).Distinct().Count() : null;
 
-    internal static IReadOnlyList<(int X, int Y, int Z)> At(Space space, Piece piece) =>
+    internal static IReadOnlyList<BlockPlace> At(Space space, Piece piece) =>
         piece.Placement.Frame.Origin is var (x, z) ? [(x, space.Record.BoxOf(piece.Id)?.MinY ?? 0, z)] : [];
 
     internal static string Words(Piece piece) =>

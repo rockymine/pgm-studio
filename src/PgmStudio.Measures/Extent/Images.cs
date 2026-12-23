@@ -11,17 +11,17 @@ public static class Images
     /// <summary>The lowest course at which each column differs from its image, or null without a symmetry.</summary>
     /// <param name="space">What may be read.</param>
     /// <param name="without">The piece kinds whose blocks may differ.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int>? Unlike(Space space, IReadOnlyList<string> without)
+    public static IReadOnlyDictionary<Column, int>? Unlike(Space space, IReadOnlyList<string> without)
     {
         if (space is not { World: { } world, Mirror: { Order: > 1 } fold, Record: var record }) return null;
         var copy = fold.Copies[0];
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var (cell, held) in record.Every) tops[cell] = Math.Max(tops.GetValueOrDefault(cell, -1), held.Courses.Highest);
-        var broken = new Dictionary<(int X, int Z), int>();
-        var seen = new HashSet<((int X, int Z), (int X, int Z))>();
+        var broken = new Dictionary<Column, int>();
+        var seen = new HashSet<(Column, Column)>();
         foreach (var start in tops.Keys)
         {
-            (int X, int Z) image = copy.ToMap(start);
+            Column image = copy.ToMap(start);
             var cell = fold.Order == 2 && start.CompareTo(image) >= 0 ? image : start;
             image = cell == start ? copy.ToMap(cell) : start;
             if (image == cell || !seen.Add((cell, image))) continue;
@@ -36,11 +36,11 @@ public static class Images
         }
         return broken;
 
-        bool LeftOut((int X, int Z) cell, int y) => record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
+        bool LeftOut(Column cell, int y) => record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
     }
 
     /// <summary>The columns of a piece without a copy or equal ground at their image, or null without a symmetry.</summary>
-    public static IReadOnlyList<(int X, int Z)>? Alone(Space space, Subject subject)
+    public static IReadOnlyList<Column>? Alone(Space space, Subject subject)
     {
         if (space.Mirror is not { Order: > 1 } fold) return null;
         var unit = (subject.Thing().Kind, subject.Thing().Unit);

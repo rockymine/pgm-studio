@@ -17,9 +17,9 @@ namespace PgmStudio.Build.Tests;
 public sealed class GoalRecipesTests
 {
     // A flat world whose surface sits at y=64 (surfaceTop is the topmost air cell, so solid ends at 63).
-    private static Dictionary<(int X, int Z), int> FlatSurface(int y = 64)
+    private static Dictionary<Column, int> FlatSurface(int y = 64)
     {
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var x = -16; x <= 16; x++)
         for (var z = -16; z <= 16; z++)
             top[(x, z)] = y;
@@ -31,7 +31,7 @@ public sealed class GoalRecipesTests
     private static readonly PieceId Goal = new(PieceKinds.Destroyable, "goal", 0);
 
     // A recipe placed at the origin over `surface`, with the world it was laid in and its box read from the record.
-    private static (VoxelWorld World, BlockCuboid Box) Placed(Stamp stamp, Height height, Dictionary<(int X, int Z), int>? surface = null)
+    private static (VoxelWorld World, BlockCuboid Box) Placed(Stamp stamp, Height height, Dictionary<Column, int>? surface = null)
     {
         var world = World();
         var record = new WorldProvenance();
@@ -42,12 +42,12 @@ public sealed class GoalRecipesTests
 
     private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
         int floatBlocks = ObjectiveDefaults.DestroyableFloat, BlockSize? size = null, BlockSize? core = null,
-        Dictionary<(int X, int Z), int>? surface = null) =>
+        Dictionary<Column, int>? surface = null) =>
         Placed(GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(floatBlocks), surface);
 
     private static DestroyableSettings Stated(DestroyableIntent goal, int? floating = null) => new(goal.Extent, goal.BedrockCore, floating);
 
-    private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<(int X, int Z), int>? surface = null) =>
+    private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<Column, int>? surface = null) =>
         Placed(GoalRecipes.Core(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreFloat), surface);
 
     private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.Height, core.Shell, core.OpenTop);

@@ -252,7 +252,7 @@ public readonly record struct WallStructure(
     public Shape Line() => Shape.Line([.. Points.Select(point => new double[] { point[0], point[1] })], Thickness / 2.0);
 
     /// <summary>The columns the wall stands in.</summary>
-    public IEnumerable<(int X, int Z)> Cells() => Line().Cells();
+    public IEnumerable<Column> Cells() => Line().Cells();
 
     /// <summary>The block rectangle those columns span, max-exclusive; empty at its first corner where it has none.</summary>
     public ColumnRect Bounds()
@@ -680,7 +680,7 @@ public sealed record RoomHouse
     /// <summary>The cells a wing covers, max-exclusive; its corners are floored and inclusive.</summary>
     public static Rectangle RectOf(AuthoredWing wing)
     {
-        return ColumnRect.Around(wing.Corners.Take(2).Select(corner => ((int X, int Z))Column.Holding(corner[0], corner[1])));
+        return ColumnRect.Around(wing.Corners.Take(2).Select(corner => Column.Holding(corner[0], corner[1])));
     }
 
     private static AuthoredWing Wing(Rectangle cells)

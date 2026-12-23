@@ -21,10 +21,10 @@ public static class StrokeOperations
         var laying = new Laying(site.World);
         var stroke = StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed,
             path.Wander, path.WanderLength, path.Ends).ToList();
-        var laid = new List<List<(int X, int Z)>>();
+        var laid = new List<List<Column>>();
         foreach (var (piece, carry) in copies.Pieces.Zip(copies.Carries))
         {
-            var cells = new List<(int X, int Z)>();
+            var cells = new List<Column>();
             laid.Add(cells);
             foreach (var cell in stroke)
             {
@@ -42,6 +42,6 @@ public static class StrokeOperations
         }
         laying.Lay(site.Log, BuildOperations.Overlay);
         site.Place(copies, new PlacedCopies(laid.Sum(cells => cells.Count), laid), listed: false);
-        if (path.ClaimsGround) site.Roads.AddRange(laid.Where(cells => cells.Count > 0).Select(cells => (path.Id, (IReadOnlyList<(int X, int Z)>)cells)));
+        if (path.ClaimsGround) site.Roads.AddRange(laid.Where(cells => cells.Count > 0).Select(cells => (path.Id, (IReadOnlyList<Column>)cells)));
     }
 }

@@ -16,7 +16,7 @@ public sealed class StepCriteriaTests
     private static List<Judgement> Judge(Criterion criterion, Func<int, int, int?> height, bool lift = false, Func<int, bool>? bridged = null, int spawnRoom = 1)
     {
         var (places, bridges) = (new HashSet<WalkPlace>(), new HashSet<WalkPlace>());
-        var shape = new Dictionary<(int X, int Z), CourseSet>();
+        var shape = new Dictionary<Column, CourseSet>();
         for (var x = 0; x <= 40; x++)
             for (var z = 0; z <= 4; z++)
             {
@@ -28,7 +28,7 @@ public sealed class StepCriteriaTests
         record.AddStep(new BuildStep(BuildStages.Ground, "lay", Shape) { Laid = [new StepPart(null, shape)] });
         record.AddStep(new BuildStep(BuildStages.GamePieces, "stamp", new PieceId(PieceKinds.Spawn, "0", 0))
         {
-            Laid = [new StepPart(null, Columns.Of(ColumnRect.FromSize(0, 0, spawnRoom, 5)).ToDictionary(cell => (cell.X, cell.Z), _ => CourseSet.Span(9, 9)))],
+            Laid = [new StepPart(null, Columns.Of(ColumnRect.FromSize(0, 0, spawnRoom, 5)).ToDictionary(cell => new Column(cell.X, cell.Z), _ => CourseSet.Span(9, 9)))],
         });
         var intent = new MapIntent
         {

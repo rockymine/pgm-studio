@@ -45,11 +45,11 @@ public sealed class RoomPlinthPaintTests
 
     /// <summary>Raw stone ground over a 20×20 board, with the western half of the room's footprint standing
     /// four blocks higher — so the fill has a dip to level and the plinth is not the terrain's own top.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Tops) Stepped(
+    private static (VoxelWorld World, Dictionary<Column, int> Tops) Stepped(
         int minX, int minZ, int maxX, int maxZ)
     {
         var world = new VoxelWorld();
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         for (var x = -5; x < 15; x++)
         for (var z = -5; z < 15; z++)
         {
@@ -93,7 +93,7 @@ public sealed class RoomPlinthPaintTests
         var plinth = StructureStamper.FoundationTops(tops, new ColumnRect(0, 0, 10, 10));
         StructureStamper.StampFoundation(world, tops, new ColumnRect(0, 0, 10, 10), record, new PieceId(PieceKinds.Spawn, "red", 0));
 
-        var surface = new Dictionary<(int X, int Z), int>(tops);
+        var surface = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in plinth) surface[cell] = top;
         TerrainPainter.Paint(world, record, surface, Crest());
 

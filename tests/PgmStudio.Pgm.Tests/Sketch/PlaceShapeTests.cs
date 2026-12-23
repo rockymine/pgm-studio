@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Build.Reading;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
@@ -20,7 +21,7 @@ public sealed class PlaceShapeTests
 
     private static PlacesDocument Approved(params Place[] places) => new([.. places], Verdict: PlaceVerdicts.Approved);
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson) =>
+    private static Dictionary<Column, int> Tops(string layoutJson) =>
         SketchRasterizer.RasterizeColumns(layoutJson).ToDictionary(column => column.Cell, column => column.YTop);
 
     [Test]

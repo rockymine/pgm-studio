@@ -83,7 +83,7 @@ public sealed class SegmentIndexTests
     public async Task Standing_columns_are_exactly_the_columns_with_a_standing_surface()
     {
         var index = Of((0, 0, 0, 18), (1, 0, 0, 255), (2, 0, 0, 4), (2, 0, 6, 255));
-        await Assert.That(index.StandingColumns()).IsEquivalentTo(new HashSet<(int, int)> { (0, 0) });
+        await Assert.That(index.StandingColumns()).IsEquivalentTo(new HashSet<Column> { (0, 0) });
     }
 
     [Test]

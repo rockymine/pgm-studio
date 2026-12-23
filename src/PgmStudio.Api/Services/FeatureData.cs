@@ -61,7 +61,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         var doors = await db.DoorRuns.Where(d => d.MapId == mapId).ToListAsync(ct);
         var lifts = await db.LiftRuns.Where(l => l.MapId == mapId).ToListAsync(ct);
         return new SegmentIndex(rows.Select(r => (r.WorldX, r.WorldZ, r.WorldYStart, r.WorldYEnd)),
-                                marks.Select(m => (m.WorldX, m.WorldZ)),
+                                marks.Select(m => new Column(m.WorldX, m.WorldZ)),
                                 doors.Select(d => (d.WorldX, d.WorldZ, d.WorldYStart, d.WorldYEnd)),
                                 lifts.Select(l => (l.WorldX, l.WorldZ, l.WorldYStart, l.WorldYEnd)));
     }
@@ -177,9 +177,9 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     }
 
     /// <summary>The block every banner the world scan found stands in.</summary>
-    public async Task<List<(int X, int Y, int Z)>> BannersAsync(long mapId, CancellationToken ct = default)
+    public async Task<List<BlockPlace>> BannersAsync(long mapId, CancellationToken ct = default)
         => (await db.FlagCandidates.Where(x => x.MapId == mapId).ToListAsync(ct))
-            .Select(row => (row.WorldX, row.WorldY, row.WorldZ)).ToList();
+            .Select(row => new BlockPlace(row.WorldX, row.WorldY, row.WorldZ)).ToList();
 
     public async Task<List<ResourceSources.Block>> ResourceBlocksAsync(long mapId, CancellationToken ct = default)
         => (await db.ResourceBlocks.Where(x => x.MapId == mapId).ToListAsync(ct))

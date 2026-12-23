@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Houses;
 
@@ -10,10 +11,9 @@ namespace PgmStudio.Build.Dressing;
 /// </summary>
 public static class SiteLevel
 {
-    /// <summary>The lowest and highest ground under <paramref name="cells"/>, or the first cell with no ground
-    /// under it. Lowest is <see cref="int.MaxValue"/> where there are no cells.</summary>
-    public static (int Lowest, int Highest, (int X, int Z)? Bare) Read(
-        IReadOnlyDictionary<(int X, int Z), int> ground, IEnumerable<(int X, int Z)> cells)
+    /// <summary>The lowest and highest ground under <paramref name="cells"/>, or the first cell with no ground under it.</summary>
+    public static (int Lowest, int Highest, Column? Bare) Read(
+        IReadOnlyDictionary<Column, int> ground, IEnumerable<Column> cells)
     {
         int lowest = int.MaxValue, highest = int.MinValue;
         foreach (var cell in cells)

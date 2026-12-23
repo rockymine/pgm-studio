@@ -38,14 +38,14 @@ public static class DeadGround
         var over = uneditable.Bounds;
         var protectedCells = Protected(data, over);
 
-        var dead = new HashSet<(int X, int Z)>();
+        var dead = new HashSet<Column>();
         foreach (var cell in walk.Ground.Select(place => place.Cell).Distinct())
         {
             if (uneditable.Contains(cell) && !protectedCells[over.IndexOf(cell)]) dead.Add(cell);
         }
         if (dead.Count == 0) return Findings.None;
 
-        var patches = Columns.Of(dead.Select(cell => (Column)cell)).Components(Neighbours.Eight)
+        var patches = Columns.Of(dead).Components(Neighbours.Eight)
             .OrderByDescending(patch => patch.Count)
             .ToList();
 

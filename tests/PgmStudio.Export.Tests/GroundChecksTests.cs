@@ -15,16 +15,16 @@ namespace PgmStudio.Export.Tests;
 /// and, at the last, whether the record and the columns agree.</summary>
 public sealed class GroundChecksTests
 {
-    private static readonly HashSet<(int X, int Z)> NoSides = [];
+    private static readonly HashSet<Column> NoSides = [];
 
     private static GroundMove Stage(string name, string kind, GroundHold hold = GroundHold.None,
-                                   HashSet<(int X, int Z)>? sides = null,
+                                   HashSet<Column>? sides = null,
                                    (int X, int Z, int Floor, int TopCourse)[]? removed = null,
                                    params (int X, int Z, int Floor, int TopCourse)[] spans) =>
         new(kind, name.Split(':') is [var word, var id] ? new PieceId(word, id, 0) : null) { Name = name, Courses = Spans(spans), Hold = hold, Sides = sides ?? NoSides, Removed = Spans(removed ?? []) };
 
-    private static Dictionary<(int X, int Z), CourseSet> Spans((int X, int Z, int Floor, int TopCourse)[] spans) =>
-        spans.ToDictionary(span => (span.X, span.Z), span => CourseSet.Span(span.Floor, span.TopCourse));
+    private static Dictionary<Column, CourseSet> Spans((int X, int Z, int Floor, int TopCourse)[] spans) =>
+        spans.ToDictionary(span => new Column(span.X, span.Z), span => CourseSet.Span(span.Floor, span.TopCourse));
 
     private static GroundMove Drawn(params (int X, int Z, int Floor, int TopCourse)[] spans) =>
         Stage("shapes", GroundKinds.Shapes, spans: spans);

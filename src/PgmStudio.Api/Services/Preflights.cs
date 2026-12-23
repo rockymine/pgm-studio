@@ -130,7 +130,7 @@ public static class Preflights
     // crossing in sight and out of reach (EZ2). The ground is the scan the zones were read from, which on a drawn
     // map is its layout rasterized. A complaint, so the check fails without closing the export gate.
     private static (IReadOnlyList<Finding> Findings, ZoneFront.Reading? Reading) BuildZoneReach(
-        Editability.Result zones, IReadOnlySet<(int X, int Z)> occupied, MapIntent intent, List<string> log)
+        Editability.Result zones, IReadOnlySet<Column> occupied, MapIntent intent, List<string> log)
     {
         if ((intent.Build ?? new BuildIntent()).ModeFor(intent) != BuildModes.Void) return ([], null);
         if (!zones.HasY0)

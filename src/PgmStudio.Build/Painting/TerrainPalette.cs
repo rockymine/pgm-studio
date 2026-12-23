@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Painting;
 
@@ -48,7 +49,7 @@ public static class TerrainPalette
     private static List<PaintBlock> Build()
     {
         var blocks = new List<PaintBlock>();
-        var seen = new HashSet<(int, int)>();
+        var seen = new HashSet<Column>();
         void Offer(int id, int data, string group, bool inFamily)
         {
             if (seen.Add((id, data))) blocks.Add(Describe(id, data, group, inFamily));

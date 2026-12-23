@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests;
 
@@ -10,18 +11,18 @@ namespace PgmStudio.Build.Tests;
 public sealed class RouteCrossingTests
 {
     /// <summary>A straight road along z = 0, from x = <paramref name="from"/> to <paramref name="to"/>.</summary>
-    private static List<(int X, int Z)> Road(int from, int to)
+    private static List<Column> Road(int from, int to)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var x = from; x <= to; x++)
         for (var z = -1; z <= 1; z++)
             cells.Add((x, z));
         return cells;
     }
 
-    private static HashSet<(int X, int Z)> Box(int minX, int minZ, int maxX, int maxZ)
+    private static HashSet<Column> Box(int minX, int minZ, int maxX, int maxZ)
     {
-        var cells = new HashSet<(int X, int Z)>();
+        var cells = new HashSet<Column>();
         for (var z = minZ; z <= maxZ; z++)
         for (var x = minX; x <= maxX; x++)
             cells.Add((x, z));
@@ -53,14 +54,14 @@ public sealed class RouteCrossingTests
     {
         // A worn road is holes by design, so the count is taken before and after: what fires is the building
         // adding a break, never the road having one.
-        var broken = new List<(int X, int Z)>([.. Road(0, 10), .. Road(30, 40)]);
+        var broken = new List<Column>([.. Road(0, 10), .. Road(30, 40)]);
         await Assert.That(RouteCrossing.Crosses(broken, Box(5, -4, 12, 4))).IsFalse();
     }
 
     [Test]
     public async Task A_road_that_was_already_in_two_runs_is_still_reported_where_a_building_makes_three()
     {
-        var broken = new List<(int X, int Z)>([.. Road(0, 10), .. Road(30, 40)]);
+        var broken = new List<Column>([.. Road(0, 10), .. Road(30, 40)]);
         await Assert.That(RouteCrossing.Crosses(broken, Box(33, -4, 36, 4))).IsTrue();
     }
 
@@ -69,7 +70,7 @@ public sealed class RouteCrossingTests
     {
         // The stroke's own coverage leaves cells out, and a two-block hole in the paving is not a road that
         // stops. A building beside such a hole is not standing across anything.
-        var worn = new List<(int X, int Z)>([.. Road(0, 18), .. Road(21, 40)]);
+        var worn = new List<Column>([.. Road(0, 18), .. Road(21, 40)]);
         await Assert.That(RouteCrossing.Crosses(worn, Box(30, -4, 45, 4))).IsFalse();
     }
 

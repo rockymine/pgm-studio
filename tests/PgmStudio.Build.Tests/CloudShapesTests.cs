@@ -7,7 +7,7 @@ namespace PgmStudio.Build.Tests;
 /// puffs, each lying one of eight ways by its seed.</summary>
 public sealed class CloudShapesTests
 {
-    private static HashSet<(int X, int Y, int Z)> Cells(CloudForm form, double size, uint seed) =>
+    private static HashSet<BlockPlace> Cells(CloudForm form, double size, uint seed) =>
         [.. Ellipsoid.Blocks(CloudShapes.Of(form, size, seed)).Select(block => (block.X, block.Y, block.Z))];
 
     [Test]

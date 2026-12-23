@@ -109,8 +109,8 @@ public sealed class BuildRecordTests
     {
         var built = WorldBuilder.Build(Layout, Intent());
         var record = built.Provenance;
-        var unowned = new List<(int X, int Y, int Z)>();
-        var shared = new List<(int X, int Y, int Z)>();
+        var unowned = new List<BlockPlace>();
+        var shared = new List<BlockPlace>();
         foreach (var (x, z, runs) in WorldColumns.Of(built.World))
             foreach (var run in runs)
                 for (var y = run.YBottom; y <= run.YTopCourse; y++)
@@ -202,7 +202,7 @@ public sealed class BuildRecordTests
     {
         var built = WorldBuilder.Build(layout, Intent());
         var record = built.Provenance;
-        var disagree = new List<(int X, int Y, int Z)>();
+        var disagree = new List<BlockPlace>();
         foreach (var (x, z, runs) in WorldColumns.Of(built.World))
             foreach (var run in runs)
                 for (var y = run.YBottom; y <= run.YTopCourse; y++)

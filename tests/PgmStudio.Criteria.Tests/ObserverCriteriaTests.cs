@@ -8,7 +8,7 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class ObserverCriteriaTests
 {
-    private static void Stand(WorldProvenance record, PieceId stand, int x, params (int X, int Z)[] holders)
+    private static void Stand(WorldProvenance record, PieceId stand, int x, params Column[] holders)
     {
         record.Lay([(x, 0), (x + 1, 0)], 30, 30, stand, StampParts.Floor);
         record.Lay(holders, 31, 31, stand, StampParts.Holders);

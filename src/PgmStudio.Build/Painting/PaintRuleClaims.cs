@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Build.Painting;
 
 /// <summary>How much ground one paint rule takes.</summary>
@@ -15,9 +17,9 @@ public static class PaintRuleClaims
 {
     /// <summary>One claim per rule with an id, in the order the rules are listed, a rule laying nothing
     /// included.</summary>
-    public static IReadOnlyList<PaintRuleClaim> Of(IEnumerable<KeyValuePair<(int X, int Z), ColumnDecision>> decided)
+    public static IReadOnlyList<PaintRuleClaim> Of(IEnumerable<KeyValuePair<Column, ColumnDecision>> decided)
     {
-        var laid = new Dictionary<string, List<(int X, int Z)>>(StringComparer.Ordinal);
+        var laid = new Dictionary<string, List<Column>>(StringComparer.Ordinal);
         var shadowed = new Dictionary<string, int>(StringComparer.Ordinal);
         var listed = new List<string>();
         foreach (var (cell, decision) in decided)
@@ -46,7 +48,7 @@ public static class PaintRuleClaims
         return -1;
     }
 
-    private static List<int> Runs(List<(int X, int Z)> cells)
+    private static List<int> Runs(List<Column> cells)
     {
         var runs = new List<int>();
         foreach (var row in cells.GroupBy(cell => cell.Z).OrderBy(group => group.Key))

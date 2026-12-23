@@ -1,6 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Data.Features;
 using PgmStudio.Export;
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
@@ -56,12 +57,12 @@ public static class TerrainPreview
 
         // A top-down preview shows what a board looks like from above, so each cell resolves its theme on the
         // layer whose surface is the one being seen — the highest that reaches this cell's top.
-        var topLayer = new Dictionary<(int X, int Z), string>(surface.Count);
+        var topLayer = new Dictionary<Column, string>(surface.Count);
         foreach (var (layer, tops) in terrain.SurfaceByLayer)
             foreach (var (cell, top) in tops)
                 if (surface.TryGetValue(cell, out var whole) && top == whole) topLayer[cell] = layer;
 
-        var decided = new Dictionary<(int X, int Z), ColumnDecision>(TerrainPainter.Decide(
+        var decided = new Dictionary<Column, ColumnDecision>(TerrainPainter.Decide(
             profile, (x, z) => themeAt(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt));
 
         var cells = new List<SurfaceCell>(surface.Count);

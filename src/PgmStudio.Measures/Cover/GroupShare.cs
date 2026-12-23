@@ -33,7 +33,7 @@ public static class GroupShare
         var own = subject.BlocksIn(space.Record);
         return Beside(world, space.Record, own.Where(column => Rests(column.Key, column.Value.Lowest)).ToDictionary(column => column.Key, column => column.Value), bare, subject.Piece);
 
-        bool Rests((int X, int Z) cell, int lowest) => lowest > 0 && Cover.BlockUnder(world, cell.X, lowest, cell.Z) is { IsAir: false } under && !under.Is(BlockTag.OnGround);
+        bool Rests(Column cell, int lowest) => lowest > 0 && Cover.BlockUnder(world, cell.X, lowest, cell.Z) is { IsAir: false } under && !under.Is(BlockTag.OnGround);
     }
 
     /// <summary>The ground in the ring round the columns a foot takes.</summary>
@@ -42,10 +42,10 @@ public static class GroupShare
     /// <param name="foot">The courses it takes in each column.</param>
     /// <param name="bare">Whether snow is looked through.</param>
     /// <param name="own">The piece itself, or null.</param>
-    public static IReadOnlyList<BlockRead> Beside(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<(int X, int Z), CourseSet> foot, bool bare, PieceId? own = null)
+    public static IReadOnlyList<BlockRead> Beside(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, CourseSet> foot, bool bare, PieceId? own = null)
     {
         var ring = new List<BlockRead>();
-        foreach (var cell in Columns.Of(foot.Keys.Select(cell => (Column)cell)).Grown(1, Neighbours.Eight))
+        foreach (var cell in Columns.Of(foot.Keys).Grown(1, Neighbours.Eight))
         {
             if (foot.ContainsKey(cell)) continue;
             var against = cell.Beside(Neighbours.Eight).Select(beside => foot.GetValueOrDefault(beside))
@@ -66,7 +66,7 @@ public static class GroupShare
     }
 
     /// <summary>A ring with blocks of a group, without the rim of the land where that is of another.</summary>
-    public static IReadOnlyList<BlockRead> InsideTheRim(IReadOnlyList<BlockRead> ring, Func<BlockRead, bool> holds, IReadOnlyDictionary<(int X, int Z), int>? surface)
+    public static IReadOnlyList<BlockRead> InsideTheRim(IReadOnlyList<BlockRead> ring, Func<BlockRead, bool> holds, IReadOnlyDictionary<Column, int>? surface)
     {
         return surface is not null && ring.Any(holds) ? [.. ring.Where(block => holds(block) || !Rim(block))] : ring;
 

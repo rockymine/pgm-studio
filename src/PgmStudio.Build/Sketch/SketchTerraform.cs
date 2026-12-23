@@ -34,19 +34,19 @@ namespace PgmStudio.Build.Sketch;
 internal static class SketchTerraform
 {
     /// <summary>Apply every enabled modifier, in list order, to the segments, filling the moved columns and courses, and answer the water.</summary>
-    public static Dictionary<(int X, int Z), WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
+    public static Dictionary<Column, WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
                                                       Fold fold,
-                                                      IReadOnlySet<(int X, int Z)> lofted,
+                                                      IReadOnlySet<Column> lofted,
                                                       List<int>? changed = null,
-                                                      List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
+                                                      List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
         RunStack(state, segments, fold, lofted, changed, moves);
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
-    internal static Dictionary<(int X, int Z), int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
+    internal static Dictionary<Column, int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
     {
         var terrain = SketchLayout.Stack(state).Where(layer => !layer.OfThing && !layer.SeatsOnGround)
                                   .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
-        var topOf = new Dictionary<(int X, int Z), int>();
+        var topOf = new Dictionary<Column, int>();
         for (var index = 0; index < segments.Count; index++)
         {
             var segment = segments[index];
@@ -56,13 +56,13 @@ internal static class SketchTerraform
         return topOf;
     }
 
-    private static Dictionary<(int X, int Z), WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
+    private static Dictionary<Column, WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
                                                                   Fold fold,
-                                                                  IReadOnlySet<(int X, int Z)> lofted,
+                                                                  IReadOnlySet<Column> lofted,
                                                                   List<int>? changed,
-                                                                  List<(int At, string Id, List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> Columns)>? moves)
+                                                                  List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>? moves)
     {
-        var wet = new Dictionary<(int X, int Z), WetColumn>();
+        var wet = new Dictionary<Column, WetColumn>();
         moves?.Clear();
         changed?.Clear();
         changed?.AddRange(new int[state?.Modifiers?.Count ?? 0]);
@@ -109,12 +109,12 @@ internal static class SketchTerraform
 
         HoldWater(moving, heights, surfaces, owners, owner => modifiers[owner].Op == ModifierOps.River);
 
-        var changeAt = new Dictionary<(int X, int Z), double>(moving.Length);
+        var changeAt = new Dictionary<Column, double>(moving.Length);
         for (var at = 0; at < moving.Length; at++)
             if (double.IsFinite(heights[at])) changeAt[moving[at].Key] = heights[at] - before[at];
 
         // A rider's columns take the ground's change rather than their own run through the stack.
-        var shifted = new Dictionary<(int X, int Z), double>();
+        var shifted = new Dictionary<Column, double>();
         foreach (var (mode, cells) in riders)
         {
             var under = cells.Where(changeAt.ContainsKey).ToList();
@@ -159,11 +159,8 @@ internal static class SketchTerraform
     /// blocks.</summary>
     internal const double FadeTo = 10;
 
-    /// <summary>The share of each modifier's change every moving column takes, by position in the moving set:
-    /// for a column of a mesh's outline, nought within <see cref="FadeFrom"/> of a held column and one from
-    /// <see cref="FadeTo"/>, and one for every other column. Null where no column takes less than all.</summary>
-    private static double[]? FadeIn(KeyValuePair<(int X, int Z), int>[] moving, HashSet<(int X, int Z)> holding,
-                                    HashSet<(int X, int Z)> mesh)
+    private static double[]? FadeIn(KeyValuePair<Column, int>[] moving, HashSet<Column> holding,
+                                    HashSet<Column> mesh)
     {
         if (mesh.Count == 0 || holding.Count == 0) return null;
         var reach = (int)Math.Ceiling(FadeTo);
@@ -185,16 +182,10 @@ internal static class SketchTerraform
         return faded ? weights : null;
     }
 
-    /// <summary>Settles the stack's water. A body is one modifier's water at one surface, so a River's reaches are
-    /// bodies of their own and its falls stand. Where two bodies meet at different surfaces the lower takes the
-    /// higher, as far as its own wet columns reach, unless the higher is a River reach above that River's lowest,
-    /// which falls into the water it meets. Then every dry column beside water is raised to that water's surface, so
-    /// no water stands over its bank where a later modifier or a second body cut the bank lower. A column that takes
-    /// a neighbour's surface takes its modifier with it.</summary>
-    private static void HoldWater(KeyValuePair<(int X, int Z), int>[] moving, double[] heights, double[] surfaces,
+    private static void HoldWater(KeyValuePair<Column, int>[] moving, double[] heights, double[] surfaces,
                                   int[] owners, Func<int, bool> flowing)
     {
-        var indexOf = new Dictionary<(int X, int Z), int>(moving.Length);
+        var indexOf = new Dictionary<Column, int>(moving.Length);
         for (var at = 0; at < moving.Length; at++) indexOf[moving[at].Key] = at;
         bool Wet(int at) => double.IsFinite(surfaces[at]) && heights[at] < surfaces[at];
 
@@ -242,10 +233,8 @@ internal static class SketchTerraform
 
     private static readonly IReadOnlyList<(int Dx, int Dz)> Sides = Column.Steps(Neighbours.Four);
 
-    /// <summary>The columns, by position in the moving set, that a modifier naming <paramref name="leaves"/>
-    /// leaves alone; null where it names none that stand on moving ground.</summary>
-    private static bool[]? LeftOut(List<string>? leaves, Dictionary<string, HashSet<(int X, int Z)>> cellsOf,
-                                   KeyValuePair<(int X, int Z), int>[] moving)
+    private static bool[]? LeftOut(List<string>? leaves, Dictionary<string, HashSet<Column>> cellsOf,
+                                   KeyValuePair<Column, int>[] moving)
     {
         if (leaves is not { Count: > 0 }) return null;
         var cells = leaves.Where(cellsOf.ContainsKey).SelectMany(id => cellsOf[id]).ToHashSet();
@@ -287,11 +276,11 @@ internal static class SketchTerraform
         return moved;
     }
 
-    private static List<((int X, int Z) Cell, CourseSet Before, CourseSet After)> MovedCourses(
-        double[] before, double[] after, KeyValuePair<(int X, int Z), int>[] cells, int[] floors,
-        IReadOnlyDictionary<(int X, int Z), CourseSet> beside)
+    private static List<(Column Cell, CourseSet Before, CourseSet After)> MovedCourses(
+        double[] before, double[] after, KeyValuePair<Column, int>[] cells, int[] floors,
+        IReadOnlyDictionary<Column, CourseSet> beside)
     {
-        var columns = new List<((int X, int Z) Cell, CourseSet Before, CourseSet After)>();
+        var columns = new List<(Column Cell, CourseSet Before, CourseSet After)>();
         for (var at = 0; at < before.Length; at++)
         {
             if (!double.IsFinite(before[at]) || !double.IsFinite(after[at])) continue;
@@ -311,12 +300,11 @@ internal static class SketchTerraform
     internal static IReadOnlyList<MaskArea> AreasOf(SketchModifierJson modifier, Fold fold) =>
         SpecOf(modifier, fold) is { Areas: { Count: > 0 } areas } ? areas : [];
 
-    /// <summary>The <paramref name="cells"/> within <paramref name="width"/> blocks of any of
-    /// <paramref name="areas"/>: inside one, or that far past its rim; a board mask is near every cell.</summary>
-    internal static HashSet<(int X, int Z)> Near(IReadOnlyList<MaskArea> areas, IEnumerable<(int X, int Z)> cells,
+    /// <summary>The <paramref name="cells"/> inside or within <paramref name="width"/> blocks of any of <paramref name="areas"/>.</summary>
+    internal static HashSet<Column> Near(IReadOnlyList<MaskArea> areas, IEnumerable<Column> cells,
                                                  double width)
     {
-        var near = new HashSet<(int X, int Z)>();
+        var near = new HashSet<Column>();
         if (areas.Count == 0) return near;
         foreach (var cell in cells)
         {

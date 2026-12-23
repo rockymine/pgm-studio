@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Suggest;
 
@@ -14,9 +15,9 @@ public class DestroyableSuggesterTests
 
     /// <summary>Flat stone terrain at y=10 over the square, so every column has a surface to measure
     /// against.</summary>
-    private static Dictionary<(int X, int Y, int Z), int> Ground(int half = 25)
+    private static Dictionary<BlockPlace, int> Ground(int half = 25)
     {
-        var world = new Dictionary<(int X, int Y, int Z), int>();
+        var world = new Dictionary<BlockPlace, int>();
         for (var x = -half; x <= half; x++)
             for (var z = -half; z <= half; z++)
                 world[(x, 10, z)] = Stone;

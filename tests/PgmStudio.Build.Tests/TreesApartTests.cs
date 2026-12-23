@@ -14,10 +14,10 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class TreesApartTests
 {
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Meadow()
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Meadow()
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = 0; z < 80; z++)
         for (var x = 0; x < 80; x++)
         {
@@ -29,7 +29,7 @@ public sealed class TreesApartTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props)
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props)
         => new(top, props, (_, _) => null, Fold.None);
 
     private static TreeProp Oak(string id, int x, int z) => new() { Id = id, X = x, Z = z, Seed = 11 };
@@ -48,7 +48,7 @@ public sealed class TreesApartTests
     /// <summary>Every pair of trees whose blocks coincide or touch by a face, read straight off the outlines.</summary>
     private static List<(string First, string Second)> Touching(IReadOnlyList<TreeOutline> trees)
     {
-        var owner = new Dictionary<(int X, int Y, int Z), int>();
+        var owner = new Dictionary<BlockPlace, int>();
         var pairs = new List<(string, string)>();
         for (var i = 0; i < trees.Count; i++)
         {

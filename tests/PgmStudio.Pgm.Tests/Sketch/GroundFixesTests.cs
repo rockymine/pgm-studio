@@ -35,15 +35,15 @@ public sealed class GroundFixesTests
     }
     """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    private static Dictionary<Column, int> Tops(string layoutJson)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var column in SketchRasterizer.RasterizeColumns(layoutJson))
             if (!tops.TryGetValue(column.Cell, out var held) || column.YTop > held) tops[column.Cell] = column.YTop;
         return tops;
     }
 
-    private static int SingleBlocksOf(Dictionary<(int X, int Z), int> tops)
+    private static int SingleBlocksOf(Dictionary<Column, int> tops)
         => GroundArtefacts.Find(tops).Count(artefact => artefact.Kind is GroundArtefactKind.Hole
             or GroundArtefactKind.LoneBlock or GroundArtefactKind.SpurTip or GroundArtefactKind.Indent);
 

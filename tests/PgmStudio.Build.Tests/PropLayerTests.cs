@@ -21,7 +21,7 @@ public sealed class PropLayerTests
         .. Cells().Select(cell => new ColumnSegment(cell.X, cell.Z, 20, 26, "deck")),
     ]);
 
-    private static IEnumerable<(int X, int Z)> Cells()
+    private static IEnumerable<Column> Cells()
     {
         for (var x = 0; x < 24; x++)
         for (var z = 0; z < 24; z++)

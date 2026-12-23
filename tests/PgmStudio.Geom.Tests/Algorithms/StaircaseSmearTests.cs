@@ -6,9 +6,9 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 /// in blobs, and a narrow staircase is left alone.</summary>
 public sealed class StaircaseSmearTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);

@@ -35,7 +35,7 @@ public sealed class PolygonTests
         var inside = Polygon.CentresInside(ring, minX, minZ, maxX, maxZ);
 
         var width = maxX - minX + 1;
-        var disagree = new List<(int X, int Z)>();
+        var disagree = new List<Column>();
         for (var z = minZ; z <= maxZ; z++)
             for (var x = minX; x <= maxX; x++)
                 if (inside[(z - minZ) * width + (x - minX)] != Polygon.PointInRing(x + 0.5, z + 0.5, ring))

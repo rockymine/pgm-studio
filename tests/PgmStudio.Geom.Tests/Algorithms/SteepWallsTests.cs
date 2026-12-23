@@ -6,28 +6,28 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 /// at its foot more than cut at its top, and a lower step or a held wall is left.</summary>
 public sealed class SteepWallsTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);
         return surface;
     }
 
-    private static Dictionary<(int X, int Z), int> Applied(Dictionary<(int X, int Z), int> tops, Dictionary<(int X, int Z), int> moved)
+    private static Dictionary<Column, int> Applied(Dictionary<Column, int> tops, Dictionary<Column, int> moved)
     {
-        var after = new Dictionary<(int X, int Z), int>(tops);
+        var after = new Dictionary<Column, int>(tops);
         foreach (var (cell, top) in moved) after[cell] = top;
         return after;
     }
 
-    private static int Tallest(Dictionary<(int X, int Z), int> tops) =>
-        tops.Max(entry => new[] { (1, 0), (0, 1) }.Select(step => (entry.Key.X + step.Item1, entry.Key.Z + step.Item2))
+    private static int Tallest(Dictionary<Column, int> tops) =>
+        tops.Max(entry => new[] { (1, 0), (0, 1) }.Select(step => entry.Key.Shifted(step.Item1, step.Item2))
             .Where(tops.ContainsKey).Select(next => Math.Abs(tops[next] - entry.Value)).DefaultIfEmpty(0).Max());
 
     // A face of seven blocks across the board at x 10, the ground falling a block per two columns beyond it.
-    private static Dictionary<(int X, int Z), int> Faced() => Ground(24, 12, (x, z) => x < 10 ? 20 : 13 - (x - 10) / 2);
+    private static Dictionary<Column, int> Faced() => Ground(24, 12, (x, z) => x < 10 ? 20 : 13 - (x - 10) / 2);
 
     [Test]
     public async Task A_wall_settles_into_steps_of_two_at_most_filled_more_than_cut()

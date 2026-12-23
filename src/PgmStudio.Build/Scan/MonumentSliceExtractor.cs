@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using fNbt;
 using static PgmStudio.Minecraft.Anvil.Nbt;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
@@ -61,7 +62,7 @@ public static class MonumentSliceExtractor
     {
         // Cells we care about, so the single chunk pass can skip everything else.
         var needed = new HashSet<(int, int, int)>();
-        var footprint = new HashSet<(int, int)>();   // monument columns (±1 x/z), for the entity prefilter
+        var footprint = new HashSet<Column>();
         foreach (var m in monuments)
             foreach (var dz in DzOrder)
                 foreach (var dx in DxOrder)
@@ -78,9 +79,6 @@ public static class MonumentSliceExtractor
             .Where(e => footprint.Contains((e.Fx, e.Fz)))
             .Select(e => (e.Fx, e.Fy, e.Fz, Nbt: e.En)).ToList();
 
-        // Associate each candidate entity to the in-slice cell its [feet, feet+EntityReach] span
-        // covers nearest the monument block — so a wool-indicator armour stand standing below the
-        // monument lands on the cell its head reaches (ties resolve to the lower cell).
         var entitiesByCell = new Dictionary<(string, int, int, int), List<NbtCompound>>();
         foreach (var m in monuments)
             foreach (var (fx, fy, fz, en) in candidates)

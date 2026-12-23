@@ -13,33 +13,25 @@ public static class ContourSmoothing
     /// <summary>The narrowest arm a slice keeps, in blocks: one under it is smoothed away.</summary>
     public const int Width = 3;
 
-    /// <summary>The columns of <paramref name="tops"/> that are moved, each with the top it is given. The smoothing
-    /// reads every column, so the slices are smoothed whole, and only a column <paramref name="movable"/> allows takes
-    /// its smoothed top; putting the others back between the steps would cut new single blocks along every edge
-    /// of held ground. A column the surface does not hold is no neighbour at all, so the board's outline is never an
-    /// edge to shrink from.</summary>
-    /// <param name="tops">The course each column's ground tops at.</param>
-    /// <param name="movable">Whether a column may be moved.</param>
-    public static Dictionary<(int X, int Z), int> Smooth(
-        IReadOnlyDictionary<(int X, int Z), int> tops, Func<(int X, int Z), bool> movable)
+    /// <summary>The columns that contour smoothing moves, each with its smoothed top.</summary>
+    public static Dictionary<Column, int> Smooth(
+        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
         var closed = Shrink(Grow(Grow(Shrink(tops))));
-        var moved = new Dictionary<(int X, int Z), int>();
+        var moved = new Dictionary<Column, int>();
         foreach (var (cell, top) in closed)
             if (top != tops[cell] && movable(cell)) moved[cell] = top;
         return moved;
     }
 
-    /// <summary>Each column at the lowest top of the columns within a block of it, its own included.</summary>
-    private static Dictionary<(int X, int Z), int> Shrink(IReadOnlyDictionary<(int X, int Z), int> tops) => Each(tops, Math.Min);
+    private static Dictionary<Column, int> Shrink(IReadOnlyDictionary<Column, int> tops) => Each(tops, Math.Min);
 
-    /// <summary>Each column at the highest top of the columns within a block of it, its own included.</summary>
-    private static Dictionary<(int X, int Z), int> Grow(IReadOnlyDictionary<(int X, int Z), int> tops) => Each(tops, Math.Max);
+    private static Dictionary<Column, int> Grow(IReadOnlyDictionary<Column, int> tops) => Each(tops, Math.Max);
 
-    private static Dictionary<(int X, int Z), int> Each(IReadOnlyDictionary<(int X, int Z), int> tops, Func<int, int, int> pick)
+    private static Dictionary<Column, int> Each(IReadOnlyDictionary<Column, int> tops, Func<int, int, int> pick)
     {
         var reach = Width / 2;
-        var result = new Dictionary<(int X, int Z), int>(tops.Count);
+        var result = new Dictionary<Column, int>(tops.Count);
         foreach (var ((x, z), top) in tops)
         {
             var value = top;
