@@ -2,7 +2,6 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;

@@ -3,7 +3,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -64,12 +64,6 @@ public sealed class BuildSite
 
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
-
-    /// <summary>The first air course over each column a room's foundation levels.</summary>
-    public Dictionary<Column, int> Plinths { get; } = [];
-
-    /// <summary>The floor course of each room.</summary>
-    public Dictionary<PieceId, int> RoomFloors { get; } = [];
 
     /// <summary>Where the props go, read when the first of them is placed.</summary>
     public DressingSite Dressing => dressing ??= new DressingSite(World, Log, DressingContext.Of(this));

@@ -57,7 +57,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
         Kind == SubjectKind.Piece && (Word is null ? !piece.OfTheGround : piece.Kind == Word) && (Part is null || part == Part);
 
     /// <summary>The blocks the subject owns, column by column.</summary>
-    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => record.BlocksOf(Thing(), Part);
+    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => Part is null ? record.WholeOf(Thing()) : record.BlocksOf(Thing(), Part);
 
     /// <summary>The blocks of a column owned by anything outside the subject, given the subject's own blocks.</summary>
     public static CourseSet Others(WorldProvenance record, Column cell, IReadOnlyDictionary<Column, CourseSet> own) =>
@@ -66,7 +66,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     /// <summary>Every thing the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
     public static IReadOnlyList<PieceId> Things(WorldProvenance record, string? kind = null) =>
     [
-        .. record.Every.Select(entry => entry.Held.Piece).Distinct()
+        .. record.Every.Select(entry => entry.Held.Piece).Distinct().Select(record.ThingOf).Distinct()
             .Where(thing => kind is null || thing.Kind == kind).OrderBy(thing => thing.ToString()),
     ];
 
@@ -75,6 +75,6 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Every column holding a block of a thing of <paramref name="kind"/>, or of a part named <paramref name="part"/>.</summary>
     public static IReadOnlySet<Column> Columns(WorldProvenance record, string kind, string? part = null) =>
-        record.Every.Where(entry => entry.Held.Piece.Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))
+        record.Every.Where(entry => record.ThingOf(entry.Held.Piece).Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))
             .Select(entry => entry.Cell).ToHashSet();
 }

@@ -72,7 +72,7 @@ internal static class StepReadings
         if (subject.Word != PlayRegions.DoorApproach || space.Ground is not { } ground || RoomFloor.Fronts(space.Record) is not { Count: > 0 } fronts) return null;
         return fronts.Select(front =>
         {
-            var (columns, room) = (crossed(front), space.Record.BlocksOf(front.Room));
+            var (columns, room) = (crossed(front), space.Record.WholeOf(front.Room));
             var walked = front.Doors.SelectMany(door => Steps.OnFoot(ground, door, rise - 1, Ahead, falls: false)).ToHashSet();
             var rises = Steps.Off(walked, ground).Where(step => step.Height >= rise && Ahead(step.To) && !OnRoom(step.To)).ToList();
             return measured(ground, front, Ahead, rises) is { } value

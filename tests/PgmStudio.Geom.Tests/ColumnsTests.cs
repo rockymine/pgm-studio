@@ -451,4 +451,14 @@ public sealed class ColumnsTests
         await Assert.That(inside[(3, 5)]).IsEqualTo(1);
         await Assert.That(inside[(0, 5)]).IsEqualTo(0);
     }
+
+    [Test]
+    public async Task Sets_that_touch_one_through_another_are_one_group()
+    {
+        Columns Square(int x, int z) => Columns.Of(ColumnRect.FromSize(x, z, 2, 2));
+        Columns[] sets = [Square(0, 0), Square(20, 0), Square(4, 0), Square(2, 0), Square(6, 2)];
+
+        await Assert.That(Columns.Groups(sets).Select(group => string.Join(",", group))).IsEquivalentTo(["0,2,3", "1", "4"]);
+        await Assert.That(Columns.Groups(sets, Neighbours.Eight).Select(group => string.Join(",", group))).IsEquivalentTo(["0,2,3,4", "1"]);
+    }
 }

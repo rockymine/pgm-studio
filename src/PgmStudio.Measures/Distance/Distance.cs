@@ -23,7 +23,7 @@ public static class Distance
 
     /// <summary>How two things lie to each other: the steps, the straight distance and the faces between their blocks.</summary>
     public static BlockRelation Between(WorldProvenance record, PieceId first, PieceId second) =>
-        BlockRelation.Of(record.BlocksOf(first), record.BlocksOf(second));
+        BlockRelation.Of(record.WholeOf(first), record.WholeOf(second));
 
     /// <summary>The fewest steps from <paramref name="subject"/> to a block outside it, or null beyond <paramref name="within"/>.</summary>
     public static int? ToNearest(WorldProvenance record, Subject subject, int within)
@@ -81,14 +81,14 @@ public static class Distance
     public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId thing, string kind)
     {
         var (record, before) = (space.Record, space.Record.Before);
-        foreach (var (cell, own) in record.BlocksOf(thing).OrderBy(column => column.Key))
+        foreach (var (cell, own) in record.WholeOf(thing).OrderBy(column => column.Key))
             foreach (var near in cell.Beside().Prepend(cell))
             {
                 var reach = near == (Column)cell ? own.Union(own.Up()).Union(own.Down()) : own;
                 var standing = record.StackAt(near.X, near.Z).Concat(before == record ? [] : before.StackAt(near.X, near.Z));
                 foreach (var held in standing)
-                    if (held.Piece.Kind == kind && held.Piece != thing && held.Courses.Intersect(reach) is { IsEmpty: false } met)
-                        return (held.Piece, (near.X, met.Lowest, near.Z));
+                    if (record.ThingOf(held.Piece) is var other && other.Kind == kind && other != thing && held.Courses.Intersect(reach) is { IsEmpty: false } met)
+                        return (other, (near.X, met.Lowest, near.Z));
             }
         return null;
     }

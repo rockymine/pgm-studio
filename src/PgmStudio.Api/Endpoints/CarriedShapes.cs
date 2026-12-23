@@ -14,7 +14,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Api.Endpoints;
 

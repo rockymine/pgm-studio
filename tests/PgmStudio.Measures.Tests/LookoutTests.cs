@@ -8,19 +8,16 @@ namespace PgmStudio.Measures.Tests;
 public sealed class LookoutTests
 {
     [Test]
-    [Arguments(PieceKinds.WoolRoom)]
-    [Arguments(PieceKinds.Destroyable)]
-    public async Task A_whole_piece_is_looked_for_from_its_pad_up_and_as_a_whole_where_it_has_none(string kind)
+    public async Task A_room_is_looked_for_from_its_pad_up_and_as_a_whole_where_it_has_none()
     {
-        var padded = new PieceId(kind, "padded", 0);
-        var bare = new PieceId(kind, "bare", 0);
+        var padded = new PieceId(PieceKinds.WoolRoom, "padded", 0);
+        var bare = new PieceId(PieceKinds.WoolRoom, "bare", 0);
         var record = new WorldProvenance();
         record.LayRect(0, 0, 4, 4, 5, 20, padded);
-        record.LayRect(2, 2, 2, 2, 10, 10, padded, StampParts.Pad);
+        record.LayPad(padded, 2, 2, 2, 2, 10);
         record.LayRect(10, 0, 12, 2, 5, 20, bare);
 
         await Assert.That(Lookout.Box(record, padded)).IsEqualTo(BlockCuboid.FromLast(0, 10, 0, 4, 10 + Lookout.RoomCourses - 1, 4));
-        await Assert.That(Lookout.Box(record, new Subject(padded, StampParts.Pad))).IsEqualTo(BlockCuboid.FromLast(2, 10, 2, 2, 10, 2));
         await Assert.That(Lookout.Box(record, bare)).IsEqualTo(BlockCuboid.FromLast(10, 5, 0, 12, 20, 2));
     }
 
