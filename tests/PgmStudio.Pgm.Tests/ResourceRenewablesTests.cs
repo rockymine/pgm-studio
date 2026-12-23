@@ -123,6 +123,17 @@ public sealed class ResourceRenewablesTests
         await Assert.That(stated.Message).IsEqualTo("You may not edit spawn!");
     }
 
+    // ── the renewable's region covers the cube, its last row and column included ──
+    [Test]
+    public async Task An_iron_cube_regrows_in_every_column_it_stands_on()
+    {
+        var m = WithSpawns();
+        var cube = ColumnRect.FromSize(100, 100, 4, 4);
+        StructureRenewables.Apply(m, [cube]);
+
+        await Assert.That(RegionSpan.Blocks(m.Regions["iron-cube-0"].Bounds2d!.Value)).IsEqualTo(cube);
+    }
+
     // ── a cube outside every spawn is nobody's to protect, so the deny stands ──
     [Test]
     public async Task An_iron_cube_clear_of_the_spawns_leaves_the_protection_alone()
