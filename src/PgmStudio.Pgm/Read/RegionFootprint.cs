@@ -86,8 +86,8 @@ public static class RegionFootprint
             case "translate":
             {
                 if (Inner(region.GetValueOrDefault("source_id")) is not { } source) return null;
-                var by = new Vec3(At(region, "offset", "x"), 0, At(region, "offset", "z"));
-                return (x, z) => new Vec3(x, 0, z) - by is var before && source(before.X, before.Z);
+                double byX = At(region, "offset", "x"), byZ = At(region, "offset", "z");
+                return (x, z) => source(x - byX, z - byZ);
             }
             case "reference": return Inner(region.GetValueOrDefault("ref_id"));
             default: return null;
@@ -110,18 +110,18 @@ public static class RegionFootprint
     private static Func<double, double, bool>? Disc(Dict region, string centre, bool edge)
     {
         if (Number(region, "radius") is not { } radius) return null;
-        var middle = new Vec3(At(region, centre, "x"), 0, At(region, centre, "z"));
-        return (x, z) => new Vec3(x, 0, z) - middle is var reach && reach.Dot(reach) is var squared
+        double atX = At(region, centre, "x"), atZ = At(region, centre, "z");
+        return (x, z) => Math.Pow(x - atX, 2) + Math.Pow(z - atZ, 2) is var squared
                          && (edge ? squared <= radius * radius : squared < radius * radius);
     }
 
     private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
-        normalX == 0 && normalZ == 0 ? null : (x, z) => new Vec3(normalX, 0, normalZ).Dot(new Vec3(x, 0, z) - new Vec3(originX, 0, originZ)) >= 0;
+        normalX == 0 && normalZ == 0 ? null : (x, z) => normalX * (x - originX) + normalZ * (z - originZ) >= 0;
 
     /// <summary>The finite bounds an entry states under <c>min</c> and <c>max</c>, or null.</summary>
     /// <param name="stated">The entry.</param>
     internal static Rectangle? Bounds(Dict stated) =>
-        Corners(stated) is { } rect && double.IsFinite(rect.Width) && double.IsFinite(rect.Depth) ? rect : null;
+        Corners(stated) is { } rect && double.IsFinite(rect.MinX + rect.MinZ) && double.IsFinite(rect.MaxX + rect.MaxZ) ? rect : null;
 
     private static Rectangle? Corners(Dict stated) =>
         Number(stated.GetValueOrDefault("min"), "x") is { } x1 && Number(stated.GetValueOrDefault("min"), "z") is { } z1

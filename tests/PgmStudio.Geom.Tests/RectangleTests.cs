@@ -122,4 +122,8 @@ public sealed class RectangleTests
         await Assert.That(bounds).IsEqualTo(new Rectangle(-2, 3, 5, 9));
         await Assert.That((bounds.Width, bounds.Depth)).IsEqualTo((7.0, 6.0));
     }
+
+    [Test]
+    public async Task Bounds_without_a_width_stretch_no_point()
+        => await Assert.That(double.IsFinite(new Rectangle(1, 0, 1, 4).Onto(new Rectangle(0, 0, 2, 4), 1, 2).X)).IsFalse();
 }

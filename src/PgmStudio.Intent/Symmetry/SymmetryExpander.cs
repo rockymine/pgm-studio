@@ -307,7 +307,7 @@ public static class SymmetryExpander
             for (var k = 1; k < fold.Order; k++)
             {
                 var at = src.At.Image(fold, k);
-                if (placed.Any(seen => SamePoint(seen, at))) continue;
+                if (placed.Any(seen => ((Vec3)seen).Beside(at, 0.5))) continue;
                 placed.Add(at);
                 result.Add(src with { Id = $"{src.Id}-{k + 1}", At = at });
             }
@@ -393,9 +393,6 @@ public static class SymmetryExpander
     }
 
     // Half a block: a position is authored on the half-block lattice, so two nearer than that are one.
-    private static bool SamePoint(Vec3 one, Vec3 other) =>
-        one - other is var apart && Math.Abs(apart.X) < 0.5 && Math.Abs(apart.Z) < 0.5;
-
     private static Column Cell(Pt at) => Column.Holding(at.X, at.Z);
 
     // ── helpers ─────────────────────────────────────────────────────────────────────────

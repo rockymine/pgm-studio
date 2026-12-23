@@ -523,8 +523,9 @@ Reaches.Floors(IReadOnlyList<(doubleArc,doubleLow)>,double,double,bool)	out	The 
 Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground beside each station: the least of lowest at the station and its two neighbours, or fallback there where none of the three has ground (infinite with no fallback).	
 RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
 RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
+RectLayout.Groups()	O12	The rectangles that joints link, as groups of indices, each in order and the groups by their first.	
 RectLayout.JointsOf(int)	O12	The joints that touch the rectangle at index.	
-RectLayout.Lay(ColumnRect,EdgeSpan,int)	O12	The rectangle standing depth deep on a stretch of host's side, counted from the side's low end.	
+RectLayout.Lay(ColumnRect,EdgeSpan,int,int)	O12	The rectangle depth deep on a stretch counted from the low end of a side, that many rows inside.	
 RectLayout.Read(IReadOnlyList<ColumnRect>)	O12	The layout of rects, one joint per pair that abuts along an edge.	
 RectLayout.Whole(RectJoint)	O12	Whether the joint's stretch is the whole side of one of its two rectangles.	
 Rectangle	A3	An axis-aligned footprint in world XZ with the bounds a PGM rectangle states: fractional, because a spawn, a protection region and a wool room are placed on the half-block lattice a marker snaps to, and written out as the region's min and max unchanged.	
@@ -774,8 +775,10 @@ UndersideSpec.Seed	out	The noise row, so the underside is the same on every buil
 UndersideSpec.Sheer	out	Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it hang Underside.SheerEdge blocks and Underside.SheerTaper more per block inward, a face that drops far before it narrows.	
 UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.	
 Vec3	A9	A point or direction in continuous world space.	
+Vec3.Beside(Vec3,double)	A9	Whether another point lies less than reach away along x and along z, at any height.	
 Vec3.Dot(Vec3)	A9	How far this reaches along a direction of unit length.	
 Vec3.Length	A9		geom-manifest
+Vec3.Moves(double,double)	A9	Where a move by it along the ground carries a point.	
 Vec3.Normalized	A9		geom-manifest
 Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.	
 Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	

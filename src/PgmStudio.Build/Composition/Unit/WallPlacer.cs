@@ -21,14 +21,14 @@ public static class WallPlacer
     /// <summary>The unit with a wall before each wool that has room for one, its lane cut in two.</summary>
     public static (TeamUnit Unit, IReadOnlyList<ComposedWall> Walls) Place(TeamUnit unit, int cell)
     {
-        var laid = new WalledPieces(unit.Pieces, []);
+        var laid = new WalledRects(unit.Rects, []);
         foreach (var wool in unit.Wools)
-            if (laid.Pieces.FirstOrDefault(piece => piece.Id == wool.Piece) is { } room && Before(room, laid.Pieces, cell) is { } walled)
-                laid = new(walled.Pieces, [.. laid.Walls, .. walled.Walls]);
-        return (unit with { Pieces = laid.Pieces }, laid.Walls);
+            if (laid.Rects.FirstOrDefault(piece => piece.Id == wool.RectId) is { } room && Before(room, laid.Rects, cell) is { } walled)
+                laid = new(walled.Rects, [.. laid.Walls, .. walled.Walls]);
+        return (unit with { Rects = laid.Rects }, laid.Walls);
     }
 
-    private static WalledPieces? Before(UnitPiece room, IReadOnlyList<UnitPiece> pieces, int cell)
+    private static WalledRects? Before(UnitRect room, IReadOnlyList<UnitRect> pieces, int cell)
     {
         var front = Columns.Of([.. pieces.Where(piece => piece.Box.Role == TeamRoles.FrontLine).Select(piece => piece.Rect)]);
         if (front.IsEmpty) return null;

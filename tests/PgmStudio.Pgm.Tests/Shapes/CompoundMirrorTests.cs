@@ -15,7 +15,7 @@ public sealed class CompoundMirrorTests
     private static HashSet<(int, int)> CellsOf(Compound compound)
     {
         var cells = new HashSet<(int, int)>();
-        foreach (var (r, _) in compound.Pieces)
+        foreach (var (r, _) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
         return cells;
@@ -24,7 +24,7 @@ public sealed class CompoundMirrorTests
     private static int Overlaps(Compound compound)
     {
         var seen = new HashSet<(int, int)>(); var n = 0;
-        foreach (var (r, _) in compound.Pieces)
+        foreach (var (r, _) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) if (!seen.Add((x, z))) n++;
         return n;
@@ -32,7 +32,7 @@ public sealed class CompoundMirrorTests
 
     private static async Task Wellformed(Compound compound)
     {
-        var cells = Columns.Of(compound.Pieces.Select(piece => piece.Rect).ToList());
+        var cells = Columns.Of(compound.Rects.Select(piece => piece.Rect).ToList());
         await Assert.That(Overlaps(compound)).IsEqualTo(0);                         // pieces tile without overlap
         await Assert.That(cells.Components().Count).IsEqualTo(1);
         await Assert.That(Cells.HasDiagonalPinch(cells)).IsFalse();            // edge-aligned joins only (§3)

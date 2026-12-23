@@ -38,7 +38,7 @@ its commit names the id. The skill `backlog` files and closes tasks.
   blocks of it. The question for the author: is one layer on a crown wanted. With a yes, a step after the `snow` stage
   lays it over the snow line. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
-  makes.* `BoardVoids.Declare` names the markers only when it adds a buffer (`ComposedBoard.WithPieces`), so a
+  makes.* `BoardVoids.Declare` names the markers only when it adds a buffer (`ComposedBoard.WithBuffers`), so a
   composed board with an enclosed void stamps `spawn-1` and `wool-1` and one without stamps `0` (`BoardCompiler.Stamp`).
   `Composer.Assemble` would give each spawn and wool marker its `kind-n` id, so a composed intent's stamp ids do
   not depend on whether the board had a void to declare. `docs/generator/vocabulary.md`.
@@ -414,15 +414,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
       `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
       the views before and after to the author.
-- [ ] **G303 — `ContactGraph` onto the shared geometry.** Fold the fixture `two-teams-one-wool` into
-  `two-teams-two-wools`, and move `ContactGraph` onto the shared geometry. Every composed board must come out
-  byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.
-- [ ] **RP145 — The board compiler loses what the composer cannot reach.** `BoardCompiler.Compile` compiles
-  destroyables and cores and fuses by height where `shapeOf` is null; `Composer.Assemble` writes neither goal
-  kind and always states shapes. Delete both paths where every composed board comes out byte-identical, rename
-  `SketchEndpointTests.Compiled_plan_drives_the_full_create_layout_finish_intent_loop`, and reword
-  `docs/tools/configure.md`'s "an intent compiled afresh from a plan" to what stores a source today.
-  `docs/generator/vocabulary.md`.
+- [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
   (`ED5`) can report only the standard includes `MapXmlComposer.Includes` adds. Store the ids on the document,

@@ -22,9 +22,22 @@ public sealed record RectLayout(IReadOnlyList<ColumnRect> Rects, IReadOnlyList<R
         return new RectLayout(rects, joints);
     }
 
-    /// <summary>The rectangle standing <paramref name="depth"/> deep on a stretch of <paramref name="host"/>'s side, counted from the side's low end.</summary>
-    public static ColumnRect Lay(ColumnRect host, EdgeSpan stretch, int depth) =>
-        Frame.OfSide(host, stretch.Side).ToMap(ColumnRect.FromSize(stretch.Span.Min, 0, stretch.Span.Length, depth));
+    /// <summary>The rectangle <paramref name="depth"/> deep on a stretch counted from the low end of a side, that many rows <paramref name="inside"/>.</summary>
+    public static ColumnRect Lay(ColumnRect host, EdgeSpan stretch, int depth, int inside = 0) =>
+        Frame.OfSide(host, stretch.Side).ToMap(ColumnRect.FromSize(stretch.Span.Min, -inside, stretch.Span.Length, depth));
+
+    /// <summary>The rectangles that joints link, as groups of indices, each in order and the groups by their first.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> Groups()
+    {
+        var groupOf = Enumerable.Range(0, Rects.Count).ToArray();
+        foreach (var joint in Joints)
+        {
+            var (kept, joined) = (Math.Min(groupOf[joint.A], groupOf[joint.B]), Math.Max(groupOf[joint.A], groupOf[joint.B]));
+            for (var at = 0; at < groupOf.Length; at++)
+                if (groupOf[at] == joined) groupOf[at] = kept;
+        }
+        return [.. Enumerable.Range(0, Rects.Count).GroupBy(at => groupOf[at]).Select(group => (IReadOnlyList<int>)[.. group])];
+    }
 
     /// <summary>The joints that touch the rectangle at <paramref name="index"/>.</summary>
     public IReadOnlyList<RectJoint> JointsOf(int index) =>

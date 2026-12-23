@@ -25,7 +25,7 @@ public class HubBoxEmitterTests
     {
         var hub = Fill(width, depth, form, out var refused)!;
         await Assert.That(refused).IsEmpty();
-        await Assert.That(hub.Pieces.Count).IsEqualTo(pieces);
+        await Assert.That(hub.Rects.Count).IsEqualTo(pieces);
         await Assert.That(hub.Room).IsNull();
         await Assert.That(Runs(hub, width, depth, Side.North)).IsEquivalentTo(north);
         await Assert.That(Runs(hub, width, depth, Side.South)).IsEquivalentTo(south);
@@ -57,7 +57,7 @@ public class HubBoxEmitterTests
     public async Task The_arms_stated_for_a_hub_are_the_ones_laid()
     {
         var hub = Fill(12, 5, CompoundForm.L, out _, arms: [new(0, 5)])!;
-        await Assert.That(hub.Pieces.Single(piece => piece.Part == CompoundParts.Leg).Rect.Width).IsEqualTo(5);
+        await Assert.That(hub.Rects.Single(piece => piece.Part == CompoundParts.Leg).Rect.Width).IsEqualTo(5);
     }
 
     [Test]

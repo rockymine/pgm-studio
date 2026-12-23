@@ -62,7 +62,7 @@ public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, d
     /// <summary>The bounds moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Rectangle Shifted(double dx, double dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
 
-    /// <summary>Where a point goes as these bounds are stretched onto <paramref name="other"/>.</summary>
+    /// <summary>Where a point goes as these bounds, which must not be empty, are stretched onto <paramref name="other"/>.</summary>
     public (double X, double Z) Onto(Rectangle other, double x, double z) =>
         (other.MinX + (x - MinX) * other.Width / Width, other.MinZ + (z - MinZ) * other.Depth / Depth);
 

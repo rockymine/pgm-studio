@@ -39,6 +39,27 @@ public sealed class RectLayoutTests
     }
 
     [Test]
+    public async Task A_rectangle_laid_partly_inside_its_host_stands_on_both_sides_of_the_line()
+    {
+        var host = ColumnRect.FromSize(0, 0, 10, 10);
+        var stretch = new EdgeSpan(Side.East, new Span(2, 6));
+        await Assert.That(RectLayout.Lay(host, stretch, 1, inside: 1)).IsEqualTo(ColumnRect.FromSize(9, 2, 1, 4));
+        await Assert.That(RectLayout.Lay(host, stretch, 2, inside: 1)).IsEqualTo(ColumnRect.FromSize(9, 2, 2, 4));
+    }
+
+    [Test]
+    public async Task Rectangles_linked_by_joints_are_one_group_and_a_corner_links_nothing()
+    {
+        // The third links the first two, and the fourth touches the third at a corner alone.
+        var layout = RectLayout.Read([
+            ColumnRect.FromSize(0, 0, 4, 4), ColumnRect.FromSize(8, 0, 4, 4), ColumnRect.FromSize(4, 0, 4, 4), ColumnRect.FromSize(12, 4, 4, 4)]);
+        var groups = layout.Groups();
+        await Assert.That(groups.Count).IsEqualTo(2);
+        await Assert.That(groups[0]).IsEquivalentTo(new[] { 0, 1, 2 });
+        await Assert.That(groups[1]).IsEquivalentTo(new[] { 3 });
+    }
+
+    [Test]
     public async Task A_joint_is_whole_where_it_covers_one_rects_side()
     {
         var within = RectLayout.Read([ColumnRect.FromSize(0, 0, 4, 6), ColumnRect.FromSize(4, 1, 3, 2)]);

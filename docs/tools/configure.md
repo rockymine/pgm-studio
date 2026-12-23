@@ -215,12 +215,9 @@ the already-detected islands rather than touching the world. **Symmetry** confir
 detection is pre-selected and the author clicks another mode, or `none`, only to change it. That choice is the
 World slice, and it is what every later orbit-fill reads.
 
-A plan-built map arrives with **no** symmetry in its intent — the plan compiler leaves it empty — so this step
-is where a generated map's symmetry is confirmed, not merely reviewed. **Storing the map's source again
-replaces it**, along with the island tags from the next phase: `PUT /map/{slug}/source` stores the intent the
-source states, and an intent compiled afresh from a plan carries no symmetry and only the island tags the
-compile assigned. Since the World phase's gate is exactly the presence of a confirmed symmetry, a map stored
-that way re-locks the rail behind it until the step is walked once more.
+**Storing the map's source again replaces the intent**, with its symmetry and the island tags from the next phase:
+`PUT /map/{slug}/source` stores the intent the source states, and only what it states. A map the Generator made
+arrives with both, because the composed intent states its symmetry and `POST /api/compose/map` tags its islands.
 
 ### Teams — Teams and islands · Spawns · Protection
 

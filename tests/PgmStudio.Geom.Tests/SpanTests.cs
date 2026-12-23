@@ -46,4 +46,8 @@ public sealed class SpanTests
     [Arguments(11, 8)]
     public async Task A_stretch_starts_as_near_as_it_fits(int from, int start)
         => await Assert.That(new Span(2, 11).Nearest(from, 3)).IsEqualTo(start);
+
+    [Test]
+    public async Task A_stretch_longer_than_the_span_ends_where_it_ends()
+        => await Assert.That(new Span(2, 5).Nearest(3, 7)).IsEqualTo(-2);
 }

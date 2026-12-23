@@ -14,7 +14,7 @@ public sealed record LaidHub(Box Box, Side Front, IReadOnlyList<BoxEdgeInterface
     public static LaidHub? Of(Box box, Frame frame)
     {
         if (HubBoxEmitter.Fill(box, out _) is not { } compound) return null;
-        var land = Columns.Of([.. UnitPieces.Lay(compound, box).Pieces.Select(piece => piece.Rect)]);
+        var land = Columns.Of([.. UnitRects.Lay(compound, box).Rects.Select(piece => piece.Rect)]);
         var bounds = ColumnRect.FromSize(0, 0, box.Rect.Width, box.Rect.Depth);
         return new(box, UnitSide.Front.On(frame), BoxInterfaces.Of(compound, bounds), land.Filled().Except(land));
     }

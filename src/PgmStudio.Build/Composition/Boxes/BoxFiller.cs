@@ -26,7 +26,7 @@ public static class BoxFiller
         Fill(box, mouth, out _) is { } compound ? BoxInterfaces.On(compound, Bounds(box), mouth).Of(CompoundParts.Entry)?.Span : null;
 
     /// <summary>How many cells <paramref name="compound"/> covers.</summary>
-    public static int Land(Compound compound) => compound.Pieces.Sum(piece => piece.Rect.Area);
+    public static int Land(Compound compound) => compound.Rects.Sum(piece => piece.Rect.Area);
 
     private static ColumnRect Bounds(Box box) => ColumnRect.FromSize(0, 0, box.Rect.Width, box.Rect.Depth);
 }

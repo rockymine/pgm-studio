@@ -68,10 +68,10 @@ author edits ─▶ intent blob (source of truth)
 Every orbit in the studio computes the same transform through the same type (`PgmStudio.Geom.Fold`), but
 it is asked three different questions, and conflating them is what makes the code look scattered.
 
-**The plan fans.** A plan *is* one orbit unit by definition — the author draws half a board — so
-`BoardCompiler` reads each placement once and emits one per orbit image, taking the team from the orbit index.
-Every kind fans there: spawns, wools, iron, destroyables, cores, build zones, walls. Nothing about a plan is
-ambiguous, because the plan is authored in the frame the orbit is defined in.
+**The composer fans.** A composed board *is* one orbit unit by definition, so `BoardCompiler` reads each
+placement once and emits one per orbit image, taking the team from the orbit index. Every kind it lays fans there:
+spawns, wools, build zones, redstone lines, walls. Nothing about it is ambiguous, because the board is laid in the
+frame the orbit is defined in.
 
 **Configure assigns by coverage.** An imported world is not authored half-first; the author drops a spawn on a
 real island. Which team an orbit image belongs to is then a *spatial* question — the island it lands on — and

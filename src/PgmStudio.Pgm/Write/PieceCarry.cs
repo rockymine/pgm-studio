@@ -13,12 +13,7 @@ internal sealed record PieceCarry(
     Func<Rectangle, Rectangle> Rect, Turn Turn = Turn.None)
 {
     /// <summary>A move by a displacement along the ground.</summary>
-    public static PieceCarry By(Vec3 step)
-    {
-        return new(Moved, Moved, rect => rect.Shifted(step.X, step.Z));
-
-        (double, double) Moved(double x, double z) => new Vec3(x, 0, z) + step is var moved ? (moved.X, moved.Z) : default;
-    }
+    public static PieceCarry By(Vec3 step) => new(step.Moves, step.Moves, rect => rect.Shifted(step.X, step.Z));
 
     /// <summary>A stretch of one rectangle onto another, points kept on the half-block lattice they stood on.</summary>
     public static PieceCarry Onto(Rectangle from, Rectangle to)

@@ -124,10 +124,10 @@ hub, at the end of the back edge nearer the donut, because a donut draws a unit 
 
 **What a compose hands over is a sketch.** The composed board is the composer's own working board, held in
 memory: it is compiled once into what a map is made from (`ComposedSketch`), and the gate is asked of that sketch — a sketch
-layout and the intent it is played by. The compile is `BoardCompiler`'s, told to fuse abutting pieces **by box**
-rather than by height. The hub's pieces are one shape, the front
-line's another, each wool approach and the spawn their own, each named for its box and its surface; a piece in no
-box — a mid stone — fuses with its own component. Every shape stays in the one mirrored group, so
+layout and the intent it is played by. Abutting rectangles fuse
+**by box**: the hub's are one shape, the front
+line's another, each wool approach and the spawn their own, each named for its box and its surface; a rectangle in no
+box, a mid stone, fuses with its own island. Every shape stays in the one mirrored group, so
 the Sketch tool moves the unit as a whole and a box is picked and reshaped alone.
 
 This is seed 2 at twelve players under `rot_180`, as `POST /api/compose/map` stores it:
@@ -196,27 +196,24 @@ route reads them.
 
 ### What the board compiles to
 
-`BoardCompiler.Compile` is pure and deterministic — the same board always compiles to the same pair — and
+`ComposedSketch.Of` is pure and deterministic — the same board always compiles to the same pair — and
 one-way: nothing reads a layout or an intent back into a board.
 
-**The layout** (`SketchLayout`) is the terrain. Pieces joined by land interfaces form components; within a
-component each distinct surface becomes its own shape, so a stepped island emits stacked plateaus, and each
-shape is the rectilinear union outline of the rects at that height rather than the rects themselves — which is
-why abutting pieces of equal height arrive in the Sketch tool as a single polygon. Buffers become `subtract`
-shapes over whatever no generating piece covers. Every shape lands in the one mirrored group, `team`. The framing box is the extent of every terrain shape fanned across the orbit,
+**The layout** (`SketchLayout`) is the terrain. Rectangles that abut form an island, and every rectangle
+stands at the board's one surface. Within an island each box becomes one shape, the outline of the union of its
+rectangles, so a box arrives in the Sketch tool as a single polygon. Every enclosed void becomes a `subtract` shape. Every shape lands in the one mirrored group, `team`. The framing box is the extent of every terrain shape fanned across the orbit,
 one cell proud.
 
-**A compiled shape is named for the board, not for where it was emitted.** Its id is its component's
-ordinally first piece and the surface it stands at — `bahnhof-30`, `carpark-24` — with the patches past the
-first at one surface numbered (`carpark-24-2`), and a buffer's subtract under the buffer's own name
-(`gap-cut`). A piece belongs to exactly one component, so the anchor is unique, and it is ordinal rather than
-declared order so moving a piece up the file renames nothing.
+**A compiled shape is named for the board, not for where it was emitted.** Its id is its box and the
+surface it stands at, `hub-9`. A rectangle in no box is named for the ordinally first rectangle of its island,
+`mid-stone-0-9`, and the cut of a void under the void's own name, `void-1-cut`. A rectangle belongs to exactly one
+box or island, so the name is unique.
 
 The id is an **address**: a theme, a relief scope, a bend and a `PATCH /sketch/shapes/{shapeId}` are all
 keyed on it. A positional id makes every one of them name a different shape the moment a piece is inserted
 anywhere earlier in the board, which is silent — the board stores, the export gate opens, and the paint is
-simply on something else. The ids also make the board legible: a compile that names `hub-t2-7` through
-`hub-t6-16` says two components at ten surfaces without opening the file.
+simply on something else. The ids also make the board legible: `hub-9` and
+`wool-a-9` say which box a shape is without opening the file.
 
 **Once the board is drawn, the sketch answers for it.** A finish is free to move what the board judged — a
 shape drawn across the strait bridges it, a quay narrows it — so the board is asked nothing after the

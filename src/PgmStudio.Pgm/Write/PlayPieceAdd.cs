@@ -297,7 +297,7 @@ public static class PlayPieceAdd
     private static Pt Middle(Column column) => new(column.Centre[0], 0, column.Centre[1]);
 
     private static Side Facing(double x, double z, Fold symmetry) =>
-        Math.Abs(symmetry.CenterX - x) < 1e-9 && Math.Abs(symmetry.CenterZ - z) < 1e-9
+        new Vec3(x, 0, z).Beside(new Vec3(symmetry.CenterX, 0, symmetry.CenterZ), 1e-9)
             ? Side.South : Sides.Toward((x, z), (symmetry.CenterX, symmetry.CenterZ));
 
     private static string Stamped(MapIntent intent, string kind, PieceId stamp) => kind switch
