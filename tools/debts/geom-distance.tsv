@@ -25,8 +25,5 @@ src/PgmStudio.Client/wwwroot/js/studio/controllers/wall-corner-controller.js	for
 src/PgmStudio.Client/wwwroot/js/studio/controllers/world-draw-controller.js	if	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	near	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	1
-src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Leap	1
-src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	1
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1

@@ -23,7 +23,7 @@ public static class WallMouths
     {
         double[][] ends = [[wall.Start.X, wall.Start.Z], [wall.End.X, wall.End.Z]];
         var band = Columns.Of(Shape.Line(ends, WallStructure.Thickness / 2.0).Cells().Select(cell => (Column)cell));
-        var alongX = Math.Abs(wall.End.X - wall.Start.X) >= Math.Abs(wall.End.Z - wall.Start.Z);
+        var alongX = !Sides.Toward((wall.Start.X, wall.Start.Z), (wall.End.X, wall.End.Z)).AlongX();
         var rows = band.GroupBy(column => alongX ? column.X : column.Z).ToList();
         var closed = rows.Where(row => row.All(land.Contains)).ToList();
         return (wall, (int)Math.Round(closed.Count * Polyline.Length(ends) / rows.Count), Columns.Of(closed.SelectMany(row => row)));

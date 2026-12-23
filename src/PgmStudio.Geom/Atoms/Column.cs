@@ -40,6 +40,27 @@ public readonly record struct Column(int X, int Z) : IComparable<Column>
     /// <summary>The point at the middle of the column, where a test of the column is taken.</summary>
     public double[] Centre => [X + 0.5, Z + 0.5];
 
+    /// <summary>The point at the middle of the column at <paramref name="height"/>.</summary>
+    public Vec3 At(double height) => new(X + 0.5, height, Z + 0.5);
+
+    /// <summary>The square of columns at most <paramref name="steps"/> steps from this one, diagonal steps allowed.</summary>
+    public ColumnRect Within(int steps) => ColumnRect.FromSize(X, Z, 1, 1).Grown(steps);
+
+    /// <summary>The move from this column to <paramref name="other"/>, as <see cref="Shifted"/> takes it.</summary>
+    public (int Dx, int Dz) OffsetTo(Column other) => (other.X - X, other.Z - Z);
+
+    /// <summary>The columns a straight line to the middle of <paramref name="other"/> passes, read three times a step, both ends left out.</summary>
+    public IReadOnlyList<Column> PassedTo(Column other)
+    {
+        var (from, (dx, dz), reads) = (this, OffsetTo(other), StepsTo(other) * 3);
+        return
+        [
+            .. Enumerable.Range(1, Math.Max(0, reads - 1))
+                .Select(read => from.Shifted((int)Math.Round(dx * read / (double)reads), (int)Math.Round(dz * read / (double)reads)))
+                .Where(column => column != from && column != other).Distinct(),
+        ];
+    }
+
     /// <summary>This column moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Column Shifted(int dx, int dz) => new(X + dx, Z + dz);
 
