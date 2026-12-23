@@ -241,7 +241,7 @@ public sealed class ObserverRecipeTests
         for (var x = -3; x <= 2; x++)
             world.SetBlock(x, 30, 0, Blocks.Cobblestone);
 
-        await Assert.That(StructureOperations.ClearFloorAt(world, ObserverRecipe.Footprint(FourSides), 24))
+        await Assert.That(SiteReadings.ClearFloorAt(world, ObserverRecipe.Footprint(FourSides), 24))
             .IsEqualTo(31);
     }
 
@@ -253,7 +253,7 @@ public sealed class ObserverRecipeTests
         world.SetBlock(-5, 60, -5, Blocks.Cobblestone);
         world.SetBlock(-1, 60, 2, Blocks.Cobblestone);       // where a south holder would stand
 
-        await Assert.That(StructureOperations.ClearFloorAt(world, ObserverRecipe.Footprint([Side.North, Side.West]), 24))
+        await Assert.That(SiteReadings.ClearFloorAt(world, ObserverRecipe.Footprint([Side.North, Side.West]), 24))
             .IsEqualTo(24);
     }
 
@@ -267,7 +267,7 @@ public sealed class ObserverRecipeTests
         for (var z = -3; z <= 2; z++)
             world.SetBlock(x, 9, z, Blocks.Stone);
 
-        await Assert.That(StructureOperations.ClearFloorAt(world, ObserverRecipe.Footprint(FourSides), 24))
+        await Assert.That(SiteReadings.ClearFloorAt(world, ObserverRecipe.Footprint(FourSides), 24))
             .IsEqualTo(24);
     }
 }

@@ -40,6 +40,7 @@ public sealed class SoilOperationsTests
 
         await Assert.That(told.Severity).IsNull();
         await Assert.That(told.Message).StartsWith("3 blocks of grass");
+        await Assert.That(told.Blocks!.Count).IsEqualTo(3);
         await Assert.That(told.SubjectIds).IsEquivalentTo(new[] { "rock", "oak" });
         var steps = log.Steps.Skip(before).ToList();
         await Assert.That(steps.Select(step => step.Piece)).IsEquivalentTo(new[] { Rock, Oak });

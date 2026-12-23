@@ -22,7 +22,7 @@ public static class PieceReader
         return map with
         {
             Pieces = [.. ReaderTable.Rows.SelectMany(row => row.Pieces(map)).Select(RecipeCatalogue.Checked)],
-            Answers = [.. ground.Raised, .. FieldCheck.Of(GoalFields.Rows, map.Intent), .. map.Intent.Observer is null ? [] : IntentFields.Author.Of(map.Intent)],
+            Answers = [.. ground.Raised.Select(said => said with { Stage = BuildStages.Ground }), .. FieldCheck.Of(GoalFields.Rows, map.Intent), .. map.Intent.Observer is null ? [] : IntentFields.Author.Of(map.Intent)],
         };
     }
 

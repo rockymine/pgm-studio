@@ -34,7 +34,7 @@ its commit names the id. The skill `backlog` files and closes tasks.
   piece families together. `docs/tools/sketch.md`.
 
 - [ ] **WE218 — One layer of snow on a tree's crown.** *Parked on a decision.* pgmvox lays a single snow layer on
-  exposed leaf tops (`snow_on_crowns`). The criteria `snowCarried` and `snowShallow` allow snow on leaves, up to 2
+  exposed leaf tops (`snow_on_crowns`). The criteria `snow carried` and `snow shallow` allow snow on leaves, up to 2
   blocks of it. The question for the author: is one layer on a crown wanted. With a yes, a step after the `snow` stage
   lays it over the snow line. `docs/tools/sketch.md`.
 - [ ] **G302 — A composed board's markers carry an id.** *Parked on a decision: it changes what the composer
@@ -405,20 +405,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
-- [~] **WE245 — The reader states where a game piece stands.** An operation still rewrites the placement it was
-  handed: `GoalOperations`, `StructureOperations` and `RoomOperations`. The plate, the skirt and the defence chest
-  of a goal become parts of its stamp, so no operation asks the `Fold`. Wall, outline, score box and observer stand
-  read the site through one column of their `RecipeCatalogue` row, so each row of `OperationTable` for a recipe
-  piece is the same line. No block of a stored board may move. `docs/world-export/sketch-world-export.md`.
-
 - [ ] **WE246 — A room lays its pads as pieces of its own.** `RoomOperations.Pad` lays a wool spawn and a spawn
   point under the id of their room, so the reader lists two pieces the record never holds, and their floor travels
   in `BuildSite.RoomFloors`. When rooms and the enclosure rim get a recipe, the pad is set into the room's stamp
   under its own id and the side table goes. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE247 — What the review of the game piece recipes left over.** The corner loops of `OutlineRecipe.Along`
-  against `Columns.Grown`; named types for the tuples in `WallSettings`, `ScoreBoxSettings`, `GoalRecipes.Skirt`,
-  `ScoreBoxRecipe` and `SignRecipe.OnWalls`; `StructureOperations.ScoreBox` and `ClearFloorAt` ask the record and not
+  against `Columns.Grown`; named types for the tuples in `ScoreBoxSettings`, `ScoreBoxRecipe` and
+  `SignRecipe.OnWalls`; `SiteReadings.ScoreBox` and `ClearFloorAt` ask the record and not
   the world block by block; the enchantment numbers of `ChestRecipes` move beside the block list in
   `PgmStudio.Minecraft`; `BuildSite.Lay` reports a piece it leaves out because its parent was not laid.
   `docs/world-export/sketch-world-export.md`.

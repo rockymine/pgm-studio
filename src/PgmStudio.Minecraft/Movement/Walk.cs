@@ -113,13 +113,23 @@ public sealed record WalkGround(
     /// <summary>The height of the first solid block over a place, or null where the place is under open sky.</summary>
     public int? RoofOver(WalkPlace place) => ClearAbove(place) is var clear and not int.MaxValue ? place.Y + clear : null;
 
-    /// <summary>The same ground with each place whose only cover is a span in <paramref name="spans"/> under open sky.</summary>
-    public WalkGround Uncovered(IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)> spans) =>
-        Clear is null || spans.Count == 0 ? this : this with
+    /// <summary>The same ground where the blocks in <paramref name="floating"/> roof no place, and the solid block over them does.</summary>
+    public WalkGround Uncovered(IReadOnlyDictionary<(int X, int Z), CourseSet> floating)
+    {
+        if (Clear is null || floating.Count == 0) return this;
+        var clear = new Dictionary<WalkPlace, int>(Clear.Count);
+        foreach (var (place, room) in Clear)
         {
-            Clear = Clear.Where(entry => !spans.TryGetValue(entry.Key.Cell, out var span) || entry.Key.Y + entry.Value != span.Floor)
-                .ToDictionary(entry => entry.Key, entry => entry.Value),
-        };
+            if (!floating.TryGetValue(place.Cell, out var passed) || !passed.Contains(place.Y + room)) clear[place] = room;
+            else if (Roof(place, passed) is { } roof) clear[place] = roof - place.Y;
+        }
+        return this with { Clear = clear };
+    }
+
+    private int? Roof(WalkPlace place, CourseSet passed) =>
+        (Solid?.GetValueOrDefault(place.Cell) ?? [])
+            .Select(span => CourseSet.Span(Math.Max(span.Floor, place.Y), span.TopCourse).Except(passed))
+            .Where(left => !left.IsEmpty).Select(left => (int?)left.Lowest).Min();
 
     /// <summary>Whether nothing solid stands over a place.</summary>
     public bool UnderSky(WalkPlace place) => RoofOver(place) is null;

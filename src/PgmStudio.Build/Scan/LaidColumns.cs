@@ -77,7 +77,7 @@ public static class LaidColumns
         var props = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         var water = new HashSet<(int X, int Z)>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
-        var over = HeightDifference.Spans(provenance, blocks: 1);
+        var over = HeightDifference.Floating(provenance, blocks: 1);
         var topOnGround = HeightDifference.TopOnGround(provenance);
         foreach (var (x, z, read) in WorldColumns.Of(world))
         {
@@ -85,7 +85,8 @@ public static class LaidColumns
                 if (Lift(run) is { } lift) lifts.Add((x, z, lift));
             var runs = read.Where(run => !Blocks.Is(run.BlockId, BlockTag.Passed)).ToList();
             if (passedAt.TryGetValue((x, z), out var through)) runs = Without(runs, through);
-            if (over.TryGetValue((x, z), out var raised)) runs = OutOfTheSky(runs, raised, x, z, props);
+            if (over.TryGetValue((x, z), out var raised))
+                foreach (var span in raised.Runs()) runs = OutOfTheSky(runs, span, x, z, props);
             if (runs.Count == 0) continue;
             if (runs[0].BlockId is Blocks.Water or Blocks.StationaryWater) water.Add((x, z));
             if (topOnGround(x, z) is not { Piece.Kind: PieceKinds.Tree or PieceKinds.Boulder })

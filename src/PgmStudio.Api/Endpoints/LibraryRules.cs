@@ -17,44 +17,51 @@ internal static class LibraryRules
     /// <summary>A pattern saved to the library holds only one solid block or one laid log.</summary>
     /// <remarks>Set the <c>block</c> of the entry in <c>buckets</c> or <c>bands</c> to the block the pattern
     /// holds.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
+        Name = "pattern of one block", Group = CriteriaGroups.Request)]
     public const string OneBlock = "LB1";
 
     /// <summary>A palette part or a band names both a block and a pattern as its material.</summary>
     /// <remarks>Either set the <c>styleId</c> of the entry in <c>buckets</c> or <c>bands</c> to 0, or set its
     /// <c>block</c> to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
+        Name = "block and pattern both", Group = CriteriaGroups.Request)]
     public const string BlockAndPattern = "LB2";
 
     /// <summary>A pattern saved to the library has the same material as another library entry.</summary>
     /// <remarks>Either set the <c>styleId</c> of the palette part or band to the entry the finding names, or
     /// change the <c>params</c> of the pattern until it differs from the entry.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
+        Name = "pattern held already", Group = CriteriaGroups.Request)]
     public const string PatternHeld = "LB3";
 
     /// <summary>A library entry's name is not made only of ASCII letters, digits, spaces, dashes and underscores,
     /// with no space at either end and none doubled.</summary>
     /// <remarks>Set the <c>name</c> of the library entry to ASCII letters, digits, spaces, dashes and underscores
     /// alone, with no space at either end and none doubled.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Request, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Request, Stops = RuleStop.Read,
+        Name = "name characters", Group = CriteriaGroups.Request)]
     public const string NameCharacters = "LB4";
 
     /// <summary>A library entry has the same name as another entry of its kind, ignoring case.</summary>
     /// <remarks>Either change the <c>name</c> of the library entry to one that no other entry of its kind carries,
     /// or change the <c>name</c> of the entry the finding names.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, Stops = RuleStop.Read,
+        Name = "library name taken", Group = CriteriaGroups.Request)]
     public const string NameTaken = "LB5";
 
     /// <summary>A request may not edit or delete a built-in entry.</summary>
     /// <remarks>Either send the entry again as a new library entry with another <c>name</c>, or ask the person who
     /// runs the studio to change the built-in entry.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, Stops = RuleStop.Read,
+        Name = "built-in entry", Group = CriteriaGroups.Request)]
     public const string SeededRow = "LB6";
 
     /// <summary>A request may not edit or delete a library entry someone else made.</summary>
     /// <remarks>Either send the entry again as a new library entry with another <c>name</c>, or ask an admin to
     /// change the entry.</remarks>
-    [Rule(RuleCategory.Forbidden, RuleConcern.Request, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Forbidden, RuleConcern.Request, Stops = RuleStop.Read,
+        Name = "not your entry", Group = CriteriaGroups.Request)]
     public const string NotYours = "LB7";
 }
 

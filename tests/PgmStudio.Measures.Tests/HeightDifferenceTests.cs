@@ -30,7 +30,7 @@ public class HeightDifferenceTests
         var cloud = new PieceId("cloud", "puff", 0);
         var record = Field((cloud, 2, 40, 42));
         await Assert.That(HeightDifference.OfThings(record)[cloud]).IsEqualTo(30);
-        await Assert.That(HeightDifference.Spans(record, 1)[(2, 0)]).IsEqualTo((40, 42));
+        await Assert.That(HeightDifference.Floating(record, 1)[(2, 0)]).IsEqualTo(CourseSet.Span(40, 42));
         await Assert.That(HeightDifference.TopOnGround(record)(2, 0)?.Piece.OfTheGround).IsTrue();
     }
 

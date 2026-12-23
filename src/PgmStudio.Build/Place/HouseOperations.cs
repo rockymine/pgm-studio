@@ -66,7 +66,10 @@ public static class HouseOperations
         if (house.Plan() is not { } plan)
         {
             site.Answers.AddRange(house.Check().Refusals.Select(refusal =>
-                Declined(refusal.Rule, house.Id, Word, $"makes no building: {refusal.Message}")));
+                refusal with
+                {
+                    Message = $"{Word} '{house.Id}' makes no building: {refusal.Message}", Severity = Severity.Decline, Field = null, Subjects = [house.Id],
+                }));
             return null;
         }
         if (StatedCheck.Declines(SizeCriteria.HouseWideEnough, new StatedRect(LayoutRoles.HousePlan, plan.Bounds, Name: house.Id)) is not { } narrow) return plan;

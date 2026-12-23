@@ -187,7 +187,7 @@ public sealed class XmlChecksTests
         var intent = FullIntent() with { Build = FullIntent().Build! with { MaxHeight = height }, Wools = wools ? FullIntent().Wools : [] };
         var findings = new Findings(XmlChecks.StatesBuildCeiling(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true)));
 
-        await Assert.That(findings.Select(finding => finding.Rule)).IsEquivalentTo(named ? new[] { EditZoneRules.NoBuildCeiling } : []);
+        await Assert.That(findings.Select(finding => finding.Key)).IsEquivalentTo(named ? new[] { EditZoneRules.NoBuildCeiling } : []);
         await Assert.That(findings.Refuses).IsFalse();
     }
 

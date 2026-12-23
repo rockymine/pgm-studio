@@ -15,12 +15,12 @@ public static class SlopeCriteria
     private static readonly MeasureAsked GroundUnder = new(MeasureName.HeightDifference, MeasureWay.Underneath, MeasureValue.Greatest);
 
     /// <summary>A boulder lies on ground of at most 45 degrees.</summary>
-    public static readonly Criterion BoulderOffTheFace = new("boulderOffTheFace", CriteriaGroups.Pieces,
+    public static readonly Criterion BoulderOffTheFace = new("boulder off the face", CriteriaGroups.Pieces,
         "The ground a boulder is placed on is inclined at most 45 degrees.", Subject.Region(LayoutRoles.BoulderSite), GroundUnder, Severity.Decline,
         [Limit.Most(nameof(BoulderMost), BoulderMost, MeasureUnit.Degrees)], Alias: DressingRules.BoulderOnAFace);
 
     /// <summary>A house stands on ground of at most 20 degrees; a report only.</summary>
-    public static readonly Criterion HouseOnGentleGround = new("houseOnGentleGround", CriteriaGroups.Pieces,
+    public static readonly Criterion HouseOnGentleGround = new("house on gentle ground", CriteriaGroups.Pieces,
         "The ground under a house is inclined at most 20 degrees.", Subject.Each(PieceKinds.House), GroundUnder, null,
         [Limit.Most(nameof(HouseMost), HouseMost, MeasureUnit.Degrees)]);
 

@@ -137,7 +137,7 @@ public static class ComposedBoardLibrary
     [
         .. SketchMeasures.Failed(BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a library board builds no ground"), SketchMeasures.Asked)
             .Where(judgement => judgement.Criterion.Verdict is not null)
-            .Select(judgement => new BoardComplaintDto(judgement.Criterion.Name, judgement.Raised().Rule, judgement.Says ?? "")),
+            .Select(judgement => new BoardComplaintDto(judgement.Criterion.Name, judgement.Criterion.Alias, judgement.Says ?? "")),
     ];
 
     /// <summary>Pixels a block takes on a library card.</summary>

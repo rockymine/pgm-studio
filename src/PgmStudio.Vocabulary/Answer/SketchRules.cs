@@ -8,7 +8,8 @@ public static class SketchRules
     /// <summary>The extent of a layout across its symmetry copies is more than 4,000,000 columns.</summary>
     /// <remarks>Either delete a shape from <c>shapes</c>, or move the shape closer to the symmetry centre until the
     /// layout covers fewer columns.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Studio, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Studio, Stops = RuleStop.Read,
+        Name = "board too large", Group = CriteriaGroups.Ground)]
     public const string BoardTooLarge = "SK2";
 
     /// <summary>The extent, in columns, that <see cref="BoardTooLarge"/> refuses past.</summary>
@@ -18,85 +19,93 @@ public static class SketchRules
     /// exist.</summary>
     /// <remarks>Either change the field the finding names to a name that exists, or add the palette to
     /// <c>themes</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme,
+        Name = "names nothing", Group = CriteriaGroups.Ground)]
     public const string NamesNothing = "SK3";
 
     /// <summary>A polygon or lasso has fewer than 3 points, a polyline fewer than 2 points, or a circle or polyline
     /// has a radius of 0 blocks or less.</summary>
     /// <remarks>Either set the <c>radius</c> of the shape to more than 0, or add points to <c>vertices</c> until a
     /// polygon has at least 3 and a polyline at least 2, or delete the shape from <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain,
+        Name = "shape draws nothing", Group = CriteriaGroups.Ground)]
     public const string DrawsNothing = "SK4";
 
     /// <summary>The floor of a shape is less than 0 blocks, or its top is more than 255 blocks, or its thickness is
     /// less than 0.</summary>
     /// <remarks>Change the <c>floor</c> and the <c>height</c> of the shape until the floor is at least 0, the
     /// thickness is at least 0 and the top is at most 255 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.World,
+        Name = "unbuildable height", Group = CriteriaGroups.Ground)]
     public const string UnbuildableHeight = "SK5";
 
     /// <summary>A map has no stored sketch.</summary>
     /// <remarks>Either send a sketch for the map, or send a plan for the map to compile, then send the request
     /// again.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Board, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Board, Stops = RuleStop.Read,
+        Name = "no stored sketch", Group = CriteriaGroups.Request)]
     public const string NothingStored = "SK6";
 
     /// <summary>A stored sketch has no shape that draws ground.</summary>
     /// <remarks>Either add a shape to <c>shapes</c> that encloses ground, or change a shape the finding names until
     /// it encloses ground.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read,
+        Name = "nothing drawn", Group = CriteriaGroups.Ground)]
     public const string NothingDrawn = "SK7";
 
     /// <summary>A sketch has no palettes, no terraform and no props.</summary>
     /// <remarks>Either add a palette to <c>themes</c>, or add a modifier to <c>modifiers</c>, or add a prop
     /// to <c>dressing.props</c>.</remarks>
-    [Rule(RuleCategory.Unfinished, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Unfinished, RuleConcern.Terrain, RuleConcern.World,
+        Name = "sketch without a finish", Group = CriteriaGroups.Ground)]
     public const string NoFinish = "SK8";
 
     /// <summary>A shape overlaps another shape on one layer, and its floor is at or above the top of the
     /// other.</summary>
     /// <remarks>Either move the upper shape to a layer of its own in <c>layers</c>, or delete the shape below it
     /// from <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "stacked in one layer", Group = CriteriaGroups.Ground)]
     public const string StackedInOneLayer = "SK9";
 
     /// <summary>Two layers share more than 1 course in the same column.</summary>
     /// <remarks>Either set the <c>base_y</c> of the upper layer to the top of the layer below it, or change the
     /// <c>height</c> of a shape on the layer below until the layers share at most 1 course.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "layers overlap", Group = CriteriaGroups.Ground)]
     public const string LayersOverlap = "SK10";
 
     /// <summary>A layout has more than 1 group with the same id.</summary>
     /// <remarks>Change the <c>id</c> of each duplicate group in <c>groups</c> to one that no other group
     /// has.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "group id twice", Group = CriteriaGroups.Ground)]
     public const string GroupIdTwice = "SK12";
 
     /// <summary>The band of a polyline overlaps itself.</summary>
     /// <remarks>Either split the polyline at the turn into two polylines in <c>shapes</c>, or change the
     /// <c>vertices</c> of the polyline until the turn is wider than its band.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "stroke laps itself", Group = CriteriaGroups.Ground)]
     public const string StrokeLapsItself = "SK25";
 
     /// <summary>An island of 16 or more places has open sky over it, stands over other ground and has no route of
     /// steps of at most 2 blocks to the largest island.</summary>
     /// <remarks>Add a shape to <c>shapes</c> that joins the island to the largest island in steps of at most 2
     /// blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World,
+        Name = "island not reached", Group = CriteriaGroups.Ground)]
     public const string MassUnreached = "SK11";
 
     /// <summary>An override add overlaps a taller override add that covers more columns and states another
     /// palette.</summary>
     /// <remarks>Either set the <c>theme</c> of the smaller shape to the <c>theme</c> of the taller shape, or change
     /// the <c>height</c> of the smaller shape until its top is at least the top of the taller shape.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme,
+        Name = "palette hidden under another", Group = CriteriaGroups.Ground)]
     public const string ThemeHiddenUnderAnother = "SK15";
 
     /// <summary>An add overlaps a subtract in the courses both cover, where the add is drawn after the subtract or
     /// on another layer.</summary>
     /// <remarks>Either change the <c>floor</c> of the shape that fills the hole until it is at least the top of the
     /// subtract, or change the subtract until it no longer overlaps the shape.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "drawn over a subtract", Group = CriteriaGroups.Ground)]
     public const string DrawnOverSubtraction = "SK13";
 
     /// <summary>A thing whose layers seat on the ground has no ground under any of its columns.</summary>
@@ -115,25 +124,27 @@ public static class SketchRules
     /// <remarks>Either change the <c>base_y</c> of the layers of the thing until it is at least the top of the
     /// structure, or move the marker in <c>placements</c> or the prop in <c>dressing.props</c> it stands
     /// on.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature,
+        Name = "thing inside a building", Group = CriteriaGroups.Pieces)]
     public const string ThingInBuilt = "SK18";
 
     /// <summary>A prop names a recipe that the sketch does not have.</summary>
     /// <remarks>Either add the recipe to <c>dressing.styles</c> under the name the prop gives, or change the
     /// <c>style</c> of the prop to a name in <c>dressing.styles</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Feature, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Feature, Stops = RuleStop.Read,
+        Name = "recipe not stated", Group = CriteriaGroups.Pieces)]
     public const string RecipeNotStated = "SK19";
 
     /// <summary>The height a layer's ground starts at is less than that of the layer listed before it.</summary>
     /// <remarks>Either move the layer before the layer it starts below in <c>layers</c>, or change the
     /// <c>base_y</c> of the layer until it is at least the <c>base_y</c> of the layer before it.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "stack out of order", Group = CriteriaGroups.Ground)]
     public const string StackOutOfOrder = "SK20";
 
     /// <summary>A point cut by a bend has no room on the side the bend asks for.</summary>
     /// <remarks>Either set the <c>wander</c> of the bend to at most the width of the narrowest neck or notch, or
     /// set the <c>step</c> of the bend to more than half the length of the edge.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, Name = "bend held back", Group = CriteriaGroups.Ground)]
     public const string BendHeldBack = "SK21";
 
     /// <summary>The number of anchor heights of a shape is not the number of its points, or a rectangle or circle
@@ -141,67 +152,77 @@ public static class SketchRules
     /// <remarks>Either set the <c>anchor_heights</c> of the shape to <c>null</c>, or change the shape to a polygon
     /// with as many <c>vertices</c> as <c>anchor_heights</c>. Set <c>frames</c>, <c>sides</c>, <c>points</c> or
     /// enclosure fields that cannot be read to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World,
+        Name = "heights or frames not read", Group = CriteriaGroups.Ground)]
     public const string PerVertexHeightUnread = "SK22";
 
     /// <summary>A shape with a palette has no column that has ground on all 8 sides, on its layer.</summary>
     /// <remarks>Either set the <c>theme</c> of the shape to <c>null</c> and its <c>material</c> to a block, or set
     /// the <c>rim.enabled</c> of the palette in <c>themes</c> to <c>false</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World,
+        Name = "palette shows only its edge", Group = CriteriaGroups.Ground)]
     public const string ThemeShowsOnlyItsEdge = "SK23";
 
     /// <summary>A shape states a palette, and it also states a material.</summary>
     /// <remarks>Either set the <c>theme</c> of the shape to <c>null</c>, or set the <c>material</c> of the shape to
     /// <c>null</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read,
+        Name = "paint stated twice", Group = CriteriaGroups.Ground)]
     public const string PaintStatedTwice = "SK24";
 
     /// <summary>An island that stands at several surfaces has more than 1 palette or material across its
     /// shapes.</summary>
     /// <remarks>Either set the <c>theme</c> of each shape of the island to one palette, or split the island in
     /// <c>shapes</c> with a notch through it.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme,
+        Name = "plateaus painted apart", Group = CriteriaGroups.Ground)]
     public const string PlateausPaintedApart = "SK27";
 
     /// <summary>The flat entry plate past a flight's outer end stands lower than ground a shape laid, and the build cuts
     /// that ground down to it.</summary>
     /// <remarks>Either move the shape clear of the flat past the flight's last tread, the entry's width and its
     /// <c>place</c> long, or change the entry's <c>rise</c> until its last tread stands at the shape's top.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "entry plate cuts a shape", Group = CriteriaGroups.Ground)]
     public const string PlaceCutsShape = "SK33";
 
     /// <summary>A layer names a thing that <c>things</c> does not have.</summary>
     /// <remarks>Either add the thing to <c>things</c> with the id the layer names, or set the <c>thing</c> of the
     /// layer to <c>null</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read,
+        Name = "thing not stated", Group = CriteriaGroups.Pieces)]
     public const string ThingNotStated = "SK35";
 
     /// <summary>A layout states more than 1 thing with the same id, or a thing with no id.</summary>
     /// <remarks>Change the <c>id</c> of each duplicate thing in <c>things</c> to one that no other thing
     /// has.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Structure, Stops = RuleStop.Read,
+        Name = "thing id twice", Group = CriteriaGroups.Pieces)]
     public const string ThingIdTwice = "SK36";
 
     /// <summary>A thing states a kind that is not structure, prop or schematic.</summary>
     /// <remarks>Set the <c>kind</c> of the thing in <c>things</c> to structure, prop or schematic.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read,
+        Name = "unknown thing kind", Group = CriteriaGroups.Pieces)]
     public const string ThingKindUnknown = "SK37";
 
     /// <summary>A shape states both <c>override</c> and a <c>height_mode</c> of raise, sink or drape.</summary>
     /// <remarks>Either set the <c>override</c> of the shape to <c>false</c>, or set its <c>height_mode</c> to
     /// level with a <c>height</c> counted from the world's floor.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read,
+        Name = "override with a measured height", Group = CriteriaGroups.Ground)]
     public const string OverrideMeasuresCleared = "SK38";
 
     /// <summary>The centre of the symmetry puts a copy where it is not on whole blocks.</summary>
     /// <remarks>Either set both <c>centerX</c> and <c>centerZ</c> of the game settings' <c>symmetry</c> to whole
     /// numbers or both to halves, or set its <c>mode</c> to rot_180, mirror_x or mirror_z.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, Stops = RuleStop.Read,
+        Name = "centre splits blocks", Group = CriteriaGroups.Ground)]
     public const string CentreSplitsBlocks = "SK39";
 
     /// <summary>A polygon, lasso or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain,
+        Name = "shape without area", Group = CriteriaGroups.Ground)]
     public const string DrawsNoArea = "SK31";
 }

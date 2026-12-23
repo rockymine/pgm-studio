@@ -56,6 +56,6 @@ public sealed class RoomHousesTests
         var (wings, raised) = RoomHouses.Of(House(new Rectangle(1, 1, 7, 9), new Rectangle(5, 3, 13, 7)), Frame, [new Rectangle(0, 0, 14, 10)], "spawn-red");
 
         await Assert.That(wings).IsNotEmpty();
-        await Assert.That(raised.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(WingJointRules.Overlapping, false)]);
+        await Assert.That(raised.Select(finding => (finding.Key, finding.Refuses))).IsEquivalentTo([(WingJointRules.Overlapping, false)]);
     }
 }

@@ -64,7 +64,7 @@ public static class ClaimRaster
             .AppendJoin("  ", Classes.Select((name, index) => $"{TextGrid.Base36(index)} {name}"))
             .Append("  space void\n");
         TextGrid.Frame(text, grid.MinX, grid.MinZ, grid.Width, grid.Height, 1, (column, row) => grid.Rows[row][column]);
-        foreach (var decline in declines) text.Append($"decline {decline.Rule} {decline.Message}\n");
+        foreach (var decline in declines) text.Append($"{decline.Line}\n");
         text.Append($"placed {placed}, declined {declines.Count}\n");
         return text.ToString();
     }

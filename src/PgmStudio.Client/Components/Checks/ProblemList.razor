@@ -20,7 +20,7 @@
       }
       @foreach (var row in group)
       {
-        var rule = RuleOf(row.Rule);
+        var rule = RuleOf(row.Said.Rule);
         var title = Title(row, rule);
         var isOpen = open.Contains(row.Key);
         <details class="problem-row" open="@isOpen" @key="row.Key">
@@ -29,8 +29,15 @@
             <span class="problem-sev problem-sev--@Slug(kind)" role="img" aria-label="@One(kind)" title="@One(kind)">
               <i data-lucide="@Glyph(kind)"></i>
             </span>
-            <a class="problem-id" href="@($"/rules?rule={Uri.EscapeDataString(row.Rule)}")" target="_blank" rel="noopener"
-               title="@($"Open rule {row.Rule}")" @onclick:stopPropagation>@row.Rule<i data-lucide="external-link"></i></a>
+            @if (row.Said.Rule is { } id)
+            {
+              <a class="problem-id" href="@($"/rules?rule={Uri.EscapeDataString(id)}")" target="_blank" rel="noopener"
+                 title="@($"Open rule {id}")" @onclick:stopPropagation>@id<i data-lucide="external-link"></i></a>
+            }
+            else
+            {
+              <span class="problem-id">@row.Said.Name</span>
+            }
             <span class="problem-sum">@title</span>
             @if (row.Reading is not null)
             {
@@ -76,7 +83,7 @@
                   </div>
                 </div>
               }
-              @if (Actions?.GetValueOrDefault(row.Rule) is { } actions)
+              @if (Actions?.GetValueOrDefault(row.Said.Key) is { } actions)
               {
                 <div class="problem-actions">@actions</div>
               }

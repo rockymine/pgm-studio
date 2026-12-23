@@ -23,10 +23,11 @@ public static class SoilOperations
         foreach (var blocks in smothered)
             Commit.Write(world, log, BuildOperations.Change, blocks.Key, [], [(null, [.. blocks])]);
 
-        var most = smothered.MaxBy(blocks => blocks.Count())!;
+        var pieces = smothered.OrderByDescending(blocks => blocks.Count()).ToList();
+        var turned = pieces.SelectMany(blocks => blocks).Select(block => (block.X, block.Y, block.Z)).ToList();
         return new Finding(TerrainThemeRules.GrassTurnedToDirt,
-            $"{Wording.Count(smothered.Sum(blocks => blocks.Count()), "block")} of grass, podzol, mycelium or farmland turned to dirt under "
-            + $"{Wording.Count(smothered.Count, "piece")}, {most.Count()} of them under {most.Key.Kind} '{most.Key.Unit}' from ({most.First().X}, {most.First().Y}, {most.First().Z})",
-            Severity: null, Field: "themes", Subjects: [.. smothered.Select(blocks => blocks.Key.Unit).Distinct()]);
+            $"{Wording.Count(turned.Count, "block")} of grass, podzol, mycelium or farmland turned to dirt under "
+            + $"{Wording.Count(pieces.Count, "piece")}, {pieces[0].Count()} of them under {pieces[0].Key.Kind} '{pieces[0].Key.Unit}'",
+            Severity: null, Field: "themes", Subjects: [.. pieces.Select(blocks => blocks.Key.Unit).Distinct()]) { Blocks = FoundBlocks.Of(turned) };
     }
 }

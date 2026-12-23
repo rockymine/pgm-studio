@@ -8,11 +8,14 @@ lists none.
 
 ## A finding
 
-A finding is a **rule id**, a **sentence**, and **what it is about**.
+A finding is a **name**, a **sentence**, and **what it is about**.
 
-The id is stable forever, so an agent or a canvas can key on it. The sentence carries the measured numbers, so
-it says *this one is 2 × 8* and the author can act on it. What it is about is a **field** where a document field
-is nameable and **subjects** where the fault names pieces, props, zones or wings the editor can highlight. A
+The name says in words which rule or criterion raised it, such as `road standoff`, and is on every finding. The older
+**rule id**, `rule`, stands beside it and is stable forever, so an agent or a canvas can key on it. A criterion no older
+rule stands for answers its name alone and no `rule`.
+
+The sentence carries the measured numbers, so it says *this one is 2 × 8* and the author can act on it. What it is
+about is a **field** where a document field is nameable and **subjects** where the fault names pieces, props, zones or wings the editor can highlight. A
 finding carries either, both or neither.
 
 **A finding has one of three severities, in order of what it took, or none.**
@@ -26,6 +29,19 @@ finding carries either, both or neither.
 
 The decline is the one a caller most needs. A 2xx with a decline under `warnings` is the only answer to *did
 everything I posted survive*.
+
+**A finding says where it belongs and which blocks it means:**
+
+| Key | Holds |
+|---|---|
+| `group` | what it is about: `ground`, `zones`, `goals`, `pieces`, `layout`, `blocks`, `reading` or `request` |
+| `stage` | the stage of the build that found it: `ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`. Absent for a fault of a document or of the finished map |
+| `blocks` | how many blocks (`count`), the box around them (`min` and `max`, both blocks of the box) and the first ten (`listed`), each x, y, z. Absent where it names none |
+| `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
+
+**A finding is written on one line in one way.** `Finding.Line` is the verdict, the name with the id after it, the
+sentence and the field: `decline road standoff (DR-ROAD): tree 't1' stands on … (dressing.props)`. The report, the
+criteria read, the claims read and the log of pre-flight all print it.
 
 **A finding states its edit where the fix is mechanical.** The `edit` names the document (`refinement`,
 `places`, `layout`, `intent`, or `request` for a parameter to send again), the path, one of four operations
@@ -57,10 +73,14 @@ the open task that would resolve it.
 
 ```json
 {
+  "name": "wool room level with ground",
   "rule": "WX11",
-  "message": "woolRoomLevelWithGround fails woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
+  "group": "goals",
+  "message": "wool room level with ground fails woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
   "severity": "complaint",
   "subjects": ["woolRoom:red-blue#0"],
+  "blocks": {"count": 6, "min": [6, 21, 0], "max": [6, 21, 5], "listed": [[6, 21, 0], [6, 21, 1]]},
+  "measured": {"value": 8, "high": 1, "measure": "heightDifference", "unit": "blocks"},
   "edit": {
     "document": "layout",
     "path": "modifiers",
@@ -117,7 +137,7 @@ complained about or declined, and no key when nothing was, so a caller reads `wa
 it over whatever the route answered, so a route that ran a gate never drops a complaint.
 
 **A success that is not JSON carries the header `Pgm-Warnings`**, the count and then each rule id once:
-`3 DR-CLAIM DR-KEEP`. The export zip and the XML route answer it, and the zip also holds
+`3 DR-CLAIM DR-KEEP`. A finding without an id is named there by its name joined by hyphens. The export zip and the XML route answer it, and the zip also holds
 `region/dressing-report.json`.
 
 **An export asked to override its refusals turns them into complaints.** `GET /map/{slug}/export` and
@@ -133,6 +153,9 @@ every column of the board and names them there, and `GET /map/{slug}/findings` a
 findings are the answer.
 
 ## A rule
+
+**A rule has one name in words**, stated as `Name` in its `[Rule]` attribute, or by the one criterion that cites it.
+`RuleNamesTests` holds the names to plain words and to one rule each.
 
 **A rule id is grouped by what it is about**, and the same rule is asked wherever its question comes up. An
 objective rule asked at the composer and again at export keeps one id, so a reader meets one name for one
@@ -170,7 +193,7 @@ nothing is the fault a setting must avoid.
 
 | Ask | Answers |
 |---|---|
-| `GET /api/rules` | every rule: `{rule, family, owner, means, fix, category, concerns}`, with `stops` where the rule may refuse, and `level` and `levelSource` where set |
+| `GET /api/rules` | every rule: `{rule, name, group, family, owner, means, fix, category, concerns}`, with `stops` where the rule may refuse, and `level` and `levelSource` where set |
 | `GET /api/rules?family=PL`, `?rule=WL2`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
 | `GET /api/rules/criteria` | every criterion with its limits and the rule it cites; `?measure=distance&format=text` is the one list of every kept distance |
 | `GET /api/glossary` | every word a rule and a screen uses |
@@ -185,7 +208,7 @@ documentation, so the answer and the code are one text.
 2. Give it a `<summary>` saying what it refuses and a `<remarks>` saying what to do, in the glossary's words.
    `RuleTextTests` holds both texts to the rule-text surface in `PgmStudio.Vocabulary.Writing` and to the fix
    grammar it states.
-3. Give it a `[Rule]` attribute with its category and concerns, and `Stops` where it refuses on one of the three
+3. Give it a `[Rule]` attribute with its category, its concerns, its `Name` in words and its `Group`, and `Stops` where it refuses on one of the three
    grounds. `RulesEndpointTests` fails on a rule without one.
 4. Where the rule asks one field of a document, add a `FieldRow` to the `*Fields` class of that document.
 5. Otherwise raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`

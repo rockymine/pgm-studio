@@ -8,25 +8,25 @@ namespace PgmStudio.Criteria;
 public static class PathCriteria
 {
     /// <summary>The ground on either side of a path's line lies within <see cref="Tilt"/> blocks of each other.</summary>
-    public static readonly Criterion PathLevelAcross = Criterion.Complaint("pathLevelAcross", CriteriaGroups.Ground,
+    public static readonly Criterion PathLevelAcross = Criterion.Complaint("path level across", CriteriaGroups.Ground,
         "The ground on either side of a path's line lies within Tilt blocks of each other.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Across, MeasureValue.Greatest), Limit.Most(nameof(Tilt), Tilt - 1, MeasureUnit.Blocks));
 
     /// <summary>Each block of a path is at most one step up or down from the one before.</summary>
-    public static readonly Criterion PathWalkedAlong = Criterion.Complaint("pathWalkedAlong", CriteriaGroups.Ground,
+    public static readonly Criterion PathWalkedAlong = Criterion.Complaint("path walked along", CriteriaGroups.Ground,
         "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
         Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, MeasureUnit.Blocks));
 
     /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built thing laid.</summary>
-    public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("pathOverNothingBuilt", CriteriaGroups.Ground,
+    public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("path over nothing built", CriteriaGroups.Ground,
         "A path lays at most Overlaid blocks over blocks a built thing laid.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
 
     /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
-    public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("strokeOutsideBuildings", CriteriaGroups.Ground,
+    public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("stroke outside buildings", CriteriaGroups.Ground,
         "A stroke lays no column inside the outer ring of a building's footprint.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
         Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = PieceKinds.House };
 
     /// <summary>A road ends where a player goes.</summary>
-    public static readonly Criterion RoadEndsAtPlace = new("roadEndsAtPlace", CriteriaGroups.Ground,
+    public static readonly Criterion RoadEndsAtPlace = new("road ends at place", CriteriaGroups.Ground,
         "A road ends at an objective, a house, a cave mouth, another road or the void.", Subject.Each(PieceKinds.Stroke), null, Severity.Complaint, [],
         Against: PieceKinds.House, Relation: "endsAtAPlace", Alias: DressingRules.RoadEnd);
 

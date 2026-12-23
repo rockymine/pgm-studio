@@ -11,33 +11,38 @@ public static class TerrainThemeRules
     /// <summary>A band, stop or side of a pattern has no material.</summary>
     /// <remarks>Add a <c>material</c> to the <c>bands</c> entry or the <c>stack</c> entry the finding names. Set
     /// the <c>stops</c> entry the finding names to a block or a pattern.</remarks>
-    [Rule(RuleCategory.Malformed, RuleConcern.Theme, RuleConcern.Terrain, Stops = RuleStop.Read)]
+    [Rule(RuleCategory.Malformed, RuleConcern.Theme, RuleConcern.Terrain, Stops = RuleStop.Read,
+        Name = "material missing", Group = CriteriaGroups.Ground)]
     public const string MaterialMissing = "PT2";
 
     /// <summary>A sampled pattern's period is less than 2 blocks.</summary>
     /// <remarks>Set the <c>cellSize</c> of a <c>cell</c> or <c>voronoi</c> pattern to at least 2 blocks. Set the
     /// <c>scale</c> of a <c>noise</c>, <c>turbulence</c> or <c>electric</c> pattern to at least 2 blocks.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Theme, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Theme, RuleConcern.Terrain,
+        Name = "pattern too fine", Group = CriteriaGroups.Ground)]
     public const string BrushTooFine = "PT3";
 
     /// <summary>The rise of a sampled pattern in the wall or fill of a palette is less than 1 block.</summary>
     /// <remarks>Either set the <c>rise</c> of the pattern to at least 1 block, or change the <c>kind</c> of the
     /// pattern to <c>solid</c> or <c>checker</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain,
+        Name = "flat pattern on a face", Group = CriteriaGroups.Ground)]
     public const string FlatFieldOnAFace = "PT4";
 
     /// <summary>A paint rule's <c>near</c> names a modifier or one of the map's places that does not exist, names
     /// both, or names neither.</summary>
     /// <remarks>Either change the <c>near.modifier</c> or the <c>near.place</c> of the paint rule to an id the map
     /// has, or delete the <c>near</c> from the <c>paint</c> entry.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Theme, RuleConcern.Terrain)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Theme, RuleConcern.Terrain,
+        Name = "paint rule near nothing", Group = CriteriaGroups.Ground)]
     public const string HeldToNothing = "PT7";
 
     /// <summary>Grass, podzol, mycelium or farmland of the ground lay under a full block of a piece, and the build
     /// turned it to dirt.</summary>
     /// <remarks>Change the <c>surface</c> of the palette under the pieces the finding names in <c>themes</c> to a
     /// material without grass, only where dirt is unwanted.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World,
+        Name = "grass turned to dirt", Group = CriteriaGroups.Blocks)]
     public const string GrassTurnedToDirt = "PT8";
 
     /// <summary>The finest period a sampled pattern may vary over, in blocks — <see cref="BrushTooFine"/>'s
