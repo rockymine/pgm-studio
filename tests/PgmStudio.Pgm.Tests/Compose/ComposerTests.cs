@@ -30,7 +30,7 @@ public sealed class ComposerTests
     {
         var cells = new HashSet<Column>();
         foreach (var piece in plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
-                                                  && !MidCarver.IsStone(p.Id)))
+                                                  && !ComposedBoards.IsStone(p.Id)))
             for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
                 for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
                     cells.Add((x, z));
@@ -89,10 +89,10 @@ public sealed class ComposerTests
         foreach (var (players, seed) in Sweep())
         {
             var plan = ComposedBoards.Of(new ComposeRequest(players, seed: seed)).Plan;
-            foreach (var p in plan.Rects.Where(p => !MidCarver.IsStone(p.Id)))
+            foreach (var p in plan.Rects.Where(p => !ComposedBoards.IsStone(p.Id)))
                 await Assert.That(p.Rect.MinZ > 0).IsTrue()
                     .Because($"piece {p.Id} crosses the axis @ {players}p seed {seed}");
-            foreach (var stone in plan.Rects.Where(p => MidCarver.IsStone(p.Id)))
+            foreach (var stone in plan.Rects.Where(p => ComposedBoards.IsStone(p.Id)))
             {
                 var (near, far) = (stone.Rect.MinZ, stone.Rect.MinZ + stone.Rect.Depth);
                 await Assert.That(near == -far || near >= 0).IsTrue()
@@ -170,7 +170,7 @@ public sealed class ComposerTests
                 // unit. The stones it carries are inside it by construction — BZ7's sanctioned encasing.
                 var bandRect = stages.Mid.BandRect;
                 foreach (var p in stages.Plan.Rects.Where(p => !PieceRoles.Annotations.Contains(p.Role)
-                                                             && !MidCarver.IsStone(p.Id)))
+                                                             && !ComposedBoards.IsStone(p.Id)))
                 {
                     var ox = Math.Min(p.Rect.MinX + p.Rect.Width, bandRect.MinX + bandRect.Width) - Math.Max(p.Rect.MinX, bandRect.MinX);
                     var oz = Math.Min(p.Rect.MinZ + p.Rect.Depth, bandRect.MinZ + bandRect.Depth) - Math.Max(p.Rect.MinZ, bandRect.MinZ);

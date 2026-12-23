@@ -8,7 +8,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Build.Composition.Boards;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// Everything a board states that its plan cannot: the paint on the compiled shapes, the storeys and shapes
