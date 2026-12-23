@@ -7,11 +7,11 @@ namespace PgmStudio.Criteria;
 public static class PlacementCriteria
 {
     /// <summary>A tree recipe placed several times shows every turn before one turn repeats.</summary>
-    public static readonly Criterion TreeTurnsUsed = Criterion.Complaint("treeTurnsUsed", CriteriaGroups.Pieces,
+    public static readonly Criterion TreeTurnsUsed = Criterion.Complaint("tree turns used", CriteriaGroups.Pieces,
         "A tree recipe placed several times shows every turn before one turn repeats.", Subject.Each(PieceKinds.Tree), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnusedTurns), Limit.Most("turns unused", 0, MeasureUnit.Count, "turns"));
 
     /// <summary>The nearest other copy of a tree recipe stands at another turn.</summary>
-    public static readonly Criterion NearestTreeTurned = Criterion.Complaint("nearestTreeTurned", CriteriaGroups.Pieces,
+    public static readonly Criterion NearestTreeTurned = Criterion.Complaint("nearest tree turned", CriteriaGroups.Pieces,
         "The nearest other copy of a tree recipe stands at another turn.", Subject.Each(PieceKinds.Tree), "nearestCopyTurned");
 
     /// <summary>Every placement criterion, each a complaint.</summary>

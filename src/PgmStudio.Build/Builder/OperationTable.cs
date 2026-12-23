@@ -31,19 +31,19 @@ public static class OperationTable
         Placed<WoolSpawnSettings>(PieceKinds.WoolSpawn, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Pad(site, piece)),
         Placed<Intent.SpawnIntent>(PieceKinds.Spawn, BuildStages.GamePieces, RoomOperations.Spawn),
         Placed<PadSettings>(PieceKinds.SpawnPoint, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Pad(site, piece)),
-        Placed<WoolMonumentSettings>(PieceKinds.WoolMonument, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Monument(site, piece)),
-        Placed<Intent.WallStructure>(PieceKinds.Wall, BuildStages.GamePieces, StructureOperations.Wall),
-        Placed<CubeSettings>(PieceKinds.IronCube, BuildStages.GamePieces, (site, piece, cube) => site.Lay(piece, cube.Layer, site.LaidGround)),
-        Placed<ChestSettings>(PieceKinds.Chest, BuildStages.GamePieces, (site, piece, chest) => site.Lay(piece, chest.Layer)),
-        Placed<LineSettings>(PieceKinds.RedstoneLine, BuildStages.GamePieces, (site, piece, line) => site.Lay(piece, line.Layer)),
-        Placed<Intent.BuildIntent>(PieceKinds.Outline, BuildStages.GamePieces, StructureOperations.Outline),
-        Placed<Intent.DestroyableIntent>(PieceKinds.Destroyable, BuildStages.GamePieces, GoalOperations.Destroyable),
-        Placed<Intent.CoreIntent>(PieceKinds.Core, BuildStages.GamePieces, GoalOperations.Core),
-        Placed<Intent.ControlPointIntent>(PieceKinds.ControlPoint, BuildStages.GamePieces, GoalOperations.ControlPoint),
-        Placed<BannerSettings>(PieceKinds.FlagPost, BuildStages.GamePieces, (site, piece, banner) => site.Lay(piece, banner.Layer)),
-        Placed<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces, GoalOperations.Marker),
-        Placed<PadSettings>(PieceKinds.Spawner, BuildStages.GamePieces, (site, piece, _) => site.Lay(piece)),
-        Placed<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces, StructureOperations.ScoreBox),
+        Laid<WoolMonumentSettings>(PieceKinds.WoolMonument, BuildStages.GamePieces),
+        Laid<Intent.WallStructure>(PieceKinds.Wall, BuildStages.GamePieces),
+        Laid<CubeSettings>(PieceKinds.IronCube, BuildStages.GamePieces),
+        Laid<ChestSettings>(PieceKinds.Chest, BuildStages.GamePieces),
+        Laid<LineSettings>(PieceKinds.RedstoneLine, BuildStages.GamePieces),
+        Laid<Intent.BuildIntent>(PieceKinds.Outline, BuildStages.GamePieces),
+        Laid<DestroyableSettings>(PieceKinds.Destroyable, BuildStages.GamePieces),
+        Laid<CoreSettings>(PieceKinds.Core, BuildStages.GamePieces),
+        Laid<ControlPointSettings>(PieceKinds.ControlPoint, BuildStages.GamePieces),
+        Laid<BannerSettings>(PieceKinds.FlagPost, BuildStages.GamePieces),
+        Laid<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces),
+        Laid<PadSettings>(PieceKinds.Spawner, BuildStages.GamePieces),
+        Laid<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces),
         Whole<MapPaint>(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, PaintOperations.Themes),
         Each<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change, CarveOperations.Carve),
         Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),
@@ -57,7 +57,7 @@ public static class OperationTable
         Dressed<FloraProp>(PieceKinds.Flora, BuildStages.Populate, BuildOperations.Overlay, FloraOperations.Flora),
         Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
         Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
-        Placed<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate, StructureOperations.Observer),
+        Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
         Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) => SoilOperations.Soil(site.World, site.Log)),
         Whole<BiomeField>(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, PaintOperations.Biome),
     ];
@@ -76,6 +76,8 @@ public static class OperationTable
     /// <summary>The row that builds a piece; a piece without one throws.</summary>
     public static OperationRow Of(Piece piece) => ByWord[piece.Id.Kind].SingleOrDefault(row => row.Settings.IsInstanceOfType(piece.Settings))
         ?? throw new ArgumentException($"no operation builds {piece.Id} from {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
+
+    private static OperationRow Laid<T>(string word, string stage) => Placed<T>(word, stage, (site, piece, _) => site.Lay(piece));
 
     private static OperationRow Placed<T>(string word, string stage, Action<BuildSite, Piece, T> run) => Each(word, stage, BuildOperations.Place, run);
 

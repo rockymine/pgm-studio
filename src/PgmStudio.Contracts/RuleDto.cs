@@ -14,13 +14,16 @@ namespace PgmStudio.Contracts;
 /// <param name="Level"><c>refuse</c>, <c>hint</c> or <c>measure</c>, where a setting states it.</param>
 /// <param name="LevelSource">Which setting stated <paramref name="Level"/>; absent with it.</param>
 /// <param name="Stops">Why the rule may refuse; absent where it never does.</param>
+/// <param name="Name">The rule's name in words.</param>
+/// <param name="Group">What the rule is about, one word.</param>
 public sealed record RuleDto(
     string Rule, string Family, string Owner, string Means, string? Fix = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RuleCategory? Category = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<RuleConcern>? Concerns = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(RuleLevels))] string? Level = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(RuleLevelSources))] string? LevelSource = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RuleStop? Stops = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RuleStop? Stops = null,
+    string? Name = null, [property: WordSet(typeof(CriteriaGroups))] string? Group = null);
 
 /// <summary>An admin's level for one rule (<c>PUT /api/rules/{rule}/level</c>).</summary>
 /// <param name="Level"><c>refuse</c> or <c>hint</c>.</param>

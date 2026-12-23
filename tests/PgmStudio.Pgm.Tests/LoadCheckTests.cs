@@ -98,7 +98,7 @@ public sealed class LoadCheckTests
         const string wool = "<wool team=\"red\" color=\"light blue\" location=\"1,2,3\" monument=\"stand\"/>";
         const string blue = "<team id=\"blue\" color=\"blue\" max=\"8\">Blue</team>";
 
-        await Assert.That(Of(Loads.Replace(wool, wool + wool)).Select(finding => finding.Rule)).IsEquivalentTo([ObjectiveRules.OneMonumentPerTeam]);
+        await Assert.That(Of(Loads.Replace(wool, wool + wool)).Select(finding => finding.Key)).IsEquivalentTo([ObjectiveRules.OneMonumentPerTeam]);
         await Assert.That(Of(Loads.Replace(blue, blue + blue.Replace("blue", "green") + blue.Replace("blue", "yellow")))).IsEmpty();
     }
 

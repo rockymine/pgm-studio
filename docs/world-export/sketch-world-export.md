@@ -84,17 +84,17 @@ refuses a map is judged on the build so far (`StageEnd.At`). A criterion whose m
 is judged later. The walk is one, and it is judged on the finished map.
 
 **The author is told why the build ended.** `BuiltWorld.Ended` holds the stage and each failed judgement. The export
-answers it as its refusal, `GET /api/map/{slug}/criteria` answers those judgements alone, and every other read of the
+answers it as its refusal, `GET /api/map/{slug}/criteria` answers those findings alone, and every other read of the
 world carries it under `warnings` and in `Pgm-Warnings`. An export that overrides refusals builds to the last stage.
 
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per
 part, writes them into the world and appends a `BuildStep` to the `WorldProvenance`. Nothing else sets a block of the
 map or appends a step; the checker's `writers-set-block` and `writers-append-step` rules hold that. A piece with one
-block above or below the world is not laid at all, and the criterion `pieceInsideWorld` names it (`EX11`).
+block above or below the world is not laid at all, and the criterion `piece inside world` names it (`EX11`).
 
 **Grass turns to dirt under what stands on it.** The soil is the last blocks the build changes. Under every full block
 of a piece on the ground, grass, podzol or another surfacing block becomes dirt. Leaves and snow leave it as it is.
-Each piece that stands on grass gets one step, a `change` that colours the blocks. The criterion `surfaceOneCourse`
+Each piece that stands on grass gets one step, a `change` that colours the blocks. The criterion `surface one course`
 complains of grass that a theme or a drawn shape buries.
 
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
@@ -290,13 +290,13 @@ bedrock pad** the observer stands on the middle of, and **one, two or four sign 
 covers the four cells round the integer corner the point snaps to, so a board whose middle is the corner (0, 0)
 gets a pad on x and z −1..0. It is placed at the observer's **authored, floating Y** — *not* terrain-snapped,
 §5 — and lifted above the highest block in its own footprint where the board builds something there, since the
-floor course is bedrock written through whatever occupies those cells; the criterion `observerAtHeight` complains of a lift.
+floor course is bedrock written through whatever occupies those cells; the criterion `observer at height` complains of a lift.
 
 **A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
 The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default
 platform** of stone, one block wider on every side than the pad, the sign rows and the holders, so the holders
 stand on it and a stand over the void is walkable to its signs. The platform is a stand-in for a piece the map
-builds itself, and the criterion `observerDecorated` complains wherever it is laid (`GET /map/{slug}/criteria`).
+builds itself, and the criterion `observer decorated` complains wherever it is laid (`GET /map/{slug}/criteria`).
 Top-down, a stand with a holder to the north and one to the south (`H` = holder, `s` = sign, `P` = pad, `.` = the
 platform, the platform's course under the signs and holders too):
 
@@ -462,7 +462,7 @@ display region, since the marker is what that region names.
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
 column of the structure there is at least its `float` of air before whatever stands below.
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
-complaint of the criterion `goalKeepsFloat`. A goal the block rules keep from being broken, as over void outside every
+complaint of the criterion `goal keeps float`. A goal the block rules keep from being broken, as over void outside every
 build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it. A goal meant to rest lower switches its
 `floatCheck` off.
@@ -506,7 +506,15 @@ core floats its float, a flag's banner stands on the ground, and a control point
 
 **A recipe builds a piece from what it states.** `RecipeCatalogue.Build` hands the settings of a piece and its material to
 the build of its recipe and gets back the stamp: named parts in a frame of its own, front or back to the north. A seed is
-one of the settings. An operation adds what only the map around the piece can say, such as the ground under a wall.
+one of the settings.
+
+**A piece that depends on its surroundings reads them in one place.** The `Reads` of its recipe answers the settings to
+build from, and where the piece stands if the site decides it: the ground under a wall, the blocks round a score box, the
+clear height over the spawn of the observers. It writes nothing. Every recipe piece is laid by the same call,
+`BuildSite.Lay`.
+
+**A stamp stands on its y 0.** What it holds under that lies in the ground, as a goal's plate and a control point's skirt
+do, and the height of the piece is measured without it. Such a part is left out alone where the world ends above it.
 
 **The placement turns a piece.** Each image of a symmetry is a piece of its own with its own frame, and no build takes a
 turn or a symmetry.
@@ -521,9 +529,8 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
 | `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
-| `GoalRecipes.Plate` | `plate` | the goal |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
-| `ChestRecipes.Defence` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
+| `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |
 | `StructureStamper.Foundation` | `foundation` | the room |
 | `HouseStamper.Stamp` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the room, or the building of the dressing |
@@ -531,9 +538,9 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `holders`, `signs` | `observer` |
 | `StructureRecipes.Pad` | `pad` | the spawner, or the spawn |
-| `GoalRecipes.Destroyable` | `body`, `core` | the intent's destroyable stamp |
+| `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's destroyable stamp |
 | `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
-| `GoalRecipes.ControlPoint`, `Skirt` | `pad`, `air`, `skirt` | the intent's control point stamp |
+| `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `StructureRecipes.Banner` | `banner` | the intent's post stamp |
 | `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
 | `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the spawn |

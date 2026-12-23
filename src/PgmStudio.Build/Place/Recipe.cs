@@ -1,4 +1,5 @@
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
@@ -34,12 +35,18 @@ public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of,
     /// <summary>A build from settings that hold everything it needs.</summary>
     public static RecipeBuild By<T>(Func<T, Stamp> build) => new(typeof(T), (settings, _) => build((T)settings));
 
-    /// <summary>A build that lays the material of its piece where it has one.</summary>
+    /// <summary>A build that lays the material its piece may have.</summary>
     public static RecipeBuild By<T>(Func<T, BlockState?, Stamp> build) => new(typeof(T), (settings, material) => build((T)settings, material));
 
     /// <summary>A build that lays the material every piece of it has.</summary>
     public static RecipeBuild InMaterial<T>(Func<T, BlockState, Stamp> build) => new(typeof(T), (settings, material) => build((T)settings, material!.Value), true);
 }
+
+/// <summary>What a recipe is told once the site is read.</summary>
+/// <param name="Settings">What it builds from.</param>
+/// <param name="At">Where it stands, or null as read.</param>
+/// <param name="Ground">The log whose ground counts, or null for the current one.</param>
+public sealed record SiteReading(object Settings, Placement? At = null, WorldProvenance? Ground = null);
 
 /// <summary>The word, the settings and the make of one kind of piece.</summary>
 /// <param name="Word">The kind it builds, a <see cref="Vocabulary.PieceKinds"/> word.</param>
@@ -48,5 +55,6 @@ public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of,
 /// <param name="Built">What its blocks come from.</param>
 /// <param name="Seeded">Whether a seed changes it.</param>
 /// <param name="Build">What makes its blocks, or null where an operation still does.</param>
+/// <param name="Reads">What it takes from the site, or null for nothing.</param>
 public sealed record Recipe(string Word, IReadOnlyList<Type> Settings, RecipeSize Size, RecipeForm Built, bool Seeded = false,
-    RecipeBuild? Build = null);
+    RecipeBuild? Build = null, Func<BuildSite, Piece, SiteReading?>? Reads = null);

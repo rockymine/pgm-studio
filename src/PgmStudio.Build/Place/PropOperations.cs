@@ -80,7 +80,7 @@ public static class PropOperations
         if (own.Where(at => at.Y < VoxelWorld.MaxHeight && world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
                 .OrderBy(at => at.Y).ThenBy(at => at.X).ThenBy(at => at.Z).Select(at => ((int X, int Y, int Z)?)at).FirstOrDefault() is { } taken
             && TurnsAway(Declined(DressingRules.PropCut, cloud.Id, PieceKinds.Cloud,
-                $"has a block at ({taken.X}, {taken.Y}, {taken.Z}), inside {world.GetBlock(taken.X, taken.Y, taken.Z).Id} already standing"),
+                $"has a block at ({taken.X}, {taken.Y}, {taken.Z}), inside {world.GetBlock(taken.X, taken.Y, taken.Z).Id} already standing") with { Blocks = FoundBlocks.Of([taken]) },
                 site.Answers, out var decline))
         {
             site.Answers.Add(decline!);
@@ -160,7 +160,7 @@ public static class PropOperations
                     ? (DressingRules.GroundTaken, $", where {there} already stands")
                 : world.GetBlock(x, course - 1, z).Id == Blocks.Air ? (DressingRules.NoGround, " with nothing under it") : ("", "");
             if (rule.Length == 0) continue;
-            site.Answers.Add(Declined(rule, id, PieceKinds.Chest, $"is stated at ({x}, {course}, {z}){why}"));
+            site.Answers.Add(Declined(rule, id, PieceKinds.Chest, $"is stated at ({x}, {course}, {z}){why}") with { Blocks = FoundBlocks.Of([(x, course, z)]) });
             return PlacedCopies.None;
         }
 

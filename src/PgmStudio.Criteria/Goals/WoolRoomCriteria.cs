@@ -15,24 +15,24 @@ public static class WoolRoomCriteria
     private static readonly Subject Rooms = Subject.Each(PieceKinds.WoolRoom) with { NotUnder = PieceKinds.Enclosure };
 
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
-    public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner", CriteriaGroups.Goals,
+    public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("wool room in corner", CriteriaGroups.Goals,
         "A wool room no enclosure roofs has at least two faces on the void.", Rooms, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.FacesOnVoid),
         Limit.Least(nameof(FacesOnVoidLeast), FacesOnVoidLeast, MeasureUnit.Count, "faces")) with { Alias = LayoutRules.WoolRoomOnGround };
 
     /// <summary>No face of a wool room on the void has a strip players walk along before the void.</summary>
-    public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("woolRoomNotWalkedRound", CriteriaGroups.Goals,
+    public static readonly Criterion WoolRoomNotWalkedRound = Criterion.Complaint("wool room not walked round", CriteriaGroups.Goals,
         "No face of a wool room on the void has a strip players walk along before the void.", Rooms, "voidAtWalls");
 
     /// <summary>Every wool room door opens onto a place one step from its sill.</summary>
-    public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("woolDoorMeetsGround", CriteriaGroups.Goals,
+    public static readonly Criterion WoolDoorMeetsGround = Criterion.Complaint("wool door meets ground", CriteriaGroups.Goals,
         "Every wool room door opens onto a place one step from its sill.", Rooms, "doorsMeetGround") with { Alias = LayoutRules.WoolDoorGround };
 
     /// <summary>A wool room shares no face with a spawn's room.</summary>
-    public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("woolRoomApartFromSpawn", CriteriaGroups.Goals,
+    public static readonly Criterion WoolRoomApartFromSpawn = Criterion.Complaint("wool room apart from spawn", CriteriaGroups.Goals,
         "A wool room shares no face with a spawn's room.", Rooms, "standsApartFrom") with { Against = PieceKinds.Spawn, Alias = LayoutRules.WoolRoomTouchesSpawn };
 
     /// <summary>A redstone line lies within <see cref="MarkReach"/> blocks of every wool room door.</summary>
-    public static readonly Criterion WoolDoorMarked = Criterion.Complaint("woolDoorMarked", CriteriaGroups.Goals,
+    public static readonly Criterion WoolDoorMarked = Criterion.Complaint("wool door marked", CriteriaGroups.Goals,
         "A redstone line lies within MarkReach blocks of every wool room door.", Rooms, new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door),
         Limit.Most(nameof(MarkReach), MarkReach, MeasureUnit.Blocks)) with { Against = StampParts.Line };
 

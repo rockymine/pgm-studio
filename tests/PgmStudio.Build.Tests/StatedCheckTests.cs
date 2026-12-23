@@ -15,7 +15,7 @@ public sealed class StatedCheckTests
     private static async Task Breaks(string? rule, params StatedRect[] stated)
     {
         var found = StatedCheck.Of(stated, new Fold(FoldMode.MirrorX, 100, 0));
-        await Assert.That(found.Select(finding => (finding.Rule, finding.Severity))).IsEquivalentTo(rule is null ? [] : new[] { (rule, (Severity?)Severity.Complaint) });
+        await Assert.That(found.Select(finding => (finding.Key, finding.Severity))).IsEquivalentTo(rule is null ? [] : new[] { (rule, (Severity?)Severity.Complaint) });
         await Assert.That(found.SelectMany(finding => finding.Subjects ?? []).Distinct()).IsEquivalentTo(rule is null ? [] : new[] { "it" });
     }
 

@@ -9,20 +9,20 @@ public static class RecordCriteria
     /// <summary>Every record criterion, each naming one relation of the measure catalogue.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        Of("markerFloats", "A marker floats with no block within one step.", Subject.Each(PieceKinds.Marker), "floats"),
-        Of("observerFloorLevel", "An observer stand's floor lies level with the ground beside it.",
+        Of("marker floats", "A marker floats with no block within one step.", Subject.Each(PieceKinds.Marker), "floats"),
+        Of("observer floor level", "An observer stand's floor lies level with the ground beside it.",
             Subject.Each(PieceKinds.Observer, StampParts.Floor), "liesLevel"),
-        Of("observerHoldersStand", "An observer stand's sign holders stand on the ground.",
+        Of("observer holders stand", "An observer stand's sign holders stand on the ground.",
             Subject.Each(PieceKinds.Observer, StampParts.Holders), "standsOnGround"),
-        Of("observerFloats", "An observer stand and all it touches keep clear of the ground.",
+        Of("observer floats", "An observer stand and all it touches keep clear of the ground.",
             Subject.Each(PieceKinds.Observer), "floatsWithWhatItTouches"),
-        Of("observerDecorated", "An observer stand is decorated by the map, not by the default platform.",
+        Of("observer decorated", "An observer stand is decorated by the map, not by the default platform.",
             Subject.Each(PieceKinds.Observer, StampParts.Platform), "absent"),
-        Of("pedestalStands", "A wool monument's pedestal stands on the ground.",
+        Of("pedestal stands", "A wool monument's pedestal stands on the ground.",
             Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal), "standsOnGround"),
-        Of("chestStands", "A chest stands on the ground.", Subject.Each(PieceKinds.Chest), "standsOnGround"),
-        Of("ironCubeStands", "An iron cube stands on the ground.", Subject.Each(PieceKinds.IronCube), "standsOnGround"),
-        Of("noCornerTouch", "A thing meets other blocks along a face, never at edges or corners alone.",
+        Of("chest stands", "A chest stands on the ground.", Subject.Each(PieceKinds.Chest), "standsOnGround"),
+        Of("iron cube stands", "An iron cube stands on the ground.", Subject.Each(PieceKinds.IronCube), "standsOnGround"),
+        Of("no corner touch", "A thing meets other blocks along a face, never at edges or corners alone.",
             Subject.Each(null), "meetsNothingAtCornersAlone"),
     ];
 

@@ -18,11 +18,14 @@ public sealed class BuildSite
     private readonly Lazy<Func<int, int, int, bool>> held;
     private readonly Lazy<Columns> protectedGround;
     private DressingSite? dressing;
+    private int staged;
 
     /// <summary>The site of <paramref name="map"/> on <paramref name="terrain"/>, laid already or by the ground stage.</summary>
     public BuildSite(ReadMap map, BuiltTerrain terrain, Standing standing)
     {
         (Map, Terrain, Standing) = (map, terrain, standing);
+        Answers = [.. map.Answers];
+        staged = Answers.Count;
         laidGround = new(() => Log.Steps.LastOrDefault(step => step.Stage == BuildStages.Ground) is { } last ? Log.After(last) : Log);
         held = new(HeldCourses);
         protectedGround = new(() => (map.Intent.Wools ?? []).SelectMany(standing.ProtectionOf).Concat(map.Intent.Spawns.SelectMany(standing.ProtectionOf)).Ground());
@@ -58,8 +61,8 @@ public sealed class BuildSite
     /// <summary>The course a sky marker hangs at.</summary>
     public int MarkerFloor { get; init; }
 
-    /// <summary>What the build says of its pieces.</summary>
-    public List<Finding> Answers { get; } = [];
+    /// <summary>What reading the map said, then what the build says of its pieces.</summary>
+    public List<Finding> Answers { get; }
 
     /// <summary>The blocks that fill the doorways of the wool rooms.</summary>
     public HashSet<(int X, int Y, int Z)> WoolDoors { get; } = [];
@@ -76,6 +79,15 @@ public sealed class BuildSite
     /// <summary>Opens the ground <paramref name="context"/> reads to the props.</summary>
     public void Dress(DressingContext context) => dressing = new DressingSite(World, Log, context);
 
+    /// <summary>Marks everything the build said since the last stage as found in <paramref name="stage"/>.</summary>
+    public void Close(string stage)
+    {
+        for (; staged < Answers.Count; staged++) Answers[staged] = Answers[staged] with { Stage = stage };
+        if (dressing is null) return;
+        for (var index = 0; index < dressing.Answers.Count; index++)
+            if (dressing.Answers[index].Stage is null) dressing.Answers[index] = dressing.Answers[index] with { Stage = stage };
+    }
+
     /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
@@ -83,10 +95,13 @@ public sealed class BuildSite
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
         Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
 
-    /// <summary>Lays what the recipe of <paramref name="piece"/> builds where its parent was laid; <paramref name="settings"/> say what the piece cannot.</summary>
-    public void Lay(Piece piece, string? layer = null, WorldProvenance? ground = null, object? settings = null)
+    /// <summary>Lays what the recipe of <paramref name="piece"/> builds from its statement and what it reads here, where its parent was laid.</summary>
+    public void Lay(Piece piece)
     {
-        if (piece.Parent is not { } parent || Log.Listed(parent) is not null) Place(RecipeCatalogue.Build(piece, settings), piece, layer, ground);
+        if (piece.Parent is { } parent && Log.Listed(parent) is null) return;
+        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
+        if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return;
+        Place(RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
     }
 
     private Func<int, int, int, bool> HeldCourses()

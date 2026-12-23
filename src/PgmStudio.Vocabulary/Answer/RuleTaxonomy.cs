@@ -155,6 +155,12 @@ public sealed class RuleAttribute : Attribute
     /// <summary>What a refusal under this rule keeps from happening.</summary>
     public RuleStop Stops { get; init; }
 
+    /// <summary>The rule's name in words, or null where it is named by the one criterion that cites it.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>What the rule is about, a <see cref="CriteriaGroups"/> word, or null where its criterion says it.</summary>
+    public string? Group { get; init; }
+
     /// <summary>What the rule is about, in declaration order.</summary>
     public RuleConcern[] Concerns { get; }
 }

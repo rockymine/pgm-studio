@@ -10,7 +10,7 @@ namespace PgmStudio.Vocabulary;
 public sealed record RuleDoc(
     string Rule, string Family, string Owner, string Means, string? Fix = null,
     RuleCategory? Category = null, IReadOnlyList<RuleConcern>? Concerns = null,
-    RuleStop Stops = RuleStop.None)
+    RuleStop Stops = RuleStop.None, string? Name = null, string? Group = null)
 {
     /// <summary>What the rule is about, never null.</summary>
     public IReadOnlyList<RuleConcern> About => Concerns ?? [];
@@ -62,8 +62,7 @@ public static class RuleCatalog
         foreach (var type in Types(assembly))
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
             {
-                if (!field.IsLiteral || field.FieldType != typeof(string)) continue;
-                if (field.GetRawConstantValue() is not string id || !IdShape.IsMatch(id)) continue;
+                if (IdOf(field) is not { } id) continue;
                 var classification = field.GetCustomAttribute<RuleAttribute>();
                 if (classification is null && FamilyOf(id).Length < 2) continue;
 
@@ -72,9 +71,22 @@ public static class RuleCatalog
                     id, FamilyOf(id), $"{type.FullName!.Replace('+', '.')}.{field.Name}",
                     summary ?? "", remarks,
                     Category: classification?.Category, Concerns: classification?.Concerns,
-                    Stops: classification?.Stops ?? RuleStop.None);
+                    Stops: classification?.Stops ?? RuleStop.None, Name: classification?.Name, Group: classification?.Group);
             }
     }
+
+    /// <summary>Every rule id <paramref name="assembly"/> declares with the attribute beside it.</summary>
+    internal static IEnumerable<(string Id, RuleAttribute Attribute)> Attributes(Assembly assembly) =>
+        from type in Types(assembly)
+        from field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+        let id = IdOf(field)
+        where id is not null
+        let attribute = field.GetCustomAttribute<RuleAttribute>()
+        where attribute is not null
+        select (id, attribute);
+
+    private static string? IdOf(FieldInfo field) =>
+        field.IsLiteral && field.FieldType == typeof(string) && field.GetRawConstantValue() is string id && IdShape.IsMatch(id) ? id : null;
 
     private static IEnumerable<Type> Types(Assembly assembly)
     {

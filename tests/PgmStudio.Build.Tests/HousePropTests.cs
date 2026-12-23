@@ -92,7 +92,7 @@ public sealed class HousePropTests
         var house = House(0, 0, across - 1, along - 1);
 
         await Assert.That(house.Plan() is null).IsEqualTo(refuses);
-        await Assert.That(house.Check().Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(refuses ? HousePropRules.WingWithoutInside : HousePropRules.WingShape, refuses)]);
+        await Assert.That(house.Check().Select(finding => (finding.Key, finding.Refuses))).IsEquivalentTo([(refuses ? HousePropRules.WingWithoutInside : HousePropRules.WingShape, refuses)]);
     }
 
     [Test]
@@ -137,7 +137,7 @@ public sealed class HousePropTests
         var tally = Decorator.Decorate(world, Context(top, [prop]));
 
         await Assert.That((shape, prop.Plan() is null)).IsEqualTo((shape, false));
-        await Assert.That(prop.Check().Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(rule, false)]);
+        await Assert.That(prop.Check().Select(finding => (finding.Key, finding.Refuses))).IsEquivalentTo([(rule, false)]);
         await Assert.That((shape, tally.Houses)).IsEqualTo((shape, 1));
         await Assert.That(tally.Declines.Where(finding => finding.Rule == rule).Select(finding => finding.Severity))
             .IsEquivalentTo([(Severity?)Severity.Complaint]);
@@ -148,7 +148,7 @@ public sealed class HousePropTests
     {
         var prop = House("h", null, (0, 0, 19, 14), (0, 15, 19, 18));
 
-        await Assert.That(prop.Check().Select(finding => finding.Rule).Distinct())
+        await Assert.That(prop.Check().Select(finding => finding.Key).Distinct())
             .IsEquivalentTo([HousePropRules.WingShape, HousePropRules.PastCap, WingJointRules.SideBySide]);
     }
 
@@ -195,7 +195,7 @@ public sealed class HousePropTests
         var (world, top) = Plateau(size: 96);
         var tally = Decorator.Decorate(world, Context(top, [House(-20, -20, 10, 20)]));   // 31x41
         await Assert.That(tally.Houses).IsEqualTo(1);
-        await Assert.That(tally.Declines.Select(finding => (finding.Rule, finding.Refuses))).IsEquivalentTo([(HousePropRules.PastCap, false)]);
+        await Assert.That(tally.Declines.Select(finding => (finding.Key, finding.Refuses))).IsEquivalentTo([(HousePropRules.PastCap, false)]);
         await Assert.That(Height(world, -20, 0)).IsGreaterThan(8);
     }
 

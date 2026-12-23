@@ -78,7 +78,7 @@ public sealed class TraversabilityTests
         }, Flat(Enumerable.Range(0, 40).Select(i => (i % 10, i / 10)).ToHashSet()), bbox: new(-2, -2, 70, 10));
 
         var only = With(new Dict { ["boxes"] = new List<object?> { BoxAt(60) } });
-        await Assert.That(only.Findings.Select(finding => (finding.Rule, finding.Severity)))
+        await Assert.That(only.Findings.Select(finding => (finding.Key, finding.Severity)))
             .IsEquivalentTo([(ExportRules.NotTraversable, (Severity?)Severity.Refusal)]);
 
         foreach (var score in new[]
@@ -89,7 +89,7 @@ public sealed class TraversabilityTests
         {
             var other = With(score);
             await Assert.That(other.Connected).IsTrue();
-            await Assert.That(other.Findings.Select(finding => (finding.Rule, finding.Severity)))
+            await Assert.That(other.Findings.Select(finding => (finding.Key, finding.Severity)))
                 .IsEquivalentTo([(ObjectiveRules.ScoreBoxOutOfReach, (Severity?)Severity.Complaint)]);
         }
 

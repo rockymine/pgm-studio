@@ -80,7 +80,7 @@ public sealed class EnclosureWorldTests
             + "\"vertices\": [[40, 40], [44, 40], [44, 44], [40, 44]] }], \"groups\": []");
         var built = WorldBuilder.Build(floating, Turned, stopAfter: "ground");
 
-        await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Rule))
+        await Assert.That(WorldChecks.GroundOverTheVoidIsMarked(built).Select(finding => finding.Key))
             .IsEquivalentTo([EditZoneRules.UnmarkedIsland]);
     }
 
@@ -213,7 +213,7 @@ public sealed class EnclosureWorldTests
         await Assert.That(lane.Floor.ContainsKey((0, 55))).IsFalse();
     }
 
-    private static string[] Rules(IEnumerable<Finding> findings) => [.. findings.Select(finding => finding.Rule)];
+    private static string[] Rules(IEnumerable<Finding> findings) => [.. findings.Select(finding => finding.Key)];
 
     [Test]
     public async Task The_ring_and_the_roof_slab_are_bedrock_under_the_paint_and_the_lane_stands_on_the_bedrock_course()

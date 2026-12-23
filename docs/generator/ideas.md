@@ -78,7 +78,7 @@ changing several at once made the boards worse.
 
 - **G283 — A wool stands too near its own spawn or too near the front on a two-wool board.** The non-donut wool
   sits close to its spawn on p20 seed 24, and the second wool close to the frontline on p20 seed 50, where the
-  author would shift both wool boxes back. `woolSpawnRatio` and `woolCrossingRatio` already score it; the fix
+  author would shift both wool boxes back. `wool spawn ratio` and `wool crossing ratio` already score it; the fix
   is in where `UnitSeating` seats the second wool. `docs/generator/model.md` §5.6.
 
 ## Seating: where each box docks on the hub
@@ -105,7 +105,7 @@ changing several at once made the boards worse.
   only when the two docks straddle its void, and that is left to chance: ring hubs deliver two ways on 163 of 224
   spawn-to-wool crossings, and the ones that do not are dead by seating rather than by shape — the same compound
   form with both docks on one side is a wide room with a decorative hole in it. When the sampled hub compound
-  encloses a void, prefer opposite walls for the two docks. The value is what `sharedAttackWay` measures: the
+  encloses a void, prefer opposite walls for the two docks. The value is what `shared attack way` measures: the
   far way round drops interference from 76% to 37%, the difference between an alternative and one worth taking.
   It touches the same seat choice as `G166`, so the two land together or in a known order.
 
@@ -293,7 +293,7 @@ layout as the board that shows the over-warning is gone. They build on
   route through the void to a wool room. One measure: walk the land, then the straightest bridge from land edge to
   land edge. `docs/generator/`.
 
-- **G286 — A step a player cannot walk is 3 blocks.** `wayStepsWalked`, `SP8`, `WL11` and `WX11` fire at 2. A 2-block step
+- **G286 — A step a player cannot walk is 3 blocks.** `way steps walked`, `SP8`, `WL11` and `WX11` fire at 2. A 2-block step
   is fine where a block can be placed; 3 or more is the fault, on plan seams and above all out of a spawn. Lower
   is always better, so a complaint prefers it. Read the thresholds from `Step.MaxWalk`/`Step.MaxClimb`
   rather than literals. `docs/generator/`.
@@ -335,7 +335,7 @@ layout as the board that shows the over-warning is gone. They build on
   so it either has the depth for a yard or states a footprint small enough to open one.
 
 - **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `WayGround` measures the
-  ground both sides walk (`sharedAttackWay`) and the ground no way covers (`groundOffWays`). `Cells.WaysRound`,
+  ground both sides walk (`shared attack way`) and the ground no way covers (`ground off ways`). `Cells.WaysRound`,
   `Cells.RayCut` and `Cells.MinVertexCut` answer the ways round a hole. Open is the substrate it was designed to stand on,
   solved and never built:
 
