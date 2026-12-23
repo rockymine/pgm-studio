@@ -108,7 +108,7 @@ public sealed class BlockCriteriaTests
         world.SetBlock(0, 5, 0, Blocks.SnowBlock);
         await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(1);
 
-        foreach (var side in new Column(0, 0).Beside()) world.SetBlock(side.X, 4, side.Z, Blocks.StationaryWater);
+        foreach (var side in new Column(0, 0).Beside()) world.SetBlock(side.X, 4, side.Z, Blocks.Stone);
         await Assert.That(Faults(world, record, BlockCriteria.IceOffSnow)).IsEqualTo(0);
     }
 

@@ -35,4 +35,17 @@ public sealed class CoverTests
 
         await Assert.That(open).IsEquivalentTo(new[] { (-1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1) });
     }
+
+    [Test]
+    public async Task A_face_is_seen_past_air_water_glass_and_a_fence_and_not_past_stone_or_stairs()
+    {
+        var world = new PgmStudio.Minecraft.Anvil.VoxelWorld();
+        world.SetBlock(1, 5, 0, PgmStudio.Minecraft.Palette.Blocks.StationaryWater);
+        world.SetBlock(-1, 5, 0, PgmStudio.Minecraft.Palette.Blocks.Glass);
+        world.SetBlock(0, 5, 1, PgmStudio.Minecraft.Palette.Blocks.OakFence);
+        world.SetBlock(0, 5, -1, PgmStudio.Minecraft.Palette.Blocks.OakStairs);
+        world.SetBlock(0, 4, 0, PgmStudio.Minecraft.Palette.Blocks.Stone);
+
+        await Assert.That(Cover.Seen(world, 0, 5, 0)).IsEquivalentTo(new[] { (1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 1, 0) });
+    }
 }
