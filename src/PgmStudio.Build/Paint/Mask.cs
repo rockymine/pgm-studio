@@ -32,10 +32,10 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
     private static (int Id, int Data) Block(BlockRead read) => (read.Id, read.Data);
 }
 
-/// <summary>What lies round a position, for the masks that look beside it.</summary>
+/// <summary>What lies round a position, for masks that look there.</summary>
 /// <param name="World">The world it stands in.</param>
 /// <param name="SampleOf">The column whose noise a column shares.</param>
-/// <param name="Held">Whether a block is kept as it is, or null where none is.</param>
+/// <param name="Held">Whether a block stays as it is, or null for none.</param>
 public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>

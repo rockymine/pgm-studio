@@ -93,7 +93,7 @@ public static class StampParts
     /// <summary>An enclosure's flat entry plates.</summary>
     public const string Plates = "plates";
 
-    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or the floors of a house or a cave.</summary>
+    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or a floor of a house or cave.</summary>
     public const string Floor = "floor";
 
     /// <summary>The void beside an enclosure's floor.</summary>

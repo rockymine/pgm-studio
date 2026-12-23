@@ -302,7 +302,7 @@ public static class SketchRasterizer
         return courses;
     }
 
-    /// <summary>The tunnels, chambers and shafts of a layout's stack as pieces, each followed by the dressing it asks for, one an image.</summary>
+    /// <summary>The carves of a layout's stack as pieces, one an image, each followed by the dressing it asks for.</summary>
     public static IReadOnlyList<Piece> CarvesOf(SketchLayout? state)
     {
         var fold = state.Fold();

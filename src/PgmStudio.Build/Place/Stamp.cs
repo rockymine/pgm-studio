@@ -123,11 +123,11 @@ public static class Placer
     /// <param name="stamp">What is laid.</param>
     /// <param name="placement">Where it stands.</param>
     /// <param name="piece">The piece its own parts belong to.</param>
-    /// <param name="below">The course each column's ground is looked for under, or null for any.</param>
-    /// <param name="ground">The record whose ground it stands on, or null for <paramref name="record"/>.</param>
+    /// <param name="below">The course each column's ground lies under, or null.</param>
+    /// <param name="ground">The record it stands on, or null for <paramref name="record"/>.</param>
     /// <param name="parent">The piece it belongs to, or null.</param>
     /// <param name="operation">What its steps do, a <see cref="BuildOperations"/> word.</param>
-    /// <param name="around">What the masks of its parts look at beside the world, or null for the world alone.</param>
+    /// <param name="around">What its masks look at, or null for the world alone.</param>
     public static Func<Column, int>? Lay(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement, PieceId piece,
         IReadOnlyDictionary<Column, int>? below = null, WorldProvenance? ground = null, PieceId? parent = null,
         string operation = BuildOperations.Place, MaskSurroundings? around = null)

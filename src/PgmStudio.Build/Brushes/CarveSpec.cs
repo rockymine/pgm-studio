@@ -28,11 +28,11 @@ public enum CarveBrush
 
 /// <summary>One outline a carve is cut along.</summary>
 /// <param name="Drawn">The outline as its author drew it.</param>
-/// <param name="Images">The images of the symmetry it is cut on, 0 for the drawn one.</param>
+/// <param name="Images">The images it is cut on, 0 for the drawn one.</param>
 public sealed record CarveArea(MaskArea Drawn, IReadOnlyList<int> Images);
 
 /// <summary>The ground a carve is cut out of.</summary>
-/// <param name="Top">The first course of air over a column's ground, or null without ground.</param>
+/// <param name="Top">A column's first course of air over ground, or null.</param>
 public sealed record CarveGround(Func<int, int, int?> Top)
 {
     /// <summary>The column a point stands in.</summary>

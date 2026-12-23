@@ -10,7 +10,7 @@ public static class Carves
     /// <summary>What a carve opens; a column without ground is left alone.</summary>
     /// <param name="spec">The carve.</param>
     /// <param name="areas">The outlines it is cut along.</param>
-    /// <param name="ground">The ground it is cut out of.</param>
+    /// <param name="ground">The ground, column by column.</param>
     public static IReadOnlyCollection<BlockPlace> Cut(CarveSpec spec, IReadOnlyList<MaskArea> areas, CarveGround ground)
     {
         var air = new HashSet<BlockPlace>();
@@ -35,7 +35,7 @@ public static class Carves
     /// <summary>The blocks of the ladder up one wall of a shaft, or none for a carve without one.</summary>
     /// <param name="spec">The carve.</param>
     /// <param name="area">The outline of the shaft.</param>
-    /// <param name="ground">The ground it is cut out of.</param>
+    /// <param name="ground">The ground, column by column.</param>
     /// <param name="wall">The side of the shaft it hangs on.</param>
     public static IEnumerable<BlockPlace> Ladder(CarveSpec spec, MaskArea area, CarveGround ground, Side wall)
     {
