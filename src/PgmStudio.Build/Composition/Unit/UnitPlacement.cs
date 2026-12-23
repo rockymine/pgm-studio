@@ -27,8 +27,8 @@ public static class UnitPlacement
     /// <summary>The run across the axis of the unit's front-most row of terrain, or null where it has none.</summary>
     internal static Span? FaceExtent(TeamUnit unit, Frame frame)
     {
-        if (unit.Pieces.Count == 0) return null;
-        var local = unit.Pieces.Select(piece => frame.ToLocal(piece.Rect)).ToList();
+        if (unit.Rects.Count == 0) return null;
+        var local = unit.Rects.Select(piece => frame.ToLocal(piece.Rect)).ToList();
         var front = local.Min(rect => rect.MinZ);
         return local.Where(rect => rect.MinZ == front).Select(rect => rect.X).Aggregate((all, run) => all.Around(run));
     }
@@ -44,6 +44,6 @@ public static class UnitPlacement
         if (shift == 0) return unit;
 
         var (dx, dz) = frame.Turn.Direction(shift, 0);
-        return unit with { Pieces = [.. unit.Pieces.Select(piece => piece with { Rect = piece.Rect.Shifted(dx, dz) })] };
+        return unit with { Rects = [.. unit.Rects.Select(piece => piece with { Rect = piece.Rect.Shifted(dx, dz) })] };
     }
 }

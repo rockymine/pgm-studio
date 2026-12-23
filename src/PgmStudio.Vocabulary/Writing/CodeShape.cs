@@ -24,7 +24,7 @@ public static class CodeShape
     public static readonly CheckRule ReadsBlocks = new("writers-read-blocks",
         "Measures and criteria read blocks, centres, regions and the void through one reader each.");
     public static readonly CheckRule ReadsSketch = new("writers-read-sketch",
-        "Only the reader names the sketch document's types.");
+        "Only the reader and the authors of a sketch name the sketch document's types.");
     public static readonly CheckRule BuildsStamp = new("writers-build-stamp",
         "A stamp is built only by a recipe in Build's stamping.");
     public static readonly CheckRule MakesImages = new("writers-make-images",

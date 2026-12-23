@@ -37,17 +37,17 @@ public readonly record struct WallSeam(ColumnRect Before, ColumnRect After, Side
 /// <param name="After">The cell on its high side.</param>
 public readonly record struct SeamFace(Column Before, Column After);
 
-/// <summary>A piece cut in two along a line.</summary>
-/// <param name="Piece">The piece.</param>
+/// <summary>A rectangle cut in two along a line.</summary>
+/// <param name="Whole">The rectangle.</param>
 /// <param name="Low">Its part on the low side.</param>
 /// <param name="High">Its part on the high side.</param>
-public sealed record PieceCut(UnitPiece Piece, ColumnRect Low, ColumnRect High);
+public sealed record RectCut(UnitRect Whole, ColumnRect Low, ColumnRect High);
 
 /// <summary>A line a wall may stand on.</summary>
 /// <param name="Seam">The line.</param>
 /// <param name="Cut">The piece it cuts in two, or null.</param>
 /// <param name="Standoff">The blocks of walk between it and the room.</param>
-public sealed record WallPlace(WallSeam Seam, PieceCut? Cut, int Standoff)
+public sealed record WallPlace(WallSeam Seam, RectCut? Cut, int Standoff)
 {
     /// <summary>How far it lies from the best standoff, any place past the greatest one counting as further.</summary>
     public int OffTheStandoff => Standoff <= ApproachWall.StandoffMaxBlocks
