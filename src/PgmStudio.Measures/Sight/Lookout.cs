@@ -46,12 +46,12 @@ public static class Lookout
         }).Value;
     }
 
-    /// <summary>The walk to it from each spawn of another team, those that reach it.</summary>
-    public static IReadOnlyList<Approach> Approaches(Space space, Subject subject)
+    /// <summary>The walk to it from each thing called <paramref name="from"/> of another team, those that reach it.</summary>
+    public static IReadOnlyList<Approach> Approaches(Space space, Subject subject, string from)
     {
         if (PlacedReadings.At(space, subject) is not { } placed || Of(space, subject) is not { } sought) return [];
         var approaches = new List<Approach>();
-        foreach (var spawn in space.Placed.Where(from => from.Word == PieceKinds.Spawn && !from.Beside(placed)))
+        foreach (var spawn in space.Placed.Where(start => start.Word == from && !start.Beside(placed)))
         {
             if (Walk.Between(spawn.Seat, sought.Seat, sought.Ground, WalkAim.Reach) is not { } way) continue;
             var hiders = new List<(int X, int Y, int Z)>();

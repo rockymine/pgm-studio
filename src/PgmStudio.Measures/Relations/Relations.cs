@@ -264,7 +264,7 @@ public static class Relations
     /// <summary>Whether a player who spawns there walks past every spawn room without placing a block.</summary>
     public static Reading? WalksOut(Space space, Subject spawn) =>
         PlacedReadings.At(space, spawn) is { Seat: var seat }
-            ? new Reading(Ways.Out(space, seat).Count > 0, Where: [(seat.X, seat.Y - 1, seat.Z)]) : null;
+            ? new Reading(Ways.Out(space, seat, spawn.Word!).Count > 0, Where: [(seat.X, seat.Y - 1, seat.Z)]) : null;
 
     /// <summary>Whether nothing is built into the courses a player spawns in.</summary>
     public static Reading? PointClear(Space space, Subject spawn)

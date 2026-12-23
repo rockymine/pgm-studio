@@ -12,7 +12,7 @@ public static class NeckCriteria
     /// <summary>No neck on the way to a wool, off the build zone, is a sixth of the land beyond.</summary>
     public static readonly Criterion WoolNeckContrast = Criterion.Complaint("woolNeckContrast", CriteriaGroups.Zones,
         "No neck on the way to a wool, off the build zone, is a sixth of the land beyond.", Subject.Each(PieceKinds.WoolRoom), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Ratio, MeasuredPlaces.Neck),
-        Limit.Most(nameof(Contrast), Contrast - 1, MeasureUnit.Times));
+        Limit.Most(nameof(Contrast), Contrast - 1, MeasureUnit.Times)) with { Against = new Other(PieceKinds.Spawn, Whose.Enemy) };
 
     /// <summary>Every neck criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [WoolNeckContrast];

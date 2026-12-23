@@ -26,7 +26,7 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? Behind(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { } goal
-            || TeamLands.Of(space).FirstOrDefault(land => string.Equals(land.Team, goal.Team, StringComparison.OrdinalIgnoreCase)) is not { } land) return null;
+            || TeamLands.Of(space, against!.Word).FirstOrDefault(land => string.Equals(land.Team, goal.Team, StringComparison.OrdinalIgnoreCase)) is not { } land) return null;
         var centres = goal.Blocks.Select(block => new Column(block.X, block.Z).Centre).ToList();
         var (x, z) = (centres.Average(centre => centre[0]), centres.Average(centre => centre[1]));
         if (land.Shared.Contains(Column.Holding(x, z)))
@@ -84,8 +84,8 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? Turned(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { Seat: var seat } || space.Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp == subject.Piece) is not { } spawn
-            || space.Record.BlocksOf(subject.Thing()).Count == 0 || !InSpawnRoom(space, seat)
-            || Ways.Out(space, seat) is not { Count: > 0 } doors) return null;
+            || space.Record.BlocksOf(subject.Thing()).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => held.Piece.Kind == subject.Word)
+            || Ways.Out(space, seat, subject.Word!) is not { Count: > 0 } doors) return null;
         var point = space.Standing!.PointOf(spawn);
         var turned = doors.Min(door => new Column(door.X, door.Z).Centre is var centre
             ? Math.Abs(Heading.Wrap(spawn.Yaw - Heading.YawTo(point.X, point.Z, centre[0], centre[1]))) : 0);
@@ -99,7 +99,7 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? Narrowing(Space space, Subject room, Other? against, int broken)
     {
         if (space is not { World: { } world, Ground: { } ground, Zones: { } zones } || At(space, room) is not { } wool) return null;
-        var way = space.Placed.Where(placed => placed.Word == PieceKinds.Spawn && !placed.Beside(wool))
+        var way = space.Placed.Where(placed => placed.Word == against!.Word && !placed.Beside(wool))
             .Select(spawn => Walk.Between(spawn.Seat, wool.Seat, ground)).OfType<WalkPath>().MinBy(path => path.Cost.Distance);
         if (way is null) return null;
         var land = space.Once("land", () => Extent.Land(world, space.Record, zones.Zone, zones.Floor));
@@ -115,7 +115,4 @@ internal static class PlacedReadings
     }
 
     internal static Placed? At(Space space, Subject subject) => space.Placed.FirstOrDefault(placed => placed.Subject.Piece == subject.Piece);
-
-    private static bool InSpawnRoom(Space space, WalkPlace seat) =>
-        space.Record.StackAt(seat.X, seat.Z).Any(held => held.Piece.Kind == PieceKinds.Spawn);
 }

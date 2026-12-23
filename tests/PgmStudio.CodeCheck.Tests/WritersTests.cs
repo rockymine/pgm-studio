@@ -73,4 +73,15 @@ public sealed class WritersTests
 
         await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Export/Staging.cs" });
     }
+
+    [Test]
+    public async Task A_piece_kind_named_in_a_measure_is_a_hit_and_one_named_where_the_space_is_read_is_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Measures/Space/Space.cs", "namespace PgmStudio.Measures;\npublic static class Space { public static string Start => PieceKinds.Spawn; }\n"),
+            ("src/PgmStudio.Measures/Distance/Ways.cs", "namespace PgmStudio.Measures;\npublic static class Ways { public static string Room => PieceKinds.Spawn; }\n"));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.NamesKind).Select(hit => hit.Member);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "Ways.Room" });
+    }
 }

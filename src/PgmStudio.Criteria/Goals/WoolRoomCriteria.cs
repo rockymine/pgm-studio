@@ -12,7 +12,7 @@ public static class WoolRoomCriteria
     /// <summary>The most blocks between a door and its entrance redstone line.</summary>
     public const int MarkReach = 2;
 
-    private static readonly Subject Rooms = Subject.Each(PieceKinds.WoolRoom) with { Outdoors = true };
+    private static readonly Subject Rooms = Subject.Each(PieceKinds.WoolRoom) with { NotUnder = PieceKinds.Enclosure };
 
     /// <summary>A wool room no enclosure roofs has at least two faces on the void.</summary>
     public static readonly Criterion WoolRoomInCorner = Criterion.Complaint("woolRoomInCorner", CriteriaGroups.Goals,

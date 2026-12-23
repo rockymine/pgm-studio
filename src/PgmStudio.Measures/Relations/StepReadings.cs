@@ -47,7 +47,7 @@ internal static class StepReadings
     /// <summary>The highest step on the easiest way out of a spawn's room.</summary>
     internal static IEnumerable<Reading>? OutOfTheRoom(Space space, Subject subject, Other? against, int broken) =>
         PlacedReadings.At(space, subject) is { Seat: var seat }
-            && Steps.LeastOut(space, seat, Subject.Columns(space.Record, PieceKinds.Spawn)) is { } height
+            && Steps.LeastOut(space, seat, Subject.Columns(space.Record, subject.Word!)) is { } height
                 ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a step of {height} blocks")] : null;
 
     private static Reading Of(WalkStep step, string where, Subject? of = null) => new(Value: Math.Abs(step.Height),

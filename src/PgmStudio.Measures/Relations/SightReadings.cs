@@ -22,7 +22,7 @@ internal static class SightReadings
             : null;
 
     internal static IEnumerable<Reading>? Ahead(Space space, Subject subject, Other? against, int broken) =>
-        Lookout.Of(space, subject) is { } sought && Lookout.Approaches(space, subject) is { Count: > 0 } approaches
+        Lookout.Of(space, subject) is { } sought && Lookout.Approaches(space, subject, against!.Word) is { Count: > 0 } approaches
             ? approaches.Select(approach => new Reading(approach.Seen is not null, approach.Seen, [.. sought.Box.Blocks()],
                 Against: approach.From.Subject, Step: Laying(space, approach.Hiders),
                 Says: approach.Seen is { } seen
