@@ -17,8 +17,11 @@ public static class BuildLoop
         foreach (var copies in PropCopies.Runs(site.Map.Pieces.Where(piece => OperationTable.Of(piece).Stage == stage), piece => OperationTable.Of(piece).Run))
         {
             OperationTable.Of(copies[0]).Run(site, copies);
-            if (last == GroundMove.NameOf(copies[0].Id.Kind, copies[0].Id.Unit)) return false;
+            if (last != GroundMove.NameOf(copies[0].Id.Kind, copies[0].Id.Unit)) continue;
+            site.Close(stage);
+            return false;
         }
+        site.Close(stage);
         return last != stage;
     }
 }

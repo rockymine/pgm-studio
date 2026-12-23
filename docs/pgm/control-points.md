@@ -477,7 +477,7 @@ the same intent an agent's array does (`docs/tools/sketch.md`, *Draw*).
 
 **The pad is cut into the ground rather than raised over it**, and that is the one way the stamper differs
 from every other objective's. A destroyable and a core float — the gap is what a raid climbs and what a core's
-lava falls through — but a hill is ground: `ControlPointStamper` replaces the terrain's top course over its
+lava falls through — but a hill is ground: `GoalRecipes.ControlPoint` replaces the terrain's top course over its
 square or round footprint with white stained clay, and the capture volume is the three blocks of air starting at that
 course. A pad that floated would be a hill nobody could stand on.
 

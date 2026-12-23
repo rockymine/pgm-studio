@@ -70,4 +70,11 @@ public static class EditZoneRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent,
         Name = "zone short of the front", Group = CriteriaGroups.Zones)]
     public const string ZoneShortOfFront = "EZ9";
+
+    /// <summary>A map with a wool, a monument or a core has no build ceiling, so players build to the top of the
+    /// world.</summary>
+    /// <remarks>Add a <c>maxHeight</c> to the <c>build</c> of the game settings.</remarks>
+    [Rule(RuleCategory.Unfinished, RuleConcern.Intent,
+        Name = "no build ceiling", Group = CriteriaGroups.Zones)]
+    public const string NoBuildCeiling = "EZ10";
 }

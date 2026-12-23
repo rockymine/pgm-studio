@@ -34,8 +34,7 @@ public static class WorldChecks
         {
             if (goal.Grounded || built.Standing.BoxOf(goal) is not { } box) continue;
             var laid = built.Provenance.BlocksOf(goal.Stamp, StampParts.Plate).Keys.ToList();
-            var (middleX, middleZ) = (laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre;
-            var plate = StructureStamper.Platform(middleX, middleZ, box.MinY - goal.Float);
+            var plate = GoalRecipes.PlateUnder((laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre, box.MinY - goal.Float);
             var bare = new List<(int X, int Z)>();
             for (var x = plate.MinX; x < plate.MaxX; x++)
             for (var z = plate.MinZ; z < plate.MaxZ; z++)
@@ -55,7 +54,7 @@ public static class WorldChecks
                     Measured: new Measurement(bare.Count, High: 0)) { Blocks = FoundBlocks.Of([.. bare.Select(cell => (cell.X, plate.MinY, cell.Z))]) };
             if (hollow.Count > 0)
                 yield return new Finding(LayoutRules.MonumentPlatform,
-                    $"monument '{name}' stands on ground thinner than {StructureStamper.PlatformDepth + 1} courses over its plate: "
+                    $"monument '{name}' stands on ground thinner than {GoalRecipes.PlateDepth + 1} courses over its plate: "
                     + $"{Wording.Count(hollow.Count, "block")} of air or fluid under it, first at ({hollow[0].X}, {hollow[0].Y}, {hollow[0].Z})",
                     Severity: null, Field: "destroyables", Subjects: [name],
                     Measured: new Measurement(hollow.Count, High: 0)) { Blocks = FoundBlocks.Of(hollow) };

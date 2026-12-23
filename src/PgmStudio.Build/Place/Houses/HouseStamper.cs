@@ -23,7 +23,7 @@ public static class HouseStamper
     /// <summary>Stamps a house, and nothing where the walls leave no room inside.</summary>
     public static StampedHouse Stamp(StatedHouse stated)
     {
-        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return new StampedHouse(Stamping.Stamp.Of([]), []);
+        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return new StampedHouse(Build.Stamp.Of([]), []);
         var house = new HouseDesign(stated);
         var blocks = new HouseBlocks(house);
 

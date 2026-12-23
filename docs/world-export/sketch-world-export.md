@@ -245,7 +245,7 @@ Colour: the layer-4 strip + the 2×2 floor wool follow the **room colour** (wool
 ### 2a. Wool-cage chests
 
 Each chest stack is **2 chests stacked** (bottom + top), one in each of the **4 interior corners** unless the room's
-house states the cells they stand on. Both are the one chest recipe (`ChestBuilder.Recipe`), holding the library
+house states the cells they stand on. Both are the one chest recipe (`ChestRecipes.Chest`), holding the library
 loadouts `wool lower` and `wool upper`: the map's own copy under the layout's `loadouts`, else the seed
 folder's `loadouts.json`. A "row" = 9 slots. The stacks below are the seed's.
 
@@ -265,7 +265,7 @@ reads as a wall grown out of the floor rather than as a plate under it — and t
 matched to the structure, because what it stops is a shaft rather than the goal.
 
 **Every build reads the plate back** (`ST6`, a report). The `World` station's
-`WorldChecks.MonumentsHavePlatforms` takes each destroyable the build resolved, asks `StructureStamper.Platform`
+`WorldChecks.MonumentsHavePlatforms` takes each destroyable the build resolved, asks `GoalRecipes.PlateUnder`
 for the square the stamper laid, and names every column of it with no bedrock at the plate's course, with the
 first one's coordinates. A carve that cut the plate after it was laid is heard there, and so is a goal
 whose ground is too shallow to bury a plate under, since the stamper lays none.
@@ -276,21 +276,21 @@ pair asks for is bounded by the terrain the board has, not by a slab the stamper
 is a core's all the same.
 
 **A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
-floats over, with the block over it left air so the lid opens (`DefenseChest.Chest`, placed on the ground); a defender
+floats over, with the block over it left air so the lid opens (`ChestRecipes.Defence`, placed on the ground); a defender
 reaches it from any side of the monument. It fronts south on the authored goal and turns with each copy. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
-(`DefenseChest`, `docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
+(`docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
 end stone and a redstone block to reinforce, and two Efficiency II iron pickaxes. Both places are ground a
 team holds, which is why it is one chest rather than two designs.
 
 
 ### 2b. Observer stand (standalone — not a cube)
 
-The observer/default spawn (`ObserverIntent.Point`) gets its own template, `ObserverStandStamper`: a **2×2
+The observer/default spawn (`ObserverIntent.Point`) gets its own recipe, `ObserverRecipe`: a **2×2
 bedrock pad** the observer stands on the middle of, and **one, two or four sign holders** beside it. The pad
 covers the four cells round the integer corner the point snaps to, so a board whose middle is the corner (0, 0)
 gets a pad on x and z −1..0. It is placed at the observer's **authored, floating Y** — *not* terrain-snapped,
 §5 — and lifted above the highest block in its own footprint where the board builds something there, since the
-floor course is bedrock written through whatever occupies those cells; a lift is reported as `EX5`.
+floor course is bedrock written through whatever occupies those cells; the criterion `observer at height` complains of a lift.
 
 **A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
 The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default
@@ -504,35 +504,45 @@ every fixture board and holds each iron cube, chest, flag banner and entrance li
 core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
 `Height.Area(-1)` lays it in place of the ground's top block.
 
+**A recipe builds a piece from what it states.** `RecipeCatalogue.Build` hands the settings of a piece and its material to
+the build of its recipe and gets back the stamp: named parts in a frame of its own, front or back to the north. A seed is
+one of the settings. An operation adds what only the map around the piece can say, such as the ground under a wall.
+
+**The placement turns a piece.** Each image of a symmetry is a piece of its own with its own frame, and no build takes a
+turn or a symmetry.
+
+**A block is named.** It is an entry of the block list, a dyed one through `TeamColours.Dyed`. Where a document states the
+material of a piece, the piece carries it, as a destroyable and a spawner pad do.
+
 **The recipes and their parts.**
 
 | Recipe | Parts | Owner |
 |---|---|---|
-| `StructureStamper.IronCube` | `cube` | the intent's `ironCube` stamp |
-| `StructureStamper.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureStamper.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
-| `StructureStamper.PlatformStamp` | `plate` | the goal |
-| `ChestBuilder.Recipe` | `chest` | whatever sets it in, or a dressing chest |
-| `DefenseChest.Chest` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
-| `WoolChests.Stack` | `lower/chest`, `upper/chest` | the wool room |
+| `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
+| `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
+| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
+| `GoalRecipes.Plate` | `plate` | the goal |
+| `ChestRecipes.Chest` | `chest` | a dressing chest |
+| `ChestRecipes.Defence` | `chest`, `lid` | the goal, or the intent's `chest` stamp |
+| `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |
 | `StructureStamper.Foundation` | `foundation` | the room |
 | `HouseStamper.Stamp` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the room, or the building of the dressing |
-| `GoalMarkerStamper.Marker` | `marker` | `marker` of the goal |
-| `BuildMarkerStamper.Outline` | `outline` | `outline` `build` |
-| `ObserverStandStamper.Stand` | `floor`, `holders`, `signs` | `observer` |
-| `PadStamp.Pad` | `pad` | the spawner, or the room laying it |
-| `ObjectiveStamper.Destroyable` | `body`, `core` | the intent's destroyable stamp |
-| `ObjectiveStamper.Core` | `casing`, `lava` | the intent's core stamp |
-| `ControlPointStamper.Pad`, `Skirt` | `pad`, `air`, `skirt` | the intent's control point stamp |
-| `FlagStamper.Banner` | `banner` | the intent's post stamp |
-| `MonumentStamper.Monument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat |
+| `GoalRecipes.Marker` | `marker` | `marker` of the goal |
+| `OutlineRecipe.Build` | `outline` | `outline` `build` |
+| `ObserverRecipe.Build` | `floor`, `holders`, `signs` | `observer` |
+| `StructureRecipes.Pad` | `pad` | the spawner, or the spawn |
+| `GoalRecipes.Destroyable` | `body`, `core` | the intent's destroyable stamp |
+| `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
+| `GoalRecipes.ControlPoint`, `Skirt` | `pad`, `air`, `skirt` | the intent's control point stamp |
+| `StructureRecipes.Banner` | `banner` | the intent's post stamp |
+| `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
+| `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the spawn |
 
 **A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer one by a frame and
 the course its origin lands on, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
 with an id of its own is a piece of its own; one without belongs to the outer piece, its part names
-prefixed by the piece's name. A spawn room's contents are one recipe: the spawn's `pad`, with a `woolMonument` thing
-set in at each seat one course over the floor. A wool room's contents are one too: its `pad`, with a chest stack set in
-at each stack's cell.
+prefixed by the piece's name. A wool room's contents are one recipe: its `pad`, with a chest
+stack set in at each stack's cell.
 
 **A house is a stamp of named parts.** The house stamper answers every block it set under the part that set it last (`Stamp.Of`). The parts go by kind over the whole house and
 never by wing or storey. A room and a building of the dressing state their house in one form (`StatedHouse`) and lay it

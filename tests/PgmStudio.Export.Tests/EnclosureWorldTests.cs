@@ -1,3 +1,4 @@
+using PgmStudio.Build;
 using PgmStudio.Criteria;
 using PgmStudio.Measures;
 using PgmStudio.Build.Builder;
@@ -565,10 +566,10 @@ public sealed class EnclosureWorldTests
         await Assert.That(lane.Void.Contains((0, 35))).IsTrue();
         foreach (var z in Enumerable.Range(34, 4))
         {
-            await Assert.That(built.World.GetBlock(-6, BuildMarkerStamper.MarkerY, z)).IsEqualTo((Blocks.RedstoneWire, 0)).Because($"west side at z {z}");
-            await Assert.That(built.World.GetBlock(6, BuildMarkerStamper.MarkerY, z)).IsEqualTo((Blocks.RedstoneWire, 0)).Because($"east side at z {z}");
+            await Assert.That(built.World.GetBlock(-6, OutlineRecipe.Course, z)).IsEqualTo((Blocks.RedstoneWire, 0)).Because($"west side at z {z}");
+            await Assert.That(built.World.GetBlock(6, OutlineRecipe.Course, z)).IsEqualTo((Blocks.RedstoneWire, 0)).Because($"east side at z {z}");
         }
-        await Assert.That(built.World.GetBlock(0, BuildMarkerStamper.MarkerY, 32).Id).IsNotEqualTo(Blocks.RedstoneWire)
+        await Assert.That(built.World.GetBlock(0, OutlineRecipe.Course, 32).Id).IsNotEqualTo(Blocks.RedstoneWire)
             .Because("the floor the gap is cut through docks its ends");
     }
 }

@@ -165,6 +165,7 @@ public sealed class DecoratorTests
         // thing a caller reading the 2xx cannot learn any other way.
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(drop.Message).Contains("tree off paving fails tree:t#0");
+        await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("tree off paving", (string?)BuildStages.Populate));
         await Assert.That(drop.Message).Contains("0 blocks from stroke:p#0 at (30, 20), at least 1");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);

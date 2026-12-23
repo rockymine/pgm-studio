@@ -1,6 +1,7 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Stamping;
@@ -13,7 +14,7 @@ namespace PgmStudio.Build.Tests;
 /// The DTM/DTC structure stamps. Every figure here is world-measured from the corpus, not read off the
 /// XML: a hand-authored region is a loose box drawn around the structure and says nothing about its size.
 /// </summary>
-public sealed class ObjectiveStamperTests
+public sealed class GoalRecipesTests
 {
     // A flat world whose surface sits at y=64 (surfaceTop is the topmost air cell, so solid ends at 63).
     private static Dictionary<(int X, int Z), int> FlatSurface(int y = 64)
@@ -40,12 +41,12 @@ public sealed class ObjectiveStamperTests
     }
 
     private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
-        int floatBlocks = ObjectiveStamper.DefaultDestroyableFloat, BlockSize? size = null, BlockSize? core = null,
+        int floatBlocks = ObjectiveDefaults.DestroyableFloat, BlockSize? size = null, BlockSize? core = null,
         Dictionary<(int X, int Z), int>? surface = null) =>
-        Placed(ObjectiveStamper.Destroyable(style, material, size, core), new Height.Area(floatBlocks), surface);
+        Placed(GoalRecipes.Destroyable(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }, material), new Height.Area(floatBlocks), surface);
 
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<(int X, int Z), int>? surface = null) =>
-        Placed(ObjectiveStamper.Core(Blocks.Obsidian, openTop: openTop), new Height.Area(ObjectiveStamper.DefaultCoreFloat), surface);
+        Placed(GoalRecipes.Core(new CoreIntent { OpenTop = openTop }), new Height.Area(ObjectiveDefaults.CoreFloat), surface);
 
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]
@@ -77,7 +78,7 @@ public sealed class ObjectiveStamperTests
     public async Task A_destroyable_floats_above_the_surface()
     {
         var (_, box) = Destroyable(DestroyableStyle.Pillar3, surface: FlatSurface(64));
-        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveStamper.DefaultDestroyableFloat);
+        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.DestroyableFloat);
     }
 
     // The footprint drives the base, not the anchor column, so uneven terrain still gives a level structure.
@@ -227,7 +228,7 @@ public sealed class ObjectiveStamperTests
     public async Task A_core_floats_so_its_lava_can_fall()
     {
         var (_, box) = Core(surface: FlatSurface(64));
-        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveStamper.DefaultCoreFloat);
+        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.CoreFloat);
     }
 
     // ── leak and float are one knob (DC2) ───────────────────────────────────────────
@@ -242,12 +243,12 @@ public sealed class ObjectiveStamperTests
     [Arguments(2, 7, 0)]    // never negative
     [Arguments(8, 5, 4)]    // basalt-reach's authored pair
     public async Task Dig_depth_is_leak_plus_one_minus_float_never_negative(int leak, int floatBlocks, int expected)
-        => await Assert.That(ObjectiveStamper.DigDepth(leak, floatBlocks)).IsEqualTo(expected);
+        => await Assert.That(ObjectiveDefaults.DigDepth(leak, floatBlocks)).IsEqualTo(expected);
 
     [Test]
     public async Task A_bedrock_core_touching_a_face_is_stamped_and_one_filling_the_monument_is_not()
     {
-        int Laid(BlockSize core, string part) => ObjectiveStamper.Destroyable(DestroyableStyle.Cube4, Blocks.Obsidian, core: core)
+        int Laid(BlockSize core, string part) => GoalRecipes.Destroyable(new DestroyableIntent { Style = DestroyableStyles.Slug(DestroyableStyle.Cube4), Core = core }, Blocks.Obsidian)
             .Walk(Goal).Single(entry => entry.Part.Name == part).Part.Blocks.Count;
 
         await Assert.That((Laid(new(3, 2, 2), StampParts.Core), Laid(new(3, 2, 2), StampParts.Body))).IsEqualTo((12, 52));

@@ -37,21 +37,13 @@ public static class WorldBuilder
                                       VoxelWorld.MaxHeight - 1);
         var standing = new Standing(intent, provenance)
         {
-            Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = MaterialOf,
+            Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
         };
         var site = new BuildSite(map, terrain, standing)
         {
-            MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalMarkerStamper.Size),
+            MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize),
         };
         var built = site.Answers;
-        built.AddRange(ground.Raised);
-        Stamp(BuildStages.Ground);
-
-        void Stamp(string stage)
-        {
-            foreach (var said in new[] { built, site.Dressing.Answers })
-                for (var index = 0; index < said.Count; index++) said[index] = said[index] with { Stage = said[index].Stage ?? stage };
-        }
 
         BuiltWorld Stopped(StageEnd? ended)
         {
@@ -73,8 +65,7 @@ public static class WorldBuilder
         foreach (var stage in BuildStages.All)
         {
             var goesOn = BuildLoop.Run(site, stage);
-            if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site));
-            Stamp(stage);
+            if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site).Select(said => said with { Stage = stage }));
             if (stage == BuildStages.Populate) break;
             var ended = options.PastRefusals || provenance.Steps.Count == judged ? null
                 : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: terrain.Ground, Mirror: map.Fold), stage);
@@ -94,7 +85,4 @@ public static class WorldBuilder
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
                               dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, site.WoolDoors, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
     }
-
-    private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
-        ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core) : goal.Materials;
 }

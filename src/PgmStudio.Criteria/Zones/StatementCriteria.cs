@@ -14,6 +14,10 @@ public static class StatementCriteria
     public static readonly Criterion PointNamed = Criterion.Complaint("point named", CriteriaGroups.Zones,
         "Every control point is named with a compass word or a team.", Subject.Map, "pointsNamed");
 
+    /// <summary>The observer stand stands at the height the intent states, with nothing the map builds in its way.</summary>
+    public static readonly Criterion ObserverAtHeight = Criterion.Complaint("observer at height", CriteriaGroups.Zones,
+        "The observer stand stands at its stated height.", Subject.Map, "observerAtHeight") with { Alias = ExportRules.ObserverSeated };
+
     /// <summary>Every statement criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [ObserverStated, PointNamed];
+    public static readonly IReadOnlyList<Criterion> All = [ObserverStated, PointNamed, ObserverAtHeight];
 }

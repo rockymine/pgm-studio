@@ -108,8 +108,8 @@ public sealed class WorldChecksTests
             Box = BlockCuboid.FromLast(-1, 22, -1, 1, 24, 1),
         };
         var world = new VoxelWorld();
-        var plate = StructureStamper.Platform(0, 0, groundTop: 20);
-        if (plated) Placer.Place(world, new WorldProvenance(), StructureStamper.PlatformStamp(),
+        var plate = GoalRecipes.PlateUnder((0, 0), groundTop: 20);
+        if (plated) Placer.Place(world, new WorldProvenance(), GoalRecipes.Plate(),
             new Placement(new Frame((0, 0)), new Height.Absolute(plate.MinY)), new PieceId(PieceKinds.Destroyable, "red-monument", 0));
         for (var x = -2; x <= 2; x++)
             for (var z = -2; z <= 2; z++)

@@ -36,13 +36,8 @@ public static class Preflights
         }
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
-        var built = await feature.BuiltAsync(map.Id, ct);
-        var composedFrom = Standing.Stated(intent);
-        if (built is ({ } world, _))
-        {
-            IntentGenerator.Apply(doc, world.Intent, world.Standing);
-            composedFrom = world.Standing;
-        }
+        var built = await feature.ProjectAsync(map.Id, doc, ct);
+        var composedFrom = built?.Standing ?? Standing.Stated(intent);
 
         // The objectives the map carries, whichever they are, and nothing it does not.
         var objectives = new (int Count, string Noun)[]

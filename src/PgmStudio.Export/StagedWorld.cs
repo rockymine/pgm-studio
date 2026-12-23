@@ -3,7 +3,7 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
@@ -66,7 +66,7 @@ public static class StagedWorld
             Placer.Place(world, new WorldProvenance(), new Stamp(
             [
                 StampPart.Of("holders", Enumerable.Range(0, signs.Count).Select(i => (i - middle, 0, 0)), Blocks.Bedrock),
-                SignBuilder.WallSigns("signs", signs.Select((lines, i) => (i - middle, 0, 1, Side.South, lines))),
+                SignRecipe.OnWalls("signs", signs.Select((lines, i) => (i - middle, 0, 1, Side.South, lines))),
             ]), new Placement(new Frame((labelX + middle, labelZ)), new Height.Absolute(1)), new PieceId(PieceKinds.Marker, stage, 0));
             nextX = bounds.MaxX + offset + 1 + Gap;
         }

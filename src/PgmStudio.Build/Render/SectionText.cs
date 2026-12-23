@@ -81,7 +81,7 @@ public static class SectionText
 
             var owner = provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece;
             if (owner?.Kind == PieceKinds.Spawn) return Spawn;
-            if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or Stamping.GoalMarkerStamper.Kind) return GoalMarker;
+            if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or PieceKinds.Marker) return GoalMarker;
             if (owner?.Kind == PieceKinds.WoolRoom) return Wool;
             if (owner?.Kind == PieceKinds.Schematic) return Schematic;
             if (owner?.Built == true) return House;

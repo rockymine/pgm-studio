@@ -179,6 +179,19 @@ public sealed class XmlChecksTests
     }
 
     [Test]
+    [Arguments(30, true, false)]
+    [Arguments(null, true, true)]
+    [Arguments(null, false, false)]
+    public async Task A_map_played_for_a_goal_without_a_build_ceiling_is_complained_of(int? height, bool wools, bool named)
+    {
+        var intent = FullIntent() with { Build = FullIntent().Build! with { MaxHeight = height }, Wools = wools ? FullIntent().Wools : [] };
+        var findings = new Findings(XmlChecks.StatesBuildCeiling(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true)));
+
+        await Assert.That(findings.Select(finding => finding.Key)).IsEquivalentTo(named ? new[] { EditZoneRules.NoBuildCeiling } : []);
+        await Assert.That(findings.Refuses).IsFalse();
+    }
+
+    [Test]
     public async Task A_map_with_no_spawn_at_all_is_left_to_EX2()
     {
         var intent = FullIntent() with { Spawns = [] };
@@ -196,6 +209,7 @@ public sealed class XmlChecksTests
         {
             "XmlChecks.Gamemodes", "XmlChecks.Flags", "XmlChecks.IsAMap", "XmlChecks.WoolMonuments", "XmlChecks.ReadsBack",
             "XmlChecks.RegionsReadBack", "XmlChecks.SpawnPerTeam", "XmlChecks.UnresolvedIncludes", "XmlChecks.Loads",
+            "XmlChecks.StatesBuildCeiling",
         }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 

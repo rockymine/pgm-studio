@@ -37,8 +37,7 @@ public static class ExportRules
     /// stated height.</summary>
     /// <remarks>Set the <c>globals.observerY</c> of the plan to a height above the highest block the map builds
     /// under the stand.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.World,
-        Name = "observer stand in the build", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.World)]
     public const string ObserverSeated = "EX5";
 
     /// <summary>A map has no author.</summary>

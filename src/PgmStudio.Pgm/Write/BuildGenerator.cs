@@ -8,26 +8,11 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Intent;
 
-/// <summary>
-/// Build slice of the declarative generator (new-map-authoring.md §5/§5b; docs/pgm/filter-region-wiring.md
-/// template 1). Projects the build intent into the PGM document. Two independent things it may wire, either
-/// or both: the buildable rectangles (the over-void bridges/platforms) unioned into <c>build-area</c>,
-/// optional no-build <see cref="MapIntent.Build"/> holes subtracted as
-/// <c>buildable = complement(build-area, holes…)</c>, all wrapped in the <c>not-build-area</c> negative
-/// with void enforcement — <c>block-place=block-place-void-filter</c>, which is <c>not(void)</c> — so
-/// players can't bridge over the void outside the buildable region and terrain-backed columns stay
-/// editable. Breaking is the same rule with an exception: <c>block-break=block-break-void-filter</c> also
-/// admits what the dressing stage leaves hanging over the void, so a canopy past a coast can still be cut
-/// down instead of standing there for the match. The pair is the shape <c>docs/pgm/template.xml</c> writes,
-/// down to the two ids, and it is the whole of what a board says about the void: one rule, scoped to the
-/// ground outside the buildable region, ordered last. Sets the build height cap regardless.
-/// <para>Mirror of <c>RegionCategorizer</c>'s build derivation (<c>DeriveBuildIds</c> walks the
-/// negative/complement subtree under a void rule): the areas, the union, the complement and the holes all
-/// read back as <c>build</c>; the negative as <c>other</c> + <c>rule_container</c>.</para>
-/// <para>Idempotent clear-then-build (the entity-replace save path rebuilds anyway).</para>
-/// </summary>
+/// <summary>Writes where players may build: the build areas, the rule that closes the void outside them, and the build height.</summary>
 public static class BuildGenerator
 {
+    private const string OutsideId = "not-build-area";
+    private const string Everywhere = "everywhere";
     private const string VoidMessage = "You may not edit the void!";
 
     /// <summary>The message a board's own block rule refuses with. With the <c>everywhere</c> region it is
@@ -95,7 +80,8 @@ public static class BuildGenerator
                 ApplyEverywhere(doc, OnlyFilter(doc, b.Materials));
                 break;
             default:
-                if (b.Areas.Count > 0) ApplyBuildAreas(doc, b);
+                if (b.Areas.Count > 0) CloseVoid(doc, OutsideBuildAreas(doc, b));
+                else if (!Editability.StatesVoid(doc)) CloseVoid(doc, Everywhere);
                 break;
         }
     }
@@ -103,7 +89,7 @@ public static class BuildGenerator
     /// <summary>One rule over the whole map, deciding every block placed or broken by
     /// <paramref name="filter"/>. Using a block — a door, a button, a chest — is left alone.</summary>
     private static void ApplyEverywhere(Dict doc, string filter) =>
-        ZoneWriter.Rules(doc, "everywhere", new ZoneRules { BlockPlace = filter, BlockBreak = filter, EditMessage = EditMessage });
+        ZoneWriter.Rules(doc, Everywhere, new ZoneRules { BlockPlace = filter, BlockBreak = filter, EditMessage = EditMessage });
 
     /// <summary>The filter an <see cref="BuildModes.Only"/> board's rule decides by: any of its materials, or
     /// <c>never</c> where it names none.</summary>
@@ -121,7 +107,7 @@ public static class BuildGenerator
         return OnlyFilterId;
     }
 
-    private static void ApplyBuildAreas(Dict doc, BuildIntent b)
+    private static string OutsideBuildAreas(Dict doc, BuildIntent b)
     {
         List<object?> areaIds = [.. ZoneWriter.Rings(doc, "build-area", "build", b.Areas)];
 
@@ -144,15 +130,19 @@ public static class BuildGenerator
         }
 
         // "everywhere except the buildable region" — the void-enforcement wrapper.
-        RegionEditor.GroupRegions(doc, new Dict { ["type"] = "negative", ["id"] = "not-build-area", ["child_ids"] = new List<object?> { buildableId } });
+        RegionEditor.GroupRegions(doc, new Dict { ["type"] = "negative", ["id"] = OutsideId, ["child_ids"] = new List<object?> { buildableId } });
+        return OutsideId;
+    }
 
+    private static void CloseVoid(Dict doc, string region)
+    {
         // void enforcement, one scope at a time: the place side is not(void), which denies placing where the
         // column is void, and the break side is the same rule with what decoration leaves over the void
         // carved out of it. Each side gets its own inline <void/> — see PlaceVoidLeaf.
         FilterEditor.CreateFilter(doc, new Dict { ["id"] = PlaceVoidLeaf, ["type"] = "void" });
         FilterEditor.CreateFilter(doc, new Dict { ["id"] = PlaceVoidFilter, ["type"] = "not", ["child"] = PlaceVoidLeaf });
         EnsureBreakVoidFilter(doc);
-        ZoneWriter.Rules(doc, "not-build-area", new ZoneRules
+        ZoneWriter.Rules(doc, region, new ZoneRules
         {
             BlockPlace = PlaceVoidFilter, BlockBreak = BreakVoidFilter, EditMessage = VoidMessage,
         });
@@ -210,12 +200,12 @@ public static class BuildGenerator
             DocAccess.Filters(doc).Remove(k);
         if (doc.GetValueOrDefault("apply_rules") is List<object?> rules)
             rules.RemoveAll(r => r is Dict d
-                && (d.GetValueOrDefault("region") as string is "not-build-area" or ScrubbedVoidAreaId
-                    || (d.GetValueOrDefault("region") as string == "everywhere" && d.GetValueOrDefault("message") as string == EditMessage)));
+                && (d.GetValueOrDefault("region") as string is OutsideId or ScrubbedVoidAreaId
+                    || (d.GetValueOrDefault("region") as string == Everywhere && d.GetValueOrDefault("message") as string is EditMessage or VoidMessage)));
     }
 
     private static bool IsGenerated(string k) =>
-        k is "build-area" or "not-build-area" or "buildable" or ScrubbedVoidAreaId
+        k is "build-area" or OutsideId or "buildable" or ScrubbedVoidAreaId
         || Regex.IsMatch(k, @"^build-area-\d+$") || Regex.IsMatch(k, @"^__build-area-\d+-") || Regex.IsMatch(k, @"^build-hole-\d+$")
         || Regex.IsMatch(k, @"^void-enforcement-exclusion-\d+$");
 }
