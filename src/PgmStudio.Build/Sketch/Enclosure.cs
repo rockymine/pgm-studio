@@ -35,39 +35,21 @@ public sealed record EnclosureEntry(
     public IEnumerable<(int X, int Z)> Head => Flight.Keys.Where(cell => !Flight.ContainsKey((cell.X + Out.X, cell.Z + Out.Z)));
 }
 
-/// <summary>
-/// An underground section as the build derives it from the shapes stating <c>operation: enclose</c>: the floor
-/// they draw, and outward from it the void, the surround and the roof. Shapes of one layer whose floors touch
-/// are one enclosure, under one flat roof.
-///
-/// <para>The surround is a band stack measured out from the floor's outline by square distance: the void
-/// <see cref="EnclosureLimits.Void"/> wide, the fill <see cref="EnclosureLimits.Fill"/> and the bedrock <see cref="EnclosureLimits.Bedrock"/>.
-/// The shapes state what the floor cannot: void added, void held back, openings and the bedrock cores between
-/// them; the fill and the bedrock are grown round the floor and every void. No void lies past the edge an entry
-/// opens on unless it is added, so the fill and the bedrock end <see cref="EnclosureLimits.Fill"/> +
-/// <see cref="EnclosureLimits.Bedrock"/> past the entry's face and the passage runs through them, lined on both sides as
-/// the floor is.</para>
-///
-/// <para>Every y is the world's. A top is exclusive: a floor whose top is 11 has its highest block at
-/// y 10.</para>
-/// </summary>
-/// <param name="Id">The id of the first of its shapes, in document order.</param>
-/// <param name="Layer">The layer its shapes are drawn on; the roof and the ground over it are that layer's.</param>
+/// <summary>An underground section, grown outward from the floor that touching <c>enclose</c> shapes draw, every top exclusive.</summary>
+/// <param name="Id">The id of its first shape.</param>
+/// <param name="Layer">The layer its shapes are drawn on, and its roof's.</param>
 /// <param name="Shapes">The ids of its shapes, in document order.</param>
-/// <param name="FloorY">The y its floor, its fill and its bedrock stand from where no ground gives one.</param>
-/// <param name="RoofY">The y of the roof's slab: the highest top of the floor under it and the clearance over
-/// it.</param>
-/// <param name="Cover">The least depth of ground over the roof's slab.</param>
+/// <param name="FloorY">The y it stands from where no ground gives one.</param>
+/// <param name="RoofY">The y of the roof's slab.</param>
+/// <param name="Cover">The least depth of ground over the slab.</param>
 /// <param name="Floor">The floor's cells, each with its top.</param>
-/// <param name="Void">The cells of the void: round the floor, added, and the openings. Air from the bottom to the
-/// roof, and to the sky where <see cref="Open"/>.</param>
-/// <param name="Open">The cells of the void past an entry's surround, under no roof.</param>
-/// <param name="Fill">The cells of the fill round floor and void: solid from the bottom to the roof.</param>
-/// <param name="Bedrock">The cells of the bedrock ring round the fill, and of the stated cores.</param>
+/// <param name="Void">The cells of air from the bottom to the roof.</param>
+/// <param name="Open">The cells of the void under no roof.</param>
+/// <param name="Fill">The solid cells round floor and void.</param>
+/// <param name="Bedrock">The cells of the ring round the fill and of the cores.</param>
 /// <param name="Entries">The entries through the surround.</param>
-/// <param name="Through">The last of <see cref="Parts"/> the build lays; null lays every part.</param>
-/// <param name="LowerRoofs">The floor cells under a roof lower than <see cref="RoofY"/>, each with the y of its
-/// slab.</param>
+/// <param name="Through">The last of <see cref="Parts"/> laid, or null for every part.</param>
+/// <param name="LowerRoofs">The floor cells under a lower roof, each with its slab's y.</param>
 public sealed record Enclosure(
     string Id, string Layer, IReadOnlyList<string> Shapes, int FloorY, int RoofY, int Cover,
     IReadOnlyDictionary<(int X, int Z), int> Floor,
@@ -169,8 +151,7 @@ public sealed record Enclosure(
     /// <summary>Whether a shape states an enclosure the build reads.</summary>
     public static bool Is(SketchShape shape) => shape.Operation == ShapeOperations.Enclose && EnclosureFields.Read(shape) && Unread(shape) is null;
 
-    /// <summary>Why a shape stating <c>operation: enclose</c> is not read as one, or null where no reason stands beside
-    /// the faults of <see cref="EnclosureFields"/>. A shape that is not read is laid as an <c>add</c>.</summary>
+    /// <summary>What a shape states beside its checked <see cref="EnclosureFields"/> that no enclosure can have, or null.</summary>
     public static string? Unread(SketchShape shape)
     {
         if (shape.Operation != ShapeOperations.Enclose) return null;
