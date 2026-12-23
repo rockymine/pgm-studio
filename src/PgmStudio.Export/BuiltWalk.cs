@@ -31,7 +31,7 @@ public static class BuiltWalk
             ? null
             : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
                 .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id)))
-                .Where(block => zones.BreakableAt((block.X, block.Z))).Select(block => (block.X, block.Y, block.Z)).Concat(Monuments(built)).ToHashSet();
+                .Select(block => block.At).Where(at => zones.BreakableAt((at.X, at.Z))).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
