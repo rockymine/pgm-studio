@@ -147,6 +147,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
+- [ ] **TS266 — A shape's own material reaches down to the bedrock.** A shape that stands over the ground (`drape`,
+  `raise`, a floor above 0) states a height, and its `material` paints the whole column under it. A fence one block high
+  becomes a wall of fences down to y 1. The material should paint only the courses the shape adds. This moves blocks, so
+  pictures come first. *Evidence: `opus55b-russetford`, shapes `garden-1` and `garden-2`, 1,768 buried fences;
+  `tour-solids`, `glass-dome`, glass down to y 1 at (3, 1, -49). The builds of 14, 19 and 22 December do the same.*
+
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
   loop doubles back, the chord crosses the wall and `laidLog` shows its cut end. The walk starts at the least z, so a
@@ -169,6 +175,13 @@ what is gathered here is the parked and dormant slices of the same surface.
   `docs/tools/sketch.md`; `docs/pgm/`.
 
 ### Dressing: what the pass can place
+
+- [ ] **WE248 — Nothing foreign stands inside a house or room.** A house may hold its own blocks, its chests, pads and
+  spawners, and nothing else, so a block of another piece between its floor and its roof is a complaint. The tree
+  criteria ask only about a tree's foot, and `TreeOperations` lays a crown into every free cell, a house's too. Ground
+  shapes are asked nothing. *Evidence, 8 of 125 boards: `gc-frostvault`, 107 to 124 blocks of ground in each wool room;
+  `gc-interchange`, 32 in the kiosk at (43, 18, 43); crowns of 1 to 11 blocks on six more, `sonnet55-halcyon-cays` at
+  (32, 18, -73) the most.*
 
 - [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
@@ -377,11 +390,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP156 — One reading for a face a player can see.** `Cover.Seen` answers which faces of a block are seen, by the
-      block list's `StopsSight`, and only `iceOffSnow` asks it. `Relations.BedrockHidden` and `Relations.FloorHidden`
-      ask `Cover.Faces` for air, and `RoomFloor.Open` tests the record by hand. Bedrock behind a fence, a pane or water
-      is therefore not named today. Move the ones that mean sight onto `Cover.Seen`, and state the counts before and
-      after on the stored boards. `FluidHeld` asks where a fluid would run and stays on air.
 - [ ] **RP157 — Water as one block group.** `StandingWater.IsWater` lists the two water ids, and `LaidColumns`,
       `FeatureExtractors`, `SurfaceExtractors` and `CaveCarver` spell the same pair by hand. Name the group in
       `BlockGroups` beside snow and ice, ask it everywhere, and delete `IsWater`. Every board stays identical.

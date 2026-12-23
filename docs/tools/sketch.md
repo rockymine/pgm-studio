@@ -706,7 +706,7 @@ bottom to the roof, so they follow a void the shape adds and the sides of an ope
 size of an enclosure stands in `EnclosureLimits`, by its role: the origin floor or an entry.
 The export writes the ring, the cores and the roof's slab
 as bedrock under the paint. One check of the built world reads the enclosure, `ST13`. The criterion `bedrock hidden` asks
-that none of its bedrock faces air, and `enclosure void open` (`LN7`) that no column of its void holds a block under
+that none of its bedrock is seen, and `enclosure void open` (`LN7`) that no column of its void holds a block under
 the roof.
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
