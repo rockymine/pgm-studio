@@ -15,7 +15,7 @@ using PgmStudio.Build.Sketch;
 namespace PgmStudio.Data.Compose;
 
 /// <summary>The rest of a library board's card, kept as its <c>card_json</c>.</summary>
-internal sealed record ComposedBoardExtras(IReadOnlyList<BoardComplaintDto>? Complaints, LandSpendDto Spend);
+internal sealed record ComposedBoardExtras(IReadOnlyList<Finding>? Complaints, LandSpendDto Spend);
 
 /// <summary>A library board as a map is made from it: its layout, and its intent labelled for a player count.</summary>
 public sealed record ComposedBoardSketch(string Name, SketchLayout Layout, MapIntent Intent);
@@ -133,11 +133,11 @@ public static class ComposedBoardLibrary
         return unjudged.Count;
     }
 
-    private static List<BoardComplaintDto> Complaints(string layoutJson, MapIntent intent, int cell) =>
+    private static List<Finding> Complaints(string layoutJson, MapIntent intent, int cell) =>
     [
         .. SketchMeasures.Failed(BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a library board builds no ground"), SketchMeasures.Asked)
             .Where(judgement => judgement.Criterion.Verdict is not null)
-            .Select(judgement => new BoardComplaintDto(judgement.Criterion.Name, judgement.Criterion.Alias, judgement.Says ?? "")),
+            .Select(judgement => judgement.Raised()),
     ];
 
     /// <summary>Pixels a block takes on a library card.</summary>

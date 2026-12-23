@@ -69,18 +69,14 @@ public static class ClaimRaster
         return text.ToString();
     }
 
-    /// <summary>Why an anchor cannot take a footprint, and how many anchors that rule turned away — the
-    /// tally that separates a board with no room from a board whose room is all inside one keep-out.</summary>
-    public sealed record Because(string Rule, int Cells);
-
     /// <summary>Where a prop of a stated kind and footprint may seat, as digit rows over the same box the
     /// raster covers: <c>1</c> an anchor the footprint stands at, <c>0</c> one it does not, a space where the
-    /// anchor cell itself is off the board. <see cref="Refused"/> counts the anchors each rule turned away;
-    /// <see cref="Unasked"/> names the rules the pass still asks of a seat this answers <c>1</c>, and
+    /// anchor cell itself is off the board. <see cref="Refused"/> holds one decline per rule with the anchors it turned away;
+    /// <see cref="Unasked"/> reports the rules the pass still asks of a seat this answers <c>1</c>, and
     /// <see cref="SlopeLimit"/> is the rise <c>DR-SLOPE</c> was asked against, where it was.</summary>
     public sealed record Seating(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows,
         string Kind, int Standoff, int FootprintWidth, int FootprintDepth, int Seats,
-        IReadOnlyList<Because> Refused, IReadOnlyList<string> Unasked, int? SlopeLimit = null);
+        IReadOnlyList<Finding> Refused, IReadOnlyList<Finding> Unasked, int? SlopeLimit = null);
 
     /// <summary>The ground a building's site is read against and the rise its style may not reach
     /// (<see cref="SiteLevel"/>).</summary>
@@ -126,14 +122,18 @@ public static class ClaimRaster
             rows.Add(new string(line));
         }
 
-        List<string> unasked = kind == "tree" ? [DressingRules.TreesTouch]
+        string[] still = kind == "tree" ? [DressingRules.TreesTouch]
             : building is null ? []
             : level is null ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround, DressingRules.SiteNotLevel]
             : [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround];
+        List<string> unasked = [.. still.Select(RuleNames.NameOf)];
         return new Seating(grid.MinX, grid.MinZ, grid.Width, grid.Height, rows, kind, standoff, width, depth,
-            seats, [.. refused.OrderByDescending(entry => entry.Value).Select(entry => new Because(entry.Key, entry.Value))],
-            unasked, building is null ? null : level?.Limit);
+            seats, [.. refused.OrderByDescending(entry => entry.Value).Select(entry => Declined(entry.Key, entry.Value))],
+            unasked.Count == 0 ? [] : [Finding.NotAsked($"the dressing may still decline a seat marked 1 under {string.Join(", ", unasked)}", unasked)], building is null ? null : level?.Limit);
     }
+
+    private static Finding Declined(string rule, int cells) => new(rule,
+        $"{Wording.Count(cells, "cell")} of the board cannot take the footprint", Severity.Decline, Measured: new Measurement(cells, High: 0));
 
     /// <summary>Whether the box anchored here is level enough for the style to stand on — the pass's own
     /// <see cref="SiteLevel"/> arithmetic over the same cells. A box with bare ground under it is
@@ -228,16 +228,10 @@ public static class ClaimRaster
         text.Append("KEY  1 the footprint seats with its minimum corner here  0 refused  space void\n");
         TextGrid.Frame(text, seating.MinX, seating.MinZ, seating.Width, seating.Height, 1,
             (column, row) => seating.Rows[row][column]);
-        text.Append($"seats {seating.Seats}");
-        if (seating.Refused.Count > 0)
-            text.Append("; refused ").Append(string.Join(", ",
-                seating.Refused.Select(because => $"{because.Cells} {because.Rule}")));
-        text.Append('\n');
+        text.Append($"seats {seating.Seats}\n");
         if (seating.SlopeLimit is { } limit)
-            text.Append($"{DressingRules.SiteNotLevel} asked: a site rising {limit} or more is refused\n");
-        if (seating.Unasked.Count > 0)
-            text.Append("NOT ASKED  ").AppendJoin(", ", seating.Unasked)
-                .Append(" — the pass may still decline a seat marked 1 under these\n");
+            text.Append($"{RuleNames.NameOf(DressingRules.SiteNotLevel)} asked: a site rising {limit} or more is declined\n");
+        foreach (var finding in seating.Refused.Concat(seating.Unasked)) text.Append($"{finding.Line}\n");
         return text.ToString();
     }
 

@@ -46,11 +46,11 @@ internal static class Complaints
 
     private const string Header = "Pgm-Warnings";
 
-    /// <summary>The header an answer names the rules it did not run under. Separate from
-    /// <see cref="Header"/> and never folded into it: <c>warnings</c> means <em>these were found</em> and its
-    /// absence means <em>nothing was</em>, which is the one rule that makes the key readable, so a rule that
-    /// was never asked cannot ride there.</summary>
-    private const string Unrun = "Pgm-Unwalked";
+    private const string SkippedSlot = "pgm-studio.unasked";
+
+    /// <summary>The key a success answers the checks it did not ask under, never <c>warnings</c>, which holds what was
+    /// found.</summary>
+    private const string SkippedKey = "unasked";
 
     /// <summary>The options the body was serialized with, so an injected key reads like the ones beside it.</summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -78,15 +78,8 @@ internal static class Complaints
 
     private static string Named(Finding finding) => finding.Rule ?? finding.Name.Replace(' ', '-');
 
-    /// <summary>Say which rules this answer did not run, and why a caller would ask elsewhere for them.
-    /// A write takes the document reading of the sketch gate — the seven rules read off the rasterized spans
-    /// walk every column of the board and are what makes a write cost seconds — so the answer names them and
-    /// the caller reads <c>GET /map/{slug}/findings</c> when it wants them.</summary>
-    public static void Unwalked(HttpContext http, IReadOnlyList<string> rules)
-    {
-        if (rules.Count == 0 || http.Response.HasStarted) return;
-        http.Response.Headers[Unrun] = string.Join(' ', rules);
-    }
+    /// <summary>Hands the report of the checks a success did not ask to the response being written.</summary>
+    public static void NotAsked(HttpContext http, Finding report) => http.Items[SkippedSlot] = report;
 
     /// <summary>
     /// The same reading taken from the body as posted: what <paramref name="value"/> — whatever the route's
@@ -119,6 +112,8 @@ internal static class Complaints
     private static List<Finding> Carried(HttpContext http) =>
         http.Items[Slot] as List<Finding> ?? (List<Finding>)(http.Items[Slot] = new List<Finding>())!;
 
+    private static Finding? Skipped(HttpContext http) => http.Items[SkippedSlot] as Finding;
+
     /// <summary>The middleware half: buffer a JSON success that has complaints waiting, put them in it, and let
     /// everything else through untouched. Nothing is buffered unless there is something to add, so the cost
     /// falls only on the responses that carry one — a column payload is megabytes and is written straight
@@ -149,7 +144,7 @@ internal static class Complaints
             if (decided) return held ?? inner;
             decided = true;
             var json = http.Response.ContentType?.Contains("json", StringComparison.OrdinalIgnoreCase) ?? false;
-            if (json && http.Response.StatusCode is >= 200 and < 300 && Carried(http).Count > 0)
+            if (json && http.Response.StatusCode is >= 200 and < 300 && (Carried(http).Count > 0 || Skipped(http) is not null))
                 held = new MemoryStream();
             return held ?? inner;
         }
@@ -180,13 +175,17 @@ internal static class Complaints
             {
                 // One writer, or the last one wins silently. Nothing in the studio fills this key
                 // itself — an endpoint that does has grown a second channel for the same thing.
-                if (document.ContainsKey(Key)) Complain(carried, $"the body already carries '{Key}'");
-                document[Key] = JsonSerializer.SerializeToNode(carried, Json);
+                if (carried.Count > 0)
+                {
+                    if (document.ContainsKey(Key)) Complain(carried, $"the body already carries '{Key}'");
+                    document[Key] = JsonSerializer.SerializeToNode(carried, Json);
+                }
+                if (Skipped(http) is { } report) document[SkippedKey] = JsonSerializer.SerializeToNode<Finding[]>([report], Json);
                 bytes = JsonSerializer.SerializeToUtf8Bytes(document, Json);
             }
             else
             {
-                Complain(carried, "the body is not a JSON object");
+                if (carried.Count > 0) Complain(carried, "the body is not a JSON object");
                 bytes = held.ToArray();
             }
 

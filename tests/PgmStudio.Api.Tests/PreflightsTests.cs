@@ -1,3 +1,5 @@
+using PgmStudio.Data.Map;
+using PgmStudio.Data.Schema;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -45,4 +47,56 @@ public sealed class PreflightsTests
         await Assert.That(gaps.Count).IsGreaterThan(0);
         await Assert.That(gaps[0].GetProperty("message").GetString()).Contains("the void between a coast and a build region");
     }
+
+    /// <summary>Two islands with a wool on one and its capturing team, with the wool's monument, over the void.</summary>
+    private const string OverVoid = """
+        {"teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
+         "spawns":[{"team":"red","point":{"x":-20,"y":13,"z":60},"yaw":0}],
+         "wools":[{"owner":"blue","color":"blue","spawn":{"x":20,"y":13,"z":0}}]}
+        """;
+
+    [Test]
+    public async Task The_pre_flight_names_every_gate_the_export_refuses_with()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var stored = await client.PutAsJsonAsync("/api/map/overvoid/source", new
+        {
+            layout = JsonDocument.Parse(Layout).RootElement, intent = JsonDocument.Parse(OverVoid).RootElement, name = "Over Void",
+        });
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/overvoid/preflight");
+        var export = await (await client.GetAsync("/api/map/overvoid/xml")).Content.ReadFromJsonAsync<JsonElement>();
+
+        await Assert.That(preflight.GetProperty("exportReady").GetBoolean()).IsFalse();
+        var gates = Refusing(preflight);
+        await Assert.That(gates.Select(finding => finding.Gate!)).Contains("objective placement").And.Contains("the map cannot be played");
+        await Assert.That(gates).IsEquivalentTo(Refusing(export));
+    }
+
+    [Test]
+    public async Task A_board_too_large_to_build_is_refused_in_the_pre_flight_by_the_gate_of_the_export()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var huge = Layout.Replace("\"max_x\":30", "\"max_x\":900000", StringComparison.Ordinal);
+        var stored = await client.PutAsJsonAsync("/api/map/huge/source", new
+        {
+            layout = JsonDocument.Parse(Layout).RootElement, intent = JsonDocument.Parse(OverVoid).RootElement, name = "Huge",
+        });
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+        await using (var db = new PgmDb(PgmDataOptions.ForConnectionString(ApiTestFactory.ConnectionString)))
+            await new MapArtifactStore(db).SaveAsync((await new MapRepository(db).GetBySlugAsync("huge"))!.Id, ArtifactKind.SketchLayoutJson, System.Text.Encoding.UTF8.GetBytes(huge));
+
+        var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/huge/preflight");
+
+        await Assert.That(Refusing(preflight).Select(finding => finding.Gate!).Distinct()).IsEquivalentTo(["the board cannot be built as drawn"]);
+        await Assert.That(preflight.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!)).Contains("the walk");
+    }
+
+    private static List<(string? Gate, string? Message)> Refusing(JsonElement answer) =>
+        [.. answer.GetProperty("findings").EnumerateArray()
+            .Where(finding => finding.TryGetProperty("severity", out var severity) && severity.GetString() == "refusal")
+            .Select(finding => (finding.GetProperty("gate").GetString(), finding.GetProperty("message").GetString()))];
 }

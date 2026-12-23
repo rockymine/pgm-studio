@@ -60,7 +60,14 @@ internal sealed class MapReport(
     /// <summary>The footprint the house seats are asked for — the smallest building the corpus stands up.</summary>
     private const int HouseWidth = 9, HouseDepth = 7;
 
-    private const string NoGround = "this world has no ground column";
+    private static readonly Finding NoGround = Nothing("the world has no ground column");
+
+    private static Finding Nothing(string message) => new(RequestRules.NothingToRead, message);
+
+    private static Finding Faulted(Exception fault) => new(RequestRules.Unhandled, fault.Message);
+
+    private static Finding Untextured(string? reason) =>
+        new(RequestRules.TexturesUnavailable, reason ?? "the studio has no block textures");
 
     /// <summary>The report of a map, or null where it holds no sketch layout.</summary>
     /// <param name="http">The request answered with why a build ended.</param>
@@ -84,13 +91,13 @@ internal sealed class MapReport(
             () => DeclinesText(built, SketchPreviews.Of(built, layout))));
 
         var preflight = await Preflights.OfAsync(map, reader, feature, artifacts, ct);
-        reads.Add(Answered("preflight", "preflight", () => string.Join('\n', preflight.Log) + "\n"));
+        reads.Add(Answered("preflight", "preflight", () => Preflights.Text(preflight)));
 
         // Judged by the stored document, as the coverage route judges it, rather than by the one projected onto
         // the world: the two can disagree about where a goal stands.
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         GroundCoverage.Result? coverage = null;
-        string? unread = null;
+        Finding? unread = null;
         try
         {
             var doc = await reader.ReadDocAsync(map, ct);
@@ -99,10 +106,10 @@ internal sealed class MapReport(
         catch (Exception fault) when (fault is InvalidOperationException or ArgumentException or FormatException
                                           or KeyNotFoundException or JsonException)
         {
-            unread = fault.Message;
+            unread = new Finding(RequestRules.StoredUnreadable, fault.Message);
         }
         reads.Add(Answered("coverage", "coverage",
-            () => coverage is null ? null : CoverageText(coverage), unread ?? "this map's document does not read"));
+            () => coverage is null ? null : CoverageText(coverage), unread));
 
         reads.Add(Answered("heightmap", "heightmap", () =>
             HeightmapText.Render(surface, built.Provenance, GridReads.Markers(read.Map),
@@ -180,13 +187,13 @@ internal sealed class MapReport(
         foreach (var reading in report.Reads)
         {
             text.Append(CultureInfo.InvariantCulture, $"\n== {reading.Name}   ({reading.Route})\n");
-            text.Append(reading.Text ?? $"(none: {reading.Missing})\n");
+            text.Append(reading.Text ?? $"(none: {reading.Missing?.Line})\n");
             if (reading.Text is { } said && !said.EndsWith('\n')) text.Append('\n');
         }
         text.Append("\n== pictures\n");
         foreach (var picture in report.Pictures)
             text.Append(CultureInfo.InvariantCulture,
-                $"  {picture.Name,-24} {picture.Route}{(picture.Missing is { } why ? $"   (not drawn: {why})" : "")}\n");
+                $"  {picture.Name,-24} {picture.Route}{(picture.Missing is { } why ? $"   (not drawn: {why.Line})" : "")}\n");
         return text.ToString();
     }
 
@@ -208,18 +215,17 @@ internal sealed class MapReport(
 
     // ── the readings ───────────────────────────────────────────────────────────────
 
-    /// <summary>One reading, or why there is none: <paramref name="empty"/> where it answers nothing, and the
-    /// fault's own sentence where it could not be read at all.</summary>
-    private static MapReportReadDto Answered(string name, string route, Func<string?> read, string empty = "nothing to read")
+    // One reading, or why there is none: empty where it answers nothing, the fault where it could not be read at all.
+    private static MapReportReadDto Answered(string name, string route, Func<string?> read, Finding? empty = null)
     {
         try
         {
-            return read() is { } text ? new(name, route, text, null) : new(name, route, null, empty);
+            return read() is { } text ? new(name, route, text, null) : new(name, route, null, empty ?? Nothing("there is nothing to read"));
         }
         catch (Exception fault) when (fault is InvalidOperationException or ArgumentException or FormatException
                                           or OverflowException or KeyNotFoundException or JsonException)
         {
-            return new(name, route, null, fault.Message);
+            return new(name, route, null, Faulted(fault));
         }
     }
 
@@ -230,7 +236,7 @@ internal sealed class MapReport(
         if (findings.Findings.Count == 0) text.Append("nothing wrong that the stored documents can say\n");
         foreach (var finding in findings.Findings) text.Append(finding.Line).Append('\n');
         foreach (var gate in findings.Unasked)
-            text.Append(CultureInfo.InvariantCulture, $"not judged: {gate.Gate} — {gate.Why}; ask {gate.Ask}\n");
+            text.Append(gate.Line).Append('\n');
         return text.ToString();
     }
 
@@ -359,7 +365,7 @@ internal sealed class MapReport(
                 if (WalkReads.Seat(start, shared) is not { } from || WalkReads.Seat(at, shared) is not { } to)
                 {
                     yield return (new MapReportReadDto(name, route, null,
-                        "an end lies more than 24 blocks from any ground"), null);
+                        Nothing("an end lies more than 24 blocks from any ground")), null);
                     continue;
                 }
                 var path = Walk.Between(from, to, ground, WalkAim.Travel);
@@ -439,7 +445,7 @@ internal sealed class MapReport(
     private async Task<List<MapReportPictureDto>> UnaskedAsync(List<Picture> named, CancellationToken ct)
     {
         var (set, reason) = named.Any(picture => picture.Eye is not null) ? await textures.GetAsync(ct) : (null, null);
-        var undrawable = set is null ? reason ?? "the studio has no block textures" : null;
+        var undrawable = set is null ? Untextured(reason) : null;
         return [.. named.Select(picture =>
             new MapReportPictureDto(picture.Name, picture.Route, null, picture.Eye is null ? null : undrawable))];
     }
@@ -450,7 +456,7 @@ internal sealed class MapReport(
     {
         var drawn = new List<MapReportPictureDto>(named.Count);
         foreach (var picture in named.Where(picture => picture.Draw is not null))
-            drawn.Add(Drawn(picture, picture.Draw!, "nothing to draw"));
+            drawn.Add(Drawn(picture, picture.Draw!, Nothing("there is nothing to draw")));
 
         var eyes = named.Where(picture => picture.Eye is not null).ToList();
         if (eyes.Count == 0) return drawn;
@@ -458,17 +464,17 @@ internal sealed class MapReport(
         if (set is null)
         {
             drawn.AddRange(eyes.Select(picture =>
-                new MapReportPictureDto(picture.Name, picture.Route, null, reason ?? "the studio has no block textures")));
+                new MapReportPictureDto(picture.Name, picture.Route, null, Untextured(reason))));
             return drawn;
         }
         using (await EyeRenders.TurnAsync(ct))
             foreach (var picture in eyes)
                 drawn.Add(Drawn(picture, () => EyeReadEndpoint.Shot(read.Built, set, picture.Eye!)?.Png,
-                                picture.Eye!.Empty));
+                                Nothing(picture.Eye!.Empty)));
         return drawn;
     }
 
-    private static MapReportPictureDto Drawn(Picture picture, Func<byte[]?> draw, string empty)
+    private static MapReportPictureDto Drawn(Picture picture, Func<byte[]?> draw, Finding empty)
     {
         try
         {
@@ -479,7 +485,7 @@ internal sealed class MapReport(
         catch (Exception fault) when (fault is InvalidOperationException or ArgumentException or FormatException
                                           or OverflowException or KeyNotFoundException)
         {
-            return new(picture.Name, picture.Route, null, fault.Message);
+            return new(picture.Name, picture.Route, null, Faulted(fault));
         }
     }
 

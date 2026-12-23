@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using System.Net.Http.Json;
 using System.Text;
 using PgmStudio.Contracts;
@@ -51,10 +52,11 @@ public sealed class MapStateAndFindingsTests
         await Assert.That(found!.Unasked).IsNotEmpty();
         foreach (var gate in found.Unasked)
         {
-            await Assert.That(gate.Gate).IsNotEmpty();
-            await Assert.That(gate.Why).IsNotEmpty();
-            await Assert.That(gate.Ask).StartsWith("GET /api/map/");
+            await Assert.That((gate.Rule, gate.Verdict)).IsEqualTo((ExportRules.NotAsked, Verdicts.Report));
+            await Assert.That(gate.SubjectIds).IsNotEmpty();
+            await Assert.That(gate.Message).Contains("GET /api/map/");
         }
+        await Assert.That(found.Unasked.SelectMany(gate => gate.SubjectIds)).Contains("objective placement").And.Contains("goals are found").And.Contains("dressing");
     }
 
     /// <summary>A map's own read says where it has got to, what it holds and what may be done from there —

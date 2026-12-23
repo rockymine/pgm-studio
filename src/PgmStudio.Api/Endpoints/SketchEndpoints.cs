@@ -282,8 +282,8 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
 /// so a keep-out has to be reasoned about instead: how wide is the band, where does the seed put the gaps,
 /// which cells does a worn stroke actually keep. Every one of those is a guess, and the correction loop for a
 /// guess is drive, read the declines, move the prop. This answers the claim itself — per prop the columns it
-/// covers, where it rests and the height it resolved to, and every decline as the <c>DR-*</c> finding it
-/// draws — off the same pass the export runs, so what it says is what will happen.</para>
+/// covers, where it rests and the height it resolved to, and every decline under
+/// <c>warnings</c> — off the same pass the export runs, so what it says is what will happen.</para>
 ///
 /// <para>The cost is the build, roughly a second on a full board, which is why this is asked for rather than
 /// pushed. 422 on a dressing document that will not read; a layout that cannot be built is drawn anyway and
@@ -313,6 +313,8 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
         if (await DressedBoard.OfAsync(HttpContext, map.Id, artifacts, ct) is not { } board) return;
         var (built, layoutJson, raster) = board;
 
+        Complaints.Add(HttpContext, built.Dressing.Declines);
+
         // The height each prop resolved to, read off the world this pass just built rather than re-derived
         // from the document: a second derivation is free to disagree with the one that placed the blocks.
         var tops = new Dictionary<Column, int>();
@@ -339,7 +341,7 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
             new Bounds2dDto(raster.MinX, raster.MinZ, raster.MinX + raster.Width - 1, raster.MinZ + raster.Height - 1),
             raster.Width, raster.Height, ClaimRaster.Classes, raster.Rows);
         await Send.OkAsync(new DressingRunDto(
-            props, built.Dressing.Declines, props.Sum(prop => prop.Cells), claims), ct);
+            props, props.Sum(prop => prop.Cells), claims), ct);
     }
 }
 
@@ -470,8 +472,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
                             seating.MinX + seating.Width - 1, seating.MinZ + seating.Height - 1),
             seating.Width, seating.Height, seating.Kind, seating.Standoff,
             seating.FootprintWidth, seating.FootprintDepth, seating.Rows, seating.Seats,
-            [.. seating.Refused.Select(because => new SeatRefusalDto(because.Rule, because.Cells))],
-            seating.Unasked, seating.SlopeLimit), ct);
+            seating.Refused, seating.Unasked, seating.SlopeLimit), ct);
     }
 }
 

@@ -1,3 +1,7 @@
+using System.Text;
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Dressing;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Pgm;
 using PgmStudio.Import;
 using PgmStudio.Geom.Algorithms;
@@ -21,70 +25,93 @@ using Dict = Dictionary<string, object?>;
 /// answers and the report reads, and the export verdict they come to.</summary>
 public static class Preflights
 {
-    /// <summary>The pre-flight of <paramref name="map"/>: what each check found, the log a reader scans, and
-    /// whether the export gate is open. A map not authored from intent has nothing to pre-flight and says
-    /// so.</summary>
+    /// <summary>The pre-flight of <paramref name="map"/>: what every gate of its export found, which checks did not
+    /// answer, and what the passing ones say. A map with no intent has nothing to pre-flight.</summary>
     public static async Task<PreflightDto> OfAsync(
         MapRow map, MapReader reader, FeatureData feature, MapArtifactStore artifacts, CancellationToken ct)
     {
-        var slug = map.Slug;
         var doc = await reader.ReadDocAsync(map, ct);
 
         if (!await artifacts.HasAsync(map.Id, ArtifactKind.MapIntentJson, ct))
-        {
-            return new PreflightDto(false, false, [], ["this map was not authored from intent — nothing to pre-flight"], null);
-        }
+            return new PreflightDto(false, false, [], [], ["this map was not authored from intent, so nothing is checked"], null);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
-        var built = await feature.ProjectAsync(map.Id, doc, ct);
-        var composedFrom = built?.Standing ?? Standing.Stated(intent);
+        ExportGates gates;
+        WalkGround? ground;
+        if (await artifacts.LoadLayoutAsync(map.Id, ct) is { } layout)
+        {
+            var layoutJson = Encoding.UTF8.GetString(layout);
+            if (MapExportComposer.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
+            BuiltWorld built;
+            try { built = (await feature.BuiltAsync(map.Id, ct))!.Value.World; }
+            catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "dressing document invalid", [fault.Finding])); }
 
-        // The objectives the map carries, whichever they are, and nothing it does not.
+            gates = MapExportComposer.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
+            if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
+            ground = (gates.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc)))?.Ground;
+        }
+        else
+        {
+            gates = new ExportGates(CheckStation.Xml, CheckStation.Walk);
+            ground = (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground;
+            var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
+            gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(intent), Authored: true,
+                await feature.BannersAsync(map.Id, ct), MapXmlComposer.Includes(doc, isIntent: true, intent))));
+            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, ground, scanned is null ? null : sealing.SealedCells(),
+                scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
+        }
+
+        var log = new List<string> { Written(doc, intent) };
+        if (gates.Each.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
+            log.Add($"Nothing found by: {string.Join(", ", passed)}.");
+
+        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
+        var unasked = gates.NotAsked is { } stations ? new List<Finding> { stations } : [];
+        var overVoid = OverTheVoid(zones, intent, log, unasked);
+        var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
+        IReadOnlyList<Finding> found = [.. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
+            finding.Refuses ? finding with { Gate = entry.Gate } : finding)), .. overVoid, .. reach];
+
+        return new PreflightDto(true, gates.Refusal is null, found, unasked, log,
+            ground is null ? null : Connected(doc, ground, DeclaredGoals.Of(doc, intent)), buildZone is null ? null : Dto(buildZone));
+    }
+
+    /// <summary>The pre-flight as text: the log, the checks not asked, the findings, and whether the export is open.</summary>
+    public static string Text(PreflightDto preflight)
+    {
+        List<string> lines = [.. preflight.Log, .. preflight.Unasked.Concat(preflight.Findings).Select(finding => finding.Line)];
+        if (preflight.IntentMap)
+            lines.Add(preflight.ExportReady ? "Export is open."
+                : $"Export is blocked: {string.Join("; ", preflight.Findings.Where(finding => finding.Refuses).Select(finding => finding.Gate).Distinct())}.");
+        return string.Join('\n', lines) + "\n";
+    }
+
+    // The pre-flight of a layout no world is built from.
+    private static PreflightDto Unbuilt(Refusal refusal) =>
+        new(true, false, [.. refusal.Findings.Select(finding => finding with { Gate = refusal.Error })],
+            [new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk).NotAsked!], [], null);
+
+    // What the map writes: its teams, its objectives and the counts of its document.
+    private static string Written(Dict doc, MapIntent intent)
+    {
         var objectives = new (int Count, string Noun)[]
         {
             (intent.Wools?.Count ?? 0, "wool"), (intent.Destroyables?.Count ?? 0, "monument"), (intent.Cores?.Count ?? 0, "core"),
             (intent.ControlPoints?.Count ?? 0, "capture point"), (intent.Flags?.Count ?? 0, "flag"),
             (intent.ScoreBoxes?.Count ?? 0, "score box"),
         }.Where(entry => entry.Count > 0).Select(entry => Wording.Count(entry.Count, entry.Noun, entry.Noun == "score box" ? "score boxes" : null));
-        var log = new List<string>
-        {
-            $"Written: {string.Join(" · ", [Wording.Count(ListCount(doc, "teams"), "team"), .. objectives])}"
-                + (intent.KillPoints > 0 ? " · kills score" : "")
-                + $" · {DictCount(doc, "regions")} regions · {DictCount(doc, "filters")} filters · {ListCount(doc, "apply_rules")} apply-rules",
-        };
+        return $"Written: {string.Join(" · ", [Wording.Count(ListCount(doc, "teams"), "team"), .. objectives])}"
+            + (intent.KillPoints > 0 ? " · kills score" : "")
+            + $" · {DictCount(doc, "regions")} regions · {DictCount(doc, "filters")} filters · {ListCount(doc, "apply_rules")} apply-rules";
+    }
 
-        // The Xml and Walk stations the export asks, over the document as stored and the walk the export takes;
-        // a gate that raises nothing says so in the log. The checks of the scan beside them say why when they
-        // cannot run, since missing data is not a fault of the map.
-        var drawn = built is not null;
-        var declared = DeclaredGoals.Of(doc, intent);
-        var walk = await feature.WalkAsync(map.Id, doc, ct: ct);
-        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
-        var asked = new List<(string Gate, Findings Findings)>([
-            .. Checks.Each(CheckStation.Xml,
-                new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct),
-                    MapXmlComposer.Includes(doc, isIntent: true, intent))),
-            .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, walk.Ground, segments is null ? null : zones.SealedCells(),
-                segments is null ? Findings.None : GoalEdits.Check(doc, zones), declared) : Checks.Each(CheckStation.Walk, walk)]);
-        if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
-            log.Add($"Nothing found by: {string.Join(", ", passed)}.");
-
-        var overVoid = OverTheVoid(zones, intent, log);
-        var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log);
-
-        Findings found = new([.. asked.SelectMany(entry => entry.Findings), .. overVoid, .. reach]);
-        foreach (var finding in found) log.Add(finding.Line);
-
-        var refusing = Checks.Refused(asked);
-        log.Add(refusing is { } closed ? $"Export is blocked: {closed.Error}." : "Export is open.");
-
-        var trav = Traversability.Check(doc, walk.Ground, declared);
-        var travDto = new TraversabilityDto(
-            trav.Connected, trav.ComponentCount, [.. trav.Findings], trav.HaveLayers,
-            trav.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),
-            trav.Isolated.Select(i => new IsolatedPointDto(i.Kind, i.Name, i.For)).ToList());
-
-        return new PreflightDto(true, refusing is null, [.. found], log, travDto, buildZone is null ? null : Dto(buildZone));
+    private static TraversabilityDto Connected(Dict doc, WalkGround ground, IReadOnlyList<NavPoint> declared)
+    {
+        var walked = Traversability.Check(doc, ground, declared);
+        return new TraversabilityDto(
+            walked.Connected, walked.ComponentCount, [.. walked.Findings], walked.HaveLayers,
+            walked.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),
+            walked.Isolated.Select(i => new IsolatedPointDto(i.Kind, i.Name, i.For)).ToList());
     }
 
     // Every authored placement (spawn / wool source / monument) must sit over solid ground, not open void.
@@ -93,13 +120,13 @@ public static class Preflights
     // when there's no Y=0 layer: void can't be told from solid without it (xml-only / un-scanned map). Asked
     // only of a map built on over the void: on one where nobody builds, the void rule never fires, and a map
     // floating above y=0 stands every spawn "over the void" while every one of them is on solid floor.
-    private static IReadOnlyList<Finding> OverTheVoid(Editability.Result res, MapIntent intent, List<string> log)
+    private static IReadOnlyList<Finding> OverTheVoid(Editability.Result res, MapIntent intent, List<string> log, List<Finding> unasked)
     {
         if ((intent.Build ?? new BuildIntent()).ModeFor(intent) != BuildModes.Void)
             return [];
         if (!res.HasY0)
         {
-            log.Add("Solid ground: can't be checked, the world has no scan of its lowest layer.");
+            unasked.Add(Finding.NotAsked("whether every spawn, wool and monument stands over solid ground is not asked, because the world has no scan of its lowest layer", "solid ground"));
             return [];
         }
 
@@ -130,12 +157,12 @@ public static class Preflights
     // crossing in sight and out of reach (EZ2). The ground is the scan the zones were read from, which on a drawn
     // map is its layout rasterized. A complaint, so the check fails without closing the export gate.
     private static (IReadOnlyList<Finding> Findings, ZoneFront.Reading? Reading) BuildZoneReach(
-        Editability.Result zones, IReadOnlySet<Column> occupied, MapIntent intent, List<string> log)
+        Editability.Result zones, IReadOnlySet<Column> occupied, MapIntent intent, List<string> log, List<Finding> unasked)
     {
         if ((intent.Build ?? new BuildIntent()).ModeFor(intent) != BuildModes.Void) return ([], null);
         if (!zones.HasY0)
         {
-            log.Add("Build areas: can't be checked, the world has no scan of its lowest layer.");
+            unasked.Add(Finding.NotAsked("whether the build areas reach their coasts is not asked, because the world has no scan of its lowest layer", "build areas"));
             return ([], null);
         }
         var gaps = BuildZoneGap.Check(zones.Front, occupied);

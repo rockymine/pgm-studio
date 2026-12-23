@@ -33,6 +33,10 @@ internal sealed class ComplaintChannel : IOperationProcessor
     /// <summary>The key a success answers them under, and the header that restates it — the same two
     /// <see cref="Complaints"/> writes.</summary>
     private const string Key = "warnings";
+
+    /// <summary>The key a success answers the checks it did not ask under.</summary>
+    private const string SkippedKey = "unasked";
+
     private const string Header = "Pgm-Warnings";
 
     public bool Process(OperationProcessorContext context)
@@ -77,6 +81,15 @@ internal sealed class ComplaintChannel : IOperationProcessor
                 + "decline saying one piece of what they wrote is not in what was built, told apart by each "
                 + "finding's own severity. GET /api/rules explains any rule id one carries.",
         };
+        if (!answered.ActualSchema.Properties.ContainsKey(SkippedKey))
+            extended.Properties[SkippedKey] = new JsonSchemaProperty
+            {
+                Type = JsonObjectType.Array,
+                Item = context.SchemaGenerator.GenerateWithReference<JsonSchema>(
+                    typeof(Finding).ToContextualType(), context.SchemaResolver),
+                Description = "The checks this answer did not ask, each report naming them in its subjects and the request that "
+                    + "asks them. Present on a write of one part of a sketch.",
+            };
         return extended;
     }
 

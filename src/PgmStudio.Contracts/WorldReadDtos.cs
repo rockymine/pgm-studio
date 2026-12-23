@@ -314,9 +314,8 @@ public sealed record MapViewKeepRequest(string? Name, int LookX, int LookZ,
 /// <param name="Route">The route, relative to the map, that answers the same reading alone, with the words that
 /// pick it. A posted read is prefixed <c>POST</c> and takes the stored layout as its body.</param>
 /// <param name="Text">The reading as text, or null where there is none.</param>
-/// <param name="Missing">Why there is no reading — a map with no plan has no grid — or null where there is
-/// one.</param>
-public sealed record MapReportReadDto(string Name, string Route, string? Text, string? Missing);
+/// <param name="Missing">Why the reading cannot be made, or null where there is one.</param>
+public sealed record MapReportReadDto(string Name, string Route, string? Text, Vocabulary.Finding? Missing);
 
 /// <summary>One picture a map's report names: what it shows, the route that draws it, and — where the report
 /// was asked for its pictures — the picture itself.</summary>
@@ -324,7 +323,7 @@ public sealed record MapReportReadDto(string Name, string Route, string? Text, s
 /// <param name="Route">The <c>GET</c> route, relative to the map, that draws it.</param>
 /// <param name="Png">The picture, base64 PNG, drawn only on <c>?pictures=true</c>.</param>
 /// <param name="Missing">Why it could not be drawn, or null.</param>
-public sealed record MapReportPictureDto(string Name, string Route, string? Png, string? Missing);
+public sealed record MapReportPictureDto(string Name, string Route, string? Png, Vocabulary.Finding? Missing);
 
 /// <summary>The three numbers a board is wrong or right by: how much of its ground steps further than a player
 /// walks, whether every prop its document names is in the world, and the worst step between a spawn and a
