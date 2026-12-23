@@ -8,7 +8,7 @@ namespace PgmStudio.World;
 [JsonConverter(typeof(HeightJson))]
 public abstract record Height
 {
-    /// <summary>Its lowest block <paramref name="Difference"/> over the highest ground under its whole footprint.</summary>
+    /// <summary>Its frame's y 0 <paramref name="Difference"/> over the highest ground under its whole footprint.</summary>
     public sealed record Area(int Difference) : Height;
 
     /// <summary>Each of its columns <paramref name="Difference"/> over the ground of that column.</summary>

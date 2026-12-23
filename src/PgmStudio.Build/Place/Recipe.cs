@@ -1,4 +1,5 @@
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
@@ -41,6 +42,12 @@ public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of,
     public static RecipeBuild InMaterial<T>(Func<T, BlockState, Stamp> build) => new(typeof(T), (settings, material) => build((T)settings, material!.Value), true);
 }
 
+/// <summary>What a recipe is told once the site is read.</summary>
+/// <param name="Settings">What it builds from.</param>
+/// <param name="At">Where the piece stands, or null for where the reader put it.</param>
+/// <param name="Ground">The log whose ground it stands on, or null for the log as it is.</param>
+public sealed record SiteReading(object Settings, Placement? At = null, WorldProvenance? Ground = null);
+
 /// <summary>The word, the settings and the make of one kind of piece.</summary>
 /// <param name="Word">The kind it builds, a <see cref="Vocabulary.PieceKinds"/> word.</param>
 /// <param name="Settings">The types its statement may have, one a document.</param>
@@ -48,5 +55,6 @@ public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of,
 /// <param name="Built">What its blocks come from.</param>
 /// <param name="Seeded">Whether a seed changes it.</param>
 /// <param name="Build">What makes its blocks, or null where an operation still does.</param>
+/// <param name="Reads">What it takes from the site, answering null where nothing is to be laid; null where the statement says it all.</param>
 public sealed record Recipe(string Word, IReadOnlyList<Type> Settings, RecipeSize Size, RecipeForm Built, bool Seeded = false,
-    RecipeBuild? Build = null);
+    RecipeBuild? Build = null, Func<BuildSite, Piece, SiteReading?>? Reads = null);

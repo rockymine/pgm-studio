@@ -54,7 +54,9 @@ public static class ReaderTable
         Stated("structures.redstoneLines", false, [PieceKinds.RedstoneLine], RedstoneLines),
         Stated("build.areas", true, [PieceKinds.Outline], Outline),
         Stated("destroyables", true, [PieceKinds.Destroyable], Destroyables),
+        Stated("destroyables", true, [PieceKinds.Chest], DestroyableChests),
         Stated("cores", true, [PieceKinds.Core], Cores),
+        Stated("cores", true, [PieceKinds.Chest], CoreChests),
         Stated("controlPoints", true, [PieceKinds.ControlPoint], ControlPoints),
         Stated("flags.posts", true, [PieceKinds.FlagPost], FlagPosts),
         Stated("scoreBoxes", true, [PieceKinds.ScoreBox], ScoreBoxes),
@@ -173,16 +175,28 @@ public static class ReaderTable
                 new Placement(new Frame(ColumnRect.Around(cells.Select(cell => (cell.X, cell.Z))).Centre), new Height.Absolute(OutlineRecipe.Course)), Settings: build)]
             : [];
 
-    private static IEnumerable<Piece> Destroyables(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable).Select(goal =>
-        new Piece(goal.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(goal.Anchor.X, goal.Anchor.Z)),
-            goal.Grounded ? new Height.Absolute(Column.AxisHolding(goal.Anchor.Y)) : new Height.Area(goal.Float)), Settings: goal,
-            Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal)))));
+    private static IEnumerable<Piece> Destroyables(ReadMap map) => Monuments(map).Select(goal =>
+    {
+        var frame = GoalFrame(map, goal.Stamp, FootprintOf(goal));
+        var own = frame.Turn.Inverse();
+        return new Piece(goal.Stamp, new Placement(frame, goal.Grounded ? new Height.Absolute(Column.AxisHolding(goal.Anchor.Y)) : new Height.Area(goal.Float)),
+            Settings: new DestroyableSettings(own.Size(goal.Extent), goal.BedrockCore is { } core ? own.Size(core) : null, goal.Grounded ? null : goal.Float, goal.Layer),
+            Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal))));
+    });
+
+    private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => !goal.Grounded)
+        .Select(goal => DefenceChest(map, goal.Stamp, FootprintOf(goal), goal.Layer));
 
     private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Select(core =>
-        new Piece(core.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(core.Anchor.X, core.Anchor.Z)), new Height.Area(core.Float)), Settings: core));
+        new Piece(core.Stamp, new Placement(GoalFrame(map, core.Stamp, FootprintOf(core)), new Height.Area(core.Float)),
+            Settings: new CoreSettings(core.Size, core.Height, core.Shell, core.OpenTop, core.Layer)));
+
+    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? [])
+        .Select(core => DefenceChest(map, core.Stamp, FootprintOf(core), core.Layer));
 
     private static IEnumerable<Piece> ControlPoints(ReadMap map) => (map.Intent.ControlPoints ?? []).Select(point =>
-        new Piece(point.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z)), Flush), Settings: point));
+        new Piece(point.Stamp, new Placement(new Frame(ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z)), Flush),
+            Settings: new ControlPointSettings(point.PadSize, point.Shape, point.Layer)));
 
     private static IEnumerable<Piece> FlagPosts(ReadMap map) => (map.Intent.Flags ?? []).SelectMany(flag => flag.Posts.Select(post =>
         new Piece(post.Stamp, new Placement(new Frame(Column.Holding(post.At.X, post.At.Z)), Height.OnGround),
@@ -191,11 +205,11 @@ public static class ReaderTable
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => (map.Intent.Wools ?? []).SelectMany(wool =>
         Marker(map, wool.Stamp, wool.StampsOff, FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams)));
 
-    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable).SelectMany(goal =>
-        Marker(map, goal.Stamp, goal.StampsOff, Around(goal.Anchor, goal.Extent.Width, goal.Extent.Depth), TeamColours.SlugOf(goal.Owner, map.Intent.Teams)));
+    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Monuments(map).SelectMany(goal =>
+        Marker(map, goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams)));
 
     private static IEnumerable<Piece> CoreMarkers(ReadMap map) => (map.Intent.Cores ?? []).SelectMany(core =>
-        Marker(map, core.Stamp, core.StampsOff, Around(core.Anchor, core.Size, core.Size), TeamColours.SlugOf(core.Owner, map.Intent.Teams)));
+        Marker(map, core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams)));
 
     private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => (map.Intent.ControlPoints ?? []).SelectMany(point =>
         Marker(map, point.Stamp, point.StampsOff, Around(point.Anchor, point.PadSize, point.PadSize), ObjectiveDefaults.ControlPointColor));
@@ -231,6 +245,23 @@ public static class ReaderTable
 
     private static Piece Within(string word, PieceId room, Frame pad, object settings) =>
         new(new PieceId(word, room.Unit, room.Image), new Placement(pad, Flush), room, Settings: settings);
+
+    private static IEnumerable<DestroyableIntent> Monuments(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable);
+
+    private static ColumnRect FootprintOf(DestroyableIntent goal) => Around(goal.Anchor, goal.Extent.Width, goal.Extent.Depth);
+
+    private static ColumnRect FootprintOf(CoreIntent core) => Around(core.Anchor, core.Size, core.Size);
+
+    private static Frame GoalFrame(ReadMap map, PieceId goal, ColumnRect footprint) =>
+        new(map.Fold.Middle(footprint, goal.Image), map.Fold.ImageTurn(goal.Image));
+
+    private static Piece DefenceChest(ReadMap map, PieceId goal, ColumnRect footprint, string? layer)
+    {
+        var frame = GoalFrame(map, goal, footprint);
+        return new Piece(new PieceId(PieceKinds.Chest, $"{goal.Kind}:{goal.Unit}", goal.Image),
+            new Placement(frame with { Turn = Side.South.Turned(frame.Turn).NorthOnto() }, Height.OnGround), goal,
+            Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), layer));
+    }
 
     private static ColumnRect Around(Pt anchor, int width, int depth)
     {

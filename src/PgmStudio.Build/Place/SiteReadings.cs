@@ -1,0 +1,98 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Build;
+
+/// <summary>What the recipes that depend on their surroundings are told of them. None of these writes a block.</summary>
+public static class SiteReadings
+{
+    /// <summary>An approach wall: from the floor of its layer over the highest ground it crosses.</summary>
+    public static SiteReading Wall(BuildSite site, Piece piece)
+    {
+        var wall = (WallStructure)piece.Settings!;
+        var cells = wall.Cells().ToList();
+        var floor = site.Terrain.FloorFor(wall.Layer);
+        var foot = cells.Min(cell => floor.GetValueOrDefault(cell));
+        return At(piece, foot, new WallSettings([.. cells.Select(cell => new ColumnCourse(piece.Placement.Frame.ToLocal(cell), floor.GetValueOrDefault(cell) - foot))],
+            WallTop(site.Terrain.SurfaceFor(wall.Layer), cells, wall.TopY) - foot));
+    }
+
+    /// <summary>The top course of an approach wall over the highest ground it crosses, or <paramref name="topY"/> over none.</summary>
+    public static int WallTop(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, IEnumerable<(int X, int Z)> cells, int topY)
+    {
+        var standing = PositionSnap.SurfaceYOver(surfaceTop, cells.Select(cell => (Column)cell), topY - RoomFrames.WallCourses + 1);
+        return Math.Clamp(standing + RoomFrames.WallCourses - 1, 0, VoxelWorld.MaxHeight - 1);
+    }
+
+    /// <summary>A piece that stands on the ground as it was laid, whatever was built on it since.</summary>
+    public static SiteReading OnLaidGround(BuildSite site, Piece piece) => new(piece.Settings!, Ground: site.LaidGround);
+
+    /// <summary>A piece on the floor of the room it belongs to.</summary>
+    public static SiteReading OnRoomFloor(BuildSite site, Piece piece) => At(piece, site.RoomFloors[piece.Parent!.Value] + 1, piece.Settings!);
+
+    /// <summary>A marker over the build height.</summary>
+    public static SiteReading OverBuildHeight(BuildSite site, Piece piece) => At(piece, site.MarkerFloor, piece.Settings!);
+
+    /// <summary>How far the ground falls away under the pad of a control point.</summary>
+    public static SiteReading ControlPoint(BuildSite site, Piece piece)
+    {
+        var point = (ControlPointSettings)piece.Settings!;
+        var pad = GoalRecipes.ControlPoint(point);
+        var level = Placer.FloorOf(site.Log, pad, piece.Placement, site.Terrain.Under(point.Layer))(piece.Placement.Frame.Origin);
+        var surface = site.Terrain.SurfaceFor(point.Layer);
+        return new(point with
+        {
+            Falls = [.. pad.Footprint.Select(cell => new ColumnCourse(cell, level - surface.GetValueOrDefault(piece.Placement.Frame.ToMap(cell), level)))],
+        });
+    }
+
+    /// <summary>The line round the build areas, clear of them and of the ground, or nothing where none is left.</summary>
+    public static SiteReading? Outline(BuildSite site, Piece piece)
+    {
+        var build = (BuildIntent)piece.Settings!;
+        var hollow = Columns.Of(site.Enclosures.SelectMany(enclosure => enclosure.Void).Select(cell => (Column)cell));
+        var line = OutlineRecipe.Along(build.Areas.Where(area => StampSwitches.On(area.StampsOff, StampSwitches.Outline)).Ground(), build.Holes.Ground(),
+            Columns.Of(site.Terrain.Ground.Keys.Select(cell => (Column)cell)).Except(hollow)).Columns;
+        if (line.IsEmpty) return null;
+        var middle = (Column)line.Bounds.Centre;
+        return new(new OutlineSettings(line.Shifted(-middle.X, -middle.Z)), piece.Placement with { Frame = new Frame(middle) });
+    }
+
+    /// <summary>The wall that stands round a score box.</summary>
+    public static SiteReading ScoreBox(BuildSite site, Piece piece)
+    {
+        var score = (ScoreBoxIntent)piece.Settings!;
+        var frame = piece.Placement.Frame;
+        var along = frame.ToLocal(score.Box.Footprint);
+        var size = new BlockSize(along.Width, score.Box.Height, along.Depth);
+        bool Stands((int X, int Y, int Z) at)
+        {
+            var (x, z) = frame.ToMap((at.X, at.Z));
+            return site.World.GetBlock(x, score.Box.MinY + at.Y, z).Id != Blocks.Air;
+        }
+        return new(new ScoreBoxSettings(size, TeamColours.SlugOf(score.Team, site.Map.Intent.Teams), ScoreBoxRecipe.Reach(size).Where(Stands).ToHashSet()));
+    }
+
+    /// <summary>The sides the observer stand faces, and its stated height or the first clear one over what is built there.</summary>
+    public static SiteReading Observer(BuildSite site, Piece piece)
+    {
+        var intent = site.Map.Intent;
+        var sides = site.Standing.ObserverFacing().Sides;
+        var footprint = piece.Placement.Frame.ToMap(ObserverRecipe.Footprint(sides));
+        return At(piece, RoomFraming.SafeFloor(ClearFloorAt(site.World, footprint, ((Height.Absolute)piece.Placement.Height).Y)), new ObserverSettings(sides, intent.Meta?.Name ?? "",
+            [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
+    }
+
+    /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
+    public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>
+        footprint.Box(wanted, VoxelWorld.MaxHeight - 1).Blocks().Where(at => world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
+            .Select(at => at.Y + 1).DefaultIfEmpty(wanted).Max();
+
+    private static SiteReading At(Piece piece, int course, object settings) => new(settings, piece.Placement with { Height = new Height.Absolute(course) });
+}
