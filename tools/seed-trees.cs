@@ -37,6 +37,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Geom;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft.Anvil;
