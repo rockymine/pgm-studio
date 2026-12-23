@@ -704,8 +704,8 @@ band turns once where the floor turns once. The void is 3 wide: air from the bot
 The fill is 2 wide round floor and every void, and the bedrock ring 1 wide round the fill; both stand from the
 bottom to the roof, so they follow a void the shape adds and the sides of an opening. The widths are
 `Enclosure.VoidWidth`, `FillWidth` and `BedrockWidth`. The export writes the ring, the cores and the roof's slab
-as bedrock under the paint, and three checks of the built world read the enclosure: `ST13`, `ST14` and
-`LN7`.
+as bedrock under the paint. Two checks of the built world read the enclosure, `ST13` and `ST14`, and the criterion
+`enclosureVoidOpen` (`LN7`) asks that no column of its void holds a block under the roof.
 
 **One flat roof covers the floor, the void and the surround.** The roof's slab lies at the highest top of the
 floor under it plus the largest `clearance` of 13 or more any shape states, 13 where none does. Over the slab lies the
@@ -1716,7 +1716,7 @@ move picks it, so `Delete` takes it out while two stay; a shift-press on a leg o
 (`WallCornerController`). Every change writes the line whole
 through `PUT /map/{slug}/intent/pieces/{id}/line`, and every image of the wall takes the line carried through
 the symmetry (`PlayPieceLine`); a refusal puts the wall back. The seam rules ask a bent wall as the line between
-its ends, which is the approach it bars (`SketchSeamCheck`). A wall bent once on its way to (-6, 20):
+its ends, which is the approach it bars (`SketchSeamCheck`, and the criterion `approachWallMouth`). A wall bent once on its way to (-6, 20):
 
 ```json PUT /api/map/{slug}/intent/pieces/{id}/line
 { "points": [[-10, 4], [-10, 14], [-6, 20]] }

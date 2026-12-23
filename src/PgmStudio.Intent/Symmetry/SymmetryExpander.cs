@@ -89,6 +89,16 @@ public static class SymmetryExpander
         return new WaterLaneIntent { Rects = OrbitAreas(l.Rects, fold) };
     }
 
+    /// <summary>The areas that are no image of an earlier one under <paramref name="symmetry"/>, in their order.</summary>
+    public static List<PieceArea> Authored(this IEnumerable<PieceArea> areas, Fold? symmetry)
+    {
+        var authored = new List<PieceArea>();
+        foreach (var area in areas)
+            if (symmetry is null || !Enumerable.Range(1, symmetry.Order - 1).Any(step => authored.Any(earlier => TransformRing(earlier, symmetry, step).SameGround(area))))
+                authored.Add(area);
+        return authored;
+    }
+
     private static List<PieceArea> OrbitAreas(List<PieceArea> areas, Fold fold) =>
         OrbitRings(areas, fold, image => image with { Id = "", StampsOff = null });
 

@@ -20,7 +20,7 @@ public static class SketchBoardCheck
         { return Findings.None; }
         var rooms = ground.SpawnOwners.Concat(ground.WoolOwners).ToHashSet(StringComparer.Ordinal);
         var zoneOf = new Dictionary<(int X, int Z), string>();
-        foreach (var area in SketchGround.AuthoredAreas(intent))
+        foreach (var area in (intent.Build?.Areas ?? []).Authored(intent.Symmetry))
             foreach (var cell in area.Cells())
                 zoneOf.TryAdd(cell, area.Id);
         return new Findings([

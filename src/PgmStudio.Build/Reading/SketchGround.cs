@@ -106,29 +106,6 @@ public static class SketchGround
         return images;
     }
 
-    /// <summary>The build areas the author placed, in the intent's order; an area at an earlier one's image is its copy.</summary>
-    public static List<PieceArea> AuthoredAreas(MapIntent intent) =>
-        Authored(intent.Build?.Areas ?? [], intent.Symmetry);
-
-    /// <summary>The water lanes the author placed, read as <see cref="AuthoredAreas"/> reads build areas.</summary>
-    public static List<PieceArea> AuthoredLanes(MapIntent intent) =>
-        Authored(intent.WaterLanes?.Rects ?? [], intent.Symmetry);
-
-    private static List<PieceArea> Authored(IEnumerable<PieceArea> areas, Fold? symmetry)
-    {
-        var authored = new List<PieceArea>();
-        foreach (var area in areas)
-        {
-            var image = symmetry is not null && Enumerable.Range(1, symmetry.Order - 1).Any(step =>
-                authored.Any(earlier => earlier
-                    .Mapped((x, z) => symmetry.Point(x, z, step))
-                    .SameGround(area)));
-            if (!image) authored.Add(area);
-        }
-        return authored;
-    }
-
-
     /// <summary>Who a column standing in no group is owned by.</summary>
     public const string GroundOwner = "ground";
 

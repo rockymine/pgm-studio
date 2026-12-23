@@ -12,7 +12,7 @@ public sealed class CriterionTerm(Criterion criterion) : ILayoutTerm
 
     public string Id => criterion.Name;
     public string RuleId => criterion.Alias!;
-    public TermKind Kind => criterion == LayoutCriteria.VoidHop ? TermKind.Hard : TermKind.Soft;
+    public TermKind Kind => criterion == LayoutCriteria.VoidHop || criterion == LayoutCriteria.CorridorWidth ? TermKind.Hard : TermKind.Soft;
     public Limit? Limit => criterion.Limits[0];
     public Severity? Verdict => criterion.Verdict;
 

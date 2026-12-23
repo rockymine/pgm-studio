@@ -70,12 +70,20 @@ public static class LayoutCriteria
     public static readonly Criterion MiddleZoneLength = Complaint("middleZoneLength", "The middle zone is at most 2 times as long as it is wide.",
         "extent middle zone along", Limit.Most("middle zone length over width", 2, "times"), LayoutRules.LongMiddle, "extent middle zone across");
 
+    /// <summary>A build region or water lane is at least 10 blocks wide.</summary>
+    public static readonly Criterion CorridorWidth = Complaint("corridorWidth", "Every build region and water lane is at least 10 blocks across its shorter side.",
+        "extent zone width", Limit.Least("corridor width", 10, "blocks"), LayoutRules.CorridorWidth);
+
+    /// <summary>An approach wall closes 10 to 20 blocks of ground.</summary>
+    public static readonly Criterion ApproachWallMouth = Complaint("approachWallMouth", "An approach wall closes a way 10 to 20 blocks wide.",
+        "extent wall mouth", new Limit("approach wall mouth", 10, 20, "blocks"), LayoutRules.ApproachWallEdgeLength);
+
     /// <summary>Every criterion on the regions of the board.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
         CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
-        FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop,
+        FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
     ];
 
     private static Criterion Report(string name, string asks, string reads, string word, Limit limit, string alias, string? over = null) =>
