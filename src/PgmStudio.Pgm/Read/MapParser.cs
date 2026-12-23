@@ -1503,7 +1503,6 @@ public sealed partial class MapParser
         return slug.Length > 0 ? slug : "unnamed";
     }
 
-    // Every id the map states. An id made for a goal without one is none of these.
     private HashSet<string> StatedIds() =>
         [.. _root.Descendants().Select(element => Xml.Get(element, "id")).Where(id => id.Length > 0)];
 
