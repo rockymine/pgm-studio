@@ -18,7 +18,6 @@ src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.ChestAt	2	feature tas
 src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.Cloud	3	feature task 2: seated props
 src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Footed	1	feature task 2: seated props
 src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Land	1	feature task 2: seated props
-src/PgmStudio.Build/Place/TreeOperations.cs	TreeOperations.Placed	1	feature task 2: seated props
 src/PgmStudio.Build/Render/ColumnReport.cs	ColumnReport.Render	1	imported worlds get a log
 src/PgmStudio.Build/Render/GroundReach.cs	GroundReach.Scan	1	imported worlds get a log
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1	imported worlds get a log

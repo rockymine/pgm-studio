@@ -2634,6 +2634,14 @@ prop, its image, its position, the block wanted and the block that stood there (
 or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole and held
 to their stamps instead.
 
+**A tree is judged by its parts.** The record names three: `foot`, the lowest course; `trunk`, the wood from there up; and
+`crown`, the leaves with the wood that branches among them. On a copied tree the trunk is the wood under the lowest leaf and
+the wood stacked on the foot. A cloud names each lobe, `lobe/1` the main one.
+
+**A tree keeps its trunk.** Where another piece would take a block of the trunk the tree is not placed (`tree keeps its
+trunk`). A trunk block in the ground is a complaint (`trunk over the ground`), and so is a crown that loses more than half to
+other pieces (`tree keeps its crown`). The foot may stand in the ground.
+
 **A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
 `BuildCeiling.MarkerOver` (5) blocks over the build ceiling. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
