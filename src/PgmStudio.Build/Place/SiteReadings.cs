@@ -2,6 +2,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build.Stamping;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -74,7 +75,7 @@ public static class SiteReadings
         bool Stands((int X, int Y, int Z) at)
         {
             var (x, z) = frame.ToMap((at.X, at.Z));
-            return site.World.GetBlock(x, score.Box.MinY + at.Y, z).Id != Blocks.Air;
+            return !BlockRead.Of(site.World, x, score.Box.MinY + at.Y, z).IsAir;
         }
         return new(new ScoreBoxSettings(size, TeamColours.SlugOf(score.Team, site.Map.Intent.Teams), ScoreBoxRecipe.Reach(size).Where(Stands).ToHashSet()));
     }
@@ -91,8 +92,7 @@ public static class SiteReadings
 
     /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
     public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>
-        footprint.Box(wanted, VoxelWorld.MaxHeight - 1).Blocks().Where(at => world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
-            .Select(at => at.Y + 1).DefaultIfEmpty(wanted).Max();
+        Columns.Of(footprint).Select(cell => BlockRead.Top(world, cell.X, cell.Z)?.At.Y + 1 ?? wanted).Append(wanted).Max();
 
     private static SiteReading At(Piece piece, int course, object settings) => new(settings, piece.Placement with { Height = new Height.Absolute(course) });
 }

@@ -44,6 +44,11 @@ public static class CodeShape
     public static readonly CheckRule ReadsScan = new("writers-read-scan",
         "A route reads the scan only through the feature data accessor.");
 
+    public static readonly CheckRule BlockByHand = new("readings-block",
+        "A block of the world is read only by a reading of Measures.");
+    public static readonly CheckRule HiddenReading = new("readings-hidden",
+        "A function of Measures or Criteria that takes the world or the record is public.");
+
     public static readonly CheckRule Twin = new("twins-body",
         "No two members anywhere in the repository hold the same body.");
 
@@ -56,5 +61,5 @@ public static class CodeShape
 
     /// <summary>Every rule in the order a report lists them.</summary>
     public static readonly IReadOnlyList<CheckRule> Rules =
-        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, NamesKind, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, Twin, Copy, Move, DebtGrows];
+        [HomeReference, HomeFolder, HomeNamespace, SetsBlock, AppendsStep, FloorsPoint, SweepsClaims, SeatsPoint, ReadsBlocks, ReadsSketch, BuildsStamp, MakesImages, NamesKind, AnswerShape, BlockNumber, WordsTwice, SymmetryWord, RefusalGround, ReadsScan, BlockByHand, HiddenReading, Twin, Copy, Move, DebtGrows];
 }

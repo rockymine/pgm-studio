@@ -1,0 +1,62 @@
+# readings-block: A block of the world is read only by a reading of Measures.
+# file	member	count	owner: the hits this rule still owes; written by codecheck debts readings, and a line may only fall
+src/PgmStudio.Api/Services/DebugBoards.cs	DebugBoards.Cut	2	readings task 4: checks and debug pictures
+src/PgmStudio.Api/Services/DebugBoards.cs	DebugBoards.TopBlockTones	1	readings task 4: checks and debug pictures
+src/PgmStudio.Api/Services/DebugTones.cs	DebugTones.BlockColor	1	readings task 4: checks and debug pictures
+src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.Highest	1	readings task 4: checks and debug pictures
+src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.Standing	1	readings task 4: checks and debug pictures
+src/PgmStudio.Api/Services/RoomStylePreview.cs	RoomStylePreview.CutawayPlane	1	readings task 4: checks and debug pictures
+src/PgmStudio.Api/Services/TerrainPreview.cs	TerrainPreview.SketchPaintCells	1	readings task 4: checks and debug pictures
+src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	4	feature task 5: caves
+src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Dress	5	feature task 5: caves
+src/PgmStudio.Build/Dressing/PropStamp.cs	PropStamp.Missing	1	feature task 2: seated props
+src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Beach	2	feature task 4: water and lava
+src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Bed	2	feature task 4: water and lava
+src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Flood	2	feature task 4: water and lava
+src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.PourOffEdges	2	feature task 4: water and lava
+src/PgmStudio.Build/Overlay/FloraOperations.cs	FloraOperations.CactusCourses	2	feature task 3: cover
+src/PgmStudio.Build/Overlay/FloraOperations.cs	FloraOperations.Grow	2	feature task 3: cover
+src/PgmStudio.Build/Overlay/StrokeOperations.cs	StrokeOperations.Stroke	1	feature task 3: cover
+src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Lay	4	feature task 3: cover
+src/PgmStudio.Build/Painting/TerrainPainter.cs	TerrainPainter.Paint	1	feature task 6: paint
+src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile..ctor	2	feature task 6: paint
+src/PgmStudio.Build/Place/HouseOperations.cs	HouseOperations.Excavate	2	feature task 7: rooms and houses
+src/PgmStudio.Build/Place/HouseOperations.cs	HouseOperations.Standing	1	feature task 7: rooms and houses
+src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.Chest	2	feature task 2: seated props
+src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.ChestAt	2	feature task 2: seated props
+src/PgmStudio.Build/Place/PropOperations.cs	PropOperations.Cloud	3	feature task 2: seated props
+src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Footed	1	feature task 2: seated props
+src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.Land	1	feature task 2: seated props
+src/PgmStudio.Build/Place/TreeOperations.cs	TreeOperations.Placed	1	feature task 2: seated props
+src/PgmStudio.Build/Render/ColumnReport.cs	ColumnReport.Render	1	imported worlds get a log
+src/PgmStudio.Build/Render/GroundReach.cs	GroundReach.Scan	1	imported worlds get a log
+src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1	imported worlds get a log
+src/PgmStudio.Build/Render/SectionText.cs	SectionText.Gather	1	imported worlds get a log
+src/PgmStudio.Build/Render/SurfaceReport.cs	SurfaceReport.Scan	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Banners	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.DoorRuns	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.FloorMarks	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.LiftRuns	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Resources	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Segments	1	imported worlds get a log
+src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Wools	1	imported worlds get a log
+src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	MonumentSliceExtractor.Extract	1	imported worlds get a log
+src/PgmStudio.Build/Scan/SurfaceExtractors.cs	SurfaceExtractors.BuildVolume	1	imported worlds get a log
+src/PgmStudio.Build/Suggest/WorldReader.cs	WorldReader.Read	1	imported worlds get a log
+src/PgmStudio.Export/BridgeableColumns.cs	BridgeableColumns.Of	1	imported worlds get a log
+src/PgmStudio.Export/BridgeableColumns.cs	BridgeableColumns.Zones	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/BuiltWalk.cs	BuiltWalk.Edited	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/BuiltWalk.cs	BuiltWalk.Monuments	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/BuiltWalk.cs	GoalEyes.Of	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/StageWool.cs	StageWool.Paint	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/StrokeRead.cs	StrokeRead.Material	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.SurfaceBlock	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	2	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldChecks.cs	WorldChecks.EnclosuresStandInBedrock	3	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldChecks.cs	WorldChecks.MonumentsHavePlatforms	2	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldChecks.cs	WorldChecks.OverTheVoid	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldDiff.cs	WorldDiff.Between	2	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldDiff.cs	WorldDiff.HighestDiffering	2	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1	readings task 4: checks and debug pictures
+src/PgmStudio.Export/WorldViews.cs	WorldViews.Rise	1	readings task 4: checks and debug pictures
+src/PgmStudio.Minecraft/Blocks/BlockSideView.cs	BlockSideView.Project	1	readings task 4: checks and debug pictures

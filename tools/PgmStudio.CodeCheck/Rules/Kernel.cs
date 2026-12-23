@@ -89,40 +89,22 @@ public static class Kernel
             .Concat(lines.OrderBy(line => line.Key, StringComparer.Ordinal)
                 .Select(line => $"{line.Key}\t{line.Home}\t{line.Purpose}\t{string.Join(',', line.Debt.Order(StringComparer.Ordinal))}")));
 
-    static bool Public(MemberDeclarationSyntax member) => member.Modifiers.Any(SyntaxKind.PublicKeyword)
-        || member.Parent is InterfaceDeclarationSyntax || member is EnumMemberDeclarationSyntax;
-
-    static bool Visible(BaseTypeDeclarationSyntax type) =>
-        type.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().All(Public);
-
     static string Compact(string type) => Regex.Replace(type, @"\s+", "");
-
-    static string Purpose(SyntaxNode node)
-    {
-        var doc = node.GetLeadingTrivia().Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstOrDefault();
-        var summary = doc?.Content.OfType<XmlElementSyntax>().FirstOrDefault(element => element.StartTag.Name.ToString() == "summary");
-        if (summary is null) return "";
-        var text = Regex.Replace(summary.Content.ToString(), @"<\w+\s+(?:cref|name|langword)=""([^""]+)""\s*/>", "$1");
-        text = Regex.Replace(Regex.Replace(text, @"<[^>]+>", ""), @"\s*///\s*", " ");
-        text = Regex.Replace(System.Net.WebUtility.HtmlDecode(text), @"\s+", " ").Trim();
-        var end = text.IndexOf(". ", StringComparison.Ordinal);
-        return (end > 0 ? text[..(end + 1)] : text).Replace('\t', ' ');
-    }
 
     static IEnumerable<Member> Members(string file, SyntaxNode root)
     {
-        foreach (var type in root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(Visible))
+        foreach (var type in root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(Code.Visible))
         {
             var owner = Code.TypeName(type);
             var primary = type is TypeDeclarationSyntax { ParameterList: { } list } ? $"({Code.Parameters(list)})" : "";
-            yield return new Member(owner, owner, owner, file, primary, Purpose(type));
+            yield return new Member(owner, owner, owner, file, primary, Code.Purpose(type));
             var body = type switch
             {
                 TypeDeclarationSyntax declared => declared.Members.Cast<SyntaxNode>(),
                 EnumDeclarationSyntax enumeration => enumeration.Members,
                 _ => [],
             };
-            foreach (var node in body.OfType<MemberDeclarationSyntax>().Where(Public))
+            foreach (var node in body.OfType<MemberDeclarationSyntax>().Where(Code.Public))
             {
                 var (name, signature) = node switch
                 {
@@ -138,7 +120,7 @@ public static class Kernel
                 if (name is null || ObjectMembers.Contains(name)) continue;
                 var key = node is MethodDeclarationSyntax or ConstructorDeclarationSyntax or OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax
                     ? $"{owner}.{name}({Code.Parameters(node switch { BaseMethodDeclarationSyntax method => method.ParameterList, _ => null })})" : $"{owner}.{name}";
-                yield return new Member(key, owner, name, file, signature, Purpose(node),
+                yield return new Member(key, owner, name, file, signature, Code.Purpose(node),
                     node.Modifiers.Any(SyntaxKind.StaticKeyword) || node.Modifiers.Any(SyntaxKind.ConstKeyword) || node is OperatorDeclarationSyntax or ConversionOperatorDeclarationSyntax);
             }
         }
@@ -187,7 +169,7 @@ public static class Kernel
 
         var typeNames = members.Where(member => member.Key == member.Type).Select(member => member.Type.Split('.')[^1]).ToHashSet();
         foreach (var (_, root) in trees)
-            foreach (var type in root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(Visible).Where(type => type.Parent is not BaseTypeDeclarationSyntax))
+            foreach (var type in root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().Where(Code.Visible).Where(type => type.Parent is not BaseTypeDeclarationSyntax))
             {
                 var home = HomeOf(Code.TypeName(type));
                 if (home == "out" || home == "?") continue;

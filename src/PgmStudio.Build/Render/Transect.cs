@@ -170,21 +170,11 @@ public static class Transect
         return near;
     }
 
-    /// <summary>The course above the highest block of any kind in the column, and above the highest water or
-    /// lava in it — one scan down from the world's own ceiling, since a bridge deck over open water or lava needs both answers
-    /// from the same column.</summary>
     private static (int? Top, int? Fluid) TopAndFluid(VoxelWorld world, int x, int z)
     {
-        int? top = null, fluid = null;
-        for (var y = VoxelWorld.MaxHeight - 1; y >= 0; y--)
-        {
-            var (id, _) = world.GetBlock(x, y, z);
-            if (id == 0) continue;
-            top ??= y + 1;
-            if (fluid is null && Blocks.Is(id, BlockTag.Liquid)) fluid = y + 1;
-            if (top is not null && fluid is not null) break;
-        }
-        return (top, fluid);
+        if (BlockRead.Top(world, x, z) is not { } top) return (null, null);
+        var fluid = top.Is(BlockTag.Liquid) ? top : Cover.FreeUnder(world, x, top.At.Y, z, block => !block.Is(BlockTag.Liquid)).Until;
+        return (top.At.Y + 1, fluid?.At.Y + 1);
     }
 
     private static List<(int X, int Z)> Sampled(IReadOnlyList<(int X, int Z)> points, int every)
