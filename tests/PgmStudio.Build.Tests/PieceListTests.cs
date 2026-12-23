@@ -235,7 +235,7 @@ public sealed class PieceListTests
         new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), []);
 
     private static readonly BuildGround Ground = new(
-        Columns: [new ColumnSegment(71, 60, 0, 9, SketchLayer.GroundId), new ColumnSegment(-72, -61, 0, 9, SketchLayer.GroundId)],
+        Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
         Things: [new BoardThing("hulk", PieceKinds.Schematic, ["hulk"]), Hall.Thing],
         Moves:
         [
