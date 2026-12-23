@@ -116,15 +116,16 @@ public sealed class SharedReadingsTests
     }
 
     [Test]
-    public async Task A_goal_counts_a_block_at_the_floor_as_land_that_tops_there()
+    public async Task A_goal_counts_ground_topping_at_the_floor_as_land_and_a_thing_there_as_none()
     {
         var space = Killed();
         space.Record.Lay(4, 0, 20, 22, new PieceId(PieceKinds.Destroyable, "red", 0));
+        space.Record.Lay(8, 0, 0, 5, Shape);
 
         var goal = VoidGoals.Of(space, new PieceId(PieceKinds.Destroyable, "red", 0))!;
 
-        await Assert.That((goal.Nearest, goal.OverLand)).IsEqualTo((1, 0));
-        await Assert.That(goal.Sides).IsEquivalentTo([new LandAhead(Side.West, 1, (2, 0), 5)]);
+        await Assert.That((goal.Nearest, goal.OverLand)).IsEqualTo((2, 0));
+        await Assert.That(goal.Sides).IsEquivalentTo([new LandAhead(Side.West, 2, (1, 0), 9), new LandAhead(Side.East, 3, (8, 0), 5)]);
     }
 
     [Test]

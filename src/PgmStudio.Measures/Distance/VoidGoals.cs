@@ -17,7 +17,7 @@ public readonly record struct LandAhead(Side Side, int Gap, Column At, int Top);
 /// <param name="Sides">Every side with land within <see cref="VoidGoals.Look"/> blocks, nearest first.</param>
 public sealed record VoidGoal(int Lowest, int Nearest, int OverLand, IReadOnlyList<LandAhead> Sides);
 
-/// <summary>Reads how a goal over the void lies to land.</summary>
+/// <summary>Reads how a goal over the void lies to land, a column whose ground reaches the floor course.</summary>
 public static class VoidGoals
 {
     /// <summary>How far from a goal land is looked for, in blocks.</summary>
@@ -27,17 +27,19 @@ public static class VoidGoals
     public static VoidGoal? Of(Space space, Subject goal)
     {
         var own = goal.BlocksIn(space.Record);
-        if (space.World is null || own.Count == 0 || !own.Keys.Any(cell => Extent.Void(space, cell))) return null;
+        if (own.Count == 0 || own.Keys.All(cell => Top(space, cell) is not null)) return null;
         var columns = Columns.Of(own.Keys.Select(cell => (Column)cell));
-        var near = columns.SelectMany(column => column.NearestWithin(Look, cell => !Extent.Void(space, cell)) is { } land ? new[] { column.StepsTo(land) } : [])
+        var near = columns.SelectMany(column => column.NearestWithin(Look, cell => Top(space, cell) is not null) is { } land ? new[] { column.StepsTo(land) } : [])
             .DefaultIfEmpty(Look + 1).Min();
-        return new VoidGoal(own.Values.Min(courses => courses.Lowest), Math.Max(0, near - 1), columns.Count(column => !Extent.Void(space, column)),
+        return new VoidGoal(own.Values.Min(courses => courses.Lowest), Math.Max(0, near - 1), columns.Count(column => Top(space, column) is not null),
             [.. new[] { Side.North, Side.East, Side.South, Side.West }.Select(side => Ahead(space, columns.Bounds, side)).OfType<LandAhead>().OrderBy(land => land.Gap)]);
     }
 
     private static LandAhead? Ahead(Space space, ColumnRect box, Side side) =>
         Enumerable.Range(0, Look).SelectMany(gap => Columns.Of(box.Strip(side, gap + 1)).Except(Columns.Of(box.Strip(side, gap)))
-                .Where(column => !Extent.Void(space, column))
-                .Select(column => (LandAhead?)new LandAhead(side, gap, column, HeightDifference.Ground(space.Record, column.X, column.Z)?.Top ?? space.Zones.Floor)))
-            .FirstOrDefault();
+                .Select(column => Top(space, column) is { } top ? new LandAhead(side, gap, column, top) : (LandAhead?)null))
+            .FirstOrDefault(land => land is not null);
+
+    private static int? Top(Space space, Column column) =>
+        HeightDifference.Ground(space.Record, column.X, column.Z) is { } ground && ground.Top >= space.Zones.Floor ? ground.Top : null;
 }
