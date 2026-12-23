@@ -81,6 +81,19 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
         return new(ShapeContact.Apart, 0, reach, distance);
     }
 
+    /// <summary>The two nearest columns of two sets that share none, or null where one is empty.</summary>
+    public static (Column From, Column To)? NearestPair(Columns a, Columns b)
+    {
+        var far = b.Rim(Neighbours.Eight);
+        (Column, Column)? nearest = null;
+        var least = double.PositiveInfinity;
+        foreach (var from in a.Rim(Neighbours.Eight))
+            foreach (var to in far)
+                if (Straight(Math.Abs(from.X - to.X) - 1, Math.Abs(from.Z - to.Z) - 1) is var distance && distance < least)
+                    (nearest, least) = ((from, to), distance);
+        return nearest;
+    }
+
     /// <summary>Whether they share a column.</summary>
     public bool Overlaps => Contact == ShapeContact.Overlap;
 

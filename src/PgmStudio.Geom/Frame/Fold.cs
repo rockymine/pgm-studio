@@ -94,6 +94,10 @@ public sealed record Fold(
         return new BlockCuboid(footprint.MinX, box.MinY, footprint.MinZ, footprint.MaxX, box.MaxY, footprint.MaxZ);
     }
 
+    /// <summary>Whether <paramref name="to"/> is the <paramref name="k"/>-th image of <paramref name="from"/>.</summary>
+    public bool Carries(Columns from, Columns to, int k) =>
+        from.Count == to.Count && from.All(column => ImageCell(column.X, column.Z, k) is var (x, z) && to.Contains(x, z));
+
     /// <summary>The <paramref name="k"/>-th image of a set of columns.</summary>
     public Columns Image(Columns columns, int k) =>
         Columns.Of(columns.Select(column => (Column)ImageCell(column.X, column.Z, k)));

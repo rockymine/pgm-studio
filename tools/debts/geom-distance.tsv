@@ -6,7 +6,6 @@ src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apar
 src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
-src/PgmStudio.Build/Reading/SketchBoardCheck.cs	SketchBoardCheck.Nearest	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	1
 src/PgmStudio.Build/Reading/SketchSeamCheck.cs	Line.Length	1
 src/PgmStudio.Build/Render/EyeScene.cs	EyeScene.Blocked	1
