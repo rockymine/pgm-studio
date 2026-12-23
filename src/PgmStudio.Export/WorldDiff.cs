@@ -1,6 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Measures;
 using PgmStudio.World;
 
 namespace PgmStudio.Export;
@@ -31,7 +31,7 @@ public sealed record WorldDiff(
             int? now = after.Surface.TryGetValue(cell, out var next) ? next : null;
             if (was != now) ground.Add(cell);
             else if (was is { } course
-                     && before.World.GetBlock(cell.X, course - 1, cell.Z) != after.World.GetBlock(cell.X, course - 1, cell.Z))
+                     && BlockRead.Of(before.World, cell.X, course - 1, cell.Z) != BlockRead.Of(after.World, cell.X, course - 1, cell.Z))
                 surface.Add(cell);
             else structure.Add(cell);
         }
@@ -52,7 +52,7 @@ public sealed record WorldDiff(
         var tally = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var cell in Of(kind))
         {
-            var named = HighestDiffering(cell, before, after) is { } y
+            var named = before.World.HighestDiffering(after.World, cell.X, cell.Z) is { } y
                 ? (after.Provenance.BlockAt(cell.X, y, cell.Z) ?? before.Provenance.BlockAt(cell.X, y, cell.Z))?.LastTouched
                 : null;
             named ??= Unrecorded;
@@ -64,15 +64,6 @@ public sealed record WorldDiff(
 
     /// <summary>What <see cref="Steps"/> names a changed block neither build's record holds a step for.</summary>
     public const string Unrecorded = "unrecorded";
-
-    /// <summary>The highest course at which the two builds hold different blocks in a column, or null where they
-    /// agree all the way down.</summary>
-    private static int? HighestDiffering((int X, int Z) cell, BuiltWorld before, BuiltWorld after)
-    {
-        for (var y = VoxelWorld.MaxHeight - 1; y >= 0; y--)
-            if (before.World.GetBlock(cell.X, y, cell.Z) != after.World.GetBlock(cell.X, y, cell.Z)) return y;
-        return null;
-    }
 
     /// <summary>The changed columns of one kind as 4-connected runs, largest first, each with the box to find it
     /// in.</summary>

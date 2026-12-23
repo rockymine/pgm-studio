@@ -6,6 +6,7 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -55,8 +56,7 @@ internal static class DebugBoards
         var tones = new Dictionary<(int X, int Z), int>();
         foreach (var ((x, z), top) in built.Surface)
         {
-            var y = top;
-            while (y > 0 && built.World.GetBlock(x, y, z).Id == 0) y--;
+            var y = BlockRead.Top(built.World, x, z, top)?.At.Y ?? 0;
             tones[(x, z)] = DebugTones.BlockColor(built, x, y, z);
         }
         return tones;
@@ -69,7 +69,7 @@ internal static class DebugBoards
         var world = read.Built.World;
         var record = read.Built.Provenance;
         depth = Math.Min(depth, MostDepth);
-        (int X, int Z) Place(int across, int behind = 0) => plane == DebugPlane.CutAlongX ? (across, at + behind) : (at + behind, across);
+        var behind = plane == DebugPlane.CutAlongX ? new BlockStep(0, 0, 1) : new BlockStep(1, 0, 0);
         var owner = thing is { } named ? record.BlockAt(named.X, named.Y, named.Z)?.Piece : null;
 
         if (crop is null)
@@ -99,23 +99,18 @@ internal static class DebugBoards
         for (var across = frame.MinX; across < frame.MaxX; across++)
             for (var y = Math.Max(frame.MinZ, 0); y < Math.Min(frame.MaxZ, VoxelWorld.MaxHeight); y++)
             {
-                var (x, z) = Place(across);
-                var (id, data) = world.GetBlock(x, y, z);
-                if (id == 0)
+                var (x, z) = plane == DebugPlane.CutAlongX ? (across, at) : (at, across);
+                var block = BlockRead.Of(world, x, y, z);
+                if (block.IsAir)
                 {
-                    for (var behind = 1; behind <= depth; behind++)
-                    {
-                        var (farX, farZ) = Place(across, behind);
-                        if (world.GetBlock(farX, y, farZ).Id == 0) continue;
-                        if (tones is null) classes[Behind].Add((across, y));
-                        else tones[(across, y)] = Raster.Scale(DebugTones.BlockColor(read.Built, farX, y, farZ), 0.75 - 0.3 * behind / depth);
-                        break;
-                    }
+                    if (Cover.Free(world, x, y, z, behind, most: depth) is not { Until: { } far } open) continue;
+                    if (tones is null) classes[Behind].Add((across, y));
+                    else tones[(across, y)] = Raster.Scale(DebugTones.BlockColor(read.Built, far.At.X, y, far.At.Z), 0.75 - 0.3 * (open.Count + 1) / depth);
                     continue;
                 }
                 var piece = record.BlockAt(x, y, z)?.Piece;
                 var label = owner is not null && piece == owner ? TheThing
-                    : Blocks.Is(id, BlockTag.Liquid) ? "fluid"
+                    : block.Is(BlockTag.Liquid) ? "fluid"
                     : piece is null ? "unowned block"
                     : piece.Value.OfTheGround ? "ground"
                     : "another thing";

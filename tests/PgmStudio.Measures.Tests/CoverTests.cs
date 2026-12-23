@@ -78,6 +78,30 @@ public sealed class CoverTests
     }
 
     [Test]
+    public async Task The_free_blocks_beside_a_cell_end_at_the_first_block_or_where_the_look_ends()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(3, 5, 0, Blocks.Stone);
+
+        await Assert.That(Cover.Free(world, 0, 5, 0, new(1, 0, 0), most: 8)).IsEqualTo(new FreeCourses(2, new BlockRead(Blocks.Stone, 0, (3, 5, 0))));
+        await Assert.That(Cover.Free(world, 0, 5, 0, new(1, 0, 0), most: 2)).IsEqualTo(new FreeCourses(2, null));
+        await Assert.That(Cover.Free(world, 0, 5, 0, new(0, 0, -1), most: 8)).IsEqualTo(new FreeCourses(8, null));
+    }
+
+    [Test]
+    public async Task The_blocks_among_stated_places_are_those_that_match_in_the_order_of_the_places()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(0, 5, 0, Blocks.Stone);
+        world.SetBlock(2, 5, 0, Blocks.Stone);
+        world.SetBlock(1, 5, 0, Blocks.Glass);
+
+        var stone = BlockRead.Among(world, [(2, 5, 0), (1, 5, 0), (0, 5, 0), (0, 6, 0)], block => block.Id == Blocks.Stone);
+
+        await Assert.That(stone.Select(block => block.At)).IsEquivalentTo(new[] { (2, 5, 0), (0, 5, 0) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task The_block_over_and_the_block_under_are_the_ones_that_touch_and_air_past_the_world()
     {
         var world = new VoxelWorld();

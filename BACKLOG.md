@@ -406,6 +406,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **RP161 — `walkableBetween` counts bridged ways.** The relation holds where the walk places blocks, as
       `enteredOnFoot` did before it became `enteredFromASpawn`. Give it a name that says so, or ask the walk on foot
       and show which stored boards change.
+- [ ] **RP162 — The sight of a goal is answered twice.** `GoalSight`, `GoalWays` and `GoalFooting` in Analysis walk to a
+      goal and read what is seen, the ways in and the ground beside them; `Lookout` in Measures answers the same for the
+      criteria. Fold the three into `Lookout` and the walks, with `Crowding` as a reading of the space round a walk, and
+      move the goal reads of the Api onto it. The answers differ today, so show pictures before and after to the author.
 - [ ] **G303 — `ContactGraph` onto the shared geometry.** Fold the fixture `two-teams-one-wool` into
   `two-teams-two-wools`, and move `ContactGraph` onto the shared geometry. Every composed board must come out
   byte-identical. `docs/generator/model.md`, `docs/tools/generator.md`.

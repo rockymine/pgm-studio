@@ -35,15 +35,9 @@ public static class WorldChecks
             if (goal.Grounded || built.Standing.BoxOf(goal) is not { } box) continue;
             var laid = built.Provenance.BlocksOf(goal.Stamp, StampParts.Plate).Keys.ToList();
             var plate = GoalRecipes.PlateUnder((laid.Count > 0 ? ColumnRect.Around(laid) : box.Footprint).Centre, box.MinY - goal.Float);
-            var bare = new List<(int X, int Z)>();
-            for (var x = plate.MinX; x < plate.MaxX; x++)
-            for (var z = plate.MinZ; z < plate.MaxZ; z++)
-                if (plate.MinY < 0 || built.World.GetBlock(x, plate.MinY, z).Id != Blocks.Bedrock) bare.Add((x, z));
-            var hollow = new List<(int X, int Y, int Z)>();
-            for (var x = box.MinX; x < box.MaxX; x++)
-            for (var z = box.MinZ; z < box.MaxZ; z++)
-            for (var y = Math.Max(0, plate.MinY + 1); y < box.MinY - goal.Float; y++)
-                if (built.World.GetBlock(x, y, z).Id is var id && (id == Blocks.Air || Blocks.Is(id, BlockTag.Liquid))) hollow.Add((x, y, z));
+            var bare = Placed(built.World, plate with { MaxY = plate.MinY + 1 }, block => block.Id != Blocks.Bedrock);
+            var ground = box with { MinY = Math.Max(0, plate.MinY + 1), MaxY = box.MinY - goal.Float };
+            var hollow = Placed(built.World, ground, block => block.IsAir || block.Is(BlockTag.Liquid));
 
             var name = goal.GoalName;
             if (bare.Count > 0)
@@ -51,7 +45,7 @@ public static class WorldChecks
                     $"monument '{name}' has {bare.Count} of the {plate.Width * plate.Depth} blocks of its plate at y "
                     + $"{plate.MinY} without bedrock, first at ({bare[0].X}, {plate.MinY}, {bare[0].Z})",
                     Severity: null, Field: "destroyables", Subjects: [name],
-                    Measured: new Measurement(bare.Count, High: 0)) { Blocks = FoundBlocks.Of([.. bare.Select(cell => (cell.X, plate.MinY, cell.Z))]) };
+                    Measured: new Measurement(bare.Count, High: 0)) { Blocks = FoundBlocks.Of(bare) };
             if (hollow.Count > 0)
                 yield return new Finding(LayoutRules.MonumentPlatform,
                     $"monument '{name}' stands on ground thinner than {GoalRecipes.PlateDepth + 1} courses over its plate: "
@@ -59,6 +53,9 @@ public static class WorldChecks
                     Severity: null, Field: "destroyables", Subjects: [name],
                     Measured: new Measurement(hollow.Count, High: 0)) { Blocks = FoundBlocks.Of(hollow) };
         }
+
+        static List<(int X, int Y, int Z)> Placed(VoxelWorld world, BlockCuboid box, Func<BlockRead, bool> matches) =>
+            [.. BlockRead.Among(world, box.Blocks(), matches).Select(block => block.At).OrderBy(at => at.X).ThenBy(at => at.Z).ThenBy(at => at.Y)];
     }
 
     /// <summary><b><c>DR-CUT</c> — a building or a boulder stands whole</b>: every block its stamp sets is in the
@@ -79,26 +76,17 @@ public static class WorldChecks
         }
     }
 
-    /// <summary>Whether PGM reads the column at (<paramref name="x"/>, <paramref name="z"/>) as void: nothing
-    /// stands at y 0. Block 36 there counts as standing, since PGM remembers it after taking it out on
-    /// load.</summary>
-    public static bool OverTheVoid(VoxelWorld world, int x, int z) => world.GetBlock(x, 0, z).Id == Blocks.Air;
-
     /// <summary><b><c>EZ6</c> — bedrock lies under ground, never under void</b>: every column of the world whose
     /// blocks are bedrock from y 0 up and air over them, one finding per patch of such columns. A column an
     /// approach wall stands in is the wall's own bedrock and is not asked.</summary>
     [Check(CheckStation.World, Gate = "bedrock lies under ground", Order = 6)]
     public static IEnumerable<Finding> BedrockLiesUnderGround(BuiltWorld built)
     {
-        var world = built.World;
         var walls = (built.Intent.Structures?.Walls ?? []).SelectMany(wall => wall.Cells()).ToHashSet();
-        var bare = new List<(int X, int Z)>();
-        foreach (var (chunkX, chunkZ) in world.ChunkCoords)
-            for (var x = chunkX * 16; x < chunkX * 16 + 16; x++)
-                for (var z = chunkZ * 16; z < chunkZ * 16 + 16; z++)
-                    if (world.GetBlock(x, 0, z).Id == Blocks.Bedrock && OnlyBedrock(world, x, z) && !walls.Contains((x, z)))
-                        bare.Add((x, z));
-        foreach (var patch in Columns.Of(bare.Select(cell => (Column)cell)).Components())
+        var bare = WorldColumns.Of(built.World)
+            .Where(column => column.Runs[^1].YBottom == 0 && column.Runs.All(run => run.BlockId == Blocks.Bedrock) && !walls.Contains((column.X, column.Z)))
+            .Select(column => new Column(column.X, column.Z));
+        foreach (var patch in Columns.Of(bare).Components())
         {
             var box = patch.Bounds;
             yield return new Finding(EditZoneRules.BedrockUnderVoid,
@@ -106,18 +94,9 @@ public static class WorldChecks
                 + $"and nothing over it, first at ({patch.First().X}, 0, {patch.First().Z})",
                 Severity.Complaint) { Blocks = FoundBlocks.Of([.. patch.Select(cell => (cell.X, 0, cell.Z))]) };
         }
-
-        static bool OnlyBedrock(VoxelWorld world, int x, int z)
-        {
-            for (var y = 1; y < VoxelWorld.MaxHeight; y++)
-                if (world.GetBlock(x, y, z).Id is not (Blocks.Air or Blocks.Bedrock)) return false;
-            return true;
-        }
     }
 
-    /// <summary><b><c>EZ7</c> — ground over the void is marked at y 0</b>: every column of ground the build laid
-    /// that PGM reads as void, one finding per layer, named by the lowest run of ground in the column. A column
-    /// under the roof of an enclosure is not asked: its void is the section's own.</summary>
+    /// <summary>The ground over a column PGM reads as void, one finding per layer; ground over an enclosure is left out.</summary>
     [Check(CheckStation.World, Gate = "ground over the void is marked", Order = 7)]
     public static IEnumerable<Finding> GroundOverTheVoidIsMarked(BuiltWorld built)
     {
@@ -126,7 +105,7 @@ public static class WorldChecks
         var floating = (built.Columns ?? [])
             .Where(run => !made.Contains(run.Layer) && !enclosed.Contains(run.Cell))
             .GroupBy(run => run.Cell)
-            .Where(cell => OverTheVoid(built.World, cell.Key.X, cell.Key.Z))
+            .Where(cell => BlockRead.Of(built.World, cell.Key.X, 0, cell.Key.Z).IsAir)
             .Select(cell => (cell.Key, cell.MinBy(run => run.YFloor)))
             .GroupBy(entry => entry.Item2.Layer, StringComparer.Ordinal)
             .OrderBy(layer => layer.Key, StringComparer.Ordinal);
@@ -141,7 +120,6 @@ public static class WorldChecks
         }
     }
 
-
     /// <summary><b><c>ST13</c> — an underground section is enclosed in bedrock</b>: every block of each
     /// enclosure's bedrock ring over the height of its hall and every block of its roof's slab is bedrock, and
     /// no block of its fill over that height is air, read off the world as built. An entry's passage is the one
@@ -152,25 +130,22 @@ public static class WorldChecks
         foreach (var enclosure in (built.Enclosures ?? []).Where(enclosure => enclosure.Through is null))
         {
             var lowest = enclosure.Floor.Values.Min();
-            var bare = new List<(int X, int Y, int Z)>();
-            var open = new List<(int X, int Y, int Z)>();
-            foreach (var cell in enclosure.Bedrock)
-                for (var y = lowest; y < enclosure.RoofY; y++)
-                    if (built.World.GetBlock(cell.X, y, cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, y, cell.Z));
-            foreach (var cell in enclosure.Roofed)
-                if (built.World.GetBlock(cell.X, enclosure.RoofYAt(cell), cell.Z).Id != Blocks.Bedrock) bare.Add((cell.X, enclosure.RoofYAt(cell), cell.Z));
-            foreach (var cell in enclosure.Fill)
-                for (var y = lowest; y < enclosure.RoofY; y++)
-                    if (built.World.GetBlock(cell.X, y, cell.Z).Id == Blocks.Air) open.Add((cell.X, y, cell.Z));
+            var hall = CourseSet.Span(lowest, enclosure.RoofY - 1);
+            var slab = enclosure.Roofed.Select(cell => (cell.X, enclosure.RoofYAt(cell), cell.Z));
+            var bare = BlockRead.Among(built.World, Over(enclosure.Bedrock).Concat(slab), block => block.Id != Blocks.Bedrock);
+            var open = BlockRead.Among(built.World, Over(enclosure.Fill), block => block.IsAir);
             if (bare.Count == 0 && open.Count == 0) continue;
 
-            var found = bare.Concat(open).OrderBy(block => block.X).ThenBy(block => block.Z).ThenBy(block => block.Y).ToList();
+            var found = bare.Concat(open).Select(block => block.At).OrderBy(block => block.X).ThenBy(block => block.Z).ThenBy(block => block.Y).ToList();
             var first = found[0];
             yield return new Finding(LayoutRules.EnclosureNotBedrock,
                 $"enclosure '{enclosure.Id}' has {bare.Count} blocks of its bedrock ring and roof slab without bedrock and "
                 + $"{open.Count} blocks of its fill open between y {lowest} and y {enclosure.RoofY}, first at "
                 + $"({first.X}, {first.Y}, {first.Z})",
                 Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(found.Count, High: 0)) { Blocks = FoundBlocks.Of(found) };
+
+            IEnumerable<(int X, int Y, int Z)> Over(IEnumerable<(int X, int Z)> cells) =>
+                cells.SelectMany(cell => hall.Courses().Select(y => (cell.X, y, cell.Z)));
         }
     }
 }

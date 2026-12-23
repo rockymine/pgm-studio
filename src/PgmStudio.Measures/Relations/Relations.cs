@@ -301,7 +301,7 @@ public static class Relations
         var web = Enumerable.Range(0, frame.ToLocal(score.Box.Footprint).Width).Select(along => frame.ToMap(new Column(along, 0)))
             .Select(at => (at.X, score.Box.MinY, at.Z)).ToList();
         var faults = web.Where(at => BlockRead.Of(world, at.X, at.MinY, at.Z).Id != Blocks.Cobweb)
-            .Concat(score.Box.Blocks().Where(at => BlockRead.Of(world, at.X, at.Y, at.Z).Id == Blocks.Cobweb)).ToList();
+            .Concat(BlockRead.Among(world, score.Box.Blocks(), block => block.Id == Blocks.Cobweb).Select(block => block.At)).ToList();
         return new Reading(faults.Count == 0, Where: faults);
     }
 

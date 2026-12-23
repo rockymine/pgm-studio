@@ -1,5 +1,7 @@
 using PgmStudio.Minecraft.Anvil;
-namespace PgmStudio.Minecraft.Palette;
+using PgmStudio.Minecraft.Palette;
+
+namespace PgmStudio.Render.Grid;
 
 /// <summary>Which block is nearest the camera at one (column, course) of a side view, and how far back it
 /// stands — 0 at the front of the projected box, 1 at its back.</summary>
