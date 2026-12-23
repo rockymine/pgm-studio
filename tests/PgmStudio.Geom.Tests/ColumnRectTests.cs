@@ -83,4 +83,26 @@ public sealed class ColumnRectTests
         await Assert.That(room.MarginRound(new ColumnRect(4, 2, 12, 5))).IsEqualTo(-2);
         await Assert.That(new Rectangle(0, 1, 5, 4).Centre).IsEqualTo((2.5, 2.5));
     }
+
+    [Test]
+    [Arguments(Side.North)]
+    [Arguments(Side.South)]
+    [Arguments(Side.West)]
+    [Arguments(Side.East)]
+    public async Task In_from_a_side_counts_its_own_row_as_none_and_goes_negative_outside(Side side)
+    {
+        var rect = ColumnRect.FromSize(3, 5, 7, 4);
+
+        foreach (var inside in rect.Strip(side, -1).Cells()) await Assert.That(rect.InFrom(side, inside)).IsEqualTo(0);
+        foreach (var outside in rect.Strip(side, 2).Cells().Except(rect.Strip(side, 1).Cells())) await Assert.That(rect.InFrom(side, outside)).IsEqualTo(-2);
+        foreach (var far in rect.Strip(side.Opposite(), -1).Cells())
+            await Assert.That(rect.InFrom(side, far)).IsEqualTo(rect.Across(side).Length - 1);
+    }
+
+    [Test]
+    public async Task The_middle_leaves_the_odd_column_on_the_high_side()
+    {
+        await Assert.That(ColumnRect.FromSize(0, 0, 9, 6).Middle(3, 2)).IsEqualTo(ColumnRect.FromSize(3, 2, 3, 2));
+        await Assert.That(ColumnRect.FromSize(0, 0, 8, 8).Middle(3, 5)).IsEqualTo(ColumnRect.FromSize(2, 1, 3, 5));
+    }
 }

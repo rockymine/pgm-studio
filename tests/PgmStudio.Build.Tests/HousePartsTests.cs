@@ -42,7 +42,7 @@ public sealed class HousePartsTests
     private static (VoxelWorld World, StampedHouse House) Stamped(HouseStyle style)
     {
         var world = new VoxelWorld();
-        return (world, HouseStamper.Stamp(world, 0, 0, 13, 13, FloorY, style));
+        return (world, HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 13, 13)), FloorY, style));
     }
 
     [Test]

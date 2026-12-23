@@ -78,15 +78,10 @@ public sealed class HousePropTests
         // same building, and a stamp that took the points in order would build one of them backwards.
         var forward = House(4, 6, 12, 14).Plan();
         await Assert.That(forward).IsNotNull();
-        await Assert.That((forward!.MinX, forward.MinZ, forward.Width, forward.Length)).IsEqualTo((4, 6, 9, 9));
-        await Assert.That(Plan(House(12, 14, 4, 6).Plan())).IsEqualTo(Plan(forward));
-        await Assert.That(Plan(House(12, 6, 4, 14).Plan())).IsEqualTo(Plan(forward));
+        await Assert.That(forward!.Bounds).IsEqualTo(ColumnRect.FromSize(4, 6, 9, 9));
+        await Assert.That(House(12, 14, 4, 6).Plan()!.Bounds).IsEqualTo(forward.Bounds);
+        await Assert.That(House(12, 6, 4, 14).Plan()!.Bounds).IsEqualTo(forward.Bounds);
     }
-
-    /// <summary>A footprint reduced to the tuple a value comparison can read, since <see cref="BuildingPlan"/>
-    /// itself carries no equality of its own.</summary>
-    private static (int MinX, int MinZ, int Width, int Depth)? Plan(BuildingPlan? footprint)
-        => footprint is null ? null : (footprint.MinX, footprint.MinZ, footprint.Width, footprint.Length);
 
     [Test]
     [Arguments(2, 8, true)]          // two walls and no inside
@@ -190,8 +185,8 @@ public sealed class HousePropTests
         var oversizedBox = House("h", null, (0, 0, 5, 11), (6, 0, 24, 3));
         var plan = oversizedBox.Plan();
         await Assert.That(plan).IsNotNull();
-        await Assert.That(plan!.Cells().Count()).IsLessThanOrEqualTo(SizeCriteria.LargestHouse);
-        await Assert.That(plan.Cells().Count()).IsLessThan((24 - 0 + 1) * (11 - 0 + 1));
+        await Assert.That(plan!.Cells.Count).IsLessThanOrEqualTo(SizeCriteria.LargestHouse);
+        await Assert.That(plan.Cells.Count).IsLessThan((24 - 0 + 1) * (11 - 0 + 1));
     }
 
     [Test]
@@ -210,7 +205,7 @@ public sealed class HousePropTests
         // A wool cage and a spawn cube go through the same stamper, and their footprints come from the plan
         // piece they sit on (WX1) — a map's own geometry, which a dressing limit has no business refusing.
         var world = new VoxelWorld();
-        HouseStamper.Stamp(world, 0, 0, 40, 40, 64, new HouseStyle());    // 1600 blocks, far past the prop cap
+        HouseStamper.Stamp(world, new BuildingPlan(ColumnRect.FromSize(0, 0, 40, 40)), 64, new HouseStyle());    // 1600 blocks, far past the prop cap
         await Assert.That(world.GetBlock(0, 65, 0).Id).IsNotEqualTo(Blocks.Air);
     }
 
@@ -378,8 +373,8 @@ public sealed class HousePropTests
         }.Plan();
 
         await Assert.That(turned).IsNotNull();
-        await Assert.That(turned!.Width).IsEqualTo(5);           // was the depth
-        await Assert.That(turned.Length).IsEqualTo(11);           // was the width
+        await Assert.That(turned!.Bounds.Width).IsEqualTo(5);           // was the depth
+        await Assert.That(turned.Bounds.Depth).IsEqualTo(11);           // was the width
     }
 
     /// <summary>
@@ -394,14 +389,14 @@ public sealed class HousePropTests
     {
         var symmetry = new Fold(FoldMode.Rot90);
         var plan = new BuildingPlan([
-            new Wing(0, 6, 9, 10),
-            new Wing(0, 0, 4, 4, new WingSpec(StoreysHigh: 2, Form: RoofForm.Hip, Ridge: RidgeAxis.AlongZ, Projects: true)),
+            new Wing(ColumnRect.FromLast(0, 6, 9, 10)),
+            new Wing(ColumnRect.FromLast(0, 0, 4, 4), new WingSpec(StoreysHigh: 2, Form: RoofForm.Hip, Ridge: RidgeAxis.AlongZ, Projects: true)),
         ]);
 
         var turned = plan.CarriedBy(symmetry.Copies[0]).Wings[1];
 
         await Assert.That(turned.Ridge).IsEqualTo(RidgeAxis.AlongX);
-        await Assert.That((turned.StoreysHigh, turned.Form, turned.Projects))
+        await Assert.That((turned.Spec.StoreysHigh, turned.Spec.Form, turned.Spec.Projects))
             .IsEqualTo((2, (RoofForm?)RoofForm.Hip, true));
 
         // Turned four times it is back where it started, ridge included — a quarter turn that only sometimes
@@ -411,7 +406,7 @@ public sealed class HousePropTests
         await Assert.That(round.Wings[1].Ridge).IsEqualTo(RidgeAxis.AlongZ);
 
         // A wing that left its ridge to its proportions has none to carry, and re-reads it from the turn.
-        var loose = new BuildingPlan([new Wing(0, 0, 9, 4)]).CarriedBy(symmetry.Copies[0]).Wings[0];
+        var loose = new BuildingPlan([new Wing(ColumnRect.FromLast(0, 0, 9, 4))]).CarriedBy(symmetry.Copies[0]).Wings[0];
         await Assert.That(loose.Ridge).IsNull();
         await Assert.That(loose.RidgeAlongX).IsFalse();          // ten deep and five wide once turned
     }
@@ -426,18 +421,18 @@ public sealed class HousePropTests
     public async Task A_turned_wing_and_its_image_straddle_the_boundary_the_board_turns_about()
     {
         var symmetry = new Fold(FoldMode.Rot180);
-        var wing = new Wing(25, 66, 34, 78);
+        var wing = new Wing(ColumnRect.FromLast(25, 66, 34, 78));
 
         var image = new BuildingPlan([wing]).CarriedBy(symmetry.Copies[0]).Wings[0];
 
-        await Assert.That(wing.MinX + image.MaxX).IsEqualTo(-1);
-        await Assert.That(wing.MaxX + image.MinX).IsEqualTo(-1);
-        await Assert.That(wing.MinZ + image.MaxZ).IsEqualTo(-1);
-        await Assert.That(wing.MaxZ + image.MinZ).IsEqualTo(-1);
+        await Assert.That(wing.Rect.MinX + image.Rect.LastX).IsEqualTo(-1);
+        await Assert.That(wing.Rect.LastX + image.Rect.MinX).IsEqualTo(-1);
+        await Assert.That(wing.Rect.MinZ + image.Rect.LastZ).IsEqualTo(-1);
+        await Assert.That(wing.Rect.LastZ + image.Rect.MinZ).IsEqualTo(-1);
 
         // And it covers the same ground it did, which is what a re-floored corner quietly costs.
-        await Assert.That(image.MaxX - image.MinX).IsEqualTo(wing.MaxX - wing.MinX);
-        await Assert.That(image.MaxZ - image.MinZ).IsEqualTo(wing.MaxZ - wing.MinZ);
+        await Assert.That(image.Rect.LastX - image.Rect.MinX).IsEqualTo(wing.Rect.LastX - wing.Rect.MinX);
+        await Assert.That(image.Rect.LastZ - image.Rect.MinZ).IsEqualTo(wing.Rect.LastZ - wing.Rect.MinZ);
     }
 
     [Test]

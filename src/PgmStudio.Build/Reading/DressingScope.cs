@@ -262,7 +262,7 @@ public static class DressingScope
     private static List<Column> StandsOn(PlacedProp prop) => prop switch
     {
         TreeProp or BoulderProp or SchematicProp => [((IPointPlacement)prop).ToFrame().Origin],
-        HouseProp house when house.Plan() is { } plan => [.. plan.Cells().Select(cell => (Column)cell)],
+        HouseProp house when house.Plan() is { } plan => [.. plan.Cells],
         _ => [],
     };
 }

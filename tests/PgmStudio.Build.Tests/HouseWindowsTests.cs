@@ -22,7 +22,7 @@ public sealed class HouseWindowsTests
 
     /// <summary>The runs of wall a plain rectangle stands in — four, one per side.</summary>
     private static IReadOnlyList<WallSegment> Walls(int width = 15, int depth = 11)
-        => new BuildingPlan(0, 0, width - 1, depth - 1).Segments;
+        => new BuildingPlan(ColumnRect.FromLast(0, 0, width - 1, depth - 1)).Segments;
 
     /// <summary>One wall of a rectangle, named the way a rectangle lets it be named.</summary>
     private static WallSegment Wall(Side facing, int width = 15, int depth = 11)
@@ -418,12 +418,12 @@ public sealed class HouseWindowsTests
     [Test]
     public async Task An_arch_differs_over_a_door_and_a_window_only_in_what_spans_it()
     {
-        var beam = new ArchSpan(Blocks.WoodenSlab, BlockGeometry.Slab(0, upper: true));
+        var beam = new BlockState(Blocks.WoodenSlab, BlockGeometry.Slab(0, upper: true));
 
         for (var step = 0; step < 4; step++)
         {
             var over = PgmStudio.Build.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, beam);
-            var under = PgmStudio.Build.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, ArchSpan.Open);
+            var under = PgmStudio.Build.Houses.Arch.Piece(alongX: true, step, width: 4, Blocks.OakStairs, BlockState.Air);
             var corner = step is 0 or 3;
 
             await Assert.That((step, over == under)).IsEqualTo((step, corner));
@@ -434,6 +434,6 @@ public sealed class HouseWindowsTests
         // Two cells wide is corners and nothing else, so the two arches are the same block for block.
         for (var step = 0; step < 2; step++)
             await Assert.That(PgmStudio.Build.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, beam))
-                .IsEqualTo(PgmStudio.Build.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, ArchSpan.Open));
+                .IsEqualTo(PgmStudio.Build.Houses.Arch.Piece(true, step, 2, Blocks.OakStairs, BlockState.Air));
     }
 }

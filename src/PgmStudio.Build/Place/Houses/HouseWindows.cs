@@ -228,48 +228,26 @@ public sealed record DoorHeadStyle
     public bool Fits(int width, int height)
         => Form != DoorHeadForm.None && width >= LeastWidth && height >= LeastHeight;
 
-    /// <summary>The block one cell of the head takes: a stair turned outward at each end, and the fill
-    /// between. <paramref name="step"/> counts from the opening's low end.</summary>
-    public (int Id, int Data) Piece(bool alongX, int step, int width) =>
+    /// <summary>The block of one cell of the head, counted from the low end of the opening.</summary>
+    public BlockState Piece(bool alongX, int step, int width) =>
         Arch.Piece(alongX, step, width, Block, Spans);
 
-    /// <summary>What this head puts across the middle of an opening wider than its two corners — a beam, since
-    /// a door head is carrying a wall over a doorway and has something to do there.</summary>
-    private ArchSpan Spans => Fill == DoorHeadFill.Solid
-        ? new ArchSpan(FillBlock, FillData & 0xF)
-        : new ArchSpan(FillBlock, BlockGeometry.Slab(FillData, upper: true));
+    private BlockState Spans => Fill == DoorHeadFill.Solid
+        ? new BlockState(FillBlock, FillData & 0xF)
+        : new BlockState(FillBlock, BlockGeometry.Slab(FillData, upper: true));
 }
 
-/// <summary>What an arch lays across the middle of an opening wider than its two corners, or
-/// <see cref="Open"/> where it lays nothing.</summary>
-public readonly record struct ArchSpan(int Id, int Data)
-{
-    /// <summary>Nothing between the corners — the middle of the head stays light.</summary>
-    public static ArchSpan Open { get; } = new(Blocks.Air, 0);
-}
-
-/// <summary>
-/// <b>An arch is two upside-down stairs in the top corners of an opening</b>, each turned outward so the
-/// quarter it is missing faces into the hole, and whatever the head puts between them.
-///
-/// <para>One shape, two uses, and they differ in exactly one thing. Over a <b>doorway</b> the arch is carrying
-/// a wall, so the middle is spanned — a beam or an upside-down slab reading as one line with the raised halves
-/// either side of it. Over a <b>window</b> there is no wall to carry, so the middle stays open and the light
-/// runs the width of the opening. That difference is the <see cref="ArchSpan"/> and it is the whole of the
-/// difference; everything else about the two was written twice.</para>
-/// </summary>
+/// <summary>The rounded top of an opening: a stair turned over in each corner, and a span between them.</summary>
 public static class Arch
 {
-    /// <summary>The narrowest opening an arch is worth laying in: two corners are already the whole of it, and
-    /// one cell cannot hold two corners.</summary>
+    /// <summary>The narrowest opening an arch is laid in.</summary>
     public const int LeastWidth = 2;
 
-    /// <summary>The block one cell of an arch takes. <paramref name="step"/> counts from the opening's low
-    /// end, and everything that is not a corner is the span.</summary>
-    public static (int Id, int Data) Piece(bool alongX, int step, int width, int cornerBlock, ArchSpan span)
+    /// <summary>The block of one cell of an arch, counted from the low end of the opening.</summary>
+    public static BlockState Piece(bool alongX, int step, int width, int cornerBlock, BlockState span)
         => step > 0 && step < width - 1
-            ? (span.Id, span.Data)
-            : (cornerBlock, BlockGeometry.CornerStair(alongX, atLowEnd: step == 0));
+            ? span
+            : new BlockState(cornerBlock, BlockGeometry.CornerStair(alongX, atLowEnd: step == 0));
 }
 
 /// <summary>One window's place in a wall: the <see cref="Wall"/> it is cut through, the low along-axis block
@@ -326,13 +304,13 @@ public static class HouseWindows
             // The row is laid out from the left hand and put back on the axis after, so what a run cannot
             // centre — a spare block, a panel skipped for spacing — falls on the same hand of every image of
             // the building, a reflected one counting from the other hand.
-            var (seatLo, seatHi) = wall.Seat;
-            int Axis(int fromLeft, int span = 1) => wall.Facing.Handed(reflected, seatLo, seatHi, fromLeft, span);
+            var seat = wall.Seat;
+            int Axis(int fromLeft, int span = 1) => wall.Facing.Handed(reflected, seat.Min, seat.Last, fromLeft, span);
             var hosted = style.HostBlock >= 0 && hosts is not null;
             var placed = hosted || keepOff is not null
-                ? Panels(seatLo, seatHi, width, Math.Max(0, style.Spacing),
+                ? Panels(seat, width, Math.Max(0, style.Spacing),
                          along => (!hosted || hosts!(wall, Axis(along))) && keepOff?.Invoke(wall, Axis(along)) != true)
-                : Spread(seatLo, seatHi, width, Math.Max(0, style.Spacing));
+                : Spread(seat, width, Math.Max(0, style.Spacing));
             foreach (var lo in placed.Select(fromLeft => Axis(fromLeft, width)).Order())
                 if (!MeetsDoor(doors, wall, lo, width))
                     seats.Add(new WindowSeat(wall, lo, width, sill, height));
@@ -340,37 +318,18 @@ public static class HouseWindows
         return seats;
     }
 
-    /// <summary>The low coordinates of the windows a wall with a named host takes: each unbroken panel of the
-    /// host block <b>spread and centred exactly as a whole wall is</b>, skipping a panel whose first window
-    /// would stand closer than <paramref name="spacing"/> to the one already placed.
-    ///
-    /// <para>Where <see cref="Spread"/> divides the run and lets the material fall where it may, this lets the
-    /// material divide the run first and then divides each piece. It is the difference between a window that
-    /// happens to land on planks and a window that is <em>in</em> the planks — and on a wall whose bands are
-    /// four cells and whose spacing is five, the first almost never happens.</para>
-    ///
-    /// <para><b>The panel is spread rather than given a single centred window, and a uniform wall is why.</b>
-    /// A host names a block, not a band: a wall that is one material at the sill course resolves to a single
-    /// panel the length of the whole run, and one window centred in that is one window on a twenty-one-block
-    /// hall. Spreading each panel gives the banded wall exactly what it had — a two-cell band holds one
-    /// two-wide window and no more — and gives the uniform wall the row it was always asking for.</para></summary>
-    private static IEnumerable<int> Panels(int runLo, int runHi, int width, int spacing, Func<int, bool> hosts)
+    private static IEnumerable<int> Panels(Span run, int width, int spacing, Func<int, bool> hosts)
     {
-        // Tracked as "is there one yet" rather than as a sentinel coordinate: a sentinel far enough below the
-        // run to always clear the spacing is also far enough to overflow the subtraction that tests it, which
-        // silently refuses the first window on every wall.
         var placed = false;
         var lastEnd = 0;
-        for (var at = runLo; at <= runHi; at++)
+        for (var at = run.Min; at < run.Max; at++)
         {
             if (!hosts(at)) continue;
             var end = at;
-            while (end + 1 <= runHi && hosts(end + 1)) end++;
+            while (end + 1 < run.Max && hosts(end + 1)) end++;
 
-            foreach (var lo in Spread(at, end, width, spacing))
+            foreach (var lo in Spread(Span.FromLast(at, end), width, spacing))
             {
-                // Only the seam between two panels can be too tight: within one, the spread already put a
-                // clear <paramref name="spacing"/> between neighbours.
                 if (placed && lo - lastEnd <= spacing) continue;
                 yield return lo;
                 (placed, lastEnd) = (true, lo + width - 1);
@@ -379,30 +338,22 @@ public static class HouseWindows
         }
     }
 
-    /// <summary>The low coordinates of as many <paramref name="width"/>-wide windows as fit between
-    /// <paramref name="runLo"/> and <paramref name="runHi"/> inclusive with <paramref name="spacing"/> clear
-    /// blocks between them, centred on the run so what is left over is split between the two ends.</summary>
-    private static IEnumerable<int> Spread(int runLo, int runHi, int width, int spacing)
+    private static IEnumerable<int> Spread(Span run, int width, int spacing)
     {
-        var run = runHi - runLo + 1;
-        if (run < width) yield break;
+        if (run.Length < width) yield break;
         var stride = width + spacing;
-        var count = (run + spacing) / stride;
-        var start = runLo + (run - (count * width + (count - 1) * spacing)) / 2;
+        var count = (run.Length + spacing) / stride;
+        var start = run.Min + (run.Length - (count * width + (count - 1) * spacing)) / 2;
         for (var index = 0; index < count; index++) yield return start + index * stride;
     }
 
-    /// <summary>Whether a seat would meet a doorway on the same wall — the door's own run plus a block of wall
-    /// either side of it, so a window never lands hard against a door jamb. A doorway in another run of wall is
-    /// no obstacle even where the two look the same way, which is what carrying the run rather than the facing
-    /// buys.</summary>
     private static bool MeetsDoor(IReadOnlyList<WallOpening>? doors, WallSegment wall, int lo, int width)
     {
         if (doors is null) return false;
         foreach (var door in doors)
         {
             if (door.Wall != wall) continue;
-            if (lo <= door.Lo + door.Width && door.Lo <= lo + width) return true;
+            if (door.Along.Shared(new Span(lo, lo + width)) >= 0) return true;
         }
         return false;
     }
@@ -414,46 +365,36 @@ public static class HouseWindows
         for (var step = 0; step < seat.Width; step++)
             for (var course = 0; course < seat.Height; course++)
             {
-                var (x, z) = seat.Wall.Cell(seat.Lo + step);
+                var (x, z) = seat.Wall[seat.Lo + step];
                 var (id, data) = Piece(style, seat, alongX, step, course);
                 yield return new LaidBlock(x, floorY + seat.Sill + course, z, id, data);
             }
     }
 
-    /// <summary>The block one cell of a window takes, by form: which stair turned which way, which half of a
-    /// slab, a pane, or the air between them.</summary>
-    private static (int Id, int Data) Piece(
+    private static BlockState Piece(
         WindowStyle style, WindowSeat seat, bool alongX, int step, int course)
     {
         var variant = style.Data & 0x7;
         switch (style.Form)
         {
             case WindowForm.StairLattice:
-                // Each stair keeps its raised half on the outside of the 2×2, so the quarter it is missing
-                // points at the group's centre and the four missing quarters meet there as the light. The
-                // upper pair hang their step below them, which is what turns the light from a slot into a
-                // diamond: upright stairs alone would leave the gap open all the way to the lintel.
-                return (style.Block,
+                return new BlockState(style.Block,
                     BlockGeometry.CornerStair(alongX, atLowEnd: step == 0, upsideDown: course > 0));
             case WindowForm.SlabBanded:
                 return course switch
                 {
-                    0 => (style.Block, BlockGeometry.Slab(variant, upper: false)),   // the sill
-                    2 => (style.Block, BlockGeometry.Slab(variant, upper: true)),    // the lintel
-                    _ => (Blocks.Air, 0),
+                    0 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: false)),
+                    2 => new BlockState(style.Block, BlockGeometry.Slab(variant, upper: true)),
+                    _ => BlockState.Air,
                 };
             case WindowForm.Arched:
-                // Only the top course carries anything: the arch is the corners rounded off and everything
-                // under them is the light. Its span is Open, because a window is not carrying a wall over a
-                // doorway and there is nothing there for a beam to do — which is the one way it differs from
-                // the same arch over a door.
                 return course != seat.Height - 1
-                    ? (Blocks.Air, 0)
-                    : Arch.Piece(alongX, step, seat.Width, style.Block, ArchSpan.Open);
+                    ? BlockState.Air
+                    : Arch.Piece(alongX, step, seat.Width, style.Block, BlockState.Air);
             case WindowForm.Pane:
-                return (style.Block, style.Data & 0xF);
+                return new BlockState(style.Block, style.Data & 0xF);
             default:
-                return (Blocks.Air, 0);      // Open, and the air a slab band leaves between its two halves
+                return BlockState.Air;
         }
     }
 }
