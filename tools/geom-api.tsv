@@ -223,6 +223,7 @@ DouglasPeucker	O9	Douglas–Peucker polyline simplification: keep the endpoints 
 DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distance from p to the segment a–b (point-to-point when a==b).	
 DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
 EdgeRun	O8	Block edges in one straight line with their inside on one side, from corner to corner.	
+EdgeRun.Inside	O8	The row of blocks along its inner side.	
 EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joins into, those along z first.	
 EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
 EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	

@@ -1647,7 +1647,7 @@ image takes — a goal's structure is the same goal for every team, a control po
 point on every image — while a name and a colour are set on the named image alone, and a spawn's facing turns its
 images the way a turn does; a field put back to its default writes null. Under the settings a piece with a
 stamp to switch carries a **Stamps** section, a box per stamp its kind has — a goal's marker, kit pairing and
-float check, a wool room's marker and chests, a control point's marker, a build area's outline, a wall's bedrock —
+float check, a wool room's marker, chests and redstone line, a control point's marker, a build area's outline, a wall's bedrock —
 each written as a setting under its `StampSwitches` word with a flag, and stored in the piece's `stampsOff`
 (`docs/world-export/sketch-world-export.md` §5a). A destroyable made of gold for every team, and a control point
 laid round:

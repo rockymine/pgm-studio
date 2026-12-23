@@ -51,6 +51,7 @@ public static class ReaderTable
         Stated("wools", true, [PieceKinds.WoolMonument], WoolMonuments),
         Stated("structures.chests", false, [PieceKinds.Chest], Chests),
         Stated("structures.redstoneLines", false, [PieceKinds.RedstoneLine], RedstoneLines),
+        Stated("wools", true, [PieceKinds.RedstoneLine], RoomLines),
         Stated("build.areas", true, [PieceKinds.Outline], Outline),
         Stated("destroyables", true, [PieceKinds.Destroyable], Destroyables),
         Stated("destroyables", true, [PieceKinds.Chest], DestroyableChests),
@@ -161,11 +162,17 @@ public static class ReaderTable
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), chest.Layer)));
 
     private static IEnumerable<Piece> RedstoneLines(ReadMap map) => (map.Intent.Structures?.RedstoneLines ?? []).Select(line =>
+        Line(line.Stamp, (line.X1, line.Z1), (line.X2, line.Z2), line.Layer));
+
+    private static IEnumerable<Piece> RoomLines(ReadMap map) => WoolLines.Of(map).Select(line =>
+        Line(line.Id, line.Row.At(0), line.Row.At(line.Row.Area - 1), line.Wool.Layer, line.Wool.Stamp));
+
+    private static Piece Line(PieceId id, Column from, Column to, string? layer, PieceId? room = null)
     {
-        var frame = new Frame(ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]).Centre);
-        return new Piece(line.Stamp, new Placement(frame, new Height.Local(0)),
-            Settings: new LineSettings(frame.ToLocal((line.X1, line.Z1)), frame.ToLocal((line.X2, line.Z2)), line.Layer));
-    });
+        var frame = new Frame(ColumnRect.Around([from, to]).Centre);
+        return new Piece(id, new Placement(frame, new Height.Local(0)), room,
+            Settings: new LineSettings(frame.ToLocal(from), frame.ToLocal(to), layer));
+    }
 
     private static IEnumerable<Piece> Outline(ReadMap map) =>
         map.Intent.Build is { } build && build.Areas.SelectMany(area => area.Cells()).ToList() is { Count: > 0 } cells

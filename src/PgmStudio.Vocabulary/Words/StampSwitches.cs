@@ -19,6 +19,9 @@ public static class StampSwitches
     /// <summary>The chests of a wool room.</summary>
     public const string Loot = "loot";
 
+    /// <summary>The redstone line along the edge of a wool room's region.</summary>
+    public const string Line = StampParts.Line;
+
     /// <summary>A destroyable's or a core's say in the pickaxe the kit carries.</summary>
     public const string KitPairing = "kitPairing";
 
@@ -26,12 +29,12 @@ public static class StampSwitches
     public const string FloatCheck = "floatCheck";
 
     /// <summary>Every switch, in the order a rail offers them.</summary>
-    public static readonly string[] All = [Marker, Outline, Wall, Loot, KitPairing, FloatCheck];
+    public static readonly string[] All = [Marker, Outline, Wall, Loot, Line, KitPairing, FloatCheck];
 
     /// <summary>The stamps a piece of <paramref name="kind"/> has, in the order a rail offers them.</summary>
     public static string[] Of(string kind) => kind switch
     {
-        PieceKinds.WoolRoom => [Marker, Loot],
+        PieceKinds.WoolRoom => [Marker, Loot, Line],
         PieceKinds.Destroyable or PieceKinds.Core => [Marker, KitPairing, FloatCheck],
         PieceKinds.ControlPoint => [Marker],
         PieceKinds.BuildArea => [Outline],

@@ -23,10 +23,10 @@ public static class StructureRecipes
         new([StampPart.Of(StampParts.Wall, wall.Columns.SelectMany(column =>
             Enumerable.Range(column.Course, Math.Max(0, wall.Top + 1 - column.Course)).Select(y => new BlockPlace(column.At.X, y, column.At.Z))), Blocks.Bedrock)]);
 
-    /// <summary>An entrance line: redstone wire with a torch at each end.</summary>
+    /// <summary>An entrance line: redstone wire with a torch at each end, and one torch where the ends are one block.</summary>
     public static Stamp RedstoneLine(LineSettings line)
     {
-        var cells = Shape.Line([line.From, line.To], 0.5).Cells().ToList();
+        List<Column> cells = line.From == line.To ? [line.From] : [.. Shape.Line([line.From, line.To], 0.5).Cells()];
         return new Stamp([new StampPart(StampParts.Line, [.. cells.Select((cell, at) => at == 0 || at == cells.Count - 1
             ? new LaidBlock(cell.X, 0, cell.Z, Blocks.RedstoneTorch, 0)
             : new LaidBlock(cell.X, 0, cell.Z, Blocks.RedstoneWire, Blocks.RedstoneFullPower))])]);
