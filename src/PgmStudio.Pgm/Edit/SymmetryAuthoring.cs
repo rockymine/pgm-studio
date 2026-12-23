@@ -1,6 +1,8 @@
 namespace PgmStudio.Pgm.Editing;
 
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
@@ -13,8 +15,6 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class SymmetryAuthoring
 {
-    private static readonly HashSet<string> Bakeable = ["rectangle", "cuboid", "cylinder", "circle", "sphere", "point", "block"];
-
     /// <summary>The symmetry a request states, refused where its mode names none.</summary>
     public static Fold Stated(string mode, double centerX, double centerZ) =>
         new(FoldModes.OfWord(mode) ?? throw MakesNoCopy(mode), centerX, centerZ);
@@ -66,7 +66,7 @@ public static class SymmetryAuthoring
     private static string MakeMirror(Dict data, string sourceId, Fold fold, string category = "other")
     {
         var regions = Regions(data);
-        var (nx, nz) = fold.ImageTurn(1).Normal()!.Value;
+        var (nx, nz) = fold.Mode.Turns()[0].Normal()!.Value;
         var src = (Dict)regions[sourceId]!;
         var newId = FreshId(regions, "mirror");
         var region = new Dict
@@ -86,9 +86,9 @@ public static class SymmetryAuthoring
         var regions = Regions(data);
         var src = (Dict)regions[sourceId]!;
         var stype = src.GetValueOrDefault("type") as string ?? "";
-        if (!Bakeable.Contains(stype))
+        if (!RegionTypes.Shapes.Contains(stype))
             throw EditException.Inapplicable(
-                $"region '{sourceId}' has type '{stype}', which is not one of {string.Join(", ", Bakeable)}",
+                $"region '{sourceId}' has type '{stype}', which is not one of {string.Join(", ", RegionTypes.Shapes)}",
                 EditRules.QuarterTurnOfACompound);
 
         var newId = FreshId(regions, stype);
@@ -96,8 +96,8 @@ public static class SymmetryAuthoring
 
         Dict Rot(Dict pt)
         {
-            var (rx, rz) = fold.Point(Num(pt.GetValueOrDefault("x")), Num(pt.GetValueOrDefault("z")), 1);
-            var o = new Dict { ["x"] = rx, ["z"] = rz };
+            var turned = Stands(pt).Image(fold, 1);
+            var o = new Dict { ["x"] = turned.X, ["z"] = turned.Z };
             if (pt.ContainsKey("y")) o["y"] = pt["y"];
             return o;
         }
@@ -108,8 +108,7 @@ public static class SymmetryAuthoring
             case "cuboid":
             {
                 var mn = (Dict)src["min"]!; var mx = (Dict)src["max"]!;
-                var (rMinX, rMinZ, rMaxX, rMaxZ) = fold.Image(
-                    new Rectangle(Num(mn["x"]), Num(mn["z"]), Num(mx["x"]), Num(mx["z"])), 1);
+                var (rMinX, rMinZ, rMaxX, rMaxZ) = new Rectangle(Num(mn["x"]), Num(mn["z"]), Num(mx["x"]), Num(mx["z"])).Image(fold, 1);
                 region["min"] = new Dict { ["x"] = rMinX, ["y"] = mn.GetValueOrDefault("y"), ["z"] = rMinZ };
                 region["max"] = new Dict { ["x"] = rMaxX, ["y"] = mx.GetValueOrDefault("y"), ["z"] = rMaxZ };
                 break;
@@ -127,9 +126,9 @@ public static class SymmetryAuthoring
             case "block":   // names a block, so its image is the block its middle turns into
             {
                 var position = (Dict)src["position"]!;
-                var (bx, bz) = fold.Point(
-                    Num(position.GetValueOrDefault("x")) + 0.5, Num(position.GetValueOrDefault("z")) + 0.5, 1);
-                var turned = new Dict { ["x"] = Math.Floor(bx), ["z"] = Math.Floor(bz) };
+                var stood = Stands(position);
+                var (middleX, middleZ) = RegionBuilder.Held("block", stood.X, stood.Z).Image(fold, 1).Centre;
+                var turned = new Dict { ["x"] = Math.Floor(middleX), ["z"] = Math.Floor(middleZ) };
                 if (position.ContainsKey("y")) turned["y"] = position["y"];
                 region["position"] = turned;
                 break;
@@ -149,9 +148,9 @@ public static class SymmetryAuthoring
     {
         var mn = bounds["min"] as Dict ?? new Dict();
         var mx = bounds["max"] as Dict ?? new Dict();
-        var (minX, minZ, maxX, maxZ) = fold.Image(new Rectangle(
+        var (minX, minZ, maxX, maxZ) = new Rectangle(
             Num(mn.GetValueOrDefault("x")), Num(mn.GetValueOrDefault("z")),
-            Num(mx.GetValueOrDefault("x")), Num(mx.GetValueOrDefault("z"))), 1);
+            Num(mx.GetValueOrDefault("x")), Num(mx.GetValueOrDefault("z"))).Image(fold, 1);
         return new Dict
         {
             ["min"] = new Dict { ["x"] = minX, ["z"] = minZ },
@@ -180,6 +179,8 @@ public static class SymmetryAuthoring
         if (cats.GetValueOrDefault(key) is not List<object?> list) { list = []; cats[key] = list; }
         list.Add(id);
     }
+
+    private static Pt Stands(Dict point) => new(Num(point.GetValueOrDefault("x")), 0, Num(point.GetValueOrDefault("z")));
 
     private static double Num(object? v) => v switch { double d => d, long l => l, int i => i, float f => f, _ => 0 };
 }

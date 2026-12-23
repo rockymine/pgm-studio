@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm;
@@ -89,7 +90,7 @@ public static class DocumentDiff
                 || Number(now["x"]) is not { } toX || Number(now["z"]) is not { } toZ) return false;
             if (fromX == toX && fromZ == toZ) return false;
 
-            var far = Math.Sqrt((toX - fromX) * (toX - fromX) + (toZ - fromZ) * (toZ - fromZ));
+            var far = Distance([fromX, fromZ], [toX, toZ]);
             edits.Add(new DocumentEdit(document, path, DocumentEdit.Move,
                 JsonSerializer.SerializeToElement(new { x = now["x"], z = now["z"] }),
                 $"moved {Blocks(far)}, from ({Text(fromX)}, {Text(fromZ)}) to ({Text(toX)}, {Text(toZ)})",
@@ -202,10 +203,9 @@ public static class DocumentDiff
         {
             var shifted = Enumerable.Range(0, was.Count).Where(index => !was[index].SequenceEqual(now[index])).ToList();
             if (shifted.Count == 0) return $"{noun} changed";
-            var offsets = shifted.Select(index => (X: now[index][0] - was[index][0], Z: now[index][1] - was[index][1]))
-                .Distinct().ToList();
+            var offsets = shifted.Select(index => Placed(now[index]) - Placed(was[index])).Distinct().ToList();
             if (shifted.Count == was.Count && offsets.Count == 1)
-                return $"all {was.Count} {noun} moved {Blocks(Math.Sqrt(offsets[0].X * offsets[0].X + offsets[0].Z * offsets[0].Z))}, "
+                return $"all {was.Count} {noun} moved {Blocks(offsets[0].Length)}, "
                        + $"by ({Text(offsets[0].X)}, {Text(offsets[0].Z)})";
             return $"{shifted.Count} of {was.Count} {noun} moved "
                    + $"(up to {Blocks(shifted.Max(index => Distance(was[index], now[index])))})";
@@ -270,8 +270,9 @@ public static class DocumentDiff
         if (gone.Count + come.Count > 0) yield return (gone, come);
     }
 
-    private static double Distance(double[] from, double[] to) =>
-        Math.Sqrt(from.Zip(to).Sum(pair => (pair.Second - pair.First) * (pair.Second - pair.First)));
+    private static double Distance(double[] from, double[] to) => (Placed(to) - Placed(from)).Length;
+
+    private static Vec3 Placed(double[] point) => new(point[0], point.Length > 2 ? point[2] : 0, point[1]);
 
     private static string Changed(string name, JsonNode? before, JsonNode? after) =>
         Scalar(before) && Scalar(after) ? $"{name} {Show(before)} → {Show(after)}" : $"{name} changed";

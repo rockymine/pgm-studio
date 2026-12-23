@@ -7,12 +7,11 @@ namespace PgmStudio.Pgm.Authoring;
 /// <summary>Sets a room's house whole, by the room's id, on every image of it unless <c>alone</c>.</summary>
 public static class PlayPieceHouse
 {
-    /// <summary>The intent with the house of the room <paramref name="id"/> made <paramref name="house"/>, or
-    /// the findings that stopped it and a null intent.</summary>
-    public static (MapIntent? Intent, Findings Refused) Apply(
+    /// <summary>Gives the room <paramref name="id"/> the stated <paramref name="house"/>.</summary>
+    public static PieceEdit Apply(
         MapIntent intent, string id, RoomHouse house, bool alone = false)
     {
-        var symmetry = intent.Symmetry;
+        var symmetry = intent.Symmetry ?? Fold.None;
         if (intent.Spawns.FindIndex(spawn => spawn.Id == id) is var spawnAt and >= 0)
         {
             var spawn = intent.Spawns[spawnAt];
@@ -20,7 +19,7 @@ public static class PlayPieceHouse
             return (intent with
             {
                 Spawns = PlayPieceMove.Images(intent.Spawns, spawnAt, entry => entry.Stamp, symmetry, alone,
-                    (entry, step) => entry with { House = Carried(house, symmetry, step) }),
+                    (entry, step) => entry with { House = house.Image(symmetry, step) }),
             }, Findings.None);
         }
         var wools = intent.Wools ?? [];
@@ -31,7 +30,7 @@ public static class PlayPieceHouse
             return (intent with
             {
                 Wools = PlayPieceMove.Images(wools, woolAt, entry => entry.Stamp, symmetry, alone,
-                    (entry, step) => entry with { House = Carried(house, symmetry, step) }),
+                    (entry, step) => entry with { House = house.Image(symmetry, step) }),
             }, Findings.None);
         }
         return (null, Findings.Of(new Finding(RequestRules.NoSuchSubject,
@@ -60,7 +59,7 @@ public static class PlayPieceHouse
             var cells = RoomHouse.RectOf(house.Wings[at]);
             if (RegionSpan.Blocks(cells).ShortSide < RoomFrames.LeastWing)
                 return Findings.Of(new Finding(RequestRules.Unreadable,
-                    $"wing {at} is {cells.MaxX - cells.MinX:0} by {cells.MaxZ - cells.MinZ:0} blocks, less than "
+                    $"wing {at} is {cells.Width:0} by {cells.Depth:0} blocks, less than "
                     + $"{RoomFrames.LeastWing} blocks across its shorter side, and has no inside", Field: $"house.wings[{at}]", Subjects: [id]));
             if (region.Count > 0 && !region.HoldsAll(RegionSpan.Blocks(cells)))
                 return Findings.Of(new Finding(RoomFrameRules.FootprintOffPiece,
@@ -74,12 +73,5 @@ public static class PlayPieceHouse
                 $"the marker of '{id}' would stand outside its room's wing", Field: "house.wings[0]",
                 Subjects: [PlayIds.Marker(id)]));
         return null;
-    }
-
-    private static RoomHouse Carried(RoomHouse house, Fold? symmetry, int step)
-    {
-        if (step == 0 || symmetry is null) return house;
-        return house.Mapped(cells => symmetry.Image(cells, step).Rounded(),
-            symmetry.ImageTurn(step));
     }
 }

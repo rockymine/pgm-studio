@@ -28,7 +28,7 @@ internal static class BoardCompiler
             Spawns = [.. spawns.Select(spawn => spawn.Room)],
             Wools = [.. wools.Select(wool => wool.Room)],
             Observer = new ObserverIntent { Point = new Pt(0, plan.Surface + 15, 0), Yaw = 0 },
-            Build = new BuildIntent { Areas = [.. Zones(plan, board).Select(zone => (PieceArea)Area(zone))], Holes = [] },
+            Build = new BuildIntent { Areas = [.. Zones(plan, board).Select(zone => (PieceArea)(Rectangle)zone)], Holes = [] },
             Meta = new MetaIntent { Name = plan.Name },
             Structures = Structures(plan, board) is { IsEmpty: false } structures ? structures : null,
         });
@@ -43,18 +43,16 @@ internal static class BoardCompiler
     private static (SpawnIntent Room, IReadOnlyList<Side> Doors) Spawn(ComposedBoard plan, ContactGraph board, SpawnMarker spawn, int index, int image)
     {
         var rect = board[spawn.RectId];
-        var frame = board.Fold.Frames[image];
         var (dx, dz) = SpawnFacings.Direction(spawn.Facing);
-        var (lookX, lookZ) = frame.Turn.Direction(dx, dz);
-        var doors = Turned(RoomDoors.ForSpawn(board.Openings(rect), spawn.Facing), frame);
+        var doors = Turned(RoomDoors.ForSpawn(board.Openings(rect), spawn.Facing), board.Fold, image);
         return (new SpawnIntent
         {
             Team = Teams[image].Id,
             Stamp = Stamp(PieceKinds.Spawn, spawn.Id, index, image),
-            Reflected = frame.Turn.Reflects(),
-            Point = Place(rect.Rect, spawn.At, frame, plan.Surface),
-            Protection = [Area(frame.ToMap(rect.Rect))],
-            Yaw = Math.Round(Heading.YawTo(0, 0, lookX, lookZ) + 360) % 360,
+            Reflected = board.Fold.Reflects(image),
+            Point = Place(rect.Rect, spawn.At, plan.Surface).Image(board.Fold, image),
+            Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
+            Yaw = board.Fold.YawImage(Heading.YawTo(0, 0, dx, dz), image),
             Doors = [.. doors.Select(StatedDoor.Centred)],
         }, doors);
     }
@@ -63,22 +61,21 @@ internal static class BoardCompiler
     {
         var rect = board[wool.RectId];
         var openings = board.Openings(rect);
-        var frame = board.Fold.Frames[image];
         return (new WoolIntent
         {
             Owner = Teams[image].Id,
             Stamp = Stamp(PieceKinds.WoolRoom, wool.Id, index, image),
-            Reflected = frame.Turn.Reflects(),
+            Reflected = board.Fold.Reflects(image),
             Color = color,
-            Protection = [Area(frame.ToMap(rect.Rect))],
-            Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Fanned(board.Fold, image))],
-            Spawn = Place(rect.Rect, wool.At, frame, plan.Surface),
-        }, Turned(openings.Select(opening => opening.Side), frame));
+            Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
+            Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Image(board.Fold, image))],
+            Spawn = Place(rect.Rect, wool.At, plan.Surface).Image(board.Fold, image),
+        }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
     }
 
-    private static Pt Place(ColumnRect room, double[] at, Frame image, int surface)
+    private static Pt Place(ColumnRect room, double[] at, int surface)
     {
-        var (x, z) = new Frame(room.At(0)).Then(image).ToMap(at[0], at[1]);
+        var (x, z) = new Frame(room.At(0)).ToMap(at[0], at[1]);
         return new Pt(x, surface, z);
     }
 
@@ -92,7 +89,7 @@ internal static class BoardCompiler
         return opening.Side.AlongX() ? StatedDoor.At(opening.Side, along, across) : StatedDoor.At(opening.Side, across, along);
     }
 
-    private static IReadOnlyList<Side> Turned(IEnumerable<Side> sides, Frame image) => [.. sides.Select(side => side.Turned(image.Turn))];
+    private static IReadOnlyList<Side> Turned(IEnumerable<Side> sides, Fold fold, int image) => [.. sides.Select(side => side.Turned(fold.Frames[image].Turn))];
 
     private static StructureIntent Structures(ComposedBoard plan, ContactGraph board)
     {
@@ -123,8 +120,6 @@ internal static class BoardCompiler
         }
         return structures;
     }
-
-    private static Rectangle Area(ColumnRect rect) => new(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 
     private static PieceId Stamp(string kind, string id, int index, int image) =>
         new(kind, id.Length == 0 ? index.ToString(CultureInfo.InvariantCulture) : id, image);

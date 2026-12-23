@@ -7,10 +7,13 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class Heading
 {
+    /// <summary>Any yaw in degrees brought into [0, 360).</summary>
+    public static double FullTurn(double yaw) => ((yaw % 360.0) + 360.0) % 360.0;
+
     /// <summary>Any yaw in degrees brought into the game's (-180, 180].</summary>
     public static double Wrap(double yaw)
     {
-        var turned = ((yaw % 360.0) + 360.0) % 360.0;       // [0, 360)
+        var turned = FullTurn(yaw);
         return turned > 180.0 ? turned - 360.0 : turned;
     }
 

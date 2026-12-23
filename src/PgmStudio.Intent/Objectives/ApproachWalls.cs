@@ -21,11 +21,12 @@ public static class ApproachWalls
         ColumnRect box, int topY, bool chestOnMinFace, PieceId wallStamp, Func<int, PieceId> chestStamp)
     {
         var thinAlongX = box.Width <= box.Depth;
+        var (middleX, middleZ) = ((int)box.CenterX, (int)box.CenterZ);
         var wall = thinAlongX
-            ? new WallStructure([[(box.MinX + box.MaxX) / 2, box.MinZ], [(box.MinX + box.MaxX) / 2, box.MaxZ]], topY, wallStamp)
-            : new WallStructure([[box.MinX, (box.MinZ + box.MaxZ) / 2], [box.MaxX, (box.MinZ + box.MaxZ) / 2]], topY, wallStamp);
+            ? new WallStructure([[middleX, box.MinZ], [middleX, box.MaxZ]], topY, wallStamp)
+            : new WallStructure([[box.MinX, middleZ], [box.MaxX, middleZ]], topY, wallStamp);
 
-        var lane = thinAlongX ? box.Depth : box.Width;
+        var lane = box.LongSide;
         var count = lane <= SingleChestMaxLane ? 1 : 2;
         var facing = (thinAlongX, chestOnMinFace) switch
         {

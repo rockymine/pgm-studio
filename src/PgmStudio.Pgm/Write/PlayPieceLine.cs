@@ -13,9 +13,8 @@ namespace PgmStudio.Pgm.Authoring;
 /// </summary>
 public static class PlayPieceLine
 {
-    /// <summary>The intent with the wall <paramref name="id"/> run through <paramref name="points"/>, or the findings
-    /// that stopped it and a null intent.</summary>
-    public static (MapIntent? Intent, Findings Refused) Apply(
+    /// <summary>Runs the wall <paramref name="id"/> through <paramref name="points"/>.</summary>
+    public static PieceEdit Apply(
         MapIntent intent, string id, int[][] points, bool alone = false)
     {
         var walls = intent.Structures?.Walls ?? [];
@@ -30,12 +29,12 @@ public static class PlayPieceLine
             if (points[i][0] == points[i - 1][0] && points[i][1] == points[i - 1][1])
                 return Refused(RequestRules.Unreadable, "points", $"corners {i} and {i + 1} of the wall are one point", id);
 
-        var symmetry = intent.Symmetry;
+        var symmetry = intent.Symmetry ?? Fold.None;
         var lined = PlayPieceMove.Images(walls, at, wall => wall.Stamp, symmetry, alone, (wall, step) =>
-            wall with { Points = step == 0 || symmetry is null ? points : PlayPieceAdd.ImageOf(points, symmetry, step) });
+            wall with { Points = new WallStructure(points, wall.TopY).Image(symmetry, step).Points });
         return (intent with { Structures = intent.Structures! with { Walls = lined } }, Findings.None);
     }
 
-    private static (MapIntent? Intent, Findings Refused) Refused(string rule, string field, string message, string id) =>
+    private static PieceEdit Refused(string rule, string field, string message, string id) =>
         (null, Findings.Of(new Finding(rule, message, Field: field, Subjects: [id])));
 }

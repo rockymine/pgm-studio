@@ -18,12 +18,12 @@ public static class MatchGenerator
 
     public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)
     {
-        if (intent.TimeLimit is { } time) Set(doc, "time", time.Duration.Length == 0 ? null : TimeLimit(time));
+        if (intent.TimeLimit is { } time) doc.SetOrRemove("time", time.Duration.Length == 0 ? null : TimeLimit(time));
         else if (!doc.ContainsKey("time") && MatchEnd.Of(intent, ScoreGenerator.Laid(intent, standing ?? Standing.Stated(intent))).Clock is { } clock)
             doc["time"] = new Dict { ["duration"] = clock };
         if (intent.Respawn is { } respawn) doc["respawn"] = Respawn(respawn);
-        if (intent.Lives is { } lives) Set(doc, "blitz", lives > 0 ? new Dict { ["lives"] = (long)lives } : null);
-        if (intent.Rage is { } rage) Set(doc, "rage", rage ? true : null);
+        if (intent.Lives is { } lives) doc.SetOrRemove("blitz", lives > 0 ? new Dict { ["lives"] = (long)lives } : null);
+        if (intent.Rage is { } rage) doc.SetOrRemove("rage", rage ? true : null);
         KillHeight(doc, intent.KillHeight);
     }
 
@@ -61,11 +61,5 @@ public static class MatchGenerator
             ["sound"] = false,
             ["observers"] = "never",
         });
-    }
-
-    private static void Set(Dict doc, string key, object? value)
-    {
-        if (value is null) doc.Remove(key);
-        else doc[key] = value;
     }
 }

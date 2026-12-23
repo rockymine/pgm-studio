@@ -79,5 +79,5 @@
     private async Task Move(string id, int by) => error = await SketchPaintRuleSet.MoveAsync(Handle, PaintJson, id, by);
 
     private async Task Toggle(string id, bool off) => error = await SketchPaintRuleSet.EditAsync(Handle, PaintJson, id,
-        rule => SketchPaintRuleSet.SetOrRemove(rule, SketchPaintRuleSet.Off, off ? true : null));
+        rule => rule.SetOrRemove(SketchPaintRuleSet.Off, off ? true : null));
 }

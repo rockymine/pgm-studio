@@ -119,7 +119,7 @@ public sealed record Fold(
 
     /// <summary>Whether two points are one place, less than a hundredth of a block apart on each axis.</summary>
     public static bool SamePlace((double X, double Z) one, (double X, double Z) other) =>
-        Math.Abs(one.X - other.X) < SamePoint && Math.Abs(one.Z - other.Z) < SamePoint;
+        new Vec3(one.X, 0, one.Z).Beside(new Vec3(other.X, 0, other.Z), SamePoint);
 
     /// <summary>Whether some image lands an open path back on itself, reversed.</summary>
     public bool RunsBack(IReadOnlyList<double[]> path) =>

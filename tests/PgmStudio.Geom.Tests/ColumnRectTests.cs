@@ -107,20 +107,6 @@ public sealed class ColumnRectTests
     }
 
     [Test]
-    [Arguments(Side.North)]
-    [Arguments(Side.South)]
-    [Arguments(Side.West)]
-    [Arguments(Side.East)]
-    public async Task Growing_one_side_adds_the_strip_outside_it_and_leaves_the_others(Side side)
-    {
-        var rect = ColumnRect.FromSize(3, 5, 7, 4);
-
-        await Assert.That(rect.Grown(side, 2)).IsEqualTo(rect.Around(rect.Strip(side, 2)));
-        await Assert.That(rect.Grown(side, 2).Grown(side, -2)).IsEqualTo(rect);
-        await Assert.That(rect.Grown(side, -1).Intersect(rect.Strip(side, -1))).IsNull();
-    }
-
-    [Test]
     public async Task Between_two_rectangles_lies_what_parts_them_over_the_run_they_share()
     {
         var low = new ColumnRect(0, 0, 4, 10);
@@ -137,4 +123,12 @@ public sealed class ColumnRectTests
     {
         await Assert.That(ColumnRect.SquareSide(49)).IsEqualTo(7);
     }
+
+    [Test]
+    [Arguments(Side.North, 1, 0, 5, 7)]
+    [Arguments(Side.South, 1, 2, 5, 9)]
+    [Arguments(Side.West, -1, 2, 5, 7)]
+    [Arguments(Side.East, 1, 2, 7, 7)]
+    public async Task A_side_grows_alone(Side side, int minX, int minZ, int maxX, int maxZ)
+        => await Assert.That(new ColumnRect(1, 2, 5, 7).Grown(side, 2)).IsEqualTo(new ColumnRect(minX, minZ, maxX, maxZ));
 }

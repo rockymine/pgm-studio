@@ -134,3 +134,7 @@ BuildCeiling	PgmStudio.Build	PgmStudio.Intent	the height criteria hold a room sh
 BlockGroups.Member(string)	PgmStudio.Build	PgmStudio.Minecraft	the tone families are groups of the block catalogue, which measures and criteria read
 StandingWater	PgmStudio.Build	PgmStudio.Measures	builders and checks read the water of a column through one reading
 src/PgmStudio.Render/Grid/BlockSideView.cs	PgmStudio.Minecraft	PgmStudio.Render	the side view draws the block nearest the camera, and only pictures ask for it
+FreeName.For(string,ISet<string>)	PgmStudio.Build	PgmStudio.Vocabulary	map.xml ids and pattern names take a free name by one rule, and the map.xml reader stands beside Build
+FreeName.For(string,ISet<string>)	PgmStudio.Pgm	PgmStudio.Vocabulary	map.xml ids and pattern names take a free name by one rule, and the map.xml reader stands beside Build
+StatedFields.SetOrRemove(IDictionary<string,TValue?>,string,TValue?)	PgmStudio.Client	PgmStudio.Vocabulary	the browser and the map.xml writers leave out a field that states nothing, and share only the words
+StatedFields.SetOrRemove(IDictionary<string,TValue?>,string,TValue?)	PgmStudio.Pgm	PgmStudio.Vocabulary	the browser and the map.xml writers leave out a field that states nothing, and share only the words

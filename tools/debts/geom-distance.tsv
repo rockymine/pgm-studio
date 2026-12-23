@@ -28,7 +28,5 @@ src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Leap	1
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	1
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	DocumentDiff.Outline	1
-src/PgmStudio.Pgm/Edit/DocumentDiff.cs	Walker.Moved	1
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Blocked	1
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Ray	1

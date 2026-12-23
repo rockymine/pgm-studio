@@ -310,7 +310,7 @@ public sealed class ThemeImportEndpoint(ThemeLibrary library, ThemeStore store) 
     {
         var held = (await store.ListThemesAsync(ct)).Select(row => (row.Id, row.Name)).ToList();
         var name = string.IsNullOrWhiteSpace(req.Name)
-            ? PatternNames.Unique("Imported theme", held.Select(row => row.Name).ToHashSet(StringComparer.OrdinalIgnoreCase))
+            ? FreeName.For("Imported theme", held.Select(row => row.Name).ToHashSet(StringComparer.OrdinalIgnoreCase))
             : req.Name;
         if (await LibraryNaming.RefusedAsync(HttpContext, name, null, held, ct)) return;
         long id;

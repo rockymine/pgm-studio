@@ -39,4 +39,15 @@ public sealed class SpanTests
         await Assert.That(Span.Merged([new(8, 10), new(0, 3), new(3, 5), new(4, 7)])).IsEquivalentTo(new Span[] { new(0, 7), new(8, 10) });
         await Assert.That(Span.Merged([])).IsEmpty();
     }
+
+    [Test]
+    [Arguments(5, 5)]
+    [Arguments(-3, 2)]
+    [Arguments(11, 8)]
+    public async Task A_stretch_starts_as_near_as_it_fits(int from, int start)
+        => await Assert.That(new Span(2, 11).Nearest(from, 3)).IsEqualTo(start);
+
+    [Test]
+    public async Task A_stretch_longer_than_the_span_ends_where_it_ends()
+        => await Assert.That(new Span(2, 5).Nearest(3, 7)).IsEqualTo(-2);
 }
