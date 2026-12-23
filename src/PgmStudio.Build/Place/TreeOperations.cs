@@ -61,7 +61,6 @@ public static class TreeOperations
             [.. blocks.GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]);
     }
 
-    /// <summary>What stands, by the piece that keeps it; a stroke only paints the ground, so its blocks are the ground's.</summary>
     private static List<BuildStep> Kept(WorldProvenance record, IEnumerable<LaidBlock> standing) =>
         [.. standing.GroupBy(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece is { } owner && owner.Kind != PieceKinds.Stroke ? owner : GroundSteps.Rest)
             .Select(owner => Commit.Step(record, BuildOperations.Place, owner.Key, [(null, [.. owner])]))];
