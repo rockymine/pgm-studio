@@ -100,7 +100,7 @@ public sealed class WorldChecksTests
 
     // A monument anchored on column (0, 0), its box floating 2 over ground whose first air is y 20, with the plate
     // laid under it unless told not to.
-    private static BuiltWorld WithMonument(bool plated, params (int X, int Z)[] dug)
+    private static BuiltWorld WithMonument(bool plated, params Column[] dug)
     {
         var goal = new DestroyableIntent
         {
@@ -171,7 +171,7 @@ public sealed class WorldChecksTests
     }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.
-    private static BuiltWorld Stamped(params (int X, int Y, int Z)[] taken)
+    private static BuiltWorld Stamped(params BlockPlace[] taken)
     {
         var world = new VoxelWorld();
         LaidBlock[] house = [new(1, 8, 1, 5, 0), new(1, 9, 1, 5, 0)];

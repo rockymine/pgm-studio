@@ -19,10 +19,10 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class HousePropTests
 {
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Plateau(int size = 48)
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Plateau(int size = 48)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = -size / 2; z < size / 2; z++)
             for (var x = -size / 2; x < size / 2; x++)
             {
@@ -34,7 +34,7 @@ public sealed class HousePropTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None)
         => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry));
 
@@ -259,8 +259,8 @@ public sealed class HousePropTests
 
         // Started deep in the crook, the cell furthest from either wing's own straight run of wall.
         var start = (3, floorY + 1, 4);
-        var seen = new HashSet<(int X, int Y, int Z)> { start };
-        var queue = new Queue<(int X, int Y, int Z)>([start]);
+        var seen = new HashSet<BlockPlace> { start };
+        var queue = new Queue<BlockPlace>([start]);
         var escaped = false;
         while (queue.Count > 0 && !escaped)
         {

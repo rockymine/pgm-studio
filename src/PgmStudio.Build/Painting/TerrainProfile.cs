@@ -67,14 +67,14 @@ public sealed class TerrainProfile
     /// neighbour.</summary>
     private readonly record struct CellFacts(int Top, bool IsStructure, int Plateau, bool Covered);
 
-    private readonly Dictionary<(int, int), CellFacts> _facts;
-    private readonly Dictionary<(int, int), int> _perimeterArc = [];
-    private readonly Dictionary<(int, int), int> _perimeterTurn = [];
-    private readonly Dictionary<(int, int), int> _perimeterRun = [];
-    private readonly Dictionary<(int, int), int> _inset = [];
-    private readonly Dictionary<(int, int), ColumnProfile> _columns = [];
+    private readonly Dictionary<Column, CellFacts> _facts;
+    private readonly Dictionary<Column, int> _perimeterArc = [];
+    private readonly Dictionary<Column, int> _perimeterTurn = [];
+    private readonly Dictionary<Column, int> _perimeterRun = [];
+    private readonly Dictionary<Column, int> _inset = [];
+    private readonly Dictionary<Column, ColumnProfile> _columns = [];
 
-    private readonly IReadOnlyDictionary<(int X, int Z), int>? _base;
+    private readonly IReadOnlyDictionary<Column, int>? _base;
 
     /// <summary>This surface averaged round each column — the datum a height stack that follows the ground
     /// reads. Built on the first question, so a board nothing follows pays nothing for it.</summary>
@@ -95,11 +95,9 @@ public sealed class TerrainProfile
     /// author would set and the face is still unmistakably a face.</para></summary>
     public const int SlopeWindow = SurfaceGradient.Window;
 
-    /// <summary><b>floorAt</b> is where each column's bands start, for a pass over a thing rather than over
-    /// terrain. Absent, every column starts at the bedrock course, which is what ground is.
-    /// <b>slopeWindow</b> is how far either side the gradient is read (<see cref="SlopeWindow"/>).</summary>
-    public TerrainProfile(VoxelWorld world, IReadOnlyDictionary<(int X, int Z), int> surfaceTop,
-                          IReadOnlyDictionary<(int X, int Z), int>? floorAt = null,
+    /// <summary>Reads the footprint's facts, the bands of a column starting at <b>floorAt</b> or at the bedrock course.</summary>
+    public TerrainProfile(VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop,
+                          IReadOnlyDictionary<Column, int>? floorAt = null,
                           int slopeWindow = SlopeWindow)
     {
         _base = floorAt;
@@ -107,7 +105,7 @@ public sealed class TerrainProfile
         _slopeWindow = Math.Max(1, slopeWindow);
         // A column carries a structure when its surface block is not stone — a stamp's bedrock/wool/obsidian
         // sits there, or the column is a bare bedrock course.
-        var structures = new HashSet<(int, int)>();
+        var structures = new HashSet<Column>();
         foreach (var (cell, top) in surfaceTop)
             if (top <= 1 || world.GetBlock(cell.X, top - 1, cell.Z).Id != Blocks.Stone) structures.Add(cell);
 
@@ -118,7 +116,7 @@ public sealed class TerrainProfile
         // bottom up, so what rests there is a stamp, a higher layer's ground or a thing's finished block —
         // never a tree or a house, which are placed after it. A ladder, a cactus or a dust line stands on the
         // ground without hiding it, so the ground under one keeps its own top.
-        _facts = new Dictionary<(int, int), CellFacts>(surfaceTop.Count);
+        _facts = new Dictionary<Column, CellFacts>(surfaceTop.Count);
         foreach (var (cell, top) in surfaceTop)
         {
             var structure = structures.Contains(cell);
@@ -127,31 +125,28 @@ public sealed class TerrainProfile
             _facts[cell] = new CellFacts(top, structure, plateaus[cell], covered);
         }
 
-        LabelPerimeter(surfaceTop.Keys);
+        LabelPerimeter(surfaceTop);
 
         // How far in from the void-facing edge each column stands, over the *whole* footprint — the same set
         // the perimeter is traced over, so the two axes are measured against one landmass. Running it over the
         // footprint rather than over one plateau is what carries the count across an elevation step and across
         // a stamped structure, which is the author's reading: bands run up a staircase rather than restarting
         // on every tread.
-        foreach (var (cell, step) in Geom.Columns.Of(surfaceTop.Keys.Select(column => (Column)column)).StepsIn(Neighbours.Eight)) _inset[cell] = step;
+        foreach (var (cell, step) in Geom.Columns.Of(surfaceTop.Keys).StepsIn(Neighbours.Eight)) _inset[cell] = step;
 
         foreach (var (cell, facts) in _facts)
-            _columns[cell] = Classify(cell.Item1, cell.Item2, facts);
+            _columns[cell] = Classify(cell.X, cell.Z, facts);
     }
 
     /// <summary>Whether a block hides the top course of the ground under it.</summary>
     internal static bool Covers(int blockId) => Blocks.Is(blockId, BlockTag.Full | BlockTag.Liquid);
 
-    /// <summary>Every column of the footprint with its facts — what the band resolver consumes. A column
-    /// carrying a stamp is among them: its bands are resolved like any other and the stone-only rule decides,
-    /// course by course, that the stamp stays and the ground under it is painted.</summary>
-    public IEnumerable<((int X, int Z) Cell, ColumnProfile Profile)> Columns()
+    /// <summary>Every column of the footprint with its facts, stamped columns included.</summary>
+    public IEnumerable<(Column Cell, ColumnProfile Profile)> Columns()
         => _columns.Select(kv => (kv.Key, kv.Value));
 
-    /// <summary>One cell's facts, or false where the cell is off the footprint. For a caller that walks the
-    /// footprint itself; <see cref="ColumnProfile.Structure"/> says whether the top course is a stamp.</summary>
-    public bool TryGetColumn((int X, int Z) cell, out ColumnProfile column) => _columns.TryGetValue(cell, out column);
+    /// <summary>One cell's facts, or false where the cell is off the footprint.</summary>
+    public bool TryGetColumn(Column cell, out ColumnProfile column) => _columns.TryGetValue(cell, out column);
 
     private ColumnProfile Classify(int x, int z, CellFacts self)
     {
@@ -218,19 +213,12 @@ public sealed class TerrainProfile
     public static int SlopeAt(Func<int, int, int> topAt, int window = SlopeWindow)
         => SurfaceGradient.Degrees(topAt, window);
 
-    /// <summary>The same reading taken over a bare surface map, for a caller holding one and no world — a
-    /// read-back of a board that has already been painted, where the stone test <see cref="TerrainProfile"/>
-    /// tells a structure by is no longer true of anything.</summary>
-    public static int SlopeAt(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z,
-                              int window = SlopeWindow)
-        => SurfaceGradient.Degrees(surfaceTop, x, z, window);
-
     // 4-connected components of equal surface top over the whole footprint (structures included, so a plateau
     // boundary is seen from the terrain side). Ids are used only for equality, so any consistent numbering does.
-    private static Dictionary<(int, int), int> LabelPlateaus(IReadOnlyDictionary<(int X, int Z), int> surfaceTop)
+    private static Dictionary<Column, int> LabelPlateaus(IReadOnlyDictionary<Column, int> surfaceTop)
     {
-        var plateaus = new Dictionary<(int, int), int>(surfaceTop.Count);
-        var components = Geom.Columns.Of(surfaceTop.Keys.Select(cell => (Column)cell)).Components(
+        var plateaus = new Dictionary<Column, int>(surfaceTop.Count);
+        var components = Geom.Columns.Of(surfaceTop.Keys).Components(
             joins: (here, beside) => surfaceTop[here] == surfaceTop[beside]);
         for (var id = 0; id < components.Count; id++)
             foreach (var cell in components[id]) plateaus[cell] = id;
@@ -242,11 +230,11 @@ public sealed class TerrainProfile
     // boundary, numbering its boundary cells 0..n-1 around the loop. A wall-run reads this arc so its stripes
     // wrap the whole perimeter continuously, corners included. Interior cells and internal elevation steps (which
     // face lower terrain, not void) are on no outer boundary and keep -1.
-    private void LabelPerimeter(IEnumerable<(int X, int Z)> footprint)
+    private void LabelPerimeter(IReadOnlyDictionary<Column, int> surfaceTop)
     {
-        foreach (var landmass in Geom.Columns.Of(footprint.Select(cell => (Column)cell)).Components())
+        foreach (var landmass in Geom.Columns.Of(surfaceTop.Keys).Components())
         {
-            var ring = GridBoundary.TracePerimeter(landmass.Select(cell => (cell.X, cell.Z)));
+            var ring = GridBoundary.TracePerimeter(landmass);
             foreach (var (cell, arc) in ring) _perimeterArc[cell] = arc;
             foreach (var (cell, turn) in GridBoundary.Turns(ring, GridBoundary.CornerWindow))
                 _perimeterTurn[cell] = (int)Math.Round(turn);

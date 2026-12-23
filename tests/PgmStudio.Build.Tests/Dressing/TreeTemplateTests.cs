@@ -59,7 +59,7 @@ public sealed class TreeTemplateTests
         var leaning = TreeTemplate.Build(new TemplateShape(6, 4, CanopyProfile.Umbrella, Lean: 4), 5);
 
         await Assert.That(Middle(leaning.Leaves) - Middle(straight.Leaves)).IsGreaterThan(2);
-        static double Middle(IReadOnlyList<(int X, int Y, int Z)> cells) => cells.Average(cell => (double)cell.X);
+        static double Middle(IReadOnlyList<BlockPlace> cells) => cells.Average(cell => (double)cell.X);
     }
 
     [Test]
@@ -70,7 +70,7 @@ public sealed class TreeTemplateTests
 
         await Assert.That(Columns(slim.Trunk)).IsEqualTo(1);
         await Assert.That(Columns(wide.Trunk)).IsEqualTo(4);
-        static int Columns(IReadOnlyList<(int X, int Y, int Z)> wood)
+        static int Columns(IReadOnlyList<BlockPlace> wood)
             => wood.Select(cell => (cell.X, cell.Z)).Distinct().Count();
     }
 
@@ -112,7 +112,7 @@ public sealed class TreeTemplateTests
 
         // Below the dome only curtains stand: under the crown's outer ring, clear of the trunk, and not under
         // every column of that ring.
-        static double Out((int X, int Z) column) => Math.Sqrt(column.X * column.X + column.Z * column.Z);
+        static double Out(Column column) => Math.Sqrt(column.X * column.X + column.Z * column.Z);
         var ring = weeping.Leaves.Where(cell => cell.Y >= 7).Select(cell => (cell.X, cell.Z))
             .Where(column => Out(column) > 2).ToHashSet();
         var hanging = weeping.Leaves.Where(cell => cell.Y <= 4).Select(cell => (cell.X, cell.Z)).ToHashSet();

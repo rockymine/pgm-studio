@@ -63,7 +63,7 @@ public static class BuiltWalk
 /// <param name="Stands">Whether the block at a position stands in a player's way.</param>
 public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, int, bool> StopsSight,
     Func<int, int, int, string?> CauseAt, IReadOnlyList<GoalTarget> Rooms,
-    IReadOnlyDictionary<(int X, int Z), CourseSet> Cover, Func<int, int, int, bool> Stands)
+    IReadOnlyDictionary<Column, CourseSet> Cover, Func<int, int, int, bool> Stands)
 {
     /// <summary>The goals and blocks of a built board.</summary>
     public static GoalEyes Of(BuiltWorld built)

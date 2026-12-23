@@ -1,5 +1,6 @@
 using PgmStudio.Measures;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Painting;
@@ -25,8 +26,8 @@ namespace PgmStudio.Build.Render;
 /// </summary>
 public static class InclineText
 {
-    /// <summary>Null where the board has no ground column at all — the text twin of an empty picture.</summary>
-    public static string? Render(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance,
+    /// <summary>The slopes as text, or null for a board without ground.</summary>
+    public static string? Render(IReadOnlyDictionary<Column, int> surface, WorldProvenance provenance,
         IReadOnlyList<(string Kind, int X, int Z)> markers, int every,
         int window = TerrainProfile.SlopeWindow)
     {
@@ -54,7 +55,7 @@ public static class InclineText
                 int x = minX + col * every, z = minZ + row * every;
                 if (!surface.ContainsKey((x, z))) { glyph[col, row] = ' '; continue; }
 
-                var angle = TerrainProfile.SlopeAt(surface, x, z, window);
+                var angle = SurfaceGradient.Degrees(surface, x, z, window);
                 var tens = Math.Clamp(angle / 10, 0, 8);
                 decade[tens]++;
                 ground++;

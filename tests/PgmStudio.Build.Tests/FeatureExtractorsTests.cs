@@ -1,4 +1,5 @@
 using fNbt;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Scan;
@@ -127,8 +128,8 @@ public class FeatureExtractorsTests
         await Assert.That(surf.Count).IsEqualTo(2);
     }
 
-    private static Dictionary<(int, int), (int Y, int Id)> FeatureExtractors_SurfaceByColumn() =>
-        SurfaceExtractors.Surface([BuildChunk()]).ToDictionary(s => (s.WorldX, s.WorldZ), s => (s.WorldY, s.BlockId));
+    private static Dictionary<Column, (int Y, int Id)> FeatureExtractors_SurfaceByColumn() =>
+        SurfaceExtractors.Surface([BuildChunk()]).ToDictionary(s => new Column(s.WorldX, s.WorldZ), s => (s.WorldY, s.BlockId));
 
     [Test]
     public async Task Segments_OneInclusiveRunPerSolidColumn()

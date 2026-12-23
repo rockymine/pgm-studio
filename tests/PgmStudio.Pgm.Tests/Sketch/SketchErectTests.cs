@@ -36,9 +36,9 @@ public sealed class SketchErectTests
           "mask": { "areas": [ { "kind": "ellipse", "at": [19, 19], "rx": 14, "rz": 14 } ], "mirror": false } }
         """;
 
-    private static Dictionary<(int X, int Z), int> Tops(string layoutJson)
+    private static Dictionary<Column, int> Tops(string layoutJson)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         foreach (var (x, z, _, top, _) in SketchRasterizer.RasterizeColumns(layoutJson))
             if (!tops.TryGetValue((x, z), out var current) || top > current) tops[(x, z)] = top;
         return tops;
@@ -234,7 +234,7 @@ public sealed class SketchErectTests
         }
         """;
 
-        static int WorstEdgeStep(Dictionary<(int X, int Z), int> tops)
+        static int WorstEdgeStep(Dictionary<Column, int> tops)
         {
             var worst = 0;
             foreach (var ((x, z), top) in tops)

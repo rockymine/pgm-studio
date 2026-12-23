@@ -29,11 +29,11 @@ public sealed class DecoratorTests
 {
     /// <summary>A flat painted plateau: <paramref name="size"/> square of grass over stone, its first air
     /// course at y = 8 — the same shape the painter hands the pass in a real export.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Plateau(
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Plateau(
         int size = 40, int surfaceBlock = Blocks.Grass, int from = 0)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = from; z < from + size; z++)
         for (var x = from; x < from + size; x++)
         {
@@ -45,7 +45,7 @@ public sealed class DecoratorTests
     }
 
     private static DressingContext Context(
-        Dictionary<(int X, int Z), int> top, IReadOnlyList<PlacedProp> props,
+        Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None, double centerX = 0, double centerZ = 0,
         Func<int, int, bool>? goalClearance = null, (string Word, Columns Ground)? region = null)
         => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centerX, centerZ),
@@ -104,11 +104,11 @@ public sealed class DecoratorTests
     private static (string Word, Columns Ground) Kept(Func<int, int, bool> holds) =>
         (PlayRegions.KeptClear, Columns.Of(AreaCells(40).Where(cell => holds(cell.X, cell.Z)).Select(cell => (Column)cell)));
 
-    private static IEnumerable<(int X, int Z)> AreaCells(int size) =>
-        Enumerable.Range(0, size).SelectMany(x => Enumerable.Range(0, size).Select(z => (x, z)));
+    private static IEnumerable<Column> AreaCells(int size) =>
+        Enumerable.Range(0, size).SelectMany(x => Enumerable.Range(0, size).Select(z => new Column(x, z)));
 
     private static IEnumerable<(int X, int Y, int Z, int Id, int Data)> Placed(
-        VoxelWorld world, IEnumerable<(int X, int Z)> cells, int fromY, int toY)
+        VoxelWorld world, IEnumerable<Column> cells, int fromY, int toY)
     {
         foreach (var (x, z) in cells)
         for (var y = fromY; y <= toY; y++)
@@ -738,18 +738,18 @@ public sealed class DecoratorTests
 
     // One column at (-1, 0) standing `rise` courses below everything around it — the shape a stepped mesa
     // leaves under a trunk that seats on the bottom of a step.
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Sunken(int rise)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Sunken(int rise)
         => Terrain((x, z) => x == -1 && z == 0 ? 7 : 7 + rise);
 
     // Ground that steps up by `rise` at x = 0: the half at x < 0 stands at y 8, the half from x = 0 up stands
     // `rise` higher.
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Stepped(int rise)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Stepped(int rise)
         => Terrain((x, z) => x >= 0 ? 7 + rise : 7);
 
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Terrain(Func<int, int, int> heightAt)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Terrain(Func<int, int, int> heightAt)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = -40; z < 40; z++)
         for (var x = -40; x < 40; x++)
         {
@@ -761,10 +761,10 @@ public sealed class DecoratorTests
         return (world, top);
     }
 
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Wall(int gap)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Wall(int gap)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = -40; z < 40; z++)
         for (var x = -40; x < 40; x++)
         {
@@ -942,7 +942,7 @@ public sealed class DecoratorTests
 
         await Assert.That(tally.Trees).IsEqualTo(1);
         await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((Blocks.Log2, 1 | DressingPalette.LogAllBark));
-        var leaves = new List<(int X, int Y, int Z)>();
+        var leaves = new List<BlockPlace>();
         for (var x = 10; x <= 30; x++)
         for (var z = 10; z <= 30; z++)
         for (var y = 8; y < 24; y++)
@@ -975,7 +975,7 @@ public sealed class DecoratorTests
     public async Task A_plant_grows_on_a_face_as_on_a_meadow()
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = 0; z < 20; z++)
         for (var x = 0; x < 20; x++)
         {
@@ -993,7 +993,7 @@ public sealed class DecoratorTests
     }
 
     /// <summary>A plateau painted in three strips across x: grass to x 12, podzol to x 25, mycelium beyond.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Strips()
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Strips()
     {
         var (world, top) = Plateau();
         for (var z = 0; z < 40; z++)
@@ -1006,7 +1006,7 @@ public sealed class DecoratorTests
         blockId is Blocks.BrownMushroom or Blocks.RedMushroom;
 
     /// <summary>What stands on each strip's surface, column by column.</summary>
-    private static List<(int X, int Id)> Grown(VoxelWorld world, Dictionary<(int X, int Z), int> top) =>
+    private static List<(int X, int Id)> Grown(VoxelWorld world, Dictionary<Column, int> top) =>
         top.Keys.Select(cell => (cell.X, world.GetBlock(cell.X, 8, cell.Z).Id)).Where(cell => cell.Id != Blocks.Air).ToList();
 
     /// <summary><b>Podzol and mycelium grow mushrooms, and grass never does.</b> A mushroom keeps by day only to
@@ -1050,7 +1050,7 @@ public sealed class DecoratorTests
     }
 
     /// <summary>A plateau of farmland from x 13 on, grass before it.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Field()
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Field()
     {
         var (world, top) = Plateau();
         for (var z = 0; z < 40; z++)
@@ -1061,7 +1061,7 @@ public sealed class DecoratorTests
 
     /// <summary>The farmland cells the outline <see cref="AreaOver"/>(40) covers: its far row and column fall
     /// outside the ring.</summary>
-    private static IEnumerable<(int X, int Z)> Sown(Dictionary<(int X, int Z), int> top) =>
+    private static IEnumerable<Column> Sown(Dictionary<Column, int> top) =>
         top.Keys.Where(cell => cell.X is >= 13 and < 39 && cell.Z < 39);
 
     private static bool IsCrop(int blockId) =>
@@ -1222,13 +1222,13 @@ public sealed class DecoratorTests
     }
 
     /// <summary>The chest tile entities a world carries, by where they stand.</summary>
-    private static Dictionary<(int X, int Y, int Z), fNbt.NbtCompound> Chests(VoxelWorld world)
+    private static Dictionary<BlockPlace, fNbt.NbtCompound> Chests(VoxelWorld world)
     {
         var dir = Path.Combine(Path.GetTempPath(), "chests_" + Guid.NewGuid().ToString("N"));
         try
         {
             AnvilRegionWriter.Write(world, dir);
-            var tiles = new Dictionary<(int X, int Y, int Z), fNbt.NbtCompound>();
+            var tiles = new Dictionary<BlockPlace, fNbt.NbtCompound>();
             foreach (var mca in Directory.GetFiles(dir, "*.mca"))
                 foreach (var chunk in AnvilRegion.ReadChunks(mca))
                     if (chunk.Level.Get<fNbt.NbtList>("TileEntities") is { } list)
@@ -1260,7 +1260,7 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(10, 8, 12)).IsEqualTo((Blocks.Chest, 2));
         await Assert.That(world.GetBlock(29, 8, 27)).IsEqualTo((Blocks.Chest, 3));
         var chests = Chests(world);
-        await Assert.That(chests.Keys).IsEquivalentTo([(10, 8, 12), (29, 8, 27)]);
+        await Assert.That(chests.Keys).IsEquivalentTo(new BlockPlace[] { (10, 8, 12), (29, 8, 27) });
         foreach (var chest in chests.Values)
         {
             var items = chest.Get<fNbt.NbtList>("Items")!.OfType<fNbt.NbtCompound>().ToList();
@@ -1281,7 +1281,7 @@ public sealed class DecoratorTests
             symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
-        await Assert.That(Chests(world).Keys).IsEquivalentTo([(10, 18, 12), (29, 18, 27)]);
+        await Assert.That(Chests(world).Keys).IsEquivalentTo(new BlockPlace[] { (10, 18, 12), (29, 18, 27) });
 
         var (bare, bareTop) = Plateau();
         bare.SetBlock(10, 17, 12, Blocks.Planks);
@@ -1314,10 +1314,10 @@ public sealed class DecoratorTests
     }
 
     /// <summary>Ground of grass over stone, 60 by 40, its surface block at <paramref name="surface"/> of x.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Ground(Func<int, int> surface)
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Ground(Func<int, int> surface)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = 0; z < 40; z++)
         for (var x = 0; x < 60; x++)
         {
@@ -1470,7 +1470,7 @@ public sealed class DecoratorTests
     };
 
     /// <summary>The columns whose top course is open still water, and the ones a lily pad floats over.</summary>
-    private static (List<(int X, int Z)> Open, List<(int X, int Z)> Pads) Water(VoxelWorld world, Dictionary<(int X, int Z), int> top) =>
+    private static (List<Column> Open, List<Column> Pads) Water(VoxelWorld world, Dictionary<Column, int> top) =>
         (top.Keys.Where(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.StationaryWater
                                 && world.GetBlock(cell.X, 8, cell.Z).Id is Blocks.Air or Blocks.LilyPad).ToList(),
          top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.LilyPad).ToList());
@@ -1507,7 +1507,7 @@ public sealed class DecoratorTests
             [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
             keptClear: kept));
 
-        bool Covered((int X, int Z) cell) => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air;
+        bool Covered(Column cell) => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air;
         await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Beside).Count(Covered)).IsGreaterThan(20);
         await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Thing).Any(Covered)).IsFalse();
     }
@@ -1771,7 +1771,7 @@ public sealed class DecoratorTests
 
     /// <summary>The plateau with a hollow dug into it over x and z 14..25, its floor at y3, and one column
     /// at (20, 20) left standing in it as an island.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Hollow()
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Hollow()
     {
         var (world, top) = Plateau();
         for (var z = 14; z <= 25; z++)
@@ -1830,7 +1830,7 @@ public sealed class DecoratorTests
     }
 
     /// <summary>A trench dug along z 10, x 10..14, down to a floor at y4: the ground is air from y5 up.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) Trench()
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) Trench()
     {
         var (world, top) = Plateau();
         for (var x = 10; x <= 14; x++)
@@ -1848,7 +1848,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_fills_each_wet_column_up_to_its_own_surface()
     {
         var (world, top) = Trench();
-        var water = new Dictionary<(int X, int Z), int>
+        var water = new Dictionary<Column, int>
         {
             [(10, 10)] = 7, [(11, 10)] = 7, [(12, 10)] = 6, [(13, 10)] = 6, [(14, 10)] = 6,
             [(20, 10)] = 7,
@@ -1876,7 +1876,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_lays_the_floor_it_covers_with_the_default_bank()
     {
         var (world, top) = Trench();
-        var water = Enumerable.Range(10, 5).ToDictionary(x => (x, 10), _ => 7);
+        var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
         Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(water)));
 
@@ -1885,7 +1885,7 @@ public sealed class DecoratorTests
     }
 
     /// <summary>The water a stack made, from each cell's surface, all of one body.</summary>
-    private static StackedWater Stacked(IReadOnlyDictionary<(int X, int Z), int> surfaces, string body = "river",
+    private static StackedWater Stacked(IReadOnlyDictionary<Column, int> surfaces, string body = "river",
                                         IReadOnlyDictionary<string, TerrainMaterial>? beds = null, int fallFloor = 0) =>
         new(surfaces.ToDictionary(cell => cell.Key, cell => new WetColumn(cell.Value, body)), beds, fallFloor);
 
@@ -1893,7 +1893,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_lies_on_the_bed_its_body_states_and_every_other_on_the_default_bank()
     {
         var (world, top) = Trench();
-        var water = Enumerable.Range(10, 5).ToDictionary(x => (X: x, Z: 10), x => new WetColumn(7, x < 13 ? "stated" : "plain"));
+        var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), x => new WetColumn(7, x < 13 ? "stated" : "plain"));
         var beds = new Dictionary<string, TerrainMaterial> { ["stated"] = new SolidMaterial(Blocks.Clay) };
         Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: new StackedWater(water, beds)));
@@ -1905,7 +1905,7 @@ public sealed class DecoratorTests
     }
 
     /// <summary>A plateau with a channel cut along z 10 from its west edge, x 0..4, down to a floor at y4.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> SurfaceTop) EdgeChannel()
+    private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) EdgeChannel()
     {
         var (world, top) = Plateau();
         for (var x = 0; x <= 4; x++)
@@ -1916,8 +1916,8 @@ public sealed class DecoratorTests
         return (world, top);
     }
 
-    private static Dictionary<(int X, int Z), int> ChannelWater() =>
-        Enumerable.Range(0, 5).ToDictionary(x => (x, 10), _ => 7);
+    private static Dictionary<Column, int> ChannelWater() =>
+        Enumerable.Range(0, 5).ToDictionary(x => new Column(x, 10), _ => 7);
 
     [Test]
     public async Task Water_the_stack_made_beside_a_cell_with_no_ground_falls_down_past_it_to_the_floor()
@@ -1940,7 +1940,7 @@ public sealed class DecoratorTests
     public async Task Water_the_stack_made_inside_the_ground_pours_nowhere()
     {
         var (world, top) = Trench();
-        var water = Enumerable.Range(10, 5).ToDictionary(x => (x, 10), _ => 7);
+        var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
         Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(water)));
 
@@ -1981,7 +1981,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Trench();
         var tally = Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
-                                                                     StackWater: Stacked(new Dictionary<(int X, int Z), int>())));
+                                                                     StackWater: Stacked(new Dictionary<Column, int>())));
 
         await Assert.That(tally.FluidCells).IsEqualTo(0);
         await Assert.That(world.GetBlock(10, 5, 10).Id).IsEqualTo(Blocks.Air);
@@ -2473,7 +2473,7 @@ public sealed class DecoratorTests
             Solid(world, cell) != Solid(world, (-cell.X - 1, -cell.Z - 1)));
         await Assert.That(unmirrored).IsEqualTo(0);
 
-        static bool Solid(VoxelWorld world, (int X, int Z) cell)
+        static bool Solid(VoxelWorld world, Column cell)
         {
             for (var y = 8; y < 20; y++) if (world.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air) return true;
             return false;
@@ -2504,7 +2504,7 @@ public sealed class DecoratorTests
             !Column(cell).SequenceEqual(Column(images.ImageCell(cell.X, cell.Z, 1)))).ToList();
         await Assert.That(unmatched).IsEmpty();
 
-        IEnumerable<int> Column((int X, int Z) cell) =>
+        IEnumerable<int> Column(Column cell) =>
             Enumerable.Range(8, 20).Select(y => world.GetBlock(cell.X, y, cell.Z).Id);
     }
 

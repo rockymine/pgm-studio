@@ -89,7 +89,7 @@ public static class DressingPreview
         var (from, to) = Inside(span);
 
         var maxY = GroundTop;
-        var stood = new HashSet<(int X, int Z)>();
+        var stood = new HashSet<Column>();
         for (var z = from; z <= to; z++)
         for (var x = from; x <= to; x++)
         {
@@ -316,7 +316,7 @@ public static class DressingPreview
         IReadOnlyList<PlacedProp> props, TerrainTheme theme, int span = Span)
     {
         var world = new VoxelWorld();
-        var surface = new Dictionary<(int X, int Z), int>(span * span);
+        var surface = new Dictionary<Column, int>(span * span);
         for (var z = 0; z < span; z++)
         for (var x = 0; x < span; x++)
             surface[(x, z)] = GroundTop;

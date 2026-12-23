@@ -12,7 +12,7 @@ namespace PgmStudio.Export;
 /// a building, a prop, a room, a thing, a course under the surface.
 /// </summary>
 public sealed record WorldDiff(
-    IReadOnlyList<(int X, int Z)> Ground, IReadOnlyList<(int X, int Z)> Surface, IReadOnlyList<(int X, int Z)> Structure)
+    IReadOnlyList<Column> Ground, IReadOnlyList<Column> Surface, IReadOnlyList<Column> Structure)
 {
     /// <summary>The three things a changed column can have changed in.</summary>
     public enum Changes { Ground, Surface, Structure }
@@ -24,7 +24,7 @@ public sealed record WorldDiff(
     /// order within each kind.</summary>
     public static WorldDiff Between(BuiltWorld before, BuiltWorld after)
     {
-        List<(int X, int Z)> ground = [], surface = [], structure = [];
+        List<Column> ground = [], surface = [], structure = [];
         foreach (var cell in after.World.ColumnsDifferingFrom(before.World).Order())
         {
             int? was = before.Surface.TryGetValue(cell, out var top) ? top : null;
@@ -39,7 +39,7 @@ public sealed record WorldDiff(
     }
 
     /// <summary>The columns of one kind.</summary>
-    public IReadOnlyList<(int X, int Z)> Of(Changes kind) => kind switch
+    public IReadOnlyList<Column> Of(Changes kind) => kind switch
     {
         Changes.Ground => Ground,
         Changes.Surface => Surface,
@@ -68,5 +68,5 @@ public sealed record WorldDiff(
     /// <summary>The changed columns of one kind as 4-connected runs, largest first, each with the box to find it
     /// in.</summary>
     public IReadOnlyList<(int Cells, ColumnRect Box)> Runs(Changes kind) =>
-        [.. Columns.Of(Of(kind).Select(cell => (Column)cell)).Stretches(floor: 1).Named.Select(run => (run.Count, run.Bounds))];
+        [.. Columns.Of(Of(kind)).Stretches(floor: 1).Named.Select(run => (run.Count, run.Bounds))];
 }

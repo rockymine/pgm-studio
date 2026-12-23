@@ -40,9 +40,9 @@ public sealed record TemplateShape(
 /// <param name="Limbs">The wood that branches or leans inside the crown.</param>
 /// <param name="Leaves">The cells that are leaf.</param>
 public sealed record TemplateTree(
-    IReadOnlyList<(int X, int Y, int Z)> Trunk,
-    IReadOnlyList<(int X, int Y, int Z)> Limbs,
-    IReadOnlyList<(int X, int Y, int Z)> Leaves);
+    IReadOnlyList<BlockPlace> Trunk,
+    IReadOnlyList<BlockPlace> Limbs,
+    IReadOnlyList<BlockPlace> Leaves);
 
 /// <summary>
 /// Builds the vanilla tree — trunk column, canopy of a named profile.
@@ -70,11 +70,11 @@ public static class TreeTemplate
         var trunkTop = Math.Max(1, (int)Math.Round(shape.TrunkHeight));
         var radius = Math.Max(1, shape.CanopyRadius);
         var trunk = Trunk(shape, trunkTop);
-        var limbs = new List<(int X, int Y, int Z)>();
+        var limbs = new List<BlockPlace>();
         var (fromCourse, radii) = CanopyProfiles.Of(shape.Profile, radius);
 
-        var leaves = new List<(int X, int Y, int Z)>();
-        var woodAt = new HashSet<(int X, int Y, int Z)>(trunk);
+        var leaves = new List<BlockPlace>();
+        var woodAt = new HashSet<BlockPlace>(trunk);
         for (var course = 0; course < radii.Count; course++)
         {
             var y = trunkTop + fromCourse + course;
@@ -104,8 +104,8 @@ public static class TreeTemplate
         return new TemplateTree(trunk, limbs, leaves);
     }
 
-    private static void Weep(List<(int X, int Y, int Z)> limbs, List<(int X, int Y, int Z)> leaves,
-        HashSet<(int X, int Y, int Z)> woodAt, int trunkTop, int fromCourse, IReadOnlyList<double> radii, uint seed)
+    private static void Weep(List<BlockPlace> limbs, List<BlockPlace> leaves,
+        HashSet<BlockPlace> woodAt, int trunkTop, int fromCourse, IReadOnlyList<double> radii, uint seed)
     {
         var widest = 0;
         for (var course = 1; course < radii.Count; course++) if (radii[course] > radii[widest]) widest = course;
@@ -119,10 +119,10 @@ public static class TreeTemplate
         leaves.RemoveAll(woodAt.Contains);
 
         var rimY = trunkTop + fromCourse + widest;
-        var lowest = new Dictionary<(int X, int Z), int>();
+        var lowest = new Dictionary<Column, int>();
         foreach (var (x, y, z) in leaves)
             lowest[(x, z)] = Math.Min(lowest.GetValueOrDefault((x, z), int.MaxValue), y);
-        var hung = new HashSet<(int X, int Y, int Z)>(leaves);
+        var hung = new HashSet<BlockPlace>(leaves);
         foreach (var (x, y, z) in leaves.ToList())
         {
             if (y != rimY || Math.Sqrt(x * x + z * z) <= radii[widest] - 2) continue;
@@ -133,14 +133,9 @@ public static class TreeTemplate
         }
     }
 
-    /// <summary>The trunk: one column, or four for a wide trunk, leaning as it rises.
-    ///
-    /// <para>A leaning trunk fills the step it takes sideways as well as the course it rises, or the lean comes
-    /// out as a diagonal of blocks touching only at their corners — which reads as a broken trunk rather than a
-    /// leaning one, and is not a thing the game would ever grow.</para></summary>
-    private static List<(int X, int Y, int Z)> Trunk(TemplateShape shape, int trunkTop)
+    private static List<BlockPlace> Trunk(TemplateShape shape, int trunkTop)
     {
-        var cells = new List<(int X, int Y, int Z)>();
+        var cells = new List<BlockPlace>();
         var previous = (int)Math.Round(AxisAt(shape, trunkTop, 0).X);
         for (var y = 0; y <= trunkTop; y++)
         {
@@ -150,7 +145,7 @@ public static class TreeTemplate
         }
         return cells;
 
-        void Column(List<(int X, int Y, int Z)> into, int x, int y)
+        void Column(List<BlockPlace> into, int x, int y)
         {
             into.Add((x, y, 0));
             if (!shape.WideTrunk) return;

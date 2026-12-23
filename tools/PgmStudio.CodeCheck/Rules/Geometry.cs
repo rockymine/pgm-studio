@@ -162,11 +162,15 @@ public sealed class Geometry : IDebtFamily
         {
             if (method.ParameterList.Parameters.Count == 0 || ObjectMembers.Contains(method.Identifier.Text)) continue;
             if (method.Modifiers.Any(SyntaxKind.OverrideKeyword)) continue;
+            if (AsksItsOwnObject(method)) continue;
             var key = Signature(method);
             if (!NamesGeom(key, geomTypes) || !signatures.TryGetValue(key, out var same)) continue;
             yield return At(method, GeometryLayer.Lookalike, $"{method.Identifier.Text}({key}) has the signature of {string.Join(", ", same.Take(3))}");
         }
     }
+
+    private static bool AsksItsOwnObject(MethodDeclarationSyntax method) =>
+        method.ParameterList.Parameters.Count == 1 && !method.Modifiers.Any(SyntaxKind.StaticKeyword);
 
     private static bool Squared(ExpressionSyntax expression) =>
         expression is BinaryExpressionSyntax { RawKind: (int)SyntaxKind.MultiplyExpression } product && product.Left.ToString() == product.Right.ToString();

@@ -75,7 +75,7 @@ public static class StrokeRead
     public static IReadOnlyList<string> Ids(BuiltWorld built) =>
         [.. built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).Select(piece => piece.Id.Unit).Distinct()];
 
-    private static string? Material(BuiltWorld built, (int X, int Z) cell, int ground) =>
+    private static string? Material(BuiltWorld built, Column cell, int ground) =>
         BlockRead.Top(built.World, cell.X, cell.Z, ground - 1) is { } top ? $"{top.Id}:{top.Data} {Blocks.Name(top.Id, top.Data)}" : null;
 
     /// <summary>What the road is paved with, most of it first — the blocks under its paved stations. A road

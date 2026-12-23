@@ -27,7 +27,7 @@ public static class LaidColumns
     public static IEnumerable<(int X, int Z, IReadOnlyList<(ColumnRun Run, string? Layer)> Runs)> Attributed(
         VoxelWorld world, IReadOnlyList<ColumnSegment>? segments, BlockCuboid? within = null)
     {
-        var spans = new Dictionary<(int X, int Z), List<ColumnSegment>>();
+        var spans = new Dictionary<Column, List<ColumnSegment>>();
         foreach (var segment in segments ?? [])
         {
             if (!spans.TryGetValue(segment.Cell, out var here)) spans[segment.Cell] = here = [];
@@ -51,10 +51,10 @@ public static class LaidColumns
     }
 
     /// <summary>Every block that a sketch layer laid and no thing, or null where the layers are not known.</summary>
-    public static IReadOnlySet<(int X, int Y, int Z)>? Ground(BuiltWorld built)
+    public static IReadOnlySet<BlockPlace>? Ground(BuiltWorld built)
     {
         if (built.Columns is null) return null;
-        var ground = new HashSet<(int X, int Y, int Z)>();
+        var ground = new HashSet<BlockPlace>();
         foreach (var (x, z, runs) in Attributed(built.World, built.Columns))
             foreach (var (run, layer) in runs)
             {
@@ -66,7 +66,7 @@ public static class LaidColumns
 
     /// <summary>Every solid run of a built world, split for a walk into ground, prop volume, water columns and lifts.</summary>
     public static (List<(int X, int Z, int YFloor, int YTopCourse)> Ground, List<(int X, int Z, int YFloor, int YTopCourse)> Props,
-        HashSet<(int X, int Z)> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
+        HashSet<Column> Water, List<(int X, int Z, WalkLift Lift)> Lifts)
         ForWalk(VoxelWorld world, WorldProvenance provenance, IReadOnlyList<ColumnSegment> terrain,
                 IReadOnlySet<BlockPlace>? passed = null)
     {
@@ -77,7 +77,7 @@ public static class LaidColumns
             .ToDictionary(group => group.Key, group => group.Select(segment => (segment.YFloor, segment.YTop)).ToList());
         var ground = new List<(int X, int Z, int YFloor, int YTopCourse)>();
         var props = new List<(int X, int Z, int YFloor, int YTopCourse)>();
-        var water = new HashSet<(int X, int Z)>();
+        var water = new HashSet<Column>();
         var lifts = new List<(int X, int Z, WalkLift Lift)>();
         var over = HeightDifference.Floating(provenance, blocks: 1);
         var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);

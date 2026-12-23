@@ -62,18 +62,16 @@ public static class SurfaceGradient
         return (-fallX / (8.0 * step), -fallZ / (8.0 * step));
     }
 
-    /// <summary>The same reading over a surface map. A cell the surface does not carry reads as level with the
-    /// cell asked about.</summary>
-    public static int Degrees(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z,
+    /// <summary>The gradient of a surface map in degrees, a cell without surface read as level.</summary>
+    public static int Degrees(IReadOnlyDictionary<Column, int> surfaceTop, int x, int z,
                               int window = Window)
     {
         if (!surfaceTop.TryGetValue((x, z), out var self)) return 0;
         return Degrees((dx, dz) => surfaceTop.TryGetValue((x + dx, z + dz), out var top) ? top : self, window);
     }
 
-    /// <summary>The same climb over a surface map. A cell the surface does not carry reads as level with the
-    /// cell asked about.</summary>
-    public static (double X, double Z) Rise(IReadOnlyDictionary<(int X, int Z), int> surfaceTop, int x, int z,
+    /// <summary>The climb of a surface map, a cell without surface read as level.</summary>
+    public static (double X, double Z) Rise(IReadOnlyDictionary<Column, int> surfaceTop, int x, int z,
                                             int window = Window)
     {
         if (!surfaceTop.TryGetValue((x, z), out var self)) return (0, 0);

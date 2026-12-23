@@ -101,7 +101,7 @@ internal sealed class DebugPainter
             bounds.Add(ColumnRect.Around(path.Blocks));
         foreach (var mark in board.Marks) bounds.Add(ColumnRect.FromLast(mark.X, mark.Z, mark.X, mark.Z));
         foreach (var edges in board.EdgeSets.Where(set => set.Edges.Count > 0))
-            bounds.Add(ColumnRect.Around(edges.Edges.Select(edge => (edge.Inside.X, edge.Inside.Z))));
+            bounds.Add(ColumnRect.Around(edges.Edges.Select(edge => edge.Inside)));
         return bounds.Count == 0 ? default : bounds.Aggregate((all, next) => all.Around(next));
     }
 
@@ -129,7 +129,7 @@ internal sealed class DebugPainter
             return;
         }
 
-        var heights = board.Heights ?? new Dictionary<(int X, int Z), int>();
+        var heights = board.Heights ?? new Dictionary<Column, int>();
         int low = heights.Count > 0 ? heights.Values.Min() : 0, high = heights.Count > 0 ? heights.Values.Max() : 0;
         var span = Math.Max(1, high - low);
 
@@ -161,7 +161,7 @@ internal sealed class DebugPainter
     private void FillBlocks(DebugCanvas canvas, ColumnRect blocks, string color, double opacity = 1) =>
         canvas.Fill(Left(blocks.MinX), Top(blocks.MinZ), blocks.Width * cell, blocks.Depth * cell, color, opacity);
 
-    private IReadOnlyDictionary<(int X, int Z), int>? GroundTones()
+    private IReadOnlyDictionary<Column, int>? GroundTones()
     {
         var sets = board.ColumnSets.Where(set => set.Ground).ToList();
         if (sets.Count == 0) return board.Tones;
@@ -172,12 +172,12 @@ internal sealed class DebugPainter
         return tones;
     }
 
-    private static int At(IReadOnlyDictionary<(int X, int Z), int> heights, Column column, int fallback) =>
+    private static int At(IReadOnlyDictionary<Column, int> heights, Column column, int fallback) =>
         heights.TryGetValue(column, out var height) ? height : fallback;
 
     private void DrawColumns(DebugCanvas canvas, DebugColumns set)
     {
-        var blocks = set.Blocks as ISet<(int X, int Z)> ?? new HashSet<(int X, int Z)>(set.Blocks);
+        var blocks = set.Blocks as ISet<Column> ?? new HashSet<Column>(set.Blocks);
         foreach (var row in RowsOf(blocks.Contains)) FillBlocks(canvas, row, set.Color, set.Opacity);
     }
 
@@ -186,7 +186,7 @@ internal sealed class DebugPainter
         foreach (var row in RowsOf(board.Covered.Contains)) canvas.Roof(Left(row.MinX), Top(row.MinZ), row.Width * cell, cell);
     }
 
-    private IEnumerable<ColumnRect> RowsOf(Func<(int X, int Z), bool> holds) =>
+    private IEnumerable<ColumnRect> RowsOf(Func<Column, bool> holds) =>
         crop.Stretches(column => holds(column) ? "held" : null).Select(row => row.Stretch);
 
     private void DrawGrid(DebugCanvas canvas)
@@ -199,7 +199,7 @@ internal sealed class DebugPainter
             canvas.Line(Left(crop.MinX), Top(z), Left(crop.MaxX), Top(z), Pen(z));
     }
 
-    private void DrawNumbers(DebugCanvas canvas, IReadOnlyDictionary<(int X, int Z), int> heights)
+    private void DrawNumbers(DebugCanvas canvas, IReadOnlyDictionary<Column, int> heights)
     {
         var every = NumberEvery(cell);
         var size = every == 1 ? Math.Clamp(cell * 0.52, 9, 18) : 10;

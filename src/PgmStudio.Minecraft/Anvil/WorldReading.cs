@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Minecraft.Anvil;
 
 /// <summary>A wall sign and what it says, its text already joined out of the four lines the format stores.
@@ -22,12 +24,12 @@ public readonly record struct ReadFrame(int X, int Y, int Z, string Color);
 /// <para><b>Blocks</b> — Every non-air block in the region that was read, by position. Air is absent rather than
 /// present as id 0, so a lookup that misses is a lookup at air.</para></summary>
 public sealed record WorldReading(
-    IReadOnlyDictionary<(int X, int Y, int Z), (int Id, int Data)> Blocks,
+    IReadOnlyDictionary<BlockPlace, (int Id, int Data)> Blocks,
     IReadOnlyList<ReadSign> Signs,
     IReadOnlyList<ReadStand> Stands,
     IReadOnlyList<ReadFrame> Frames)
 {
     /// <summary>A reading of nothing, for a derivation asked about a region no world covers.</summary>
     public static readonly WorldReading Empty =
-        new(new Dictionary<(int, int, int), (int, int)>(), [], [], []);
+        new(new Dictionary<BlockPlace, (int, int)>(), [], [], []);
 }

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
@@ -54,7 +55,7 @@ public sealed class PaintRuleTests
     public async Task Every_condition_a_rule_states_must_hold()
     {
         var banded = new PaintRule(new SolidMaterial(Gravel), [new HeightMask(15, 25), new SlopeMask(UpTo: 30),
-                                   new CellsMask(new HashSet<(int X, int Z)> { (0, 0) })]);
+                                   new CellsMask(new HashSet<Column> { (0, 0) })]);
 
         await Assert.That(First(Column(20, 10), banded)).IsNotNull();
         await Assert.That(First(Column(30, 10), banded)).IsNull().Because("its top course stands above 25");

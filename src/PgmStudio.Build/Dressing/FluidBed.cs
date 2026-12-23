@@ -74,17 +74,9 @@ public static class FluidBed
         }
     }
 
-    /// <summary>The beach cells the channel meets the land through — the band <em>outside</em> the fluid. It rides
-    /// just past the fluid's edge, so a beach cell's inner edge <em>is</em> the fluid's: the shore always hugs
-    /// the fluid, whatever shape it takes. The bank material is laid on these cells' surface; the fluid never
-    /// reaches them, so they carry no depth.
-    ///
-    /// <para>How wide the beach runs is parameterised along the channel's <b>arc</b>, not the plan grid: at a point
-    /// down the run both banks take the same width, so the beach is symmetric about the fluid and widens and narrows
-    /// <em>with</em> it — a flat here, meeting the grass directly there — rather than drifting onto one bank the way
-    /// a plain spatial field does on a bend. With <paramref name="wander"/> off the beach is an even band the whole
-    /// way; with it on, a smooth field along the arc opens and closes it, dropping it to nothing in places.</para></summary>
-    public static IEnumerable<(int X, int Z)> ShoreCells(
+    /// <summary>The beach cells just outside a channel's fluid, an even band, or one that opens and closes with
+    /// <paramref name="wander"/>.</summary>
+    public static IEnumerable<Column> ShoreCells(
         IReadOnlyList<double[]> points, double radius, ChannelForm form, double shoreWidth, double edge, bool wander, uint seed,
         LineEnds ends = LineEnds.Square)
     {
@@ -121,22 +113,17 @@ public static class FluidBed
         }
     }
 
-    /// <summary>Every cell inside a basin's <paramref name="ring"/>, with the natural edge a pool's ring carries.
-    /// Which of them hold fluid is the ground's answer rather than the ring's — only a cell whose surface
-    /// stands lower than the line fills — so these are the most a basin can wet, not what it does.</summary>
-    public static IEnumerable<(int X, int Z)> BasinCells(IReadOnlyList<double[]> ring, double edge, uint seed) =>
-        ring.Count < 3 ? [] : RingCells(ring, edge, seed).Select(cell => (cell.X, cell.Z));
+    /// <summary>Every cell inside a basin's <paramref name="ring"/>, with a pool's natural edge: the most the basin can wet.</summary>
+    public static IEnumerable<Column> BasinCells(IReadOnlyList<double[]> ring, double edge, uint seed) =>
+        ring.Count < 3 ? [] : RingCells(ring, edge, seed).Select(cell => new Column(cell.X, cell.Z));
 
-    /// <summary>The beach a basin meets the land through: every cell within the shore's width of the fluid it
-    /// holds and not itself wet. Measured from <paramref name="wet"/>, which the ground decided, rather than
-    /// from the ring, because a basin's shore is the hollow's own contour and the ring only bounds it. The
-    /// width wanders over the same field a pool's beach does, dropping to nothing in places.</summary>
-    public static IEnumerable<(int X, int Z)> BasinShoreCells(
-        IReadOnlySet<(int X, int Z)> wet, double shoreWidth, bool wander, uint seed)
+    /// <summary>The beach of a basin: every dry cell within the wandering shore width of <paramref name="wet"/>.</summary>
+    public static IEnumerable<Column> BasinShoreCells(
+        IReadOnlySet<Column> wet, double shoreWidth, bool wander, uint seed)
     {
         if (wet.Count == 0 || shoreWidth <= 0) yield break;
         var reach = (int)Math.Ceiling(shoreWidth + 0.5);
-        var near = new SortedSet<(int X, int Z)>();
+        var near = new SortedSet<Column>();
         foreach (var (x, z) in wet)
             for (var dx = -reach; dx <= reach; dx++)
             for (var dz = -reach; dz <= reach; dz++)
@@ -156,14 +143,13 @@ public static class FluidBed
         }
     }
 
-    /// <summary>The beach a pool meets the land through — the band just <em>outside</em> its ring, the same
-    /// relation a channel's shore has to its fluid. Empty for a pool that states no shore.</summary>
-    public static IEnumerable<(int X, int Z)> PoolShoreCells(
+    /// <summary>The beach cells just outside a pool's ring, empty for a pool that states no shore.</summary>
+    public static IEnumerable<Column> PoolShoreCells(
         IReadOnlyList<double[]> ring, double shoreWidth, double edge, bool wander, uint seed)
     {
         if (ring.Count < 3 || shoreWidth <= 0) yield break;
-        var inside = new HashSet<(int, int)>(RingCells(ring, edge, seed).Select(cell => (cell.X, cell.Z)));
-        var scanned = new HashSet<(int, int)>();
+        var inside = new HashSet<Column>(RingCells(ring, edge, seed).Select(cell => new Column(cell.X, cell.Z)));
+        var scanned = new HashSet<Column>();
 
         var closed = Closed(ring);
         foreach (var (x, z) in Shape.Line(closed, shoreWidth + Math.Max(0, edge) + 1).Cells())

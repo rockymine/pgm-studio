@@ -443,7 +443,7 @@ public sealed class TerrainThemeScopeTests
         var at = TerrainThemeScope.ThemeAt(Fanned(
             new Dictionary<string, JsonElement> { ["map"] = Fill(100) }, "map", Rect("causeway", -6, -2, 6, 2, theme)));
 
-        var alike = new List<(int X, int Z)>();
+        var alike = new List<Column>();
         for (var x = -6; x < 6; x++)
         for (var z = -2; z < 2; z++)
             if (at("ground", x, z).Turn == at("ground", -1 - x, -1 - z).Turn) alike.Add((x, z));
@@ -454,10 +454,10 @@ public sealed class TerrainThemeScopeTests
 
     private const int Wall = 98, Course = 10;
     private const int LadderLookingNorth = 2, StairClimbingEast = 0, LogAlongX = 4;
-    private static readonly (int X, int Z) WallCell = (6, 6), LadderCell = (6, 5), StairCell = (5, 6), LogCell = (7, 6);
+    private static readonly Column WallCell = (6, 6), LadderCell = (6, 5), StairCell = (5, 6), LogCell = (7, 6);
 
     /// <summary>A one-cell shape one course thick stating the block it is made of.</summary>
-    private static SketchShape Block(string id, (int X, int Z) cell, int blockId, int data) => new()
+    private static SketchShape Block(string id, Column cell, int blockId, int data) => new()
     {
         Id = id, Type = "rectangle", Operation = "add",
         MinX = cell.X, MinZ = cell.Z, MaxX = cell.X + 1, MaxZ = cell.Z + 1, Height = 1,
@@ -505,14 +505,14 @@ public sealed class TerrainThemeScopeTests
         return terrain.World;
     }
 
-    private static (int Id, int Data) At(VoxelWorld world, (int X, int Z) cell) =>
+    private static (int Id, int Data) At(VoxelWorld world, Column cell) =>
         world.GetBlock(cell.X, Course, cell.Z);
 
-    private static (int X, int Z) Offset((int X, int Z) from, (int X, int Z) to) => (to.X - from.X, to.Z - from.Z);
+    private static Column Offset(Column from, Column to) => (to.X - from.X, to.Z - from.Z);
 
     /// <summary>The way a ladder's back points — the side opposite the one it looks toward (north 2, south 3,
     /// west 4, east 5), which is the block holding it up.</summary>
-    private static (int X, int Z) LadderBack(int data) => (data & 7) switch
+    private static Column LadderBack(int data) => (data & 7) switch
     {
         2 => (0, 1),
         3 => (0, -1),
@@ -521,7 +521,7 @@ public sealed class TerrainThemeScopeTests
     };
 
     /// <summary>The side a stair climbs toward (east 0, west 1, south 2, north 3).</summary>
-    private static (int X, int Z) StairClimb(int data) => (data & 3) switch
+    private static Column StairClimb(int data) => (data & 3) switch
     {
         0 => (1, 0),
         1 => (-1, 0),
@@ -530,7 +530,7 @@ public sealed class TerrainThemeScopeTests
     };
 
     /// <summary>The axis a log lies along, as a unit offset (along x 4, along z 8), or none for upright.</summary>
-    private static (int X, int Z) LogAxis(int data) => (data & 12) switch
+    private static Column LogAxis(int data) => (data & 12) switch
     {
         4 => (1, 0),
         8 => (0, 1),
@@ -555,7 +555,7 @@ public sealed class TerrainThemeScopeTests
 
         for (var image = 0; image < FoldModes.Asked(mode).Order(); image++)
         {
-            (int X, int Z) Image((int X, int Z) cell) => new Fold(FoldModes.Asked(mode)).ImageCell(cell.X, cell.Z, image);
+            Column Image(Column cell) => new Fold(FoldModes.Asked(mode)).ImageCell(cell.X, cell.Z, image);
             var wall = Image(WallCell);
             var ladder = At(world, Image(LadderCell));
             var stair = At(world, Image(StairCell));

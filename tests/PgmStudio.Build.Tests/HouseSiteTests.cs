@@ -19,10 +19,10 @@ public sealed class HouseSiteTests
 
     private static readonly Piece Copy = new(new PieceId(PieceKinds.House, "hut", 0), new Placement(new Frame((13, 12)), Height.OnGround), Settings: Hut);
 
-    private static Dictionary<(int X, int Z), int> Ground(Func<int, int> top) =>
-        ColumnRect.FromSize(0, 0, 30, 30).Cells().ToDictionary(cell => (cell.X, cell.Z), cell => top(cell.X));
+    private static Dictionary<Column, int> Ground(Func<int, int> top) =>
+        ColumnRect.FromSize(0, 0, 30, 30).Cells().ToDictionary(cell => cell, cell => top(cell.X));
 
-    private static VoxelWorld Filled(Dictionary<(int X, int Z), int> ground)
+    private static VoxelWorld Filled(Dictionary<Column, int> ground)
     {
         var world = new VoxelWorld();
         foreach (var ((x, z), top) in ground)
@@ -66,7 +66,7 @@ public sealed class HouseSiteTests
     [Test]
     public async Task Every_copy_is_laid_on_the_floor_its_site_was_judged_on_though_the_site_was_dug()
     {
-        var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => (cell.X, cell.Z), cell => cell.X < 0 ? 6 : cell.X < 14 ? 8 : 10);
+        var ground = ColumnRect.FromSize(-30, -30, 60, 60).Cells().ToDictionary(cell => cell, cell => cell.X < 0 ? 6 : cell.X < 14 ? 8 : 10);
         var (world, record) = (Filled(ground), new WorldProvenance());
         var context = new DressingContext(ground, [Hut], (_, _) => null, new Fold(FoldMode.Rot180));
 

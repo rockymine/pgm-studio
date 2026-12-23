@@ -1,4 +1,5 @@
 using PgmStudio.Build.Render;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Render;
 
@@ -8,7 +9,7 @@ public sealed class SlopeGridTests
     [Test]
     public async Task A_flat_board_is_all_walked()
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x <= 5; x++) for (var z = 0; z <= 5; z++) surface[(x, z)] = 10;
 
         var grid = SlopeGrid.Build(surface, every: 1)!;
@@ -27,7 +28,7 @@ public sealed class SlopeGridTests
     {
         // A plateau at y0 for x 0..4 meeting one at y8 for x 5..9: both columns straddling the step read the
         // 8-block rise to their neighbour, so the step prints as one 8-connected face astride it.
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var z = 0; z <= 4; z++)
         {
             for (var x = 0; x <= 4; x++) surface[(x, z)] = 0;
@@ -53,7 +54,7 @@ public sealed class SlopeGridTests
     [Test]
     public async Task Counts_sum_to_the_sampled_cells_ground_or_void()
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x <= 3; x++)
             for (var z = 0; z <= 3; z++)
                 if (x != 2 || z != 2) surface[(x, z)] = 5;   // one void cell inside the sampled box
@@ -68,6 +69,6 @@ public sealed class SlopeGridTests
     [Test]
     public async Task A_board_with_no_ground_column_has_no_grid()
     {
-        await Assert.That(SlopeGrid.Build(new Dictionary<(int X, int Z), int>(), every: 1)).IsNull();
+        await Assert.That(SlopeGrid.Build(new Dictionary<Column, int>(), every: 1)).IsNull();
     }
 }

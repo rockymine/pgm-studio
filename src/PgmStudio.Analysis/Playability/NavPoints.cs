@@ -24,7 +24,7 @@ using Dict = Dictionary<string, object?>;
 /// the cell's lowest place is what is meant.</param>
 public sealed record NavPoint(string Kind, string Name, string Owner, int X, int Z, int? Y = null)
 {
-    public (int X, int Z) Cell => (X, Z);
+    public Column Cell => (X, Z);
 
     /// <summary>Which place of <paramref name="ground"/> this point stands on: the storey nearest its stated
     /// height, or the cell's lowest where it states none. Null where the cell holds no place at all.</summary>
@@ -68,7 +68,7 @@ public static class NavPoints
             {
                 var box = RegionGeometry2d.Resolve(region, regions);
                 if (Centre(box, regions, bounds) is { } seat)
-                    points.Add(new NavPoint("spawn", team, team, seat.x, seat.z, Height(box)));
+                    points.Add(new NavPoint("spawn", team, team, seat.X, seat.Z, Height(box)));
             }
         }
 
@@ -80,7 +80,7 @@ public static class NavPoints
                 points.Add(new NavPoint("wool", color, owner, at.x, at.z, at.y));
             else if (RegionGeometry2d.Resolve(wool.GetValueOrDefault("wool_room_region"), regions) is { } room
                      && Centre(room, regions, bounds) is { } inside)
-                points.Add(new NavPoint("wool", color, owner, inside.x, inside.z, Height(room)));
+                points.Add(new NavPoint("wool", color, owner, inside.X, inside.Z, Height(room)));
         }
 
         foreach (var destroyable in MapDoc.AsList(data.GetValueOrDefault("destroyables")).OfType<Dict>())
@@ -92,7 +92,7 @@ public static class NavPoints
             var name = destroyable.GetValueOrDefault("name") as string ?? owner;
             var box = RegionGeometry2d.Resolve(destroyable.GetValueOrDefault("region"), regions);
             if (Centre(box, regions, bounds) is { } at)
-                points.Add(new NavPoint("destroyable", name, owner, at.x, at.z, Height(box)));
+                points.Add(new NavPoint("destroyable", name, owner, at.X, at.Z, Height(box)));
         }
 
         foreach (var core in MapDoc.AsList(data.GetValueOrDefault("cores")).OfType<Dict>())
@@ -100,7 +100,7 @@ public static class NavPoints
             var owner = core.GetValueOrDefault("owner") as string ?? "";
             var box = RegionGeometry2d.Resolve(core.GetValueOrDefault("region"), regions);
             if (Centre(box, regions, bounds) is { } at)
-                points.Add(new NavPoint("core", owner, owner, at.x, at.z, Height(box)));
+                points.Add(new NavPoint("core", owner, owner, at.X, at.Z, Height(box)));
         }
 
         // A control point is a goal nobody owns: it belongs to whoever is standing on it, so it carries no
@@ -113,7 +113,7 @@ public static class NavPoints
             var box = RegionGeometry2d.Resolve(hill.GetValueOrDefault("capture_region"), regions)
                       ?? RegionGeometry2d.Resolve(hill.GetValueOrDefault("progress_region"), regions);
             if (Centre(box, regions, bounds) is { } at)
-                points.Add(new NavPoint("point", name, "", at.x, at.z, Height(box)));
+                points.Add(new NavPoint("point", name, "", at.X, at.Z, Height(box)));
         }
 
         // A flag post is where a flag stands and comes back to, so each of its places is a goal: a flag's
@@ -142,7 +142,7 @@ public static class NavPoints
                 var region = RegionGeometry2d.Resolve(box.GetValueOrDefault("region"), regions);
                 var team = box.GetValueOrDefault("filter") as string ?? "";
                 if (Centre(region, regions, bounds) is { } at)
-                    points.Add(new NavPoint("scorebox", team.Length > 0 ? $"{team} score box" : "score box", "", at.x, at.z, Height(region)));
+                    points.Add(new NavPoint("scorebox", team.Length > 0 ? $"{team} score box" : "score box", "", at.X, at.Z, Height(region)));
             }
 
         if (declared is { Count: > 0 })
@@ -153,9 +153,8 @@ public static class NavPoints
         return points;
     }
 
-    /// <summary>Where a region sits, as one cell: its centroid where that lies inside it, an interior point
-    /// otherwise, and failing any geometry the centre of the bounding box it declares.</summary>
-    public static (int x, int z)? Centre(Dict? region, Dict registry, (double, double, double, double) bounds)
+    /// <summary>The cell a region sits at: its centroid, an interior point, or the centre of its bounding box.</summary>
+    public static Column? Centre(Dict? region, Dict registry, (double, double, double, double) bounds)
     {
         if (region is null) return null;
 
@@ -204,7 +203,7 @@ public static class NavPoints
         foreach (var id in MapDoc.AsList(post.GetValueOrDefault("regions")))
         {
             var region = RegionGeometry2d.Resolve(id, regions);
-            if (Centre(region, regions, bounds) is { } inside) yield return (inside.x, inside.z, Height(region));
+            if (Centre(region, regions, bounds) is { } inside) yield return (inside.X, inside.Z, Height(region));
         }
         foreach (var child in MapDoc.AsList(post.GetValueOrDefault("posts")).OfType<Dict>())
             foreach (var place in Places(child, regions, bounds)) yield return place;

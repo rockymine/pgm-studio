@@ -15,12 +15,12 @@ public static class WorldWalk
     /// <param name="over">The columns the walk covers.</param>
     /// <param name="breakable">Whether a player may break blocks in a column.</param>
     /// <param name="granted">Every column a player may build across.</param>
-    public static WalkGround Ground(SegmentIndex? segments, ColumnRect over, Func<(int X, int Z), bool> breakable,
-        IEnumerable<(int X, int Z)> granted)
+    public static WalkGround Ground(SegmentIndex? segments, ColumnRect over, Func<Column, bool> breakable,
+        IEnumerable<Column> granted)
     {
         var places = new HashSet<WalkPlace>();
         var clear = new Dictionary<WalkPlace, int>();
-        var floor = new Dictionary<(int X, int Z), int>();
+        var floor = new Dictionary<Column, int>();
         if (segments is not null)
             foreach (var (x, z, top, room) in segments.StandingTops(breakable))
             {
@@ -34,7 +34,7 @@ public static class WorldWalk
         // build floating over void, whose storeys must not pose as free standing-ground over nothing, unless it is
         // built out from the ground and walked onto (Attached). The standing surfaces drop a column with nowhere
         // in it to stand.
-        var standable = new HashSet<(int X, int Z)>();
+        var standable = new HashSet<Column>();
         if (segments is not null)
         {
             var (grounded, floating) = IslandDetector.SplitBase(segments.BaseColumns());
@@ -47,13 +47,13 @@ public static class WorldWalk
         // permission somebody can satisfy. Ground that is merely editable because nothing forbids it is not
         // a grant: reading it as one makes every cell outside every rule crossable, and a board then walks
         // over void nobody can bridge.
-        var open = new HashSet<(int X, int Z)>(granted.Where(cell => !standable.Contains(cell)));
+        var open = new HashSet<Column>(granted.Where(cell => !standable.Contains(cell)));
         var bridgeable = WalkGround.Levelled(open, floor);
         return new WalkGround(ground, bridgeable, over, 1, null, clear, WalkGround.ByCell(segments?.Lifts))
             { Jumps = true, Solid = segments?.Spans() };
     }
 
-    private static void Attach(HashSet<(int X, int Z)> standable, List<Columns> floating,
+    private static void Attach(HashSet<Column> standable, List<Columns> floating,
         HashSet<WalkPlace> places)
     {
         var tops = places.GroupBy(place => place.Cell).ToDictionary(group => group.Key, group => group.Select(place => place.Y).ToList());
@@ -63,13 +63,13 @@ public static class WorldWalk
             foreach (var mass in floating.ToList())
             {
                 if (!mass.Any(cell => cell.Beside(Neighbours.Eight).Any(next => standable.Contains(next) && Meet(cell, next)))) continue;
-                standable.UnionWith(mass.Select(cell => (cell.X, cell.Z)).Where(tops.ContainsKey));
+                standable.UnionWith(mass.Where(tops.ContainsKey));
                 floating.Remove(mass);
                 joined = true;
             }
         }
 
-        bool Meet((int X, int Z) a, (int X, int Z) b) =>
+        bool Meet(Column a, Column b) =>
             tops.TryGetValue(a, out var ats) && tops.TryGetValue(b, out var bts)
             && ats.Any(at => bts.Any(bt => Math.Abs(at - bt) <= Step.MaxWalk));
     }
@@ -81,7 +81,7 @@ public static class WorldWalk
     public static ColumnRect Around(ColumnRect regions, SegmentIndex? segments, int margin)
     {
         if (segments is null) return regions;
-        foreach (var columns in (ReadOnlySpan<HashSet<(int, int)>>)[segments.StandingColumns(), segments.Y0Columns()])
+        foreach (var columns in (ReadOnlySpan<HashSet<Column>>)[segments.StandingColumns(), segments.Y0Columns()])
             if (columns.Count > 0) regions = regions.Around(ColumnRect.Around(columns).Grown(margin));
         return regions;
     }

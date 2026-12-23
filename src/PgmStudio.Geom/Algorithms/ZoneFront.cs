@@ -68,7 +68,7 @@ public static class ZoneFront
         IReadOnlyList<Crossing> Crossings)
     {
         /// <summary>The world column at <paramref name="across"/> on the centre line.</summary>
-        public (int X, int Z) At(int across) =>
+        public Column At(int across) =>
             ((int)Math.Floor(Origin.X + across * Step.X), (int)Math.Floor(Origin.Z + across * Step.Z));
 
         /// <summary>Where a span of rows lies, in words.</summary>
@@ -177,7 +177,7 @@ public static class ZoneFront
             foreach (var cell in middle) covered[cell.Z] = true;
 
             var groundPieces = Columns.Where(frame, cell => Ground(cell.X, cell.Z)).Components();
-            var stone = new HashSet<(int X, int Z)>();
+            var stone = new HashSet<Column>();
             var stones = new List<(int Low, int High)>();
             foreach (var piece in zoned ? Between(groundPieces, middle.Min(cell => cell.X), middle.Max(cell => cell.X)) : OffTheSides(groundPieces))
             {

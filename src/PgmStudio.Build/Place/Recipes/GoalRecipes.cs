@@ -53,10 +53,10 @@ public static class GoalRecipes
         var pad = square.Cells().Select(cell => (Column)cell).Where(cell => point.Shape != ControlPointShapes.Disc
             || Disc.Holds(square.Width / 2.0, cell.Centre[0] - square.CenterX, cell.Centre[1] - square.CenterZ)).ToList();
         return new Stamp([
-            StampPart.Of(StampParts.Pad, pad.Select(cell => (cell.X, 0, cell.Z)), clay),
-            StampPart.Of(StampParts.Air, pad.SelectMany(cell => Enumerable.Range(1, ObjectiveDefaults.ControlPointCaptureHeight - 1).Select(y => (cell.X, y, cell.Z))), Blocks.Air),
+            StampPart.Of(StampParts.Pad, pad.Select(cell => new BlockPlace(cell.X, 0, cell.Z)), clay),
+            StampPart.Of(StampParts.Air, pad.SelectMany(cell => Enumerable.Range(1, ObjectiveDefaults.ControlPointCaptureHeight - 1).Select(y => new BlockPlace(cell.X, y, cell.Z))), Blocks.Air),
             StampPart.Of(StampParts.Skirt, (point.Falls ?? []).SelectMany(column =>
-                Enumerable.Range(1, Math.Clamp(column.Course, 0, MaxSkirt)).Select(y => (column.At.X, -y, column.At.Z))), clay),
+                Enumerable.Range(1, Math.Clamp(column.Course, 0, MaxSkirt)).Select(y => new BlockPlace(column.At.X, -y, column.At.Z))), clay),
         ]);
     }
 

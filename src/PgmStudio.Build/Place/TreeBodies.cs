@@ -26,7 +26,7 @@ public static class TreeBodies
     public static double CanopyRadius(TreeProp tree)
     {
         var leaves = tree.Style.Form == TreeForm.Copied
-            ? tree.Style.BodyCells.Where(at => IsLeaf(at.Id)).Select(at => (at.X, at.Y, at.Z))
+            ? tree.Style.BodyCells.Where(at => IsLeaf(at.Id)).Select(at => new BlockPlace(at.X, at.Y, at.Z))
             : Template(tree).Leaves;
         return leaves.Select(leaf => new Column(leaf.X, leaf.Z).DistanceTo(default)).DefaultIfEmpty(0).Max();
     }
@@ -34,7 +34,7 @@ public static class TreeBodies
     private static List<PropBlock> Grown(TreeProp tree)
     {
         var (built, timber) = (Template(tree), tree.Style.Timber);
-        PropBlock Wood((int X, int Y, int Z) at, string part) =>
+        PropBlock Wood(BlockPlace at, string part) =>
             new(at.X, at.Y, at.Z, timber.LogId, timber.LogData | DressingPalette.LogAllBark, Buried: false, part);
         return
         [

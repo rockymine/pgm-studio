@@ -128,7 +128,7 @@ public sealed class WorldProvenanceFileTests
             var written = new WorldProvenance();
             written.Lay(0, 0, 0, 5);
             written.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
-                { Removed = [new StepPart(null, new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = CourseSet.Span(2, 3) })] });
+                { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(2, 3) })] });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -232,7 +232,7 @@ public sealed class WorldProvenanceFileTests
             var rock = new PieceId(PieceKinds.Boulder, "rock", 0);
             var crown = new PieceId(PieceKinds.Tree, "oak", 0);
             written.Lay(4, 4, 30, 32, rock);
-            written.Lay(crown, new Dictionary<(int X, int Z), CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) });
+            written.Lay(crown, new Dictionary<Column, CourseSet> { [(4, 4)] = CourseSet.Span(35, 36).With(38) });
             WorldProvenanceFile.Write(written, dir);
 
             var read = WorldProvenanceFile.TryRead(dir)!;
@@ -242,7 +242,7 @@ public sealed class WorldProvenanceFileTests
                 new ColumnPiece(crown, CourseSet.Span(35, 36).With(38)),
             }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
             await Assert.That(read.StackAt(4, 4).LastOrDefault().Piece).IsEqualTo(crown);
-            await Assert.That(read.ColumnsOf([rock]).Single().Cells.ToList()).IsEquivalentTo(new[] { (4, 4) });
+            await Assert.That(read.ColumnsOf([rock]).Single().Cells.ToList()).IsEquivalentTo(new Column[] { (4, 4) });
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
@@ -259,11 +259,11 @@ public sealed class WorldProvenanceFileTests
             [
                 new(BuildStages.Ground, BuildOperations.Lay, lane)
                 {
-                    Laid = [new StepPart("floor", new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = broken, [(1, 0)] = CourseSet.Span(0, 9) }),
+                    Laid = [new StepPart("floor", new Dictionary<Column, CourseSet> { [(0, 0)] = broken, [(1, 0)] = CourseSet.Span(0, 9) }),
                             new StepPart("roof", RecordFixtures.Courses([(0, 0)], 20, 20))],
                 },
                 new(BuildStages.Ground, BuildOperations.Change, new PieceId(PieceKinds.Modifier, "dip", 0))
-                    { Removed = [new StepPart("door", new Dictionary<(int X, int Z), CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) })] },
+                    { Removed = [new StepPart("door", new Dictionary<Column, CourseSet> { [(1, 0)] = CourseSet.Span(7, 9).With(4) })] },
                 new(BuildStages.Paint, BuildOperations.Paint, new PieceId(PieceKinds.Paint, "meadow", 0))
                     { Coloured = [new StepPart("surface rule scree", RecordFixtures.Courses([(0, 0)], 20, 20)), new StepPart("fill", RecordFixtures.Courses([(1, 0)], 1, 3))] },
             ];
@@ -280,7 +280,7 @@ public sealed class WorldProvenanceFileTests
 
     private static string Told(BuildStep step)
     {
-        static string Columns(IReadOnlyDictionary<(int X, int Z), CourseSet> columns) =>
+        static string Columns(IReadOnlyDictionary<Column, CourseSet> columns) =>
             string.Join(" ", columns.OrderBy(column => column.Key).Select(column => $"{column.Key}={string.Join(",", column.Value.Courses())}"));
         static string Parts(IReadOnlyList<StepPart> parts) => string.Join("; ", parts.Select(part => $"{part.Name}: {Columns(part.Columns)}"));
         return $"{step.Index} {step.Stage} {step.Operation} {step.Piece} laid {Parts(step.Laid)} coloured {Parts(step.Coloured)} removed {Parts(step.Removed)}";

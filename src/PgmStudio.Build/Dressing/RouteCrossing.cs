@@ -1,12 +1,13 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Build.Dressing;
 
 /// <summary>Whether a building cuts a road in two or stands at its end: a crossing leaves more runs of paving than before.</summary>
 public static class RouteCrossing
 {
-    /// <summary>Whether <paramref name="footprint"/> breaks <paramref name="paving"/> into more runs than it
-    /// already had. False where the two do not touch at all.</summary>
-    public static bool Crosses(IReadOnlyCollection<(int X, int Z)> paving,
-                               IReadOnlySet<(int X, int Z)> footprint)
+    /// <summary>Whether <paramref name="footprint"/> touches <paramref name="paving"/> and breaks it into more runs than it had.</summary>
+    public static bool Crosses(IReadOnlyCollection<Column> paving,
+                               IReadOnlySet<Column> footprint)
     {
         var road = paving.ToHashSet();
         if (!road.Overlaps(footprint)) return false;
@@ -16,12 +17,12 @@ public static class RouteCrossing
         return Runs(rest) > Runs(road);
     }
 
-    private static int Runs(HashSet<(int X, int Z)> cells)
+    private static int Runs(HashSet<Column> cells)
     {
         var gap = Math.Max(1, DressingLimits.RouteRunGap);
-        var seen = new HashSet<(int X, int Z)>();
+        var seen = new HashSet<Column>();
         var runs = 0;
-        var frontier = new Queue<(int X, int Z)>();
+        var frontier = new Queue<Column>();
         foreach (var start in cells)
         {
             if (!seen.Add(start)) continue;

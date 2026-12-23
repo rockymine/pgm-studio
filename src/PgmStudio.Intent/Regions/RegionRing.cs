@@ -18,7 +18,7 @@ public record RegionRing(int[][] Points)
         Points.Min(point => point[0]), Points.Min(point => point[1]), Points.Max(point => point[0]), Points.Max(point => point[1]));
 
     /// <summary>The columns it holds, each tested at its centre.</summary>
-    public IEnumerable<(int X, int Z)> Cells() => Shape.Inside([.. Points.Select(point => new double[] { point[0], point[1] })]);
+    public IEnumerable<Column> Cells() => Shape.Inside([.. Points.Select(point => new double[] { point[0], point[1] })]);
 
     /// <summary>The columns it holds, as one set.</summary>
     public Columns Columns() => PgmStudio.Geom.Columns.Of(Cells().Select(column => (Column)column));

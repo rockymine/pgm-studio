@@ -14,7 +14,7 @@ public sealed class ShapeTests
 
         await Assert.That(rectangle.Kind).IsEqualTo(ShapeKind.Area);
         await Assert.That(rectangle.Cells().ToHashSet().SetEquals(
-            Enumerable.Range(2, 4).SelectMany(x => new[] { 3, 4 }.Select(z => (x, z))))).IsTrue();
+            Enumerable.Range(2, 4).SelectMany(x => new[] { 3, 4 }.Select(z => new Column(x, z))))).IsTrue();
         await Assert.That(rectangle.Holds(5.5, 4.5)).IsTrue();
         await Assert.That(rectangle.Holds(6.5, 4.5)).IsFalse();
     }
@@ -85,7 +85,7 @@ public sealed class ShapeTests
     public async Task A_line_on_a_grid_line_two_blocks_wide_fills_the_box_two_blocks_thick()
     {
         var cells = Shape.Line([[11, 0], [11, 20]], 1).Cells().ToHashSet();
-        var box = Enumerable.Range(10, 2).SelectMany(x => Enumerable.Range(0, 20).Select(z => (x, z))).ToHashSet();
+        var box = Enumerable.Range(10, 2).SelectMany(x => Enumerable.Range(0, 20).Select(z => new Column(x, z))).ToHashSet();
 
         await Assert.That(cells.SetEquals(box)).IsTrue();
     }
@@ -123,7 +123,7 @@ public sealed class ShapeTests
     {
         var cells = Shape.Line([new Column(2, 5), new Column(7, 5)], 0.5).Cells().ToList();
 
-        await Assert.That(cells).IsEquivalentTo(new List<(int X, int Z)> { (2, 5), (3, 5), (4, 5), (5, 5), (6, 5), (7, 5) },
+        await Assert.That(cells).IsEquivalentTo(new List<Column> { (2, 5), (3, 5), (4, 5), (5, 5), (6, 5), (7, 5) },
             TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -160,7 +160,7 @@ public sealed class ShapeTests
         var body = new Solid(SolidForm.Sphere, 10, 10, 6, 6, 6);
         var sphere = Shape.Of(body);
 
-        await Assert.That(sphere.Cells().ToHashSet().SetEquals(body.Columns().Select(run => (run.X, run.Z)))).IsTrue();
+        await Assert.That(sphere.Cells().ToHashSet().SetEquals(body.Columns().Select(run => new Column(run.X, run.Z)))).IsTrue();
         await Assert.That(sphere.Cells().Count()).IsEqualTo(body.Columns().Select(run => (run.X, run.Z)).Distinct().Count());
         await Assert.That(sphere.Outline.Count).IsEqualTo(4);
         await Assert.That(Shape.Of(new Solid(SolidForm.Box, 0, 0, 0, 4, 4)).Outline).IsEmpty();
@@ -171,7 +171,7 @@ public sealed class ShapeTests
     {
         var point = Shape.Point(3.7, -1.2);
 
-        await Assert.That(point.Cells()).IsEquivalentTo([(3, -2)]);
+        await Assert.That(point.Cells()).IsEquivalentTo(new Column[] { (3, -2) });
         await Assert.That(point.Holds(3.1, -1.9)).IsTrue();
         await Assert.That(point.Outline).IsEmpty();
     }

@@ -20,7 +20,7 @@ public sealed record TeamLand(string Team, Vec3 Middle, Vec3 Backward, double Fr
         var teams = space.Placed.Where(placed => placed.Word == start).GroupBy(spawn => spawn.Team, StringComparer.OrdinalIgnoreCase)
             .Select(team => (Team: team.Key, Start: new Vec3(team.Average(spawn => Centre(spawn)[0]), 0, team.Average(spawn => Centre(spawn)[1])))).ToList();
         if (teams.Count != 2 || teams[0].Start == teams[1].Start) return [];
-        var pieces = Extent.Land(world, space.Record, new HashSet<(int X, int Z)>(), space.Zones.Floor).Components();
+        var pieces = Extent.Land(world, space.Record, new HashSet<Column>(), space.Zones.Floor).Components();
         var middle = new Vec3(teams.Average(team => team.Start.X), 0, teams.Average(team => team.Start.Z));
         return [.. teams.Select(team => Behind(team.Team, team.Start, middle, pieces)).OfType<TeamLand>()];
     }

@@ -1,5 +1,6 @@
 using PgmStudio.Build;
 using PgmStudio.Build.Stamping;
+using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
@@ -122,11 +123,11 @@ public sealed class RecordCriteriaTests
     {
         var record = Board();
         var owner = ObserverRecipe.Piece;
-        var pad = new List<(int X, int Z)> { (-1, -1), (-1, 0), (0, -1), (0, 0) };
-        var platform = ObserverRecipe.Footprint([PgmStudio.Geom.Side.North]).Cells().Select(cell => (cell.X, cell.Z)).Except(pad).ToList();
+        var pad = new List<Column> { (-1, -1), (-1, 0), (0, -1), (0, 0) };
+        var platform = ObserverRecipe.Footprint([PgmStudio.Geom.Side.North]).Cells().Except(pad).ToList();
         record.Lay(pad, 30, 30, owner, StampParts.Floor);
         record.Lay(platform, 30, 30, owner, StampParts.Platform);
-        var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
+        var holders = new List<Column> { (-1, -3), (0, -3) };
         record.Lay(holders, 31, 31, owner, StampParts.Holders);
 
         foreach (var name in new[] { "observer floor level", "observer holders stand", "observer floats" })
@@ -138,9 +139,9 @@ public sealed class RecordCriteriaTests
     private static void Observer(WorldProvenance record, int floorY)
     {
         var owner = ObserverRecipe.Piece;
-        var floor = ObserverRecipe.Footprint([PgmStudio.Geom.Side.North]).Cells().Select(cell => (cell.X, cell.Z)).ToList();
+        var floor = ObserverRecipe.Footprint([PgmStudio.Geom.Side.North]).Cells().ToList();
         record.Lay(floor, floorY, floorY, owner, StampParts.Floor);
-        var holders = new List<(int X, int Z)> { (-1, -3), (0, -3) };
+        var holders = new List<Column> { (-1, -3), (0, -3) };
         record.Lay(holders, floorY + 1, floorY + 1, owner, StampParts.Holders);
     }
 }

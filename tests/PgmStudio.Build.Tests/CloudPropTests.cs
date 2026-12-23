@@ -18,10 +18,10 @@ public sealed class CloudPropTests
     private const int GroundTop = 8;
 
     /// <summary>A flat field of grass over stone, its first air course at y 8.</summary>
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) Field(int from, int to)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) Field(int from, int to)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         for (var z = from; z <= to; z++)
         for (var x = from; x <= to; x++)
         {
@@ -32,15 +32,15 @@ public sealed class CloudPropTests
         return (world, top);
     }
 
-    private static DressingPlacement Dress(VoxelWorld world, Dictionary<(int X, int Z), int> top, CloudProp cloud,
+    private static DressingPlacement Dress(VoxelWorld world, Dictionary<Column, int> top, CloudProp cloud,
                                            FoldMode symmetry = FoldMode.None)
         => Decorator.Decorate(world, new DressingContext(top, [cloud], (_, _) => null,
                                                          new Fold(symmetry)));
 
     /// <summary>Every block the world holds at or over <paramref name="fromY"/>.</summary>
-    private static Dictionary<(int X, int Y, int Z), (int Id, int Data)> Sky(VoxelWorld world, int fromY)
+    private static Dictionary<BlockPlace, (int Id, int Data)> Sky(VoxelWorld world, int fromY)
     {
-        var blocks = new Dictionary<(int X, int Y, int Z), (int Id, int Data)>();
+        var blocks = new Dictionary<BlockPlace, (int Id, int Data)>();
         foreach (var (x, z, runs) in WorldColumns.Of(world))
             foreach (var run in runs.Where(run => run.YTopCourse >= fromY))
                 for (var y = Math.Max(fromY, run.YBottom); y <= run.YTopCourse; y++)

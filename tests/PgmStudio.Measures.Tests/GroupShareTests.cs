@@ -11,7 +11,7 @@ public sealed class GroupShareTests
 {
     private static readonly PieceId Rock = new(PieceKinds.Boulder, "rock", 0);
 
-    private static Space With(PieceId piece, IReadOnlyList<(int X, int Z)> cells, int floor, int top, Action<Minecraft.Anvil.VoxelWorld>? change = null)
+    private static Space With(PieceId piece, IReadOnlyList<Column> cells, int floor, int top, Action<Minecraft.Anvil.VoxelWorld>? change = null)
     {
         var (world, record) = (SpaceFixtures.World(), SpaceFixtures.Record());
         change?.Invoke(world);
@@ -21,14 +21,14 @@ public sealed class GroupShareTests
         return new Space(record, world);
     }
 
-    private static List<(int X, int Y, int Z)> Ring(Space space, PieceId piece, bool bare = false) =>
+    private static List<BlockPlace> Ring(Space space, PieceId piece, bool bare = false) =>
         [.. GroupShare.Beside(space, new Subject(piece), bare)!.Select(block => block.At)];
 
     [Test]
     public async Task The_ring_is_the_eight_blocks_round_one_column_and_never_the_block_under_it()
     {
         var ring = Ring(With(Rock, [(0, 0)], 10, 12), Rock);
-        await Assert.That(ring).IsEquivalentTo([(-1, 9, -1), (0, 9, -1), (1, 9, -1), (-1, 9, 0), (1, 9, 0), (-1, 9, 1), (0, 9, 1), (1, 9, 1)]);
+        await Assert.That(ring).IsEquivalentTo(new BlockPlace[] { (-1, 9, -1), (0, 9, -1), (1, 9, -1), (-1, 9, 0), (1, 9, 0), (-1, 9, 1), (0, 9, 1), (1, 9, 1) });
     }
 
     [Test]

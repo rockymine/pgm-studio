@@ -37,7 +37,7 @@ public sealed class InsideTests
         Placer.Place(world, record, HouseRecipe.Build(stated), stated.PlacedBy(), House);
     }
 
-    private static IEnumerable<(int X, int Y, int Z)> Room => Walls.Grown(-1).Cells().Select(cell => (cell.X, Floor + 1, cell.Z));
+    private static IEnumerable<BlockPlace> Room => Walls.Grown(-1).Cells().Select(cell => new BlockPlace(cell.X, Floor + 1, cell.Z));
 
     [Test]
     public async Task Ground_a_house_is_sunk_into_is_cut_out_of_its_inside_and_stays_round_it()
@@ -60,8 +60,8 @@ public sealed class InsideTests
 
         await Assert.That(world.GetBlock(inside.X, inside.Y, inside.Z).Id).IsEqualTo(Blocks.Air);
         await Assert.That(world.GetBlock(outside.X, outside.Y, outside.Z).Id).IsEqualTo(Blocks.Leaves);
-        await Assert.That(record.BlocksOf(Oak).Keys).IsEquivalentTo([(0, 0)]);
-        await Assert.That(Losses.Of(record).Where(loss => loss.Piece == Oak).SelectMany(loss => loss.Blocks)).IsEquivalentTo([(9, Floor + 2, 0)]);
+        await Assert.That(record.BlocksOf(Oak).Keys).IsEquivalentTo(new Column[] { (0, 0) });
+        await Assert.That(Losses.Of(record).Where(loss => loss.Piece == Oak).SelectMany(loss => loss.Blocks)).IsEquivalentTo(new BlockPlace[] { (9, Floor + 2, 0) });
     }
 
     [Test]
@@ -148,6 +148,6 @@ public sealed class InsideTests
             .Where(owned => owned.Part.Name == StampParts.Inside).SelectMany(owned => owned.Part.Blocks).ToList();
 
         await Assert.That(cleared.All(block => block.Id == Blocks.Air)).IsTrue();
-        await Assert.That(Room.Except(cleared.Select(block => (block.X, block.Y, block.Z)))).IsEmpty();
+        await Assert.That(Room.Except(cleared.Select(block => new BlockPlace(block.X, block.Y, block.Z)))).IsEmpty();
     }
 }

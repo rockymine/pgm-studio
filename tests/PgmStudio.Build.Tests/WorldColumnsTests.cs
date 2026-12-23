@@ -234,7 +234,7 @@ public sealed class WorldColumnsTests
         var (surface, _) = WorldColumns.Membership(world);
 
         await Assert.That(surface).IsEquivalentTo(
-            WorldColumns.Of(world).Select(column => (column.X, column.Z)).ToHashSet());
+            WorldColumns.Of(world).Select(column => new Column(column.X, column.Z)).ToHashSet());
     }
 
     [Test]
@@ -317,7 +317,7 @@ public sealed class WorldColumnsTests
         await Assert.That(ground.Any(run => run.X == 0 && run.YTopCourse == 7)).IsTrue();
         await Assert.That(ground.Any(run => run.X == 1 && run.YTopCourse == 7)).IsFalse();
         await Assert.That(props.Any(run => run.X == 1 && run.YFloor == 6 && run.YTopCourse == 7)).IsTrue();
-        await Assert.That(water).IsEquivalentTo(new[] { (0, 0) }).Because("water is swum, and lava is not water");
+        await Assert.That(water).IsEquivalentTo(new Column[] { (0, 0) }).Because("water is swum, and lava is not water");
     }
 
     [Test]
@@ -402,7 +402,7 @@ public sealed class WorldColumnsTests
             Columns: [new ColumnSegment(0, 0, 0, 3, "ground"), new ColumnSegment(0, 0, 5, 6, "lamp")],
             ThingLayers: new HashSet<string> { "lamp" });
 
-        await Assert.That(LaidColumns.Ground(built)!).IsEquivalentTo(new[] { (0, 0, 0), (0, 1, 0), (0, 2, 0) });
+        await Assert.That(LaidColumns.Ground(built)!).IsEquivalentTo(new BlockPlace[] { (0, 0, 0), (0, 1, 0), (0, 2, 0) });
         await Assert.That(LaidColumns.Ground(built with { Columns = null })).IsNull();
     }
 }

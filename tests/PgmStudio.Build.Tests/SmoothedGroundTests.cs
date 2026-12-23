@@ -1,13 +1,14 @@
 using PgmStudio.Build.Painting;
+using PgmStudio.Geom;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>The ground a following height stack measures from: each column's surface averaged over the
 /// footprint cells round it.</summary>
 public sealed class SmoothedGroundTests
 {
-    private static Dictionary<(int X, int Z), int> Board(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Board(int width, int depth, Func<int, int, int> top)
     {
-        var tops = new Dictionary<(int X, int Z), int>();
+        var tops = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 tops[(x, z)] = top(x, z);
@@ -51,6 +52,6 @@ public sealed class SmoothedGroundTests
     {
         var ground = new SmoothedGround(Board(5, 5, (_, _) => 12));
         await Assert.That(ground.Height(100, 100, 3)).IsNull();
-        await Assert.That(new SmoothedGround(new Dictionary<(int X, int Z), int>()).Height(0, 0, 3)).IsNull();
+        await Assert.That(new SmoothedGround(new Dictionary<Column, int>()).Height(0, 0, 3)).IsNull();
     }
 }

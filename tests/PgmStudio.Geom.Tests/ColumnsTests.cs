@@ -324,7 +324,7 @@ public sealed class ColumnsTests
 
     /// <summary>The count written out cell by cell as an oracle: seed every cell with an eight-neighbour outside
     /// the set, then flood four-connected.</summary>
-    private static Dictionary<(int X, int Z), int> Original(HashSet<(int X, int Z)> region)
+    private static Dictionary<Column, int> Original(HashSet<Column> region)
     {
         bool Holds(int x, int z) => region.Contains((x, z));
         bool OnPerimeter(int x, int z)
@@ -336,8 +336,8 @@ public sealed class ColumnsTests
             return false;
         }
 
-        var steps = new Dictionary<(int X, int Z), int>();
-        var queue = new Queue<(int X, int Z)>();
+        var steps = new Dictionary<Column, int>();
+        var queue = new Queue<Column>();
         foreach (var (x, z) in region)
             if (OnPerimeter(x, z)) { steps[(x, z)] = 0; queue.Enqueue((x, z)); }
         while (queue.Count > 0)
@@ -354,9 +354,9 @@ public sealed class ColumnsTests
         return steps;
     }
 
-    private static HashSet<(int X, int Z)> Block(int minX, int minZ, int maxX, int maxZ)
+    private static HashSet<Column> Block(int minX, int minZ, int maxX, int maxZ)
     {
-        var cells = new HashSet<(int X, int Z)>();
+        var cells = new HashSet<Column>();
         for (var x = minX; x <= maxX; x++)
             for (var z = minZ; z <= maxZ; z++) cells.Add((x, z));
         return cells;
@@ -421,7 +421,7 @@ public sealed class ColumnsTests
     {
         // Multi-source, not one seed at a time: the narrow arm of an L is two wide, so nothing in it is more
         // than one step from a wall however far it runs from the hall.
-        HashSet<(int X, int Z)> ell = [.. Block(0, 0, 20, 20), .. Block(21, 0, 24, 3)];
+        HashSet<Column> ell = [.. Block(0, 0, 20, 20), .. Block(21, 0, 24, 3)];
         var steps = Columns.Of(ell.Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
 
         await Assert.That(steps[(23, 1)]).IsEqualTo(1);
@@ -431,7 +431,7 @@ public sealed class ColumnsTests
     [Test]
     public async Task The_answer_does_not_depend_on_the_order_the_cells_arrive_in()
     {
-        HashSet<(int X, int Z)> shape = [.. Block(0, 0, 10, 6), .. Block(0, 7, 5, 13)];
+        HashSet<Column> shape = [.. Block(0, 0, 10, 6), .. Block(0, 7, 5, 13)];
         var forward = Columns.Of(shape.OrderBy(c => c.X).ThenBy(c => c.Z).ToList().Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
         var backward = Columns.Of(shape.OrderByDescending(c => c.Z).ThenByDescending(c => c.X).ToList().Select(column => (Geom.Column)column)).StepsIn(Neighbours.Eight);
 

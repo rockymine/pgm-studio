@@ -22,7 +22,7 @@ public readonly record struct BlockRelation(int Reach, double Distance, int Face
     public int Gap => Math.Max(0, Reach - 1);
 
     /// <summary>The relation of two sets of blocks, each a column with the courses it holds.</summary>
-    public static BlockRelation Of(IReadOnlyDictionary<(int X, int Z), CourseSet> a, IReadOnlyDictionary<(int X, int Z), CourseSet> b)
+    public static BlockRelation Of(IReadOnlyDictionary<Column, CourseSet> a, IReadOnlyDictionary<Column, CourseSet> b)
     {
         var (reach, distance, faces) = (int.MaxValue, double.PositiveInfinity, 0);
         foreach (var (from, here) in a)

@@ -20,10 +20,10 @@ public static class GroundReach
         IReadOnlyList<Stranded> OutOfReach)
     {
         /// <summary>The largest stretch of ground that joins up, then every other, then the ground with no room to stand.</summary>
-        public required IReadOnlyList<IReadOnlyCollection<(int X, int Z)>> Stretches { get; init; }
+        public required IReadOnlyList<IReadOnlyCollection<Column>> Stretches { get; init; }
 
         /// <summary>The columns over the void that players may bridge.</summary>
-        public required IReadOnlySet<(int X, int Z)> Bridged { get; init; }
+        public required IReadOnlySet<Column> Bridged { get; init; }
 
         /// <summary>The spawns and goals that stand on another stretch than the largest.</summary>
         public required IReadOnlyList<Marker> CutOff { get; init; }
@@ -31,11 +31,11 @@ public static class GroundReach
 
     private static List<Stranded> Unreached(
         IReadOnlyList<Columns> components, int main,
-        Dictionary<(int X, int Z), int> labelOf, IReadOnlyList<Marker> markers,
-        IReadOnlySet<(int X, int Z)> bridged, IReadOnlyDictionary<(int X, int Z), int> standing,
+        Dictionary<Column, int> labelOf, IReadOnlyList<Marker> markers,
+        IReadOnlySet<Column> bridged, IReadOnlyDictionary<Column, int> standing,
         int? maxBuildHeight)
     {
-        var navigableCells = new HashSet<(int X, int Z)>(labelOf.Keys);
+        var navigableCells = new HashSet<Column>(labelOf.Keys);
         var marked = new HashSet<int>();
         foreach (var marker in markers)
         {
@@ -66,31 +66,31 @@ public static class GroundReach
 
     /// <summary>Which ground joins up, <paramref name="bridgeable"/> naming the void open to bridging; null without ground.</summary>
     public static Result? Read(IEnumerable<AnvilRegion.Chunk> chunks, IReadOnlyList<Marker> markers,
-        IReadOnlySet<(int X, int Z)>? bridgeable = null, int? maxBuildHeight = null)
+        IReadOnlySet<Column>? bridgeable = null, int? maxBuildHeight = null)
     {
-        var ground = new Dictionary<(int X, int Z), int?>();
+        var ground = new Dictionary<Column, int?>();
         foreach (var chunk in chunks) Scan(chunk, ground);
         if (ground.Count == 0) return null;
 
-        var bridged = (bridgeable ?? new HashSet<(int X, int Z)>()).Where(cell => !ground.ContainsKey(cell)).ToHashSet();
+        var bridged = (bridgeable ?? new HashSet<Column>()).Where(cell => !ground.ContainsKey(cell)).ToHashSet();
 
         var navigable = ground.Where(entry => entry.Value is not null).Select(entry => entry.Key).Concat(bridged).ToList();
 
         var standing = ground.Where(entry => entry.Value is not null)
                              .ToDictionary(entry => entry.Key, entry => entry.Value!.Value);
-        bool Joins((int X, int Z) here, (int X, int Z) there) =>
+        bool Joins(Column here, Column there) =>
             !standing.TryGetValue(here, out var a) || !standing.TryGetValue(there, out var b)
             || Math.Abs(a - b) <= Step.MaxSlope;
 
-        var components = Columns.Of(navigable.Select(cell => (Column)cell)).Components(joins: (here, beside) => Joins(here, beside));
-        var labelOf = new Dictionary<(int X, int Z), int>();
+        var components = Columns.Of(navigable).Components(joins: (here, beside) => Joins(here, beside));
+        var labelOf = new Dictionary<Column, int>();
         for (var index = 0; index < components.Count; index++)
             foreach (var cell in components[index]) labelOf[cell] = index;
 
         var main = components.Count == 0 ? -1
             : Enumerable.Range(0, components.Count).OrderByDescending(index => components[index].Count).First();
 
-        var navigableCells = new HashSet<(int X, int Z)>(labelOf.Keys);
+        var navigableCells = new HashSet<Column>(labelOf.Keys);
         var cutOff = new List<Marker>();
         foreach (var marker in markers)
         {
@@ -113,9 +113,9 @@ public static class GroundReach
         };
     }
 
-    private static int ComponentNear(IReadOnlySet<(int X, int Z)> navigableCells, Dictionary<(int X, int Z), int> labelOf,
-        (int X, int Z) at, int snap = 6) =>
-        ((Column)at).NearestWithin(snap, near => navigableCells.Contains(near)) is { } cell ? labelOf[cell] : -1;
+    private static int ComponentNear(IReadOnlySet<Column> navigableCells, Dictionary<Column, int> labelOf,
+        Column at, int snap = 6) =>
+        at.NearestWithin(snap, near => navigableCells.Contains(near)) is { } cell ? labelOf[cell] : -1;
 
     private static bool Clear(ushort[] ids, int col, int from)
     {
@@ -126,7 +126,7 @@ public static class GroundReach
         return true;
     }
 
-    private static void Scan(AnvilRegion.Chunk chunk, Dictionary<(int X, int Z), int?> ground)
+    private static void Scan(AnvilRegion.Chunk chunk, Dictionary<Column, int?> ground)
     {
         var ids = new ushort[256 * 256];
         foreach (var section in AnvilRegion.Sections(chunk))

@@ -2,6 +2,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Measures;
@@ -52,14 +53,14 @@ public static class HouseOperations
 
     private static Finding? Closes(DressingSite site, HouseProp house, List<HouseSite> seats)
     {
-        foreach (var footprint in seats.Select(seat => seat.Covered.Select(cell => (cell.X, cell.Z)).ToHashSet()))
+        foreach (var footprint in seats.Select(seat => seat.Covered.ToHashSet()))
             foreach (var (road, paving) in site.Roads)
                 if (RouteCrossing.Crosses(paving, footprint)
                     && TurnsAway(Declined(DressingRules.RouteCrossed, house.Id, HouseSite.Word,
                         $"overlaps road '{road}' and leaves it in more separate runs than before"), site.Answers, out var crossed))
                     return crossed;
         return site.Ways is { HasRoutes: true } ways
-            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct().Select(cell => (cell.X, cell.Z))]) is { } closed
+            && ways.Admit(house.Id, [.. seats.SelectMany(seat => seat.Covered).Distinct()]) is { } closed
             && TurnsAway(closed, site.Answers, out _) ? closed : null;
     }
 
@@ -70,7 +71,7 @@ public static class HouseOperations
             Commit.Write(site.World, site.Log, BuildOperations.Change, house, [(null, [.. dig.Cleared.Select(place => new LaidBlock(place.X, place.Y, place.Z, Blocks.Air, 0))])]);
         site.Lay(seat.Piece);
         dressing.Stamps.Add(new PropStamp(house, [.. BlockRead.Among(site.World, site.Log.BlocksOf(house)
-            .SelectMany(column => column.Value.Courses().Select(y => (column.Key.X, y, column.Key.Z))), _ => true)
+            .SelectMany(column => column.Value.Courses().Select(y => new BlockPlace(column.Key.X, y, column.Key.Z))), _ => true)
             .Select(block => new LaidBlock(block.At.X, block.At.Y, block.At.Z, block.Id, block.Data))]));
         dressing.Raise(seat.Piece, listed: false);
         return dig;

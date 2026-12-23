@@ -45,13 +45,13 @@ public sealed class RimEdgesConverter() : JsonStringEnumConverter<RimEdges>(Json
 /// </summary>
 public readonly record struct BucketContext(int X, int Y, int Z, TerrainBucket Bucket, int DepthFromTop, int TeamData = -1, int PerimeterArc = -1, int HeightFromBottom = 0, int PerimeterTurn = 0, int PerimeterRun = 0, int Inset = -1, int SlopeDegrees = 0)
 {
-    private readonly (int X, int Z)? sample;
+    private readonly Column? sample;
 
     /// <summary>Whether the cell belongs to a team (a colour is available for a team-tinted material).</summary>
     public bool HasTeam => TeamData >= 0;
 
     /// <summary>Where a pattern reads its field in the plane: the canonical cell of a fold, else the cell itself.</summary>
-    public (int X, int Z) Sample
+    public Column Sample
     {
         get => sample ?? (X, Z);
         init => sample = value;

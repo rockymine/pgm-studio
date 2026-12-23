@@ -22,10 +22,10 @@ public sealed class EditabilityTests
         """));
 
     /// <summary>Every column solid, so no void filter can bite and only the stated rules act.</summary>
-    private static HashSet<(int, int)> AllSolid(Dictionary<string, object?> doc)
+    private static HashSet<Column> AllSolid(Dictionary<string, object?> doc)
     {
         var bbox = Editability.RegionBbox(doc, 16);
-        var y0 = new HashSet<(int, int)>();
+        var y0 = new HashSet<Column>();
         foreach (var column in Columns.Of(bbox)) y0.Add((column.X, column.Z));
         return y0;
     }
@@ -67,7 +67,7 @@ public sealed class EditabilityTests
             </regions>
             """);
         // Solid ground over x 0..7 only; everything else is open void.
-        var y0 = new HashSet<(int, int)>();
+        var y0 = new HashSet<Column>();
         for (var x = 0; x < 8; x++) for (var z = 0; z < 8; z++) y0.Add((x, z));
 
         var res = Editability.Compute(doc, y0, new(-4, -4, 12, 12));
@@ -143,8 +143,8 @@ public sealed class EditabilityTests
         // What the column holds decides it: with nothing in it there is nothing to break, so the break
         // exception cannot make it editable; with a canopy in it, it does.
         var applied = Doc($"{filters}{regions}<apply region=\"not-build-area\" block-place=\"no-void\" block-break=\"over-void-breakable\"/></regions>");
-        var empty = Editability.Compute(applied, [], new(-4, -4, 12, 12), occupied: new HashSet<(int, int)>());
-        var canopy = Editability.Compute(applied, [], new(-4, -4, 12, 12), occupied: new HashSet<(int, int)> { (8, 8) });
+        var empty = Editability.Compute(applied, [], new(-4, -4, 12, 12), occupied: new HashSet<Column>());
+        var canopy = Editability.Compute(applied, [], new(-4, -4, 12, 12), occupied: new HashSet<Column> { (8, 8) });
         await Assert.That(ZoneAt(empty, 8, 8)).IsEqualTo(EditZone.Sealed)
             .Because("an empty void column outside every build zone holds nothing to break and takes no block");
         await Assert.That(ZoneAt(canopy, 8, 8)).IsEqualTo(EditZone.Filtered);
@@ -223,8 +223,8 @@ public sealed class EditabilityTests
               <apply block="deny(void)"/>
             </regions>
             """);
-        var marked = new HashSet<(int, int)> { (2, 2) };
-        var y0 = new HashSet<(int, int)> { (2, 2), (3, 3) };
+        var marked = new HashSet<Column> { (2, 2) };
+        var y0 = new HashSet<Column> { (2, 2), (3, 3) };
         var res = Editability.Compute(doc, y0, new(-4, -4, 12, 12), floorMarks: marked);
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue().Because("a y=0 marker makes the column not void");
         await Assert.That(BridgesAt(res, 3, 3)).IsFalse().Because("ground is stood on, not bridged");
@@ -341,7 +341,7 @@ public sealed class EditabilityTests
               <apply block-place="not-void" region="everywhere"/>
             </regions>
             """);
-        var marked = new HashSet<(int, int)> { (2, 2) };
+        var marked = new HashSet<Column> { (2, 2) };
         var res = Editability.Compute(doc, marked, new(-4, -4, 12, 12), floorMarks: marked);
         await Assert.That(BridgesAt(res, 2, 2)).IsTrue().Because("the void rule passes a floor mark and it may be built across");
         await Assert.That(BridgesAt(res, 6, 6)).IsFalse().Because("the void rule refuses an empty column");

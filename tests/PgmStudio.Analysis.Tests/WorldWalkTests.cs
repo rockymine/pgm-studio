@@ -39,7 +39,7 @@ public sealed class WorldWalkTests
         // Floor to course 2 at x 0 and x 1, a block floating at course 6, a cave roof over x 0 from 17 to 20.
         var walk = WalkGround.OfBuilt([(0, 0, 0, 2), (0, 0, 17, 20), (1, 0, 0, 2)], [(0, 0, 6, 6), (0, 0, 40, 42), (1, 0, 6, 6)], []);
         var thing = CourseSet.Span(6, 6);
-        var ground = walk.Uncovered(new Dictionary<(int X, int Z), CourseSet> { [(0, 0)] = thing.Union(CourseSet.Span(40, 42)), [(1, 0)] = thing });
+        var ground = walk.Uncovered(new Dictionary<Column, CourseSet> { [(0, 0)] = thing.Union(CourseSet.Span(40, 42)), [(1, 0)] = thing });
 
         await Assert.That(ground.RoofOver(new WalkPlace(0, 0, 3))).IsEqualTo(17);
         await Assert.That(ground.RoofOver(new WalkPlace(0, 0, 21))).IsNull();

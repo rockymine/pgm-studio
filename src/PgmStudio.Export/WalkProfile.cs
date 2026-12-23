@@ -82,8 +82,8 @@ public static class WalkProfile
     {
         if (radius <= 0) return [];
 
-        var distance = new Dictionary<(int X, int Z), int>();
-        foreach (var (ring, near) in Columns.Of(path.Cells.Select(column => (Geom.Column)column)).Rings(radius).Select((ring, near) => (ring, near)))
+        var distance = new Dictionary<Column, int>();
+        foreach (var (ring, near) in Columns.Of(path.Cells).Rings(radius).Select((ring, near) => (ring, near)))
             foreach (var column in ring) distance[(column.X, column.Z)] = near;
 
         var found = new Dictionary<PieceId, Neighbour>();

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Dressing;
 
@@ -12,19 +13,19 @@ namespace PgmStudio.Build.Tests;
 public sealed class WayThroughTests
 {
     /// <summary>Flat ground over a rectangle, minus whatever is carved out of it.</summary>
-    private static Dictionary<(int X, int Z), int> Board(int wide, int deep,
+    private static Dictionary<Column, int> Board(int wide, int deep,
         Func<int, int, bool>? carved = null)
     {
-        var ground = new Dictionary<(int X, int Z), int>();
+        var ground = new Dictionary<Column, int>();
         for (var z = 0; z < deep; z++)
         for (var x = 0; x < wide; x++)
             if (carved is null || !carved(x, z)) ground[(x, z)] = 8;
         return ground;
     }
 
-    private static List<(int X, int Z)> Rect(int minX, int minZ, int maxX, int maxZ)
+    private static List<Column> Rect(int minX, int minZ, int maxX, int maxZ)
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var z = minZ; z <= maxZ; z++)
         for (var x = minX; x <= maxX; x++)
             cells.Add((x, z));

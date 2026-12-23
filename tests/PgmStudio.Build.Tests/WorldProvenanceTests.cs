@@ -113,7 +113,7 @@ public sealed class WorldProvenanceTests
     public async Task A_step_laying_no_course_in_a_column_owns_nothing_there()
     {
         var record = new WorldProvenance();
-        record.Lay(Wall, new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = default });
+        record.Lay(Wall, new Dictionary<Column, CourseSet> { [(5, 5)] = default });
 
         await Assert.That(record.StackAt(5, 5)).IsEmpty();
         await Assert.That(record.TopAt(5, 5)).IsNull();
@@ -183,7 +183,7 @@ public sealed class WorldProvenanceTests
         record.Paint([(5, 5), (6, 5)], 9, 9, "meadow");
         record.AddStep(Removing((5, 5), 12, 12));
 
-        var kept = record.Keeping(new Dictionary<(int X, int Z), CourseSet> { [(5, 5)] = CourseSet.Span(7, 12) });
+        var kept = record.Keeping(new Dictionary<Column, CourseSet> { [(5, 5)] = CourseSet.Span(7, 12) });
 
         await Assert.That(kept.StackAt(5, 5)).IsEquivalentTo(new[]
         {
@@ -193,7 +193,7 @@ public sealed class WorldProvenanceTests
         await Assert.That(kept.StackAt(6, 5)).IsEmpty();
     }
 
-    private static BuildStep Removing((int X, int Z) cell, int floor, int top) =>
+    private static BuildStep Removing(Column cell, int floor, int top) =>
         new(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, "cave", 0))
             { Removed = [new StepPart(null, RecordFixtures.Courses([cell], floor, top))] };
 }

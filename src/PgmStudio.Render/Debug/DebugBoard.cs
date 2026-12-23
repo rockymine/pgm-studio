@@ -15,11 +15,9 @@ public sealed record DebugRegion(ColumnRect Blocks, string Label, string Color, 
 /// <param name="Label">What the route is, for the legend.</param>
 /// <param name="Color">The route's colour.</param>
 /// <param name="Dashed">Draw it dashed.</param>
-/// <param name="Roofed">Where given, whether the route is under a roof at each block; those segments are thicker.</param>
-/// <param name="SegmentColors">Where given, the colour of the segment that ends at each block, so one route can
-/// turn from red to green where a goal comes into sight. A missing or short list falls back to
-/// <paramref name="Color"/>.</param>
-public sealed record DebugPath(IReadOnlyList<(int X, int Z)> Blocks, string Label, string Color, bool Dashed,
+/// <param name="Roofed">Whether the route is under a roof at each block, drawn thicker.</param>
+/// <param name="SegmentColors">The colour of the segment that ends at each block.</param>
+public sealed record DebugPath(IReadOnlyList<Column> Blocks, string Label, string Color, bool Dashed,
     IReadOnlyList<bool>? Roofed, IReadOnlyList<string>? SegmentColors = null);
 
 /// <summary>A set of block columns in one colour.</summary>
@@ -28,7 +26,7 @@ public sealed record DebugPath(IReadOnlyList<(int X, int Z)> Blocks, string Labe
 /// <param name="Color">Their colour.</param>
 /// <param name="Opacity">How strongly the colour covers what is under it.</param>
 /// <param name="Ground">Whether it colours the ground itself.</param>
-public sealed record DebugColumns(IReadOnlyCollection<(int X, int Z)> Blocks, string Label, string Color, double Opacity, bool Ground = false);
+public sealed record DebugColumns(IReadOnlyCollection<Column> Blocks, string Label, string Color, double Opacity, bool Ground = false);
 
 /// <summary>A single block marked with a shape and a label: a monument, a seat, a spawn point.</summary>
 public sealed record DebugMark(int X, int Z, string Label, string Color, DebugMarkShape Shape);
@@ -57,9 +55,8 @@ public enum DebugPlane
 /// <param name="Tag">Text drawn at the north-west end of the edges, such as the id of the shape they outline.</param>
 public sealed record DebugEdges(IReadOnlyList<BlockEdge> Edges, string Label, string Color, bool Dashed, string Tag = "");
 
-/// <summary>A measured distance drawn as an arrow between two points on the ground, labelled in blocks.
-/// Both ends are block columns and are drawn at the middle of their block.</summary>
-public sealed record DebugDistance((int X, int Z) From, (int X, int Z) To, string Label, string Color);
+/// <summary>A measured distance drawn as an arrow between the middles of two block columns, labelled in blocks.</summary>
+public sealed record DebugDistance(Column From, Column To, string Label, string Color);
 
 /// <summary>One debug picture as data, in blocks: ground heights or tones, in plan or cut, roofs, and the overlays a rule judges.</summary>
 public sealed class DebugBoard
@@ -73,16 +70,16 @@ public sealed class DebugBoard
     private readonly List<DebugEdges> edgeSets = [];
 
     /// <summary>The ground top of every column that has ground, null where the stage has no height.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int>? Heights { get; init; }
+    public IReadOnlyDictionary<Column, int>? Heights { get; init; }
 
     /// <summary>The ground as rectangles, for a stage with no height. Ignored where <see cref="Heights"/> is given.</summary>
     public IReadOnlyList<ColumnRect> Ground { get; init; } = [];
 
     /// <summary>Columns with a roof over the ground: a block over the head of someone standing there.</summary>
-    public IReadOnlySet<(int X, int Z)> Covered { get; init; } = new HashSet<(int X, int Z)>();
+    public IReadOnlySet<Column> Covered { get; init; } = new HashSet<Column>();
 
     /// <summary>Each cell's own colour as packed RGB, drawn in place of the height tone and lit by any heights.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int>? Tones { get; init; }
+    public IReadOnlyDictionary<Column, int>? Tones { get; init; }
 
     /// <summary>The plane the board's cells lie in; in a cut every second coordinate is a height.</summary>
     public DebugPlane Plane { get; init; } = DebugPlane.Plan;
@@ -98,14 +95,14 @@ public sealed class DebugBoard
     public IReadOnlyList<DebugEdges> EdgeSets => edgeSets;
 
     /// <summary>Tints any set of block columns.</summary>
-    public DebugBoard Columns(IEnumerable<(int X, int Z)> blocks, string label, string color, double opacity = 0.5)
+    public DebugBoard Columns(IEnumerable<Column> blocks, string label, string color, double opacity = 0.5)
     {
         columnSets.Add(new DebugColumns([.. blocks], label, color, opacity));
         return this;
     }
 
     /// <summary>Colours the ground of a set of columns, lit by the heights.</summary>
-    public DebugBoard Painted(IEnumerable<(int X, int Z)> blocks, string label, string color)
+    public DebugBoard Painted(IEnumerable<Column> blocks, string label, string color)
     {
         columnSets.Add(new DebugColumns([.. blocks], label, color, 1, Ground: true));
         return this;
@@ -156,7 +153,7 @@ public sealed class DebugBoard
         Edges(BlockEdge.Leaving(columns, columns.Contains), label, color, dashed, tag);
 
     /// <summary>Draws a route through the middles of the blocks it visits.</summary>
-    public DebugBoard Path(IReadOnlyList<(int X, int Z)> blocks, string label, string color,
+    public DebugBoard Path(IReadOnlyList<Column> blocks, string label, string color,
         bool dashed = false, IReadOnlyList<bool>? roofed = null, IReadOnlyList<string>? segmentColors = null)
     {
         paths.Add(new DebugPath(blocks, label, color, dashed, roofed, segmentColors));
@@ -180,14 +177,14 @@ public sealed class DebugBoard
     public IReadOnlyList<(string Color, string Text)> Keys => keys;
 
     /// <summary>An arrow between two blocks labelled with a text the caller measured, such as a walk distance.</summary>
-    public DebugBoard Distance((int X, int Z) from, (int X, int Z) to, string label, string color = DebugColors.Measure)
+    public DebugBoard Distance(Column from, Column to, string label, string color = DebugColors.Measure)
     {
         distances.Add(new DebugDistance(from, to, label, color));
         return this;
     }
 
     /// <summary>The straight distance between two blocks' middles, in blocks, as a label.</summary>
-    public DebugBoard Straight((int X, int Z) from, (int X, int Z) to, string color = DebugColors.Measure)
+    public DebugBoard Straight(Column from, Column to, string color = DebugColors.Measure)
     {
         var length = new Column(from.X, from.Z).DistanceTo(new Column(to.X, to.Z));
         return Distance(from, to, $"{length.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)} blocks", color);
@@ -211,7 +208,7 @@ public sealed class DebugBoard
     /// <summary>The same board with every second coordinate negated, so a cut draws with its heights rising up the page.</summary>
     internal DebugBoard Upright()
     {
-        static (int X, int Z) Flip((int X, int Z) cell) => HeightsUp.ToMap(cell);
+        static Column Flip(Column cell) => HeightsUp.ToMap(cell);
         static ColumnRect FlipRect(ColumnRect rect) => HeightsUp.ToMap(rect);
         static Column FlipColumn(Column column) => HeightsUp.ToMap(column);
 

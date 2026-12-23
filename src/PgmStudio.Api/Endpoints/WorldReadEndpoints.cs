@@ -147,7 +147,7 @@ internal static class WorldReads
     }
 
     /// <summary>The world as chunks, with the columns its map document opens to bridging, null where it has none.</summary>
-    public static (IReadOnlyList<AnvilRegion.Chunk> Chunks, HashSet<(int X, int Z)>? Bridgeable) Reach(BuiltRead read)
+    public static (IReadOnlyList<AnvilRegion.Chunk> Chunks, HashSet<Column>? Bridgeable) Reach(BuiltRead read)
     {
         List<AnvilRegion.Chunk> chunks = [.. AnvilRegion.FromWorld(read.Built.World)];
         return (chunks, read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null);
@@ -414,9 +414,8 @@ internal static class GridReads
             (place.Box.MinX + place.Box.LastX) / 2, (place.Box.MinZ + place.Box.LastZ) / 2)),
     ];
 
-    /// <summary>The smallest sample step that keeps a text grid within a hundred characters — the read is
-    /// meant for a terminal, and a board wider than one is unreadable at 1:1.</summary>
-    public static int DefaultEvery(IReadOnlyDictionary<(int X, int Z), int> surface)
+    /// <summary>The smallest sample step that keeps a text grid within a hundred characters.</summary>
+    public static int DefaultEvery(IReadOnlyDictionary<Column, int> surface)
     {
         if (surface.Count == 0) return 1;
         var width = ColumnRect.Around(surface.Keys).Width;
@@ -775,7 +774,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
-        var wanted = new List<(int X, int Z)>();
+        var wanted = new List<Column>();
         foreach (var at in HttpContext.Request.Query["at"])
         {
             var pair = (at ?? "").Split(',', StringSplitOptions.TrimEntries);
@@ -812,10 +811,8 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         foreach (var cell in wanted)
         {
             var stack = stacks[cell];
-            // TerrainProfile.SlopeAt is the painter's own formula, so the angle here is the one a slope band
-            // was picked by rather than a second reading of the same ground.
             var incline = surface.ContainsKey(cell)
-                ? $", ground {TerrainProfile.SlopeAt(surface, cell.X, cell.Z)}° from level"
+                ? $", ground {SurfaceGradient.Degrees(surface, cell.X, cell.Z)}° from level"
                 : "";
             written.AppendLine(
                 $"=== column ({cell.X}, {cell.Z}) — {stack.Count} solid block(s){incline} ===");
@@ -1127,7 +1124,7 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
             return;
         }
 
-        var points = new List<(int X, int Z)>();
+        var points = new List<Column>();
         var raw = Query<string?>("points", isRequired: false) ?? "";
         foreach (var piece in raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {

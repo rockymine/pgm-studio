@@ -19,9 +19,8 @@ public sealed record SpawnStructure
     /// team-tinted course in the shell reads.</summary>
     public required int TeamColor { get; init; }
 
-    /// <summary>The terrain it stands on, or null to leave the ground as it is — a spawn on a plateau the plan
-    /// already raised needs no foundation of its own.</summary>
-    public IReadOnlyDictionary<(int X, int Z), int>? Ground { get; init; }
+    /// <summary>The terrain it stands on, or null to leave the ground as it is.</summary>
+    public IReadOnlyDictionary<Column, int>? Ground { get; init; }
 
     /// <summary>The building around the spawn, or null for a spawn on open ground — and one is raised only
     /// where the <see cref="Frame"/> has walls to raise it on. A house style rather than a room style, for the
