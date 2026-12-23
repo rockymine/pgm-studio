@@ -72,7 +72,6 @@ src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Least	2
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Classify	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Slope	2
-src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.MovedOffRoad	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4

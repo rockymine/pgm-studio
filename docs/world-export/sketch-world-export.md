@@ -485,6 +485,10 @@ Each straight run is one line, wire with a torch at each end; a run of one block
 none, and a block the house stands on ends the run. In a hall the ground is the floor of the hall. A wool with a line
 of `structures.redstoneLines` in its region or right beside it keeps that one and is given no other.
 
+**A zone too tight for its line is reported, never widened.** The criterion *wool zone has room for its line* asks one free
+block between each door and the line, so the zone reaches 2 blocks past the door. A door on the void is not asked. The
+complaint names the fix: a smaller room, or the edge of the zone moved out.
+
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
 column of the structure there is at least its `float` of air before whatever stands below.
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a

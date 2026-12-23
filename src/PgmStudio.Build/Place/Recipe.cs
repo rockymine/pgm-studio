@@ -46,7 +46,8 @@ public sealed record RecipeBuild(Type From, Func<object, BlockState?, Stamp> Of,
 /// <param name="Settings">What it builds from.</param>
 /// <param name="At">Where it stands, or null as read.</param>
 /// <param name="Ground">The log whose ground counts, or null for the current one.</param>
-public sealed record SiteReading(object Settings, Placement? At = null, WorldProvenance? Ground = null);
+/// <param name="Built">What the recipe built, where the reading asked it already, or null.</param>
+public sealed record SiteReading(object Settings, Placement? At = null, WorldProvenance? Ground = null, Stamp? Built = null);
 
 /// <summary>The word, the settings and the make of one kind of piece.</summary>
 /// <param name="Word">The kind it builds, a <see cref="Vocabulary.PieceKinds"/> word.</param>

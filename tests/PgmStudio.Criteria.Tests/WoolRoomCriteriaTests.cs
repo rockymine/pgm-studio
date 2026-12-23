@@ -90,6 +90,45 @@ public sealed class WoolRoomCriteriaTests
     }
 
     [Test]
+    public async Task Each_door_with_less_than_a_free_block_and_the_row_of_the_line_before_it_is_named_with_the_fix()
+    {
+        var record = new WorldProvenance();
+        var edge = new List<ColumnRect>();
+        Room("onEdge", 0, 0, null);
+        Room("tight", 20, 1, null);
+        Room("roomy", 40, 2, null);
+        Room("twoDoors", 60, 1, 1);
+        Room("onVoid", 80, null, null);
+        var space = new Space(record, new VoxelWorld(), Regions: new Dictionary<string, Columns> { [PlayRegions.WoolEdge] = Columns.Of(edge) });
+
+        var faults = Failing.Of(space, [WoolRoomCriteria.WoolZoneRoomForLine]).ToDictionary(fault => fault.Subject.Piece!.Value.Unit);
+
+        await Assert.That(faults.Keys).IsEquivalentTo(["onEdge", "tight", "twoDoors"]);
+        await Assert.That(faults["onEdge"].Measured).IsEqualTo(0);
+        await Assert.That(faults["tight"].Where).IsEquivalentTo([new BlockPlace(22, 10, 0)]);
+        await Assert.That(faults["twoDoors"].Where).IsEquivalentTo([new BlockPlace(62, 10, 0), new BlockPlace(62, 10, 4)]);
+        await Assert.That(faults["tight"].Raised().Message).EndsWith(WoolRoomCriteria.WoolZoneRoomForLine.Fix!);
+
+        void Room(string unit, int x, int? north, int? south)
+        {
+            var room = new PieceId(PieceKinds.WoolRoom, unit, 0);
+            record.LayRect(x, 0, x + 4, 4, 10, 10, room);
+            foreach (var z in new[] { 0, 4 })
+                if (z == 0 || south is not null)
+                {
+                    record.LayRect(x, z, x + 1, z, 11, 14, room, "house/wall");
+                    record.LayRect(x + 3, z, x + 4, z, 11, 14, room, "house/wall");
+                    record.Clear([(x + 2, z)], 11, 12, room, StampParts.HouseDoor);
+                }
+                else record.LayRect(x, z, x + 4, z, 11, 14, room, "house/wall");
+            record.LayRect(x, 1, x, 3, 11, 14, room, "house/wall");
+            record.LayRect(x + 4, 1, x + 4, 3, 11, 14, room, "house/wall");
+            if (north is { } ahead) edge.Add(ColumnRect.FromSize(x, -ahead, 5, 1));
+            if (south is { } behind) edge.Add(ColumnRect.FromSize(x, 4 + behind, 5, 1));
+        }
+    }
+
+    [Test]
     public async Task A_room_beside_a_spawn_room_fails_and_one_a_block_apart_passes()
     {
         var beside = new PieceId(PieceKinds.WoolRoom, "beside", 0);

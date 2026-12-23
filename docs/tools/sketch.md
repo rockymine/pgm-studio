@@ -1191,7 +1191,7 @@ naming one thing seat as a unit, and a ground layer stating a seat seats on its 
 **What it rests on is the columns whose own span starts at its lowest course.** A crane standing on a quay with
 its jib over the harbour covers water it never touches, so the feet are what the seat is measured from; the cut
 still runs over the whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop
-takes (`PropSeating` reads a prop's resting course).
+takes (`SiteReadings` reads a prop's resting course).
 
 **The seat measures against terrain and any thing that states its own absolute height.** So a balloon over a
 ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was

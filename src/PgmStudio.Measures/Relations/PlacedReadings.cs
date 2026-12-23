@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -59,6 +60,22 @@ internal static class PlacedReadings
             new(nearest is not null, nearest, Where: [.. far.Select(door => (door.X, door.Y - 1, door.Z))],
                 Says: nearest is null ? $"the map has no {against.Word}" : $"{nearest} blocks from a door to the nearest {against.Word}"),
         ];
+    }
+
+    internal static IEnumerable<Reading>? DoorToEdge(Space space, Subject room, Other? against, int broken)
+    {
+        if (space.Regions?.GetValueOrDefault(against!.Word) is not { } edge) return null;
+        var near = (from front in RoomFloor.Fronts(space.Record).Where(front => front.Room == room.Piece)
+                    from door in front.Doors
+                    let at = (Column)door.Cell
+                    from cell in Ahead(door, at.Toward(front.Side), broken).Prepend(at).Where(edge.Contains)
+                    group (At: door, Steps: at.StepsTo(cell)) by front.Side into found
+                    let nearest = found.MinBy(door => door.Steps)
+                    orderby found.Key
+                    select (Side: found.Key, nearest.At, nearest.Steps)).ToList();
+        if (near.Count == 0) return [];
+        return [new(Value: near.Min(door => door.Steps), Where: [.. near.Select(door => (door.At.X, door.At.Y - 1, door.At.Z))],
+            Says: string.Join(" and ", near.Select(door => $"the edge of its protection is {Wording.Count(door.Steps, "block")} from the {door.Side.Word()} door")))];
     }
 
     internal static IEnumerable<Reading>? DoorToVoid(Space space, Subject room, Other? against, int broken)

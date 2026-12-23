@@ -92,6 +92,16 @@ public sealed class WoolLinesTests
     }
 
     [Test]
+    public async Task The_edge_of_a_room_is_every_row_with_ground_outside_whether_it_is_lined_or_not()
+    {
+        var land = Of(new ColumnRect(18, 18, 32, 28).Cells());
+        var rows = Columns.Of([new ColumnRect(20, 20, 30, 21), new ColumnRect(20, 20, 21, 28), new ColumnRect(29, 20, 30, 28)]);
+
+        await Assert.That(WoolLines.Edge(Board([StampSwitches.Line]), land)).IsEqualTo(rows);
+        await Assert.That(WoolLines.Edge(Board(), Of(Room.Cells()))).IsEmpty();
+    }
+
+    [Test]
     public async Task A_room_in_a_hall_asks_the_floor_of_the_hall_and_not_the_land_over_it()
     {
         var none = new HashSet<Column>();
