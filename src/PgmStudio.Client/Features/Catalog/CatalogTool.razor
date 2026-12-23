@@ -88,7 +88,7 @@
             <span class="lib-rail-title">Shape settings</span>
             <Button Variant="icon" Icon="x" Class="lib-rail-x" Title="Close" OnClick="CloseProbe" />
           </div>
-          <div class="lib-fig @(probe?.Rejection is null ? null : "cat-probe-fig--refused")">
+          <div class="lib-fig @(probe is not { Findings.Count: > 0 } ? null : "cat-probe-fig--refused")">
             @if (probe?.Svg is { } svg) { @((MarkupString)svg) }
             else { <span class="cat-probe-none">No shape</span> }
           </div>
@@ -96,13 +96,13 @@
 
         <div class="lib-rail-body">
         <p class="lib-rail-lead">Built with the generator's own checks. A shape that can't be built says why here.</p>
-        @if (probe?.Rejection is { } rejection)
+        @if (probe is { Findings.Count: > 0 })
         {
           <div class="cat-probe-reject">
-            <span class="cat-probe-code">@rejection.Code</span>
-            <p class="cat-probe-why">@rejection.Detail</p>
-            @if (rejection.MinW is { } minW && rejection.MinH is { } minH)
+            @foreach (var finding in probe.Findings) { <p class="cat-probe-why">@finding.Message</p> }
+            @if (probe.Findings.Any(finding => finding.Measured is not null))
             {
+              int minW = Least("w", probeW), minH = Least("h", probeH);
               <Button OnClick="() => ResizeTo(minW, minH)">Resize to @minW by @minH</Button>
             }
           </div>

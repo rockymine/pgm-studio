@@ -37,6 +37,13 @@ public sealed class MeasureCatalogueTests
             .Where(way => things.Any(thing => $" {way} ".Contains($" {thing} ", StringComparison.OrdinalIgnoreCase)))).IsEmpty();
     }
 
+    [Test]
+    public async Task No_role_of_a_stated_layout_is_also_a_piece_or_a_region_of_the_board()
+    {
+        string[] read = [.. PieceKinds.All, .. PlayRegions.All, .. BoardRegions.All];
+        await Assert.That(LayoutRoles.All.Intersect(read)).IsEmpty();
+    }
+
     // The list may only get shorter: a new thing or place is named by the criterion.
     [Test]
     public async Task Every_place_a_measure_finds_by_itself_is_pinned()

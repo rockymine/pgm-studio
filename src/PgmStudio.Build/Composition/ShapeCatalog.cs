@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Composition;
 
@@ -28,22 +29,7 @@ public sealed record CatalogShape(
     string? Note,
     ComposedBoard Plan);
 
-/// <summary>
-/// The vocabulary as data the studio can render — every form the pipeline can put in a
-/// box, each one emitted once and badged with how far it actually gets (<see cref="CatalogTier"/>).
-///
-/// <para>The reachable set is <b>collected by running the sampler</b>, never by restating its laws:
-/// <see cref="WoolEntries"/> sweeps <see cref="UnitRequests.WoolRequest"/> over seeds and a grid of the two
-/// inputs it reads (the hub edge it docks, the budget share it is given) and keeps the distinct requests.
-/// Retuning a chance or a
-/// cap in <see cref="UnitTuning"/> therefore moves the catalog with it — there is no second copy of the mix to
-/// drift.</para>
-///
-/// <para>Wool shapes are emitted <b>mouth-up</b> and deduplicated by cell pattern: the composer docks all four
-/// box edges, but the other three orientations are rigid motions of what is drawn here and would pad the grid
-/// four-fold without adding a shape. Both handednesses are kept — a flip is an authored variant, not a
-/// viewing angle.</para>
-/// </summary>
+/// <summary>Every form a box can hold, laid once, with how often the composer comes to it (<see cref="CatalogTier"/>).</summary>
 public static class ShapeCatalog
 {
     /// <summary>Seeds per sampler sweep. The wool draw is a short chain of chances over small integer ranges,
@@ -55,12 +41,11 @@ public static class ShapeCatalog
     /// makes a card read as its box kind at a glance — the same coding a whole composed board uses.</summary>
     private const string WoolPrefix = "wool";
 
-    /// <summary>The hub edge lengths and budget shares the sweep offers <see cref="UnitRequests.WoolRequest"/>.
-    /// They are the only two inputs it reads, and both quantize hard (the share becomes a depth in a three-cell
-    /// band, the edge length only gates the staple's full mouth), so a coarse grid saturates the outcomes.</summary>
     private static readonly int[] EdgeLengths = [4, 6, 8, 12, 16, 24, 40];
 
     private static readonly double[] BudgetShares = [10, 25, 50, 100, 200, 400];
+
+    private static int Lane => ComposerNumbers.NarrowestLane.LeastCells(ComposeRequest.DefaultCell);
 
     private static IReadOnlyList<CatalogShape>? cached;
 
@@ -83,34 +68,32 @@ public static class ShapeCatalog
     /// <see cref="WoolBoxEmitter.Fill"/> does not forward.</summary>
     private static IEnumerable<CatalogShape> WoolEntries()
     {
-        var lane = UnitTuning.WoolLaneWidthFloor;
+        var lane = Lane;
         var seen = new HashSet<ulong>();            // dedupe by cell pattern across every tier
         var entries = new List<CatalogShape>();
         var sampled = new HashSet<CompoundForm>();
         var n = 0;
 
-        foreach (var (fill, along, depth) in SampledRequests())
+        foreach (var (fill, size) in SampledWools())
         {
             sampled.Add(fill.Family);
             foreach (var flip in new[] { false, true })
             {
-                var box = new Box(WoolPrefix, BoxKind.Wool, ColumnRect.FromSize(0, 0, along, depth), along * depth);
-                if (WoolBoxEmitter.Fill(box, Side.North, fill.Family, lane, out _, flip, fill.Placement,
-                        fill.WoolAtEnd, fill.AttachmentWidth) is not { } filled) continue;
+                if (WoolBoxEmitter.Fill(WoolBox(fill with { Flip = flip }, size), Side.North, out _) is not { } filled) continue;
                 if (!seen.Add(PatternKey(filled))) continue;
-                entries.Add(WoolShape($"wool-{++n}", fill.Family, CatalogTier.InMix, along, depth, lane,
+                entries.Add(WoolShape($"wool-{++n}", fill.Family, CatalogTier.InMix, size.Along, size.Depth, lane,
                     Knobs(fill, flip), null, filled));
             }
         }
 
         // families the menu admits that no sampler asks for — drawn at their minimum box so the shape is legible
-        foreach (var family in FillMenu.For(BoxKind.Wool).Where(f => !sampled.Contains(f)))
+        foreach (var family in FillMenu.For(TeamRoles.Wool).Where(f => !sampled.Contains(f)))
         {
-            var (along, depth) = WoolBoxEmitter.MouthBox(family, lane);
-            var box = new Box(WoolPrefix, BoxKind.Wool, ColumnRect.FromSize(0, 0, along, depth), along * depth);
-            if (WoolBoxEmitter.Fill(box, Side.North, family, lane, out _) is not { } filled) continue;
+            var fill = WoolFill.Straight with { Family = family };
+            var size = WoolBoxEmitter.Least(fill, lane);
+            if (WoolBoxEmitter.Fill(WoolBox(fill, size), Side.North, out _) is not { } filled) continue;
             if (!seen.Add(PatternKey(filled))) continue;
-            entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.Reachable, along, depth, lane, [],
+            entries.Add(WoolShape($"wool-{++n}", family, CatalogTier.Reachable, size.Along, size.Depth, lane, [],
                 "On the fill menu and BoxFiller fills it, but no sampler draws one (G146).", filled));
         }
 
@@ -164,7 +147,7 @@ public static class ShapeCatalog
     /// <summary>The families the emitter builds that the wool menu (<see cref="FillMenu.For"/>) leaves off, read
     /// off the two lists rather than hard-coded, so admitting one removes it from here automatically.</summary>
     private static IEnumerable<CompoundForm> EmitterOnlyFamilies =>
-        ShapeEmitter.Families.Where(f => !FillMenu.For(BoxKind.Wool).Contains(f));
+        ShapeEmitter.Families.Where(f => !FillMenu.For(TeamRoles.Wool).Contains(f));
 
     /// <summary>The five knobs <see cref="ShapeEmitter.Emit"/> exposes and <see cref="WoolBoxEmitter.Fill"/>
     /// drops. Each is declared as a <b>function of the box</b>, not at a chosen size, so
@@ -188,36 +171,24 @@ public static class ShapeCatalog
             (w, h) => ShapeEmitter.Emit(CompoundForm.Scythe, w, h, lane, woolShift: 3));
     }
 
-    /// <summary>The distinct wool requests the sampler can make — collected by <b>running</b>
-    /// <see cref="UnitRequests.WoolRequest"/> over seeds and the grid of inputs it reads, plus the compact
-    /// demotion the seat step applies when a request finds no placement. The sampler owns its laws; this only
-    /// records what it produced.</summary>
-    private static IEnumerable<(WoolFill Fill, int Along, int Depth)> SampledRequests()
+    private static IReadOnlyCollection<DrawnWool> SampledWools()
     {
-        var distinct = new HashSet<(CompoundForm, RoomPlacement, bool, int, int, int)>();
-        var requests = new List<(WoolFill, int, int)>();
-
-        void Keep(WoolFill fill, int along, int depth)
-        {
-            if (distinct.Add((fill.Family, fill.Placement, fill.WoolAtEnd, fill.AttachmentWidth, along, depth)))
-                requests.Add((fill, along, depth));
-        }
-
-        foreach (var edgeLen in EdgeLengths)
+        var wools = new HashSet<DrawnWool>();
+        var envelope = Envelope.Derive(new ComposeRequest(8, 2, FoldMode.MirrorZ), new ComposeRng(0)) with { WoolLaneWidth = Lane };
+        foreach (var side in EdgeLengths)
             foreach (var share in BudgetShares)
                 for (ulong seed = 1; seed <= SweepSeeds; seed++)
                 {
-                    var (fill, along, depth) = UnitRequests.WoolRequest(new ComposeRng(seed), UnitTuning.WoolLaneWidthFloor, edgeLen, share, ComposeRequest.DefaultCell);
-                    Keep(fill, along, depth);
-                    // the seat step's fallback: any request that finds no placement is re-dispatched compact
-                    var compact = UnitRequests.Compact(
-                        new NeighbourRequest(UnitSide.Back, BoxKind.Wool, depth, along, "w", fill),
-                        UnitTuning.WoolLaneWidthFloor, ComposeRequest.DefaultCell);
-                    if (compact.Wool is { } laneWidth) Keep(laneWidth, compact.Along, compact.Depth);
+                    var wool = new WoolDesign(Lane, ComposeRequest.DefaultCell, new ComposeRng(seed)).Draw(side, share);
+                    var compact = new NeighbourRequest(WoolPrefix, TeamRoles.Wool, UnitSide.Back, wool.Size, wool.Fill).Compact(envelope);
+                    wools.Add(wool);
+                    wools.Add(new(compact.Wool!, compact.Size));
                 }
-
-        return requests;
+        return wools;
     }
+
+    private static Box WoolBox(WoolFill fill, BoxSize size) =>
+        new(WoolPrefix, TeamRoles.Wool, ColumnRect.FromSize(0, 0, size.Along, size.Depth), Lane, Wool: fill);
 
     private static IReadOnlyList<string> Knobs(WoolFill fill, bool flip)
     {
@@ -243,20 +214,20 @@ public static class ShapeCatalog
     /// slice (they multiply each form rather than adding one).</summary>
     private static IEnumerable<CatalogShape> CompoundEntries()
     {
-        var laneWidth = FillProfiles.HubLaneWidthFloor;
+        var laneWidth = Lane;
         var n = 0;
-        foreach (var form in FillMenu.For(BoxKind.Hub))
+        foreach (var form in FillMenu.For(TeamRoles.Hub))
         {
-            var box = new Box("hub", BoxKind.Hub, ColumnRect.FromSize(0, 0, 16, 12), 16 * 12);
-            if (HubBoxEmitter.Fill(box, form, laneWidth) is not { } hub) continue;
+            var box = new Box("hub", TeamRoles.Hub, ColumnRect.FromSize(0, 0, 16, 12), laneWidth, new HubFill(form));
+            if (HubBoxEmitter.Fill(box, out _) is not { } hub) continue;
             yield return new CatalogShape($"hub-{++n}", "hub", Token(form), CatalogTier.InMix,
                 16, 12, laneWidth, [], null, UnitPieces.AsPlan(hub, $"hub-{n}", box.Id));
         }
         n = 0;
-        foreach (var form in FillMenu.For(BoxKind.Frontline))
+        foreach (var form in FillMenu.For(TeamRoles.FrontLine))
         {
-            var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 16, 10), 16 * 10);
-            if (FrontlineBoxEmitter.Fill(box, form, laneWidth) is not { } front) continue;
+            var box = new Box("frontline", TeamRoles.FrontLine, ColumnRect.FromSize(0, 0, 16, 10), laneWidth);
+            if (FrontlineBoxEmitter.Fill(box, Side.North, form, out _) is not { } front) continue;
             yield return new CatalogShape($"front-{++n}", "frontline", Token(form), CatalogTier.InMix,
                 16, 10, laneWidth, [], null, UnitPieces.AsPlan(front, $"front-{n}", box.Id));
         }

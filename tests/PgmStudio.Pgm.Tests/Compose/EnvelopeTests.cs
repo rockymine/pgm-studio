@@ -28,7 +28,7 @@ public sealed class EnvelopeTests
     {
         var env = Derive(players, seed: 1);
         await Assert.That(env.Band).IsEqualTo(band);
-        await Assert.That(env.LandPerTeam).IsEqualTo(Envelope.LandPerTeamOf(band));
+        await Assert.That(env.LandPerTeam).IsEqualTo(ComposerNumbers.TeamLand.Of(band).Low!.Value);
     }
 
     [Test]
@@ -48,7 +48,7 @@ public sealed class EnvelopeTests
         double last = 0;
         foreach (var band in SizeBands.All)
         {
-            var land = Envelope.LandPerTeamOf(band);
+            var land = ComposerNumbers.TeamLand.Of(band).Low!.Value;
             await Assert.That(land > last).IsTrue().Because($"{band} must hold more than the band under it");
             last = land;
         }
@@ -132,14 +132,14 @@ public sealed class EnvelopeTests
         var env = Derive(12, symmetry: FoldMode.MirrorX, seed: 3);
         await Assert.That(env.Symmetry).IsEqualTo(FoldMode.MirrorX);
         // the x-primary unit sits strictly on the -x side of the axis, at least the margin away from it
-        await Assert.That(env.UnitMaxX <= -Envelope.AxisMarginCells).IsTrue();
+        await Assert.That(env.UnitMaxX <= -ComposerNumbers.CrossingHalf.LeastCells(env.Cell)).IsTrue();
     }
 
     [Test]
     public async Task Rot_180_unit_bounds_sit_on_the_positive_z_side()
     {
         var env = Derive(12, seed: 4);
-        await Assert.That(env.UnitMinZ >= Envelope.AxisMarginCells).IsTrue();
+        await Assert.That(env.UnitMinZ >= ComposerNumbers.CrossingHalf.LeastCells(env.Cell)).IsTrue();
         await Assert.That(env.UnitMinX < 0 && env.UnitMaxX > 0).IsTrue();
     }
 }

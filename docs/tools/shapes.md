@@ -87,7 +87,7 @@ not carry.
 
 The in-mix set is **collected by running the sampler**, never by restating its laws: the catalog sweeps the
 composer's own wool request over four thousand seeds and a grid of the two inputs it reads, and keeps the
-distinct requests. Retuning a chance or a cap in `UnitTuning` therefore moves the catalog with it, and there
+distinct requests. Retuning a chance or a limit in `ComposerNumbers` therefore moves the catalog with it, and there
 is no second copy of the mix to drift. The reachable set is whatever the production menu lists that the sweep
 never asked for, drawn at its minimum box; the emitter-only set is the families the menu excludes plus the
 five knobs the composer's fill path does not forward — and each of those carries the reason it stops where it

@@ -69,10 +69,16 @@ public static class LayoutRoles
     /// <summary>The mouth of a form: the side of it a player comes in by.</summary>
     public const string Entry = "entry";
 
+    /// <summary>The room at the end of a form.</summary>
+    public const string FormRoom = "form room";
+
+    /// <summary>The cells of a form along the side its hub lies at.</summary>
+    public const string DockedSide = "docked side";
+
     /// <summary>Every role.</summary>
     public static readonly string[] All =
     [
         Wing, Hall, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
-        SpawnPlace, GoalBody, MonumentBody, CoreLava, OriginFloor, Entry, HousePlan, BoulderSite, BuildCeiling,
+        SpawnPlace, GoalBody, MonumentBody, CoreLava, OriginFloor, Entry, FormRoom, DockedSide, HousePlan, BoulderSite, BuildCeiling,
     ];
 }

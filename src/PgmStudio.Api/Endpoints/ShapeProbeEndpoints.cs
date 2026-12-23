@@ -10,13 +10,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// GET /api/shapes/probe — emit one knob combination and report what the emitter said. This is the half of the
-/// catalog that a gallery cannot be: it goes through <see cref="BoxFiller"/>, so the profile check and the
-/// <see cref="DockingGate"/> run exactly as they do in composition, and a <b>refusal is a first-class answer</b>
-/// rather than an error. <see cref="FillRejection"/> already carries every reason as data; this only flattens it
-/// for the wire, passing the emitter's own message through rather than rewording it.
-/// </summary>
+/// <summary>GET /api/shapes/probe: lays one form in a wool box and answers with its picture, or with the findings that refuse it.</summary>
 [Operation(Area.Shapes, "Emit one knob combination and report what came out")]
 public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult>
 {
@@ -64,34 +58,19 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
         var mouth = SideWords.OfWord(Query<string?>("mouth", isRequired: false)) ?? Side.North;
 
         var placement = sideTuck ? RoomPlacement.SideTuck : RoomPlacement.Inline;
-        var box = new Box("wool", BoxKind.Wool, ColumnRect.FromSize(0, 0, boxW, boxH), boxW * boxH);
-        if (BoxFiller.Fill(box, mouth, laneWidth, family, out var rejection, flip, placement, woolAtEnd, attachW)
-            is not { } compound)
+        var fill = new WoolFill(family, placement, flip, woolAtEnd, attachW);
+        var box = new Box("wool", TeamRoles.Wool, ColumnRect.FromSize(0, 0, boxW, boxH), laneWidth, Wool: fill);
+        if (BoxFiller.Fill(box, mouth, out var refused) is not { } compound)
         {
-            await Send.ResponseAsync(
-                new ShapeProbeResult(null, Flatten(rejection, family), 0, []), cancellation: ct);
+            await Send.ResponseAsync(new ShapeProbeResult(null, refused, 0, []), cancellation: ct);
             return;
         }
 
         var svg = LayoutPicture.Svg(UnitPieces.AsPlan(compound, "probe"), ProbeScale);
         var parts = compound.Pieces.Select(p => p.Part).ToList();
         await Send.ResponseAsync(
-            new ShapeProbeResult(svg, null, BoxFiller.Land(compound), parts), cancellation: ct);
+            new ShapeProbeResult(svg, [], BoxFiller.Land(compound), parts), cancellation: ct);
     }
-
-    /// <summary>Flatten a refusal onto the wire. The detail is the emitter's or the gate's own words — a
-    /// reworded guard is a second copy free to disagree with the one that fired.</summary>
-    private static ShapeRejectionDto Flatten(FillRejection? rejection, CompoundForm family) => rejection switch
-    {
-        FillRejection.TooSmall t => new("too-small",
-            $"Below {family}'s minimum box of {t.MinW}×{t.MinH} cells at this lane width.", t.MinW, t.MinH),
-        FillRejection.NotOnMenu n => new("not-on-menu",
-            $"Not on this box kind's fill menu — it offers {string.Join(", ", n.Menu)}.", null, null),
-        FillRejection.IllegalDock d => new("illegal-dock",
-            $"The docking gate refused a {d.Mouth.Word()} mouth for the {family}: {d.Reason}.", null, null),
-        FillRejection.UnsupportedKnobs u => new("unsupported-knobs", u.Detail, null, null),
-        _ => new("refused", "The fill was refused with no stated reason.", null, null),
-    };
 }
 
 /// <summary>
@@ -110,13 +89,10 @@ public sealed class ShapeProbeSchemaEndpoint : EndpointWithoutRequest<ShapeProbe
         var families = ShapeEmitter.Families
             .Select(f =>
             {
-                // the DOCK frame (along × depth), not the emitter's canonical frame: the panel fills through a
-                // mouth, and a lateral-mouth family (donut, clamp) transposes between the two. Reporting
-                // ShapeEmitter.MinBox here would put 10×5 in the chip while a refusal said 5×10.
-                var (along, depth) = WoolBoxEmitter.MouthBox(f, laneWidth);
+                var (along, depth) = WoolBoxEmitter.Least(WoolFill.Straight with { Family = f }, laneWidth);
                 return new ShapeFamilyDto(
                     f.Word(), f.ToString(), along, depth,
-                    FillMenu.For(BoxKind.Wool).Contains(f), KnobsOf(f));
+                    FillMenu.For(TeamRoles.Wool).Contains(f), KnobsOf(f));
             })
             .ToList();
 

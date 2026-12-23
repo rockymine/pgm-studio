@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Shapes;
 
@@ -56,13 +57,14 @@ public sealed class ShapeMirrorTests
         // a single-entry family docked on a box's top: flipped, its entry lands at the mirror position along
         // that edge, so an overhanging dock can hang the compound either way
         const int laneWidth = 3;
-        var (along, depth) = WoolBoxEmitter.MouthBox(family, laneWidth);
-        var box = new PgmStudio.Build.Composition.Box("probe", BoxKind.Wool, ColumnRect.FromSize(0, 0, along + 2, depth + 2), 0);
-        var plain = BoxFiller.EntryOn(box, Side.North, laneWidth, family);
-        var flipped = BoxFiller.EntryOn(box, Side.North, laneWidth, family, flip: true);
+        var fill = WoolFill.Straight with { Family = family };
+        var (along, depth) = WoolBoxEmitter.Least(fill, laneWidth);
+        var box = new PgmStudio.Build.Composition.Box("probe", TeamRoles.Wool, ColumnRect.FromSize(0, 0, along + 2, depth + 2), laneWidth, Wool: fill);
+        var plain = BoxFiller.EntryOn(box, Side.North);
+        var flipped = BoxFiller.EntryOn(box with { Wool = fill with { Flip = true } }, Side.North);
         await Assert.That(plain).IsNotNull();
-        await Assert.That(flipped!.Value.Span.Min).IsEqualTo(along + 2 - plain!.Value.Span.Max);
-        await Assert.That(flipped.Value.Span.Min).IsNotEqualTo(plain.Value.Span.Min);
+        await Assert.That(flipped!.Value.Min).IsEqualTo(along + 2 - plain!.Value.Max);
+        await Assert.That(flipped.Value.Min).IsNotEqualTo(plain.Value.Min);
     }
 
     [Test]

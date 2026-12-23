@@ -1,114 +1,60 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;
 
-/// <summary>The frontline box kind: a join with no room (Bar · single · twin), rotation fixed — the spine docks the
-/// hub on the top edge and the arm tips are the face on the bottom edge, toward the axis.</summary>
+/// <summary>The form of a front line: the spine at the hub, the arms towards the enemy.</summary>
 public class FrontlineBoxEmitterTests
 {
-    private static Box Box(string id = "front") => new(id, BoxKind.Frontline, ColumnRect.FromSize(0, 0, 8, 6), 48);
+    private static Compound? Fill(int width, int depth, CompoundForm form, out Findings refused, IReadOnlyList<Span>? arms = null) =>
+        FrontlineBoxEmitter.Fill(new Box("frontline", TeamRoles.FrontLine, ColumnRect.FromSize(0, 0, width, depth), LaneWidth: 2), Side.North, form, out refused, arms);
 
-    // the runs a compound presents on one edge of the 8×6 test box — the tips on the face, the spine on the top
-    private static IReadOnlyList<EdgeSpan> Runs(Compound f, Side edge, int w = 8, int h = 6) =>
-        BoxInterfaces.Runs(BoxInterfaces.Of(f, w, h).Single(e => e.Edge == edge).Intervals);
+    private static IReadOnlyList<Span> Face(Compound front, int width, int depth) =>
+        BoxInterfaces.On(front, ColumnRect.FromSize(0, 0, width, depth), Side.South).Runs;
 
     [Test]
-    public async Task Bar_frontline_is_a_solid_wide_face_with_no_room()
+    public async Task The_spine_is_whole_at_the_hub_and_the_arms_end_at_the_face()
     {
-        var f = FrontlineBoxEmitter.Fill(Box(), CompoundForm.I, laneWidth: 2)!;
-
-        await Assert.That(f.Pieces.Count).IsEqualTo(1);
-        await Assert.That(f.Room).IsNull();
-        // the whole far edge is the wide face — one run
-        await Assert.That(Runs(f, Side.South).Count).IsEqualTo(1);
-        await Assert.That(Runs(f, Side.South)[0].Span.Length).IsEqualTo(8);
+        foreach (var (form, face) in new (CompoundForm, Span[])[]
+                 { (CompoundForm.I, [new(0, 8)]), (CompoundForm.L, [new(0, 6)]), (CompoundForm.U, [new(0, 2), new(6, 8)]) })
+        {
+            var front = Fill(8, 6, form, out _)!;
+            await Assert.That(front.Room).IsNull();
+            await Assert.That(BoxInterfaces.On(front, ColumnRect.FromSize(0, 0, 8, 6), Side.North).Runs).IsEquivalentTo(new[] { new Span(0, 8) });
+            await Assert.That(Face(front, 8, 6)).IsEquivalentTo(face);
+        }
     }
 
     [Test]
-    public async Task The_spine_lies_along_the_top_and_the_tips_along_the_face()
+    public async Task The_arms_stated_for_it_are_the_ones_laid() =>
+        await Assert.That(Face(Fill(10, 6, CompoundForm.U, out _, arms: [new(0, 2), new(4, 7)])!, 10, 6)).IsEquivalentTo(new Span[] { new(0, 2), new(4, 7) });
+
+    [Test]
+    [Arguments(4, 4, CompoundForm.L, FillRules.FormNotBuilt)]
+    [Arguments(3, 3, CompoundForm.U, FillRules.FormNotBuilt)]
+    [Arguments(8, 6, CompoundForm.Donut, FillRules.FormNotOffered)]
+    public async Task What_is_not_laid_states_why(int width, int depth, CompoundForm form, string rule)
     {
-        var f = FrontlineBoxEmitter.Fill(Box(), CompoundForm.U, laneWidth: 2)!;
-        await Assert.That(Runs(f, Side.North).Single().Span.Length).IsEqualTo(8);
-        await Assert.That(Runs(f, Side.South).Count).IsEqualTo(2);
+        await Assert.That(Fill(width, depth, form, out var refused)).IsNull();
+        await Assert.That(refused.Single().Rule).IsEqualTo(rule);
     }
 
     [Test]
-    public async Task Single_is_the_fat_L_with_the_tip_spanning_all_but_one_corridor()
+    public async Task Drawn_arms_keep_their_widths_their_bay_and_their_ends()
     {
-        // never the centred T: a T's narrow tip is the whole front-face hull, forcing a too-thin mid band. The
-        // fat L anchors its one arm at the spine's start and spans all but one lane width (the void notch)
-        var f = FrontlineBoxEmitter.Fill(Box(), CompoundForm.L, laneWidth: 2)!;
-
-        await Assert.That(f.Pieces.Count).IsEqualTo(2);                        // spine + the one fat leg
-        var tips = Runs(f, Side.South);
-        await Assert.That(tips.Count).IsEqualTo(1);
-        await Assert.That(tips[0].Span.Length).IsEqualTo(6);  // the leg tip: spine 8 − laneWidth 2
-        await Assert.That(tips[0].Span.Min).IsEqualTo(0);        // anchored at the spine's start
-    }
-
-    [Test]
-    public async Task Single_nulls_when_the_leg_cannot_be_strictly_wider_than_the_notch()
-    {
-        // the thin-leg L (leg ≤ notch) has the same too-thin band as the banned T and directed-nulls
-        var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 4, 4), 16);
-        await Assert.That(FrontlineBoxEmitter.Fill(
-            box, CompoundForm.L, laneWidth: 2)).IsNull();
-    }
-
-    [Test]
-    public async Task A_sampled_arm_layout_overrides_the_canonical_legs()
-    {
-        // an F on a 10-wide front: legs 2 and 3 with a 2-bay and a 3-wide end recess (ttvvtttxxx)
-        var box = new Box("frontline", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 10, 6), 60);
-        var f = FrontlineBoxEmitter.Fill(box, CompoundForm.U, laneWidth: 2,
-            armLayout: [(0, 2), (4, 3)])!;
-
-        await Assert.That(f.Pieces.Count).IsEqualTo(3);                        // spine + two uneven legs
-        var tips = Runs(f, Side.South, 10, 6);
-        await Assert.That(tips.Count).IsEqualTo(2);
-        await Assert.That(tips.Select(o => o.Span.Length).OrderBy(x => x).SequenceEqual([2, 3])).IsTrue();
-    }
-
-    [Test]
-    public async Task Sampled_layouts_respect_the_leg_laws_across_many_draws()
-    {
-        // the leg laws: every leg ≥ 2 wide; a pair within factor 2; the inter-leg bay 2–4; end recesses
-        // together at most a third of the spine; the single leg strictly wider than its notch
         var rng = new ComposeRng(7);
-        foreach (var w in new[] { 5, 6, 8, 10, 12 })
-            for (var i = 0; i < 100; i++)
+        foreach (var spine in new[] { 5, 6, 8, 10, 12 })
+            for (var draw = 0; draw < 100; draw++)
             {
-                if (FrontlineBoxEmitter.SampleArms(rng, w, 1) is { } single)
-                {
-                    var leg = single[0].Width;
-                    await Assert.That(leg > w - leg).IsTrue();                 // strictly wider than the notch
-                }
-                if (FrontlineBoxEmitter.SampleArms(rng, w, 2) is { } pair)
-                {
-                    var (a, b) = (pair[0], pair[1]);
-                    await Assert.That(a.Width >= 2 && b.Width >= 2).IsTrue();
-                    await Assert.That(a.Width <= 2 * b.Width && b.Width <= 2 * a.Width).IsTrue();
-                    var bay = b.Start - (a.Start + a.Width);
-                    await Assert.That(bay is >= 2 and <= 4).IsTrue();
-                    var ends = a.Start + (w - (b.Start + b.Width));
-                    await Assert.That(ends <= w / 3).IsTrue();
-                }
+                if (FrontlineBoxEmitter.SampleArms(rng, spine, 1, cell: 4) is [var single])
+                    await Assert.That(single.Length > spine - single.Length).IsTrue();
+                if (FrontlineBoxEmitter.SampleArms(rng, spine, 2, cell: 4) is not [var low, var high]) continue;
+                await Assert.That(Math.Min(low.Length, high.Length)).IsGreaterThanOrEqualTo(2);
+                await Assert.That(Math.Max(low.Length, high.Length)).IsLessThanOrEqualTo(2 * Math.Min(low.Length, high.Length));
+                await Assert.That(high.Min - low.Max).IsBetween(2, 4);
+                await Assert.That(low.Min + spine - high.Max).IsLessThanOrEqualTo(spine / 3);
             }
-    }
-
-    [Test]
-    public async Task Too_small_a_box_is_a_directed_null()
-    {
-        await Assert.That(FrontlineBoxEmitter.Fill(new Box("f", BoxKind.Frontline, ColumnRect.FromSize(0, 0, 3, 3), 9),
-            CompoundForm.U, laneWidth: 2)).IsNull();
-    }
-
-    [Test]
-    public async Task A_form_off_the_frontline_menu_throws()
-    {
-        await Assert.That(() => FrontlineBoxEmitter.Fill(Box(), CompoundForm.Donut, laneWidth: 2))
-            .Throws<ComposeException>();
     }
 }

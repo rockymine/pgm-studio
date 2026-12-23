@@ -66,7 +66,7 @@ public sealed class EmitterPlacementKnobTests
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, woolShift: 3);
         var ret = a.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
         await Assert.That(a.Room!.Rect.MinZ).IsEqualTo(3);
-        await Assert.That(ret.Rect.MinZ).IsEqualTo(3 + WoolBoxEmitter.RoomDepthCells);
+        await Assert.That(ret.Rect.MinZ).IsEqualTo(3 + ShapeEmitter.RoomDepthCells);
     }
 
     [Test]
@@ -125,7 +125,7 @@ public sealed class EmitterPlacementKnobTests
             await Assert.That(read).IsEqualTo(family);
             await Assert.That(overlap).IsFalse();
             // the room hangs perpendicular off the room piece — its long axis flips vs the inline room
-            await Assert.That(a.Room!.Rect.Width).IsEqualTo(WoolBoxEmitter.RoomDepthCells);
+            await Assert.That(a.Room!.Rect.Width).IsEqualTo(ShapeEmitter.RoomDepthCells);
             await Assert.That(a.Room!.Rect.Depth).IsEqualTo(LaneWidth);
         }
     }
@@ -139,7 +139,7 @@ public sealed class EmitterPlacementKnobTests
         var docked = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, roomPlacement: RoomPlacement.SideTuck);
         var inlineLeg = inline_.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
         var dockedLeg = docked.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
-        await Assert.That(inlineLeg.Rect.MinZ).IsEqualTo(WoolBoxEmitter.RoomDepthCells);
+        await Assert.That(inlineLeg.Rect.MinZ).IsEqualTo(ShapeEmitter.RoomDepthCells);
         await Assert.That(dockedLeg.Rect.MinZ).IsEqualTo(0);
         await Assert.That(docked.Room!.Rect.MinX).IsEqualTo(dockedLeg.Rect.MinX + LaneWidth);  // beside, not beyond
     }

@@ -33,6 +33,16 @@ public readonly record struct Span(int Min, int Max)
     /// <summary>The span moved by <paramref name="by"/>.</summary>
     public Span Shifted(int by) => new(Min + by, Max + by);
 
+    /// <summary>The runs from the lowest up, those that abut or share a block as one.</summary>
+    public static IReadOnlyList<Span> Merged(IEnumerable<Span> runs)
+    {
+        var merged = new List<Span>();
+        foreach (var run in runs.OrderBy(run => run.Min))
+            if (merged.Count > 0 && run.Min <= merged[^1].Max) merged[^1] = merged[^1].Around(run);
+            else merged.Add(run);
+        return merged;
+    }
+
     /// <summary>The shortest run holding both.</summary>
     public Span Around(Span other) => new(Math.Min(Min, other.Min), Math.Max(Max, other.Max));
 }

@@ -124,6 +124,29 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task Reached_takes_no_step_that_does_not_join()
+    {
+        var ring = Drawn("###", "#.#", "###");
+
+        var reached = ring.Reached([new Column(0, 0)], joins: (from, to) => from.X == to.X);
+
+        await Assert.That(reached).IsEqualTo(Columns.Of(new ColumnRect(0, 0, 1, 3)));
+    }
+
+    [Test]
+    public async Task StepsFrom_counts_the_walk_round_a_hole_and_leaves_out_what_no_seed_joins()
+    {
+        var set = Drawn("###.#", "#.#..", "#.#..");
+
+        var steps = set.StepsFrom([new Column(0, 2), new Column(9, 9)]);
+
+        await Assert.That(steps[(0, 2)]).IsEqualTo(0);
+        await Assert.That(steps[(2, 2)]).IsEqualTo(6);
+        await Assert.That(steps.ContainsKey((4, 0))).IsFalse();
+        await Assert.That(set.StepsFrom([new Column(0, 2)], most: 2).Count).IsEqualTo(3);
+    }
+
+    [Test]
     public async Task Reached_holds_the_part_of_each_seed_and_ignores_a_seed_outside()
     {
         var set = Drawn(

@@ -13,13 +13,13 @@ namespace PgmStudio.Pgm.Tests.Compose;
 /// straight lane at <c>ST8</c>'s standoff, and across both legs of an approach that goes round a hole.</summary>
 public sealed class WallPlacerTests
 {
-    private static readonly BoxRef WoolBox = new("wool-a", BoxKind.Wool);
+    private static readonly BoxRef WoolBox = new("wool-a", TeamRoles.Wool);
 
     // a frontline, a hub, a straight lane six cells long and a room at its end, in one column on a 4-block grid
     private static TeamUnit Straight() => new(
         [
-            new UnitPiece("frontline-t1", ColumnRect.FromSize(0, 0, 9, 3), Box: new BoxRef("frontline", BoxKind.Frontline)),
-            new UnitPiece("hub-t1", ColumnRect.FromSize(0, 3, 9, 6), Box: new BoxRef("hub", BoxKind.Hub)),
+            new UnitPiece("frontline-t1", ColumnRect.FromSize(0, 0, 9, 3), Box: new BoxRef("frontline", TeamRoles.FrontLine)),
+            new UnitPiece("hub-t1", ColumnRect.FromSize(0, 3, 9, 6), Box: new BoxRef("hub", TeamRoles.Hub)),
             new UnitPiece("wool-a-t1", ColumnRect.FromSize(3, 9, 3, 6), Box: WoolBox),
             new UnitPiece("wool-a-room", ColumnRect.FromSize(3, 15, 3, 2), WoolBox, PieceRoles.WoolRoom),
         ],
@@ -57,14 +57,14 @@ public sealed class WallPlacerTests
         await Assert.That(WallPlacer.Place(unit, cell: 4).Walls).IsEmpty();
     }
 
-    private static readonly BoxRef DonutBox = new("wool-b", BoxKind.Wool);
+    private static readonly BoxRef DonutBox = new("wool-b", TeamRoles.Wool);
 
     // a donut docked on the hub's right: an entry stub reaching past the entry bar beside the near leg, the two
     // legs, and the room at the far corner of the room bar
     private static TeamUnit Donut() => new(
         [
-            new UnitPiece("frontline-t1", ColumnRect.FromSize(-4, 6, 8, 6), Box: new BoxRef("frontline", BoxKind.Frontline)),
-            new UnitPiece("hub-t1", ColumnRect.FromSize(-4, 12, 9, 12), Box: new BoxRef("hub", BoxKind.Hub)),
+            new UnitPiece("frontline-t1", ColumnRect.FromSize(-4, 6, 8, 6), Box: new BoxRef("frontline", TeamRoles.FrontLine)),
+            new UnitPiece("hub-t1", ColumnRect.FromSize(-4, 12, 9, 12), Box: new BoxRef("hub", TeamRoles.Hub)),
             new UnitPiece("wool-b-t4", ColumnRect.FromSize(5, 14, 3, 5), Part: CompoundParts.Entry, Box: DonutBox),
             new UnitPiece("wool-b-t1", ColumnRect.FromSize(8, 16, 9, 3), Part: CompoundParts.EntryBar, Box: DonutBox),
             new UnitPiece("wool-b-t2", ColumnRect.FromSize(8, 12, 3, 4), Part: CompoundParts.Leg, Box: DonutBox),

@@ -32,4 +32,11 @@ public sealed class SpanTests
         await Assert.That(new Span(-9, 8).Multiples(4)).IsEquivalentTo([-8, -4, 0, 4]);
         await Assert.That(new Span(-9, 8).Offset(-8)).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task Merged_joins_runs_that_touch_or_overlap_in_order()
+    {
+        await Assert.That(Span.Merged([new(8, 10), new(0, 3), new(3, 5), new(4, 7)])).IsEquivalentTo(new Span[] { new(0, 7), new(8, 10) });
+        await Assert.That(Span.Merged([])).IsEmpty();
+    }
 }

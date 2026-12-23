@@ -221,11 +221,6 @@ public static class CompoundEdges
         catch (ArgumentException) { return null; }
     }
 
-    /// <summary>The lane width, in cells, a run <paramref name="widthCells"/> long can carry: the w2/w4/w6 rung it
-    /// tapers to — nearest rung, ties to the smaller (the fill menu's convention).</summary>
-    public static int LaneWidthOn(int widthCells) =>
-        new[] { 2, 4, 6 }.OrderBy(r => Math.Abs(r - widthCells)).ThenBy(r => r).First();
-
     // the distinct owner/mark names of the pieces walling a space, in first-encounter order over a
     // deterministic scan (empty when the classification carried no owner map)
     private static IReadOnlyList<string> WallsOf(

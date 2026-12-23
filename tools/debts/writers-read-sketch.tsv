@@ -42,10 +42,10 @@ src/PgmStudio.Api/Services/MapSource.cs	MapSource.ApplyAsync	2
 src/PgmStudio.Api/Services/SketchGeometryWrite.cs	SketchGeometryWrite.ReadAsync	2
 src/PgmStudio.Api/Services/SketchPartWrite.cs	SketchPartWrite.StoreAsync	1
 src/PgmStudio.Api/Services/SketchPreviews.cs	SketchPreviews.Of	1
-src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.AuthoredRoom	1
-src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildIntent	3
-src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.BuildLayout	4
-src/PgmStudio.Build/Composition/BoardCompiler.cs	BoardCompiler.Compile	1
+src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.AuthoredRoom	1
+src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.BuildIntent	3
+src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.BuildLayout	4
+src/PgmStudio.Build/Composition/Boards/BoardCompiler.cs	BoardCompiler.Compile	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Draw	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Edit	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Modifiers	1
@@ -53,7 +53,7 @@ src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.RoomStyles	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.RoomsOf	1
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.ShapeIds	2
 src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.Things	1
-src/PgmStudio.Build/Composition/ComposedSketch.cs	ComposedSketch	1
+src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs	ComposedSketch	1
 src/PgmStudio.Build/Composition/Composer.cs	Composer.Gate	1
 src/PgmStudio.Build/Composition/ComposerFingerprint.cs	ComposerFingerprint.SketchText	2
 src/PgmStudio.Build/Paint/MapPaint.cs	MapPaint.Over	1

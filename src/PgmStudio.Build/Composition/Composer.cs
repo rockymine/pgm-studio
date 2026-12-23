@@ -44,21 +44,21 @@ public static class Composer
         // ends up with can host it, and a face that can is equally valid crossed by a single band. The rank
         // draw is only made where the crossing's share can pay for two, so a band that cannot is untouched
         // as well.
-        var splitBand = MidCarver.LateralFlip(envelope.Symmetry) && rng.NextBool(MidCarver.SplitBandChance);
+        var splitBand = MidCarver.LateralFlip(envelope.Symmetry) && rng.NextBool(ComposerNumbers.SplitCrossing);
         // both row draws are made whenever a band could carry stones at all, so the sequence does not depend
         // on how they combine. A keyed row under a laterally flipping image needs the pair — its stones'
         // images land on the enemy's own faces, which only a second rank keeps clear of them — so asking to
         // key is also asking for two ranks wherever the share can pay for them.
-        var fine = !splitBand && rng.NextBool(MidCarver.FineRowChance);
-        var wantsPair = !splitBand && rng.NextBool(MidCarver.DoubleRankChance);
+        var fine = !splitBand && rng.NextBool(ComposerNumbers.StonesBeforeArms);
+        var wantsPair = !splitBand && rng.NextBool(ComposerNumbers.TwoRows);
         var doubleRank = MidCarver.AffordsTwoRanks(envelope)
                          && (wantsPair || (fine && MidCarver.LateralFlip(envelope.Symmetry)));
         var crossing = MidCarver.Crossing(envelope, splitBand, doubleRank, fine);
 
         for (var attempt = 0; attempt < ComposeAttempts; attempt++)
         {
-            if (TeamUnitAllocator.Allocate(envelope, rng, crossing) is not { } layout) continue;
-            if (TeamUnitFiller.Fill(layout, rng) is not { } filled) continue;
+            if (TeamUnitAllocator.Allocate(envelope, rng, crossing) is not { } boxes) continue;
+            if (TeamUnitFiller.Fill(boxes, envelope.Cell, rng) is not { } filled) continue;
             // place the finished unit rather than take where it was built: the allocator anchors on the hub, but
             // the face is what the mid docks, so re-anchor the unit on its face before the band is derived
             var unit = UnitPlacement.CentreFaceOnAxis(filled, envelope.Symmetry);
@@ -71,8 +71,8 @@ public static class Composer
             // its footprint — so the contract is read here, off the pieces, and an attempt that left land
             // unplaced or overran the band is resampled rather than shipped.
             var built = LandCells(unit);
-            if (built < envelope.UnitBudgetCells * UnitTuning.SpendFloor
-                || built > envelope.UnitBudgetCells * UnitTuning.SpendCeiling)
+            if (built < envelope.UnitBudgetCells * ComposerNumbers.LandSpent.Low
+                || built > envelope.UnitBudgetCells * ComposerNumbers.LandSpent.High)
             {
                 rejects?.Reject(new RejectRecord(
                     request.Seed, request.PlayersPerTeam, request.Teams, request.Symmetry, attempt, "spend",
@@ -111,18 +111,8 @@ public static class Composer
         return LayoutEvaluator.Gate(sketch, EvaluationProfile.Composer);
     }
 
-    /// <summary>The land a team unit holds, in cells — the distinct cells its pieces cover, so two pieces
-    /// meeting on a shared run count the overlap once. This is the currency the band's budget is stated in and
-    /// the one the corpus was measured in: ground a player stands on, not the boxes it was seated in.</summary>
-    public static int LandCells(TeamUnit unit)
-    {
-        var cells = new HashSet<(int X, int Z)>();
-        foreach (var piece in unit.Pieces)
-            for (var x = piece.Rect.MinX; x < piece.Rect.MinX + piece.Rect.Width; x++)
-                for (var z = piece.Rect.MinZ; z < piece.Rect.MinZ + piece.Rect.Depth; z++)
-                    cells.Add((x, z));
-        return cells.Count;
-    }
+    /// <summary>How many cells the pieces of a team cover.</summary>
+    public static int LandCells(TeamUnit unit) => Columns.Of([.. unit.Pieces.Select(piece => piece.Rect)]).Count;
 
     /// <summary>The intent of a composed board with the player count it is for written into its name and its
     /// <c>maxPlayers</c> — the only two places a board differs across the player counts of one size band.</summary>

@@ -239,9 +239,11 @@ public partial class CatalogTool
     private async Task ToggleSideTuck() { probeSideTuck = !probeSideTuck; await Emit(); }
     private async Task ToggleWoolAtEnd() { probeWoolAtEnd = !probeWoolAtEnd; await Emit(); }
 
+    private int Least(string field, int current) =>
+        (int)(probe?.Findings.FirstOrDefault(finding => finding.Field == field)?.Measured?.Low ?? current);
+
     private async Task ResizeTo(int w, int h)
     {
-        // the emitter told us the minimum; take it verbatim rather than nudging one axis at a time
         (probeW, probeH) = (w, h);
         await Emit();
     }
