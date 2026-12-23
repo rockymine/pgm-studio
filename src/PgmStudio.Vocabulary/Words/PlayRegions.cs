@@ -9,6 +9,9 @@ public static class PlayRegions
     /// <summary>Each wool's spawn, its protection and its monuments.</summary>
     public const string WoolGround = "wool ground";
 
+    /// <summary>The outermost blocks of each wool's protection that have ground outside it.</summary>
+    public const string WoolEdge = "wool edge";
+
     /// <summary>The lane in front of each spawn room and wool room door.</summary>
     public const string DoorApproach = "door approach";
 
@@ -31,5 +34,5 @@ public static class PlayRegions
     public const string SharedGround = "shared ground";
 
     /// <summary>Every region word.</summary>
-    public static readonly string[] All = [SpawnGround, WoolGround, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid, SharedGround];
+    public static readonly string[] All = [SpawnGround, WoolGround, WoolEdge, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid, SharedGround];
 }

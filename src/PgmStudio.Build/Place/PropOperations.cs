@@ -1,189 +1,50 @@
-using PgmStudio.Build.Reading;
-using PgmStudio.Criteria;
-using PgmStudio.Measures;
-using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Painting;
-using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
-using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using static PgmStudio.Build.PropAnswers;
 
 namespace PgmStudio.Build;
 
-/// <summary>Places the props that stand at one point: chests, boulders, schematics and clouds.</summary>
+/// <summary>Places the props that stand at one point: trees, boulders, chests, schematics and clouds.</summary>
 public static class PropOperations
 {
-    // Minecraft 1.8: the data of white and of light grey stained glass.
-    private const int WhiteGlass = 0, LightGreyGlass = 8;
-
-    /// <summary>Places a boulder and its copies whole, on the bed of any water it stands in.</summary>
-    public static void Boulder(DressingSite site, PropCopies<BoulderProp> copies)
+    /// <summary>Lays a prop and its copies, or none and an answer.</summary>
+    public static void Lay<T>(BuildSite site, PropCopies<T> copies) where T : PlacedProp
     {
-        var boulder = copies.Prop;
-        if (!Lies(site, boulder)) return;
-        var ground = site.Context.GroundFor(boulder);
-        var body = BoulderShapes.Body(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
-        var blocks = Settled(new Laying(site.World), ground, copies.Pieces[0].Placement.Frame, BoulderBlocks(body, boulder));
-        var placed = PropSeating.Seat(site, copies, blocks, wades: true, whole: true);
-        site.Place(copies, placed);
-        site.Stamps.AddRange((placed.Stamps ?? []).Select((stamp, copy) => new PropStamp(copies.Id.At(copy), stamp)));
+        var (dressing, prop) = (site.Dressing, copies.Prop);
+        var seats = copies.Pieces.Select(piece => site.Read(piece) is { } ready ? new PropSite(prop, Owned(copies, ready)) : null).OfType<PropSite>().ToList();
+        if (seats.All(seat => seat.Wanted.Count == 0)) return;
+        if (PropChecks.Declines(site, prop, seats) is { } declined)
+        {
+            dressing.Answers.Add(declined);
+            return;
+        }
+
+        var laid = seats.Select(seat => Laid(site, seat)).ToList();
+        dressing.Count(copies.Id.Kind, seats.Count);
+        if (prop is not BoulderProp && PropLanding.Cut(copies.Id, laid) is { } cut) dressing.Answers.Add(cut);
+        if (prop is SchematicProp schematic) Credit(dressing.SchematicBuilders, schematic.Style.Builder);
+        if (prop is TreeProp { Style: { Form: TreeForm.Copied } copied }) Credit(dressing.TreeBuilders, copied.Builder);
     }
 
-    /// <summary>Places a schematic and its copies.</summary>
-    public static void Schematic(DressingSite site, PropCopies<SchematicProp> copies)
+    private static ReadyPiece Owned<T>(PropCopies<T> copies, ReadyPiece ready) where T : PlacedProp => copies.Prop is not TreeProp ? ready
+        : ready with { Piece = ready.Piece with { Id = copies.Pieces.First(first => first.Placement.Frame.Origin == ready.Piece.Placement.Frame.Origin).Id } };
+
+    private static PropLanding Laid(BuildSite site, PropSite seat)
     {
-        var placed = PropSeating.Seat(site, copies, TreeBodies.Copied(copies.Prop.Style.BodyCells));
-        site.Place(copies, placed);
-        if (placed.Count > 0) Credit(site.SchematicBuilders, copies.Prop.Style.Builder);
+        var (dressing, piece) = (site.Dressing, seat.Ready.Piece);
+        var (stood, lands) = (seat.Stood(site.World), seat.Lands(site.Around));
+        site.Place(seat.Ready);
+        var landing = new PropLanding(site.World, [.. seat.Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z))],
+            lands.Where(at => site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece == piece.Id).ToHashSet());
+        if (landing.Landed.Count > 0) dressing.Raise(piece);
+        if (seat.Prop is BoulderProp) dressing.Stamps.Add(new PropStamp(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
+        else dressing.Clips.AddRange(seat.Wanted.Zip(stood).Where(at => !landing.Landed.Contains(at.Second.At))
+            .Select(at => new PropClip(piece.Id, at.Second.At.X, at.Second.At.Y, at.Second.At.Z, at.First.Block.Id, at.Second.Id)));
+        return landing;
     }
 
-    /// <summary>Adds the name of a builder once.</summary>
-    public static void Credit(List<string> builders, string? builder)
+    private static void Credit(List<string> builders, string? builder)
     {
         if (builder?.Trim() is { Length: > 0 } named && !builders.Contains(named, StringComparer.OrdinalIgnoreCase)) builders.Add(named);
-    }
-
-    /// <summary>Places a chest and its copies with their items, on the ground or at the course it states.</summary>
-    public static void Chest(DressingSite site, PropCopies<ChestProp> copies)
-    {
-        var chest = copies.Prop;
-        List<PropBlock> block = [new(0, 0, 0, Blocks.Chest, BlockGeometry.Fronting(Side.North), Buried: false)];
-        if (chest.Course is { } stated)
-        {
-            site.Place(copies, ChestAt(site, copies, block, stated));
-            return;
-        }
-
-        var ground = site.Context.GroundFor(chest);
-        var placed = PropSeating.Seat(site, copies, block);
-        foreach (var (piece, cells) in copies.Pieces.Zip(placed.Cells))
-            foreach (var (x, z) in cells)
-                if (ground.TryGetValue((x, z), out var top) && site.World.GetBlock(x, top, z).Id == Blocks.Chest)
-                    Placer.Lay(site.World, site.Log, ChestRecipes.Chest(chest.Items),
-                        new Placement(new Frame((x, z), (BlockGeometry.Front(site.World.GetBlock(x, top, z).Data) ?? Side.North).NorthOnto()), new Height.Absolute(top)), piece.Id);
-        site.Place(copies, placed);
-    }
-
-    /// <summary>Places a cloud and its copies in the air.</summary>
-    public static void Cloud(DressingSite site, PropCopies<CloudProp> copies)
-    {
-        var (world, cloud) = (site.World, copies.Prop);
-        var floor = cloud.Course ?? 0;
-        var clouds = PropSeating.Turned(copies, CloudBlocks(CloudShapes.Of(cloud.Form, cloud.Reach, cloud.Seed), cloud.Seed))
-            .Select(copy => new SeatedCopy(copy.Anchor, copy.Body, floor)).ToList();
-        var own = clouds.SelectMany(copy => copy.Body.Select(copy.At)).Select(block => (block.X, block.Y, block.Z)).ToHashSet();
-        if (own.Where(at => at.Y < VoxelWorld.MaxHeight && world.GetBlock(at.X, at.Y, at.Z).Id != Blocks.Air)
-                .OrderBy(at => at.Y).ThenBy(at => at.X).ThenBy(at => at.Z).Select(at => (BlockPlace?)at).FirstOrDefault() is { } taken
-            && TurnsAway(Declined(DressingRules.PropCut, cloud.Id, PieceKinds.Cloud,
-                $"has a block at ({taken.X}, {taken.Y}, {taken.Z}), inside {world.GetBlock(taken.X, taken.Y, taken.Z).Id} already standing") with { Blocks = FoundBlocks.Of([taken]) },
-                site.Answers, out var decline))
-        {
-            site.Answers.Add(decline!);
-            return;
-        }
-
-        var covered = new List<List<Column>>(clouds.Count);
-        var written = new HashSet<BlockPlace>();
-        var laying = new Laying(world);
-        foreach (var (piece, copy) in copies.Pieces.Zip(clouds))
-        {
-            var cells = new HashSet<Column>();
-            foreach (var (part, block) in copy.Body.Select(block => (block.Part, copy.At(block))).Where(set => set.Item2.Y < VoxelWorld.MaxHeight))
-            {
-                var at = (block.X, block.Y, block.Z);
-                if (laying.GetBlock(block.X, block.Y, block.Z).Id != Blocks.Air && !written.Contains(at)) continue;
-                laying.Set(piece.Id, block.X, block.Y, block.Z, block.Id, block.Data, part);
-                written.Add(at);
-                cells.Add((block.X, block.Z));
-            }
-            covered.Add([.. cells]);
-        }
-        laying.Lay(site.Log, BuildOperations.Place);
-        site.Place(copies, new PlacedCopies(clouds.Count, covered));
-    }
-
-    private static bool Lies(DressingSite site, BoulderProp boulder)
-    {
-        var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{boulder.X},{boulder.Z}";
-        var at = ColumnRect.FromSize(boulder.X, boulder.Z, 1, 1);
-        if (StatedCheck.Declines(SlopeCriteria.BoulderOffTheFace, new StatedRect(LayoutRoles.BoulderSite, at, Name: named), site.Context.GroundFor(boulder)) is { } steep)
-        {
-            if (!TurnsAway(steep, site.Answers, out var decline)) return true;
-            site.Answers.Add(decline!);
-            return false;
-        }
-        if (site.Context.Incline(boulder, boulder.X, boulder.Z) is { } incline && incline.Degrees >= incline.Cliff)
-            site.Answers.Add(new Finding(DressingRules.BoulderOnAFace,
-                $"boulder '{named}' stands at ({boulder.X}, {boulder.Z}) on ground inclined "
-                + $"{incline.Degrees} degrees, at least the {incline.Cliff} degrees its palette paints as a face",
-                Severity.Complaint, Field: "dressing.props", Subjects: [named]));
-        return true;
-    }
-
-    private static List<PropBlock> Settled(Laying world, IReadOnlyDictionary<Column, int> ground, Frame boulder, List<PropBlock> blocks)
-    {
-        if (blocks.Count == 0 || !ground.TryGetValue(boulder.Origin, out var anchorTop)) return blocks;
-        var restsAt = blocks.Min(block => block.Y);
-        var beds = blocks.Where(block => block.Y == restsAt).Select(block => boulder.ToMap((block.X, block.Z)))
-            .Where(column => ground.ContainsKey(column))
-            .Select(column => StandingWater.BedUnder(world, column.X, ground[column], column.Z)).ToList();
-        if (beds.Count == 0) return blocks;
-        var shift = StandingWater.BedUnder(world, boulder.Origin.X, anchorTop, boulder.Origin.Z) - beds.Min();
-        return shift == 0 ? blocks : [.. blocks.Select(block => block with { Y = block.Y + shift })];
-    }
-
-    private static List<PropBlock> BoulderBlocks(List<(int X, int Y, int Z, bool Buried)> body, BoulderProp boulder)
-    {
-        var solid = body.Select(block => (block.X, block.Y, block.Z)).ToHashSet();
-        return [.. body.Select(block =>
-        {
-            var (x, y, z, buried) = block;
-            var depth = 0;
-            while (solid.Contains((x, y + depth + 1, z))) depth++;
-            var (id, data) = boulder.Style.Rock.Resolve(new BucketContext(x, y, z, TerrainBucket.Surface, depth));
-            return new PropBlock(x, y, z, id, data, buried);
-        })];
-    }
-
-    private static PlacedCopies ChestAt(DressingSite site, PropCopies<ChestProp> copies, List<PropBlock> block, int course)
-    {
-        var (world, id) = (site.World, copies.Prop.Id);
-        var chests = PropSeating.Turned(copies, block).ToList();
-        foreach (var ((x, z), _) in chests)
-        {
-            var (rule, why) = world.GetBlock(x, course, z).Id is var there and not Blocks.Air
-                    ? (DressingRules.GroundTaken, $", where {there} already stands")
-                : world.GetBlock(x, course - 1, z).Id == Blocks.Air ? (DressingRules.NoGround, " with nothing under it") : ("", "");
-            if (rule.Length == 0) continue;
-            site.Answers.Add(Declined(rule, id, PieceKinds.Chest, $"is stated at ({x}, {course}, {z}){why}") with { Blocks = FoundBlocks.Of([(x, course, z)]) });
-            return PlacedCopies.None;
-        }
-
-        var claims = site.Claims(copies);
-        foreach (var (piece, ((x, z), turned)) in copies.Pieces.Zip(chests))
-        {
-            Placer.Lay(world, site.Log, ChestRecipes.Chest(copies.Prop.Items),
-                new Placement(new Frame((x, z), (BlockGeometry.Front(turned[0].Data) ?? Side.North).NorthOnto()), new Height.Absolute(course)), piece.Id);
-            claims.Claim(x, z);
-        }
-        return new PlacedCopies(chests.Count, [.. chests.Select(chest => new List<Column> { chest.Anchor })]);
-    }
-
-    private static List<PropBlock> CloudBlocks(IReadOnlyList<Ellipsoid> lobes, uint seed)
-    {
-        var blocks = Blob.Blocks(lobes, seed);
-        var filled = blocks.Select(block => (block.X, block.Y, block.Z)).ToHashSet();
-        return [.. blocks.Select(block =>
-        {
-            var (id, data) = !filled.Contains((block.X, block.Y - 1, block.Z)) ? (Blocks.StainedGlass, LightGreyGlass)
-                : block.OnRim ? (Blocks.Glass, 0)
-                : (Blocks.StainedGlass, WhiteGlass);
-            return new PropBlock(block.X, block.Y, block.Z, id, data, Buried: false, $"{StampParts.Lobe}/{block.Lobe + 1}");
-        })];
     }
 }
