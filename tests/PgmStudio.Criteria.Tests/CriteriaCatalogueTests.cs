@@ -22,7 +22,7 @@ public sealed class CriteriaCatalogueTests
             .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             .Where(method => method.ReturnType != typeof(Criterion)).Select(method => $"{method.DeclaringType!.Name}.{method.Name}").ToList();
         await Assert.That(own).IsEmpty();
-        await Assert.That(CriteriaCatalogue.All.Where(criterion => PgmStudio.Measures.MeasureCatalogue.Taking(criterion.Reads) is null).Select(criterion => criterion.Name)).IsEmpty();
+        await Assert.That(CriteriaCatalogue.All.Where(criterion => (criterion.Relation is { } relation ? MeasureCatalogue.Taking(relation) : MeasureCatalogue.Row(criterion.Reads)?.Read) is null).Select(criterion => criterion.Name)).IsEmpty();
     }
 
     [Test]
@@ -85,7 +85,21 @@ public sealed class CriteriaCatalogueTests
             .Select(criterion => criterion.Name).Order(StringComparer.Ordinal).ToList();
         await Assert.That(unread).IsEquivalentTo(Uncatalogued.Order(StringComparer.Ordinal).ToList());
         await Assert.That(CriteriaCatalogue.All.Where(criterion => criterion.Over is { } over
-            && !PgmStudio.Measures.MeasureCatalogue.All.Any(kind => kind.Read is not null && $"{kind.Measure} {kind.Kind}" == over)).Select(criterion => criterion.Name)).IsEmpty();
+            && MeasureCatalogue.Row(over.Reads)?.Read is null).Select(criterion => criterion.Name)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_criterion_reads_a_measure_or_names_a_relation_and_never_both() =>
+        await Assert.That(CriteriaCatalogue.All.Where(criterion => (criterion.Reads is null) == (criterion.Relation is null)).Select(criterion => criterion.Name)).IsEmpty();
+
+    [Test]
+    public async Task Every_limit_is_in_the_unit_of_what_its_criterion_reads()
+    {
+        var other = CriteriaCatalogue.All.SelectMany(criterion => criterion.Limits.Select(limit => (Criterion: criterion, Limit: limit)))
+            .Where(held => MeasureCatalogue.Row(held.Criterion.Reads) is var row
+                && (held.Limit.Unit, held.Limit.Counts) != (held.Criterion.Over is null ? (row?.Unit, row?.Counts) : (MeasureUnit.Times, null)))
+            .Select(held => $"{held.Criterion.Name} {held.Limit.Unit} {held.Limit.Counts}").ToList();
+        await Assert.That(other).IsEmpty();
     }
 
     [Test]

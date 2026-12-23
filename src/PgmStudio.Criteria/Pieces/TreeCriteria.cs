@@ -95,7 +95,7 @@ public static class TreeCriteria
 
     /// <summary>A tree shares no block and no block face with another tree.</summary>
     public static readonly Criterion TreesApart = new("treesApart", CriteriaGroups.Pieces, "A tree shares no block and no block face with another tree.",
-        Subject.Each(PieceKinds.Tree), "sharesNoFace", Severity.Decline, [], Against: PieceKinds.Tree, Alias: DressingRules.TreesTouch);
+        Subject.Each(PieceKinds.Tree), null, Severity.Decline, [], Against: PieceKinds.Tree, Relation: "sharesNoFace", Alias: DressingRules.TreesTouch);
 
     /// <summary>The ground under a tree's trunk is soil.</summary>
     public static readonly Criterion TreeOnSoil = Criterion.Complaint("treeOnSoil", CriteriaGroups.Pieces, "The ground under a tree's trunk is soil.", Subject.Each(PieceKinds.Tree), "rootsInSoil")
@@ -112,6 +112,6 @@ public static class TreeCriteria
     public static readonly IReadOnlyList<Criterion> All = [.. Distances, TreesApart, TreeOnSoil];
 
     private static Criterion Off(string name, string asks, string against, string limit, int least, string alias) =>
-        new(name, CriteriaGroups.Pieces, asks, Subject.Each(PieceKinds.Tree, StampParts.Foot), "distance across", Severity.Decline,
-            [Limit.Least(limit, least, "columns")], Against: against, Alias: alias);
+        new(name, CriteriaGroups.Pieces, asks, Subject.Each(PieceKinds.Tree, StampParts.Foot), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
+            [Limit.Least(limit, least, MeasureUnit.Blocks)], Against: against, Alias: alias);
 }

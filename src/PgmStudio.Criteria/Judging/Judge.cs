@@ -19,10 +19,10 @@ public static class Judge
 
     private static TakesReading? Taking(Criterion criterion)
     {
-        var first = MeasureCatalogue.Taking(criterion.Reads);
-        if (first is null || criterion.Over is null) return first;
-        return MeasureCatalogue.Taking(criterion.Over) is not { } second ? null : (space, subject, against, broken) =>
-            first(space, subject, against, broken) is { } readings && second(space, subject, against, broken) is { } divisors
+        var first = criterion.Relation is { } relation ? MeasureCatalogue.Taking(relation) : MeasureCatalogue.Row(criterion.Reads)?.Read;
+        if (first is null || criterion.Over is not { } over) return first;
+        return MeasureCatalogue.Row(over.Reads)?.Read is not { } second ? null : (space, subject, against, broken) =>
+            first(space, subject, against, broken) is { } readings && second(space, subject, over.Against, broken) is { } divisors
             && readings.Zip(divisors, Ratio).OfType<Reading>().ToList() is { Count: > 0 } ratios ? ratios : null;
     }
 

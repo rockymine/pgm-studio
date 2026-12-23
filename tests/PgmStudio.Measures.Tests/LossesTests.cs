@@ -82,7 +82,7 @@ public sealed class LossesTests
 
         var lost = Losses.Of(record).Where(loss => loss.Piece == Boulder);
 
-        await Assert.That(Losses.Share(record, Boulder, lost)).IsEqualTo(25.0);
+        await Assert.That(Losses.Share(record, Boulder, lost)).IsEqualTo(0.25);
         await Assert.That(Losses.Share(record, Boulder, [])).IsEqualTo(0.0);
     }
 
@@ -92,12 +92,13 @@ public sealed class LossesTests
         var record = Standing();
         record.Lay(0, 0, 10, 11, House);
         var space = new Space(record);
+        TakesReading Taking(MeasureValue value) => MeasureCatalogue.Row(new(MeasureName.Extent, MeasureWay.Count, value, MeasuredPlaces.Lost))!.Read!;
 
-        var blocks = MeasureCatalogue.Taking("extent lost")!(space, Boulder, null, 1)!.Single();
-        var share = MeasureCatalogue.Taking("extent share lost")!(space, Boulder, null, 1)!.Single();
+        var blocks = Taking(MeasureValue.Count)(space, Boulder, null, 1)!.Single();
+        var share = Taking(MeasureValue.Ratio)(space, Boulder, null, 1)!.Single();
 
-        await Assert.That((blocks.Value, share.Value, blocks.Against)).IsEqualTo((2.0, 25.0, (Subject?)House));
+        await Assert.That((blocks.Value, share.Value, blocks.Against)).IsEqualTo((2.0, 0.25, (Subject?)House));
         await Assert.That(blocks.Where!).IsEquivalentTo([(0, 10, 0), (0, 11, 0)]);
-        await Assert.That(MeasureCatalogue.Taking("extent lost")!(space, House, null, 1)!).IsEmpty();
+        await Assert.That(Taking(MeasureValue.Count)(space, House, null, 1)!).IsEmpty();
     }
 }

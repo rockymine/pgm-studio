@@ -13,7 +13,7 @@ public sealed class EvaluatorTermsEndpoint : EndpointWithoutRequest<List<TermDto
     private static readonly List<TermDto> Catalog =
     [
         .. LayoutEvaluator.AllTerms.Select(term => new TermDto(term.Id, term.RuleId, term.Kind == TermKind.Soft ? "soft" : "hard",
-            term.Limit is { } held ? new LimitDto(held.Name, held.Low, held.High, held.Unit) : null)),
+            term.Limit is { } held ? new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts) : null)),
     ];
 
     public override Task HandleAsync(CancellationToken ct) => Send.OkAsync(Catalog, ct);

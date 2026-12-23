@@ -85,15 +85,16 @@ public sealed class BoardReadingTests
     public async Task A_region_word_names_each_region_as_a_subject_and_the_count_is_read_on_the_map_or_for_each_team()
     {
         var space = Space(Regions());
-        IReadOnlyList<Reading>? Read(string kind, string word) => MeasureCatalogue.Taking($"extent {kind}")!(space, Subject.Map, word, 0)?.ToList();
+        IReadOnlyList<Reading>? Read(string found, Other word, Space of) =>
+            MeasureCatalogue.Row(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, found))!.Read!(of, Subject.Map, word, 0)?.ToList();
 
         await Assert.That(space.Named(Subject.Region(BoardRegions.FrontLine)).Select(subject => subject.ToString())).IsEquivalentTo(["front line 1 of red", "front line 2 of blue"]);
-        await Assert.That(Read("count", BoardRegions.Crossing)!.Single().Value).IsEqualTo(1);
-        await Assert.That(Read("count shared", BoardRegions.SteppingStone)!.Single().Value).IsEqualTo(1);
-        await Assert.That(Read("count of each team", BoardRegions.Lane)!.Select(reading => $"{reading.Subject} {reading.Value}"))
+        await Assert.That(Read(MeasuredPlaces.Regions, BoardRegions.Crossing, space)!.Single().Value).IsEqualTo(1);
+        await Assert.That(Read(MeasuredPlaces.Regions, new(BoardRegions.SteppingStone, Whose.Shared), space)!.Single().Value).IsEqualTo(1);
+        await Assert.That(Read(MeasuredPlaces.Regions, new(BoardRegions.Lane, Whose.Each), space)!.Select(reading => $"{reading.Subject} {reading.Value}"))
             .IsEquivalentTo(["lane of red 2", "lane of blue 2"]);
-        await Assert.That(Read("teams", BoardRegions.Lane)!.Single().Value).IsEqualTo(2);
-        await Assert.That(MeasureCatalogue.Taking("extent count")!(Space(null), Subject.Map, BoardRegions.Hole, 0)).IsNull();
+        await Assert.That(Read(MeasuredPlaces.Teams, BoardRegions.Lane, space)!.Single().Value).IsEqualTo(2);
+        await Assert.That(Read(MeasuredPlaces.Regions, BoardRegions.Hole, Space(null))).IsNull();
     }
 
     // A block of land two ways lead to, the room in it; the entry of the enclosure faces the western way.

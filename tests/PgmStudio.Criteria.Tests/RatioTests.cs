@@ -13,8 +13,11 @@ public sealed class RatioTests
         Standing: Standing.Stated(new MapIntent { Teams = [.. teams.Select(team => new TeamDef { Id = team, Name = team, Color = team })] }),
         Board: [.. Enumerable.Range(1, stones).Select(number => new BoardRegion(BoardRegions.SteppingStone, number, null, Columns.Of(new ColumnRect(number * 5, 0, number * 5 + 2, 2)), []))]);
 
+    private static MeasureAsked Counted(string found) => new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, found);
+
     private static Criterion Rule(double most) => Criterion.Complaint("stonesForEachTeam", CriteriaGroups.Layout, "A map has few stepping stones for each team.",
-        Subject.Map, "extent count shared", Limit.Most("stones", most, "regions")) with { Against = BoardRegions.SteppingStone, Over = "extent teams" };
+        Subject.Map, Counted(MeasuredPlaces.Regions), Limit.Most("stones", most, MeasureUnit.Times))
+        with { Against = new Other(BoardRegions.SteppingStone, Whose.Shared), Over = new Divisor(Counted(MeasuredPlaces.Teams)) };
 
     [Test]
     public async Task The_quotient_is_held_to_the_limit_and_said_with_both_readings()

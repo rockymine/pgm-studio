@@ -6,7 +6,9 @@ namespace PgmStudio.Criteria;
 /// <summary>The criteria that monuments, cores, wools and spawns stand the walking distances apart their rules state, over the built ground.</summary>
 public static class SpacingCriteria
 {
-    private const string ToOwn = "distance walked to own";
+    private static readonly MeasureAsked Walked = new(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least);
+
+    private static readonly Other OwnSpawn = new(PieceKinds.Spawn, Whose.Own);
 
     /// <summary>The steepest climb over a stretch of a walk to a goal, in degrees from level.</summary>
     public const int SteepestClimb = 40;
@@ -19,49 +21,49 @@ public static class SpacingCriteria
 
     /// <summary>The walk from a goal to its own team's nearest spawn.</summary>
     public static readonly Criterion GoalNearOwnSpawn = Goal("goalNearOwnSpawn",
-        "A goal is walked to from its own team's nearest spawn within the limit.", ToOwn, PieceKinds.Spawn, new Limit("walk to own spawn", 40, 90, "blocks"));
+        "A goal is walked to from its own team's nearest spawn within the limit.", Walked, OwnSpawn, new Limit("walk to own spawn", 40, 90, MeasureUnit.Blocks));
 
     /// <summary>The walk from a goal to its own team's nearest other goal.</summary>
     public static readonly Criterion OwnGoalsApart = Goal("ownGoalsApart",
-        "A goal is walked to from its own team's nearest other goal within the limit.", ToOwn, PlayRegions.Goal, new Limit("walk to own goal", 35, 65, "blocks"));
+        "A goal is walked to from its own team's nearest other goal within the limit.", Walked, new Other(PlayRegions.Goal, Whose.Own), new Limit("walk to own goal", 35, 65, MeasureUnit.Blocks));
 
     /// <summary>The walk from a goal to the other team's nearest goal.</summary>
     public static readonly Criterion OpposingGoalsApart = Goal("opposingGoalsApart",
-        "A goal is walked to from the other team's nearest goal within the limit.", "distance walked to enemy", PlayRegions.Goal, new Limit("walk to enemy goal", 85, 150, "blocks"));
+        "A goal is walked to from the other team's nearest goal within the limit.", Walked, new Other(PlayRegions.Goal, Whose.Enemy), new Limit("walk to enemy goal", 85, 150, MeasureUnit.Blocks));
 
     /// <summary>The walk from a wool to its own team's nearest other wool.</summary>
     public static readonly Criterion WoolsApart = Criterion.Complaint("woolsApart", CriteriaGroups.Goals,
-        "A wool is walked to from its own team's nearest other wool within the limit.", Subject.Each(PieceKinds.WoolRoom), ToOwn,
-        new Limit("walk to own wool", 50, 227, "blocks")) with { Against = PieceKinds.WoolRoom };
+        "A wool is walked to from its own team's nearest other wool within the limit.", Subject.Each(PieceKinds.WoolRoom), Walked,
+        new Limit("walk to own wool", 50, 227, MeasureUnit.Blocks)) with { Against = new Other(PieceKinds.WoolRoom, Whose.Own) };
 
     /// <summary>The walk from a wool to its own team's nearest spawn.</summary>
     public static readonly Criterion WoolFromSpawn = Criterion.Complaint("woolFromSpawn", CriteriaGroups.Goals,
-        "A wool is walked to from its own team's nearest spawn within the limit.", Subject.Each(PieceKinds.WoolRoom), ToOwn,
-        new Limit("walk to own spawn", 29, 176, "blocks")) with { Against = PieceKinds.Spawn };
+        "A wool is walked to from its own team's nearest spawn within the limit.", Subject.Each(PieceKinds.WoolRoom), Walked,
+        new Limit("walk to own spawn", 29, 176, MeasureUnit.Blocks)) with { Against = OwnSpawn };
 
     /// <summary>The walk to the nearest enemy spawn over that to its own nearest spawn lies in its limit.</summary>
     public static readonly Criterion GoalSpawnRatio = Goal("goalSpawnRatio",
-        "The walk from a goal to the nearest enemy spawn over that to its own nearest spawn lies within the limit.", "distance walked to enemy", PieceKinds.Spawn,
-        new Limit("enemy walk over own walk", 3, 4, "times")) with { Over = ToOwn };
+        "The walk from a goal to the nearest enemy spawn over that to its own nearest spawn lies within the limit.", Walked, new Other(PieceKinds.Spawn, Whose.Enemy),
+        new Limit("enemy walk over own walk", 3, 4, MeasureUnit.Times)) with { Over = new Divisor(Walked, OwnSpawn) };
 
     /// <summary>A goal's own team walks to it from its nearest spawn placing no block.</summary>
     public static readonly Criterion GoalWalkedTo = Goal("goalWalkedTo",
-        "A goal's own team walks to it from its nearest spawn placing no block.", "distance placed by own team", null);
+        "A goal's own team walks to it from its nearest spawn placing no block.", new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Count, MeasuredPlaces.PlacedBlocks), OwnSpawn);
 
     /// <summary>The careful walk from the goal's own team's nearest spawn climbs no stretch steeper than <see cref="SteepestClimb"/>.</summary>
     public static readonly Criterion GoalClimbedGently = Goal("goalClimbedGently",
-        "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", "heightDifference walked", PieceKinds.Spawn,
-        Limit.Most(nameof(SteepestClimb), SteepestClimb - 1, "degrees"));
+        "The careful walk from a goal's own team's nearest spawn climbs no stretch as steep as the limit.", new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Walk, MeasureValue.Greatest), OwnSpawn,
+        Limit.Most(nameof(SteepestClimb), SteepestClimb - 1, MeasureUnit.Degrees));
 
     /// <summary>A goal stands behind the front <see cref="FrontShare"/> of its own team's land, counted from the front toward the back.</summary>
     public static readonly Criterion GoalBehindFront = Goal("goalBehindFront",
-        "A goal stands behind the front share of its own team's land, counted from the front toward the back.", "extent team land", null,
-        Limit.Least(nameof(FrontShare), FrontShare, "share"));
+        "A goal stands behind the front share of its own team's land, counted from the front toward the back.", new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Ratio, MeasuredPlaces.TeamLand), null,
+        Limit.Least(nameof(FrontShare), FrontShare, MeasureUnit.Share));
 
     /// <summary>On a map that lays paths, a laid path's line comes within <see cref="PathReach"/> blocks of a column the goal owns.</summary>
     public static readonly Criterion GoalOnAPath = Goal("goalOnAPath",
-        "On a map that lays paths, a laid path comes within the limit of a column the goal owns.", "distance to line", StampParts.Paving,
-        Limit.Most(nameof(PathReach), PathReach, "blocks"));
+        "On a map that lays paths, a laid path comes within the limit of a column the goal owns.", new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Line), StampParts.Paving,
+        Limit.Most(nameof(PathReach), PathReach, MeasureUnit.Blocks));
 
     /// <summary>Every spacing criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
@@ -69,6 +71,6 @@ public static class SpacingCriteria
         GoalNearOwnSpawn, OwnGoalsApart, OpposingGoalsApart, WoolsApart, WoolFromSpawn, GoalSpawnRatio, GoalWalkedTo, GoalClimbedGently, GoalBehindFront, GoalOnAPath,
     ];
 
-    private static Criterion Goal(string name, string asks, string reads, string? against, params Limit[] limits) =>
+    private static Criterion Goal(string name, string asks, MeasureAsked reads, Other? against, params Limit[] limits) =>
         Criterion.Complaint(name, CriteriaGroups.Goals, asks, Subject.Region(PlayRegions.Goal), reads, limits) with { Against = against };
 }

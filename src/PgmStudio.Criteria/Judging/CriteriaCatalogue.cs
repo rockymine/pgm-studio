@@ -30,17 +30,17 @@ public static class CriteriaCatalogue
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>
     public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece) =>
-        All.Where(criterion => !MeasureCatalogue.OverEveryPiece(criterion.Reads) && !MeasureCatalogue.OverEveryPiece(criterion.Over) && criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
+        All.Where(criterion => !OverEveryPiece(criterion) && criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
             .SelectMany(criterion => Criteria.Judge.Ask(space, criterion, piece.Id)).Where(judgement => !judgement.Met);
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>
         judgements.GroupBy(judgement => judgement.Prop)
             .SelectMany(images => images.Key is null ? images : images.OrderBy(judgement => judgement.Met).Take(1));
 
-    /// <summary>The measure kind or named relation a criterion reads, or null where the catalogue holds no such name.</summary>
-    public static string? Measure(Criterion criterion) =>
-        criterion.Reads is not { } reads ? null
-        : MeasureCatalogue.Named.FirstOrDefault(relation => relation.Name == reads) is { } relation ? $"{relation.Measure} {relation.Kind}"
-        : MeasureCatalogue.All.Any(kind => $"{kind.Measure} {kind.Kind}" == reads) ? reads
-        : null;
+    /// <summary>What a criterion reads, itself or through its named relation, or null for a statement.</summary>
+    public static MeasureAsked? Measure(Criterion criterion) =>
+        criterion.Reads ?? MeasureCatalogue.Named.FirstOrDefault(relation => relation.Name == criterion.Relation)?.Reads;
+
+    private static bool OverEveryPiece(Criterion criterion) =>
+        new[] { Measure(criterion), criterion.Over?.Reads }.Any(asked => MeasureCatalogue.Row(asked) is { EveryPiece: true });
 }

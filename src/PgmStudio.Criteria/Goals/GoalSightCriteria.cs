@@ -8,19 +8,19 @@ public static class GoalSightCriteria
 {
     /// <summary>A player walks from the goal to open sky within <see cref="SkyWalkMost"/> blocks (OB40).</summary>
     public static readonly Criterion GoalNearOpenSky = Criterion.Complaint("goalNearOpenSky", CriteriaGroups.Goals,
-        "A player walks from the goal to open sky within the limit.", Subject.Region(PlayRegions.Goal), "distance to open sky", Limit.Most(nameof(SkyWalkMost), SkyWalkMost, "blocks")) with { Alias = ObjectiveRules.GoalBuried };
+        "A player walks from the goal to open sky within the limit.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.OpenSky), Limit.Most(nameof(SkyWalkMost), SkyWalkMost, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.GoalBuried };
 
     /// <summary>At least <see cref="SeenFromLeast"/> of the ground within its reach sees the goal (OB41).</summary>
     public static readonly Criterion GoalSeenAround = Criterion.Complaint("goalSeenAround", CriteriaGroups.Goals,
-        "At least the limit share of the ground within reach of the goal sees it.", Subject.Region(PlayRegions.Goal), "sight around", Limit.Least(nameof(SeenFromLeast), SeenFromLeast, "share")) with { Alias = ObjectiveRules.GoalHidden };
+        "At least the limit share of the ground within reach of the goal sees it.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Sight, MeasureWay.Around, MeasureValue.Ratio), Limit.Least(nameof(SeenFromLeast), SeenFromLeast, MeasureUnit.Share)) with { Alias = ObjectiveRules.GoalHidden };
 
     /// <summary>Every attacking team sees the goal ahead within <see cref="SeenAheadBy"/> of its walk (OB42).</summary>
     public static readonly Criterion GoalFoundEarly = Criterion.Complaint("goalFoundEarly", CriteriaGroups.Goals,
-        "Every attacking team sees the goal ahead within the limit share of its walk.", Subject.Region(PlayRegions.Goal), "sight ahead", Limit.Most(nameof(SeenAheadBy), SeenAheadBy, "share")) with { Alias = ObjectiveRules.GoalFoundLate };
+        "Every attacking team sees the goal ahead within the limit share of its walk.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Ratio), Limit.Most(nameof(SeenAheadBy), SeenAheadBy, MeasureUnit.Share)) with { Alias = ObjectiveRules.GoalFoundLate };
 
     /// <summary>A goal raised <see cref="Lookout.RaisedFrom"/> blocks or more has <see cref="PlatformLeast"/> level columns round it (OB50).</summary>
     public static readonly Criterion GoalStandsLow = Criterion.Complaint("goalStandsLow", CriteriaGroups.Goals,
-        "A goal raised over the ground round it has as many level columns beside it as the limit.", Subject.Region(PlayRegions.Goal), "heightDifference level round it", Limit.Least(nameof(PlatformLeast), PlatformLeast, "columns")) with { Alias = ObjectiveRules.GoalRaised };
+        "A goal raised over the ground round it has as many level columns beside it as the limit.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Count), Limit.Least(nameof(PlatformLeast), PlatformLeast, MeasureUnit.Columns)) with { Alias = ObjectiveRules.GoalRaised };
 
     /// <summary>No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
     public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goalUnderNoThing", CriteriaGroups.Goals,

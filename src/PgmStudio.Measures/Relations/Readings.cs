@@ -7,63 +7,63 @@ namespace PgmStudio.Measures;
 /// <summary>Takes a measure of one subject; no reading means nothing breaks the limit, and null that the space lacks what it reads.</summary>
 /// <param name="space">What may be read.</param>
 /// <param name="subject">The one piece, part or map measured.</param>
-/// <param name="against">The word measured to, or null.</param>
+/// <param name="against">The other thing measured to, or null.</param>
 /// <param name="broken">The first whole value that breaks the limit.</param>
-public delegate IEnumerable<Reading>? TakesReading(Space space, Subject subject, string? against, int broken);
+public delegate IEnumerable<Reading>? TakesReading(Space space, Subject subject, Other? against, int broken);
 
 internal static class Readings
 {
-    internal static IEnumerable<Reading>? VoidClosed(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? VoidClosed(Space space, Subject subject, Other? against, int broken) =>
         EnclosureVoids.Of(space, subject) is not var (beside, closed) ? null
         : [beside.IsEmpty ? new(false, Says: "no void beside its floor") : new(Value: closed.Count, Where: closed, Says: $"{closed.Count} of the {beside.Count} columns of its void hold a block under the roof")];
 
-    internal static IEnumerable<Reading>? Across(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Across(Space space, Subject subject, Other? against, int broken)
     {
-        if (space.Regions is null && Array.IndexOf(PlayRegions.All, against) >= 0) return null;
-        if (Distance.Across(space, subject, against!, broken) is not { } near) return [];
+        if (space.Regions is null && Array.IndexOf(PlayRegions.All, against?.Word) >= 0) return null;
+        if (Distance.Across(space, subject, against!.Word, broken) is not { } near) return [];
         var blocks = subject.BlocksIn(space.Record).OrderBy(column => column.Key).Select(column => (column.Key.X, column.Value.Lowest, column.Key.Z));
         return
         [
-            new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!),
-                Says: $"{near.Columns} columns from {near.Piece?.ToString() ?? against} at ({near.At.X}, {near.At.Z})"),
+            new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!.Word),
+                Says: $"{near.Columns} blocks from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"),
         ];
     }
 
-    internal static IEnumerable<Reading>? Tilt(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Tilt(Space space, Subject subject, Other? against, int broken) =>
         Line(space, subject) is { } line
             ? Stations(space, subject, line, HeightDifference.Across(space.Record, line, HeightDifference.SideReach), broken, "blocks higher on one side")
             : null;
 
-    internal static IEnumerable<Reading>? Climb(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Climb(Space space, Subject subject, Other? against, int broken) =>
         Line(space, subject) is { } line
             ? Stations(space, subject, line, HeightDifference.Along(space.Record, subject, line), broken, "blocks from one station to the next")
             : null;
 
-    internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, Other? against, int broken)
     {
         if (Line(space, subject) is null) return null;
         var over = space.Taking.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How == Taken.Replaced && loss.Piece.Built).ToList();
         return over.Count == 0 ? [] : [Of(over, over.Sum(loss => loss.Courses.Count), "laid over", loss => loss.Piece)];
     }
 
-    internal static IEnumerable<Reading>? Lost(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
         Losing(space, subject) is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
 
-    internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, string? against, int broken) =>
+    internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
         space.Lost.Keys.Where(piece => Array.IndexOf(Bodies, piece.Kind) >= 0).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
-            .SelectMany(piece => ShareLost(space, new Subject(piece, against), null, broken)!.Select(reading => reading with { Subject = piece }));
+            .SelectMany(piece => ShareLost(space, new Subject(piece, against?.Word), null, broken)!.Select(reading => reading with { Subject = piece }));
 
     private static readonly string[] Bodies = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud];
 
-    internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, Other? against, int broken) =>
         Losing(space, subject) is { Count: > 0 } lost
-            ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 1), "taken by", loss => loss.By.Piece)] : [];
+            ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece)] : [];
 
-    internal static IEnumerable<Reading>? Within(Space space, Subject subject, string? against, int broken) =>
-        Shared(space, subject, Extent.Within(space.Record, subject, against!));
+    internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
+        Shared(space, subject, Extent.Within(space.Record, subject, against!.Word));
 
-    internal static IEnumerable<Reading>? Inside(Space space, Subject subject, string? against, int broken) =>
-        Shared(space, subject, Extent.Inside(space.Record, subject, against!));
+    internal static IEnumerable<Reading>? Inside(Space space, Subject subject, Other? against, int broken) =>
+        Shared(space, subject, Extent.Inside(space.Record, subject, against!.Word));
 
     private static IEnumerable<Reading> Shared(Space space, Subject subject, IReadOnlyDictionary<PieceId, List<(int X, int Z)>> pieces)
     {
@@ -83,17 +83,17 @@ internal static class Readings
             Says: string.Join(", ", others.Select(group => $"{group.Blocks} blocks {words} {group.Piece}")));
     }
 
-    internal static IEnumerable<Reading>? Lips(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Lips(Space space, Subject subject, Other? against, int broken) =>
         Ground(space) is { } ground ? Runs(space, GroundJoins.Lips(ground), broken) : null;
 
-    internal static IEnumerable<Reading>? FlatFaces(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? FlatFaces(Space space, Subject subject, Other? against, int broken) =>
         Ground(space) is { } ground ? Runs(space, GroundJoins.FlatFaces(ground), broken) : null;
 
-    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, string? against, int broken) => Loose(space, touching: false);
+    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, Other? against, int broken) => Loose(space, touching: false);
 
-    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, string? against, int broken) => Loose(space, touching: true);
+    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, Other? against, int broken) => Loose(space, touching: true);
 
-    internal static IEnumerable<Reading>? Unwalked(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Unwalked(Space space, Subject subject, Other? against, int broken)
     {
         if (space.Ground is not { } ground) return null;
         var standing = space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground));
@@ -106,11 +106,11 @@ internal static class Readings
         ];
     }
 
-    internal static IEnumerable<Reading>? TurnsUnused(Space space, Subject subject, string? against, int broken) =>
+    internal static IEnumerable<Reading>? TurnsUnused(Space space, Subject subject, Other? against, int broken) =>
         Copies.Unused(space, subject.Thing()) is { } unused && space.Record.Listed(subject.Thing()) is { } piece
             ? [new(Value: unused, Where: Copies.At(space, piece), Says: $"{Copies.Words(piece)}, {unused} turns unused by its copies")] : null;
 
-    internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, string? against, int broken)
+    internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {
         if (Images.Unlike(space) is not { } unlike) return null;
         return Columns.Of(unlike.Keys.Select(cell => (Column)cell)).Components().Where(patch => patch.Count >= broken)
@@ -119,15 +119,15 @@ internal static class Readings
                     .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key is { } owner ? owner : Subject.Region("air")));
     }
 
-    internal static IEnumerable<Reading>? Stacks(Space space, Subject map, string? against, int broken) =>
+    internal static IEnumerable<Reading>? Stacks(Space space, Subject map, Other? against, int broken) =>
         space.World is { } world && Contents.Chests(world) is { Count: > 0 } chests
             ? chests.Select(chest => new Reading(Value: chest.Stacks, Where: [chest.At], Says: $"{chest.Stacks} item stacks",
                 Subject: Subject.Region($"chest at {chest.At.X},{chest.At.Y},{chest.At.Z}")))
             : null;
 
-    internal static IEnumerable<Reading>? Parts(Space space, Subject subject, string? against, int broken) =>
-        Contents.Parts(space, subject, against!) is { } parts
-            ? [new(Value: parts, Says: $"{parts} {against}", Where: [.. space.Record.BlocksOf(subject.Thing(), against)
+    internal static IEnumerable<Reading>? Parts(Space space, Subject subject, Other? against, int broken) =>
+        Contents.Parts(space, subject, against!.Word) is { } parts
+            ? [new(Value: parts, Says: $"{parts} {against.Word}", Where: [.. space.Record.BlocksOf(subject.Thing(), against.Word)
                 .SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))])]
             : null;
 

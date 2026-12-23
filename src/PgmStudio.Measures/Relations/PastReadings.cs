@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Movement;
-using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures;
 
@@ -20,16 +19,10 @@ internal static class PastReadings
         : WaysPast.Of(space, taken, aim).Where(entry => entry.Past.Placed > 0).OrderByDescending(entry => entry.Past.Placed).Take(1)
             .Select(entry => new Reading(false, Says: $"the way {Named(entry.Way)} asks for {entry.Past.Placed} more blocks round it"));
 
-    /// <summary>The width of the way past a piece that leaves one.</summary>
+    /// <summary>The width of the way past a piece that leaves one; to a named thing, 0 where it leads through.</summary>
     internal static TakesReading Width(WalkAim aim) => (space, subject, against, broken) =>
         Taken(space, subject) is not { } taken ? null
-        : WaysPast.Width(space, taken, broken, aim) is not (> 0 and var width, var way) ? []
-        : [new Reading(Value: width, Says: $"the way {Named(way)} is {width} blocks wide beside it")];
-
-    /// <summary>The width of the way to a wool past a piece, 0 where it leads through.</summary>
-    internal static TakesReading WidthToWools(WalkAim aim) => (space, subject, against, broken) =>
-        Taken(space, subject) is not { } taken ? null
-        : WaysPast.Width(space, taken, broken, aim, PieceKinds.WoolRoom) is not var (width, way) ? []
+        : WaysPast.Width(space, taken, broken, aim, against?.Word) is not var (width, way) || (width == 0 && against is null) ? []
         : [new Reading(Value: width, Says: $"the way {Named(way)} is {width} blocks wide beside it")];
 
     private static string Named(TeamWay way) => $"of {way.Team} to {way.To}";

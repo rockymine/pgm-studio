@@ -1,4 +1,5 @@
 using System.Globalization;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
@@ -6,14 +7,15 @@ namespace PgmStudio.Criteria;
 /// <param name="Name">The limit's name, as the constant holding it is named.</param>
 /// <param name="Low">Its lower edge, itself allowed, or null where open.</param>
 /// <param name="High">Its upper edge, itself allowed, or null where open.</param>
-/// <param name="Unit">What the numbers count.</param>
-public sealed record Limit(string Name, double? Low, double? High, string Unit)
+/// <param name="Unit">The unit of its numbers.</param>
+/// <param name="Counts">The things a count adds up, or null.</param>
+public sealed record Limit(string Name, double? Low, double? High, MeasureUnit Unit, string? Counts = null)
 {
     /// <summary>A limit met from <paramref name="low"/> up.</summary>
-    public static Limit Least(string name, double low, string unit) => new(name, low, null, unit);
+    public static Limit Least(string name, double low, MeasureUnit unit, string? counts = null) => new(name, low, null, unit, counts);
 
     /// <summary>A limit met up to <paramref name="high"/>.</summary>
-    public static Limit Most(string name, double high, string unit) => new(name, null, high, unit);
+    public static Limit Most(string name, double high, MeasureUnit unit, string? counts = null) => new(name, null, high, unit, counts);
 
     /// <summary>The range in words, without its unit: "3 to 4", "at least 3" or "at most 4".</summary>
     public string Words => (Low, High) switch

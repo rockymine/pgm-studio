@@ -17,14 +17,14 @@ internal static class TeamReadings
     /// <summary>Everything a team reaches only by placing more blocks than its kit holds.</summary>
     internal static TakesReading BeyondTheKit(WalkAim aim) => Failing(aim, way => way.Cost is not null && way.Cause == WalkCauses.BeyondTheKit);
 
-    /// <summary>The blocks a goal's own team places on its way to it.</summary>
-    internal static TakesReading PlacedByOwn(WalkAim aim) => (space, subject, against, broken) =>
+    /// <summary>The blocks a team places on its way from its spawn to its own thing.</summary>
+    internal static TakesReading PlacedOnTheWay(WalkAim aim) => (space, subject, against, broken) =>
         PlacedReadings.At(space, subject) is not { } goal
             || TeamWays.All(space, aim).FirstOrDefault(way => way.To == goal.Subject && string.Equals(way.Team, goal.Team, StringComparison.OrdinalIgnoreCase))
                 is not { Cost.Blocks: var blocks } ? null
         : blocks == 0 ? [] : [new Reading(false, Where: goal.Blocks, Says: $"{blocks} blocks placed on the way from its own spawn")];
 
-    internal static IEnumerable<Reading>? Uneditable(Space space, Subject subject, string? against, int broken)
+    internal static IEnumerable<Reading>? Uneditable(Space space, Subject subject, Other? against, int broken)
     {
         if (Measures.Uneditable.Patches(space) is not { } patches) return null;
         var surface = space.Ground!.Stacks;

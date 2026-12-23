@@ -1,33 +1,53 @@
 using System.Reflection;
-using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures.Tests;
 
 public sealed class MeasureCatalogueTests
 {
     [Test]
-    public async Task Every_measure_type_is_in_the_catalogue_and_every_kind_names_a_method_it_has()
+    public async Task Every_measure_type_is_in_the_catalogue_and_every_row_names_a_method_it_has()
     {
         var measures = typeof(MeasureCatalogue).Assembly.GetTypes()
             .Where(type => type.Namespace == typeof(MeasureCatalogue).Namespace && type is { IsPublic: true, IsAbstract: true, IsSealed: true })
             .Where(type => type != typeof(MeasureCatalogue) && type != typeof(Relations))
             .ToHashSet();
 
-        await Assert.That(MeasureCatalogue.All.Select(kind => kind.Kernel).ToHashSet().SetEquals(measures)).IsTrue();
-        foreach (var kind in MeasureCatalogue.All)
-            await Assert.That(kind.Kernel.GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == kind.Method)).IsTrue();
+        await Assert.That(MeasureCatalogue.All.Select(row => row.Kernel).ToHashSet().SetEquals(measures)).IsTrue();
+        foreach (var row in MeasureCatalogue.All)
+            await Assert.That(row.Kernel.GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == row.Method)).IsTrue();
     }
 
     [Test]
-    public async Task Every_kind_is_one_of_the_agreed_measures_and_stands_once()
+    public async Task Every_row_is_taken_in_a_way_of_its_measure_and_stands_once()
     {
-        await Assert.That(MeasureCatalogue.All.All(kind => MeasureCatalogue.Agreed.Contains(kind.Measure))).IsTrue();
-        await Assert.That(MeasureCatalogue.All.Select(kind => (kind.Measure, kind.Kind)).Distinct().Count())
-            .IsEqualTo(MeasureCatalogue.All.Count);
+        await Assert.That(MeasureCatalogue.All.Where(row => !MeasureWays.Of(row.Asked.Measure).Contains(row.Asked.Way)).Select(row => $"{row.Asked}")).IsEmpty();
+        await Assert.That(MeasureCatalogue.All.Select(row => row.Asked).Distinct().Count()).IsEqualTo(MeasureCatalogue.All.Count);
     }
 
     [Test]
-    public async Task Every_named_relation_reads_a_catalogued_kind_and_names_a_method_on_relations()
+    public async Task Every_row_names_what_it_counts_only_where_its_unit_is_a_count() =>
+        await Assert.That(MeasureCatalogue.All.Where(row => (row.Unit == MeasureUnit.Count) != (row.Counts is not null)).Select(row => $"{row.Asked}")).IsEmpty();
+
+    [Test]
+    public async Task No_way_is_named_after_a_thing_a_team_or_a_place()
+    {
+        string[] things = [.. PieceKinds.All, .. PieceParts.All, .. PlayRegions.All, .. BoardRegions.All, .. MeasuredPlaces.All, "team", .. Enum.GetValues<Whose>().Select(whose => whose.Spoken())];
+        await Assert.That(Enum.GetValues<MeasureWay>().Select(way => way.Spoken())
+            .Where(way => things.Any(thing => $" {way} ".Contains($" {thing} ", StringComparison.OrdinalIgnoreCase)))).IsEmpty();
+    }
+
+    // The list may only get shorter: a new thing or place is named by the criterion.
+    [Test]
+    public async Task Every_place_a_measure_finds_by_itself_is_pinned()
+    {
+        var found = MeasureCatalogue.All.Select(row => row.Asked.Found).OfType<string>().ToHashSet();
+        await Assert.That(found.SetEquals(MeasuredPlaces.All)).IsTrue();
+        await Assert.That(MeasuredPlaces.All.Length).IsEqualTo(56);
+    }
+
+    [Test]
+    public async Task Every_named_relation_reads_a_row_and_names_a_method_on_relations()
     {
         var relations = typeof(Relations).GetMethods(BindingFlags.Public | BindingFlags.Static).Select(method => method.Name).ToHashSet();
 
@@ -37,6 +57,6 @@ public sealed class MeasureCatalogueTests
         await Assert.That(methods.Select(method => method!.Method.Name).ToHashSet().SetEquals(relations)).IsTrue();
         await Assert.That(methods.All(method => method!.Method.DeclaringType == typeof(Relations))).IsTrue();
         foreach (var relation in MeasureCatalogue.Named)
-            await Assert.That(MeasureCatalogue.All.Any(kind => kind.Measure == relation.Measure && kind.Kind == relation.Kind)).IsTrue();
+            await Assert.That(MeasureCatalogue.All.Any(row => row.Asked == relation.Reads)).IsTrue();
     }
 }
