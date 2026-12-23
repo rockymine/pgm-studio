@@ -12,7 +12,8 @@ public static class TerrainThemeRules
     /// <remarks>Add a <c>material</c> to the <c>bands</c> entry or the <c>stack</c> entry the finding names. Set
     /// the <c>stops</c> entry the finding names to a block or a pattern.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Theme, RuleConcern.Terrain, Stops = RuleStop.Read,
-        Name = "material missing", Group = CriteriaGroups.Ground)]
+        Name = "material missing", Group = CriteriaGroups.Ground,
+        RefusesAt = [RuleMoments.Request, RuleMoments.List])]
     public const string MaterialMissing = "PT2";
 
     /// <summary>A sampled pattern's period is less than 2 blocks.</summary>
@@ -42,7 +43,7 @@ public static class TerrainThemeRules
     /// <remarks>Change the <c>surface</c> of the palette under the pieces the finding names in <c>themes</c> to a
     /// material without grass, only where dirt is unwanted.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World,
-        Name = "grass turned to dirt", Group = CriteriaGroups.Blocks)]
+        Name = "grass turned to dirt", Group = CriteriaGroups.Blocks, Verdict = Verdicts.Report)]
     public const string GrassTurnedToDirt = "PT8";
 
     /// <summary>The finest period a sampled pattern may vary over, in blocks — <see cref="BrushTooFine"/>'s

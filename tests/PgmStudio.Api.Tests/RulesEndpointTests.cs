@@ -32,14 +32,13 @@ public sealed class RulesEndpointTests
     private static readonly Type Layout = typeof(LayoutRules);
 
     private sealed record Row(
-        string Rule, string Family, string Owner, string Means, string? Fix,
+        string Name, string? Rule, string? Family, string? Owner, string? Means, string? Fix,
         string? Category, List<string>? Concerns, string? Level = null, string? LevelSource = null, RuleStop? Stops = null);
 
-    /// <summary>The gate rules that carry no category, named rather than counted. Each states how a room
-    /// frame is derived and no finding cites one, so there is no caller to branch and nothing to do about it
-    /// — they are constants because a rule may not live only in a markdown file. Any other rule arriving
-    /// without one is a rule added without its <c>[Rule]</c> attribute.</summary>
-    private static readonly string[] NothingRaises = ["WX1", "WX5", "WX7", "WX9"];
+    private static async Task<List<Row>> WithAnIdAsync() => [.. (await RulesAsync()).Where(rule => rule.Rule is not null)];
+
+    /// <summary>The ids nothing raises yet, which have no row.</summary>
+    private static readonly string[] NothingRaises = ["DC2"];
 
     private static async Task<List<Row>> RulesAsync(string query = "")
     {
@@ -74,8 +73,8 @@ public sealed class RulesEndpointTests
 
         await Assert.That(measured.Where(rule => rule.Rule != "WL14")
             .All(rule => rule is { Level: "measure", LevelSource: "tier" })).IsTrue();
-        await Assert.That(measured.Single(rule => rule.Rule == "WL14").Level).IsNull();
-        await Assert.That(rules.Single(rule => rule.Rule == "PL3").Level).IsNull();
+        await Assert.That(measured.Where(rule => rule.Rule == "WL14").All(rule => rule.Level is null)).IsTrue();
+        await Assert.That(rules.Where(rule => rule.Rule == "PL3").All(rule => rule.Level is null)).IsTrue();
     }
 
     /// <summary>A document field is marked in a fix and nowhere else: a meaning says what is wrong, and only
@@ -83,7 +82,7 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task Only_a_fix_marks_a_field()
     {
-        var marked = (await RulesAsync()).Where(rule => rule.Means.Contains('`')).Select(rule => rule.Rule).ToList();
+        var marked = (await WithAnIdAsync()).Where(rule => rule.Means!.Contains('`')).Select(rule => rule.Rule).ToList();
 
         await Assert.That(marked).IsEmpty();
     }
@@ -135,7 +134,7 @@ public sealed class RulesEndpointTests
     {
         var wingJoints = await RulesAsync("?family=hj");
 
-        await Assert.That(wingJoints.Select(rule => rule.Rule))
+        await Assert.That(wingJoints.Select(rule => rule.Rule!).Distinct())
             .IsEquivalentTo(new[] { "HJ1", "HJ2", "HJ3", "HJ4" });
     }
 
@@ -145,7 +144,7 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task No_rule_is_listed_without_a_description()
     {
-        var silent = (await RulesAsync()).Where(rule => string.IsNullOrWhiteSpace(rule.Means)).ToList();
+        var silent = (await WithAnIdAsync()).Where(rule => string.IsNullOrWhiteSpace(rule.Means)).ToList();
 
         await Assert.That(silent.Select(rule => $"{rule.Rule} ({rule.Owner})")).IsEmpty();
     }
@@ -156,7 +155,7 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task No_rule_is_listed_without_a_fix()
     {
-        var unhelpable = (await RulesAsync()).Where(rule => string.IsNullOrWhiteSpace(rule.Fix)).ToList();
+        var unhelpable = (await WithAnIdAsync()).Where(rule => string.IsNullOrWhiteSpace(rule.Fix)).ToList();
 
         await Assert.That(unhelpable.Select(rule => $"{rule.Rule} ({rule.Owner})")).IsEmpty();
     }
@@ -167,39 +166,28 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task Every_rule_says_what_it_is_about()
     {
-        var silent = (await RulesAsync())
+        var silent = (await WithAnIdAsync())
             .Where(rule => rule.Concerns is not { Count: > 0 })
             .ToList();
 
         await Assert.That(silent.Select(rule => $"{rule.Rule} ({rule.Owner})")).IsEmpty();
     }
 
-    /// <summary>And every rule a finding can cite carries a category. The four that do not are named, because
-    /// a category is what a caller branches on and a rule quietly missing one reads as a rule nothing
-    /// raises.</summary>
+    /// <summary>Every rule with an id carries the category a caller branches on.</summary>
     [Test]
-    public async Task Only_the_rules_nothing_raises_carry_no_category()
-    {
-        var uncategorized = (await RulesAsync())
-            .Where(rule => rule.Category is null)
-            .Select(rule => rule.Rule)
-            .ToList();
+    public async Task Every_rule_carries_a_category() =>
+        await Assert.That((await WithAnIdAsync()).Where(rule => rule.Category is null).Select(rule => rule.Rule!)).IsEmpty();
 
-        await Assert.That(uncategorized).IsEquivalentTo(NothingRaises);
-    }
-
-    /// <summary><b>No id is answered twice.</b> Nothing stops two classes declaring the same id, and a caller
-    /// reading the first of two rows gets whichever the ordering happened to put there.</summary>
+    /// <summary>A name stands for one row. An id may be shared, by the criteria split from one rule, and then one
+    /// constant declares it.</summary>
     [Test]
     public async Task No_rule_is_answered_twice()
     {
-        var doubled = (await RulesAsync())
-            .GroupBy(rule => rule.Rule)
-            .Where(group => group.Count() > 1)
-            .Select(group => $"{group.Key} from {string.Join(" and ", group.Select(rule => rule.Owner))}")
-            .ToList();
+        var rules = await RulesAsync();
 
-        await Assert.That(doubled).IsEmpty();
+        await Assert.That(rules.GroupBy(rule => rule.Name).Where(same => same.Count() > 1).Select(same => same.Key)).IsEmpty();
+        await Assert.That(rules.Where(rule => rule.Rule is not null).GroupBy(rule => rule.Rule)
+            .Where(same => same.Select(rule => rule.Owner).Distinct().Count() > 1).Select(same => same.Key)).IsEmpty();
     }
 
     /// <summary>The category is the axis a caller branches on: one word answers every rule they would act on
@@ -209,7 +197,7 @@ public sealed class RulesEndpointTests
     {
         var internals = await RulesAsync("?category=INTERNAL");
 
-        await Assert.That(internals.Select(rule => rule.Rule)).IsEquivalentTo(new[] { "EX3", "EX7", "EX8", "GS2", "RQ2", "RQ6" });
+        await Assert.That(internals.Select(rule => rule.Rule!).Distinct()).IsEquivalentTo(new[] { "EX3", "EX7", "EX8", "GS2", "RQ2", "RQ6" });
         await Assert.That(internals.All(rule => rule.Category == "internal")).IsTrue();
     }
 
@@ -298,7 +286,7 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task Every_rule_id_declared_anywhere_is_in_the_catalogue()
     {
-        var answered = (await RulesAsync()).Select(rule => rule.Rule).ToHashSet();
+        var answered = (await RulesAsync()).Select(rule => rule.Rule).OfType<string>().ToHashSet();
 
         var declared = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var dll in Directory.GetFiles(AppContext.BaseDirectory, "PgmStudio.*.dll"))
@@ -325,7 +313,7 @@ public sealed class RulesEndpointTests
 
         // A sweep that finds nothing would pass this vacuously, which is the one way it could be useless.
         await Assert.That(declared).IsNotEmpty();
-        await Assert.That(declared.Where(rule => !answered.Contains(rule.Key))
+        await Assert.That(declared.Where(rule => !answered.Contains(rule.Key) && !NothingRaises.Contains(rule.Key))
             .Select(rule => $"{rule.Key} declared at {rule.Value}")).IsEmpty();
     }
 }

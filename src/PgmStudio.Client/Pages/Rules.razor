@@ -4,8 +4,8 @@
 <PageTitle>Rules · PGM Studio</PageTitle>
 
 @* Every rule the studio can cite, read the way an author meets one: filtered by what it asks of them, listed
-   in the order a map is made, and opened to what it means and what to do. A check's rule id links here as
-   /rules?rule=ID. *@
+   by what it is about, and opened to what it means and what to do. A check links here as
+   /rules?rule=NAME, and an id opens too. *@
 
 <StudioShell>
   <ChildContent>
@@ -84,18 +84,18 @@
           {
             <EmptyState>No rule matches these filters. Clear a filter to see more.</EmptyState>
           }
-          @foreach (var family in Shown)
+          @foreach (var group in Shown)
           {
-            <div class="rules-family">
-              <div class="rules-family-head">
-                <b>@RuleWords.FamilyName(family.Key)</b><code>@family.Key</code><span class="rules-n">@family.Count()</span>
+            <div class="rules-group">
+              <div class="rules-group-head">
+                <b>@RuleWords.GroupLabel(group.Key)</b><span class="rules-n">@group.Count()</span>
               </div>
-              @foreach (var entry in family)
+              @foreach (var entry in group)
               {
-                var summary = RuleWords.FirstSentence(entry.Means);
-                <button type="button" role="option" class="rules-row" aria-selected="@(entry.Rule == selected ? "true" : "false")"
-                        title="@summary" @onclick="() => Select(entry.Rule)">
-                  <span class="rules-row-id">@entry.Rule</span>
+                var summary = RuleWords.Summary(entry);
+                <button type="button" role="option" class="rules-row" aria-selected="@(entry.Name == selected ? "true" : "false")"
+                        title="@summary" @onclick="() => Select(entry.Name)">
+                  <span class="rules-row-id" title="@entry.Name">@entry.Name</span>
                   <span class="rules-row-sum">@summary</span>
                   <span class="rules-row-act">@RuleWords.KindWord(entry)</span>
                 </button>
@@ -107,9 +107,9 @@
         <aside class="rules-detail" aria-label="The selected rule">
           @if (Selected is { } rule)
           {
-            <div class="rules-d" @key="rule.Rule">
+            <div class="rules-d" @key="rule.Name">
               <div class="rules-d-head">
-                <div class="rules-d-title"><b>@rule.Rule</b><span>@RuleWords.FamilyName(rule.Family)</span></div>
+                <div class="rules-d-title"><b>@rule.Name</b><span>@RuleWords.GroupLabel(rule.Group)@(rule.Rule is null ? "" : $" · {rule.Rule}")</span></div>
                 <div class="rules-d-act">
                   @if (RuleWords.IsLayoutRule(rule))
                   {
@@ -122,7 +122,7 @@
                   }
                   else
                   {
-                    <b>Method</b><span>States how something is worked out. No check stops a map on it.</span>
+                    <b>@RuleWords.KindWord(rule)</b>
                   }
                 </div>
               </div>
@@ -130,7 +130,7 @@
               <div class="rules-d-sec">
                 <h3 class="section-title">On this studio</h3>
                 <p class="rules-prose">@LevelText(rule)</p>
-                @if (admin)
+                @if (admin && rule.Rule is not null)
                 {
                   <div class="rules-seg" role="group" aria-label="What a finding citing this rule does">
                     @foreach (var (value, label) in LevelChoices)
@@ -143,10 +143,20 @@
                 }
               </div>
 
-              <div class="rules-d-sec">
-                <h3 class="section-title">Meaning</h3>
-                <p class="rules-prose">@((MarkupString)RuleWords.Inline(rule.Means))</p>
-              </div>
+              @if (rule.Asks is { } asks)
+              {
+                <div class="rules-d-sec">
+                  <h3 class="section-title">Asks</h3>
+                  <p class="rules-prose">@((MarkupString)RuleWords.Inline(asks))</p>
+                </div>
+              }
+              @if (rule.Means is { } means)
+              {
+                <div class="rules-d-sec">
+                  <h3 class="section-title">Meaning</h3>
+                  <p class="rules-prose">@((MarkupString)RuleWords.Inline(means))</p>
+                </div>
+              }
               @if (rule.Fix is { } fix)
               {
                 <div class="rules-d-sec">
@@ -165,41 +175,41 @@
                 </div>
               }
 
-              @if (MeasuredAs(rule) is { Count: > 0 } measured)
+              @if (rule.Criterion is { Limits.Count: > 0 } criterion)
               {
                 <div class="rules-d-sec">
-                  <h3 class="section-title">Measured as</h3>
+                  <h3 class="section-title">Limits</h3>
                   <div class="rules-terms">
-                    @foreach (var criterion in measured)
-                    {
-                      <span>@criterion.Asks <b>@string.Join(", ", criterion.Limits.Select(limit => limit.Words))</b></span>
-                    }
+                    <span><b>@string.Join(", ", criterion.Limits.Select(limit => limit.Words))</b></span>
                   </div>
                 </div>
               }
 
-              @if (RuleWords.Reachability.Any(step => step.Rule == rule.Rule))
+              @if (rule.Question is not null)
               {
                 <div class="rules-d-sec">
                   <h3 class="section-title">At every stage</h3>
                   <div class="rules-ladder">
-                    @foreach (var step in RuleWords.Reachability)
+                    @foreach (var step in SameQuestion(rule))
                     {
-                      <div class="@(step.Rule == rule.Rule ? "rules-ladder--me" : null)">
-                        <code>@step.Rule</code><span>@step.Asks</span>
+                      <div class="@(step.Name == rule.Name ? "rules-ladder--me" : null)">
+                        <b>@step.Name</b><span>@step.Asks</span>
                       </div>
                     }
                   </div>
                 </div>
               }
-              <div class="rules-d-sec">
-                <h3 class="section-title">Defined in</h3>
-                <p class="rules-owner"><code>@rule.Owner</code></p>
-              </div>
+              @if (rule.Owner is { } owner)
+              {
+                <div class="rules-d-sec">
+                  <h3 class="section-title">Defined in</h3>
+                  <p class="rules-owner"><code>@owner</code></p>
+                </div>
+              }
               <div class="rules-d-sec">
                 <h3 class="section-title">For agents</h3>
                 <div class="rules-api">
-                  <code>GET /api/rules?rule=@rule.Rule</code>
+                  <code>GET /api/rules?rule=@Uri.EscapeDataString(rule.Name)</code>
                   @if (admin)
                   {
                     <a class="action-btn" href="/api-docs" target="_blank" rel="noopener">API docs <i data-lucide="external-link"></i></a>

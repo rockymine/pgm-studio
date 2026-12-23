@@ -49,7 +49,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
         var criteria = CriteriaCatalogue.All
-            .Select(criterion => Dto(criterion, met.GetValueOrDefault(criterion)))
+            .Select(criterion => new CriterionMetDto(criterion.Name, met.GetValueOrDefault(criterion)))
             .ToList();
 
         if (TextAnswer.Wanted(HttpContext))
@@ -59,14 +59,6 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
         }
         await Send.OkAsync(new CriteriaReadDto(criteria, [.. judged.Where(judgement => !judgement.Met).Select(judgement => judgement.Raised(listed: limit))], front,
             listsMet ? [.. judged.Where(judgement => judgement.Met).Select(judgement => judgement.Reported(limit))] : null), ct);
-    }
-
-    internal static CriterionDto Dto(Criterion criterion, int met)
-    {
-        var read = CriteriaCatalogue.Measure(criterion);
-        return new(criterion.Name, criterion.Group, criterion.Asks, criterion.Subject.Word, criterion.Subject.Part, criterion.Against?.Word, criterion.Against?.Whose,
-            criterion.Relation, read?.Measure, read?.Way, read?.Value, read?.Found,
-            [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts, held.Spoken))], criterion.Verdict, met, criterion.Over?.ToString(), criterion.Alias);
     }
 
     private static string Text(IReadOnlyList<Judgement> judged, int limit, string? front)

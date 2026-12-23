@@ -469,7 +469,7 @@ Therefore:
 legitimate and both occur; the author picks. **Defaults: `float = 6`, `leak = 5`** — no dig, matching the
 corpus centre, which is why the correction was invisible for as long as it stood: both readings answer 0 at
 the shipped pair and part company only where an author states their own. The two mean nothing apart, and the
-game settings carry both on every core, an unstated one at its default, so no check raises `DC2`.
+game settings carry both on every core, an unstated one at its default, so no check raises `DC2` until the reader asks it (PG47).
 
 ### OB8 — one box function, two consumers
 
