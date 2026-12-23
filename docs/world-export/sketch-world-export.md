@@ -220,7 +220,7 @@ footprint, never embedded in or floating above it.
 ## 2. Room shell template (the shipped styles)
 
 Both the **wool cage** and the **spawn cube** are one shell whose footprint comes from the room's resolved
-frame — its plan piece inset one block, or the 8×8 marker-anchored default (WX1: the shipped 10×10 piece yields the original 8×8 shell) — finished by
+frame — its plan piece inset one block, or the 8×8 marker-anchored default (the shipped 10×10 piece yields the original 8×8 shell) — finished by
 a `RoomStyle` (that file's §7: a course stack per part, plus the pad and doorway stamped over them). Layers
 are numbered **from the floor** (floor = layer 0, roof = layer 8).
 
@@ -240,7 +240,7 @@ away from being something else.
 | 1 (doors begin) | bedrock + door opening | bedrock + door opening |
 | 0 (floor) | bedrock, **wool pad** (room colour) — wool spawn point | bedrock, **wool pad** (team colour) — player spawn |
 
-**Doors** (begin at layer 1; widths per `WX7` — 4 on a roomy even wall, 3 on an odd wall, 2 at
+**Doors** (begin at layer 1; widths — 4 on a roomy even wall, 3 on an odd wall, 2 at
 the 4-across minimum, or the width the room's house states):
 - **Wool cage:** one door per **stated door** — the plan states one at each entry interface, a land seam or an
   abutting build zone (WX6) — **3 tall**
@@ -448,9 +448,8 @@ block reads:
 export XML only — none of the structure synthesis or the constraints below touch them.
 
 - **The room's plan piece sizes the structure; the marker places the pad.** A wool or spawn marker on a
-  role piece takes the shell its piece resolves to (the frame rules,
-  WX1–WX7); a marker with no piece (hand-authored / sketch-origin intents) keeps the marker-anchored 8×8
-  default shell. The exported spawn/wool point is the **pad centre**, following any clearance shift (WX5).
+  role piece takes the shell its piece resolves to (`RoomFrames`); a marker with no piece (hand-authored / sketch-origin intents) keeps the marker-anchored 8×8
+  default shell. The exported spawn/wool point is the **pad centre**, following any clearance shift.
 - **X / Z live on the half-block lattice.** A whole coordinate is a grid line (the 2×2 pad straddles it); a
   `.5` coordinate is a block centre (a 1×1/3×3 pad). Parity must match on both axes — the pad is always
   square (WX3). A marker that mixes them is moved half a block onto one parity, with a complaint.
@@ -464,14 +463,20 @@ export XML only — none of the structure synthesis or the constraints below tou
 ## 5a. A stamp switched off, and the float check
 
 **Every stamp the build lays for a piece runs unless the piece switches it off.** A piece states the stamps it
-switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Six are switchable,
+switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Seven are switchable,
 each on the pieces it belongs to (`StampSwitches.Of`): the **marker** hanging over a wool room, a destroyable, a
 core or a control point; the redstone **outline** round a build area; a wall's own bedrock (**wall**); the
-**loot** chests of a wool room; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
+**loot** chests of a wool room and the redstone **line** at its edge; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
 `DestroyKitPairing`); and the **floatCheck** below. A switch is what a world built elsewhere asks for — its own
 marker, outline or wall already stands — and the piece stays a piece: it is placed, moved and read by every rule
 as before, and only the blocks of that one stamp are not laid. A control point with its marker off has no owner
 display region, since the marker is what that region names.
+
+**A drawn wool room is lined with redstone where ground meets its region** (`WoolLines`). The line lies on the
+outermost blocks inside the region, beside every block outside that the map draws land on or a build area covers.
+Each straight run is one line, wire with a torch at each end; a run of one block is one torch. A side on the void has
+none, and a block the house stands on ends the run. In a hall the ground is the floor of the hall. A wool with a line
+of `structures.redstoneLines` in its region or right beside it keeps that one and is given no other.
 
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
 column of the structure there is at least its `float` of air before whatever stands below.
@@ -499,9 +504,14 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground, the paint, the caves, the fluids and the snow commit their blocks themselves. A dressing prop gathers its blocks
+ground, the paint, the caves and the fluids commit their blocks themselves. A dressing prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
+
+**Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
+material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
+piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
+goes down from the top block. A mask reads its noise at the column's canonical image, so all images lie alike.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
@@ -542,7 +552,7 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 |---|---|---|
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp |
+| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the wool room |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
 | `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | the wool room |

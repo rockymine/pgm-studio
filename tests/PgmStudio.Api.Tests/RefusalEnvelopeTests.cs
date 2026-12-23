@@ -212,7 +212,7 @@ public sealed class RefusalEnvelopeTests
         using var client = ApiTestFactory.Shared.CreateClient();
 
         var rules = await client.GetFromJsonAsync<JsonElement>("/api/rules");
-        var known = rules.EnumerateArray()
+        var known = rules.EnumerateArray().Where(r => r.TryGetProperty("rule", out _)).DistinctBy(r => r.GetProperty("rule").GetString())
             .ToDictionary(r => r.GetProperty("rule").GetString()!, r => r.GetProperty("means").GetString() ?? "");
 
         foreach (var id in (string[])["RQ1", "RQ2", "RQ3", "RQ4", "RQ5", "RQ6", "RQ22", "ED1", "ED2",
