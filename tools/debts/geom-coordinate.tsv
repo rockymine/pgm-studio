@@ -69,7 +69,6 @@ src/PgmStudio.Build/Painting/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Painting/BiomeField.cs	NoiseBiome.At	1
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Mean	4
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Of	2
-src/PgmStudio.Build/Painting/SnowCover.cs	SnowCover.Neighbours	4
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Least	2
 src/PgmStudio.Build/Painting/SurfacePatches.cs	SurfacePatches.Neighbours	4
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Classify	4

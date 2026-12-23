@@ -498,9 +498,14 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground, the paint, the caves, the fluids and the snow commit their blocks themselves. A dressing prop gathers its blocks
+ground, the paint, the caves and the fluids commit their blocks themselves. A dressing prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
+
+**Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
+material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
+piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
+goes down from the top block. A mask reads its noise at the column's canonical image, so all images lie alike.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
