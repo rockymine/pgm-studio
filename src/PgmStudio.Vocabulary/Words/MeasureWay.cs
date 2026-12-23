@@ -65,9 +65,6 @@ public enum MeasureWay
 
     /// <summary>Along the line two things touch at.</summary>
     Contact,
-
-    /// <summary>Straight back from the line two things touch at.</summary>
-    Depth,
 }
 
 /// <summary>Which ways each measure may be taken.</summary>
@@ -78,7 +75,7 @@ public static class MeasureWays
     {
         MeasureName.Distance => [MeasureWay.StraightLine, MeasureWay.FlatLine, MeasureWay.Steps, MeasureWay.Walk, MeasureWay.Along],
         MeasureName.HeightDifference => [MeasureWay.Column, MeasureWay.Area, MeasureWay.Neighbours, MeasureWay.Along, MeasureWay.Across, MeasureWay.Walk, MeasureWay.Underneath],
-        MeasureName.Extent => [MeasureWay.Column, MeasureWay.Box, MeasureWay.Along, MeasureWay.Across, MeasureWay.Count, MeasureWay.Overlap, MeasureWay.Contact, MeasureWay.Depth],
+        MeasureName.Extent => [MeasureWay.Column, MeasureWay.Box, MeasureWay.Along, MeasureWay.Across, MeasureWay.Count, MeasureWay.Overlap, MeasureWay.Contact],
         MeasureName.Cover => [MeasureWay.Upwards, MeasureWay.Underneath, MeasureWay.Neighbours, MeasureWay.Overlap, MeasureWay.Inside, MeasureWay.Faces],
         _ => [MeasureWay.Line, MeasureWay.Around, MeasureWay.Ahead],
     };

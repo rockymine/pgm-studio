@@ -45,24 +45,23 @@ public class WingJointsTests
     [Arguments(WingJointRules.PartialEdge, 7, 0, 11, 4, RidgeAxis.AlongZ)]
     [Arguments(WingJointRules.SideBySide, 0, 0, 9, 4, RidgeAxis.AlongX)]
     [Arguments(WingJointRules.EndToEnd, 10, 5, 14, 9, RidgeAxis.AlongX)]
-    [Arguments(WingJointRules.WingOvertops, 0, -1, 6, 4, RidgeAxis.AlongZ)]
-    public async Task A_pair_that_meets_badly_is_one_complaint_naming_both_wings(string rule, int minX, int minZ, int maxX, int maxZ, RidgeAxis ridge)
+    public async Task A_pair_that_makes_no_joint_is_one_complaint_naming_both_wings(string rule, int minX, int minZ, int maxX, int maxZ, RidgeAxis ridge)
     {
         var wing = new Wing(ColumnRect.FromLast(minX, minZ, maxX, maxZ), new WingSpec(Ridge: ridge));
         var complaint = Check(Hall, wing).Single();
 
         await Assert.That((complaint.Rule, complaint.Severity, complaint.Field)).IsEqualTo((rule, Severity.Complaint, "wings"));
         await Assert.That(string.Join(' ', complaint.SubjectIds)).IsEqualTo("0 1");
-        await Assert.That(Joints(Hall, wing).Count).IsEqualTo(rule == WingJointRules.WingOvertops ? 1 : 0);
+        await Assert.That(Joints(Hall, wing)).IsEmpty();
     }
 
     [Test]
-    public async Task A_wing_longer_than_its_hall_is_named_by_the_role_its_ridge_gives_it()
+    public async Task A_wing_wider_than_its_hall_is_deep_joins_it_and_is_no_complaint()
     {
-        var message = Check(AlongZ(0, -1, 6, 4), Hall).Single().Message;
+        var wing = AlongZ(0, -1, 6, 4);
 
-        await Assert.That(message).Contains("fails wing 0");
-        await Assert.That(message).Contains("hall 1");
+        await Assert.That(Joints(Hall, wing).Single().Hall).IsEqualTo(0);
+        await Assert.That(Check(Hall, wing)).IsEmpty();
     }
 
     [Test]

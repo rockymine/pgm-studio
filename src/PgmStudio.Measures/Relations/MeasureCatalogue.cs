@@ -129,8 +129,6 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Overlap, MeasureValue.Count), MeasureUnit.Columns, typeof(Joints), nameof(Joints.Overlap), JointReadings.Overlap),
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Ratio), MeasureUnit.Share, typeof(Joints), nameof(Joints.Shared), JointReadings.Shared),
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Count), MeasureUnit.Count, typeof(Joints), nameof(Joints.RidgesAlong), JointReadings.Ridges, Counts: "ridges"),
-        new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Joints), nameof(Joints.Length), JointReadings.Length),
-        new(new(MeasureName.Extent, MeasureWay.Depth, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Joints), nameof(Joints.Depth), JointReadings.Depth),
         new(new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), MeasureUnit.Blocks, typeof(Cover), nameof(Cover.Over), BuiltReadings.AirOver),
         new(new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.Under), BlockReadings.Under),
         new(new(MeasureName.Cover, MeasureWay.Neighbours, MeasureValue.Ratio), MeasureUnit.Share, typeof(GroupShare), nameof(GroupShare.Beside), BlockReadings.Beside),

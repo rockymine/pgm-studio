@@ -26,11 +26,4 @@ public static class WingJointRules
     /// wings into one entry in <c>wings</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
     public const string EndToEnd = "HJ4";
-
-    /// <summary>The length of a wing along the shared edge is more than the length of its hall across the shared
-    /// edge.</summary>
-    /// <remarks>Change the <c>corners</c> of the wing or the hall in <c>wings</c> until the length of the wing
-    /// along the shared edge is at most the length of the hall across it.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
-    public const string WingOvertops = "HJ5";
 }

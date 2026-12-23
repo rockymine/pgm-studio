@@ -36,34 +36,6 @@ public sealed class JointCriteriaTests
     }
 
     [Test]
-    [Arguments(4, 0.8, true)]
-    [Arguments(5, 1.0, true)]
-    [Arguments(6, 1.2, false)]
-    public async Task A_wing_is_held_to_the_depth_of_its_hall(int width, double measured, bool met)
-    {
-        var wing = Wing(0, 0, width, 5, alongX: false);
-        foreach (var laid in new[] { Laid(Hall, wing), Laid(wing, Hall) })
-        {
-            var failed = Failing.Of(laid, JointCriteria.WingNoLongerThanItsHall);
-            await Assert.That(failed.Count == 0).IsEqualTo(met);
-            if (!met) await Assert.That(failed.Single().Measured).IsEqualTo(measured);
-        }
-    }
-
-    [Test]
-    public async Task One_wing_may_be_the_hall_of_another_and_have_a_hall_itself()
-    {
-        var middle = Wing(2, 0, 5, 5, alongX: false);
-        var outer = Wing(7, 1, 4, 3, alongX: true);
-
-        var judged = CriteriaCatalogue.Judge(Laid(Hall, middle, outer), JointCriteria.All);
-
-        await Assert.That(judged.All(judgement => judgement.Met)).IsTrue();
-        await Assert.That(judged.Where(judgement => judgement.Criterion == JointCriteria.WingNoLongerThanItsHall).Select(judgement => judgement.Subject.Number))
-            .IsEquivalentTo([(int?)1, 2]);
-    }
-
-    [Test]
     public async Task A_space_without_a_layout_is_not_judged() =>
         await Assert.That(CriteriaCatalogue.Judge(new Space(new WorldProvenance()), JointCriteria.All)).IsEmpty();
 }
