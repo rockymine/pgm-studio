@@ -532,6 +532,11 @@ circle becomes an ellipse rather than a ring around it. The parser does not read
 refuses the five corpus maps using it. Read it with that stretch in `RegionParser`, `RegionFootprint` and `RegionGeometry2d`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
 
+- [ ] **PG47 — The reader asks a core for its float and its leak together.** A core that states a `leak` and no `float`, or
+  a `float` and no `leak`, gets the default for the other without a word, although the two decide one dig together. Add a
+  `FieldRow` over `placements.cores` that raises `ObjectiveRules.PairedKnobs` (`DC2`), and give that constant its name,
+  group and category. `docs/pgm/destroyables-and-cores.md`. *Evidence: nothing in `src/` raises `DC2`.*
+
 - [ ] **RP155 — The plan migration writes a kind of piece that no longer exists.** `M0110/BoardCompiler.cs` builds each
   wool room's entrance line as `new PieceId("redstoneline", …)`, and `PieceId` refuses any word outside `PieceKinds`,
   where the line is `redstoneLine`. A database still holding a plan with a wool room entrance therefore stops at M0110;

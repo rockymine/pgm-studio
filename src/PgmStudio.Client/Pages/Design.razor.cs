@@ -128,7 +128,7 @@ public partial class Design
 
     protected override async Task OnInitializedAsync()
     {
-        var layout = (await Book.RulesAsync()).Values.Where(RuleWords.IsLayoutRule).Take(SampleFindings.Length).ToList();
+        var layout = (await Book.RulesAsync()).Where(RuleWords.IsLayoutRule).Take(SampleFindings.Length).ToList();
         problemSample = [.. layout.Select((rule, index) =>
             Problem.Of(new Finding(rule.Rule, SampleFindings[index].Where, SampleFindings[index].Severity), index))];
     }

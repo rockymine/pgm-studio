@@ -36,6 +36,7 @@ public sealed class WordSetSchemaTests
         typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(PieceKinds), typeof(PieceSettings), typeof(PlaceShapes), typeof(PlaceKinds), typeof(PlaceVerdicts),
         typeof(ControlPointShapes), typeof(CaptureModes), typeof(HouseFootprints), typeof(ArtefactKinds),
         typeof(FieldFaults), typeof(CriteriaGroups), typeof(BuildStages),
+        typeof(Verdicts), typeof(RuleMoments), typeof(RuleQuestions),
     ];
 
     /// <summary>The fields marked today. Nothing in the compiler can say a field <em>ought</em> to be

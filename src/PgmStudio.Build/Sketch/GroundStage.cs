@@ -14,7 +14,7 @@ public static class GroundRules
     /// <remarks>Either move the shape in <c>shapes</c> or the modifier in <c>modifiers</c> until it cuts no ground
     /// of the stage the finding names, or delete the modifier from <c>modifiers</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Board, RuleConcern.Terrain,
-        Name = "cuts it may not make", Group = CriteriaGroups.Ground)]
+        Name = "cuts it may not make", Group = CriteriaGroups.Ground, Verdict = Verdicts.Report)]
     public const string CutsUnread = "GS1";
 
     /// <summary>The studio failed to record a stage of the ground: the top course of a column is not where the
