@@ -34,6 +34,26 @@ public static class LayoutCriteria
     public static readonly Criterion FrontLineWidth = Complaint("frontLineWidth", "The widest front line of a map with wools is 5 to 80 blocks wide.",
         "extent widest front line", new Limit("front line width", 5, 80, "blocks"), LayoutRules.FrontlineFaceWidth);
 
+    /// <summary>Every front line is at least 15 blocks wide.</summary>
+    public static readonly Criterion FrontLineNarrow = Complaint("frontLineNarrow", "Every front line is at least 15 blocks wide.",
+        "extent front line width", Limit.Least("front line width", 15, "blocks"), LayoutRules.MinimumFrontline);
+
+    /// <summary>Front lines of 10 blocks or more take a third of the open side of their island.</summary>
+    public static readonly Criterion FrontLineShare = Complaint("frontLineShare", "Front lines of 10 blocks or more take at least a third of the open side of their island.",
+        "extent front line share", Limit.Least("front line share", 0.333, "of the open side"), LayoutRules.FrontlineShare);
+
+    /// <summary>A hole away from the rooms is at least 12 blocks across.</summary>
+    public static readonly Criterion HoleWidth = Complaint("holeWidth", "A hole is at least 12 blocks across at its narrowest, unless a room stands there.",
+        "extent hole width", Limit.Least("hole width", 12, "blocks"), LayoutRules.HoleWidth);
+
+    /// <summary>The sides of the two teams of a wool map lie 15 to 40 blocks apart.</summary>
+    public static readonly Criterion TeamGapWidth = Complaint("teamGapWidth", "The sides of the two teams of a wool map lie 15 to 40 blocks apart where one zone joins them alone.",
+        "distance between teams", new Limit("team gap", 15, 40, "blocks"), LayoutRules.TeamGapWidth);
+
+    /// <summary>Two islands one build zone joins lie 10 to 20 blocks apart.</summary>
+    public static readonly Criterion VoidHop = Complaint("voidHop", "Two islands one build zone joins lie 10 to 20 blocks apart.",
+        "distance between islands", new Limit("void hop", 10, 20, "blocks"), LayoutRules.VoidHop);
+
     /// <summary>The narrowest lane to a wool room is 10 to 30 blocks wide.</summary>
     public static readonly Criterion LaneWidth = Complaint("laneWidth", "The narrowest lane to a wool room is 10 to 30 blocks wide.",
         "extent narrowest lane", new Limit("lane width", 10, 30, "blocks"), LayoutRules.LaneWidth);
@@ -55,6 +75,7 @@ public static class LayoutCriteria
     [
         CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
+        FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop,
     ];
 
     private static Criterion Report(string name, string asks, string reads, string word, Limit limit, string alias, string? over = null) =>

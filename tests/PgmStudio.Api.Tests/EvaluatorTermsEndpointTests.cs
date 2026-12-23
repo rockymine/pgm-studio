@@ -31,11 +31,11 @@ public sealed class EvaluatorTermsEndpointTests
     }
 
     [Test]
-    public async Task A_hard_term_is_served_without_a_limit()
+    public async Task A_hard_term_is_served_with_a_limit_only_where_a_criterion_states_it()
     {
         var hard = (await TermsAsync()).Where(term => term.Kind == "hard").ToList();
 
         await Assert.That(hard).IsNotEmpty();
-        await Assert.That(hard.All(term => term.Limit is null)).IsTrue();
+        await Assert.That(hard.Where(term => term.Limit is not null).Select(term => term.Rule)).IsEquivalentTo([LayoutRules.VoidHop]);
     }
 }

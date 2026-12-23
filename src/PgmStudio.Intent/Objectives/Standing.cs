@@ -82,6 +82,9 @@ public sealed class Standing
     /// <summary>The ground of a wool room: the stated one, or the default room it was built as.</summary>
     public IReadOnlyList<RegionRing> ProtectionOf(WoolIntent wool) => ProtectionOf(wool.Protection, wool.Spawn, wool.Stamp);
 
+    /// <summary>The ground of every spawn's and every wool's room.</summary>
+    public Columns Rooms => Intent.Spawns.SelectMany(ProtectionOf).Concat((Intent.Wools ?? []).SelectMany(ProtectionOf)).Ground();
+
     /// <summary>The columns of a spawn's room.</summary>
     public Columns RoomOf(SpawnIntent spawn) => ProtectionOf(spawn).Ground();
 

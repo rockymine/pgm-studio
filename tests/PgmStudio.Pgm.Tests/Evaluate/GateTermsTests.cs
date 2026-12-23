@@ -1,5 +1,6 @@
 using PgmStudio.Build.Composition.Evaluate;
 using PgmStudio.Build.Composition.Evaluate.Terms;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -67,7 +68,7 @@ public sealed class GateTermsTests
         await Assert.That(new LintRejectTerm("G2").Measure(ctx).Violation).IsNull();
     }
 
-    // ── GapHopBand (G5) ─────────────────────────────────────────────────────────────────────────────────
+    // ── voidHop (G5) ─────────────────────────────────────────────────────────────────────────────────
 
     [Test]
     public async Task Gap_hop_band_fires_on_a_gap_wider_than_twenty()
@@ -75,7 +76,7 @@ public sealed class GateTermsTests
         // two pieces 25 blocks apart, bridged by one zone spanning both → an out-of-band 25-block hop.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Land(35, 0, 45, 10, 9)
             .Build(new Rectangle(0, 0, 45, 10)), cell: 1);
-        var score = new GapHopBand().Measure(ctx);
+        var score = new CriterionTerm(LayoutCriteria.VoidHop).Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("G5");
         await Assert.That(score.Violation!.Message).Contains("25 blocks");
@@ -88,14 +89,14 @@ public sealed class GateTermsTests
     {
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 10, 9).Land(10, 10, 20, 20, 9)
             .Build(new Rectangle(0, 0, 20, 20)), cell: 1);
-        await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
+        await Assert.That(new CriterionTerm(LayoutCriteria.VoidHop).Measure(ctx).Violation).IsNull();
     }
 
     [Test]
     public async Task Gap_hop_band_is_clean_on_a_seed_with_in_band_hops()
     {
         var ctx = BoardTestSupport.SketchFixture("two-teams-two-wools");
-        await Assert.That(new GapHopBand().Measure(ctx).Violation).IsNull();
+        await Assert.That(new CriterionTerm(LayoutCriteria.VoidHop).Measure(ctx).Violation).IsNull();
     }
 
     // ── BandWoolClearance (BZ6) ─────────────────────────────────────────────────────────────────────────

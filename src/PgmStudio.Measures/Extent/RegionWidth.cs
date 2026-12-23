@@ -30,7 +30,8 @@ public static class RegionWidth
     private static List<(BoardRegion Region, int Blocks)> Measured(Space space, string word, Func<BoardRegion, int> blocks) =>
         [.. (RegionCount.Of(space, word) ?? []).Where(region => region.Edges.Count > 0).Select(region => (region, blocks(region)))];
 
-    private static int Reach(IEnumerable<BlockEdge> edges) =>
+    /// <summary>How far <paramref name="edges"/> reach along one axis, in blocks.</summary>
+    public static int Reach(IEnumerable<BlockEdge> edges) =>
         Columns.Of(edges.SelectMany(edge => new Column[]
         {
             new(Math.Max(edge.Inside.X, edge.Outside.X), Math.Max(edge.Inside.Z, edge.Outside.Z)),
