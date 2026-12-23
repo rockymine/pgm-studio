@@ -19,6 +19,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Across(Space space, Subject subject, Other? against, int broken)
     {
+        if (subject.Kind == SubjectKind.Region) return StatedReadings.ToEdge(space, subject, against, broken);
         if (space.Regions is null && Array.IndexOf(PlayRegions.All, against?.Word) >= 0) return null;
         if (Distance.Across(space, subject, against!.Word, broken) is not { } near) return [];
         var blocks = subject.BlocksIn(space.Record).OrderBy(column => column.Key).Select(column => (column.Key.X, column.Value.Lowest, column.Key.Z));
@@ -60,7 +61,7 @@ internal static class Readings
             ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece)] : [];
 
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
-        Shared(space, subject, Extent.Within(space.Record, subject, against!.Word));
+        against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
 
     internal static IEnumerable<Reading>? Inside(Space space, Subject subject, Other? against, int broken) =>
         Shared(space, subject, Extent.Inside(space.Record, subject, against!.Word));

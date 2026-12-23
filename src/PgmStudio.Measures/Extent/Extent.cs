@@ -19,6 +19,18 @@ public static class Extent
             blocks.Keys.Max(cell => cell.Z));
     }
 
+    /// <summary>The longest of a stated rectangle's three spans, in blocks.</summary>
+    public static double Longest(StatedRect rect) => Math.Max(rect.Rect.LongSide, rect.Height);
+
+    /// <summary>The longer side of a stated rectangle, in blocks.</summary>
+    public static int Length(StatedRect rect) => rect.Rect.LongSide;
+
+    /// <summary>The shorter side of a stated rectangle, in blocks.</summary>
+    public static int Breadth(StatedRect rect) => rect.Rect.ShortSide;
+
+    /// <summary>The height of a stated rectangle, in blocks.</summary>
+    public static double Height(StatedRect rect) => rect.Height;
+
     /// <summary>The subject's columns in the smallest rectangle round each piece of <paramref name="kind"/>.</summary>
     public static IReadOnlyDictionary<PieceId, List<(int X, int Z)>> Within(WorldProvenance record, Subject subject, string kind)
     {

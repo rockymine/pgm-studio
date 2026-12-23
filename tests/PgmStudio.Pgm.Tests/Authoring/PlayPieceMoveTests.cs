@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -253,7 +254,7 @@ public sealed class PlayPieceMoveTests
         var (resized, refused) = PlayPieceMove.Apply(Board(), "spawn-red", null, new Rectangle(minX, minZ, maxX, maxZ));
 
         await Assert.That(refused).IsEmpty();
-        await Assert.That(IntentCheck.Check(resized!).Where(finding => finding.Rule == LayoutRules.RoomRegionSize)
+        await Assert.That(StatedPieces.Check(resized!).Where(finding => finding.Rule == LayoutRules.RoomRegionSize)
             .Select(finding => finding.Severity)).IsEquivalentTo([(Severity?)Severity.Complaint]);
     }
 

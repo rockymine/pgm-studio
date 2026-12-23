@@ -18,7 +18,7 @@ public static class DocumentChecks
     /// <summary>The play pieces of a map with no board, read off its intent alone.</summary>
     [Check(CheckStation.Document, Gate = "the pieces", Order = 0)]
     public static IEnumerable<Finding> Pieces(MapDocuments documents) =>
-        documents is { Intent: { } intent, LayoutJson: null } ? IntentCheck.Check(intent) : Findings.None;
+        documents is { Intent: { } intent, LayoutJson: null } ? [.. IntentCheck.Check(intent), .. StatedPieces.Check(intent)] : Findings.None;
 
     /// <summary>The board's play rules: its pieces, the walks a match needs over the ground and the build cells,
     /// and where the pieces meet that ground (<see cref="SketchPlayCheck"/>).</summary>

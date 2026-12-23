@@ -293,7 +293,6 @@ src/PgmStudio.Export/WorldViews.cs	WorldViews.Middle	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Overview	8
 src/PgmStudio.Export/WorldViews.cs	WorldViews.StraightDown	4
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Suggested	2
-src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.AtBack	4
 src/PgmStudio.Intent/Match/IntentCheck.cs	IntentCheck.Spoken	2
 src/PgmStudio.Intent/Match/MapIntent.cs	RoomHouse.Mapped	8
 src/PgmStudio.Intent/Match/MapIntent.cs	RoomHouse.RectOf	2

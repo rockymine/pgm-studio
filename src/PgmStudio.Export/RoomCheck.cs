@@ -1,7 +1,9 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
+using PgmStudio.Build.Stamping;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
@@ -34,10 +36,8 @@ public static class RoomCheck
             var style = RoomStyleScope.StyleOf(wool.House, shells.Wool, HouseStyle.Wool);
             var frame = RoomFraming.ResolvedWool(wool, style, doorsOf?.Invoke(wool) ?? wool.Doors, out var raised);
             findings.AddRange(raised.Select(finding => Named(finding, "wool", wool.Id)));
-            findings.AddRange(NarrowWings(wool.House, wool.Id));
             if (frame is null) continue;
-            if (frame.Pad.Shifted)
-                findings.Add(Shifted("wool", wool.Id, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id)));
+            findings.AddRange(Placed(wool.Id, wool.House, frame, wool.Spawn, wools.Where(image => SameUnit(image.Stamp, wool.Stamp)).Select(image => image.Id)));
             findings.AddRange(Built("wool", wool.Id, wool.House, frame with { Reflected = wool.Reflected }, 0).Refused);
         }
 
@@ -46,11 +46,9 @@ public static class RoomCheck
             var style = RoomStyleScope.StyleOf(spawn.House, shells.Spawn, HouseStyle.Spawn);
             var room = RoomFraming.ResolvedSpawn(spawn, style, out var raised);
             findings.AddRange(raised.Select(finding => Named(finding, "spawn", spawn.Id)));
-            findings.AddRange(NarrowWings(spawn.House, spawn.Id));
             if (room is null) continue;
-            if (room.Frame.Pad.Shifted)
-                findings.Add(Shifted("spawn", spawn.Id,
-                    intent.Spawns.Where(image => SameUnit(image.Stamp, spawn.Stamp)).Select(image => image.Id)));
+            findings.AddRange(Placed(spawn.Id, spawn.House, room.Frame, spawn.Point,
+                intent.Spawns.Where(image => SameUnit(image.Stamp, spawn.Stamp)).Select(image => image.Id)));
             foreach (var iron in room.Iron.Where(iron => !iron.Placeable))
                 findings.Add(new Finding(RoomFrameRules.IronFit,
                     $"iron at ({iron.MarkerX}, {iron.MarkerZ}) in the room of spawn '{spawn.Id}' has no place for its "
@@ -107,26 +105,34 @@ public static class RoomCheck
     private static Finding Named(Finding raised, string kind, string id) =>
         raised with { Message = $"the {kind} room of '{id}' {raised.Message}", Subjects = [id] };
 
-    private static IEnumerable<Finding> NarrowWings(RoomHouse? house, string id) =>
-        (house?.Rects() ?? []).Skip(1).Where(wing => RegionSpan.Blocks(wing).ShortSide < RoomFrames.LeastSpan).Select(wing =>
-            new Finding(RoomFrameRules.FootprintTooSmall,
-                $"a wing of the house of '{id}' is {RegionSpan.Blocks(wing).ShortSide} blocks across its shorter side, "
-                + $"less than {RoomFrames.LeastSpan} blocks", Severity.Complaint, Subjects: [id]));
-
     private static bool SameUnit(PieceId image, PieceId authored) =>
         !string.IsNullOrEmpty(authored.Kind) && image.Identity == authored.Identity;
 
-    /// <summary>The pad of a room moved inward, on <paramref name="id"/> and on every image of it that
-    /// <paramref name="images"/> names: the images are copies of one room, so the move holds for each.</summary>
-    private static Finding Shifted(string kind, string id, IEnumerable<string> images)
+    private static IEnumerable<Finding> Placed(string id, RoomHouse? house, RoomFrame frame, Pt marker, IEnumerable<string> images)
+    {
+        var (atX, atZ) = PositionSnap.SnapHalfXZ(marker.X, marker.Z);
+        (atX, atZ) = SpawnPad.SameParity(atX, atZ);
+        var stated = new List<StatedRect>
+        {
+            new(LayoutRoles.RoomPlan, frame.Footprint, Name: id),
+            new(LayoutRoles.RoomInside, frame.Wall > 0 ? frame.Interior : frame.Footprint.Grown(RoomFrames.PadWallClearance), Name: id),
+            new(LayoutRoles.RoomPad, SpawnPad.Asked(atX, atZ, frame.Pad.Size), Name: id),
+        };
+        stated.AddRange((house?.Rects() ?? []).Skip(1).Select(wing => new StatedRect(LayoutRoles.RoomWing, RegionSpan.Blocks(wing), Name: id)));
+        if (house?.Bounds is null) stated.Add(new(LayoutRoles.RoomBuilding, frame.Footprint, Name: id));
+        return StatedCheck.Of(stated).Select(finding => finding.Rule == RoomFrameRules.PadClearance ? OnEveryImage(finding, id, images) : finding);
+    }
+
+    private static Finding OnEveryImage(Finding pad, string id, IEnumerable<string> images)
     {
         var units = images.Where(image => image.Length > 0).Distinct().ToList();
         if (!units.Contains(id)) units.Insert(0, id);
         var others = units.Where(unit => unit != id).ToList();
-        return new(RoomFrameRules.PadClearance,
-            $"the {kind} room of '{id}' has its pad moved inward to keep 1 block from its walls"
-            + (others.Count == 0 ? "" : $", as it is in every image of it ({string.Join(", ", others.Select(other => $"'{other}'"))})"),
-            Severity.Complaint, Subjects: units);
+        return pad with
+        {
+            Message = $"{pad.Message}; the pad is moved inward" + (others.Count == 0 ? "" : $", as in every image of it ({string.Join(", ", others.Select(other => $"'{other}'"))})"),
+            Subjects = units,
+        };
     }
 }
 

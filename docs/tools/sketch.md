@@ -2448,7 +2448,7 @@ an answer; the server stays the authority, and claims what it stamps grown a blo
 `mod+g` gesture refuses only the two cases no reading is needed for — two buildings standing on the same
 ground, and two that do not touch at all, since a building is one shell under one roof and a corner is not an
 edge to build a joint on — and every
-other verdict comes back from `POST /api/terrain/prop-preview`, which answers `HP1`–`HP3` for the prop's own
+other verdict comes back from `POST /api/terrain/prop-preview`, which answers `HP1`–`HP4` for the prop's own
 shape and `HJ1`–`HJ5` for how its wings meet. The inspector shows the findings as an open row of rules, each
 with its own sentence, so an author who joins two ranges lying side by side is told they meet in a gutter and
 to turn one across the other. A join is
@@ -2475,6 +2475,9 @@ hall's runs along the shared edge and the wing's runs into it, both along it is 
 both into it is one longer range. A wing also reaches no further along that edge than the hall reaches across
 it, since a gable's height follows the span its slopes cross. The five are the criteria of `JointCriteria`, asked of
 the rectangles the plan states before a block is laid, so the criteria read of a built map counts none of them.
+The least width of a wing and the ground a house covers are criteria too, of `SizeCriteria`, as are the size of a room and
+its region; `HeightCriteria` holds a door, a porch and a goal's float, and `RoomPlaceCriteria` a spawn and a pad in their room.
+`StatedCheck` asks all three lists of the rectangles a document states.
 `HouseProp.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
 longer range, `HJ5` a wing standing longer than its hall — each a complaint beside a building that is raised.
 

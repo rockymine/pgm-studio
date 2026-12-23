@@ -367,7 +367,7 @@ writing documents against the documentation and posting them cold: *"Every fault
 could not have seen, because each of them answers 200."* A rectangle whose fields are `x`/`z`/`w`/`h` rather
 than `min_x`/`min_z`/`max_x`/`max_z` — fourteen of them across two maps — covers no ground and answers
 a success. `modifiers` written inside `layout` rather than at the document root is dropped. A house prop
-over `HouseProp.MaxFootprint`, or a wing under three blocks, is dropped without a word; seven of seven houses
+over 192 columns, or a wing under three blocks, is dropped without a word; seven of seven houses
 vanished that way.
 
 **The studio has the mechanism that catches every one of those.** `DocumentShape.Unread` walks a parsed

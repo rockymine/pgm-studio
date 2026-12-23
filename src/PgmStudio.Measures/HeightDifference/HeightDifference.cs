@@ -7,6 +7,12 @@ namespace PgmStudio.Measures;
 /// <summary>The height difference of a thing to the ground: from its lowest block down to the highest block another piece owns under it.</summary>
 public static class HeightDifference
 {
+    /// <summary>How far a stated rectangle starts over the ground, in blocks.</summary>
+    public static double OverGround(StatedRect rect) => rect.Foot;
+
+    /// <summary>How far one stated rectangle ends over another, in blocks.</summary>
+    public static double OfTops(StatedRect rect, StatedRect other) => rect.Top - other.Top;
+
     /// <summary>Every thing's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
     public static IReadOnlyDictionary<PieceId, int> OfThings(WorldProvenance record)
     {

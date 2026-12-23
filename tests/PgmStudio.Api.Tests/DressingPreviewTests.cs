@@ -141,7 +141,7 @@ public sealed class DressingPreviewTests
 
         await Assert.That((int)resp.StatusCode).IsEqualTo(400);
         var body = await resp.Content.ReadAsStringAsync();
-        await Assert.That(body).Contains("HP2");
+        await Assert.That(body).Contains("HP4");
     }
 
     [Test]

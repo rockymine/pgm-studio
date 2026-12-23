@@ -1,4 +1,5 @@
 using PgmStudio.Build.Reading;
+using PgmStudio.Measures;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
@@ -459,28 +460,6 @@ public sealed record FloraProp : PlacedProp
     public FloraSpec Spec { get; init; } = new();
 }
 
-/// <summary>The rule ids a placed building is refused by for its own shape, before the joint model
-/// (<see cref="WingJointRules"/>) is asked anything. Stable names, kept apart from any task-tracking id.</summary>
-public static class HousePropRules
-{
-    /// <summary>A building has no wing.</summary>
-    /// <remarks>Add a wing with two opposite <c>corners</c> to <c>wings</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, Stops = RuleStop.Read)]
-    public const string NoWings = "HP1";
-
-    /// <summary>A wing has fewer than 2 corners, or is less than 5 blocks across its shorter side.</summary>
-    /// <remarks>Change the <c>corners</c> of the wing in <c>wings</c> to two opposite <c>[x, z]</c> corners that
-    /// form a rectangle at least 5 blocks across its shorter side.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, Stops = RuleStop.Read)]
-    public const string WingShape = "HP2";
-
-    /// <summary>The wings of a building cover more than 192 blocks of ground.</summary>
-    /// <remarks>Either change the <c>corners</c> of a wing in <c>wings</c> until the wings cover at most 192
-    /// blocks, or split the wings between two entries in <c>dressing.props</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
-    public const string PastCap = "HP3";
-}
-
 /// <summary>
 /// A building standing on the terrain: one or more touching rectangles an author dragged, and the shell to
 /// raise on them.
@@ -524,27 +503,6 @@ public sealed record HouseProp : PlacedProp
     /// the library row a shell was pulled from never rebuilds a shipped map's scenery.</summary>
     [JsonIgnore] public HouseStyle Style { get; init; } = new();
 
-    /// <summary>The largest footprint a placed building may cover, in blocks — three times the 8×8 shell a wool
-    /// cage is stamped in, so a 12×16 or a 14×13 house is buildable and a 20×30 one is not.
-    ///
-    /// <para>The unit is the room the map is actually played through. Scenery that covers more than a few times
-    /// one of those stops reading as scenery and starts competing with the objectives for the ground; these are
-    /// maps of pieces and lanes, not a landscape with a town in it. A building of several wings is held to the
-    /// same number over the ground its wings actually cover, not over the box drawn round them — an L takes no
-    /// more of the map for reading larger on the corner it never stood on.</para>
-    ///
-    /// <para>It is an <b>area</b> rather than a side length so a long low building is as buildable as a square
-    /// one. It bounds what a building costs and how much map it takes, and nothing else — <b>height is bounded
-    /// separately and by the roof</b>: every form's rise is measured over each wing's own shorter side
-    /// (<see cref="RoofField"/>), which is what stops a hall carrying a lean-to as tall as it is long.</para>
-    ///
-    /// <para>The cap is the <b>prop's</b>, and is the one thing about a building that still differs by where
-    /// its footprint came from: a room's is bounded by the region it stands on (<c>WX12</c>) and capped at
-    /// 20×20 by <c>ST9</c>, which is a map's own geometry rather than a dressing limit. The least span is one
-    /// number for both (<see cref="RoomFrames.MinFootprintSpan"/>); the ceiling is two, and whether it should
-    /// be is the author's.</para></summary>
-    public const int MaxFootprint = 192;
-
     /// <summary>The plan this prop stamps, or null where <see cref="Check"/> refuses.</summary>
     public BuildingPlan? Plan() => Check().Refuses ? null : Read();
 
@@ -552,35 +510,27 @@ public sealed record HouseProp : PlacedProp
     public Findings Check()
     {
         if (HouseFields.Wings.Of(this).ToList() is { Count: > 0 } wingless) return new(wingless);
-        var complaints = new List<Finding>();
         for (var index = 0; index < Wings.Count; index++)
         {
             var corners = Wings[index].Corners;
             var wing = index.ToString();
             if (corners.Count < 2 || corners[0].Length < 2 || corners[1].Length < 2)
-                return Findings.Of(new Finding(HousePropRules.WingShape,
+                return Findings.Of(new Finding(HousePropRules.WingWithoutInside,
                     $"wing {wing} is not two corners with an x and a z each",
                     Field: "wings", Subjects: [wing]));
             var (minX, minZ, maxX, maxZ) = Corners(corners);
             var footprint = ColumnRect.Around([(minX, minZ), (maxX, maxZ)]);
-            if (footprint.ShortSide >= RoomFrames.LeastSpan) continue;
-            var bare = footprint.ShortSide < RoomFrames.LeastWing;
-            var narrow = new Finding(HousePropRules.WingShape,
-                $"wing {wing} is {footprint.Width} by {footprint.Depth} blocks, less than "
-                + $"{(bare ? RoomFrames.LeastWing : RoomFrames.LeastSpan)} blocks across its shorter side",
-                bare ? Severity.Refusal : Severity.Complaint, Field: "wings", Subjects: [wing]);
-            if (bare) return Findings.Of(narrow);
-            complaints.Add(narrow);
+            if (footprint.ShortSide >= RoomFrames.LeastWing) continue;
+            return Findings.Of(new Finding(HousePropRules.WingWithoutInside,
+                $"wing {wing} is {footprint.Width} by {footprint.Depth} blocks, less than {RoomFrames.LeastWing} blocks across its shorter side",
+                Field: "wings", Subjects: [wing]));
         }
 
         var plan = Read()!;
-        var covered = plan.Cells().Count();
-        if (covered > MaxFootprint)
-            complaints.Add(new Finding(HousePropRules.PastCap,
-                $"the wings of the building cover {covered} blocks, more than {MaxFootprint} blocks",
-                Severity.Complaint, Field: "wings"));
-
-        return new Findings([.. complaints, .. WingJoints.Check(plan)]);
+        var ground = plan.Cells().Select(cell => (Column)cell).ToList();
+        var stated = plan.Wings.Select((wing, index) => new StatedRect(LayoutRoles.Wing, wing.Rect, wing.RidgeAlongX, $"{index}"))
+            .Append(new StatedRect(LayoutRoles.HouseGround, ColumnRect.Around([.. ground.Select(cell => (cell.X, cell.Z))]), Covers: Columns.Of(ground)));
+        return new Findings([.. StatedCheck.Of(stated, field: "wings"), .. WingJoints.Check(plan)]);
     }
 
     /// <summary>The wings as drawn, with nothing judged — what both of the two above read.</summary>

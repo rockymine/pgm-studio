@@ -56,6 +56,15 @@ public sealed class RoomCheckTests
     }
 
     [Test]
+    public async Task A_room_stating_no_house_is_held_to_the_length_of_a_building()
+    {
+        var field = new Rectangle(20, 0, 50, 30);
+        var wide = Clean() with { Wools = [Wool("wool-lime") with { House = null, Protection = [field], Spawn = new Pt(35, 12, 15) }] };
+
+        await Assert.That(Rules(wide)).Contains(LayoutRules.BuildingFootprint);
+    }
+
+    [Test]
     public async Task A_house_reaching_off_its_region_is_refused_and_named_by_its_room()
     {
         var off = Clean() with { Spawns = [Spawn() with { House = RoomHouse.Over(new Rectangle(12, 4, 24, 16)) }] };
