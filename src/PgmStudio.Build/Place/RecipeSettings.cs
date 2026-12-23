@@ -113,8 +113,7 @@ public sealed record EnclosureSettings(IReadOnlyList<Enclosure> Copies);
 /// <param name="Carve">The carve as stated.</param>
 /// <param name="Areas">The outlines it is cut along.</param>
 /// <param name="Ground">The ground it is cut out of.</param>
-/// <param name="LadderWall">The side of a shaft its ladder hangs on.</param>
-public sealed record CarveSettings(CarveSpec Carve, IReadOnlyList<MaskArea> Areas, CarveGround Ground, Side LadderWall);
+public sealed record CarveSettings(CarveSpec Carve, IReadOnlyList<MaskArea> Areas, CarveGround Ground);
 
 /// <summary>The dressing a carve asks for.</summary>
 /// <param name="Seed">What every draw is hashed from.</param>

@@ -81,21 +81,18 @@ public sealed class CarvesTests
     }
 
     [Test]
-    [Arguments(Side.South)]
-    [Arguments(Side.West)]
-    public async Task A_shaft_reaches_the_sky_and_carries_a_ladder_up_the_wall_asked_for(Side wall)
+    public async Task A_shaft_reaches_the_sky_and_carries_a_ladder_up_its_south_wall()
     {
         var area = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 2, 3));
         var shaft = new CarveSpec { Op = CarveOp.Shaft, Areas = [new CarveArea(area, [0])], Floor = 12 };
         var air = Cut(shaft, (x, z) => 30);
-        var ladder = Carves.Ladder(shaft, area, new CarveGround((x, z) => 30), wall).ToList();
-        var (stepX, stepZ) = wall.Outward();
+        var ladder = Carves.Ladder(shaft, area, new CarveGround((x, z) => 30)).ToList();
 
         await Assert.That(air.Where(cell => (cell.X, cell.Z) == (20, 20)).Max(cell => cell.Y)).IsEqualTo(29);
         await Assert.That(ladder.Select(block => block.Y)).IsEquivalentTo(Enumerable.Range(12, 18));
         await Assert.That(ladder.Select(block => (block.X, block.Z)).Distinct().Count()).IsEqualTo(1);
         await Assert.That(ladder.All(air.Contains)).IsTrue();
-        await Assert.That(air.Contains((ladder[0].X + stepX, 12, ladder[0].Z + stepZ))).IsFalse().Because("the wall it hangs on stays");
+        await Assert.That(air.Contains((ladder[0].X, 12, ladder[0].Z + 1))).IsFalse().Because("the wall it hangs on stays");
     }
 
     private static int FloorAt(HashSet<BlockPlace> air, int x) => air.Where(cell => cell.X == x).Min(cell => cell.Y);

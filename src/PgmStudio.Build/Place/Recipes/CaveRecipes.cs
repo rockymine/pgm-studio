@@ -42,14 +42,13 @@ public static class CaveRecipes
     public static Stamp Carve(CarveSettings carve)
     {
         var opened = Carves.Cut(carve.Carve, carve.Areas, carve.Ground).Where(block => block.Y > 0);
-        var (stepX, stepZ) = carve.LadderWall.Outward();
         return new Stamp([
             StampPart.Of(StampParts.Opened, opened, Blocks.Air) with { Masks = Cut },
             StampPart.Of(StampParts.Ladder,
-                carve.Areas.SelectMany(area => Carves.Ladder(carve.Carve, area, carve.Ground, carve.LadderWall)).Where(block => block.Y > 0),
-                new(Blocks.Ladder, BlockGeometry.Fronting(carve.LadderWall.Opposite()))) with
+                carve.Areas.SelectMany(area => Carves.Ladder(carve.Carve, area, carve.Ground)).Where(block => block.Y > 0),
+                new(Blocks.Ladder, BlockGeometry.Fronting(Side.North))) with
             {
-                Masks = [new BlockMask([(Blocks.Air, null)]), new BesideMask(new BlockStep(stepX, 0, stepZ), [(Blocks.Air, null)], Not: true), new UnheldMask()],
+                Masks = [new BlockMask([(Blocks.Air, null)]), new BesideMask(new BlockStep(0, 0, 1), [(Blocks.Air, null)], Not: true), new UnheldMask()],
             },
         ]);
     }

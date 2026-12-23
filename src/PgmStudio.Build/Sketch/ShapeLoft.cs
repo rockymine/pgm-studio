@@ -45,20 +45,14 @@ public static class ShapeLoft
         IEnumerable<double[]> Drawn(Shape line) => shape.Type == ShapeKinds.Polyline ? line.Points : line.Points.Append(line.Points[0]);
         var loft = Shape.Loft([.. Chain(shape, fold).Select(line =>
             Shape.Line([.. Drawn(line).Select(point => new[] { point[0], point[1], under + point[2] })], 0))], SamplesPerBlock);
-        var columns = loft.Tops.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z).ToList();
+        var columns = loft.Tops.OrderBy(column => column.Key).ToList();
         var filled = new Dictionary<Column, int>();
         return (x, z) =>
         {
             if (loft.HeightAt(x, z) is { } course) return course - under;
             var cell = Column.Holding(x, z);
             if (filled.TryGetValue(cell, out var held)) return held;
-            var (nearest, least) = (1, long.MaxValue);
-            foreach (var (at, value) in columns)
-            {
-                long dx = at.X - cell.X, dz = at.Z - cell.Z;
-                if (dx * dx + dz * dz < least) (nearest, least) = (value - under, dx * dx + dz * dz);
-            }
-            return filled[cell] = nearest;
+            return filled[cell] = columns.Count == 0 ? 1 : columns.MinBy(column => column.Key.DistanceTo(cell)).Value - under;
         };
     }
 

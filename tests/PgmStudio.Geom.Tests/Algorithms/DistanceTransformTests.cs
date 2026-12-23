@@ -67,4 +67,16 @@ public sealed class DistanceTransformTests
         await Assert.That(nearest[2 * width + 3]).IsEqualTo(4);
         await Assert.That(DistanceTransform.Nearest(new bool[6], 3, 2).All(cell => cell == -1)).IsTrue();
     }
+
+    [Test]
+    public async Task A_rectangle_of_columns_reads_the_distance_to_the_nearest_column_held()
+    {
+        var grid = new ColumnRect(-4, 10, 5, 16);
+        Column[] held = [(-3, 11), (4, 15)];
+
+        var field = DistanceTransform.ToNearest(grid, held.Contains);
+
+        foreach (var cell in grid.Cells())
+            await Assert.That(field[grid.IndexOf(cell)]).IsEqualTo(held.Min(one => one.DistanceTo(cell))).Within(1e-9);
+    }
 }
