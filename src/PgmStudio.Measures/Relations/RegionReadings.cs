@@ -42,7 +42,7 @@ internal static class RegionReadings
         : Found(space, RegionWidth.Widest(space, BoardRegions.FrontLine));
 
     internal static IEnumerable<Reading>? FrontLineWidth(Space space, Subject subject, Other? against, int broken) =>
-        FrontLines.Of(space) is { Count: > 0 } fronts ? fronts.Select(front =>
+        FrontLines.Of(space) is { Count: > 0 } fronts ? fronts.Where(front => front.Width >= front.Faced).Select(front =>
             Region(space, front.Region, front.Width, front.Region.Columns, $"{front.Region.Subject} is {front.Width} blocks wide")) : null;
 
     internal static IEnumerable<Reading>? FrontLineShare(Space space, Subject subject, Other? against, int broken) =>
