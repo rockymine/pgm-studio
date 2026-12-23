@@ -31,7 +31,7 @@ public static class ShapeMesh
     /// <summary>The distance over which the easing grows to <see cref="EaseMost"/>, in blocks.</summary>
     public const double EaseOver = 4;
 
-    private const int BlurReach = 4;
+    private const int SurfaceMargin = 4;
 
     /// <summary>Whether the shape states points a mesh can be laid through.</summary>
     public static bool Is(SketchShape shape) => shape.Points is { Length: > 0 } && Unread(shape) is null;
@@ -67,24 +67,21 @@ public static class ShapeMesh
             var at = Column.Holding(point.X, point.Z);
             return !own.ContainsKey(at) && !beyond.Contains(at);
         });
-        var derived = new Dictionary<(int, int, bool), (double X, double Z, double Course)>();
+        var derived = new Dictionary<(Column Square, bool OnEdge), (double X, double Z, double Course)>();
         foreach (var cell in columns)
-            foreach (var (dx, dz) in Around)
+            foreach (var beside in cell.Beside())
             {
-                var beside = cell.Shifted(dx, dz);
                 if (own.ContainsKey(beside) || beyond.Contains(beside)) continue;
                 var rim = staying(beside);
                 if (rim is null && edgeStated) continue;
                 var (at, course) = rim is { } held ? (beside, held) : (cell, own[cell]);
                 var middle = at.Centre;
-                derived.TryAdd((Math.DivRem(at.X - Mod(at.X), PointSpacing).Quotient,
-                                Math.DivRem(at.Z - Mod(at.Z), PointSpacing).Quotient, rim is null),
-                               (middle[0], middle[1], course));
+                derived.TryAdd((Column.CellHolding(at.X, at.Z, PointSpacing), rim is null), (middle[0], middle[1], course));
             }
 
         var points = new List<(double X, double Z, double Course)>(kept);
         points.AddRange(derived.Values.Where(point => !kept.Any(near =>
-            Math.Sqrt((near.X - point.X) * (near.X - point.X) + (near.Z - point.Z) * (near.Z - point.Z)) <= OverrideReach)));
+            Polyline.Length([[near.X, near.Z], [point.X, point.Z]]) <= OverrideReach)));
         foreach (var point in points.ToList())
             foreach (var image in images)
             {
@@ -93,70 +90,25 @@ public static class ShapeMesh
             }
         if (points.Count == 0) return courses;
 
-        var grid = ColumnRect.Around(columns).Grown(BlurReach);
-        int minX = grid.MinX, minZ = grid.MinZ, width = grid.Width, depth = grid.Depth;
+        var grid = ColumnRect.Around(columns).Grown(SurfaceMargin);
+        var frame = new Frame(grid.At(0));
+        var mesh = Shape.Mesh([.. points.Select(point =>
+        {
+            var (x, z) = frame.ToLocal(point.X, point.Z);
+            return new[] { x, z, point.Course };
+        })]);
+        var surface = mesh.Heights(frame.ToLocal(grid));
+        foreach (var cell in grid.Cells())
+            if (staying(cell) is { } course) surface[grid.IndexOf(cell)] = course;
 
-        var mesh = Shape.Mesh([.. points.DistinctBy(point => (Math.Round(point.X * 1e6), Math.Round(point.Z * 1e6)))
-            .Select(point => new[] { point.X - minX, point.Z - minZ, point.Course })]);
-        var surface = mesh.Heights(new ColumnRect(0, 0, width, depth));
-        var stays = new bool[width * depth];
-        for (var z = 0; z < depth; z++)
-            for (var x = 0; x < width; x++)
-                if (staying((x + minX, z + minZ)) is { } course)
-                {
-                    surface[z * width + x] = course;
-                    stays[z * width + x] = true;
-                }
-
-        var blurred = Blurred(surface, width, depth);
-        var reach = (int)Math.Ceiling(EaseFrom + EaseOver);
+        var blurred = Gaussian.Blur(surface, grid.Width, grid.Depth, EaseSigma);
+        var toStaying = DistanceTransform.ToNearest(grid, cell => staying(cell) is not null);
         foreach (var cell in columns)
         {
-            int x = cell.X - minX, z = cell.Z - minZ;
-            var nearest = double.PositiveInfinity;
-            for (var dz = -reach; dz <= reach; dz++)
-                for (var dx = -reach; dx <= reach; dx++)
-                {
-                    int nx = x + dx, nz = z + dz;
-                    if (nx < 0 || nz < 0 || nx >= width || nz >= depth || !stays[nz * width + nx]) continue;
-                    nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dz * dz));
-                }
-            var weight = Math.Clamp((nearest - EaseFrom) / EaseOver, 0, 1) * EaseMost;
-            var at = z * width + x;
+            var at = grid.IndexOf(cell);
+            var weight = Math.Clamp((toStaying[at] - EaseFrom) / EaseOver, 0, 1) * EaseMost;
             courses[cell] = (int)Math.Round(surface[at] * (1 - weight) + blurred[at] * weight, MidpointRounding.AwayFromZero);
         }
         return courses;
-    }
-
-    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
-
-    private static int Mod(int value) => ((value % PointSpacing) + PointSpacing) % PointSpacing;
-
-    /// <summary>The field under a Gaussian of <see cref="EaseSigma"/>, a cell past the grid's edge read as the
-    /// edge cell.</summary>
-    private static double[] Blurred(double[] field, int width, int depth)
-    {
-        var kernel = new double[2 * BlurReach + 1];
-        for (var at = -BlurReach; at <= BlurReach; at++) kernel[at + BlurReach] = Math.Exp(-at * at / (2 * EaseSigma * EaseSigma));
-        var sum = kernel.Sum();
-        var along = new double[field.Length];
-        for (var z = 0; z < depth; z++)
-            for (var x = 0; x < width; x++)
-            {
-                var total = 0.0;
-                for (var at = -BlurReach; at <= BlurReach; at++)
-                    total += kernel[at + BlurReach] * field[z * width + Math.Clamp(x + at, 0, width - 1)];
-                along[z * width + x] = total / sum;
-            }
-        var across = new double[field.Length];
-        for (var z = 0; z < depth; z++)
-            for (var x = 0; x < width; x++)
-            {
-                var total = 0.0;
-                for (var at = -BlurReach; at <= BlurReach; at++)
-                    total += kernel[at + BlurReach] * along[Math.Clamp(z + at, 0, depth - 1) * width + x];
-                across[z * width + x] = total / sum;
-            }
-        return across;
     }
 }
