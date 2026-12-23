@@ -44,7 +44,7 @@ public static class PlayPieces
             }
             for (var at = 0; at < spawn.Iron.Count; at++)
                 yield return new PlayPiece($"{spawn.Id}-iron-{at + 1}", PieceKinds.IronCube, TeamColor(spawn.Team),
-                                           Iron(RoomFrames.IronCorner(spawn.Iron[at].X), RoomFrames.IronCorner(spawn.Iron[at].Z)),
+                                           RoomFrames.IronCube(spawn.Iron[at].X, spawn.Iron[at].Z),
                                            true);
         }
         foreach (var wool in expanded.Wools ?? [])
@@ -79,47 +79,33 @@ public static class PlayPieces
     public static Rectangle Destroyable(DestroyableIntent goal)
     {
         var (width, _, depth) = goal.Extent;
-        return Centred(goal.Anchor, width, depth);
+        return ObjectiveFootprint.Centred(goal.Anchor.X, goal.Anchor.Z, width, depth);
     }
 
     /// <summary>A core's footprint, the same way.</summary>
     public static Rectangle Core(CoreIntent core)
     {
         var (width, depth) = ObjectiveFootprint.Core(core.Size);
-        return Centred(core.Anchor, width, depth);
+        return ObjectiveFootprint.Centred(core.Anchor.X, core.Anchor.Z, width, depth);
     }
 
     /// <summary>A control point's pad, its size a side, centred on the block its anchor stands in.</summary>
-    public static Rectangle ControlPoint(ControlPointIntent point)
-    {
-        var (x, z) = ObjectiveFootprint.AnchorCell(point.Anchor.X, point.Anchor.Z);
-        var (width, depth) = ObjectiveFootprint.ControlPoint(point.Size);
-        return Centred(new Pt(x, 0, z), width, depth);
-    }
+    public static Rectangle ControlPoint(ControlPointIntent point) =>
+        ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.Size));
 
     /// <summary>An iron cube's footprint from its min corner.</summary>
-    public static Rectangle Iron(int minX, int minZ) => new(minX, minZ, minX + RoomFrames.IronSpan, minZ + RoomFrames.IronSpan);
+    public static Rectangle Iron(int minX, int minZ) => ColumnRect.FromSize(minX, minZ, RoomFrames.IronSpan, RoomFrames.IronSpan);
 
     /// <summary>The rectangle a wall's columns span.</summary>
-    public static Rectangle Wall(WallStructure wall)
-    {
-        var bounds = wall.Bounds();
-        return new Rectangle(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ);
-    }
+    public static Rectangle Wall(WallStructure wall) => wall.Bounds();
 
     /// <summary>The block a defence chest stands in.</summary>
-    public static Rectangle Chest(ChestMarker chest) => new(chest.X, chest.Z, chest.X + 1, chest.Z + 1);
+    public static Rectangle Chest(ChestMarker chest) => ColumnRect.FromSize(chest.X, chest.Z, 1, 1);
 
     /// <summary>A room's marker: the block-wide square centred on its point.</summary>
-    public static Rectangle Marker(Pt point) => new(point.X - 0.5, point.Z - 0.5, point.X + 0.5, point.Z + 0.5);
+    public static Rectangle Marker(Pt point) => new Rectangle(point.X, point.Z, point.X, point.Z).Grown(0.5);
 
     /// <summary>The block the observer stands in.</summary>
     public static Rectangle Observer(ObserverIntent observer) =>
-        Column.Holding(observer.Point.X, observer.Point.Z) is var (x, z) ? new(x, z, x + 1, z + 1) : default;
-
-    private static Rectangle Centred(Pt anchor, int width, int depth)
-    {
-        var footprint = ObjectiveFootprint.Centred(anchor.X, anchor.Z, width, depth);
-        return new Rectangle(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MaxZ);
-    }
+        ObjectiveFootprint.Centred(observer.Point.X, observer.Point.Z, 1, 1);
 }

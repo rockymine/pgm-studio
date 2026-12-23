@@ -88,4 +88,11 @@ public sealed class HeadingTests
         await Assert.That(Heading.YawTo(0, 0, x, z)).IsEqualTo(yaw).Within(1e-9);
         await Assert.That(Heading.PitchTo(0, 0, 0, x, y, z)).IsEqualTo(pitch).Within(1e-9);
     }
+
+    [Test]
+    [Arguments(-90, 270)]
+    [Arguments(360, 0)]
+    [Arguments(725, 5)]
+    public async Task A_yaw_comes_into_one_full_turn(double yaw, double turned)
+        => await Assert.That(Heading.FullTurn(yaw)).IsEqualTo(turned);
 }

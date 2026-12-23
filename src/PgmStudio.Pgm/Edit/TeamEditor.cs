@@ -5,12 +5,15 @@ using Dict = Dictionary<string, object?>;
 /// <summary>Team add/update/delete on the map document dict.</summary>
 public static class TeamEditor
 {
+    /// <summary>The players a team takes where the request does not say.</summary>
+    public const int DefaultTeamSize = 20;
+
     public static Dict AddTeam(Dict data, Dict payload)
     {
         var teamId = ((payload.GetValueOrDefault("id") as string) ?? "").Trim();
         if (teamId.Length == 0) throw EditException.Unreadable("the request states no `id`", "id");
 
-        var teams = EnsureList(data, "teams");
+        var teams = DocAccess.EnsureList(data, "teams");
         if (teams.OfType<Dict>().Any(t => t.GetValueOrDefault("id") as string == teamId))
             throw EditException.Conflict($"team id '{teamId}' is already taken", [teamId]);
 
@@ -19,7 +22,7 @@ public static class TeamEditor
             ["id"] = teamId,
             ["name"] = payload.GetValueOrDefault("name") as string ?? teamId,
             ["color"] = payload.GetValueOrDefault("color") as string ?? "red",
-            ["max_players"] = CoerceInt(payload.GetValueOrDefault("max_players"), "max_players", 20),
+            ["max_players"] = CoerceInt(payload.GetValueOrDefault("max_players"), "max_players", DefaultTeamSize),
             ["min_players"] = CoerceInt(payload.GetValueOrDefault("min_players"), "min_players", 0),
         };
         if (payload.GetValueOrDefault("dye_color") is string dye && dye.Length > 0) team["dye_color"] = dye;
@@ -65,12 +68,6 @@ public static class TeamEditor
         return new Dict();
     }
 
-
-    private static List<object?> EnsureList(Dict d, string k)
-    {
-        if (d.GetValueOrDefault(k) is not List<object?> list) { list = []; d[k] = list; }
-        return list;
-    }
 
     private static int CoerceInt(object? v, string field, int def) => v switch
     {

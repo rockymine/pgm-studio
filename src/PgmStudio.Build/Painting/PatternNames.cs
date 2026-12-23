@@ -48,15 +48,6 @@ public static class PatternNames
     /// <summary>One block as the word a name lists it by.</summary>
     public static string BlockWord(int id, int data) => Slug(Blocks.Name(id, data));
 
-    /// <summary>A name not yet in <paramref name="taken"/>: the description itself, else the description with
-    /// the first free count after it.</summary>
-    public static string Unique(string described, ISet<string> taken)
-    {
-        if (!taken.Contains(described)) return described;
-        for (var count = 2; ; count++)
-            if (!taken.Contains($"{described}-{count}")) return $"{described}-{count}";
-    }
-
     private static string KindWord(TerrainMaterial material) => material switch
     {
         BandedMaterial { Axis: BandAxis.Inward } => "rings",

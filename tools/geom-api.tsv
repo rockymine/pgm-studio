@@ -50,6 +50,10 @@ BlockEdge.Seams(IEnumerable<Column>,Func<Column,TOwner?>)	O8	Every edge between 
 BlockEdge.Side	O8	The side of the inner column the edge lies on.	
 BlockPieces	O4	The pieces a set of blocks falls into when two blocks are joined only by a shared face.	
 BlockPieces.Largest(IEnumerable<(intX,intY,intZ)>)	O4	The largest piece of a body whose blocks are joined face to face; every block touching it by no face is a stray and is dropped.	
+BlockPlace	A5	The place of one block of the world.	
+BlockPlace.Column	A5	The column it stands in.	
+BlockPlace.implicit((intX,intY,intZ))	A5	The place at those coordinates.	
+BlockPlace.implicit(BlockPlace)	A5	The coordinates of the place.	
 BlockRelation	O1	How two block sets lie in space: the steps and straight distance between their nearest blocks, and the faces they share.	
 BlockRelation.Gap	O1	The blocks between them along the fewest steps: 0 where they touch, 1 where one block of air parts them.	
 BlockRelation.Of(IReadOnlyDictionary<(intX,intZ),CourseSet>,IReadOnlyDictionary<(intX,intZ),CourseSet>)	O1	The relation of two sets of blocks, each a column with the courses it holds.	
@@ -62,10 +66,6 @@ BlockSize.IsSolid	A2	True when every side is at least one block.
 BlockSize.Longest	A2	Its longest side.	
 BlockSize.Volume	A2	How many blocks it holds.	
 BlockSize.Within(BlockSize)	A2	True when a volume of this size lies in outer and leaves at least one block of it uncovered.	
-BlockPlace	A5	The place of one block of the world.	
-BlockPlace.Column	A5	The column it stands in.	
-BlockPlace.implicit((intX,intY,intZ))	A5	The place at those coordinates.	
-BlockPlace.implicit(BlockPlace)	A5	The coordinates of the place.	
 BlockStep	A5	The step from a block to one that touches it.	
 BlockStep.Corners	A5	The twenty steps to a block that shares an edge or a corner and no face.	
 BlockStep.Faces	A5	The six steps across a face: east, west, up, down, south, north.	
@@ -87,8 +87,8 @@ Column	A4	One block column of the world: every block at X, Z whatever its height
 Column.AxisHolding(double)	A4	The block on one axis whose span from its corner to one past it holds at.	
 Column.Beside(Neighbours)	A4	The four columns that share an edge with this one.	
 Column.BlockHolding(double,double,double)	A4	The block holding a point of world space: the column holding it, at the course holding its height.	
-Column.Centre	A4	The point at the middle of the column, where a test of the column is taken.	
 Column.CellHolding(double,double,int)	A4	The cell holding a point, cells being size blocks across.	
+Column.Centre	A4	The point at the middle of the column, where a test of the column is taken.	
 Column.DistanceTo(Column)	A4	The straight-line distance between the two columns' centres, in blocks.	
 Column.FirstBlock(int)	A4	The lowest block of this cell, cells being size blocks across.	
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
@@ -118,6 +118,7 @@ ColumnRect.Contains(int,int)	A2	Whether the column at x, z lies inside.
 ColumnRect.Depth	A2		geom-manifest
 ColumnRect.FromLast(int,int,int,int)	A2	The rect from its first and last column on each axis.	
 ColumnRect.FromSize(int,int,int,int)	A2	The rect from its min corner and its size along x and z.	
+ColumnRect.Grown(Side,int)	A2	The rectangle with margin columns added beyond one side, or taken off it for a negative margin.	
 ColumnRect.Grown(int)	A2	The rectangle with margin columns added on every side.	
 ColumnRect.InFrom(Side,Column)	A2	How many columns in from side a column lies: 0 on the row along that side, negative outside it.	
 ColumnRect.IndexOf(Column)	A2	The place of a column it holds, counted row by row from the low corner, x first.	
@@ -163,8 +164,8 @@ Columns.Reached(IEnumerable<Column>,Neighbours,Func<Column,Column,bool>?)	A4	The
 Columns.Rim(Neighbours)	A4	The columns of the set that have a neighbours step to a column outside it: its rim, round its outside and round every hole.	
 Columns.Rings(int,Neighbours)	A4	The set and the rings round it, out to count steps: entry k holds the columns whose fewest neighbours steps to the set number exactly k, so entry 0 is the set itself.	
 Columns.RunsAlong(ColumnRect)	A4	How many unbroken runs of held columns lie along line, a rectangle one column wide or one column deep, read from its low end.	
-Columns.Shifted(int,int)	A4	Every column moved by dx and dz.	
 Columns.Shifted(Side,int)	A4	Every column moved steps blocks toward side.	
+Columns.Shifted(int,int)	A4	Every column moved by dx and dz.	
 Columns.Shrunk(int,Neighbours)	A4	The set shrunk by steps steps: a column stays while every neighbours step from it is held.	
 Columns.Squares(int)	A4	The columns of the set that a size by size square lying wholly inside it covers: where the set is at least that wide both ways at once.	
 Columns.StepsFrom(IEnumerable<Column>,int?)	A4	How many edge steps through the set each held column lies from the nearest of seeds, a held seed answering 0.	
@@ -307,6 +308,7 @@ HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union h
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
 Heading	A9	Facing math in Minecraft's convention, the one PGM's spawn yaw and pitch are written in: yaw 0 looks toward +Z (south) and turns clockwise, 90 west, 180 north and -90 east, always within (-180, 180]; pitch is degrees below the horizon, 90 straight down and -90 straight up.	
 Heading.Direction(double,double)	A9	The unit direction an eye at a yaw and a pitch looks in.	
+Heading.FullTurn(double)	A9	Any yaw in degrees brought into [0, 360).	
 Heading.PitchTo(double,double,double,double,double,double)	A9	Pitch in degrees (range [-90, 90], positive down) for an eye at (x,y,z) looking toward (tx,ty,tz).	
 Heading.SideOf(double)	A9	The side a yaw looks toward most.	
 Heading.Wrap(double)	A9	Any yaw in degrees brought into the game's (-180, 180].	
@@ -532,11 +534,16 @@ Rectangle.Around(IEnumerable<Rectangle>)	A3	The bounds round every rectangle of 
 Rectangle.Around(Rectangle)	A3	The smallest bounds holding both.	
 Rectangle.Centre	A3	The point halfway between its bounds.	
 Rectangle.Covers(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
+Rectangle.Depth	A3	How far it reaches along z.	
 Rectangle.Grown(double)	A3	The bounds with margin added on every side.	
 Rectangle.Holds(Rectangle)	A3	Whether inner's bounds lie within these, edges included.	
+Rectangle.IsEmpty	A3	Whether it holds no area.	
+Rectangle.Onto(Rectangle,double,double)	A3	Where a point goes as these bounds are stretched onto other.	
 Rectangle.Rounded()	A3	The bounds rounded to whole numbers, as an orbit image is stored.	
 Rectangle.Shifted(double,double)	A3	The bounds moved by dx and dz.	
 Rectangle.Spanning(double,double,double,double)	A3	The bounds between two corners given in either order.	
+Rectangle.Width	A3	How far it reaches along x.	
+Rectangle.implicit(ColumnRect)	A3	The bounds of a rectangle of columns, the same numbers.	
 RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
 RectilinearUnion.Difference(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>,IReadOnlyList<(intMinX,intMinZ,intMaxX,intMaxZ)>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
@@ -677,6 +684,7 @@ Span.Last	A1	The last block it holds.
 Span.Length	A1	The blocks it holds, none where it is empty.	
 Span.Merged(IEnumerable<Span>)	A1	The runs in order, overlapping and touching ones as one.	
 Span.Multiples(int)	A1	Every block it holds that is a multiple of step, lowest first.	
+Span.Nearest(int,int)	A1	The start nearest from at which a stretch of length lies inside.	
 Span.Offset(int)	A1	How many blocks at lies past the first.	
 Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	
 Span.Shifted(int)	A1	The span moved along its axis.	
@@ -767,8 +775,10 @@ UndersideSpec.Seed	out	The noise row, so the underside is the same on every buil
 UndersideSpec.Sheer	out	Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it hang Underside.SheerEdge blocks and Underside.SheerTaper more per block inward, a face that drops far before it narrows.	
 UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.	
 Vec3	A9	A point or direction in continuous world space.	
+Vec3.Beside(Vec3,double)	A9	Whether another point lies less than reach away along x and along z, at any height.	
 Vec3.Dot(Vec3)	A9	How far this reaches along a direction of unit length.	
 Vec3.Length	A9		geom-manifest
+Vec3.Moves(double,double)	A9	Where a move by it along the ground carries a point.	
 Vec3.Normalized	A9		geom-manifest
 Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.	
 Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	

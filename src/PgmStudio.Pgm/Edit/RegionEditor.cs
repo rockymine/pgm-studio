@@ -57,7 +57,7 @@ public static class RegionEditor
         }
         if (pieces.Count > 1)
         {
-            var (bounds, _, _, _, _) = RegionBuilder.BuildUnionBounds(pieceIds.Select(pieceId => (Dict)regions[(string)pieceId!]!));
+            var bounds = RegionBuilder.BuildUnionBounds(pieceIds.Select(pieceId => (Dict)regions[(string)pieceId!]!));
             regions[id] = new Dict { ["id"] = id, ["type"] = "union", ["children"] = pieceIds, ["bounds_2d"] = bounds };
         }
         TrackCategory(data, category, id);
@@ -126,7 +126,7 @@ public static class RegionEditor
         var regions = Regions(data);
         if (childIds.Count == 1) return childIds[0];
         if (childIds.Count == 0) return id;
-        var (bounds, _, _, _, _) = RegionBuilder.BuildUnionBounds(childIds.Select(c => (Dict)regions[c]!));
+        var bounds = RegionBuilder.BuildUnionBounds(childIds.Select(c => (Dict)regions[c]!));
         var union = new Dict { ["id"] = id, ["type"] = "union", ["children"] = childIds.Cast<object?>().ToList() };
         if (bounds is not null) union["bounds_2d"] = bounds;
         regions[id] = union;
@@ -150,7 +150,7 @@ public static class RegionEditor
         if (compoundId.Length == 0) { var i = 1; while (regions.ContainsKey($"{compType}_{i}")) i++; compoundId = $"{compType}_{i}"; }
         else if (regions.ContainsKey(compoundId)) throw EditException.Conflict($"region id '{compoundId}' is already taken", [compoundId]);
 
-        var (bounds, _, _, _, _) = RegionBuilder.BuildUnionBounds(childIds.Select(c => (Dict)regions[c]!));
+        var bounds = RegionBuilder.BuildUnionBounds(childIds.Select(c => (Dict)regions[c]!));
         var compound = new Dict { ["id"] = compoundId, ["type"] = compType, ["children"] = childIds.Cast<object?>().ToList() };
         if (bounds is not null) compound["bounds_2d"] = bounds;
         regions[compoundId] = compound;

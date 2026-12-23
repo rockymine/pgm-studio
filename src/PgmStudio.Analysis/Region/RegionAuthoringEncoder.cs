@@ -20,9 +20,6 @@ public static class RegionAuthoringEncoder
     private static readonly HashSet<string> PolygonTypes =
         ["circle", "half", "complement", "union", "intersect", "negative", "mirror", "translate"];
 
-    private static readonly HashSet<string> PrimitiveTypes =
-        ["rectangle", "cuboid", "cylinder", "circle", "sphere", "block", "point"];
-
     private static readonly string[] EventKeys =
     [
         "enter", "leave", "block", "block_break", "block_place", "block_physics",
@@ -42,7 +39,7 @@ public static class RegionAuthoringEncoder
             var cat = categories.TryGetValue(regionId, out var c) && CategoryOrder.Contains(c) ? c : "other";
             var node = AuthoringNode(region, regionId, cat, bounds, regionsDict, applyRules);
             var t = region.GetValueOrDefault("type") as string ?? "";
-            (PrimitiveTypes.Contains(t) ? primitives : composed).Add(node);
+            (RegionTypes.Shapes.Contains(t) ? primitives : composed).Add(node);
         }
         return new Dict { ["primitives"] = primitives, ["composed"] = composed };
     }
@@ -327,15 +324,11 @@ public static class RegionAuthoringEncoder
         }).ToList();
     }
 
-    // Spatial-access events recorded in the roles facet as "<event>=<filter>"; the rule wiring the
-    // editor cares about (excludes the rule_container/rule_group/time_gated flags).
-    private static readonly HashSet<string> SpatialEvents = ["enter", "block", "block_break", "block_place"];
-
     private static List<object?>? WiringEvents(RegionFacet? facet)
     {
         if (facet is null) return null;
         var wiring = facet.Roles
-            .Where(r => r.IndexOf('=') is var i && i > 0 && SpatialEvents.Contains(r[..i]))
+            .Where(r => r.IndexOf('=') is var i && i > 0 && RegionEvents.Access.Contains(r[..i]))
             .Cast<object?>().ToList();
         return wiring.Count > 0 ? wiring : null;
     }

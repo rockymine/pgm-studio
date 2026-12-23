@@ -58,12 +58,11 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
     /// hold the ring.</summary>
     public const int Narrow = 1;
 
-    /// <summary>The pad's centre — the point the export emits. A whole block coordinate for a
-    /// <see cref="Straddling"/> pad, a block centre (.5) for the two odd ones.</summary>
-    public double CenterX => MinX + Size / 2.0;
+    /// <summary>The pad's centre along x, the point the export writes.</summary>
+    public double CenterX => Footprint.CenterX;
 
     /// <inheritdoc cref="CenterX"/>
-    public double CenterZ => MinZ + Size / 2.0;
+    public double CenterZ => Footprint.CenterZ;
 
     /// <summary>Whether <paramref name="coordinate"/> sits on a block grid line (integer) as opposed to a
     /// block centre (.5) — the parity that picks the size.</summary>
@@ -116,19 +115,16 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
     {
         // Open ground holds any square, so it never narrows; ground that holds the centred one on only a
         // single axis narrows both, because the pad is square.
-        var holdsCentred = allowed is not { } ground
-            || (Centred <= ground.MaxX - ground.MinX && Centred <= ground.MaxZ - ground.MinZ);
+        var holdsCentred = allowed is not { } ground || Centred <= ground.ShortSide;
         var size = IsGridLine(markerX) ? Straddling
             : use == PadUse.Standing && holdsCentred ? Centred
             : Narrow;
 
         var asked = Asked(markerX, markerZ, size);
-        var (idealX, idealZ) = (asked.MinX, asked.MinZ);
-        if (allowed is not { } within) return new SpawnPad(idealX, idealZ, size, Shifted: false);
+        if (allowed is not { } within) return new SpawnPad(asked.MinX, asked.MinZ, size, Shifted: false);
 
-        if (size > within.MaxX - within.MinX || size > within.MaxZ - within.MinZ) return null;
-        var placedX = Math.Min(Math.Max(idealX, within.MinX), within.MaxX - size);
-        var placedZ = Math.Min(Math.Max(idealZ, within.MinZ), within.MaxZ - size);
-        return new SpawnPad(placedX, placedZ, size, placedX != idealX || placedZ != idealZ);
+        if (size > within.ShortSide) return null;
+        var placed = ColumnRect.FromSize(within.X.Nearest(asked.MinX, size), within.Z.Nearest(asked.MinZ, size), size, size);
+        return new SpawnPad(placed.MinX, placed.MinZ, size, Shifted: placed != asked);
     }
 }

@@ -98,7 +98,7 @@ public sealed class ThemeLibrary(ThemeStore store)
         var taken = styles.Select(style => style.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return await store.CreateStyleAsync(new StyleRow
         {
-            Name = PatternNames.Unique(PatternNames.Describe(material), taken),
+            Name = FreeName.For(PatternNames.Describe(material), taken),
             Kind = TerrainThemeComposer.KindOf(material),
             Params = content,
         }, ct);

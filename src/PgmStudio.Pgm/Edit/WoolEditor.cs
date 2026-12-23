@@ -22,7 +22,7 @@ public static class WoolEditor
             ["id"] = color, ["color"] = color, ["team"] = null, ["location"] = null,
             ["wool_room_region"] = null, ["monuments"] = new List<object?>(),
         };
-        EnsureList(data, "wools").Add(wool);
+        DocAccess.EnsureList(data, "wools").Add(wool);
         return new Dict { ["wool"] = wool };
     }
 
@@ -70,7 +70,7 @@ public static class WoolEditor
             ["location"] = payload.GetValueOrDefault("location"),
             ["monument_region"] = NullIfEmpty((payload.GetValueOrDefault("monument_region") as string ?? "").Trim()),
         };
-        EnsureList(wool, "monuments").Add(mon);
+        DocAccess.EnsureList(wool, "monuments").Add(mon);
         PlaceMonument(data, mon);
         return new Dict { ["monument"] = mon };
     }
@@ -145,7 +145,7 @@ public static class WoolEditor
             if (w.GetValueOrDefault("monument") is Dict mon)
             {
                 var loc = new Dict();
-                foreach (var k in new[] { "x", "y", "z" }) if (mon.ContainsKey(k)) loc[k] = mon[k];
+                foreach (var k in RegionBuilder.Axes) if (mon.ContainsKey(k)) loc[k] = mon[k];
                 ((List<object?>)group["monuments"]!).Add(new Dict { ["id"] = MonumentId(color, w.GetValueOrDefault("team") as string ?? ""), ["team"] = w.GetValueOrDefault("team") as string ?? "", ["location"] = loc, ["monument_region"] = mon.GetValueOrDefault("region_id") });
             }
         }
@@ -188,12 +188,6 @@ public static class WoolEditor
 
     private static List<object?> Wools(Dict data) => data.GetValueOrDefault("wools") as List<object?> ?? [];
     private static List<Dict> Monuments(Dict wool) => (wool.GetValueOrDefault("monuments") as List<object?> ?? []).OfType<Dict>().ToList();
-
-    private static List<object?> EnsureList(Dict d, string k)
-    {
-        if (d.GetValueOrDefault(k) is not List<object?> list) { list = []; d[k] = list; }
-        return list;
-    }
 
     private static string Slug(string v) => v.Trim().ToLowerInvariant().Replace(" ", "_");
     private static string MonumentId(string color, string team) => $"{Slug(color)}-{Slug(team)}";
