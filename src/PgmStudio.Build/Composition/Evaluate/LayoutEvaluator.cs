@@ -24,7 +24,6 @@ public static class LayoutEvaluator
         new StructuralIntegrity(),
         new LintRejectTerm(BoardRules.CornerContact),
         new LintRejectTerm(LayoutRules.CorridorWidth),
-        new GapHopBand(),
         new BandWoolClearance(),
         new SpawnWoolFloor(),      // WL2 as a surface-distance floor
         new WoolRoomSpawnSeam(),   // WL2's lane clause: no wool room shares an edge with its own spawn
@@ -44,8 +43,6 @@ public static class LayoutEvaluator
         new OwnGoalDistance(),
         new OpposingGoalDistance(),
         new GoalSpawnDistance(),
-        new LaneLength(),
-        new LaneWidth(),
         .. CriterionTerm.All,
     ];
 

@@ -93,10 +93,10 @@ public sealed class ItemAttribute
     public double Amount;
 }
 
-/// <summary>One item of a kit: the stack, and the inventory slot it is put in.</summary>
+/// <summary>One item of a kit: the stack, and the inventory slot it is put in, or null for the first free one.</summary>
 public sealed class KitItem
 {
-    public int Slot;
+    public int? Slot;
     public ItemSpec Item = new();
 }
 

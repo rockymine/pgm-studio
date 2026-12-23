@@ -20,7 +20,7 @@ public sealed record BoardStructure(
     List<(int X1, int Z1, int X2, int Z2)> FrontEdges,
     List<(int X1, int Z1, int X2, int Z2)> IntraEdges,
     List<(int X1, int Z1, int X2, int Z2)> SelfEdges,
-    List<(BoardWoolRoom Room, HashSet<(int, int)> Cells, List<BlockEdge> Mouth)> Lanes,
+    IReadOnlyList<BoardWoolRoom> WoolRooms,
     List<(HashSet<(int, int)> Cells, bool Declared, string Class, int CrossRoutes)> Voids,
     List<(int Team, int Width, string Profile, int X1, int Z1, int X2, int Z2, List<BlockEdge> Edges)> FrontlineRuns,
     IReadOnlyList<NegativeSpace> Spaces);

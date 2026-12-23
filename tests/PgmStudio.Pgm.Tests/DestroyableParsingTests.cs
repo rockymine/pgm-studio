@@ -299,4 +299,24 @@ public sealed class DestroyableParsingTests
         await Assert.That(d.IsObjective).IsTrue();
         await Assert.That(d.Completion).IsEqualTo(0.5);
     }
+
+    [Test]
+    public async Task A_goal_without_an_id_gets_one_no_other_part_of_the_map_has()
+    {
+        var map = Parse("""
+            <destroyables materials="obsidian"><destroyable owner="blue" name="Monument" region="blue-monument"/></destroyables>
+            <cores><core team="red" name="Core" region="red-core"/></cores>
+            <king><hills><hill name="Middle" capture="middle"/></hills></king>
+            <regions>
+                <cuboid id="blue-monument" min="0,0,0" max="1,2,1"/>
+                <cuboid id="red-core" min="5,0,0" max="8,2,3"/>
+                <cuboid id="middle" min="20,0,0" max="23,2,3"/>
+            </regions>
+            """);
+
+        await Assert.That(map.Destroyables.Single().Id).IsEqualTo("blue-monument-2");
+        await Assert.That(map.Cores.Single().Id).IsEqualTo("red-core-2");
+        await Assert.That(map.ControlPoints.Single().Id).IsEqualTo("middle-2");
+        await Assert.That(map.Destroyables.Single().RegionId).IsEqualTo("blue-monument");
+    }
 }

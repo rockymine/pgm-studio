@@ -46,6 +46,7 @@ BlockCuboid.Width	A2	How many blocks it spans east–west.
 BlockEdge	O8	One block edge, from a column to the column beside it across that edge.	
 BlockEdge.Leaving(IEnumerable<Column>,Func<Column,bool>)	O8	Every edge from a column of columns to a column beside it that inside does not hold, in the order the columns are given and, round each, east, west, south, north.	
 BlockEdge.Seams(IEnumerable<Column>,Func<Column,TOwner?>)	O8	Every edge between two columns owner gives different owners, each once: from a column of columns to the column east of it and to the one south of it.	
+BlockEdge.Side	O8	The side of the inner column the edge lies on.	
 BlockPieces	O4	The pieces a set of blocks falls into when two blocks are joined only by a shared face.	
 BlockPieces.Largest(IEnumerable<(intX,intY,intZ)>)	O4	The largest piece of a body whose blocks are joined face to face; every block touching it by no face is a stray and is dropped.	
 BlockRelation	O1	How two block sets lie in space: the steps and straight distance between their nearest blocks, and the faces they share.	
@@ -67,6 +68,7 @@ Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretche
 Cells.HasDiagonalPinch(Columns)	O4	Whether two held columns anywhere meet at a corner alone, the two beside that corner both unheld.	
 Cells.MinVertexCut(Columns,Columns,Columns)	O4	The fewest columns that keep the two ends apart, empty where they already are, null where they touch.	
 Cells.RayCut(Columns,ColumnRect,bool,bool)	O4	The columns from the edge of hole along its median line out to bounds.	
+Cells.ShortestWay(Columns,Columns,Columns)	O4	The shortest walk through within that joins two places and cuts no corner, or empty.	
 Cells.WaysRound(Column,Column,Columns,Columns,bool)	O4	On how many sides of hole, 0 to 2, a route passes, cut along x where horizontal.	
 Centerline	O8	The dense curve a drawn open chain of points is read as.	
 Centerline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
@@ -136,7 +138,7 @@ Columns.HasFold()	A4	Whether the set doubles back on itself: some row or column 
 Columns.Holes(Neighbours)	A4	The set's holes: every part of the columns it does not hold that no path of neighbours steps through unheld columns joins to the outside.	
 Columns.Intersect(Columns)	A4	The columns both sets hold.	
 Columns.IsEmpty	A4	Whether it holds no column.	
-Columns.Lanes(int,int)	A4	The lanes of the set: straight strips that keep one width, between minWidth and maxWidth, along their whole length, at least twice as long as wide, and joined to other held columns.	
+Columns.Joins(IEnumerable<Column>,Columns,Columns)	A4	Whether edge steps through the set, clear of without, join from to to.	
 Columns.Middle	A4	The column holding the mean of the held columns' centres, itself held or not.	
 Columns.Of(ColumnRect)	A4	Every column of rect.	
 Columns.Of(IEnumerable<Column>)	A4	The set of columns; a column named twice is held once.	
@@ -208,6 +210,7 @@ Fold	O7	One board's symmetry: the one place the making of a map asks which orbit
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
+Fold.Carries(Columns,Columns,int)	O7	Whether to is the k-th image of from.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
 Fold.HoldsNear(double,double,double)	O7	Whether every image of a point lies within reach of it on both axes.	
 Fold.Image(BlockCuboid,int)	O7	The k-th image of a block volume, at the same heights.	
@@ -619,6 +622,7 @@ ShapeRelation	O1	How two shapes on one grid lie to each other: how they touch, t
 ShapeRelation.Gap	O1	The columns between them along the fewest steps, diagonal ones allowed: 0 where they touch.	
 ShapeRelation.Joins	O1	Whether they share an edge or a column, so ground on one reaches the other by a straight step.	
 ShapeRelation.NearerThan(int)	O1	Whether they come within margin columns of each other, so that either grown by the margin with diagonal steps would share ground with the other.	
+ShapeRelation.NearestPair(Columns,Columns)	O1	The two nearest columns of two sets that share none, or null where one is empty.	
 ShapeRelation.Of(ColumnRect,ColumnRect)	O1	The relation of two rectangles of block columns.	
 ShapeRelation.Of(Columns,Columns)	O1	The relation of two column sets, by their columns.	
 ShapeRelation.Of(Rectangle,Rectangle)	O1	The relation of the block columns two PGM rectangles cover, read through RegionSpan.Blocks(Rectangle).	
@@ -704,6 +708,12 @@ StepEdges.Break(IReadOnlyDictionary<(intX,intZ),int>,Func<(intX,intZ),bool>,int)
 StepEdges.LongestPiece	out	The longest piece of an edge that moves.	
 StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
 StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
+StraightCut	O4	One straight line across a column set.	
+StraightCut.Along(Columns)	O4	How far land reaches in the direction of the cut.	
+StraightCut.Directions	O4	How many directions a cut is tried in, evenly over a half turn.	
+StraightCut.Squared(Columns,Func<StraightCut,bool>)	O4	The nearest of the shortest cuts along an axis close by that holds allows, or this one.	
+StraightCut.Straighter	O4	How many times its length a cut along an axis may be and still stand in for it.	
+StraightCut.Through(Column,Columns,double)	O4	The cuts through the middle of at up to longest long, one a direction, shortest first.	
 StrokeOutline	O9	The closed outline of a line's band, its ends square or round, and the half-width the band reaches along it.	
 StrokeOutline.Ring(IReadOnlyList<double[]>,double,LineWidths?,LineEnds)	O9	The closed outline radius blocks to each side of the line; empty for a bare line.	
 SurfaceGradient	O10	How steeply a surface of whole-block heights is inclined at a cell — the one formula, so a paint that picks a material by angle, a read-back that prints one, and a rule that measures how much of a board is level cannot answer differently about the same ground.	

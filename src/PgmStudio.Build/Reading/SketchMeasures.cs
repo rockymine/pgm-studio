@@ -30,7 +30,7 @@ public static class SketchMeasures
         new WoolWoolDistance(), new SpawnWoolDistance(), new SpawnWoolSpread(), new WoolFrontDistance(),
         new WoolFrontBalance(), new SpawnWoolRatio(), new WoolFrontRatio(), new WoolFrontRemoteness(),
         new GoalSpawnRatio(), new OwnGoalDistance(), new OpposingGoalDistance(), new GoalSpawnDistance(),
-        new DeadShare(), new RouteInterference(), new LaneWidth(), new LaneLength(),
+        new DeadShare(), new RouteInterference(),
         .. CriterionTerm.All,
     ];
 

@@ -10,40 +10,44 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class RuleBandDriftTests
 {
-    /// <summary>How each banded term's rule states its band: a range where both ends can be broken, the upper
-    /// end alone where the lower cannot (a count from zero, a ratio from its ideal of one). The unit and the
+    /// <summary>How each banded term's rule states its band: between both ends, or the most or the least
+    /// alone where the other end cannot be broken (a count from zero, a ratio from its ideal of one). The unit and the
     /// rounding are the term's own, written by <see cref="Measures"/>.</summary>
-    private static readonly (string Term, string Rule, bool Range)[] Stated =
+    private static readonly (string Term, string Rule, string Ends)[] Stated =
     [
-        ("crossingCount", "CT1", false),
-        ("sharedSteppingStones", "CT4", false),
-        ("teamSteppingStones", "CT13", false),
-        ("teamSideCuts", "CT5", false),
-        ("holeCount", "CT8", false),
-        ("route-interference", "CT14", false),
-        ("frontLineCount", "FR4", false),
-        ("frontLineWidth", "FR6", false),
-        ("dead-share", "LN5", false),
-        ("lane-width", "LN1", true),
-        ("lane-length", "LN2", true),
-        ("wool-wool-distance", "WL7", true),
-        ("spawn-wool-distance", "WL13", true),
-        ("spawn-wool-spread", "WL9", false),
-        ("spawn-wool-ratio", "WL15", false),
-        ("wool-front-distance", "WL10", true),
-        ("wool-front-balance", "WL16", false),
-        ("wool-front-ratio", "WL17", false),
-        ("wool-front-remoteness", "WL18", true),
-        ("goal-spawn-ratio", "GO1", true),
-        ("own-goal-distance", "GO2", true),
-        ("opposing-goal-distance", "GO3", true),
-        ("goal-spawn-distance", "GO4", true),
+        ("crossingCount", "CT1", "most"),
+        ("sharedSteppingStones", "CT4", "most"),
+        ("teamSteppingStones", "CT13", "most"),
+        ("teamSideCuts", "CT5", "most"),
+        ("holeCount", "CT8", "most"),
+        ("route-interference", "CT14", "most"),
+        ("frontLineCount", "FR4", "most"),
+        ("frontLineWidth", "FR6", "most"),
+        ("dead-share", "LN5", "most"),
+        ("laneWidth", "LN1", "between"),
+        ("laneLength", "LN2", "between"),
+        ("wool-wool-distance", "WL7", "between"),
+        ("spawn-wool-distance", "WL13", "between"),
+        ("spawn-wool-spread", "WL9", "most"),
+        ("spawn-wool-ratio", "WL15", "most"),
+        ("wool-front-distance", "WL10", "between"),
+        ("wool-front-balance", "WL16", "most"),
+        ("wool-front-ratio", "WL17", "most"),
+        ("wool-front-remoteness", "WL18", "between"),
+        ("frontLineNarrow", "FR9", "least"),
+        ("holeWidth", "LN6", "least"),
+        ("teamGapWidth", "CT12", "between"),
+        ("voidHop", "G5", "between"),
+        ("goal-spawn-ratio", "GO1", "between"),
+        ("own-goal-distance", "GO2", "between"),
+        ("opposing-goal-distance", "GO3", "between"),
+        ("goal-spawn-distance", "GO4", "between"),
     ];
 
     [Test]
     public async Task Every_banded_term_is_stated()
     {
-        var banded = LayoutEvaluator.AllTerms.Where(term => term is SoftTerm || term.Limit is { Unit: not "times" })
+        var banded = LayoutEvaluator.AllTerms.Where(term => term is SoftTerm || term.Limit is { Unit: not ("times" or "of the open side") })
             .Select(term => term.Id);
 
         await Assert.That(banded.Except(Stated.Select(row => row.Term))).IsEmpty();
@@ -56,12 +60,13 @@ public sealed class RuleBandDriftTests
         var terms = LayoutEvaluator.AllTerms.ToDictionary(term => term.Id);
         var drifted = new List<string>();
 
-        foreach (var (termId, rule, range) in Stated)
+        foreach (var (termId, rule, ends) in Stated)
         {
             var term = terms[termId];
             var unit = term is SoftTerm soft ? soft.Unit : term.Limit!.Unit == "blocks" ? MeasureUnit.Blocks : MeasureUnit.Count;
-            var expected = range
+            var expected = ends == "between"
                 ? PgmStudio.Build.Composition.Evaluate.Measures.Between(term.Limit!.Low!.Value, term.Limit.High!.Value, unit)
+                : ends == "least" ? $"less than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit!.Low!.Value, unit)}"
                 : $"more than {PgmStudio.Build.Composition.Evaluate.Measures.Bound(term.Limit!.High!.Value, unit)}";
             if (term.RuleId != rule || !means[rule].Contains(expected, StringComparison.Ordinal))
                 drifted.Add($"{rule} ({termId}) should say \"{expected}\": {means[rule]}");

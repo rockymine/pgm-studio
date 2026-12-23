@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Pgm.Tests;
@@ -294,5 +295,22 @@ public sealed class CodecTests
 
         var again = MapParser.ParseXmlString(XmlWriter.ToXml(Deserializer.FromDict(Serializer.ToDict(parsed))));
         await Assert.That(again.Spawners.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task A_region_a_spawner_states_in_place_is_written_in_place()
+    {
+        var parsed = MapParser.ParseXmlString("""
+            <map proto="1.5.0"><name>m</name><version>1</version><objective>o</objective>
+            <spawners><spawner delay="8s">
+                <spawn-region><point>0.5,10,0.5</point></spawn-region>
+                <player-region><cylinder base="0,8,0" radius="5" height="4"/></player-region>
+                <item material="golden apple"/>
+            </spawner></spawners></map>
+            """);
+        var spawner = XElement.Parse(XmlWriter.ToXml(Deserializer.FromDict(Serializer.ToDict(parsed)))).Element("spawners")!.Element("spawner")!;
+
+        await Assert.That(spawner.Element("spawn-region")?.Element("point")?.Value).IsEqualTo("0.5,10,0.5");
+        await Assert.That((string?)spawner.Element("player-region")?.Element("cylinder")?.Attribute("radius")).IsEqualTo("5");
     }
 }

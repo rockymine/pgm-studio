@@ -297,9 +297,9 @@ layout as the board that shows the over-warning is gone. They build on
 `PgmStudio.Geom`'s one measure per question: `ShapeRelation` between two shapes and `Columns` for one.
 
 - **G285 — A crossing is a straight bridge from the nearest land.** A player walks the land the shortest way and
-  bridges straight across the void; nobody routes around inside it. `G5` (rectangle gap, `ContactGraph.cs:312`),
-  `CT12` (4-connected void path, `PieceInterfaces.cs:157`) and `WL12`, `WL20` and `LN6` (straight runs) read the
-  same void three ways and over-warn: on the skerry layout a small front piece makes the check ask a diagonal
+  bridges straight across the void; nobody routes around inside it. `G5` and
+  `CT12` (the straight distance, `IslandGaps`) and `WL12`, `WL20` and `LN6` (straight runs) read the
+  same void two ways and over-warn: on the skerry layout a small front piece makes the check ask a diagonal
   route through the void to a wool room. One measure: walk the land, then the straightest bridge from land edge to
   land edge. `docs/generator/`.
 
@@ -308,11 +308,11 @@ layout as the board that shows the over-warning is gone. They build on
   is always better, so a soft term prefers it. Read the thresholds from `Step.MaxWalk`/`Step.MaxClimb`
   rather than literals. `docs/generator/`.
 
-- **G301 — `CT12` measures a strait no build region spans.** `PieceInterfaces.IslandGaps`
-  (`PieceInterfaces.cs:104`) pairs two landmasses only where one build region touches both, so two team sides
+- **G301 — `CT12` measures a strait no build region spans.** `IslandGaps`
+  pairs two landmasses only where one build region touches both, so two team sides
   whose build regions each stop short of the gap are no pair and the strait goes unmeasured — a 2-block gap on a
   rot_180 board raised no `CT12` (only the walk refused it). Pair the two team sides of a two-team wool board whatever the
-  build regions do, and keep the region test for `direct` alone. Lands with `G285`'s one measure if that comes
+  build regions do. Lands with `G285`'s one measure if that comes
   first. `docs/generator/rules-history.md`.
 
 - **G287 — A corridor is its size band's width.** `G2` is three numbers today: the size band's text, 10 blocks in
