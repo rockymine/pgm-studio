@@ -1,0 +1,102 @@
+[
+  {
+    "name": "a route from 5, 2",
+    "function": "edgeNear",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"at":[5,2],"threshold":4},
+    "answer": 0
+  },
+  {
+    "name": "a route from 11, 5",
+    "function": "edgeNear",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"at":[11,5],"threshold":4},
+    "answer": 1
+  },
+  {
+    "name": "a route from 15, 20",
+    "function": "edgeNear",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"at":[15,20],"threshold":4},
+    "answer": null
+  },
+  {
+    "name": "a route from 10, 0",
+    "function": "edgeNear",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"at":[10,0],"threshold":3},
+    "answer": 0
+  },
+  {
+    "name": "a route from -2, 5",
+    "function": "edgeNear",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"at":[-2,5],"threshold":30},
+    "answer": 0
+  },
+  {
+    "name": "the closing edge of a ring",
+    "function": "edgeNear",
+    "ask": {"points":[[0,0],[12,0],[12,5],[5,5],[5,12],[0,12]],"closed":true,"at":[-1,6],"threshold":4},
+    "answer": 5
+  },
+  {
+    "name": "an edge of even length",
+    "function": "withMidpoint",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"edge":0},
+    "answer": [[0,0],[5,0],[10,0],[10,8],[20,8]]
+  },
+  {
+    "name": "the closing edge of a ring",
+    "function": "withMidpoint",
+    "ask": {"points":[[0,0],[12,0],[12,5],[5,5],[5,12],[0,12]],"closed":true,"edge":5},
+    "answer": [[0,0],[12,0],[12,5],[5,5],[5,12],[0,12],[0,6]]
+  },
+  {
+    "name": "an edge of odd length",
+    "function": "withMidpoint",
+    "ask": {"points":[[0,0],[7,0],[7,6],[0,6]],"closed":true,"edge":0},
+    "answer": [[0,0],[3.5,0],[7,0],[7,6],[0,6]],
+    "browser": [[0,0],[4,0],[7,0],[7,6],[0,6]],
+    "why": "The script puts the new point on a whole block, C# at the exact middle."
+  },
+  {
+    "name": "past the last edge of a route",
+    "function": "withMidpoint",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"edge":3},
+    "answer": null
+  },
+  {
+    "name": "a corner of an L",
+    "function": "withoutPoint",
+    "ask": {"points":[[0,0],[12,0],[12,5],[5,5],[5,12],[0,12]],"closed":true,"index":3},
+    "answer": [[0,0],[12,0],[12,5],[5,12],[0,12]]
+  },
+  {
+    "name": "the first point of a route",
+    "function": "withoutPoint",
+    "ask": {"points":[[0,0],[10,0],[10,8],[20,8]],"closed":false,"index":0},
+    "answer": [[10,0],[10,8],[20,8]]
+  },
+  {
+    "name": "a triangle",
+    "function": "withoutPoint",
+    "ask": {"points":[[0,0],[8,0],[0,8]],"closed":true,"index":1},
+    "answer": null
+  },
+  {
+    "name": "a route of two points",
+    "function": "withoutPoint",
+    "ask": {"points":[[0,0],[5,5]],"closed":false,"index":0},
+    "answer": null
+  },
+  {
+    "name": "a point no outline has",
+    "function": "withoutPoint",
+    "ask": {"points":[[0,0],[12,0],[12,5],[5,5],[5,12],[0,12]],"closed":true,"index":6},
+    "answer": null
+  },
+  {
+    "name": "a corner whose removal folds the ring",
+    "function": "withoutPoint",
+    "ask": {"points":[[0,0],[10,0],[10,10],[6,10],[6,3],[4,-4],[3,10],[0,10]],"closed":true,"index":1},
+    "answer": null,
+    "browser": [[0,0],[10,10],[6,10],[6,3],[4,-4],[3,10],[0,10]],
+    "why": "C# refuses a removal that makes the ring cross itself, the script leaves that to its caller."
+  }
+]
