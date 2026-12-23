@@ -1415,7 +1415,7 @@ anyway, which is the case where a joint was wrong.
 A criterion either refuses or complains. The composer throws away a board with a refusal and draws again; its
 own floors, stated in `BoardGate`, refuse for composed boards alone. A complaint stays with the board: the library
 stores every complaint of a board and lists the boards with the fewest first. No sum and no weight stands behind that
-order (`../tools/generator.md`). `GET /api/rules/criteria` serves every criterion with its limit.
+order (`../tools/generator.md`). `GET /api/rules` serves every criterion with its limit.
 
 ---
 
@@ -1484,4 +1484,4 @@ measuring a `src/` change). Looking at a composed board is the studio's job, not
 This document does not restate the rules or the numbers. The **rule law** — every CT / SP / WL / LN /
 HB / FR / MD / BZ / EL id, with its exact widths, depths, hop counts, and heights — is `rules-history.md`,
 and it grows only through its correction protocol. The limits a board is judged by are served by
-`GET /api/rules/criteria`. The **board the composer works on** is `../tools/generator.md` (*The board it composes*).
+`GET /api/rules`. The **board the composer works on** is `../tools/generator.md` (*The board it composes*).

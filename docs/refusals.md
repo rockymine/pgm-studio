@@ -172,7 +172,7 @@ question.
 passed.** Reachability is asked of one plan piece, of the whole plan, of the built ground and of one prop on that
 ground, each under its own rule. A plan that passed can rasterize into ground that does not connect, and a house
 can land on ground that was walkable. Asking the question at every grain is what lets a refusal name the exact
-thing that is wrong. `GET /api/rules?concerns=` returns one question's rules across the grains.
+thing that is wrong. In `GET /api/rules` those rules carry the same `question`, and each says in `asks` what it looks at.
 
 ## Which rules stop the work
 
@@ -181,9 +181,9 @@ work go ahead with the finding beside it, and `measure` lets it go ahead with th
 against a range (`measured: {value, low, high}`). A decline keeps its severity whatever the level.
 
 **The level comes from the first place that states one**: an admin's setting, stored and set on the rules page or
-with `PUT /api/rules/{rule}/level`; the configuration, `Rules:Levels:<rule>`; the tier a family is measured in
-(`MeasuredRules`); and the mode, `Rules:Mode`, `full` or `minimal` (`MinimalRules`). A rule no place states does
-what its code says. `RulePolicy` holds the order, and every row of `GET /api/rules` carries `level` and
+with `PUT /api/rules/{rule}/level`; the configuration, `Rules:Levels:<rule>`; `Measured`, stated in
+the rule's own `[Rule]` attribute; and the mode, `Rules:Mode`, `full` or `minimal`. The minimal mode turns every rule
+into a hint except those with `keptInMinimal`. A rule no place states does what its code says. `RulePolicy` holds the order, and every row of `GET /api/rules` carries `level` and
 `levelSource` where a setting states one.
 
 **A setting that names no rule, no level or no mode stops the studio starting.** A setting that silently does
@@ -193,11 +193,24 @@ nothing is the fault a setting must avoid.
 
 | Ask | Answers |
 |---|---|
-| `GET /api/rules` | every rule: `{rule, name, group, family, owner, means, fix, category, concerns}`, with `stops` where the rule may refuse, and `level` and `levelSource` where set |
-| `GET /api/rules?family=PL`, `?rule=WL2`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
-| `GET /api/rules/criteria` | every criterion with its limits and the rule it cites; `?measure=distance&format=text` is the one list of every kept distance |
+| `GET /api/rules` | every rule and every criterion, one row for each name: what it asks, its verdict, when it may refuse, what it means and how to fix it, and a criterion with its limits |
+| `GET /api/rules?rule=everything reached`, `?rule=WL2`, `?group=goals`, `?concerns=objective` | the same rows, narrowed; a name nothing matches is an empty list |
+| `GET /api/rules?measure=distance&format=text` | the one list of every kept distance |
 | `GET /api/glossary` | every word a rule and a screen uses |
-| `/rules` | the same rules for a person, by family, with each level and where it came from |
+| `/rules` | the same rules for a person, by group, with each level and where it came from |
+
+**The name is the key of a row.** Criteria split from one rule share its old id, so `?rule=WL2` can answer several
+rows, and a criterion without an id has no `rule`, `means` or `fix`: its `asks` and its limits say what it wants.
+
+**A rule that may refuse says when**, in `refusesAt`:
+
+| `refusesAt` | The rule is asked |
+|---|---|
+| `request` | of what a request carries or names |
+| `list` | of the pieces read from a map's documents, before a block is laid |
+| `stage` | when a stage of the build closes |
+| `map` | of the finished map |
+| `file` | when the `map.xml` is written |
 
 A rule's `means` is the `<summary>` on its constant and its `fix` the `<remarks>`, read from the compiler's XML
 documentation, so the answer and the code are one text.
@@ -208,8 +221,9 @@ documentation, so the answer and the code are one text.
 2. Give it a `<summary>` saying what it refuses and a `<remarks>` saying what to do, in the glossary's words.
    `RuleTextTests` holds both texts to the rule-text surface in `PgmStudio.Vocabulary.Writing` and to the fix
    grammar it states.
-3. Give it a `[Rule]` attribute with its category, its concerns, its `Name` in words and its `Group`, and `Stops` where it refuses on one of the three
-   grounds. `RulesEndpointTests` fails on a rule without one.
+3. Give it a `[Rule]` attribute with its category, its concerns, its `Name` in words and its `Group`. Add `Stops` and
+   `RefusesAt` where it refuses on one of the three grounds, and `Verdict` where it raises declines or reports.
+   `RulesEndpointTests` and `RuleListTests` hold the columns.
 4. Where the rule asks one field of a document, add a `FieldRow` to the `*Fields` class of that document.
 5. Otherwise raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`
    the caller asks. Answer through `Refusals.StopAsync` from an endpoint or `Refusals.Of` from a typed body.
