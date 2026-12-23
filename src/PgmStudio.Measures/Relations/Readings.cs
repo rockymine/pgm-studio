@@ -152,7 +152,7 @@ internal static class Readings
     }
 
     private static IReadOnlyDictionary<(int X, int Z), int>? Ground(Space space) =>
-        space.Surface is { } surface ? space.Once(nameof(GroundJoins), () => GroundJoins.Ground(surface, space.Record)) : null;
+        space is { Surface: { } surface, World: { } world } ? space.Once(nameof(GroundJoins), () => GroundJoins.Ground(world, surface)) : null;
 
     private static IEnumerable<Reading> Runs(Space space, IReadOnlyDictionary<(int X, int Z), int> joins, int broken)
     {
