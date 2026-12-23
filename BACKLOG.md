@@ -499,6 +499,31 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
+  `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in
+  one column with a depth each, a depth that follows the slope below through the ground's shape, and a mask that asks what
+  the layer beneath is. The author named it as the harder half of the cover. Waits for the ground to become pieces, since
+  the layers ride on them. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE257 — The record lists every piece of cover.** `OverlayOperations.Lay` lists a stroke, which has a line for its
+  shape. Flora and the snow of a theme lay blocks under a piece the record's list does not hold, because the list wants a
+  shape. Give both the area they cover as their shape and list them, then drop the test for a line.
+  `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE258 — A cover's material is the one material format.** `CoverEntry.Material` is a function from a position to the blocks
+  of a stack, because the format of `Build/Paint` lacks two things: a material that answers several courses, such as a
+  cactus or a tall plant, and a pick among block lists by noise, such as the flowers of a meadow. Add both to the format
+  and state every entry of `FloraOverlay`, `SnowOverlay` and `StrokeOverlay` in it. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE259 — One place asks what a piece writes over.** `OverlayOperations.Lay` is the only code that asks
+  `Placement.Writes`. `Placer.Place` does not, and trees and chests yield by their own seating. Hold the rule in the
+  commit, so that a piece that yields keeps off standing blocks whoever lays it. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE260 — Small ends of the cover.** `MaskPosition.Around` may be null, so a mask that looks beside its position throws when
+  the paint asks it: such a mask says what it needs. `DressingPalette.Stamped` is a block list made by a predicate over
+  ids and belongs with the named block groups. `SnowOverlay.LayerAt` and `SnowOverlay.OpenGround` are readings of the site
+  written in the cover. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
