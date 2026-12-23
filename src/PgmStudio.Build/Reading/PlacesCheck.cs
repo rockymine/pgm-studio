@@ -18,9 +18,9 @@ public static class PlacesCheck
     /// <param name="pieces">The id of every play piece a place may hold.</param>
     public static Findings Check(string json, IReadOnlySet<string> pieces)
     {
-        if (DocumentBinding.Unbindable("places", json, text => JsonSerializer.Deserialize<PlacesDocument>(text, SketchLayout.Json))
+        if (DocumentBinding.Unbindable("places", json, text => JsonSerializer.Deserialize<PlacesDocument>(text, JsonSerializerOptions.Web))
             is { } unbound) return Findings.Of(unbound);
-        var document = JsonSerializer.Deserialize<PlacesDocument>(json, SketchLayout.Json) ?? new PlacesDocument();
+        var document = JsonSerializer.Deserialize<PlacesDocument>(json, JsonSerializerOptions.Web) ?? new PlacesDocument();
 
         var refused = new List<Finding>();
         var seen = new HashSet<string>(StringComparer.Ordinal);

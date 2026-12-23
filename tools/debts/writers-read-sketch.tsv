@@ -51,8 +51,6 @@ src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.StackWaterOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.SymmetryOf	1
 src/PgmStudio.Build/Reading/MaterialCheck.cs	MaterialCheck.Materials	2
 src/PgmStudio.Build/Reading/MaterialCheck.cs	MaterialCheck.UnreadableRooms	1
-src/PgmStudio.Build/Reading/PlacesCheck.cs	PlacesCheck.Check	2
-src/PgmStudio.Build/Reading/StatedIntent.cs	StatedIntent.Bound	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Ground	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Of	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Room	1

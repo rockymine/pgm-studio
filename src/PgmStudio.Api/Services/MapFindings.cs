@@ -13,25 +13,7 @@ using PgmStudio.Analysis.Playability;
 namespace PgmStudio.Api.Services;
 
 /// <summary>
-/// Asking a stored map everything that can be asked of it without building anything.
-///
-/// <para><b>Every other gate is reached through the step it lives behind</b>, so a fault authored at one step
-/// is heard at another: a plan whose objectives cannot be placed is heard at the compile, a layout that
-/// rasterizes to nothing at the finish. A driver's loop is then <em>act and hope the next call mentions
-/// it</em>. This is what turns that into <em>act, then ask</em>.</para>
-///
-/// <para><b>It calls the gates rather than restating them.</b> A summary that re-implemented one would be a
-/// second copy free to disagree with the gate the route actually runs, which is the whole failure this is
-/// meant to remove — so every finding here comes from the same method the step itself calls.</para>
-///
-/// <para><b>A read does not pay for a build.</b> Every station reads what a build makes,
-/// which is seconds of work this would spend on every call, and those stations are asked where the build is paid
-/// for. So that a silent list is not read as nothing wrong, every gate they register is named in <c>unasked</c>
-/// with the route that asks it.</para>
-///
-/// <para><b>Which documents the map holds decides how much can be answered</b>, and the progress only follows
-/// from that: the intent answers for the play pieces, and the sketch for the ground. A plan stored with a map is
-/// history and is asked nothing.</para>
+/// Asks a stored map everything its documents can answer, and names every check left unasked as it reads the built world.
 /// </summary>
 public static class MapFindings
 {

@@ -46,7 +46,7 @@ public static class StatedIntent
         return null;
     }
 
-    private static MapIntent? Bound(string json) => JsonSerializer.Deserialize<MapIntent>(json, SketchLayout.Json);
+    private static MapIntent? Bound(string json) => JsonSerializer.Deserialize<MapIntent>(json, JsonSerializerOptions.Web);
 
     private static Refusal? Unnamable(MapIntent intent, string member)
     {
