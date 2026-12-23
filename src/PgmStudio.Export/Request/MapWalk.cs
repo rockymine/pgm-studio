@@ -1,4 +1,5 @@
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
@@ -22,7 +23,10 @@ public sealed record MapWalk(Dict? Doc, WalkGround Ground, Columns? Uneditable =
 
     /// <summary>What the criteria read of the built world, or null where the studio built none.</summary>
     public Space? Space => space ??= BuiltWorld is { } built
-        ? new Space(built.Provenance, built.World, Ground, built.Regions, built.Standing, built.Surface, built.Intent.Symmetry, Uneditable) : null;
+        ? new Space(built.Provenance, built.World, Ground, WithDoors(built), built.Standing, built.Surface, built.Intent.Symmetry, Uneditable) : null;
+
+    private static IReadOnlyDictionary<string, Columns>? WithDoors(BuiltWorld built) => built.Regions is not { } regions ? null
+        : new Dictionary<string, Columns>(regions) { [PlayRegions.DoorApproach] = DressingScope.BuiltApproaches(built.Provenance) };
 
     /// <summary>The walk over a board the studio has built, with its edit read, its blocks and the built world.</summary>
     public static MapWalk Built(BuiltWorld built, Dict? doc)

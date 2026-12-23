@@ -214,6 +214,9 @@ edge), or a solid that reads the footprint of one of those and stands in the blo
 flag that decides the order the set algebra resolves in: the ordinary pass is adds minus subtracts, then
 override-adds overwrite whatever column they land on, then override-subtracts remove theirs last. An override add states no relative height: `raise`, `sink` and `drape` measure from the ground it clears, so the gate refuses either with it (`SK38`).
 
+**An override also decides how far a shape's own `material` reaches.** The shape states its whole column, so its
+material paints the whole column. Without the flag it paints the courses the shape adds.
+
 **`keepClear` says the shape is not ground to dress.** A shape drawn to *be* something — a town wall, a crop
 bed, a well's rim, a flight of stairs — is terrain by construction: nothing about its material, its layer or
 its provenance separates it from the ground beside it, so a road repaints its top course and a channel cuts it
@@ -226,11 +229,18 @@ symmetry fan with its group, so a marked shape on a mirrored group keeps its ima
 **A shape says what paints it at one of two grains, and never both.** `theme` names the layout's registry
 and is ground: five buckets whose choice is made per column by whether that column is an edge — a rim on the
 lip, a wall down the riser, a surface over the middle. `material` states one `TerrainMaterial` and is what
-the shape is **made of**: painted over its whole span, no rim, no wall, no surface depth. Which to reach for
+the shape is **made of**: one material over every course the shape adds, no rim, no wall, no surface depth. Which to reach for
 follows from the shape rather than from taste. Ground with a middle to it takes a theme; a thing with no
 middle — a two-block stilt, a one-block kerb, a stair tread, a rail — takes a material, because every one of
 its columns is an edge and a theme scoped to it can only ever paint its rim over its wall (`SK23`). A shape
 stating both is refused (`SK24`).
+
+**A material paints the courses its shape adds, and the ground under the shape keeps its own paint.** This holds for a
+shape with a `height_mode` and for a solid. A hedge draped one block high is one course of leaves over the ground, and a
+lintel leaves the pillars under it their stone. Where the ground beside a raised shape is lower, the outside face shows
+the material for the courses it adds and the ground's own wall below them. A sunk shape paints its top course. Between two columns of one `level`,
+`raise` or `sink` shape the material reaches down to the lower column, so a stair's risers are its own. A stone plinth
+that is filled down to the bedrock states `override`.
 
 **`material` is about paint and says nothing about walking.** The word that takes a thing out of the walks is a
 layer's `thing`, and it is a **layer's**, not a shape's: it takes the whole layer out of the ground everything

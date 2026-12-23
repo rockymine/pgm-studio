@@ -667,23 +667,29 @@ public static class Walk
     {
         var labels = new Dictionary<WalkPlace, int>();
         var id = 0;
-        var frontier = new Queue<WalkPlace>();
         foreach (var start in ground.Passable)
         {
             if (labels.ContainsKey(start)) continue;
-            labels[start] = ++id;
-            frontier.Enqueue(start);
-            while (frontier.Count > 0)
-            {
-                var place = frontier.Dequeue();
-                foreach (var step in Steps(place, ground))
-                {
-                    if (step.Rise > rise || step.Fall > rise) continue;
-                    if (labels.TryAdd(step.Next, id)) frontier.Enqueue(step.Next);
-                }
-            }
+            id++;
+            foreach (var place in Reached(start, ground, rise, rise, next => !labels.ContainsKey(next))) labels[place] = id;
         }
         return labels;
+    }
+
+    /// <summary>Every place walked to from <paramref name="from"/> by steps that climb and fall within a bound each.</summary>
+    /// <param name="from">The place the walk starts at.</param>
+    /// <param name="ground">The ground walked over.</param>
+    /// <param name="rise">The tallest step up taken.</param>
+    /// <param name="fall">The tallest step down taken.</param>
+    /// <param name="within">The places the walk may enter.</param>
+    public static IReadOnlySet<WalkPlace> Reached(WalkPlace from, WalkGround ground, int rise, int fall, Func<WalkPlace, bool> within)
+    {
+        var reached = new HashSet<WalkPlace> { from };
+        var frontier = new Queue<WalkPlace>(reached);
+        while (frontier.Count > 0)
+            foreach (var step in Steps(frontier.Dequeue(), ground))
+                if (step.Rise <= rise && step.Fall <= fall && within(step.Next) && reached.Add(step.Next)) frontier.Enqueue(step.Next);
+        return reached;
     }
 
     /// <summary>How many edge steps each cell of the footprint lies from a cell outside it or from the edge of the

@@ -66,6 +66,9 @@ public static class MeasuredPlaces
     /// <summary>The single steps of a walk.</summary>
     public const string Step = "step";
 
+    /// <summary>The single steps up of a walk off the doors of a room; falls are left out.</summary>
+    public const string StepUp = "step up";
+
     /// <summary>The low and the high end of a climbing shape.</summary>
     public const string ShapeEnd = "end of the shape";
 
@@ -200,7 +203,7 @@ public static class MeasuredPlaces
     [
         PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, PastTheCrossing, OffEveryWay, EnemyWay, Line,
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
-        ZoneEdge, Room, TeamGap, VoidHop, Step, ShapeEnd, Edge,
+        ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, Foreign, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,

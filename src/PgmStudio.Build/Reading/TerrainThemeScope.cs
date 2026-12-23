@@ -9,23 +9,7 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// Scoped terrain-paint theme resolution for the world export. It
-/// turns the paint data on the <see cref="SketchLayout"/> — the theme-JSON registry, the map-default id, and
-/// each shape's own <see cref="SketchShape.Theme"/> or <see cref="SketchShape.Material"/> — into a per-cell
-/// <c>themeAt(x, z)</c> the painter reads. A cell in a painted shape paints that shape's; every other cell
-/// paints the map default; where painted shapes overlap the smaller (most specific) wins, resolved through
-/// <see cref="SketchRasterizer"/>.
-///
-/// <para>A shape's <c>material</c> arrives here as the theme it means (<see cref="TerrainTheme.OfMaterial"/>),
-/// so the painter has one input and not two: what a shape is made of and what paints the ground it is part of
-/// are the same answer at two grains, and only this class knows which grain a cell was stated at. A theme
-/// stating <c>edgesFromGround</c> is a third: paint laid <em>over</em> a landmass rather than the landmass
-/// itself, so it keeps its surface and its fill and takes the rim and the wall from the map default
-/// (<see cref="TerrainTheme.OverGround"/>).</para>
-/// <para>Theming lives on the sketch geometry, not the plan: the scope is the shape, rasterised fresh at export,
-/// so reshaping a shape moves its paint with it. The sibling of <see cref="TeamTerritory"/> for team ownership.</para>
-/// </summary>
+/// <summary>What paints each cell of a sketch: the smallest shape there that states a theme or a material, else the map default.</summary>
 public static class TerrainThemeScope
 {
     /// <summary>What paints each cell of a layout.</summary>
@@ -46,7 +30,8 @@ public static class TerrainThemeScope
             ? mapTheme : TerrainTheme.Default;
 
         var shapeTheme = new Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)>();
-        foreach (var layer in SketchLayout.Stack(layout))
+        var layers = SketchLayout.Stack(layout);
+        foreach (var layer in layers)
             foreach (var s in layer.Shapes)
                 if (MaterialOf(s) is { } material)
                     shapeTheme[(layer.Id!, s.Id)] = (MaterialName(s.Id), TerrainTheme.OfMaterial(material, mapDefault));
@@ -72,11 +57,21 @@ public static class TerrainThemeScope
         var madeOf = MadeOfMaterial(layout);
         PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
 
-        return new MapPaint(named, (layer, x, z) => cellToShape.TryGetValue((layer, x, z), out var owner)
-            && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
+        var standing = layers.Where(layer => !layer.OfThing && layer.Shapes.Any(StandsOnGround))
+            .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
+                .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
+                    new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
+                    shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
+        var under = standing.Count == 0 ? cellToShape : SketchRasterizer.ShapeThemeOwners(layoutJson, without: StandsOnGround);
+
+        CellPaint Painted(Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> owners, string layer, int x, int z) =>
+            owners.TryGetValue((layer, x, z), out var owner) && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
                 ? new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), turns[owner.Image],
-                                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name)
-                : Plain(layer, x, z));
+                                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name,
+                                standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
+                                    ? new StoodOn(owner.Shape, Painted(under, layer, x, z), shapes) : null)
+                : Plain(layer, x, z);
+        return new MapPaint(named, (layer, x, z) => Painted(cellToShape, layer, x, z));
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
@@ -105,6 +100,9 @@ public static class TerrainThemeScope
                     cellToShape.TryAdd((layer, x, z), (owner, image));
         }
     }
+
+    private static bool StandsOnGround(SketchShape shape) =>
+        MaterialOf(shape) is not null && !shape.Override && (SketchRasterizer.IsErected(shape) || SketchSolids.Is(shape));
 
     /// <summary>What the build record calls the map default: the theme id the layout names, or
     /// <see cref="PieceDefaults.Theme"/> where it names none.</summary>
