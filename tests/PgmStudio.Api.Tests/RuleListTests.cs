@@ -83,6 +83,8 @@ public sealed class RuleListTests
         await Assert.That(RuleList.ById.Values.Where(rule => rule.Name is not null && cited.Contains(rule.Rule))
             .Where(rule => !raised.Any(statement => Regex.IsMatch(statement, $@"\(\s*{Regex.Escape(string.Join('.', rule.Owner.Split('.')[^2..]))}\s*,")))
             .Select(rule => rule.Rule)).IsEmpty();
+        await Assert.That(RuleList.ById.Values.Where(rule => rule.Name is not null && rule.Stops is not RuleStop.None != rule.RefusesAt is { Count: > 0 })
+            .Select(rule => rule.Rule)).IsEmpty();
         await Assert.That(RuleList.ById.Values.Where(rule => rule.Name is null && rule.RefusesAt is { Count: > 0 }).Select(rule => rule.Rule)).IsEmpty();
     }
 
