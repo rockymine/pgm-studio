@@ -15,18 +15,7 @@ public static class SurfaceExtractors
 
     private static readonly HashSet<int> DefaultBaseExclude = [Blocks.PistonMoving];
 
-    /// <summary>
-    /// The "cleaned base" exclude set for island detection. The bottom-up base scan "looks up" into anything
-    /// over the terrain, so on decorated worlds it catches connected masses that destabilise the island
-    /// picture. Everything here is <b>noise that is never ground</b>, whatever map it is in: water and lava
-    /// (the usual island <i>bridge</i>), foliage (overlapping leaves/logs/canopy), redstone lines, cobweb, and
-    /// the invisible block-36 marker. Specks like a lone cobweb never form an island anyway
-    /// (<c>IslandDetector</c>'s min-size prune drops them); this set targets the <i>connected</i> masses.
-    /// <para><b>Stained glass (95) is deliberately not here</b> — it moved to <see cref="FloorMarkerIds"/>,
-    /// which applies only at the world floor. It sat here as a blanket exclusion, and that was two mistakes in
-    /// one: it deleted glass wherever glass was lowest, which on the_high_seas meant a 30,872-column glass sea
-    /// at y=58, and on rock_the_casbah 17,369 columns at y≈60–77. Neither is a marker; both are the map.</para>
-    /// </summary>
+    /// <summary>What is never ground on any map; glass is a marker only at the world floor, see <see cref="FloorMarkerIds"/>.</summary>
     public static readonly IReadOnlySet<int> CleanBaseExclude = new HashSet<int>(Blocks.Ids(BlockTag.Liquid))
     {
         36,                                 // piston_moving_piece (the existing Base default)
