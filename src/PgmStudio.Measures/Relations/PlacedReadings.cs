@@ -51,7 +51,7 @@ internal static class PlacedReadings
     {
         if (space.Ground is not { } ground) return null;
         var found = space.Once($"columns {against!.Word}", () => Subject.Columns(space.Record, against.Word, against.Word));
-        var far = RoomFloor.Doors(space.Record, ground, room).Select(entry => entry.Door).Distinct()
+        var far = RoomFloor.Doors(space.Record, room).Select(entry => entry.Door).Distinct()
             .Where(door => ((Column)door.Cell).NearestWithin(broken - 1, cell => found.Contains(cell)) is null).ToList();
         if (far.Count == 0) return [];
         double? nearest = found.Count == 0 ? null : far.Max(door => found.Min(cell => ((Column)door.Cell).StepsTo(cell)));
@@ -65,7 +65,7 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? DoorToVoid(Space space, Subject room, Other? against, int broken)
     {
         if (space is not { World: { } world, Ground: { } ground }) return null;
-        var doors = RoomFloor.Doors(space.Record, ground, room);
+        var doors = RoomFloor.Doors(space.Record, room);
         if (doors.Count == 0) return null;
         var near = doors.Select(door => (door.Door, door.Out, Void: Ahead(door.Door, door.Out, broken)
                 .Where(cell => Extent.Void(world, space.Record, cell.X, cell.Z, space.Zones.Floor) && !space.Zones.Zone.Contains(cell)).Cast<Column?>().FirstOrDefault()))

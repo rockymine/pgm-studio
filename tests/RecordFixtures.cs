@@ -46,6 +46,10 @@ internal static class RecordFixtures
         record.Lay([.. Enumerable.Range(minZ, maxZ - minZ + 1).SelectMany(z => Enumerable.Range(minX, maxX - minX + 1).Select(x => (x, z)))],
                    floor, top, owner, part);
 
+    /// <summary>Clears courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set for one part of a piece.</summary>
+    public static void Clear(this WorldProvenance record, IEnumerable<(int X, int Z)> cells, int floor, int top, PieceId owner, string? part = null) =>
+        record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, owner) { Removed = [new StepPart(part, Courses(cells, floor, top))] });
+
     /// <summary>Lists <paramref name="stroke"/> as a road whose line runs along <paramref name="line"/>, its paving at <paramref name="course"/>.</summary>
     public static void Road(this WorldProvenance record, PieceId stroke, IReadOnlyList<(int X, int Z)> line, int course)
     {

@@ -25,7 +25,6 @@ namespace PgmStudio.Build.Builder;
 /// <param name="Ground">The first air course over each ground column.</param>
 /// <param name="ThingLayers">The layers of <paramref name="Columns"/> that belong to a thing.</param>
 /// <param name="Enclosures">The underground sections, each image apart.</param>
-/// <param name="WoolDoors">The blocks filling wool room doorways, which a player breaks.</param>
 /// <param name="SurfaceByLayer">The first air course over each layer's own span.</param>
 /// <param name="Moves">Every move that made the ground, in order.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, or null without dressing.</param>
@@ -39,7 +38,6 @@ public sealed record BuiltWorld(
     IReadOnlyDictionary<(int X, int Z), int>? Ground = null,
     IReadOnlySet<string>? ThingLayers = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
-    IReadOnlySet<(int X, int Y, int Z)>? WoolDoors = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<(int X, int Z), int>>? SurfaceByLayer = null,
     IReadOnlyList<GroundMove>? Moves = null,
     IReadOnlyDictionary<string, Columns>? Regions = null,

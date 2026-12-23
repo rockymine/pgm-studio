@@ -135,6 +135,12 @@ public static class StampParts
     /// <summary>The base a room's house levels its ground with; its top is the floor.</summary>
     public const string HouseFoundation = $"{House}/{Foundation}";
 
+    /// <summary>The doorways of a house, filled or open, with the head over each.</summary>
+    public const string HouseDoor = $"{House}/{Door}";
+
+    /// <summary>What closes a house at the ground: its walls and posts, with the openings in them.</summary>
+    public static readonly string[] HouseRing = [$"{House}/{Wall}", HouseDoor, $"{House}/{Window}", $"{House}/{PostAndBeam}"];
+
     /// <summary>Whether <paramref name="part"/> is <paramref name="whole"/> or a part of a stamp set in under that name.</summary>
     public static bool Within(string? part, string whole) =>
         part is not null && part.StartsWith(whole, StringComparison.Ordinal) && (part.Length == whole.Length || part[whole.Length] == '/');

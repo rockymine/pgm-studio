@@ -17,7 +17,7 @@ public static class RoomOperations
     {
         var room = RoomOf(site, wool, out var unjoined);
         site.Answers.AddRange(unjoined);
-        site.WoolDoors.UnionWith(WoolStructureStamper.StampShell(site.World, room, site.Log, piece.Id).Select(door => (door.X, door.Y, door.Z)));
+        WoolStructureStamper.StampShell(site.World, room, site.Log, piece.Id);
         Level(site, piece, room.Frame, room.FloorY, room.Ground, room.Wings);
     }
 

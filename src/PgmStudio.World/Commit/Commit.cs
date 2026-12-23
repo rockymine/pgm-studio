@@ -39,9 +39,9 @@ public static class Commit
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> laid,
         IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)>? coloured = null)
     {
-        var removed = new Dictionary<(int X, int Z), CourseSet>();
-        var parts = Parts(laid, removed);
-        return new BuildStep(record.Stage, operation, piece) { Laid = parts, Coloured = Parts(coloured ?? [], removed), Removed = removed };
+        var (parts, removed) = Parts(laid);
+        var (dyed, bleached) = Parts(coloured ?? []);
+        return new BuildStep(record.Stage, operation, piece) { Laid = parts, Coloured = dyed, Removed = [.. removed, .. bleached] };
     }
 
     /// <summary>Whether <paramref name="blocks"/> all lie inside the world; the record notes a <paramref name="piece"/> that reaches out of it.</summary>
@@ -56,8 +56,7 @@ public static class Commit
         return true;
     }
 
-    private static List<StepPart> Parts(IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> parts,
-        Dictionary<(int X, int Z), CourseSet> removed)
+    private static (List<StepPart> Solid, List<StepPart> Air) Parts(IReadOnlyList<(string? Part, IReadOnlyList<LaidBlock> Blocks)> parts)
     {
         var written = parts.Select(part =>
         {
@@ -72,20 +71,21 @@ public static class Commit
             return columns;
         }).ToList();
 
-        var solid = new List<StepPart>();
+        var (solid, air) = (new List<StepPart>(), new List<StepPart>());
         var taken = new Dictionary<(int X, int Z), CourseSet>();
         for (var at = parts.Count - 1; at >= 0; at--)
         {
-            var kept = new Dictionary<(int X, int Z), CourseSet>();
+            var (kept, removed) = (new Dictionary<(int X, int Z), CourseSet>(), new Dictionary<(int X, int Z), CourseSet>());
             foreach (var (cell, column) in written[at])
             {
                 var later = taken.GetValueOrDefault(cell);
                 if (column.Solid.Except(later) is { IsEmpty: false } stands) kept[cell] = stands;
-                if (column.Air.Except(later) is { IsEmpty: false } opened) removed[cell] = removed.GetValueOrDefault(cell).Union(opened);
+                if (column.Air.Except(later) is { IsEmpty: false } opened) removed[cell] = opened;
                 if (at > 0) taken[cell] = later.Union(column.Solid).Union(column.Air);
             }
             if (kept.Count > 0) solid.Insert(0, new StepPart(parts[at].Part, kept));
+            if (removed.Count > 0) air.Insert(0, new StepPart(parts[at].Part, removed));
         }
-        return solid;
+        return (solid, air);
     }
 }

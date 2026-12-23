@@ -58,7 +58,10 @@ public static class OperationTable
         Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
         Whole<MapPaint>(PieceKinds.Snow, BuildStages.Populate, BuildOperations.Overlay, SnowOperations.Snow),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
-        Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) => SoilOperations.Soil(site.World, site.Log)),
+        Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) =>
+        {
+            if (SoilOperations.Soil(site.World, site.Log) is { } turned) site.Answers.Add(turned);
+        }),
         Whole<BiomeField>(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, PaintOperations.Biome),
     ];
 

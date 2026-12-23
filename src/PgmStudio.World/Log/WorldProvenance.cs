@@ -98,7 +98,7 @@ public sealed class WorldProvenance
     {
         step = step with { Index = _steps.Count };
         _steps.Add(step);
-        foreach (var (cell, removed) in step.Removed) Changing(cell).Take(removed);
+        foreach (var (cell, removed) in step.Removed.SelectMany(part => part.Columns)) Changing(cell).Take(removed);
         foreach (var (part, columns) in step.Laid)
             foreach (var (cell, courses) in columns)
             {
@@ -183,6 +183,13 @@ public sealed class WorldProvenance
     public BlockCuboid? LaidBox(PieceId piece, params string[] parts) =>
         Around([.. _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid)
             .Where(laid => parts.Any(part => StampParts.Within(laid.Name, part))).SelectMany(laid => laid.Columns)]);
+
+    /// <summary>Every place <paramref name="piece"/> laid or cleared as one of <paramref name="parts"/>, column by column.</summary>
+    public IReadOnlyDictionary<(int X, int Z), CourseSet> PlacesOf(PieceId piece, params string[] parts) =>
+        _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid.Concat(step.Removed))
+            .Where(written => parts.Any(part => StampParts.Within(written.Name, part))).SelectMany(written => written.Columns)
+            .GroupBy(column => column.Key, column => column.Value)
+            .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
 
     private static BlockCuboid? Around(IReadOnlyCollection<KeyValuePair<(int X, int Z), CourseSet>> blocks) =>
         blocks.Count == 0 ? null

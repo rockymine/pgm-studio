@@ -228,7 +228,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(Of("low", (25, 0)).Single()).IsEqualTo(CourseSet.Span(0, 3));
         var cut = record.Steps.Single(step => step.Piece.Unit == "pit");
-        await Assert.That(cut.Removed[(25, 0)]).IsEqualTo(CourseSet.Span(0, 3));
+        await Assert.That(cut.Removed.Single().Columns[(25, 0)]).IsEqualTo(CourseSet.Span(0, 3));
         await Assert.That(cut.Laid).IsEmpty();
         await Assert.That(Of("plug", (25, 0)).Single()).IsEqualTo(CourseSet.Span(0, 1));
     }

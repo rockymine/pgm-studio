@@ -37,6 +37,14 @@ public static class TerrainThemeRules
         Name = "paint rule near nothing", Group = CriteriaGroups.Ground)]
     public const string HeldToNothing = "PT7";
 
+    /// <summary>Grass, podzol, mycelium or farmland of the ground lay under a full block of a piece, and the build
+    /// turned it to dirt.</summary>
+    /// <remarks>Change the <c>surface</c> of the palette under the pieces the finding names in <c>themes</c> to a
+    /// material without grass, only where dirt is unwanted.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World,
+        Name = "grass turned to dirt", Group = CriteriaGroups.Blocks)]
+    public const string GrassTurnedToDirt = "PT8";
+
     /// <summary>The finest period a sampled pattern may vary over, in blocks — <see cref="BrushTooFine"/>'s
     /// one number (author).</summary>
     public const int BrushFloor = 2;

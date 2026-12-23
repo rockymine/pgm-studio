@@ -5,11 +5,6 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Houses;
 
-/// <summary>A stamped house and its filled doorways.</summary>
-/// <param name="Stamp">Its parts, over the columns of the plan.</param>
-/// <param name="Doorway">The blocks its doorways were filled with.</param>
-public sealed record StampedHouse(Stamp Stamp, IReadOnlyList<LaidBlock> Doorway);
-
 /// <summary>Settles a style on a plan and has the builder of each part lay its blocks, a later part over an earlier.</summary>
 public static class HouseStamper
 {
@@ -21,9 +16,9 @@ public static class HouseStamper
     public static ColumnRect StampedCells(ColumnRect walls, HouseStyle style) => walls.Grown(Eaves(style));
 
     /// <summary>Stamps a house, and nothing where the walls leave no room inside.</summary>
-    public static StampedHouse Stamp(StatedHouse stated)
+    public static Stamp Stamp(StatedHouse stated)
     {
-        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return new StampedHouse(Build.Stamp.Of([]), []);
+        if (stated.Plan.Walls.Count == stated.Plan.Cells.Count) return Build.Stamp.Of([]);
         var house = new HouseDesign(stated);
         var blocks = new HouseBlocks(house);
 
@@ -35,9 +30,9 @@ public static class HouseStamper
         WindowBuilder.Lay(house, blocks);
         WayUpBuilder.Lay(house, blocks);
         GableBuilder.Lay(house, blocks);
-        var doorway = DoorBuilder.Lay(house, blocks);
+        DoorBuilder.Lay(house, blocks);
         PorchBuilder.Lay(house, blocks);
-        return new StampedHouse(blocks.Stamp, doorway);
+        return blocks.Stamp;
     }
 
     private static int Eaves(HouseStyle style) => Math.Max(1, style.Roof.Overhang);
