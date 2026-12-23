@@ -870,6 +870,33 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
+    public async Task A_drawn_wool_room_is_lined_with_redstone_where_land_meets_its_region()
+    {
+        var intent = new MapIntent
+        {
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
+            Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
+            Wools = [new WoolIntent { Id = "w", Owner = "red", Spawn = new Pt(30, 5, 0), Protection = [new Rectangle(20, -10, 40, 10)] }],
+        };
+        const string layout = """
+            {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-20,"min_z":-6,"max_x":20,"max_z":6,"height":5},
+              {"id":"b","type":"rectangle","operation":"add","min_x":20,"min_z":-10,"max_x":40,"max_z":10,"height":5},
+              {"id":"c","type":"rectangle","operation":"add","min_x":-40,"min_z":-10,"max_x":-20,"max_z":10,"height":5}],"groups":[]} }]}
+            """;
+        var world = WorldBuilder.Build(layout, intent).World;
+        var bare = WorldBuilder.Build(layout, intent with { Wools = [.. intent.Wools.Select(wool => wool with { StampsOff = [StampSwitches.Line] })] }).World;
+
+        foreach (var x in new[] { 20, -21 })
+        {
+            await Assert.That(new[] { -6, 5 }.Select(z => world.GetBlock(x, 5, z).Id)).IsEquivalentTo(new[] { Blocks.RedstoneTorch, Blocks.RedstoneTorch });
+            await Assert.That(Enumerable.Range(-5, 10).Count(z => world.GetBlock(x, 5, z).Id == Blocks.RedstoneWire)).IsEqualTo(10);
+        }
+        await Assert.That(Count(world, Blocks.RedstoneTorch)).IsEqualTo(4);
+        await Assert.That(Count(world, Blocks.RedstoneWire)).IsEqualTo(20);
+        await Assert.That(Count(bare, Blocks.RedstoneTorch) + Count(bare, Blocks.RedstoneWire)).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task A_wool_room_with_its_loot_and_marker_off_stamps_neither()
     {
         var intent = SampleIntent();

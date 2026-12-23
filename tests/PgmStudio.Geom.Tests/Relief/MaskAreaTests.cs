@@ -106,6 +106,21 @@ public sealed class MaskAreaTests
     }
 
     [Test]
+    public async Task An_area_names_the_images_it_stands_on()
+    {
+        var beside = MaskArea.Of(Shape.Ellipse(4, 6, 3, 3));
+        var round = MaskArea.Of(Shape.Ellipse(10, 10, 5, 5));
+        var across = MaskArea.Of(Shape.Ellipse(10, 10, 8, 3));
+
+        await Assert.That(beside.OwnImages(new Fold(FoldMode.Rot90, 10, 10))).IsEquivalentTo(new[] { 0, 1, 2, 3 });
+        await Assert.That(across.OwnImages(new Fold(FoldMode.Rot90, 10, 10))).IsEquivalentTo(new[] { 0, 1 });
+        await Assert.That(across.OwnImages(new Fold(FoldMode.Rot180, 10, 10))).IsEquivalentTo(new[] { 0 });
+        await Assert.That(round.OwnImages(new Fold(FoldMode.Rot90, 10, 10))).IsEquivalentTo(new[] { 0 });
+        await Assert.That(beside.OwnImages(Fold.None)).IsEquivalentTo(new[] { 0 });
+        await Assert.That(MaskArea.Board.OwnImages(new Fold(FoldMode.Rot90, 10, 10))).IsEquivalentTo(new[] { 0 });
+    }
+
+    [Test]
     public async Task An_image_the_author_also_drew_is_not_doubled()
     {
         var drawn = new[] { MaskArea.Of(Shape.Ellipse(4, 6, 3, 3)), MaskArea.Of(Shape.Ellipse(16, 14, 3, 3)) };

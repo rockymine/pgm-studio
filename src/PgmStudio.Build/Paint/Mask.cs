@@ -33,17 +33,21 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
     private static (int Id, int Data) Block(BlockRead read) => (read.Id, read.Data);
 }
 
-/// <summary>What lies round a position, for the masks that look beside it.</summary>
+/// <summary>What lies round a position, for masks that look there.</summary>
 /// <param name="World">The world it stands in.</param>
-/// <param name="Record">The record of what each piece laid.</param>
 /// <param name="SampleOf">The column whose noise a column shares.</param>
-public sealed record MaskSurroundings(IBlockSource World, WorldProvenance Record, Func<int, int, Column> SampleOf);
+/// <param name="Held">Whether a block stays as it is, or null for none.</param>
+/// <param name="Record">What each piece laid, or null where nobody owns a block.</param>
+public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
 public abstract record Mask
 {
     /// <summary>Whether the position may be laid on.</summary>
     public abstract bool Holds(in MaskPosition position);
+
+    /// <summary>The mask as a piece turned by <paramref name="turn"/> asks it.</summary>
+    public virtual Mask Turned(Turn turn) => this;
 
     /// <summary>Whether every one of <paramref name="masks"/> holds, which an empty list does.</summary>
     public static bool AllHold(IReadOnlyList<Mask> masks, in MaskPosition position)
@@ -113,7 +117,34 @@ public sealed record OwnerMask(IReadOnlyList<string?> Kinds, bool Below = false)
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) =>
-        Kinds.Contains(position.Around!.Record.BlockAt(position.Cell.X, Below ? position.Y - 1 : position.Y, position.Cell.Z)?.Piece.Kind);
+        Kinds.Contains(position.Around!.Record?.BlockAt(position.Cell.X, Below ? position.Y - 1 : position.Y, position.Cell.Z)?.Piece.Kind);
+}
+
+/// <summary>The block one step beside a position.</summary>
+/// <param name="Step">The step to it.</param>
+/// <param name="Blocks">The blocks that pass; one without data passes in every variant.</param>
+/// <param name="Not">Whether every other block passes instead.</param>
+public sealed record BesideMask(BlockStep Step, IReadOnlyList<(int Id, int? Data)> Blocks, bool Not = false) : Mask
+{
+    private readonly BlockMask _beside = new(Blocks, Not: Not);
+
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position)
+    {
+        var (x, y, z) = Step.From(new BlockPlace(position.Cell.X, position.Y, position.Cell.Z));
+        return _beside.Holds(position with { There = BlockRead.Of(position.Around!.World, x, y, z) is var read ? (read.Id, read.Data) : default });
+    }
+
+    /// <inheritdoc/>
+    public override Mask Turned(Turn turn) => turn.Direction(Step.X, Step.Z) is var (x, z) ? this with { Step = Step with { X = x, Z = z } } : this;
+}
+
+/// <summary>Blocks that no piece and no protected ground holds.</summary>
+public sealed record UnheldMask : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position) =>
+        position.Around!.Held?.Invoke(new BlockPlace(position.Cell.X, position.Y, position.Cell.Z)) != true;
 }
 
 /// <summary>Positions with nothing solid at any of their four sides.</summary>

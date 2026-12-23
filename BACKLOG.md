@@ -473,6 +473,25 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
+- [ ] **WE265 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
+  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
+  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
+  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
+  `docs/tools/sketch.md`.
+- [ ] **WE266 — The ladder of a shaft turns with the copy it stands in.** `SiteReadings.Carve` hangs it on the south wall of
+  the map in every copy, so on a turned map one team's ladder is at the wall their opponents' is not. Live board
+  untitled-sketch-7 has one at (-10, 1, -27). Hanging it on the turned wall lets `CarveSettings.LadderWall` go. Five
+  boards change, so show the author pictures first. `docs/tools/sketch.md`.
+- [ ] **WE267 — A carve reads its ground alike on every copy.** Where an end of a tunnel lies on a whole number, the ground
+  under it is read in the column east and south of the point on the map, which in a copy is another column than in the
+  drawn half. The copy's floor or roof then differs: gauntfell, tour-fell, hollin-spar and map-hybrid, 30 to 99 blocks each.
+  Reading it in the frame of the copy lets `CarveGround.Holding` go. Show the author pictures first.
+- [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
+  places. Lay a cover through the placer, or give both one step that answers which blocks land.
+- [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
+  settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
+  `ColumnCourse`.
+
 - [ ] **WE246 — A room lays its pads as pieces of its own.** `RoomOperations.Pad` lays a wool spawn and a spawn
   point under the id of their room, so the reader lists two pieces the record never holds, and their floor travels
   in `BuildSite.RoomFloors`. When rooms and the enclosure rim get a recipe, the pad is set into the room's stamp
@@ -498,6 +517,15 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **WE254 — A block without an owner is no stand-in for the ground.** `TreeOperations.Kept` lists what stands in a tree's
   way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
   ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
+  boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
+  of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.
+  `docs/world-export/sketch-world-export.md`.
+
+- [ ] **RP168 — A line from a block to itself is that block.** `Shape.Line` over two equal points holds no block, so
+  `StructureRecipes.RedstoneLine` answers a line of one block itself. Let the line of Geom answer it, with a test, and
+  take the case out of the recipe. `docs/project-structure.md`.
 
 - [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
   `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in

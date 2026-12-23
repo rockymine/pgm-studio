@@ -28,7 +28,7 @@ public static class OverlayOperations
     public static IReadOnlyList<Column> Lay(VoxelWorld world, WorldProvenance log, GroundCover cover, Func<int, int, Column> sampleOf)
     {
         var laying = new Laying(world);
-        var around = new MaskSurroundings(laying, log, sampleOf);
+        var around = new MaskSurroundings(laying, sampleOf, Record: log);
         List<Column> covered = [.. cover.Cells.Where(cell => Covers(cover, around, laying, cell))];
         laying.Lay(log, BuildOperations.Overlay);
         return covered;
