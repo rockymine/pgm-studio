@@ -44,8 +44,6 @@ internal static class Complaints
     /// <summary>The key a success answers them under.</summary>
     private const string Key = "warnings";
 
-    /// <summary>The header a success answers the same findings' shape under: the count, then each rule id
-    /// once, or its name joined by hyphens where it has no id. It is what a caller reads where the body cannot hold a key, and a cheap read where it can.</summary>
     private const string Header = "Pgm-Warnings";
 
     /// <summary>The header an answer names the rules it did not run under. Separate from

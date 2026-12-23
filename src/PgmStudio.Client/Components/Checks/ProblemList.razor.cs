@@ -45,7 +45,6 @@ public partial class ProblemList
     private Problem? pressed;
     private bool relight;
 
-    /// <summary>One rule's row: the first finding, its findings of one kind, and for a measured value, its reading.</summary>
     private sealed record Row(string Key, ProblemKind Kind, Finding Said, List<Problem> Places, Reading? Reading);
 
     /// <summary>A measured value against its range: the value as the row's header shows it, a sentence, and a bar

@@ -34,8 +34,7 @@ public static class RulePolicy
     public static void Store(IReadOnlyDictionary<string, string> levels) =>
         current = current with { Studio = new Dictionary<string, string>(levels) };
 
-    /// <summary>The level stated for <paramref name="rule"/> and where it was stated, or null where the rule
-    /// does what its code says. A finding without an id has the level of the mode.</summary>
+    /// <summary>The level stated for a rule and where, or null where its code decides; the mode decides without an id.</summary>
     public static (string Level, string Source)? LevelOf(string? rule)
     {
         var settings = current;
@@ -47,8 +46,7 @@ public static class RulePolicy
         return null;
     }
 
-    /// <summary>Whether a refusal or a decline citing <paramref name="rule"/> stops the work or turns something
-    /// away.</summary>
+    /// <summary>Whether a refusal or a decline citing <paramref name="rule"/> is enforced.</summary>
     public static bool Enforces(string? rule) => LevelOf(rule)?.Level is not (RuleLevels.Hint or RuleLevels.Measure);
 
     /// <summary>The severity a finding is answered with, a decline as it is.</summary>

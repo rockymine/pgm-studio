@@ -1216,7 +1216,6 @@ public partial class SketchTool
 
     private bool ProblemsShown => Stopped || problems.Count > 0;
 
-    /// <summary>The rules the list has rows for, which is the count the button carries.</summary>
     private int ProblemRules => problems.Select(p => (p.Kind, p.Finding.Key)).Distinct().Count();
 
     private string? StoppedWord => saveError is not null && downloadRefusal is null ? "Save blocked" : Stopped ? "Download blocked" : null;

@@ -84,7 +84,7 @@ refuses a map is judged on the build so far (`StageEnd.At`). A criterion whose m
 is judged later. The walk is one, and it is judged on the finished map.
 
 **The author is told why the build ended.** `BuiltWorld.Ended` holds the stage and each failed judgement. The export
-answers it as its refusal, `GET /api/map/{slug}/criteria` answers those judgements alone, and every other read of the
+answers it as its refusal, `GET /api/map/{slug}/criteria` answers those findings alone, and every other read of the
 world carries it under `warnings` and in `Pgm-Warnings`. An export that overrides refusals builds to the last stage.
 
 **One function sets a block, and it appends one step to the log.** `Commit.Write` takes a piece and its blocks per

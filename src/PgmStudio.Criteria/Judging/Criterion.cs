@@ -76,14 +76,11 @@ public sealed record Judgement(
     public string? Prop =>
         Criterion.Alias is not null && Subject.Piece is { } piece && Array.IndexOf(PieceKinds.Props, piece.Kind) >= 0 ? piece.Unit : null;
 
-    /// <summary>The finding a failed judgement raises, named by its criterion and citing its older rule where it has one.</summary>
-    /// <param name="stands">Whether the subject stands, which makes a decline a complaint.</param>
-    /// <param name="listed">The most blocks it lists.</param>
+    /// <summary>The finding of a failed judgement, listing <paramref name="listed"/> blocks; a decline complains where the subject <paramref name="stands"/>.</summary>
     public Finding Raised(bool stands = true, int listed = FoundBlocks.Most) =>
         Said("fails", stands && Criterion.Verdict == Severity.Decline ? Severity.Complaint : Criterion.Verdict, listed);
 
-    /// <summary>The report a met judgement makes.</summary>
-    /// <param name="listed">The most blocks it lists.</param>
+    /// <summary>The report of a met judgement, listing <paramref name="listed"/> blocks.</summary>
     public Finding Reported(int listed = FoundBlocks.Most) => Said("holds for", null, listed) with { Severity = null };
 
     private Finding Said(string verb, Severity? verdict, int listed)

@@ -30,7 +30,7 @@ public enum Severity
 }
 
 /// <summary>One thing wrong with something an author wrote, in the one shape every gate answers in and the wire carries.</summary>
-/// <param name="Rule">The stable id of the rule it cites, or null where a criterion without one raised it.</param>
+/// <param name="Rule">The id of its rule, or null where it has none.</param>
 /// <param name="Message">What is wrong, in the author's terms, with the measured numbers.</param>
 /// <param name="Severity">The verdict, or null for a report; a refusal unless stated.</param>
 /// <param name="Field">The document field at fault, where one is nameable.</param>

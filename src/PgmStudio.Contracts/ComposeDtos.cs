@@ -28,7 +28,7 @@ public sealed record ComposeRequestDto(
 
 /// <summary>One criterion a composed board fails.</summary>
 /// <param name="Criterion">The criterion's name.</param>
-/// <param name="Rule">The rule it cites, to ask <c>GET /api/rules</c> about; absent where the criterion has none.</param>
+/// <param name="Rule">The id of its older rule; absent where it has none.</param>
 /// <param name="Says">What was read, in words.</param>
 public sealed record BoardComplaintDto(string Criterion,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Rule, string Says);

@@ -2,7 +2,7 @@ using FluentMigrator;
 
 namespace PgmStudio.Migrations.Migrations;
 
-/// <summary>Every composed board is judged again at the next fill, so that its complaints name criteria in words.</summary>
+/// <summary>Every composed board is judged again at the next fill, its complaints naming criteria in words.</summary>
 [Migration(122, "Complaints are counted again")]
 public sealed class M0122_ComplaintsAreCountedAgain : Migration
 {
