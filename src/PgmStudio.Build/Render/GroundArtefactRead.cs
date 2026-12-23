@@ -1,4 +1,5 @@
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Render;
 using System.Text;
@@ -57,13 +58,16 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
     };
 
     /// <summary>The artefacts of <paramref name="surface"/>, each attributed through <paramref name="provenance"/>.</summary>
-    public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance)
+    /// <param name="surface">The first course over each column's ground.</param>
+    /// <param name="provenance">The build record.</param>
+    /// <param name="world">The built blocks, which say where a player can stand.</param>
+    public static GroundArtefactRead Of(IReadOnlyDictionary<(int X, int Z), int> surface, WorldProvenance provenance, IBlockSource world)
     {
         var shapedBy = provenance.ShapedBy();
         string LaidBy((int X, int Z) cell) => shapedBy(cell)?.Name ?? "-";
-        var topOnGround = HeightDifference.TopOnGround(provenance);
+        var ground = GroundJoins.Ground(world, surface);
         var found = GroundArtefacts.Find(surface,
-            (x, z) => topOnGround(x, z)?.Piece.OfTheGround is not false,
+            (x, z) => ground.ContainsKey((x, z)),
             (x, z) => LaidBy((x, z)) is var step and not "-" ? step : null);
         return new GroundArtefactRead(surface.Count,
             [.. found.Select(artefact => new LaidArtefact(artefact, Word(artefact.Kind), LaidBy(artefact.At)))]);

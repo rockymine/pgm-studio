@@ -585,7 +585,7 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
         }
         var limit = Query<int?>("limit", isRequired: false) is { } asked ? Math.Clamp(asked, 0, 2000) : 200;
 
-        var whole = GroundArtefactRead.Of(read.Built.Surface, read.Built.Provenance);
+        var whole = GroundArtefactRead.Of(read.Built.Surface, read.Built.Provenance, read.Built.World);
         var narrowed = whole.Where(box, kinds);
         if (TextAnswer.Wanted(HttpContext))
         {
