@@ -16,7 +16,7 @@ public abstract record StampPiece(string Name);
 /// <param name="Name">The part's name, which the build record carries.</param>
 /// <param name="Blocks">Every block the part lays, air included.</param>
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
-/// <param name="Writes">What it does where another block stands, or null for what its piece does.</param>
+/// <param name="Writes">What it writes over, or null for what its piece does.</param>
 public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IReadOnlyList<NbtCompound>? Tiles = null, Writes? Writes = null) : StampPiece(Name)
 {
     /// <summary>A part laying <paramref name="block"/> in every one of <paramref name="cells"/>.</summary>
