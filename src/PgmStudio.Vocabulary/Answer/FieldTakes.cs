@@ -91,7 +91,7 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
 }
 
 /// <summary>An id stated elsewhere.</summary>
-/// <param name="In">Where the id has to be stated, or null for the document of the field.</param>
+/// <param name="In">Where the id has to be stated, if not in the same document.</param>
 public sealed record StatedId(string? In = null) : FieldTakes<string?>
 {
     public override string Fault => FieldFaults.Unresolved;
