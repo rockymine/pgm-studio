@@ -22,8 +22,7 @@ public static class WingJoints
     /// <summary>Every joint where a wing meets its hall, however long the wing, in the order of the pairs.</summary>
     public static IReadOnlyList<WingJoint> Of(BuildingPlan plan)
     {
-        var failing = Failing(plan).Where(failed => failed.Judgement.Criterion != JointCriteria.WingNoLongerThanItsHall)
-            .Select(failed => (failed.First, failed.Second)).ToHashSet();
+        var failing = Failing(plan).Select(failed => (failed.First, failed.Second)).ToHashSet();
         return
         [
             .. RectLayout.Read([.. plan.Wings.Select(wing => wing.Rect)]).Joints.Where(joint => !failing.Contains((joint.A, joint.B)))

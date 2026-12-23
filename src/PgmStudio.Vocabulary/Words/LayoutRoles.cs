@@ -3,11 +3,8 @@ namespace PgmStudio.Vocabulary;
 /// <summary>What a rectangle is in the layout it is stated in.</summary>
 public static class LayoutRoles
 {
-    /// <summary>A rectangle of a house; at the side it shares with its hall, its ridge runs into that side.</summary>
+    /// <summary>A rectangle of a house.</summary>
     public const string Wing = "wing";
-
-    /// <summary>The wing whose ridge runs along the side another wing's ridge runs into.</summary>
-    public const string Hall = "hall";
 
     /// <summary>The ground all wings of a house cover together.</summary>
     public const string HouseGround = "house ground";
@@ -78,7 +75,7 @@ public static class LayoutRoles
     /// <summary>Every role.</summary>
     public static readonly string[] All =
     [
-        Wing, Hall, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
+        Wing, HouseGround, HouseWall, PorchRoof, DoorOpening, RoomPlan, RoomInside, RoomPad, RoomBuilding, RoomWing, RoomShell, RoomRegion,
         SpawnPlace, GoalBody, MonumentBody, CoreLava, OriginFloor, Entry, FormRoom, DockedSide, HousePlan, BoulderSite, BuildCeiling,
     ];
 }

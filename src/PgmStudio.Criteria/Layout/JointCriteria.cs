@@ -28,15 +28,6 @@ public static class JointCriteria
         "The ridges of two wings that touch do not both run into the shared side.", Subject.Region(LayoutRoles.Wing), Ridges,
         Limit.Least("ridges along the side", 1, MeasureUnit.Count, "ridges")) with { Against = LayoutRoles.Wing, Alias = WingJointRules.EndToEnd };
 
-    /// <summary>A wing is at most as long along the shared side as its hall is deep behind it.</summary>
-    public static readonly Criterion WingNoLongerThanItsHall = Criterion.Complaint("wing no longer than its hall", CriteriaGroups.Layout,
-        "A wing is at most as long along the side it shares with its hall as the hall is deep behind that side.", Subject.Region(LayoutRoles.Wing),
-        new MeasureAsked(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Greatest), Limit.Most("wing over hall", 1, MeasureUnit.Times)) with
-    {
-        Against = LayoutRoles.Hall, Over = new Divisor(new MeasureAsked(MeasureName.Extent, MeasureWay.Depth, MeasureValue.Greatest), LayoutRoles.Hall),
-        Alias = WingJointRules.WingOvertops,
-    };
-
     /// <summary>Every joint criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [WingsShareNoBlock, WingsShareAWholeSide, RidgesNotSideBySide, RidgesNotEndToEnd, WingNoLongerThanItsHall];
+    public static readonly IReadOnlyList<Criterion> All = [WingsShareNoBlock, WingsShareAWholeSide, RidgesNotSideBySide, RidgesNotEndToEnd];
 }

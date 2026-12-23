@@ -136,7 +136,7 @@ public sealed class RulesEndpointTests
         var wingJoints = await RulesAsync("?family=hj");
 
         await Assert.That(wingJoints.Select(rule => rule.Rule))
-            .IsEquivalentTo(new[] { "HJ1", "HJ2", "HJ3", "HJ4", "HJ5" });
+            .IsEquivalentTo(new[] { "HJ1", "HJ2", "HJ3", "HJ4" });
     }
 
     /// <summary>Every rule says something. An id listed with an empty description is worse than one that is

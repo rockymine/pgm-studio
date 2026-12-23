@@ -35,10 +35,9 @@ public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects)
     /// <summary>The rectangle <paramref name="subject"/> is.</summary>
     public StatedRect At(Subject subject) => Rects[subject.Number!.Value];
 
-    /// <summary>The rectangles that are <paramref name="role"/> to <paramref name="subject"/>: halls, later ones of its role, or those of its name.</summary>
+    /// <summary>The rectangles that are <paramref name="role"/> to <paramref name="subject"/>: later ones of its role, or those of its name.</summary>
     public IEnumerable<Subject> Others(Subject subject, string role) =>
-        role == LayoutRoles.Hall ? Every.Where(other => other.Number != subject.Number && IsHall(other, subject))
-            : role == At(subject).Role ? Named(role).Where(other => other.Number > subject.Number)
+        role == At(subject).Role ? Named(role).Where(other => other.Number > subject.Number)
             : Named(role).Where(other => other.Part == subject.Part);
 
     /// <summary>The side of <paramref name="subject"/> that <paramref name="other"/> abuts, where the whole side of one of them is shared, or null.</summary>
@@ -49,7 +48,4 @@ public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects)
     }
 
     private IEnumerable<Subject> Every => Rects.Select((rect, index) => Subject.Region(rect.Role) with { Number = index, Part = rect.Name });
-
-    private bool IsHall(Subject hall, Subject wing) =>
-        WholeSide(wing, hall) is { } side && At(hall).AlongX == side.AlongX() && At(wing).AlongX != side.AlongX();
 }

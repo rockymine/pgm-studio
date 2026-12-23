@@ -16,12 +16,6 @@ internal static class JointReadings
         AtSide(space, subject, against, (one, other, side) =>
             (Joints.RidgesAlong(side, one.AlongX, other.AlongX), $"{Wording.Count(Joints.RidgesAlong(side, one.AlongX, other.AlongX), "ridge")} along the shared side"));
 
-    internal static IEnumerable<Reading>? Length(Space space, Subject subject, Other? against, int broken) =>
-        AtSide(space, subject, against, (one, _, side) => (Joints.Length(one.Rect, side), $"{Wording.Count(Joints.Length(one.Rect, side), "block")} along the shared side"));
-
-    internal static IEnumerable<Reading>? Depth(Space space, Subject subject, Other? against, int broken) =>
-        AtSide(space, subject, against, (_, other, side) => (Joints.Depth(other.Rect, side), $"{Wording.Count(Joints.Depth(other.Rect, side), "block")} back from it"));
-
     private static IEnumerable<Reading>? AtSide(Space space, Subject subject, Other? against, Func<StatedRect, StatedRect, Side, (double, string)?> read) =>
         Read(space, subject, against, (layout, other) => layout.WholeSide(subject, other) is { } side ? read(layout.At(subject), layout.At(other), side) : null);
 
