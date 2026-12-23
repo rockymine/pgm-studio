@@ -18,8 +18,8 @@ public static class BlockCriteria
     public static readonly Criterion SurfaceOneCourse = Block("surfaceOneCourse",
         "A surfacing block, grass or podzol among them, lies on no other and has only plants, leaves and snow over it.", "surfaceOneCourse");
 
-    /// <summary>No side of the ground shows ice between snow and another block.</summary>
-    public static readonly Criterion IceOffSnow = Block("iceOffSnow", "No side of the ground shows a layer of ice between snow and another block over it.", "iceOffSnow");
+    /// <summary>No side of the ground shows ice on top of snow.</summary>
+    public static readonly Criterion IceOffSnow = Block("iceOffSnow", "No side of the ground shows ice with snow under it.", "iceOffSnow");
 
     /// <summary>Ice lies in sheets and not as single blocks among stone.</summary>
     public static readonly Criterion IceTogether = Block("iceTogether",
