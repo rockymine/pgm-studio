@@ -79,10 +79,7 @@ public static class SketchSolids
     public static SketchShape Mirror(SketchShape shape, Frame image)
     {
         var copy = Copy(shape);
-        var radians = (shape.Turn ?? 0) * Math.PI / 180;
-        var (depthX, depthZ) = image.Turn.Linear(-Math.Sin(radians), Math.Cos(radians));
-        var turn = Math.Round(Math.Atan2(-depthX, depthZ) * 180 / Math.PI, 9);
-        copy.Turn = turn < 0 ? turn + 360 : turn;
+        copy.Turn = Math.Round(Heading.Turned(shape.Turn ?? 0, image.Turn), 9) % 360;
 
         if (shape.Type == ShapeKinds.Box)
         {
@@ -101,9 +98,8 @@ public static class SketchSolids
     // A rectangle's middle and its two extents, whichever way round its corners are stated.
     private static (double CentreX, double CentreZ, double Width, double Depth) Footprint(SketchShape shape)
     {
-        double minX = Math.Min(shape.MinX ?? 0, shape.MaxX ?? 0), maxX = Math.Max(shape.MinX ?? 0, shape.MaxX ?? 0);
-        double minZ = Math.Min(shape.MinZ ?? 0, shape.MaxZ ?? 0), maxZ = Math.Max(shape.MinZ ?? 0, shape.MaxZ ?? 0);
-        return ((minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ);
+        var box = Rectangle.Spanning(shape.MinX ?? 0, shape.MinZ ?? 0, shape.MaxX ?? 0, shape.MaxZ ?? 0);
+        return (box.Centre.X, box.Centre.Z, box.Width, box.Depth);
     }
 
     private static SketchShape Copy(SketchShape shape) => new()

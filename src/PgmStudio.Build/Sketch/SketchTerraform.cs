@@ -1,5 +1,6 @@
 using PgmStudio.Build.Brushes;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 
@@ -81,8 +82,9 @@ internal static class SketchTerraform
         var beside = moves is null ? [] : SketchRasterizer.Beside(segments, moving);
         var floors = moving.Select(entry => segments[entry.Value].YFloor).ToArray();
 
-        var xs = moving.Select(entry => entry.Key.X + 0.5).ToArray();
-        var zs = moving.Select(entry => entry.Key.Z + 0.5).ToArray();
+        var centres = moving.Select(entry => entry.Key.Centre).ToArray();
+        var xs = centres.Select(centre => centre[0]).ToArray();
+        var zs = centres.Select(centre => centre[1]).ToArray();
         var heights = moving.Select(entry => (double)segments[entry.Value].YTop).ToArray();
         var before = (double[])heights.Clone();
         var surfaces = new double[moving.Length];
@@ -132,7 +134,7 @@ internal static class SketchTerraform
                 var segment = segments[index];
                 segments[index] = segment with
                 {
-                    YTop = Math.Max(segment.YFloor, (int)Math.Floor(segment.YTop + change + 0.5)),
+                    YTop = Math.Max(segment.YFloor, Column.CourseNearest(segment.YTop + change)),
                 };
             }
             if (double.IsFinite(surfaces[at]) && segments[index].YTop < surfaces[at])
@@ -163,20 +165,17 @@ internal static class SketchTerraform
                                     HashSet<Column> mesh)
     {
         if (mesh.Count == 0 || holding.Count == 0) return null;
-        var reach = (int)Math.Ceiling(FadeTo);
+        var fading = moving.Select(entry => entry.Key).Where(mesh.Contains).ToList();
+        if (fading.Count == 0) return null;
+        var grid = ColumnRect.Around(fading).Grown((int)Math.Ceiling(FadeTo));
+        var toHeld = DistanceTransform.ToNearest(grid, holding.Contains);
         var weights = new double[moving.Length];
         var faded = false;
         for (var at = 0; at < moving.Length; at++)
         {
             weights[at] = 1;
-            var (x, z) = moving[at].Key;
-            if (!mesh.Contains((x, z))) continue;
-            var nearest = FadeTo;
-            for (var dx = -reach; dx <= reach; dx++)
-                for (var dz = -reach; dz <= reach; dz++)
-                    if (dx * dx + dz * dz < nearest * nearest && holding.Contains((x + dx, z + dz)))
-                        nearest = Math.Sqrt(dx * dx + dz * dz);
-            weights[at] = Math.Clamp((nearest - FadeFrom) / (FadeTo - FadeFrom), 0, 1);
+            if (!mesh.Contains(moving[at].Key)) continue;
+            weights[at] = Math.Clamp((toHeld[grid.IndexOf(moving[at].Key)] - FadeFrom) / (FadeTo - FadeFrom), 0, 1);
             faded |= weights[at] < 1;
         }
         return faded ? weights : null;
@@ -206,9 +205,8 @@ internal static class SketchTerraform
         while (queue.TryDequeue(out var at, out var priority))
         {
             if (-priority < surfaces[at]) continue;
-            var (x, z) = moving[at].Key;
-            foreach (var (dx, dz) in Sides)
-                if (indexOf.TryGetValue((x + dx, z + dz), out var beside) && Wet(beside) && surfaces[beside] < surfaces[at]
+            foreach (var next in moving[at].Key.Beside())
+                if (indexOf.TryGetValue(next, out var beside) && Wet(beside) && surfaces[beside] < surfaces[at]
                     && !Falls(at, beside))
                 {
                     surfaces[beside] = surfaces[at];
@@ -222,16 +220,12 @@ internal static class SketchTerraform
         {
             raised[at] = heights[at];
             if (Wet(at)) continue;
-            var (x, z) = moving[at].Key;
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                    if (indexOf.TryGetValue((x + dx, z + dz), out var beside) && Wet(beside))
-                        raised[at] = Math.Max(raised[at], surfaces[beside]);
+            foreach (var next in moving[at].Key.Beside(Neighbours.Eight))
+                if (indexOf.TryGetValue(next, out var beside) && Wet(beside))
+                    raised[at] = Math.Max(raised[at], surfaces[beside]);
         }
         Array.Copy(raised, heights, heights.Length);
     }
-
-    private static readonly IReadOnlyList<(int Dx, int Dz)> Sides = Column.Steps(Neighbours.Four);
 
     private static bool[]? LeftOut(List<string>? leaves, Dictionary<string, HashSet<Column>> cellsOf,
                                    KeyValuePair<Column, int>[] moving)
@@ -272,7 +266,7 @@ internal static class SketchTerraform
         var moved = 0;
         for (var at = 0; at < before.Length; at++)
             if (double.IsFinite(before[at]) && double.IsFinite(after[at])
-                && Math.Floor(before[at] + 0.5) != Math.Floor(after[at] + 0.5)) moved++;
+                && Column.CourseNearest(before[at]) != Column.CourseNearest(after[at])) moved++;
         return moved;
     }
 
@@ -284,7 +278,7 @@ internal static class SketchTerraform
         for (var at = 0; at < before.Length; at++)
         {
             if (!double.IsFinite(before[at]) || !double.IsFinite(after[at])) continue;
-            var (found, left) = ((int)Math.Floor(before[at] + 0.5), (int)Math.Floor(after[at] + 0.5));
+            var (found, left) = (Column.CourseNearest(before[at]), Column.CourseNearest(after[at]));
             if (found == left) continue;
             columns.Add(SketchRasterizer.Moved(cells[at].Key, CourseSet.Span(floors[at], found - 1),
                         CourseSet.Span(floors[at], Math.Max(floors[at], left) - 1), beside.GetValueOrDefault(cells[at].Key)));
@@ -308,8 +302,8 @@ internal static class SketchTerraform
         if (areas.Count == 0) return near;
         foreach (var cell in cells)
         {
-            double x = cell.X + 0.5, z = cell.Z + 0.5;
-            if (areas.Any(area => (area.E(x, z) - 1) * area.Scale <= width)) near.Add(cell);
+            var centre = cell.Centre;
+            if (areas.Any(area => (area.E(centre[0], centre[1]) - 1) * area.Scale <= width)) near.Add(cell);
         }
         return near;
     }
@@ -326,12 +320,8 @@ internal static class SketchTerraform
             _ => null,
         };
         if (op is null) return null;
-        var areas = new List<MaskArea>();
-        foreach (var stated in modifier.Mask?.Areas ?? [])
-        {
-            if (AreaOf(stated) is not { } area) continue;
-            areas.AddRange(modifier.Mask?.Mirror == true ? MaskArea.Fanned([area], fold) : [area]);
-        }
+        var areas = (modifier.Mask?.Areas ?? []).Select(AreaOf).OfType<MaskArea>()
+            .Select(area => new CarveArea(area, modifier.Mask?.Mirror == true ? area.OwnImages(fold) : [0])).ToList();
         if (areas.Count == 0) return null;
         return new CarveSpec
         {

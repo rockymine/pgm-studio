@@ -91,6 +91,7 @@ Column.Beside(Neighbours)	A4	The four columns that share an edge with this one.
 Column.BlockHolding(double,double,double)	A4	The block holding a point of world space: the column holding it, at the course holding its height.	
 Column.CellHolding(double,double,int)	A4	The cell holding a point, cells being size blocks across.	
 Column.Centre	A4	The point at the middle of the column, where a test of the column is taken.	
+Column.CourseNearest(double)	A4	The whole course nearest a height, a half going up.	
 Column.DistanceTo(Column)	A4	The straight-line distance between the two columns' centres, in blocks.	
 Column.FirstBlock(int)	A4	The lowest block of this cell, cells being size blocks across.	
 Column.Holding(double,double)	A4	The column holding a point, the block PGM reads a location as standing in.	
@@ -218,6 +219,7 @@ Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its e
 Disc.HoldsPoint(double,double)	A7	Whether the disc holds the point.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
+DistanceTransform.ToNearest(ColumnRect,Func<Column,bool>)	O6	The distance from each column of grid to the nearest column in it that source holds, placed as ColumnRect.IndexOf counts.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
 DouglasPeucker	O9	Douglas–Peucker polyline simplification: keep the endpoints and every vertex whose perpendicular deviation from the running chord exceeds tolerance, dropping the rest — so a staircased / dense path becomes clean segments with vertices only at real bends.	
 DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distance from p to the segment a–b (point-to-point when a==b).	
@@ -323,6 +325,7 @@ Heading.Direction(double,double)	A9	The unit direction an eye at a yaw and a pit
 Heading.FullTurn(double)	A9	Any yaw in degrees brought into [0, 360).	
 Heading.PitchTo(double,double,double,double,double,double)	A9	Pitch in degrees (range [-90, 90], positive down) for an eye at (x,y,z) looking toward (tx,ty,tz).	
 Heading.SideOf(double)	A9	The side a yaw looks toward most.	
+Heading.Turned(double,Turn)	A9	The yaw, in [0, 360), that looks after turn the way yaw looked before it.	
 Heading.Wrap(double)	A9	Any yaw in degrees brought into the game's (-180, 180].	
 Heading.YawTo(double,double,double,double)	A9	Yaw in degrees (range (-180, 180]) for an entity at (x,z) looking toward (tx,tz).	
 HeightField	A4	A height field over a footprint: the continuous surface and the block surface it snaps to.	
@@ -346,6 +349,12 @@ Icosphere.Of(int,Func<Vec3,int,Vec3>)	A7	The ball with every triangle split in f
 LineEnds	O9	How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.	
 LineEnds.Round	O9		geom-manifest
 LineEnds.Square	O9		geom-manifest
+LinePlace	A7	A place on or beside a line, with the unit way the line runs there.	
+LinePlace.Ahead(double)	A7	The place blocks further the way the line runs, negative back along it.	
+LinePlace.AheadTo(IReadOnlyList<double>)	A7	How far ahead of it point lies the way the line runs, negative behind it.	
+LinePlace.Beside(double)	A7	The place blocks square to the line, toward its Algorithms.PolylineHit.Side +1, or the other side where negative.	
+LinePlace.Column	A7	The column holding it.	
+LinePlace.Point	A7	The place as a point of a line, [x, z].	
 LineWidths	A7	The share of its half-width a line reaches at each of its points.	
 LineWidths.Of(IReadOnlyList<(doubleLeft,doubleRight)>)	A7	A share for each point and side, Left where Algorithms.PolylineHit.Side is positive.	
 LineWidths.ShareAt(double,int,int)	A7	The share position points along a line, straight between two points.	
@@ -370,6 +379,7 @@ MaskArea.Kind	out	What the mask is drawn as: a line, or an area (the board is th
 MaskArea.Length	out	A line's length in blocks, 0 for any other outline.	
 MaskArea.Line	out	The line of a line mask, with the heights its points state; null for any other outline.	
 MaskArea.Of(Shape)	out	The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.	
+MaskArea.OwnImages(Fold)	out	The images of fold this area stands on, the drawn one first and no outline twice.	
 MaskArea.Points	out	The points of a line or a polygon, in the order they were drawn; empty for any other outline.	
 MaskArea.RunsBothWays	out	Whether the symmetry the mask is fanned by carries this line onto itself run the other way (Symmetry.Reverses), its first point landing on its last: what flows along it falls toward both its ends at once, so a course down it holds one level.	
 MaskArea.Scale	out	How many blocks one unit of E spans, for an operation that measures in blocks: the longer radius of an ellipse, the deepest interior distance of a polygon (at least one), half the width of a line, one for a board.	
@@ -521,6 +531,7 @@ Polygon	A7	Polygon-ring primitives shared across the runtimes.
 Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Which cells of the box [minX..maxX] × [minZ..maxZ] have their centre inside ring, row-major from (minX, minZ): exactly PointInRing at every (x + 0.5, z + 0.5), with the same crossing test and the same arithmetic, so the two can never disagree about a cell.	
 Polygon.PointInRing(double,double,IReadOnlyList<IReadOnlyList<double>>)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
 Polygon.SegmentsCross(IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>)	A7	Whether segments a→b and c→d properly cross — each straddles the other's line.	
+Polygon.SelfCrossing(IReadOnlyList<IReadOnlyList<double>>)	A7	Where the closed polyline ring first crosses itself, as SelfIntersects reads a crossing, or null where it does not.	
 Polygon.SelfIntersects(IReadOnlyList<IReadOnlyList<double>>)	A7	Whether the closed polyline ring crosses itself.	
 PolygonSimplify	O9	Polygon simplification — collapse a dense ring (e.g.	
 PolygonSimplify.Polyline(IReadOnlyList<double[]>,double)	O9	Straighten an OPEN polyline (a lane centerline from a skeleton): keeps the endpoints and the vertices whose perpendicular deviation exceeds tolerance, so a staircased thinned path becomes clean segments with vertices only at real bends.	
@@ -620,6 +631,7 @@ Shape.Loft(IReadOnlyList<Shape>,int)	A7	The surface through lines whose every po
 Shape.Mesh(IReadOnlyList<double[]>)	A7	The surface over points in any order, each with its height, joined by Delaunay.	
 Shape.Of(Solid)	A7	A solid body, its outline the plan box it fits in.	
 Shape.Outline	A7	The closed ring the shape covers; empty for a point and for a shape with nothing inside.	
+Shape.PlaceAlong(double)	A7	The place arc blocks along a line, held to its ends, with the way the leg it lies on runs.	
 Shape.Point(double,double)	A7	One spot.	
 Shape.PointAlong(double)	A7	The place arc blocks along a line, held to its ends.	
 Shape.PointBeside(double,double,double)	A7	The place aside blocks to the left of a line, arc blocks along it.	

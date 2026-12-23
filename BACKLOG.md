@@ -448,6 +448,16 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
       jumps with the columns each answer passes, and wait for the author's word on them first.
+- [ ] **RP169 — Two members answer the place beside a line.** `Shape.PointBeside` turns off a direction smoothed over a
+      reach, which `Build/Brushes/Tunnel.cs` asks. `Shape.PlaceAlong(arc).Beside` turns off the leg the arc lies on, which
+      `SideLoft` and `ShapeEdges` ask. Along a straight leg the two agree, and at a bend they name different points. Decide
+      whether one member with a stated reach answers both. It moves blocks at the bends of a tunnel or of a lofted side,
+      so draw both answers and wait for the author's word on them.
+- [ ] **RP172 — Ground rounds a height to a course in three ways.** `Column.CourseNearest` takes a half up, in
+      `SketchTerraform` and for a region in `SketchRasterizer`. `Math.Round` takes a half to the even course, for the floor of a
+      shape in `ShapeLoft` and for a layer's `BaseY` in `SketchRasterizer`. `MidpointRounding.AwayFromZero` stands in
+      `ShapeMesh` and `SideLoft`. They differ only where a height sits on a half. Keep `CourseNearest`, list the stored
+      boards whose blocks move with coordinates, and wait for the author's word on the pictures.
 - [ ] **RP165 — A point edit at every image asks Geom.** `Refinement.AtEveryImage` in `Export/Authors` holds the last three
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
@@ -471,6 +481,17 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   call: `SectionText`, `SurfaceReport`, `MirrorReport` and `GroundReach`. Give the reads one section reader both sources answer — the file's decoded
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
+
+- [ ] **WE265 — A cave grows the mushrooms it draws.** `CaveRecipes.Dressing` draws a mushroom on 1.5% of the floor, and
+  wherever the space over it is open too, a loose block of floor material lies there instead. The eleven stored boards with
+  a cave hold 86 loose blocks and 10 mushrooms, one of them in tour-fell at (-35, 22, -6). Either the mushroom grows, or the
+  loose block is meant and gets its own share. It changes stored boards, so show the author pictures first.
+  `docs/tools/sketch.md`.
+- [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
+  places. Lay a cover through the placer, or give both one step that answers which blocks land.
+- [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
+  settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
+  `ColumnCourse`.
 
 - [ ] **WE246 — A room lays its pads as pieces of its own.** `RoomOperations.Pad` lays a wool spawn and a spawn
   point under the id of their room, so the reader lists two pieces the record never holds, and their floor travels
