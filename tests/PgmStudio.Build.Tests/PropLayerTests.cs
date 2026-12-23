@@ -1,7 +1,7 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;

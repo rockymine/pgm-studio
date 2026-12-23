@@ -2,7 +2,7 @@ using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
 using PgmStudio.World;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
 using PgmStudio.Intent;

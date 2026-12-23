@@ -3,7 +3,7 @@ using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Library;
 using PgmStudio.Vocabulary;

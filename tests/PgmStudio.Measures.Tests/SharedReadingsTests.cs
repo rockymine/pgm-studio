@@ -77,6 +77,9 @@ public sealed class SharedReadingsTests
 
         await Assert.That((ground.Top, ground.Standing, ground.Owner)).IsEqualTo((9, 10, RecordFixtures.Ground));
         await Assert.That(HeightDifference.Ground(record, 0, 0, below: 9)?.Top).IsEqualTo(8);
+        await Assert.That(HeightDifference.GroundFoot(record, 0, 0)).IsEqualTo(8);
+        await Assert.That(HeightDifference.GroundFoot(record, 0, 0, below: 6)).IsEqualTo(0);
+        await Assert.That(HeightDifference.GroundFoot(record, 1, 0)).IsNull();
         await Assert.That(HeightDifference.Ground(record, 0, 0, below: 8)?.Owner).IsEqualTo(Shape);
         await Assert.That(HeightDifference.Ground(record, 0, 0, below: 0)).IsNull();
         await Assert.That(HeightDifference.Ground(record, 1, 0)).IsNull();

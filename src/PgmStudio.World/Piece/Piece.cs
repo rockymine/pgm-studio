@@ -16,6 +16,9 @@ public enum Writes
 
     /// <summary>Leaves it and lays only into air.</summary>
     Yield,
+
+    /// <summary>Lays into air and into water, and leaves any other block.</summary>
+    Wade,
 }
 
 /// <summary>One entry of the build list: a thing that was built, whose id its blocks name as their owner.</summary>

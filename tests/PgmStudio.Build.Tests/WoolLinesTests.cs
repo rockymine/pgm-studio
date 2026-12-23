@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
@@ -88,6 +89,16 @@ public sealed class WoolLinesTests
         await Assert.That(Lines(Stating(new RedstoneLine(22, 19, 25, 19)), land)).IsEmpty();
         await Assert.That(Lines(Stating(new RedstoneLine(50, 20, 55, 20)), land).Count).IsEqualTo(1);
         await Assert.That(Lines(Board([StampSwitches.Line]), land)).IsEmpty();
+    }
+
+    [Test]
+    public async Task The_edge_of_a_room_is_every_row_with_ground_outside_whether_it_is_lined_or_not()
+    {
+        var land = Of(new ColumnRect(18, 18, 32, 28).Cells());
+        var rows = Columns.Of([new ColumnRect(20, 20, 30, 21), new ColumnRect(20, 20, 21, 28), new ColumnRect(29, 20, 30, 28)]);
+
+        await Assert.That(WoolLines.Edge(Board([StampSwitches.Line]), land)).IsEqualTo(rows);
+        await Assert.That(WoolLines.Edge(Board(), Of(Room.Cells()))).IsEmpty();
     }
 
     [Test]

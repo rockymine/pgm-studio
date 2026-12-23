@@ -3,7 +3,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -65,12 +65,6 @@ public sealed class BuildSite
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
 
-    /// <summary>The first air course over each column a room's foundation levels.</summary>
-    public Dictionary<Column, int> Plinths { get; } = [];
-
-    /// <summary>The floor course of each room.</summary>
-    public Dictionary<PieceId, int> RoomFloors { get; } = [];
-
     /// <summary>Where the props go, read when the first of them is placed.</summary>
     public DressingSite Dressing => dressing ??= new DressingSite(World, Log, DressingContext.Of(this));
 
@@ -89,9 +83,11 @@ public sealed class BuildSite
     /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
+    /// <summary>What the masks of a piece look at here.</summary>
+    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z));
+
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
-    public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) =>
-        Placer.Place(World, Log, stamp, piece, Terrain.Under(layer), ground);
+    public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) => Place(new ReadyPiece(stamp, piece, layer, ground));
 
     /// <summary>Lays what the recipe of <paramref name="piece"/> builds here, or says that its parent is not built.</summary>
     /// <param name="piece">The piece.</param>
@@ -104,12 +100,20 @@ public sealed class BuildSite
                 Subjects: [$"{piece.Id}", $"{parent}"]));
             return;
         }
-        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
-        if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return;
-        Placer.Place(World, Log, RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement },
-            Terrain.Under((read.Settings as IOnLayer)?.Layer), read.Ground, operation,
-            new MaskSurroundings(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z)));
+        if (Read(piece) is { } ready) Place(ready, operation);
     }
+
+    /// <summary>What the recipe of <paramref name="piece"/> builds where its site puts it, or null where the site gives it no place.</summary>
+    public ReadyPiece? Read(Piece piece)
+    {
+        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
+        if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return null;
+        return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
+    }
+
+    /// <summary>Lays a piece as it was read, in steps of <paramref name="operation"/>.</summary>
+    public void Place(ReadyPiece ready, string operation = BuildOperations.Place) =>
+        Placer.Place(World, Log, ready.Stamp, ready.Piece, Terrain.Under(ready.Layer), ready.Ground, operation, Around);
 
     private Func<int, int, int, bool> HeldCourses()
     {
@@ -127,3 +131,10 @@ public sealed class BuildSite
         return (x, y, z) => courses.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
 }
+
+/// <summary>A piece that is built and has its place, before a block of it is laid.</summary>
+/// <param name="Stamp">What its recipe built.</param>
+/// <param name="Piece">The piece at the height its site gives it.</param>
+/// <param name="Layer">The layer, or null.</param>
+/// <param name="Ground">The log its ground is read in, or null.</param>
+public sealed record ReadyPiece(Stamp Stamp, Piece Piece, string? Layer = null, WorldProvenance? Ground = null);

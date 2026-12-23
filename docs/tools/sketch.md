@@ -696,7 +696,7 @@ The shape states the floor's outline and its height as any polygon does, `floor`
 each vertex, so the lane is solid from its floor to its top. Beside them it states the `clearance` of the roof,
 the `cover` over it and its `entries`, and the few things the floor cannot decide: void it adds, void it holds
 back, openings toward the outside and the cores of the pillars between them. The air over the floor, the void
-beside it, the surround and the roof are not drawn: `Build/Sketch/Enclosure` lays them outward from the floor.
+beside it, the surround and the roof are not drawn: `EnclosureReader` derives them outward from the floor.
 
 **Polygons whose floors touch are one enclosure.** Shapes of one layer that share a cell or an edge of one form
 a single section, so a lane that changes height, a landing and a crossing are each a polygon at its own height.
@@ -1191,7 +1191,7 @@ naming one thing seat as a unit, and a ground layer stating a seat seats on its 
 **What it rests on is the columns whose own span starts at its lowest course.** A crane standing on a quay with
 its jib over the harbour covers water it never touches, so the feet are what the seat is measured from; the cut
 still runs over the whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop
-takes (`PropSeating` reads a prop's resting course).
+takes (`SiteReadings` reads a prop's resting course).
 
 **The seat measures against terrain and any thing that states its own absolute height.** So a balloon over a
 ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was

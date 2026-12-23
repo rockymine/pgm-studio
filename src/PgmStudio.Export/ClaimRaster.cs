@@ -5,7 +5,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Render;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

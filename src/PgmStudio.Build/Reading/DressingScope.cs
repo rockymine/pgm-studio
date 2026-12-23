@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.Criteria;
 using PgmStudio.Minecraft;
@@ -61,12 +62,13 @@ public static class DressingScope
     /// <param name="keepClear">The columns of the shapes marked as kept clear.</param>
     /// <param name="enclosures">The underground sections of the map.</param>
     /// <param name="ground">Every column of ground, which its islands are read from.</param>
+    /// <param name="laid">The ground the edges of wool rooms are read from, or null.</param>
     public static IReadOnlyDictionary<string, Columns> Regions(Standing standing, RoomShells shells,
-        IEnumerable<Column>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<Column>? ground = null)
+        IEnumerable<Column>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<Column>? ground = null, BuildGround? laid = null)
     {
         var intent = standing.Intent;
         var wools = intent.Wools ?? [];
-        return new Dictionary<string, Columns>
+        var regions = new Dictionary<string, Columns>
         {
             [PlayRegions.SpawnGround] = Ground(intent.Spawns.SelectMany(spawn => spawn.Protection), intent.Spawns.Select(spawn => spawn.Point)),
             [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
@@ -82,6 +84,8 @@ public static class DressingScope
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),
             [PlayRegions.SharedGround] = TeamTerritory.Shared(ground ?? [], intent),
         };
+        if (laid is not null) regions[PlayRegions.WoolEdge] = WoolLines.Edge(intent, laid);
+        return regions;
 
         static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>
             areas.Ground().Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));
@@ -243,7 +247,7 @@ public static class DressingScope
     public static IReadOnlyList<(int X, int Z, double Radius)> TreeFootprints(string layoutJson)
     {
         var symmetry = SymmetryOf(layoutJson);
-        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeBodies.CanopyRadius(tree)))
+        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed))))
             .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
     }
 

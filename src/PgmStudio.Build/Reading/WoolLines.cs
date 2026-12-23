@@ -35,6 +35,13 @@ public static class WoolLines
         }
     }
 
+    /// <summary>The edge blocks of every wool room's region that have ground beside them outside.</summary>
+    public static Columns Edge(MapIntent intent, BuildGround ground)
+    {
+        var open = new Lazy<Columns>(() => WoolDoors.Ground(ground.Land, intent));
+        return Columns.Of((intent.Wools ?? []).SelectMany(wool => wool.Protection.Ground() is var region ? Along(region, region, ground.HallOf(wool.Layer) ?? open.Value) : []).ToList());
+    }
+
     /// <summary>The rows of edge blocks of <paramref name="region"/> that lie on <paramref name="floor"/>, with
     /// <paramref name="ground"/> beside them outside.</summary>
     public static IEnumerable<ColumnRect> Along(Columns region, Columns floor, Columns ground) =>
@@ -42,7 +49,7 @@ public static class WoolLines
 
     private static Columns HouseOf(ReadMap map, WoolIntent wool)
     {
-        var frame = ReaderTable.FrameOf(map, wool);
+        var frame = RoomPieces.FrameOf(map, wool);
         if (frame.Wall == 0) return Columns.Empty;
         return Columns.Of([frame.Footprint, .. RoomHouses.Of(wool.House, frame, wool.Protection, wool.Id).Wings.Select(wing => wing.Rect)]);
     }

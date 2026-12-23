@@ -3,7 +3,7 @@ using System.Text.Json;
 using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;

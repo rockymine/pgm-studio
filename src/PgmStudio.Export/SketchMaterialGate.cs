@@ -5,7 +5,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Export;
 

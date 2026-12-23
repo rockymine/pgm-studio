@@ -52,10 +52,10 @@ public sealed class WritersTests
     }
 
     [Test]
-    public async Task A_stamp_built_outside_stamping_is_a_hit()
+    public async Task A_stamp_built_outside_its_folder_is_a_hit()
     {
         using var fixture = Fixture.Of(
-            ("src/PgmStudio.Build/Stamping/Pads.cs", "namespace PgmStudio.Build;\npublic static class Pads { public static object Pad() => new Stamp([]); }\n"),
+            ("src/PgmStudio.Build/Place/Pads.cs", "namespace PgmStudio.Build;\npublic static class Pads { public static object Pad() => new Stamp([]); }\n"),
             ("src/PgmStudio.Export/Staging.cs", "namespace PgmStudio.Export;\npublic static class Staging { public static object Pad() => new Stamp([]); }\n"));
         var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.BuildsStamp).Select(hit => hit.File);
 

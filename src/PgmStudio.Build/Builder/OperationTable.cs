@@ -26,11 +26,11 @@ public static class OperationTable
     public static readonly IReadOnlyList<OperationRow> Rows =
     [
         .. PieceKinds.All.Select(OfGround),
-        Each<EnclosureSettings>(PieceKinds.Enclosure, BuildStages.GamePieces, BuildOperations.Place, GroundOperations.Rim),
-        Placed<Intent.WoolIntent>(PieceKinds.WoolRoom, BuildStages.GamePieces, RoomOperations.WoolRoom),
-        Placed<WoolSpawnSettings>(PieceKinds.WoolSpawn, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Pad(site, piece)),
-        Placed<Intent.SpawnIntent>(PieceKinds.Spawn, BuildStages.GamePieces, RoomOperations.Spawn),
-        Placed<PadSettings>(PieceKinds.SpawnPoint, BuildStages.GamePieces, (site, piece, _) => RoomOperations.Pad(site, piece)),
+        Laid<EnclosureSettings>(PieceKinds.Enclosure, BuildStages.GamePieces),
+        Laid<RoomSettings>(PieceKinds.WoolRoom, BuildStages.GamePieces),
+        Laid<WoolSpawnSettings>(PieceKinds.WoolSpawn, BuildStages.GamePieces),
+        Laid<RoomSettings>(PieceKinds.Spawn, BuildStages.GamePieces),
+        Laid<PadSettings>(PieceKinds.SpawnPoint, BuildStages.GamePieces),
         Laid<WoolMonumentSettings>(PieceKinds.WoolMonument, BuildStages.GamePieces),
         Laid<Intent.WallStructure>(PieceKinds.Wall, BuildStages.GamePieces),
         Laid<CubeSettings>(PieceKinds.IronCube, BuildStages.GamePieces),
@@ -51,12 +51,12 @@ public static class OperationTable
         Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Covering<StrokeProp>(PieceKinds.Stroke, StrokeOverlay.Of),
         Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
-        Dressed<ChestProp>(PieceKinds.Chest, BuildStages.Populate, BuildOperations.Place, PropOperations.Chest),
-        Dressed<BoulderProp>(PieceKinds.Boulder, BuildStages.Populate, BuildOperations.Place, PropOperations.Boulder),
-        Dressed<TreeProp>(PieceKinds.Tree, BuildStages.Populate, BuildOperations.Place, TreeOperations.Tree),
-        Dressed<SchematicProp>(PieceKinds.Schematic, BuildStages.Populate, BuildOperations.Place, PropOperations.Schematic),
+        Seated<ChestProp>(PieceKinds.Chest),
+        Seated<BoulderProp>(PieceKinds.Boulder),
+        Seated<TreeProp>(PieceKinds.Tree),
+        Seated<SchematicProp>(PieceKinds.Schematic),
         Covering<FloraProp>(PieceKinds.Flora, FloraOverlay.Of),
-        Dressed<CloudProp>(PieceKinds.Cloud, BuildStages.Populate, BuildOperations.Place, PropOperations.Cloud),
+        Seated<CloudProp>(PieceKinds.Cloud),
         Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
         Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) =>
@@ -106,6 +106,9 @@ public static class OperationTable
 
     private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
         Together<T>(word, stage, operation, (site, copies) => run(site.Dressing, copies));
+
+    private static OperationRow Seated<T>(string word) where T : PlacedProp =>
+        Together<T>(word, BuildStages.Populate, BuildOperations.Place, PropOperations.Lay);
 
     private static OperationRow Together<T>(string word, string stage, string operation, Action<BuildSite, PropCopies<T>> run) where T : PlacedProp =>
         new(word, stage, operation, typeof(T), (site, pieces) => run(site, new PropCopies<T>((T)pieces[0].Settings!, pieces)));

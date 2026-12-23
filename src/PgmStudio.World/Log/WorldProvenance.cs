@@ -208,8 +208,22 @@ public sealed class WorldProvenance
         return blocks;
     }
 
-    /// <summary>The smallest box holding every block <paramref name="piece"/> owns, or null where it owns none.</summary>
-    public BlockCuboid? BoxOf(PieceId piece) => Around(BlocksOf(piece));
+    /// <summary>The thing a piece is measured as: the room of a pad, or the piece itself.</summary>
+    public PieceId ThingOf(PieceId piece) =>
+        Array.IndexOf(PieceKinds.Pads, piece.Kind) >= 0 && Listed(piece)?.Parent is { } room ? room : piece;
+
+    /// <summary>Every block <paramref name="thing"/> owns, with those of the pad in its floor, column by column.</summary>
+    public IReadOnlyDictionary<Column, CourseSet> WholeOf(PieceId thing)
+    {
+        var whole = BlocksOf(thing);
+        foreach (var pad in Array.IndexOf(PieceKinds.Rooms, thing.Kind) < 0 ? [] : ChildrenOf(thing).Where(piece => ThingOf(piece.Id) == thing))
+            whole = BlocksOf(pad.Id).Concat(whole).GroupBy(column => column.Key, column => column.Value)
+                .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
+        return whole;
+    }
+
+    /// <summary>The smallest box holding every block of <paramref name="thing"/> as a whole, or null where it owns none.</summary>
+    public BlockCuboid? BoxOf(PieceId thing) => Around(WholeOf(thing));
 
     /// <summary>The smallest box holding every block <paramref name="piece"/> laid as one of <paramref name="parts"/>, or null.</summary>
     public BlockCuboid? LaidBox(PieceId piece, params string[] parts) =>

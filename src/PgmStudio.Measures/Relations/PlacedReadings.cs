@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -61,6 +62,22 @@ internal static class PlacedReadings
         ];
     }
 
+    internal static IEnumerable<Reading>? DoorToEdge(Space space, Subject room, Other? against, int broken)
+    {
+        if (space.Regions?.GetValueOrDefault(against!.Word) is not { } edge) return null;
+        var near = (from front in RoomFloor.Fronts(space.Record).Where(front => front.Room == room.Piece)
+                    from door in front.Doors
+                    let at = (Column)door.Cell
+                    from cell in Ahead(door, at.Toward(front.Side), broken).Prepend(at).Where(edge.Contains)
+                    group (At: door, Steps: at.StepsTo(cell)) by front.Side into found
+                    let nearest = found.MinBy(door => door.Steps)
+                    orderby found.Key
+                    select (Side: found.Key, nearest.At, nearest.Steps)).ToList();
+        if (near.Count == 0) return [];
+        return [new(Value: near.Min(door => door.Steps), Where: [.. near.Select(door => (door.At.X, door.At.Y - 1, door.At.Z))],
+            Says: string.Join(" and ", near.Select(door => $"the edge of its protection is {Wording.Count(door.Steps, "block")} from the {door.Side.Word()} door")))];
+    }
+
     internal static IEnumerable<Reading>? DoorToVoid(Space space, Subject room, Other? against, int broken)
     {
         if (space is not { World: { } world, Ground: { } ground }) return null;
@@ -106,7 +123,7 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? Turned(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { Seat: var seat } || space.Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp == subject.Piece) is not { } spawn
-            || space.Record.BlocksOf(subject.Thing()).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => held.Piece.Kind == subject.Word)
+            || subject.BlocksIn(space.Record).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => space.Record.ThingOf(held.Piece).Kind == subject.Word)
             || Ways.Out(space, seat, subject.Word!) is not { Count: > 0 } doors) return null;
         var point = space.Standing!.PointOf(spawn);
         var turned = doors.Min(door => new Column(door.X, door.Z).Centre is var centre
@@ -125,7 +142,7 @@ internal static class PlacedReadings
             .Select(spawn => Walks.Between(spawn.Seat, wool.Seat, ground, MeasureWay.ShortestWalk)).OfType<WalkPath>().MinBy(path => path.Cost.Distance);
         if (way is null) return null;
         var land = space.Once("land", () => Extent.Land(world, space.Record, zones.Zone, zones.Floor));
-        var own = space.Record.BlocksOf(room.Thing());
+        var own = space.Record.WholeOf(room.Thing());
         var stations = way.Places.Reverse().SkipWhile(place => own.ContainsKey(place.Cell)).DistinctBy(place => place.Cell).ToList();
         if (Necks.Find(Extent.Breadth(land, [.. stations.Select(place => place.Cell)], Necks.Reach)) is not { } neck
             || ((Column)stations[neck.At].Cell).NearestWithin(1, cell => zones.Zone.Contains(cell)) is not null) return [];

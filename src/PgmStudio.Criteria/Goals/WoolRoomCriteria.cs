@@ -36,7 +36,20 @@ public static class WoolRoomCriteria
         "A redstone line lies within MarkReach blocks of every wool room door.", Rooms, new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door),
         Limit.Most(nameof(MarkReach), MarkReach, MeasureUnit.Blocks)) with { Against = StampParts.Line };
 
+    /// <summary>The fewest blocks from a wool room's door to the edge of its protection: one free, then the line.</summary>
+    public const int LineRoomLeast = 2;
+
+    /// <summary>Every door of a wool room keeps <see cref="LineRoomLeast"/> blocks from the edge of its protection with ground outside.</summary>
+    public static readonly Criterion WoolZoneRoomForLine = Criterion.Complaint("wool zone has room for its line", CriteriaGroups.Goals,
+        "One block is free between a wool room's door and the redstone line on the edge of its protection.",
+        Subject.Each(PieceKinds.WoolRoom), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.AheadOfDoor),
+        Limit.Least(nameof(LineRoomLeast), LineRoomLeast, MeasureUnit.Blocks)) with
+        {
+            Against = PlayRegions.WoolEdge,
+            Fix = $"Make the room smaller, or move the edge of its protection out until it is {LineRoomLeast} blocks past the door.",
+        };
+
     /// <summary>Every wool room criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
-        [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn, WoolDoorMarked];
+        [WoolRoomInCorner, WoolRoomNotWalkedRound, WoolDoorMeetsGround, WoolRoomApartFromSpawn, WoolDoorMarked, WoolZoneRoomForLine];
 }

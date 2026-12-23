@@ -19,7 +19,7 @@ public static class PropPieces
         var line = prop is StrokeProp { Points.Count: > 1 } stroke ? stroke.Line() : null;
         var height = (prop as IPointPlacement)?.Height ?? Height.OnGround;
         return fold.Images(FrameOf(prop, line)).Select((frame, copy) => new Piece(id.At(copy),
-            new Placement(frame, height, prop is ChestProp or TreeProp or SchematicProp or FloraProp or CloudProp ? Writes.Yield : Writes.Replace), Recipe: RecipeOf(prop),
+            new Placement(frame, height, WritesOf(prop)), Recipe: RecipeOf(prop),
             Shape: line is null ? null : Shape.Line([.. fold.ImageRing(line, copy).Select(ColumnOf)], ((StrokeProp)prop).Radius), Settings: prop));
     }
 
@@ -34,6 +34,13 @@ public static class PropPieces
     };
 
     private static Column ColumnOf(double[] point) => Column.Holding(point[0], point[1]);
+
+    private static Writes WritesOf(PlacedProp prop) => prop switch
+    {
+        ChestProp or TreeProp or SchematicProp or FloraProp or CloudProp => Writes.Yield,
+        BoulderProp => Writes.Wade,
+        _ => Writes.Replace,
+    };
 
     private static string? RecipeOf(PlacedProp prop) => prop switch
     {

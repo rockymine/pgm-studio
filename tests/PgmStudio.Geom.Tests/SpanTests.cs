@@ -18,6 +18,28 @@ public sealed class SpanTests
     }
 
     [Test]
+    public async Task A_run_between_two_lines_holds_the_blocks_whose_centres_lie_between_them()
+    {
+        await Assert.That(Span.Between(3, 6)).IsEqualTo(new Span(3, 6));
+        await Assert.That(Span.Between(6, 3)).IsEqualTo(new Span(3, 6));
+        await Assert.That(Span.Between(3.4, 6.6)).IsEqualTo(new Span(3, 7));
+        await Assert.That(Span.Between(3.6, 6.5)).IsEqualTo(new Span(4, 6)).Because("a centre on the lower line counts and one on the higher does not");
+        await Assert.That(Span.Between(4, 4).IsEmpty).IsTrue();
+    }
+
+    [Test]
+    [Arguments(3.0, 6.0)]
+    [Arguments(3.5, 6.0)]
+    [Arguments(3.0, 6.5)]
+    [Arguments(3.4, 6.6)]
+    public async Task A_run_between_two_lines_holds_the_blocks_an_outline_with_those_edges_covers(double low, double high)
+    {
+        var covered = Shape.Inside([[low, low], [high, low], [high, high], [low, high]]).ToList();
+        await Assert.That(covered.Select(cell => cell.X).Distinct()).IsEquivalentTo(Enumerable.Range(Span.Between(low, high).Min, Span.Between(low, high).Length));
+        await Assert.That(covered.Select(cell => cell.Z).Distinct()).IsEquivalentTo(Enumerable.Range(Span.Between(low, high).Min, Span.Between(low, high).Length));
+    }
+
+    [Test]
     public async Task Two_runs_share_their_overlap_touch_at_zero_and_read_a_gap_negative()
     {
         await Assert.That(new Span(0, 10).Shared(new Span(7, 12))).IsEqualTo(3);

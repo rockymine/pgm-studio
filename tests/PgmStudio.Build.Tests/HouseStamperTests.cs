@@ -1,4 +1,4 @@
-using PgmStudio.Build.Stamping;
+using PgmStudio.Build.Lay;
 using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
