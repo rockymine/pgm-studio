@@ -94,8 +94,11 @@ block above or below the world is not laid at all, and the criterion `pieceInsid
 
 **Grass turns to dirt under what stands on it.** The soil is the last blocks the build changes. Under every full block
 of a piece on the ground, grass, podzol or another surfacing block becomes dirt. Leaves and snow leave it as it is.
-Each piece that stands on grass gets one step, a `change` that colours the blocks. The criterion `surfaceOneCourse`
-complains of grass that a theme or a drawn shape buries.
+Each piece that stands on grass gets one step, a `change` that colours the blocks.
+
+**The build says that it did so.** One report (`PT8`) names the count and the pieces. It is no complaint, since nobody
+controls where a pattern puts its grass. The criterion `surfaceOneCourse` complains of grass that a theme or a drawn
+shape buries, because that was stated and the material can be changed.
 
 **A step says its stage, its operation, its piece and what it did to the blocks.** The stage is a `BuildStages` word:
 ground, game pieces, paint, caves, fluids or populate. The operation is a `BuildOperations` word: lay, change, solve,

@@ -36,8 +36,11 @@ public sealed class SoilOperationsTests
         Lay(world, log, Oak, (2, 10, Blocks.Log));
         var before = log.Steps.Count;
 
-        SoilOperations.Soil(world, log);
+        var told = SoilOperations.Soil(world, log)!;
 
+        await Assert.That(told.Severity).IsNull();
+        await Assert.That(told.Message).StartsWith("3 blocks of grass");
+        await Assert.That(told.SubjectIds).IsEquivalentTo(new[] { "rock", "oak" });
         var steps = log.Steps.Skip(before).ToList();
         await Assert.That(steps.Select(step => step.Piece)).IsEquivalentTo(new[] { Rock, Oak });
         await Assert.That(steps.All(step => step is { Operation: BuildOperations.Change, Laid.Count: 0, Removed.Count: 0, Coloured.Count: 1 })).IsTrue();
@@ -49,8 +52,7 @@ public sealed class SoilOperationsTests
         var (world, log) = Laid(Ground, (0, 9, Blocks.Grass), (0, 10, Blocks.Stone), (1, 9, Blocks.Stone));
         Lay(world, log, Rock, (1, 10, Blocks.Grass), (1, 11, Blocks.Stone));
 
-        SoilOperations.Soil(world, log);
-
+        await Assert.That(SoilOperations.Soil(world, log)).IsNull();
         await Assert.That((world.GetBlock(0, 9, 0).Id, world.GetBlock(1, 10, 0).Id)).IsEqualTo((Blocks.Grass, Blocks.Grass));
     }
 
