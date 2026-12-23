@@ -390,6 +390,9 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
+- [ ] **RP158 — The plain tuple of a block's place.** `BlockPlace` is the type, and `Reading.Where`, `BlockCuboid.Blocks`
+      and some 80 source files still answer `(int X, int Y, int Z)`. Move them once the tasks that build on the shared
+      readings are merged, and drop the conversions that nothing asks for any more.
 - [ ] **RP160 — A walk is asked by its way everywhere in Measures.** `TeamWays.All` and `WaysPast.Of` take the solver's
       `WalkAim`, and `Ways.Out`, `TeamWays` and `Space` write `WalkAim.Reach` out, beside the way words that
       `Walks.Aim` answers. Ask all of them by `MeasureWay`. The comfort walk has no way word and only the Api asks it:
