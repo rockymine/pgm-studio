@@ -521,8 +521,9 @@ Reaches.Floors(IReadOnlyList<(doubleArc,doubleLow)>,double,double,bool)	out	The 
 Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground beside each station: the least of lowest at the station and its two neighbours, or fallback there where none of the three has ground (infinite with no fallback).	
 RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
 RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
+RectLayout.Groups()	O12	The rectangles that joints link, as groups of indices, each in order and the groups by their first.	
 RectLayout.JointsOf(int)	O12	The joints that touch the rectangle at index.	
-RectLayout.Lay(ColumnRect,EdgeSpan,int)	O12	The rectangle standing depth deep on a stretch of host's side, counted from the side's low end.	
+RectLayout.Lay(ColumnRect,EdgeSpan,int,int)	O12	The rectangle depth deep on a stretch counted from the low end of a side, that many rows inside.	
 RectLayout.Read(IReadOnlyList<ColumnRect>)	O12	The layout of rects, one joint per pair that abuts along an edge.	
 RectLayout.Whole(RectJoint)	O12	Whether the joint's stretch is the whole side of one of its two rectangles.	
 Rectangle	A3	An axis-aligned footprint in world XZ with the bounds a PGM rectangle states: fractional, because a spawn, a protection region and a wool room are placed on the half-block lattice a marker snaps to, and written out as the region's min and max unchanged.	

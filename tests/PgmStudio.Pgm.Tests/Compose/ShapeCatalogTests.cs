@@ -23,7 +23,7 @@ public sealed class ShapeCatalogTests
         await Assert.That(Catalog).IsNotEmpty();
         foreach (var shape in Catalog)
         {
-            await Assert.That(shape.Plan.Pieces).IsNotEmpty();
+            await Assert.That(shape.Plan.Rects).IsNotEmpty();
             await Assert.That(shape.Plan.Symmetry).IsEqualTo(FoldMode.None);
             await Assert.That(shape.BoxW).IsGreaterThan(0);
             await Assert.That(shape.BoxH).IsGreaterThan(0);
@@ -138,7 +138,7 @@ public sealed class ShapeCatalogTests
         // the catalog deduplicates by cell pattern, so a family knob that changes nothing never gets a card
         var wools = Wools.ToList();
         var patterns = wools.Select(s => string.Join(
-            ";", s.Plan.Pieces.OrderBy(p => p.Rect.MinZ).ThenBy(p => p.Rect.MinX)
+            ";", s.Plan.Rects.OrderBy(p => p.Rect.MinZ).ThenBy(p => p.Rect.MinX)
                 .Select(p => $"{p.Rect.MinX},{p.Rect.MinZ},{p.Rect.Width},{p.Rect.Depth},{p.Role}")));
         await Assert.That(patterns.Distinct().Count()).IsEqualTo(wools.Count);
     }

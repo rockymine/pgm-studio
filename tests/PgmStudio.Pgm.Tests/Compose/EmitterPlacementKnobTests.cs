@@ -22,7 +22,7 @@ public sealed class EmitterPlacementKnobTests
         var (family, _) = ShapeClassifier.Classify(a);
         var cells = new HashSet<(int, int)>();
         var overlap = false;
-        foreach (var p in a.Pieces)
+        foreach (var p in a.Rects)
             for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
                 for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++)
                     if (!cells.Add((x, z))) overlap = true;
@@ -43,7 +43,7 @@ public sealed class EmitterPlacementKnobTests
             await Assert.That(family).IsEqualTo(CompoundForm.Scythe);
             await Assert.That(overlap).IsFalse();
             // the template order survives every shift
-            await Assert.That(a.Pieces.Select(p => p.Part!))
+            await Assert.That(a.Rects.Select(p => p.Part!))
                 .IsEquivalentTo(CompoundParts.Template(CompoundForm.Scythe));
         }
     }
@@ -54,8 +54,8 @@ public sealed class EmitterPlacementKnobTests
         // the docked piece resizes with the shift — a full-height spine over a dropped tail is a
         // different (wrong) shape
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, entryShift: 4);
-        var tail = a.Pieces.Single(p => p.Part == CompoundParts.Entry);
-        var spine = a.Pieces.Single(p => p.Part == CompoundParts.EntryRun);
+        var tail = a.Rects.Single(p => p.Part == CompoundParts.Entry);
+        var spine = a.Rects.Single(p => p.Part == CompoundParts.EntryRun);
         await Assert.That(tail.Rect.MinZ).IsEqualTo(4);
         await Assert.That(spine.Rect.MinZ).IsEqualTo(4);     // shrunk from the top, flush with the tail
     }
@@ -64,7 +64,7 @@ public sealed class EmitterPlacementKnobTests
     public async Task A_shifted_wool_takes_the_return_leg_with_it()
     {
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, woolShift: 3);
-        var ret = a.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
+        var ret = a.Rects.Single(p => p.Part == CompoundParts.RoomRun);
         await Assert.That(a.Room!.Rect.MinZ).IsEqualTo(3);
         await Assert.That(ret.Rect.MinZ).IsEqualTo(3 + ShapeEmitter.RoomDepthCells);
     }
@@ -77,7 +77,7 @@ public sealed class EmitterPlacementKnobTests
         // the same w2/w4/w6 grammar as the donut's: the tail stacks parallel to the spine it docks,
         // never sticking away perpendicular — and a widened tail is still the same fold
         var a = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, attachmentWidth: aw);
-        var tail = a.Pieces.Single(p => p.Part == CompoundParts.Entry);
+        var tail = a.Rects.Single(p => p.Part == CompoundParts.Entry);
         await Assert.That(tail.Rect.Depth).IsEqualTo(aw);     // widened along the docking edge
         await Assert.That(tail.Rect.Width).IsEqualTo(LaneWidth);     // never thickened perpendicular
         var (family, overlap) = Read(a);
@@ -101,12 +101,12 @@ public sealed class EmitterPlacementKnobTests
     public async Task Donut_attachment_slides_along_the_ring_edge(int offset, int aw, int attachments)
     {
         var a = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, attachments: attachments, attachmentWidth: aw, attachmentOffset: offset);
-        var stub = a.Pieces.First(p => p.Part == CompoundParts.Entry);
+        var stub = a.Rects.First(p => p.Part == CompoundParts.Entry);
         await Assert.That(stub.Rect.MinZ).IsEqualTo(offset);
         // only the attachment moves — the ring's bars and legs are byte-identical to the unshifted emission
         var b = ShapeEmitter.Emit(CompoundForm.Donut, Box.W, Box.H, LaneWidth, attachments: attachments, attachmentWidth: aw);
-        var ringA = a.Pieces.Where(p => p.Part is not (CompoundParts.Entry or CompoundParts.Room)).Select(p => string.Join(',', p.Rect));
-        var ringB = b.Pieces.Where(p => p.Part is not (CompoundParts.Entry or CompoundParts.Room)).Select(p => string.Join(',', p.Rect));
+        var ringA = a.Rects.Where(p => p.Part is not (CompoundParts.Entry or CompoundParts.Room)).Select(p => string.Join(',', p.Rect));
+        var ringB = b.Rects.Where(p => p.Part is not (CompoundParts.Entry or CompoundParts.Room)).Select(p => string.Join(',', p.Rect));
         await Assert.That(ringA).IsEquivalentTo(ringB);
         var (family, overlap) = Read(a);
         await Assert.That(family).IsEqualTo(CompoundForm.Donut);
@@ -137,8 +137,8 @@ public sealed class EmitterPlacementKnobTests
         // is the room's line — it no longer runs out to hold the room
         var inline_ = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth);
         var docked = ShapeEmitter.Emit(CompoundForm.Scythe, Box.W, Box.H, LaneWidth, roomPlacement: RoomPlacement.SideTuck);
-        var inlineLeg = inline_.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
-        var dockedLeg = docked.Pieces.Single(p => p.Part == CompoundParts.RoomRun);
+        var inlineLeg = inline_.Rects.Single(p => p.Part == CompoundParts.RoomRun);
+        var dockedLeg = docked.Rects.Single(p => p.Part == CompoundParts.RoomRun);
         await Assert.That(inlineLeg.Rect.MinZ).IsEqualTo(ShapeEmitter.RoomDepthCells);
         await Assert.That(dockedLeg.Rect.MinZ).IsEqualTo(0);
         await Assert.That(docked.Room!.Rect.MinX).IsEqualTo(dockedLeg.Rect.MinX + LaneWidth);  // beside, not beyond

@@ -152,7 +152,7 @@ public sealed class MidCarverTests
                 var stages = ComposedBoards.Of(new ComposeRequest(players, 2, FoldMode.Rot180, seed));
                 if (stages.Mid.Stones.Count == 0) continue;
                 var env = stages.Envelope;
-                var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
+                var front = stages.Unit.Rects.Min(piece => piece.Rect.MinZ);
                 var stoneFar = stages.Mid.Stones.Max(stone => stone.Rect.MinZ + stone.Rect.Depth);
                 await Assert.That(front - stoneFar).IsEqualTo(MidCarver.HopCells(env.Cell))
                     .Because($"p{players} s{seed}: one hop from the stone's far edge to the unit's near edge");
@@ -171,9 +171,9 @@ public sealed class MidCarverTests
             {
                 var stages = ComposedBoards.Of(new ComposeRequest(players, 2, FoldMode.Rot180, seed));
                 if (!stages.Crossing.SplitBand) continue;
-                var front = stages.Unit.Pieces.Min(piece => piece.Rect.MinZ);
+                var front = stages.Unit.Rects.Min(piece => piece.Rect.MinZ);
                 // a realised split spans one leg; a refused one spans the hull of the faces and their images
-                var faces = stages.Unit.Pieces.Where(piece => piece.Rect.MinZ == front)
+                var faces = stages.Unit.Rects.Where(piece => piece.Rect.MinZ == front)
                     .Select(piece => (Lo: piece.Rect.MinX, Hi: piece.Rect.MinX + piece.Rect.Width)).ToList();
                 var hull = Math.Max(faces.Max(face => face.Hi), faces.Max(face => -face.Lo))
                            - Math.Min(faces.Min(face => face.Lo), faces.Min(face => -face.Hi));
@@ -212,8 +212,8 @@ public sealed class MidCarverTests
         var design = MidCarver.Crossing(env, split, doubleRank: false, fine: false);
         var halfGap = design.HalfGapCells;
         var pieces = legs
-            .Select((leg, index) => new UnitPiece($"front-{index}", ColumnRect.FromSize(leg.X, halfGap, leg.W, 2), Front))
-            .Append(new UnitPiece("hub", ColumnRect.FromSize(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub))
+            .Select((leg, index) => new UnitRect($"front-{index}", ColumnRect.FromSize(leg.X, halfGap, leg.W, 2), Front))
+            .Append(new UnitRect("hub", ColumnRect.FromSize(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub))
             .ToList();
         var unit = new TeamUnit(pieces, new Marker("hub", 0, 0), "front", []);
         return MidCarver.TryCarve(env, design, unit)?.BandRect;
@@ -269,8 +269,8 @@ public sealed class MidCarverTests
         var design = MidCarver.Crossing(env, splitBand: true, doubleRank: false, fine: false);
         var halfGap = design.HalfGapCells;
         MidResult Carve(params (int X, int W)[] legs) => MidCarver.TryCarve(env, design, new TeamUnit(
-            legs.Select((leg, index) => new UnitPiece($"front-{index}", ColumnRect.FromSize(leg.X, halfGap, leg.W, 2), Front))
-                .Append(new UnitPiece("hub", ColumnRect.FromSize(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub)).ToList(),
+            legs.Select((leg, index) => new UnitRect($"front-{index}", ColumnRect.FromSize(leg.X, halfGap, leg.W, 2), Front))
+                .Append(new UnitRect("hub", ColumnRect.FromSize(legs.Min(l => l.X), halfGap + 2, 4, 3), Hub)).ToList(),
             new Marker("hub", 0, 0), "front", []))!;
 
         var refused = Carve((-6, 4), (2, 3));

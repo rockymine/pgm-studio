@@ -26,7 +26,7 @@ public static class BoxInterfaces
     /// <summary>One side of <paramref name="bounds"/> with the pieces of <paramref name="compound"/> that reach it.</summary>
     public static BoxEdgeInterface On(Compound compound, ColumnRect bounds, Side side)
     {
-        var reaching = compound.Pieces.Where(piece => Alignment.Of(bounds, piece.Rect, side) == 0).OrderBy(piece => piece.Rect.Along(side).Min).ToList();
+        var reaching = compound.Rects.Where(piece => Alignment.Of(bounds, piece.Rect, side) == 0).OrderBy(piece => piece.Rect.Along(side).Min).ToList();
         return new(side, [.. reaching.Select(piece => new EdgeSpan(side, piece.Rect.Along(side)))], [.. reaching.Select(piece => piece.Part)]);
     }
 }

@@ -13,15 +13,15 @@ public sealed class CompoundTests
     {
         var room = emit.Room;
         await Assert.That(room).IsNotNull();
-        await Assert.That(emit.Pieces[^1]).IsEqualTo(room);
-        await Assert.That(emit.Pieces.Count(p => p.Part == CompoundParts.Room)).IsEqualTo(1);
+        await Assert.That(emit.Rects[^1]).IsEqualTo(room);
+        await Assert.That(emit.Rects.Count(p => p.Part == CompoundParts.Room)).IsEqualTo(1);
 
         var (x, z) = emit.Marker!.Value;
         var r = room!.Rect;
         await Assert.That(x >= r.MinX && x <= r.MaxX && z >= r.MinZ && z <= r.MaxZ).IsTrue();
 
         var ground = emit.WithoutRoom();
-        await Assert.That(ground.Pieces.SequenceEqual(emit.Pieces.Take(emit.Pieces.Count - 1))).IsTrue();
+        await Assert.That(ground.Rects.SequenceEqual(emit.Rects.Take(emit.Rects.Count - 1))).IsTrue();
         await Assert.That(ground.Room).IsNull();
         await Assert.That(ground.Marker).IsNull();
         await Assert.That(ground.Vacancies.SequenceEqual(emit.Vacancies)).IsTrue();

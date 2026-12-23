@@ -90,7 +90,7 @@ public static class Composer
     }
 
     /// <summary>How many cells the pieces of a team cover.</summary>
-    public static int LandCells(TeamUnit unit) => Columns.Of([.. unit.Pieces.Select(piece => piece.Rect)]).Count;
+    public static int LandCells(TeamUnit unit) => Columns.Of([.. unit.Rects.Select(piece => piece.Rect)]).Count;
 
     /// <summary>The intent of a composed board with the player count it is for written into its name and its
     /// <c>maxPlayers</c> — the only two places a board differs across the player counts of one size band.</summary>
@@ -115,17 +115,16 @@ public static class Composer
             Name = Name(request.PlayersPerTeam, request.Teams, request.Seed),
         };
 
-        foreach (var piece in unit.Pieces)
-            plan.Pieces.Add(new BoardPiece(piece.Id, piece.Role, piece.Rect));
+        foreach (var piece in unit.Rects)
+            plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect));
         foreach (var stone in mid.Stones)
-            plan.Pieces.Add(new BoardPiece(stone.Id, PieceRoles.Piece, stone.Rect,
-                stone.Surface == envelope.Surface ? null : stone.Surface));
+            plan.Rects.Add(new BoardRect(stone.Id, PieceRoles.Piece, stone.Rect));
 
         plan.Zones.Add(new BoardZone("mid-band", mid.BandRect));
 
-        plan.Spawns.Add(new SpawnMarker(unit.Spawn.Piece, MarkerOffset(unit.Spawn, plan.Cell), unit.SpawnFacing));
+        plan.Spawns.Add(new SpawnMarker(unit.Spawn.RectId, MarkerOffset(unit.Spawn, plan.Cell), unit.SpawnFacing));
         foreach (var wool in unit.Wools)
-            plan.Wools.Add(new WoolMarker(wool.Piece, MarkerOffset(wool, plan.Cell)));
+            plan.Wools.Add(new WoolMarker(wool.RectId, MarkerOffset(wool, plan.Cell)));
         foreach (var wall in walls)
             plan.Walls.Add(new BoardWall(wall.Outer, wall.Inner));
 

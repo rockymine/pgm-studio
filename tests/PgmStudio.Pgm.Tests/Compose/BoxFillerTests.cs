@@ -22,7 +22,7 @@ public sealed class BoxFillerTests
                 var compound = BoxFiller.Fill(Wool(20, 22, form), mouth, out var refused);
                 await Assert.That(refused).IsEmpty().Because($"{form} by its {mouth} side");
                 await Assert.That(ShapeClassifier.Classify(compound!).Family).IsEqualTo(form);
-                await Assert.That(compound!.Pieces.All(piece => piece.Rect is { MinX: >= 0, MinZ: >= 0, MaxX: <= 20, MaxZ: <= 22 })).IsTrue();
+                await Assert.That(compound!.Rects.All(piece => piece.Rect is { MinX: >= 0, MinZ: >= 0, MaxX: <= 20, MaxZ: <= 22 })).IsTrue();
                 var room = compound.Room!.Rect;
                 var (x, z) = compound.Marker!.Value;
                 await Assert.That(x >= room.MinX && x <= room.MaxX && z >= room.MinZ && z <= room.MaxZ).IsTrue();

@@ -18,7 +18,7 @@ public sealed class ComposedBoard
     /// <summary>The symmetry the unit is fanned by.</summary>
     public required FoldMode Symmetry { get; init; }
 
-    /// <summary>The base surface height a piece stating none stands at, in blocks.</summary>
+    /// <summary>The surface height every rectangle stands at, in blocks.</summary>
     public required int Surface { get; init; }
 
     /// <summary>Players per team.</summary>
@@ -28,7 +28,7 @@ public sealed class ComposedBoard
     public string Name { get; init; } = "";
 
     /// <summary>The unit's rectangles, and the buffers that state its enclosed void.</summary>
-    public List<BoardPiece> Pieces { get; init; } = [];
+    public List<BoardRect> Rects { get; init; } = [];
 
     /// <summary>The build zones over the void: the mid band.</summary>
     public List<BoardZone> Zones { get; init; } = [];
@@ -42,15 +42,15 @@ public sealed class ComposedBoard
     /// <summary>The defence walls, each over the seam of two pieces.</summary>
     public List<BoardWall> Walls { get; init; } = [];
 
-    /// <summary>A copy holding <paramref name="extra"/> pieces beside its own, with every marker named
+    /// <summary>A copy holding <paramref name="buffers"/> beside its own rectangles, with every marker named
     /// <c>{kind}-{n}</c> in list order.</summary>
-    internal ComposedBoard WithPieces(IEnumerable<BoardPiece> extra)
+    internal ComposedBoard WithBuffers(IEnumerable<BoardRect> buffers)
     {
         var next = 1;
         return new ComposedBoard
         {
             Cell = Cell, Symmetry = Symmetry, Surface = Surface, MaxPlayers = MaxPlayers, Name = Name,
-            Pieces = [.. Pieces, .. extra],
+            Rects = [.. Rects, .. buffers],
             Zones = [.. Zones],
             Spawns = [.. Spawns.Select((spawn, i) => spawn with { Id = $"spawn-{i + 1}" })],
             Wools = [.. Wools.Select(wool => wool with { Id = $"wool-{next++}" })],
@@ -59,17 +59,17 @@ public sealed class ComposedBoard
     }
 }
 
-/// <summary>One rectangle of the unit: its id, role, rect and any surface of its own.</summary>
-public sealed record BoardPiece(string Id, string Role, ColumnRect Rect, int? Surface = null);
+/// <summary>One rectangle of the unit: its id, its role and where it lies.</summary>
+public sealed record BoardRect(string Id, string Role, ColumnRect Rect);
 
 /// <summary>A build zone over the void, in cells.</summary>
 public sealed record BoardZone(string Id, ColumnRect Rect);
 
 /// <summary>A spawn on its piece: <c>At</c> in blocks from the piece's minimum corner, and the facing word.</summary>
-public sealed record SpawnMarker(string Piece, double[] At, string Facing, string Id = "");
+public sealed record SpawnMarker(string RectId, double[] At, string Facing, string Id = "");
 
 /// <summary>A wool on its piece: <c>At</c> in blocks from the piece's minimum corner.</summary>
-public sealed record WoolMarker(string Piece, double[] At, string Id = "");
+public sealed record WoolMarker(string RectId, double[] At, string Id = "");
 
 /// <summary>A defence wall over the seam of pieces <c>A</c> and <c>B</c>.</summary>
 public sealed record BoardWall(string A, string B);
