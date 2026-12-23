@@ -64,20 +64,22 @@ public static class Cover
     public static FreeCourses FreeOver(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(y);
-        return Free(world, x, y, z, 1, free);
+        return Free(world, x, y, z, new(0, 1, 0), free);
     }
 
     /// <summary>The free courses under a cell.</summary>
     /// <param name="free">The blocks that count as free, or null for air alone.</param>
     public static FreeCourses FreeUnder(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
-        Free(world, x, y, z, -1, free);
+        Free(world, x, y, z, new(0, -1, 0), free);
 
-    /// <summary>The free courses from a cell on, up for a step of 1 and down for one of -1.</summary>
-    public static FreeCourses Free(IBlockSource world, int x, int y, int z, int step, Func<BlockRead, bool>? free)
+    /// <summary>The free blocks from a cell on along a step, itself left out.</summary>
+    /// <param name="free">The blocks that count as free, or null for air alone.</param>
+    /// <param name="most">How many blocks are looked at.</param>
+    public static FreeCourses Free(IBlockSource world, int x, int y, int z, BlockStep step, Func<BlockRead, bool>? free = null, int most = VoxelWorld.MaxHeight)
     {
         var count = 0;
-        for (var course = y + step; course is >= 0 and < VoxelWorld.MaxHeight; course += step, count++)
-            if (BlockRead.Of(world, x, course, z) is var block && !(free?.Invoke(block) ?? block.IsAir)) return new(count, block);
+        for (var at = step.From((x, y, z)); count < most && at.Y is >= 0 and < VoxelWorld.MaxHeight; at = step.From(at), count++)
+            if (BlockRead.Of(world, at.X, at.Y, at.Z) is var block && !(free?.Invoke(block) ?? block.IsAir)) return new(count, block);
         return new(count, null);
     }
 }

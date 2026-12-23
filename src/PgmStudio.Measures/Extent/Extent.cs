@@ -166,7 +166,7 @@ public static class Extent
     public static int Selected(VoxelWorld world, BlockCuboid box, string materials)
     {
         var match = Blocks.Matching(materials);
-        return box.Blocks().Count(block => BlockRead.Of(world, block.X, block.Y, block.Z) is var read && match.Selects(read.Id, read.Data));
+        return BlockRead.Among(world, box.Blocks(), block => match.Selects(block.Id, block.Data)).Count;
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>

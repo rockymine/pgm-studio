@@ -6,6 +6,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 
@@ -197,8 +198,8 @@ public static class WorldViews
             double x = eye.X + dx * along, y = eye.Y + dy * along, z = eye.Z + dz * along;
             if (x >= room.MinX - RoofReach && x < room.MaxX + RoofReach
                 && z >= room.MinZ - RoofReach && z < room.MaxZ + RoofReach) return true;
-            var block = world.GetBlock((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z)).Id;
-            if (block != Blocks.Air && !SeenThrough.Contains(block)) return false;
+            var (blockX, blockY, blockZ) = Column.BlockHolding(x, y, z);
+            if (BlockRead.Of(world, blockX, blockY, blockZ) is { IsAir: false } block && !SeenThrough.Contains(block.Id)) return false;
         }
         return true;
     }
@@ -284,13 +285,8 @@ public static class WorldViews
     /// inside stops at its floor; and a marker floating over the roof is never reached.</summary>
     private static int Rise(VoxelWorld world, int x, int z, int ground)
     {
-        int top = ground, air = 0;
-        for (var y = ground + 1; y < VoxelWorld.MaxHeight && air <= DoorwayGap; y++)
-        {
-            if (world.GetBlock(x, y, z).Id == 0) { air++; continue; }
-            top = y;
-            air = 0;
-        }
+        var top = ground;
+        while (Cover.FreeOver(world, x, top, z) is { Count: <= DoorwayGap, Until: { } next }) top = next.At.Y;
         return top;
     }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Data.Features;
 using PgmStudio.Export;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -74,16 +75,8 @@ public static class TerrainPreview
                 cells.Add(new SurfaceCell(cell.X, cell.Z, painted.Id, painted.Data));
                 continue;
             }
-            // A stamp or a bare bedrock course tops this column, so what the board shows from above is the
-            // block that is there. SurfaceTop is the first air Y above the column, so scan down from just
-            // under it for the first solid.
-            for (var y = Math.Min(top, VoxelWorld.MaxHeight - 1); y >= 0; y--)
-            {
-                var (id, data) = terrain.World.GetBlock(cell.X, y, cell.Z);
-                if (id == 0) continue;
-                cells.Add(new SurfaceCell(cell.X, cell.Z, id, data));
-                break;
-            }
+            if (BlockRead.Top(terrain.World, cell.X, cell.Z, Math.Min(top, VoxelWorld.MaxHeight - 1)) is { } standing)
+                cells.Add(new SurfaceCell(cell.X, cell.Z, standing.Id, standing.Data));
         }
         return new SketchPaint(cells, terrain.World.GetBiome, PaintRuleClaims.Of(decided));
     }

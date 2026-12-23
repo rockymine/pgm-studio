@@ -1,4 +1,6 @@
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Geom;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
@@ -10,7 +12,7 @@ public sealed class GroundCriteriaTests
 {
     private static readonly PieceId Pad = new(PieceKinds.Shape, "pad", 0);
 
-    private static (Dictionary<(int X, int Z), int> Surface, WorldProvenance Record) Board(int padTop)
+    private static (Dictionary<(int X, int Z), int> Surface, WorldProvenance Record, VoxelWorld World) Board(int padTop)
     {
         var (surface, record) = (new Dictionary<(int X, int Z), int>(), new WorldProvenance());
         record.LayRect(0, 0, 29, 29, 0, 9);
@@ -19,15 +21,18 @@ public sealed class GroundCriteriaTests
         record.LayRect(10, 10, 19, 19, 10, padTop - 1, Pad);
         for (var x = 10; x <= 19; x++)
             for (var z = 10; z <= 19; z++) surface[(x, z)] = padTop;
-        return (surface, record);
+        var world = new VoxelWorld();
+        foreach (var ((x, z), top) in surface)
+            for (var y = 0; y < top; y++) world.SetBlock(x, y, z, Blocks.Stone);
+        return (surface, record, world);
     }
 
     [Test]
     public async Task A_pad_raised_five_over_level_ground_fails_both_and_names_the_pad()
     {
-        var (surface, record) = Board(15);
+        var (surface, record, world) = Board(15);
 
-        var faults = Failing.Of(new Space(record, Surface: surface), GroundCriteria.All);
+        var faults = Failing.Of(new Space(record, world, Surface: surface), GroundCriteria.All);
 
         await Assert.That(faults.Select(fault => fault.Criterion).Distinct())
             .IsEquivalentTo([GroundCriteria.GroundJoinsWithoutLip, GroundCriteria.FlatJoinsLand]);
@@ -38,8 +43,8 @@ public sealed class GroundCriteriaTests
     [Test]
     public async Task A_pad_two_over_the_ground_is_climbed_and_fails_neither()
     {
-        var (surface, record) = Board(12);
+        var (surface, record, world) = Board(12);
 
-        await Assert.That(Failing.Of(new Space(record, Surface: surface), GroundCriteria.All)).IsEmpty();
+        await Assert.That(Failing.Of(new Space(record, world, Surface: surface), GroundCriteria.All)).IsEmpty();
     }
 }

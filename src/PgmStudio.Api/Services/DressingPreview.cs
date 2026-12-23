@@ -8,6 +8,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Anvil;
@@ -91,12 +92,11 @@ public static class DressingPreview
         var stood = new HashSet<(int X, int Z)>();
         for (var z = from; z <= to; z++)
         for (var x = from; x <= to; x++)
-            for (var y = GroundTop; y < GroundTop + SkyCourses; y++)
-            {
-                if (world.GetBlock(x, y, z).Id == Blocks.Air) continue;
-                stood.Add((x, z));
-                maxY = Math.Max(maxY, y);
-            }
+        {
+            if (BlockRead.Top(world, x, z, GroundTop + SkyCourses - 1) is not { At.Y: >= GroundTop and var top }) continue;
+            stood.Add((x, z));
+            maxY = Math.Max(maxY, top);
+        }
 
         var extent = stood.Count == 0 ? new ColumnRect(span / 2, span / 2, span / 2 + 1, span / 2 + 1) : ColumnRect.Around(stood);
         return (world, BlockCuboid.FromLast(
@@ -218,15 +218,8 @@ public static class DressingPreview
         _ => Span,
     };
 
-    private static string? Highest(VoxelWorld world, int x, int z)
-    {
-        for (var y = GroundTop + SkyCourses; y >= 1; y--)
-        {
-            var (id, data) = world.GetBlock(x, y, z);
-            if (id != Blocks.Air) return Blocks.Hex(id, data);
-        }
-        return null;
-    }
+    private static string? Highest(VoxelWorld world, int x, int z) =>
+        BlockRead.Top(world, x, z, GroundTop + SkyCourses) is { At.Y: >= 1 } top ? Blocks.Hex(top.Id, top.Data) : null;
 
     /// <summary>A set of options drawn from above — half as deep as they are wide, since a stroke runs across
     /// a card rather than filling it.</summary>

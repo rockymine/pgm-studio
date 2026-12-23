@@ -21,4 +21,18 @@ public sealed class VoxelWorldTests
         await Assert.That(outer[(0, 0)]).IsEqualTo((5, 9));
         await Assert.That(outer[(3, 3)]).IsEqualTo((2, 2));
     }
+
+    [Test]
+    public async Task The_highest_differing_course_counts_a_changed_data_value_and_passes_blocks_that_agree()
+    {
+        var before = new VoxelWorld();
+        var after = new VoxelWorld();
+        foreach (var world in new[] { before, after }) world.SetBlock(0, 9, 0, 1);
+        before.SetBlock(0, 5, 0, 35, 14);
+        after.SetBlock(0, 5, 0, 35, 11);
+        after.SetBlock(0, 2, 0, 1);
+
+        await Assert.That(before.HighestDiffering(after, 0, 0)).IsEqualTo(5);
+        await Assert.That(before.HighestDiffering(after, 1, 0)).IsNull();
+    }
 }

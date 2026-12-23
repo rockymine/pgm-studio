@@ -29,11 +29,21 @@ public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
         return null;
     }
 
+    /// <summary>The blocks at the stated places that <paramref name="matches"/> takes, in the order of the places.</summary>
+    public static IReadOnlyList<BlockRead> Among(IBlockSource world, IEnumerable<(int X, int Y, int Z)> places, Func<BlockRead, bool> matches) =>
+        [.. places.Select(place => Of(world, place.X, place.Y, place.Z)).Where(matches)];
+
     /// <summary>Whether nothing stands there.</summary>
     public bool IsAir => Id == Blocks.Air;
 
     /// <summary>Whether it stops a player's eye.</summary>
     public bool StopsSight => Blocks.Is(Id, BlockTag.StopsSight);
+
+    /// <summary>Whether a player cannot walk through it.</summary>
+    public bool InTheWay => Blocks.InTheWay(Id);
+
+    /// <summary>Whether a player can stand on it.</summary>
+    public bool CarriesAPlayer => InTheWay && !Is(BlockTag.Liquid);
 
     /// <summary>Whether it carries any of <paramref name="tags"/>.</summary>
     public bool Is(BlockTag tags) => Blocks.Is(Id, Data, tags);

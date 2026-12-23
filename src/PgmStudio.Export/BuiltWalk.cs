@@ -41,7 +41,7 @@ public static class BuiltWalk
 
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
-            if (Lava.Holds(built.World.GetBlock(x, top, z).Id, 0) && zones.PlaceableOverGroundAt((x, z)))
+            if (BlockRead.Of(built.World, x, top, z).Is(Lava) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
         return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones.SealedCells(), GoalEdits.Check(doc!, zones));
     }
@@ -50,10 +50,7 @@ public static class BuiltWalk
     {
         foreach (var destroyable in built.Intent.Destroyables ?? [])
             if (destroyable.Seal && built.Standing.BoxOf(destroyable) is { } box)
-                for (var x = box.MinX; x < box.MaxX; x++)
-                for (var y = box.MinY; y < box.MaxY; y++)
-                for (var z = box.MinZ; z < box.MaxZ; z++)
-                    if (built.World.GetBlock(x, y, z).Id != 0) yield return (x, y, z);
+                foreach (var block in BlockRead.Among(built.World, box.Blocks(), block => !block.IsAir)) yield return block.At;
     }
 }
 
@@ -90,6 +87,6 @@ public sealed record GoalEyes(IReadOnlyList<GoalTarget> Goals, Func<int, int, in
         return new GoalEyes(goals, Sightline.Stops(world),
             (x, y, z) => built.Provenance.BlockAt(x, y, z)?.Laid.Name, rooms,
             HeightDifference.Floating(built.Provenance, blocks: 1),
-            (x, y, z) => Blocks.InTheWay(world.GetBlock(x, y, z).Id));
+            (x, y, z) => BlockRead.Of(world, x, y, z).InTheWay);
     }
 }

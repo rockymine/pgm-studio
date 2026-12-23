@@ -4,6 +4,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
@@ -196,16 +197,6 @@ public static class RoomStylePreview
         sample.MinX, FloorY - 1, sample.MinZ,
         sample.MaxX, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge), sample.MaxZ);
 
-    /// <summary>The plane the cutaway is taken on: the one the ladder stands in where the building has
-    /// storeys, since that is where the slab, the clear under it and the way through it are all visible at
-    /// once — else one block inside the front wall, the busiest plane a single-storey shell has. Found by
-    /// looking for the ladder rather than by working out where it ought to be.</summary>
-    private static int CutawayPlane(VoxelWorld world, BlockCuboid box, RoomFrame sample)
-    {
-        for (var z = box.MinZ; z < box.MaxZ; z++)
-            for (var x = box.MinX; x < box.MaxX; x++)
-                for (var y = box.MinY; y < box.MaxY; y++)
-                    if (world.GetBlock(x, y, z).Id == Blocks.Ladder) return z;
-        return sample.MinZ + 1;
-    }
+    private static int CutawayPlane(VoxelWorld world, BlockCuboid box, RoomFrame sample) =>
+        BlockRead.Among(world, box.Blocks(), block => block.Id == Blocks.Ladder).Select(ladder => ladder.At.Z).DefaultIfEmpty(sample.MinZ + 1).Min();
 }
