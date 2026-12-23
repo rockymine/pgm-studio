@@ -62,7 +62,7 @@ public sealed class RulesEndpoint : EndpointWithoutRequest<List<RuleDto>>
         typeof(ObjectiveRules).Assembly,
         typeof(RoomFrameRules).Assembly,
         typeof(EditRules).Assembly,
-        typeof(WingJointRules).Assembly,
+        typeof(HousePropRules).Assembly,
         typeof(MapExportComposer).Assembly,
         typeof(RulesEndpoint).Assembly,
     ];

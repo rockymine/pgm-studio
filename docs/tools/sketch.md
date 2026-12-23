@@ -2473,9 +2473,10 @@ within the longer. A pair standing clear is two buildings; a pair sharing blocks
 edge only, is neither, and the plan is built and complained of. Which of the two is the **hall** follows from the ridges: the
 hall's runs along the shared edge and the wing's runs into it, both along it is two ranges side by side and
 both into it is one longer range. A wing also reaches no further along that edge than the hall reaches across
-it, since a gable's height follows the span its slopes cross. `HouseProp.Check()` names the rule a plan
-broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one longer range, `HJ5` a wing standing
-longer than its hall — each a complaint beside a building that is raised.
+it, since a gable's height follows the span its slopes cross. The five are the criteria of `JointCriteria`, asked of
+the rectangles the plan states before a block is laid, so the criteria read of a built map counts none of them.
+`HouseProp.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
+longer range, `HJ5` a wing standing longer than its hall — each a complaint beside a building that is raised.
 
 **The roof over a junction is built and has two behaviours.** A building's roof is the union of its wings'
 roofs, and each wing is extruded as the whole building it would be alone; where their volumes meet, **only the

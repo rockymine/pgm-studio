@@ -1,200 +1,63 @@
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Houses;
 
-/// <summary>Why two wings of one plan do not make a building, or <see cref="None"/> where they do.</summary>
-public enum JointFault
+/// <summary>A joint of a plan that every criterion of <see cref="JointCriteria"/> meets.</summary>
+/// <param name="Hall">The index of the wing whose ridge runs along the shared edge.</param>
+/// <param name="Wing">The index of the wing whose ridge runs into it.</param>
+/// <param name="Edge">The stretch of the wing's side the hall abuts.</param>
+public readonly record struct WingJoint(int Hall, int Wing, EdgeSpan Edge)
 {
-    /// <summary>They meet, and the meeting is a junction.</summary>
-    None,
-
-    /// <summary>Neither a shared cell nor a shared edge — two buildings that happen to be near each other, or
-    /// two that touch at a corner alone, which is a corner and not an edge.</summary>
-    Apart,
-
-    /// <summary>Blocks belong to both. A plan states ground once; two rectangles claiming the same cell have no
-    /// account of which of them the walls, the storeys or the roof over it belong to.</summary>
-    Overlapping,
-
-    /// <summary>They touch along part of an edge only. Neither joint can happen there: some of the wing's end
-    /// meets its neighbour and the rest hangs over open ground.</summary>
-    PartialEdge,
-
-    /// <summary>Both ridges run parallel to the edge they share — two ranges side by side, meeting in a gutter
-    /// rather than a valley.</summary>
-    SideBySide,
-
-    /// <summary>Both ridges run into the edge they share — two ranges end to end, which is one longer range and
-    /// wants drawing as one rectangle.</summary>
-    EndToEnd,
-
-    /// <summary>The wing's ridge stands taller than the hall's, so its roof cannot run into the hall's and
-    /// comes out the far side instead.</summary>
-    WingOvertops,
+    /// <summary>The end of the wing the hall lies past: −1 its low gable end, +1 its high one.</summary>
+    public int Toward => Edge.Side.Positive() ? 1 : -1;
 }
 
-/// <summary>The rule ids a complaint about a wing joint cites.</summary>
-public static class WingJointRules
-{
-    /// <summary>A wing overlaps another wing of the same house.</summary>
-    /// <remarks>Either change the <c>corners</c> of one of the two wings in <c>wings</c> until they share no block,
-    /// or delete one of the two from <c>wings</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Structure)]
-    public const string Overlapping = "HJ1";
-
-    /// <summary>A wing touches another wing along only part of the shorter of the two facing edges.</summary>
-    /// <remarks>Either change the <c>corners</c> of a wing in <c>wings</c> until the shorter edge lies within the
-    /// longer, or change the <c>corners</c> of a wing until the two wings no longer touch.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
-    public const string PartialEdge = "HJ2";
-
-    /// <summary>A wing touches another wing, and both ridges run along the shared edge.</summary>
-    /// <remarks>Either set the <c>spec.ridge</c> of one wing to the axis across the shared edge, or merge the two
-    /// wings into one entry in <c>wings</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure, RuleConcern.Style)]
-    public const string SideBySide = "HJ3";
-
-    /// <summary>A wing touches another wing, and both ridges run into the shared edge.</summary>
-    /// <remarks>Either set the <c>spec.ridge</c> of one wing to the axis along the shared edge, or merge the two
-    /// wings into one entry in <c>wings</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
-    public const string EndToEnd = "HJ4";
-
-    /// <summary>The length of a wing along the shared edge is more than the length of its hall across the shared
-    /// edge.</summary>
-    /// <remarks>Change the <c>corners</c> of the wing or the hall in <c>wings</c> until the length of the wing
-    /// along the shared edge is at most the length of the hall across it.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Structure)]
-    public const string WingOvertops = "HJ5";
-}
-
-/// <summary>
-/// How two rectangles of one plan meet: which is the hall, which is the wing, along what edge, and whether the
-/// pair is a building at all.
-///
-/// <para><b>Nothing here is named by an author.</b> Which rectangle is the hall follows from the ridges and the
-/// edge they share — the hall's ridge runs <em>along</em> that edge and the wing's runs <em>into</em> it, which
-/// is what makes one of them a range and the other a cross wing. Both along it is two ranges side by side and
-/// both into it is one longer range, and neither is a junction.</para>
-/// </summary>
-public readonly record struct WingJoint(
-    int A, int B, JointFault Fault, int Hall, int Wing,
-    bool EdgeAlongX, int Lo, int Hi, int Toward = 0)
-{
-    /// <summary>Whether the pair makes a building.</summary>
-    public bool Joins => Fault == JointFault.None;
-
-    /// <summary>How many blocks of edge the two share.</summary>
-    public int Shared => Hi - Lo + 1;
-}
-
-/// <summary>
-/// The joints of a plan, derived from its rectangles alone.
-///
-/// <para><b>Wings touch and never overlap.</b> A plan states ground once, so two rectangles claiming the same
-/// cell have no account of whose walls stand there or whose roof covers it — and the joint a building is made
-/// at is the edge they share, which an overlap does not have. Where they touch they share it <b>whole</b>: the
-/// shorter edge lies within the longer, so the wing's end meets the hall over all of itself rather than
-/// partly meeting it and partly hanging over open ground.</para>
-/// </summary>
+/// <summary>The joints of a house's plan, judged as <see cref="JointCriteria"/> on the wings it states.</summary>
 public static class WingJoints
 {
-    /// <summary>What is wrong with how two wings meet, or null where it is a junction.</summary>
-    public static Finding? Complaint(WingJoint joint)
-    {
-        var (rule, said) = joint.Fault switch
-        {
-            JointFault.Overlapping => (WingJointRules.Overlapping,
-                $"wings {joint.A} and {joint.B} share blocks"),
-            JointFault.PartialEdge => (WingJointRules.PartialEdge,
-                $"wings {joint.A} and {joint.B} touch over {Wording.Count(joint.Shared, "block")} of edge, "
-                + "not over all of the shorter one"),
-            JointFault.SideBySide => (WingJointRules.SideBySide,
-                $"wings {joint.A} and {joint.B} touch and both ridges run along the edge they share"),
-            JointFault.EndToEnd => (WingJointRules.EndToEnd,
-                $"wings {joint.A} and {joint.B} touch and both ridges run into the edge they share"),
-            JointFault.WingOvertops => (WingJointRules.WingOvertops,
-                $"wing {joint.Wing} is longer along the edge it shares with the hall, wing {joint.Hall}, "
-                + "than the hall is across it"),
-            _ => ("", ""),
-        };
-        return rule.Length == 0 ? null : new Finding(rule, said, Severity.Complaint, Field: "wings",
-            Subjects: [joint.A.ToString(), joint.B.ToString()]);
-    }
+    /// <summary>A complaint for every pair of wings that fails a criterion, in the order of the pairs.</summary>
+    public static Findings Check(BuildingPlan plan) => new(Failing(plan).Select(failed =>
+        failed.Judgement.Raised() with { Field = "wings", Subjects = [$"{failed.First}", $"{failed.Second}"] }));
 
-    /// <summary>A complaint for every joint of a plan's wings that is no junction.</summary>
-    public static Findings Check(BuildingPlan plan)
-    {
-        return new Findings(Of(plan).Select(Complaint).OfType<Finding>());
-    }
-
-    /// <summary>Every pair of a plan's wings that touches or overlaps, in the order the wings were given. Pairs
-    /// standing clear of each other are left out — they are not a joint to judge.</summary>
+    /// <summary>Every joint where a wing meets its hall, in the order of the pairs.</summary>
     public static IReadOnlyList<WingJoint> Of(BuildingPlan plan)
     {
-        var joints = new List<WingJoint>();
-        for (var a = 0; a < plan.Wings.Count; a++)
-            for (var b = a + 1; b < plan.Wings.Count; b++)
-            {
-                var joint = Between(plan.Wings[a], plan.Wings[b], a, b);
-                if (joint.Fault != JointFault.Apart) joints.Add(joint);
-            }
-        return joints;
+        var failing = Failing(plan).Select(failed => (failed.First, failed.Second)).ToHashSet();
+        return
+        [
+            .. RectLayout.Read([.. plan.Wings.Select(wing => wing.Rect)]).Joints.Where(joint => !failing.Contains((joint.A, joint.B)))
+                .Select(joint => plan.Wings[joint.A].RidgeAlongX == joint.Shared.Side.AlongX()
+                    ? new WingJoint(joint.A, joint.B, joint.Shared with { Side = joint.Shared.Side.Opposite() })
+                    : new WingJoint(joint.B, joint.A, joint.Shared)),
+        ];
     }
 
-    /// <summary>How one pair meets.</summary>
-    public static WingJoint Between(Wing a, Wing b, int indexA = 0, int indexB = 1)
-    {
-        WingJoint Fault(JointFault fault, bool alongX = true, int lo = 0, int hi = -1) =>
-            new(indexA, indexB, fault, -1, -1, alongX, lo, hi);
-
-        if (ShapeRelation.Of(a.Rect, b.Rect).Overlaps) return Fault(JointFault.Overlapping);
-        var layout = RectLayout.Read([a.Rect, b.Rect]);
-        if (layout.Joints is not [var shared]) return Fault(JointFault.Apart);
-
-        var alongX = shared.Shared.Side.AlongX();
-        var lo = shared.Shared.Span.Min;
-        var hi = shared.Shared.Span.Last;
-        if (!layout.Whole(shared)) return Fault(JointFault.PartialEdge, alongX, lo, hi);
-
-        // The hall's ridge runs along the shared edge and the wing's runs into it.
-        var aParallel = a.RidgeAlongX == alongX;
-        var bParallel = b.RidgeAlongX == alongX;
-        if (aParallel && bParallel) return Fault(JointFault.SideBySide, alongX, lo, hi);
-        if (!aParallel && !bParallel) return Fault(JointFault.EndToEnd, alongX, lo, hi);
-
-        var hall = aParallel ? indexA : indexB;
-        var wing = aParallel ? indexB : indexA;
-        var hallWing = aParallel ? a : b;
-        var wingWing = aParallel ? b : a;
-
-        // A wing marches into a hall only where its ridge stands no taller, and ridge height follows the span
-        // the slope crosses: for the wing that is its reach along the shared edge, for the hall its reach
-        // across it. Equal is legal and meets exactly at the hall's own ridge.
-        var wingAcross = alongX ? wingWing.Width : wingWing.Length;
-        var hallAcross = alongX ? hallWing.Length : hallWing.Width;
-        if (wingAcross > hallAcross) return new(indexA, indexB, JointFault.WingOvertops, hall, wing, alongX, lo, hi);
-
-        // Which way the hall lies from the wing, along the wing's own ridge — the wing's ridge runs into the
-        // shared edge, so this is the axis the edge is not on, and the two abut, so one of them starts exactly
-        // where the other stops.
-        var toward = alongX
-            ? hallWing.MinZ > wingWing.MaxZ ? 1 : -1
-            : hallWing.MinX > wingWing.MaxX ? 1 : -1;
-        return new(indexA, indexB, JointFault.None, hall, wing, alongX, lo, hi, toward);
-    }
-
-    /// <summary>The joint at one of a wing's gable ends: the hall its roof runs into that way, or null where
-    /// nothing lies past it. An end with open ground beyond it is the building's own gable — it neither marches
-    /// nor projects, because there is nothing there to do either into.</summary>
-    /// <param name="joints">A plan's joints, as <see cref="Of"/> derived them.</param>
-    /// <param name="wing">The index of the wing whose end is being asked about.</param>
+    /// <summary>The joint at one of a wing's gable ends, or null where no hall lies past it.</summary>
+    /// <param name="joints">A plan's joints, as <see cref="Of"/> answers them.</param>
+    /// <param name="wing">The index of the wing whose end is asked about.</param>
     /// <param name="step">−1 for its low gable end, +1 for its high one.</param>
     public static WingJoint? Past(IReadOnlyList<WingJoint> joints, int wing, int step)
     {
         foreach (var joint in joints)
-            if (joint.Joins && joint.Wing == wing && joint.Toward == step) return joint;
+            if (joint.Wing == wing && joint.Toward == step) return joint;
         return null;
+    }
+
+    private static IReadOnlyList<(int First, int Second, Judgement Judgement)> Failing(BuildingPlan plan)
+    {
+        if (plan.Wings.Count < 2) return [];
+        var space = new Space(new WorldProvenance(), Layout: new StatedLayout(
+            [.. plan.Wings.Select(wing => new StatedRect(LayoutRoles.Wing, wing.Rect, wing.RidgeAlongX))]));
+        return
+        [
+            .. JointCriteria.All.SelectMany(criterion => Judge.Ask(space, criterion)).Where(judgement => !judgement.Met)
+                .Select(judgement => (One: judgement.Subject.Number!.Value, Other: judgement.Against!.Value.Number!.Value, judgement))
+                .Select(pair => (Math.Min(pair.One, pair.Other), Math.Max(pair.One, pair.Other), pair.judgement))
+                .OrderBy(pair => pair.Item1).ThenBy(pair => pair.Item2),
+        ];
     }
 }
