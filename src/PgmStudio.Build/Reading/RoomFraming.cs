@@ -27,7 +27,7 @@ public static class RoomFraming
         return footprints;
     }
 
-    /// <summary>The course nearest <paramref name="y"/> from which a building of <paramref name="reach"/> courses, or the highest built-in one, still ends inside the world.</summary>
+    /// <summary>The course nearest <paramref name="y"/> from which <paramref name="reach"/> courses, or the highest house, end inside the world.</summary>
     public static int SafeFloor(int y, int? reach = null) => Math.Clamp(y, 1, VoxelWorld.MaxHeight - 1 - (reach ?? HouseStyle.MaxTopCourse));
 
     /// <summary>How many courses a shell reaches over the floor of a room, the highest built-in one's where it has none.</summary>

@@ -537,9 +537,7 @@ public sealed class SketchShape
     [JsonPropertyName("cores"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double[][][]? Cores { get; set; }
 
-    /// <summary>On a shape stating <c>operation: enclose</c>, the last part of its enclosure the build lays, one
-    /// of <see cref="Lay.Enclosure.Parts"/>. Absent, every part is laid. What a replay of the ground to one of an
-    /// enclosure's stages states (<see cref="SketchSteps.Through(string, string)"/>).</summary>
+    /// <summary>The last of <see cref="Lay.Enclosure.Parts"/> the build lays, or null for all.</summary>
     [JsonPropertyName("through"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Through { get; set; }
 
@@ -631,8 +629,7 @@ public sealed class SketchEntry
     [JsonPropertyName("place"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Place { get; set; }
 
-    /// <summary>The cheek walls beside a flight climbing more than a block: <c>angled</c>, falling a block a row and
-    /// the form where none is stated; <c>level</c>; or <c>none</c> (<see cref="Lay.Enclosure.CheekForms"/>).</summary>
+    /// <summary>The form of the cheek walls beside a flight, one of <see cref="Lay.Enclosure.CheekForms"/>.</summary>
     [JsonPropertyName("cheeks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Cheeks { get; set; }
 

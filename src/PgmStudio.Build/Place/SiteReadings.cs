@@ -13,7 +13,7 @@ namespace PgmStudio.Build;
 /// <summary>What the recipes that depend on their surroundings are told of them.</summary>
 public static class SiteReadings
 {
-    /// <summary>The bedrock round every copy of an enclosure in the ground as it was read, or nothing where none is left.</summary>
+    /// <summary>The bedrock round every copy of an enclosure, or nothing where none is left.</summary>
     public static SiteReading? Rim(BuildSite site, Piece piece)
     {
         var runs = ((EnclosureSettings)piece.Settings!).Copies.SelectMany(copy => copy.BedrockRuns(site.Ground.Columns))
@@ -65,7 +65,7 @@ public static class SiteReadings
         });
     }
 
-    /// <summary>The first air course over each column with ground under a room, once the ground under each of its rectangles is level.</summary>
+    /// <summary>The first air course over each column under a room, once its ground is level.</summary>
     public static IReadOnlyDictionary<Column, int> LevelledBy(IReadOnlyDictionary<Column, int> ground, Piece room) =>
         ((RoomSettings)room.Settings!).Plan.Select(room.Placement.Frame.ToMap)
             .Select(rect => (Level: LevelUnder(ground, rect), Cells: rect.Cells().Where(ground.ContainsKey)))

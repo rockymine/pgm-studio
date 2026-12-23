@@ -53,12 +53,9 @@ public sealed record Enclosure(
     IReadOnlyList<EnclosureEntry> Entries, string? Through = null,
     IReadOnlyDictionary<Column, int>? LowerRoofs = null)
 {
-    /// <summary>A cheek wall falling a block a row, from the top of the roof's cover beside the surround or from the
-    /// last tread's top plus the flight's length, whichever stands higher, down to the last tread's height;
-    /// past the flight's outer end it stands beside the flat entry plate. The form an entry stating none has.</summary>
+    /// <summary>A cheek wall falling a block a row, the form of an entry stating none.</summary>
     public const string AngledCheeks = "angled";
-    /// <summary>A cheek wall level with the top of the roof's cover, or <c>cheek_height</c> over the last tread, for
-    /// the flight's length, ending flush with its outer end.</summary>
+    /// <summary>A cheek wall level with the roof's cover or its stated height.</summary>
     public const string LevelCheeks = "level";
     /// <summary>No cheek wall: the ground the flight is cut into is its side.</summary>
     public const string NoCheeks = "none";
@@ -77,14 +74,10 @@ public sealed record Enclosure(
     /// <summary>The piece of <see cref="Thing"/>, which every copy shares.</summary>
     public PieceId Piece => new(PieceKinds.Enclosure, Id, 0);
 
-    /// <summary>The layer its <see cref="Thing"/>'s floor, fill and bedrock ring are written under, below the layer
-    /// its shapes are drawn on, with the treads and cheek walls past the surround. A play piece standing in the hall
-    /// names it as its layer, and its surface is the hall's floor.</summary>
+    /// <summary>The layer of the floor, the fill and the bedrock ring.</summary>
     public string PartsLayer => PartsLayerOf(Id);
 
-    /// <summary>The layer its <see cref="Thing"/>'s columns over a lower roof are written under, from the lower slab
-    /// to the hall's roof: the face the hall sees, kept off <see cref="PartsLayer"/> so the floor under it stays
-    /// that layer's surface.</summary>
+    /// <summary>The layer of the columns between a lower roof and the hall's.</summary>
     public string LowerRoofLayer => $"{PartsLayer} lower roofs";
 
     /// <summary>The layers its <see cref="Thing"/> is written under.</summary>
@@ -129,9 +122,7 @@ public sealed record Enclosure(
     /// <summary>The hall: the floor and the void beside it, the cells whose air the surround and the roof close.</summary>
     public IEnumerable<Column> Hall => Floor.Keys.Concat(Void);
 
-    /// <summary>The runs of this enclosure that are bedrock, each from its floor y to its top y, the top
-    /// exclusive: the bedrock ring from the floor of its run in <paramref name="columns"/> to the roof's floor,
-    /// and the roof's slab, one block thick over every cell under the roof. A part that is not laid has none.</summary>
+    /// <summary>The bedrock runs of the ring in <paramref name="columns"/> and of the slab, as far as they are laid.</summary>
     public IEnumerable<ColumnSegment> BedrockRuns(IEnumerable<ColumnSegment> columns)
     {
         if (Laid.Contains(StampParts.Surround))
@@ -219,7 +210,6 @@ public sealed record Enclosure(
         IReadOnlyDictionary<Column, (int Floor, int Top)> under, IReadOnlyDictionary<Column, int> bottoms)
     {
         int Bottom(Column cell) => Math.Min(bottoms.GetValueOrDefault(cell, FloorY), FloorY);
-        // What a column keeps over its roof's floor once the hall is cut under it: the ground that stood higher.
         (int Floor, int Top)? Over(Column cell) =>
             above.TryGetValue(cell, out var run) && run.Top > RoofYAt(cell) ? (Math.Max(run.Floor, RoofYAt(cell)), run.Top) : null;
 
@@ -246,15 +236,12 @@ public sealed record Enclosure(
                     var stands = Math.Max(above.TryGetValue(cell, out var run) ? run.Top : 0, RoofYAt(cell) + 1 + Cover);
                     (int Floor, int Top)? floor = passages.TryGetValue(cell, out var top) ? (Bottom(cell), top)
                         : under.TryGetValue(cell, out var stood) ? stood : null;
-                    // A lower roof's column is the thing's from its slab to the hall's roof, where the hall sees it.
                     if (RoofYAt(cell) < RoofY)
                         yield return (cell, (stands > RoofY ? (RoofY, stands) : null, floor, (RoofYAt(cell), Math.Min(stands, RoofY))));
                     else yield return (cell, ((lips.GetValueOrDefault(cell, RoofYAt(cell)), stands), floor, null));
                 }
                 break;
             case StampParts.Flights:
-                // A tread under the roof is the passage's floor; past it the column is the thing's tread and the sky.
-                // The flat entry plate is ground: it levels the land that lies there and lays none.
                 foreach (var entry in Entries)
                 {
                     foreach (var (cell, top) in entry.Flight)

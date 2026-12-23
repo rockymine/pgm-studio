@@ -6,7 +6,7 @@ public readonly record struct Span(int Min, int Max)
     /// <summary>The run from <paramref name="first"/> to <paramref name="last"/>, both blocks inside it.</summary>
     public static Span FromLast(int first, int last) => new(first, last + 1);
 
-    /// <summary>The blocks between two lines, in either order: from the first whose centre lies on or past the lower line up to the higher one.</summary>
+    /// <summary>The blocks whose centres lie between two lines given in either order, the lower line counted in.</summary>
     public static Span Between(double line, double other) => new((int)Math.Ceiling(Math.Min(line, other) - 0.5), (int)Math.Ceiling(Math.Max(line, other) - 0.5));
 
     /// <summary>The blocks it holds, none where it is empty.</summary>

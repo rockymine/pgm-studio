@@ -131,7 +131,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return parts;
     }
 
-    /// <summary>The sets that share a column or a <paramref name="neighbours"/> step, one through another, as groups of indices, each in order and the groups by their first.</summary>
+    /// <summary>The indices of the sets that touch one through another, a group each, the groups by their first.</summary>
     public static IReadOnlyList<IReadOnlyList<int>> Groups(IReadOnlyList<Columns> sets, Neighbours neighbours = Neighbours.Four) =>
         Grouping.Of(sets.Count, sets.Index().SelectMany(first => sets.Index().Skip(first.Index + 1)
             .Where(second => first.Item.Grown(1, neighbours).Overlaps(second.Item)).Select(second => (first.Index, second.Index))));

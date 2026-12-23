@@ -33,15 +33,12 @@ public static class EnclosureReader
         return null;
     }
 
-    /// <summary>The outlines a shape states beside its floor, each list under its field's name.</summary>
     private static IEnumerable<(string Field, double[][][] Outlines)> Statements(SketchShape shape) =>
         new (string, double[][][]?)[]
         {
             ("added_void", shape.AddedVoid), ("no_void", shape.NoVoid), ("openings", shape.Openings), ("cores", shape.Cores),
         }.Where(stated => stated.Item2 is not null).Select(stated => (stated.Item1, stated.Item2!));
 
-    /// <summary>Why <paramref name="outline"/> is not a ring of <c>[x, z]</c> points covering a block, or null where
-    /// it is.</summary>
     private static string? Unoutlined(double[][]? outline)
     {
         if (outline is null || outline.Length < 3) return "with fewer than 3 points";
@@ -93,13 +90,11 @@ public static class EnclosureReader
         return (frame, new Span(-start, before.Area - start), null);
     }
 
-    /// <summary>The enclosures the shapes of one layer state, in document order of their first shape.
-    /// <paramref name="shapes"/> are the layer's shapes that state an enclosure the build reads
-    /// (<see cref="Is"/>), each with the cells of its floor and their tops in the layer's own y, and
-    /// <paramref name="baseY"/> the layer's. <paramref name="rooms"/> are the wool rooms standing on a hall's floor,
-    /// each with the cells of its region and the clearance its shell takes: a room whose region meets an enclosure's
-    /// floor is a part of it, floored level with the floor it meets, under a roof of its own over its shell, and with
-    /// no void within the void's width of it.</summary>
+    /// <summary>The enclosures the shapes of one layer state, in document order of their first shape.</summary>
+    /// <param name="layer">The name of the layer.</param>
+    /// <param name="baseY">The course its heights count from.</param>
+    /// <param name="shapes">The enclosing shapes, each with the tops of its floor.</param>
+    /// <param name="rooms">The wool rooms on a hall, each with its clearance.</param>
     public static List<Enclosure> Of(string layer, int baseY,
                                       IReadOnlyList<(SketchShape Shape, IReadOnlyDictionary<Column, int> Tops)> shapes,
                                       IReadOnlyList<(IReadOnlyCollection<Column> Cells, int Clearance)>? rooms = null)
@@ -125,15 +120,11 @@ public static class EnclosureReader
                 joined.Add((room.Cells.ToHashSet(), room.Clearance));
             }
 
-            // No void lies past the line of an edge an entry opens on, along that edge and the void's width
-            // to either end of it, nor where a shape holds it back; an added void and an opening are void all
-            // the same.
             var entries = new List<(SketchShape Shape, SketchEntry Entry, Frame Frame)>();
             var kept = new HashSet<Column>();
             foreach (var (shape, tops) in own)
                 foreach (var entry in shape.Entries ?? [])
                 {
-                    // A hole the layer cuts across an entry's face leaves it opening on no floor, and it is not laid.
                     var (frame, edge, why) = Opening(shape, entry, tops.Keys.ToHashSet());
                     if (why is not null) continue;
                     entries.Add((shape, entry, frame));
@@ -149,10 +140,6 @@ public static class EnclosureReader
             hollow.UnionWith(Outlined(stating, shape => shape.AddedVoid).Concat(openings.SelectMany(cells => cells))
                 .Where(cell => !floor.ContainsKey(cell)));
 
-            // A passage runs from the entry's face through the surround's width. The fill and the bedrock are
-            // measured round it as round the floor, so its sides are lined, and they end at its outer end.
-            // Shapes stating no clearance, or one of 13 or more, share the enclosure's roof; a shape stating less
-            // stands under a lower roof of its own, over its own floor.
             static bool Lower(SketchShape shape) => shape.Clearance < EnclosureLimits.Clearance.Lowest;
             var shared = own.Where(member => !Lower(member.Shape)).ToList();
             int OwnTop((SketchShape Shape, IReadOnlyDictionary<Column, int> Tops) member) => member.Tops.Values.Max() + baseY;
@@ -189,8 +176,6 @@ public static class EnclosureReader
                     for (var past = 0; past < wall && !floor.ContainsKey(At(along, past)) && !Hollow(along, past); past++)
                         passage[At(along, past)] = floor[At(along, -1)];
 
-                // The lip spans the passage's rows from wall to wall: the passage and the void either side of it.
-                // The surround ends past it, and the void past its rows is open to the sky.
                 var lip = new HashSet<Column>(passage.Keys);
                 var across = new Span(0, width);
                 for (var past = 0; past < wall; past++)
@@ -207,9 +192,6 @@ public static class EnclosureReader
                 var outside = new ColumnRect(across.Min, wall, across.Max, int.MaxValue);
                 open.UnionWith(hollow.Where(cell => outside.Contains(frame.ToLocal(cell))));
 
-                // The flight's treads run out from the face, each a block from the last; the flat entry plate lies
-                // past the last at its height; a cheek wall stands either side of the treads past the surround,
-                // on the far side of any void beside them, in the form the entry states.
                 var rise = entry.Rise ?? 0;
                 var length = EnclosureLimits.Tread.Lowest * Math.Abs(rise);
                 var foot = Math.Max(length, wall);
@@ -252,8 +234,6 @@ public static class EnclosureReader
             bedrock.UnionWith(cores);
             fill.ExceptWith(cores);
 
-            // A tread, a flat entry plate or a cheek wall lies outside the surround: under the roof only the passage
-            // carries treads.
             var roofed = inside.Concat(fill).Concat(bedrock).ToHashSet();
             Dictionary<Column, int> Outside(IReadOnlyDictionary<Column, int> cells, IReadOnlyDictionary<Column, int> keep) =>
                 cells.Where(cell => keep.ContainsKey(cell.Key) || !roofed.Contains(cell.Key)).ToDictionary(cell => cell.Key, cell => cell.Value);

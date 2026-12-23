@@ -78,9 +78,6 @@ public static class TerrainThemeScope
                                                                             .Select(shape => (layer.Id!, shape.Id)))];
     }
 
-    /// <summary>Scopes every layer of every enclosure's thing to the first of its shapes that states its paint: each
-    /// cell of <see cref="Lay.Enclosure.ThingCells"/>, with the image of the enclosure that laid it. That paint is what
-    /// lines the hall, through its wall bucket.</summary>
     private static void PaintEnclosures(
         string layoutJson,
         Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)> shapeTheme, HashSet<(string Layer, string Shape)> madeOf,

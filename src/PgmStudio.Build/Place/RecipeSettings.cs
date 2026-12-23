@@ -62,12 +62,12 @@ public sealed record BannerSettings(string Color, double? Yaw = null, string? La
 public sealed record MarkerSettings(string Color);
 
 /// <summary>What a wool room or a spawn states.</summary>
-/// <param name="Plan">The walls of the room, then those of each wing joined to it, in its own frame.</param>
+/// <param name="Plan">The walls of the room, then those of each joined wing.</param>
 /// <param name="Reach">How many courses its house reaches over its floor.</param>
 /// <param name="House">The house round it, or null on open ground.</param>
 /// <param name="Levels">Whether stone levels the ground under it.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-/// <param name="Foundation">The stone that levels the ground, its floor on course 0, once read.</param>
+/// <param name="Foundation">The stone that levels the ground, once read.</param>
 public sealed record RoomSettings(IReadOnlyList<ColumnRect> Plan, int Reach, StatedHouse? House = null, bool Levels = false, string? Layer = null,
     IReadOnlyList<BlockPlace>? Foundation = null) : IOnLayer;
 

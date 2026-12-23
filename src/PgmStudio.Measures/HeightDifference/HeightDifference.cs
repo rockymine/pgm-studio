@@ -124,7 +124,7 @@ public static class HeightDifference
         return highest;
     }
 
-    /// <summary>The lowest course of the unbroken ground that ends in a column's highest ground block under course <paramref name="below"/>, or null for no ground.</summary>
+    /// <summary>The lowest course of the unbroken ground under the block <see cref="Ground"/> answers, or null for none.</summary>
     public static int? GroundFoot(WorldProvenance record, int x, int z, int below = int.MaxValue) =>
         Ground(record, x, z, below) is not { } ground ? null
         : record.StackAt(x, z).Where(held => held.Piece.OfTheGround).Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses))
