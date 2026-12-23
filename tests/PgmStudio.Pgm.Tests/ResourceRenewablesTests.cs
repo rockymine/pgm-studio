@@ -134,6 +134,20 @@ public sealed class ResourceRenewablesTests
         await Assert.That(RegionSpan.Blocks(m.Regions["iron-cube-0"].Bounds2d!.Value)).IsEqualTo(cube);
     }
 
+    // ── red-spawn covers blocks -10 to 9: a cube is ore in it from its first shared column on ──
+    [Test]
+    [Arguments(10, -2, false)]    // against its east side
+    [Arguments(-14, -2, false)]   // against its west side
+    [Arguments(10, 10, false)]    // corner to corner
+    [Arguments(9, -2, true)]      // its first column inside
+    [Arguments(-13, -2, true)]    // its last column inside
+    public async Task An_iron_cube_is_ore_in_a_spawn_only_where_they_share_a_column(int minX, int minZ, bool inSpawn)
+    {
+        var ores = StructureRenewables.Apply(WithSpawns(), [ColumnRect.FromSize(minX, minZ, 4, 4)]);
+
+        await Assert.That(ores.Count > 0).IsEqualTo(inSpawn);
+    }
+
     // ── a cube outside every spawn is nobody's to protect, so the deny stands ──
     [Test]
     public async Task An_iron_cube_clear_of_the_spawns_leaves_the_protection_alone()

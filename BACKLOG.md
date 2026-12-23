@@ -459,9 +459,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
 - [ ] **RP165 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
-  writes the exclusive maximum into `islands.json`, `IslandDto` documents it as inclusive, and `AuthoringContext`'s centre
-  adds one more, so an island over x 0 to 4 is centred on 3 and not on 2.5. The wizard's scan box is a block too wide the
-  same way. Choose one end for the file and the wire, and carry the stored files over.
+  writes the exclusive maximum into `islands.json`; `IslandDto` documents it as inclusive. Of 75 maps on the studio, 53 have
+  islands, 266 in all. The wizard shows an island's middle half a block too far on x and z, and scans one row and one
+  column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
+  correcting the documentation and `AuthoringContext` (`CentreX`, `CentreZ`, `MapBox`) is enough and needs no migration.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
