@@ -223,11 +223,10 @@ public static class Relations
         return themes.Count == 0 ? read : read! with { Says = $"painted by {string.Join(", ", themes)}" };
     }
 
-    /// <summary>Whether every layer of ice on snow with a block over it is hidden at its sides.</summary>
+    /// <summary>Whether no side of the ground shows a block of ice and snow under it.</summary>
     public static Reading? IceOffSnow(Space space, Subject map) =>
         Sweep(space, block => Ice.Holds(block.Id, block.Data) && OfTheGround(space, block), (world, x, y, z) =>
             y == 0 || world.GetBlock(x, y - 1, z) is var (under, data) && !Snow.Holds(under, data)
-            || !Blocks.Is(world.GetBlock(x, y + 1, z).Id, BlockTag.Full)
             || !Cover.Seen(world, x, y, z).Intersect(Cover.Seen(world, x, y - 1, z)).Any(face => face.Y == 0));
 
     /// <summary>Whether half the ice of the ground lies in patches of a course with more blocks than stone beside them.</summary>
