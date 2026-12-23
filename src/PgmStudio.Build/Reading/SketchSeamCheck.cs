@@ -9,12 +9,9 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The rules about how the intent's areas, lanes, walls and doors sit on the ground the sketch builds.</summary>
+/// <summary>The rules about how the intent's areas and lanes sit on the ground the sketch builds.</summary>
 public static class SketchSeamCheck
 {
-    /// <summary>How near bare void may come to a spawn's door, in blocks: void nearer than this is a fault.</summary>
-    public const int DoorVoidBlocks = 4;
-
     /// <summary>What the intent's pieces break against the ground the layout builds; nothing where it builds
     /// no ground.</summary>
     public static Findings Check(string layoutJson, MapIntent intent)
@@ -39,98 +36,8 @@ public static class SketchSeamCheck
                 findings.Add(Complaint(LayoutRules.WaterLaneOverGround,
                     $"water lane '{lane.Id}' overlaps the ground of {Named(owner)}", Subjects(lane.Id, owner)));
 
-        findings.AddRange(Stitched(areas));
-
-        foreach (var spawn in intent.Spawns.Where(spawn => Authored(spawn.Stamp) && spawn.Protection.Count > 0))
-            foreach (var door in spawn.AskedDoors())
-            {
-                if (VoidNear(spawn.Protection, door, ground) is { } near)
-                    findings.Add(Complaint(LayoutRules.SpawnDoorGround,
-                        $"spawn '{spawn.Id}' has bare void {near} blocks from its {door.Edge.Word()} door, nearer than {DoorVoidBlocks} blocks",
-                        new Measurement(near, Low: DoorVoidBlocks), spawn.Id));
-            }
-
         return findings;
     }
-
-    // Touching areas grouped, and a group of two or more whose cells fill the rectangle around them.
-    private static IEnumerable<Finding> Stitched(IReadOnlyList<PieceArea> areas)
-    {
-        var group = Enumerable.Range(0, areas.Count).ToArray();
-        int Root(int index) => group[index] == index ? index : group[index] = Root(group[index]);
-        for (var i = 0; i < areas.Count; i++)
-            for (var j = i + 1; j < areas.Count; j++)
-                if (ShapeRelation.Of(areas[i].Columns(), areas[j].Columns()).Joins) group[Root(i)] = Root(j);
-
-        foreach (var members in Enumerable.Range(0, areas.Count).GroupBy(Root).Select(g => g.Select(index => areas[index]).ToList()))
-        {
-            if (members.Count < 2) continue;
-            var covered = members.SelectMany(area => area.Cells()).ToHashSet();
-            var bounds = ColumnRect.Around(covered);
-            if (covered.Count != (bounds.MaxX - bounds.MinX) * (bounds.MaxZ - bounds.MinZ)) continue;
-            var ids = members.Select(area => area.Id).ToList();
-            yield return Complaint(LayoutRules.StitchedZones,
-                $"build regions {Wording.Ids(ids)} touch and together fill one rectangle", [.. ids]);
-        }
-    }
-
-    /// <summary>One side of a room's region: the edge it faces, its line in block corners, and each block along it
-    /// paired with the block just outside.</summary>
-    private sealed record Wall(Side Edge, int X1, int Z1, int X2, int Z2, List<((int, int) Inside, (int, int) Outside)> Blocks);
-
-    private static IEnumerable<Wall> Walls(IEnumerable<Rectangle> regions)
-    {
-        foreach (var region in regions)
-        {
-            var (minX, minZ, maxX, maxZ) = RegionSpan.Blocks(region);
-            yield return new Wall(Side.North, minX, minZ, maxX, minZ,
-                [.. Enumerable.Range(minX, maxX - minX).Select(x => ((x, minZ), (x, minZ - 1)))]);
-            yield return new Wall(Side.South, minX, maxZ, maxX, maxZ,
-                [.. Enumerable.Range(minX, maxX - minX).Select(x => ((x, maxZ - 1), (x, maxZ)))]);
-            yield return new Wall(Side.West, minX, minZ, minX, maxZ,
-                [.. Enumerable.Range(minZ, maxZ - minZ).Select(z => ((minX, z), (minX - 1, z)))]);
-            yield return new Wall(Side.East, maxX, minZ, maxX, maxZ,
-                [.. Enumerable.Range(minZ, maxZ - minZ).Select(z => ((maxX - 1, z), (maxX, z)))]);
-        }
-    }
-
-    /// <summary>How far a door's span reaches either side of its centre, in blocks: three blocks where the centre is
-    /// a block's middle, four where it falls between two blocks.</summary>
-    private const double DoorHalfSpan = 1.5;
-
-    // The blocks just outside a door: the side it faces, within DoorHalfSpan of its centre, stepped past the room's
-    // own regions.
-    private static IEnumerable<Column> DoorSpan(IReadOnlyList<RegionRing> regions, AskedDoor door)
-    {
-        var side = Walls([regions.Bounds()!.Value]).First(side => side.Edge == door.Edge);
-        var alongX = side.Edge.AlongX();
-        var centre = door.Along ?? (alongX ? (side.X1 + side.X2) / 2.0 : (side.Z1 + side.Z2) / 2.0);
-        var (dirX, dirZ) = door.Edge.Outward();
-        var room = regions.Ground();
-        foreach (var (_, outside) in side.Blocks)
-        {
-            if (Math.Abs((alongX ? outside.Item1 : outside.Item2) + 0.5 - centre) > DoorHalfSpan) continue;
-            var (x, z) = outside;
-            while (room.Contains(x, z)) { x += dirX; z += dirZ; }
-            yield return new Column(x, z);
-        }
-    }
-
-    private static bool Stands(BoardGround ground, Column column) =>
-        ground.Filled.ContainsKey((column.X, column.Z)) || ground.Build.Contains((column.X, column.Z));
-
-    // How near bare void comes to a door, in blocks: the square rings searched out from each block just outside it,
-    // the room's own regions apart, ring 0 being the block itself; null where none lies nearer than DoorVoidBlocks.
-    private static int? VoidNear(IReadOnlyList<RegionRing> regions, AskedDoor door, BoardGround ground)
-    {
-        var room = regions.Ground();
-        return DoorSpan(regions, door)
-            .Select(column => column.NearestWithin(DoorVoidBlocks - 1, near => !room.Contains(near) && !Stands(ground, near))
-                is { } empty ? column.StepsTo(empty) : (int?)null)
-            .Min();
-    }
-
-    private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
     // A piece and the owner of the ground it meets, where a group or a room owns it.
     private static string[] Subjects(string piece, string owner) => owner == SketchGround.GroundOwner ? [piece] : [piece, owner];
@@ -139,7 +46,4 @@ public static class SketchSeamCheck
 
     private static Finding Complaint(string rule, string message, params string[] subjects) =>
         new(rule, message, Severity.Complaint, Subjects: subjects);
-
-    private static Finding Complaint(string rule, string message, Measurement measured, params string[] subjects) =>
-        new(rule, message, Severity.Complaint, Subjects: subjects, Measured: measured);
 }

@@ -111,7 +111,7 @@ changing several at once made the boards worse.
 
 - **G264 — A composed wool room can stand 12 blocks across void from a piece fronting the crossing.** The inside
   corner of a bent wool is its lane's width, 12 blocks at nano, which `WL20` allows against the team's own ground
-  and `WL12` refuses against the front (16). The room's setback along its lane takes a block basis of its own
+  and `WL12` complains of against the front (14). The room's setback along its lane takes a block basis of its own
   where the ground across the corner fronts the band, in `WoolBoxEmitter` rather than in the seat clearance.
   `docs/generator/rules-history.md` and `model.md`.
 

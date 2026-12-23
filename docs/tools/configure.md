@@ -637,7 +637,7 @@ Two habits make this reliable. **Read the world before writing the intent**: `wo
 `monument-suggestions` say what colours and capture points actually exist, which is the difference between
 authoring a map and guessing at one. And **treat pre-flight as the answer for its checks, not the XML**:
 it names the rule each fault breaks and why, where `GET /xml` only says 409 — but on a sketch-origin map, a
-pre-flight-clean document can still 409 on `OB17`, since the `World` station is
+pre-flight-clean document can still 409 on `OB31`, since the `World` station is
 asked only by the export — and `POST …/sketch/columns` is where to
 hear it first, as a complaint on a build that was going to happen anyway.
 

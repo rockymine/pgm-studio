@@ -19,9 +19,17 @@ public static class SpawnCriteria
         "A player spawns facing within Facing degrees of a nearest way out of the spawn rooms.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.Sight, MeasureWay.Ahead, MeasureValue.Least, MeasuredPlaces.WayOut),
         Limit.Most(nameof(Facing), Facing, MeasureUnit.Degrees));
 
+    /// <summary>The void ahead of every spawn door starts at least <see cref="DoorToVoid"/> blocks from it.</summary>
+    public static readonly Criterion SpawnDoorOffVoid = Criterion.Complaint("spawnDoorOffVoid", CriteriaGroups.Goals,
+        "The void ahead of every door of a spawn starts at least 8 blocks from it.", Subject.Each(PieceKinds.Spawn), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.VoidAhead),
+        Limit.Least(nameof(DoorToVoid), DoorToVoid, MeasureUnit.Blocks)) with { Alias = LayoutRules.SpawnDoorGround };
+
+    /// <summary>The fewest blocks from a spawn's door to void ahead of it.</summary>
+    public const int DoorToVoid = 8;
+
     /// <summary>How far, in degrees, a spawn's yaw may turn from its way out.</summary>
     public const double Facing = 45;
 
     /// <summary>Every spawn criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [SpawnWalksOut, SpawnPointClear, SpawnFacesWayOut];
+    public static readonly IReadOnlyList<Criterion> All = [SpawnWalksOut, SpawnPointClear, SpawnFacesWayOut, SpawnDoorOffVoid];
 }

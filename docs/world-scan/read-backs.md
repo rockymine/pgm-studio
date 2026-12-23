@@ -20,7 +20,7 @@ different key rather than a stale answer. A map with no stored sketch layout is 
 a statement that there is no world here to build.
 
 **The build runs no gate, deliberately.** A board that fails one is exactly the board somebody needs to look
-at, and a read-back that refuses the broken case is never there when it is wanted. `OB17`, `EX1`, `OB24` and
+at, and a read-back that refuses the broken case is never there when it is wanted. `EZ3`, `EX1`, `OB24` and
 the rest belong at the door a map ships through, not at the window somebody looks in through.
 
 **The map document is projected from the intent and the build log** rather than composed through the export. The

@@ -114,7 +114,7 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn, RuleConcern.Terrain)]
     public const string SpawnExitStep = "SP8";
 
-    /// <summary>A spawn's door is less than 4 blocks from bare void, so a player leaving the spawn falls
+    /// <summary>Void lies less than 8 blocks ahead of a spawn's door, so a player leaving the spawn falls
     /// off.</summary>
     /// <remarks>Either add a piece to <c>pieces</c> or a build region to <c>zones</c> beside the door, or delete the
     /// door from the <c>doors</c> of the spawn.</remarks>
@@ -127,11 +127,6 @@ public static class LayoutRules
     /// the <c>rect</c> of a piece in <c>pieces</c> between the spawn and the build region.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnFrontDistance = "SP10";
-
-    /// <summary>A map has no build region.</summary>
-    /// <remarks>Add a build region to <c>zones</c> across the mid.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Spawn, RuleConcern.Objective)]
-    public const string NoBuildRegion = "SP11";
 
     /// <summary>The walking distance from a spawn to its team's nearest wool is less than 20 blocks.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the spawn, or
@@ -159,9 +154,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string WoolFrontDistance = "WL10";
 
-    /// <summary>A gap beside a room piece is less than 16 blocks across toward the front line or another room
-    /// piece.</summary>
-    /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 16 blocks
+    /// <summary>A gap beside a room piece is less than 14 blocks across toward the front line.</summary>
+    /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 14 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoomFrontGapWidth = "WL12";
@@ -290,12 +284,6 @@ public static class LayoutRules
     /// end.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string ZoneOverhang = "BZ9";
-
-    /// <summary>Two or more build regions touch and together fill one rectangle.</summary>
-    /// <remarks>Either merge the build regions into one entry in <c>zones</c> whose <c>rect</c> covers the
-    /// rectangle, or move their <c>rect</c> apart until they no longer touch.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
-    public const string StitchedZones = "BZ11";
 
     /// <summary>A water lane overlaps a piece that makes ground.</summary>
     /// <remarks>Shrink the <c>rect</c> of the water lane in <c>zones</c> until it no longer overlaps the

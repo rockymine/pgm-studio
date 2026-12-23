@@ -425,7 +425,7 @@ public sealed class DestroyableWorldTests
             }));
 
         var findings = Checks.Run(CheckStation.World, built).Concat(MapCriteria.OfGoals(built)).ToList();
-        await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort or ObjectiveRules.VoidUnderGoal
+        await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort
                                                     or LayoutRules.MonumentPlatform)).IsFalse();
         await Assert.That(built.Standing.BoxOf(built.Intent.Destroyables!.Single(goal => goal.Owner == "blue")))
             .IsEqualTo(BlockCuboid.FromLast(20, 8, 20, 20, 8, 20));

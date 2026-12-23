@@ -94,6 +94,23 @@ internal static class RegionReadings
         StatedZones.Across(space) is { Count: > 0 } zones ? zones.Select(zone => Stated(space, zone.Area.Id, zone.Across, zone.Area.Columns(),
             $"{(zone.Water ? "water lane" : "build region")} '{zone.Area.Id}' is {zone.Across} blocks across its shorter side")) : null;
 
+    internal static IEnumerable<Reading>? PastTheLand(Space space, Subject subject, Other? against, int broken) =>
+        ZoneOverhang.Of(space) is { Count: > 0 } zones ? zones.Select(zone => new Reading(Value: zone.Blocks,
+            Where: [.. (zone.Past.IsEmpty ? zone.Zone : zone.Past).Select(space.TopOf)], Subject: ZoneAt(space, zone.Zone),
+            Says: zone.Blocks == 0 ? "it ends with the land it touches"
+                : $"{Wording.Count(zone.Blocks, "block")} of it lie past the land it touches, from ({zone.Past.Bounds.MinX}, {zone.Past.Bounds.MinZ}) to ({zone.Past.Bounds.LastX}, {zone.Past.Bounds.LastZ})")) : null;
+
+    private static Subject ZoneAt(Space space, Columns zone) =>
+        space.Stated.Build!.Areas.FirstOrDefault(area => area.Columns().Overlaps(zone)) is { } area ? Subject.Region(area.Id) : Subject.Map;
+
+    internal static IEnumerable<Reading>? GapTowardFront(Space space, Subject subject, Other? against, int broken) => RoomGap(space, subject, towardFront: true);
+
+    internal static IEnumerable<Reading>? GapTowardHome(Space space, Subject subject, Other? against, int broken) => RoomGap(space, subject, towardFront: false);
+
+    private static IEnumerable<Reading>? RoomGap(Space space, Subject subject, bool towardFront) =>
+        RoomGaps.Of(space, subject.Word!, towardFront) is { Count: > 0 } gaps ? gaps.Select(gap => Stated(space, gap.Room.Id, gap.Over.Count, gap.Over,
+            $"the gap at the room of '{gap.Room.Id}' is {Wording.Count(gap.Over.Count, "block")} wide at ({gap.Over.Middle.X}, {gap.Over.Middle.Z})")) : null;
+
     internal static IEnumerable<Reading>? WallMouth(Space space, Subject subject, Other? against, int broken) =>
         WallMouths.Of(space) is { Count: > 0 } walls ? walls.Select(wall => Stated(space, wall.Wall.Id, wall.Blocks, wall.Band,
             $"approach wall '{wall.Wall.Id}' closes a way {wall.Blocks} blocks wide")) : null;

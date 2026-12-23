@@ -107,15 +107,16 @@ public sealed class MapExportComposerTests
                 new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
-                    Anchor = new PgmStudio.Intent.Pt(500, 0, 500), Float = 4,
+                    Anchor = new PgmStudio.Intent.Pt(43, 0, 20), Float = 4,
                 },
             ],
+            Build = new PgmStudio.Intent.BuildIntent { Areas = [PgmStudio.Intent.PieceArea.Rectangle(0, -20, 40, 0, "far")] },
         };
         var result = PgmStudio.Export.MapExportComposer.BuildAndCompose([], IslandLayout, intent);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains("OB17");
+        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains("EZ3");
     }
 
     [Test]
@@ -195,7 +196,7 @@ public sealed class MapExportComposerTests
     }
 
     [Test]
-    public async Task OB17_refuses_a_destroyable_that_overhangs_the_void()
+    public async Task EZ3_refuses_a_destroyable_over_the_void_no_build_region_covers()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -210,18 +211,19 @@ public sealed class MapExportComposerTests
                 new
                 {
                     owner = "red", name = "farmon", style = "pillar-1", materials = "obsidian",
-                    anchor = new { x = 500, y = 0, z = 500 }, @float = 4,
+                    anchor = new { x = 43, y = 0, z = 20 }, @float = 4,
                 },
             },
+            build = new { areas = new[] { new { id = "far", points = new[] { new[] { 0, -20 }, new[] { 40, -20 }, new[] { 40, 0 }, new[] { 0, 0 } } } } },
         };
         await Assert.That((await client.PutAsJsonAsync($"/api/map/{slug}/intent", intent)).IsSuccessStatusCode).IsTrue();
 
         var body = await Refuse409Async(client, slug);
-        await Assert.That(body.GetProperty("error").GetString()).IsEqualTo("objective placement");
+        await Assert.That(body.GetProperty("error").GetString()).IsEqualTo("a goal cannot be broken");
         var findings = body.GetProperty("findings");
         await Assert.That(findings.GetArrayLength()).IsGreaterThan(0);
-        await Assert.That(findings[0].GetProperty("rule").GetString()).IsEqualTo("OB17");
-        await Assert.That(findings[0].GetProperty("message").GetString()).Contains("void");
+        await Assert.That(findings[0].GetProperty("rule").GetString()).IsEqualTo("EZ3");
+        await Assert.That(findings[0].GetProperty("message").GetString()).Contains("refuses breaking obsidian");
     }
 
     [Test]

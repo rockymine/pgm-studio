@@ -21,15 +21,10 @@ namespace PgmStudio.Export;
 /// <summary>Checks of a built world (<see cref="CheckStation.World"/>), asked of the world and its log.</summary>
 public static class WorldChecks
 {
-    /// <summary>Every objective stands on the ground the build laid.</summary>
+    /// <summary>Every wool monument stands on the ground the build laid.</summary>
     [Check(CheckStation.World, Gate = "objective placement", Order = 0)]
-    public static IEnumerable<Finding> ObjectivesStandOnGround(BuiltWorld built) =>
-        built.Columns is { } columns ? MapExportComposer.CheckGoalPlacement(columns, built.Standing) : Findings.None;
-
-    /// <summary>Every monument and core stands over ground or a build region (<c>OB38</c>).</summary>
-    [Check(CheckStation.World, Gate = "objectives do not float", Order = 1)]
-    public static IEnumerable<Finding> ObjectivesFloat(BuiltWorld built) =>
-        MapExportComposer.CheckGoalsFloat(built.World, built.Standing);
+    public static IEnumerable<Finding> WoolMonumentsStandOnGround(BuiltWorld built) =>
+        built.Columns is { } columns ? MapExportComposer.CheckWoolMonuments(columns, built.Standing) : Findings.None;
 
     /// <summary><b><c>ST6</c>: every monument has its bedrock plate under solid ground</b>, read back off the built world.</summary>
     [Check(CheckStation.World, Gate = "a monument has its platform", Order = 2)]

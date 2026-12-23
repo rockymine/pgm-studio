@@ -53,12 +53,6 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent, Stops = RuleStop.Read)]
     public const string TwoTeamOnly = "OB14";
 
-    /// <summary>A monument or core has a part of its footprint over void outside every build region.</summary>
-    /// <remarks>Either move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until
-    /// its footprint lies on ground, or add a build region to <c>build.areas</c> under it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish)]
-    public const string Placement = "OB17";
-
     /// <summary>A monument or core overlaps a spawn room or a wool room.</summary>
     /// <remarks>Move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> until its
     /// footprint overlaps no spawn room or wool room.</remarks>
@@ -93,12 +87,6 @@ public static class ObjectiveRules
     /// <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string FloatShort = "OB37";
-
-    /// <summary>A column under a monument or core has no block at y 0 and lies outside every build region.</summary>
-    /// <remarks>Either move the monument or core until every column under it has ground at y 0, add a build region
-    /// to <c>build.areas</c> under it, or add <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish)]
-    public const string VoidUnderGoal = "OB38";
 
     /// <summary>A wool monument has no ground under it.</summary>
     /// <remarks>Move the room piece of the spawn in <c>pieces</c> until the monument stands on ground.</remarks>
