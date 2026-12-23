@@ -19,16 +19,13 @@ public enum StrokeStyle
     Tapered,
 }
 
-/// <summary>One cell a stroke claims.</summary>
-public readonly record struct StrokeCell(int X, int Z);
-
 /// <summary>The stroke brush: the cells a drawn line paves.</summary>
 public static class StrokeFill
 {
     private const double StoneGap = 1.9;
 
     /// <summary>The cells the stroke through <paramref name="points"/> paves; a worn one keeps <paramref name="coverage"/> of its band.</summary>
-    public static IEnumerable<StrokeCell> Cells(
+    public static IEnumerable<Column> Cells(
         IReadOnlyList<double[]> points, double radius, StrokeStyle style, double coverage, uint seed,
         double wander = 0, int? wanderLength = null, LineEnds ends = LineEnds.Square)
     {
@@ -44,7 +41,7 @@ public static class StrokeFill
                 StrokeStyle.Stones => Disc.Holds(stoneRadius, cell.Hit.Distance, cell.Hit.Arc - Math.Round(cell.Hit.Arc / period) * period),
                 _ => true,
             })
-            .Select(cell => new StrokeCell(cell.X, cell.Z));
+            .Select(cell => new Column(cell.X, cell.Z));
     }
 
     /// <summary>The edge a stroke's line is drawn with.</summary>

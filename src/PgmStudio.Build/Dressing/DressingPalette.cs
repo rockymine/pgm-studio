@@ -4,10 +4,12 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Dressing;
 
-/// <summary>One plant the flora overlay may place: the block, and whether standing in it changes anything for a
-/// player. <see cref="Tall"/> plants occupy two blocks, are placed as a pair, and hide a crouching player —
-/// which is what keeps them off a goal's own ground.</summary>
-public readonly record struct Plant(int Id, int Data, bool Tall);
+/// <summary>One plant flora grows; a tall one is two blocks high and hides a crouching player.</summary>
+public readonly record struct Plant(int Id, int Data, bool Tall)
+{
+    /// <summary>Its blocks, the lowest first.</summary>
+    public IReadOnlyList<BlockState> Courses => Tall ? [(Id, Data), (Id, DressingPalette.DoublePlantUpper)] : [(Id, Data)];
+}
 
 /// <summary>
 /// The blocks the dressing stage places, named once. It is the sibling of <see cref="Painting.TerrainPalette"/> for the
@@ -53,8 +55,6 @@ public static class DressingPalette
 
     /// <summary>A dead bush, which grows on sand, clay and dirt.</summary>
     public static readonly Plant DeadBush = new(Blocks.DeadBush, 0, Tall: false);
-    /// <summary>A cactus, stacked up to <see cref="CactusTallest"/> on sand with nothing solid beside it.</summary>
-    public static readonly Plant Cactus = new(Blocks.Cactus, 0, Tall: false);
 
     public static readonly Plant BrownMushroom = new(Blocks.BrownMushroom, 0, Tall: false);
     public static readonly Plant RedMushroom = new(Blocks.RedMushroom, 0, Tall: false);
@@ -79,7 +79,7 @@ public static class DressingPalette
     public static double SoilShare(int blockId, int blockData) => SoilOf(blockId) switch
     {
         Soil.Fertile => blockId == Blocks.Dirt && blockData == PodzolData ? 0.8 : 1.0,   // podzol takes a little less
-        Soil.Mycelium or Soil.Farmland => 1.0,
+        Soil.Mycelium or Soil.Farmland or Soil.Water => 1.0,
         Soil.Sand or Soil.Clay => 0.35,
         _ => 0,
     };
@@ -92,6 +92,7 @@ public static class DressingPalette
         Blocks.Grass or Blocks.Dirt => Soil.Fertile,
         Blocks.Mycelium => Soil.Mycelium,
         Blocks.Farmland => Soil.Farmland,
+        Blocks.Water or Blocks.StationaryWater => Soil.Water,
         Blocks.Sand => Soil.Sand,
         Blocks.HardenedClay or Blocks.StainedClay => Soil.Clay,
         _ => Soil.None,
@@ -108,6 +109,10 @@ public static class DressingPalette
     public static bool IsStamp(int blockId) => blockId
         is Blocks.Bedrock or Blocks.Obsidian or Blocks.Wool or Blocks.GoldBlock or Blocks.IronBlock
         or Blocks.EmeraldBlock or Blocks.Chest or Blocks.StainedGlass or Blocks.StainedGlassPane or Blocks.Air;
+
+    /// <summary>Every block <see cref="IsStamp"/> names, in any variant.</summary>
+    public static readonly IReadOnlyList<(int Id, int? Data)> Stamped =
+        [.. Enumerable.Range(0, 256).Where(IsStamp).Select(id => (id, (int?)null))];
 
     // ── trees ───────────────────────────────────────────────────────────────────
     /// <summary>The bit that stops the game checking a leaf block for decay. A built map has no growing tree
@@ -171,4 +176,6 @@ public enum Soil
     Clay,
     /// <summary>Farmland: a crop, and nothing else.</summary>
     Farmland,
+    /// <summary>Water: a lily pad, and nothing else.</summary>
+    Water,
 }
