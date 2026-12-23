@@ -50,6 +50,9 @@ public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, d
     /// <summary>The bounds moved by <paramref name="dx"/> and <paramref name="dz"/>.</summary>
     public Rectangle Shifted(double dx, double dz) => new(MinX + dx, MinZ + dz, MaxX + dx, MaxZ + dz);
 
+    /// <summary>The point halfway between its bounds.</summary>
+    public (double X, double Z) Centre => ((MinX + MaxX) / 2, (MinZ + MaxZ) / 2);
+
     /// <summary>The bounds rounded to whole numbers, as an orbit image is stored.</summary>
     public Rectangle Rounded() => new(Math.Round(MinX), Math.Round(MinZ), Math.Round(MaxX), Math.Round(MaxZ));
 }

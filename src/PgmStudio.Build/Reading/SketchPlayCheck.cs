@@ -11,6 +11,7 @@ public static class SketchPlayCheck
     {
         return new Findings([
             .. IntentCheck.Check(intent),
+            .. StatedPieces.Check(intent),
             .. SketchBoardCheck.Check(layoutJson, intent),
             .. SketchSeamCheck.Check(layoutJson, intent),
         ]);

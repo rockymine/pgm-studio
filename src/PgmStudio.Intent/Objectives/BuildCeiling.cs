@@ -1,4 +1,4 @@
-namespace PgmStudio.Build.Reading;
+namespace PgmStudio.Intent;
 
 /// <summary>
 /// <b>How high a player may build, and how far above that a goal marker hangs.</b> Two numbers, both the

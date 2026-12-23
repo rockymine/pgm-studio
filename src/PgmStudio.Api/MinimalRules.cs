@@ -23,7 +23,7 @@ public static class MinimalRules
         "EX2", "EX4", "SH1", "OB14", "OB17", "OB24", "OB30", "OB31", "OB32", "OB33", "OB52",
         "ED2", "ED3", "ED4", "EZ3", "LD1", "LD4", "LD5",
         // geometry that can be built at all
-        "SK2", "SK7", "HP1", "HP2",
+        "SK2", "SK7", "HP1", "HP4",
         // a spawn or wool pad that fits its room
         "WX4",
     ];

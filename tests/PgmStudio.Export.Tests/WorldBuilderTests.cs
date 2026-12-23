@@ -273,24 +273,6 @@ public sealed class WorldBuilderTests
         await Assert.That(built.Provenance.Steps.Count).IsEqualTo(full.Provenance.Steps.Count(step => step.Stage is BuildStages.Ground or BuildStages.GamePieces));
     }
 
-    // ── the room cap ───────────────────────────────────────────────────────────────────────────
-    [Test]
-    public async Task A_room_of_either_kind_past_the_cap_is_told_so()
-    {
-        var field = new Rectangle(-35, -35, -5, -5);   // 30 by 30 blocks, the protection a room is framed on
-        var intent = SampleIntent();
-        intent = intent with
-        {
-            Spawns = [intent.Spawns[0] with { Protection = [field] }, intent.Spawns[1]],
-            Wools = [intent.Wools![0] with { Spawn = new Pt(-20, 1, -20), Protection = [field] }, intent.Wools[1]],
-        };
-
-        var capped = WorldBuilder.Build(Layout, intent).Declines.Where(finding => finding.Rule == RoomFrameRules.RoomIsAField);
-
-        await Assert.That(capped.Select(finding => finding.Message.Split(' ')[1])).IsEquivalentTo(new[] { "spawn", "wool" })
-            .Because("a wool room is a room, and the cap is asked of every room the world builds");
-    }
-
     [Test]
     public async Task A_wool_room_stating_no_door_stands_on_its_house_with_one_door_toward_the_middle()
     {

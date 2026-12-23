@@ -6,10 +6,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
-/// <summary>What a prop preview answered: the pictures, or the sentence the gate refused the prop with. A
-/// building whose wings are no building is a refusal an author has to read — <c>HP1</c>–<c>HP3</c> for the
-/// prop's own shape, <c>HJ1</c>–<c>HJ5</c> for how its wings meet — and rendering it as a missing picture
-/// makes a refused building look like a slow one.</summary>
+/// <summary>What a prop preview answered: the pictures, or the refusal the author has to read.</summary>
 public sealed record PropPreview(DressingPreviewDto? Pictures, RefusalDto? Refusal);
 
 /// <summary>

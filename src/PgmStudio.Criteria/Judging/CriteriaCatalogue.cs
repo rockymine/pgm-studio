@@ -15,7 +15,7 @@ public static class CriteriaCatalogue
         .. TreeCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
         .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
         .. LayoutCriteria.All,
-        .. GoalBlockCriteria.All, .. JointCriteria.All,
+        .. GoalBlockCriteria.All, .. JointCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All,
     ];
 
     /// <summary>Every judgement of the catalogue on <paramref name="space"/>.</summary>

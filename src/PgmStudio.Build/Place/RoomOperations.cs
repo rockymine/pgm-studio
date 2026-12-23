@@ -72,11 +72,6 @@ public static class RoomOperations
 
     private static void Answer(BuildSite site, string kind, string owner, RoomFrame frame, IReadOnlyList<Finding> unjoined)
     {
-        if (frame.Footprint.LongSide > RoomFrames.FootprintCap)
-            site.Answers.Add(new Finding(RoomFrameRules.RoomIsAField,
-                $"the {kind} room for '{owner}' is {frame.Width} by {frame.Length} blocks, "
-                + $"more than {RoomFrames.FootprintCap} by {RoomFrames.FootprintCap} blocks",
-                Severity.Complaint, Subjects: [owner]));
         site.Answers.AddRange(unjoined);
     }
 

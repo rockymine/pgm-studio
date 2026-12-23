@@ -1,0 +1,44 @@
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Build.Reading;
+
+/// <summary>What the rooms, monuments and cores an intent states break of the size, height and place criteria; each is asked once, by its authored image.</summary>
+public static class StatedPieces
+{
+    /// <summary>What the stated pieces of <paramref name="intent"/> break.</summary>
+    public static Findings Check(MapIntent intent) => StatedCheck.Of([.. Goals(intent), .. Rooms(intent)], intent.Symmetry);
+
+    private static IEnumerable<StatedRect> Goals(MapIntent intent)
+    {
+        foreach (var goal in (intent.Destroyables ?? []).Where(goal => IntentCheck.Authored(goal.Stamp)))
+        {
+            var (width, height, depth) = goal.Extent;
+            var body = new StatedRect(LayoutRoles.GoalBody, ColumnRect.FromSize(0, 0, width, depth), Name: goal.Id, Foot: goal.Float, Top: goal.Float + height);
+            yield return body;
+            if (!goal.Seal) yield return body with { Role = LayoutRoles.MonumentBody };
+        }
+        foreach (var core in (intent.Cores ?? []).Where(core => IntentCheck.Authored(core.Stamp)))
+        {
+            var lava = new StatedRect(LayoutRoles.CoreLava, ColumnRect.FromSize(0, 0, core.Lava, core.Lava), Name: core.Id, Top: core.LavaHeight);
+            yield return lava;
+            yield return lava with { Role = LayoutRoles.GoalBody, Foot = core.Float, Top = core.Float + core.LavaHeight };
+        }
+    }
+
+    private static IEnumerable<StatedRect> Rooms(MapIntent intent)
+    {
+        var rooms = intent.Spawns.Where(spawn => IntentCheck.Authored(spawn.Stamp)).Select(spawn => (spawn.Id, spawn.Protection, spawn.House, Point: (Pt?)spawn.Point))
+            .Concat((intent.Wools ?? []).Where(wool => IntentCheck.Authored(wool.Stamp)).Select(wool => (wool.Id, wool.Protection, wool.House, Point: (Pt?)null)));
+        foreach (var (id, protection, house, point) in rooms)
+        {
+            foreach (var region in protection.Select(region => region.Bounds))
+                yield return new StatedRect(LayoutRoles.RoomRegion, RegionSpan.Blocks(region), Name: id, At: region.Centre);
+            if (point is { } at && protection.Count > 0)
+                yield return new StatedRect(LayoutRoles.SpawnPlace, ColumnRect.Around([Column.Holding(at.X, at.Z)]), Name: id, At: (at.X, at.Z));
+            if (house?.Bounds is { } building) yield return new StatedRect(LayoutRoles.RoomBuilding, RegionSpan.Blocks(building), Name: id);
+        }
+    }
+}

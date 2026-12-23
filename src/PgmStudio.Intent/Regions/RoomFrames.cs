@@ -55,12 +55,6 @@ public static class RoomFrameRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Structure, Stops = RuleStop.Read)]
     public const string FootprintOffPiece = "WX12";
 
-    /// <summary>A spawn room or wool room the world builds is more than 20 blocks across.</summary>
-    /// <remarks>Either set the <c>footprint</c> of the spawn or wool to at most 20 by 20 blocks, or shrink the
-    /// <c>rect</c> of each entry in its <c>protection</c> until the room is at most 20 blocks across.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Spawn, RuleConcern.Objective)]
-    public const string RoomIsAField = "WX13";
-
     /// <summary>A spawn or wool marker sits on a grid line along one axis, and at a block centre along the
     /// other.</summary>
     /// <remarks>Move the spawn or wool in <c>placements.spawns</c> or <c>placements.wools</c> half a block along
@@ -356,10 +350,6 @@ public static class RoomFrames
         // room's own, and a bound shell that could not stand is the caller's to report (it reads Wall).
         var wall = shellBound && !FootprintTooSmall(room, walled: true) ? 1 : 0;
 
-        if (room.ShortSide < LeastSpan)
-            findings.Add(new Finding(RoomFrameRules.FootprintTooSmall,
-                $"has a footprint {room.ShortSide} blocks across its shorter side, less than {LeastSpan} blocks",
-                Severity.Complaint));
         if (minX < pieceMinX || minZ < pieceMinZ || maxX > pieceMaxX || maxZ > pieceMaxZ)
         {
             findings.Add(new Finding(RoomFrameRules.FootprintOffPiece,
