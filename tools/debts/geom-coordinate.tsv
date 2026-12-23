@@ -90,6 +90,7 @@ src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	4
+src/PgmStudio.Build/Paint/Mask.cs	NoiseMask.Holds	2
 src/PgmStudio.Build/Painting/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Painting/BiomeField.cs	NoiseBiome.At	1
 src/PgmStudio.Build/Painting/SmoothedGround.cs	Table.Mean	4
@@ -215,6 +216,8 @@ src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	10
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Breadth	2
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.GridOf	6
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Matching	3
+src/PgmStudio.Measures/Extent/FrontLines.cs	FrontLines.Faced	2
+src/PgmStudio.Measures/Extent/WallMouths.cs	WallMouths.Mouth	2
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Across	8
 src/PgmStudio.Measures/HeightDifference/HeightDifference.cs	HeightDifference.Beside	4
 src/PgmStudio.Measures/Relations/Relations.cs	Relations.FloatsWithWhatItTouches	4
@@ -233,6 +236,9 @@ src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.Solve	6
 src/PgmStudio.Minecraft/Movement/Walk.cs	Walk.StepOf	2
 src/PgmStudio.Minecraft/Movement/Walk.cs	WalkGround.Rims	2
 src/PgmStudio.Pgm/Read/MapParser.cs	MapParser.ParsePercent	1
+src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Disc	2
+src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Half	2
+src/PgmStudio.Pgm/Read/RegionFootprint.cs	RegionFootprint.Test	2
 src/PgmStudio.Render/Eye/BlockShape.cs	BlockShape.Sheet	2
 src/PgmStudio.Render/Eye/BlockShape.cs	BlockShape.Sixteenths	4
 src/PgmStudio.Render/Eye/BlockTextureSet.cs	BlockSprite.At	2
@@ -247,7 +253,7 @@ src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Face	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Frame	4
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.GroundAt	2
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Hit	4
-src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	10
+src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	4
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Of	6
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Pick	6
 src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Plant	10
@@ -263,8 +269,6 @@ src/PgmStudio.Render/Grid/BlockSideView.cs	SideViewProjection.At	1
 src/PgmStudio.Render/Grid/WorldViews.cs	WorldViews.Elevation	2
 src/PgmStudio.Render/Grid/WorldViews.cs	WorldViews.PlanRaster	2
 src/PgmStudio.Render/Grid/WorldViews.cs	WorldViews.Slice	2
-src/PgmStudio.Render/Image/SkinHead.cs	SkinHead.Front	4
-src/PgmStudio.Render/Image/SkinHead.cs	SkinHead.Opaque	2
 src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Around	4
 src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Paint	8
 src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Shows	2

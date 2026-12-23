@@ -18,4 +18,3 @@ src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	1
 src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2
-src/PgmStudio.Render/Eye/EyeScene.cs	EyeScene.Join	1

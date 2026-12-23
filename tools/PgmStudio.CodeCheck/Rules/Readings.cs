@@ -45,9 +45,6 @@ public sealed class Readings : IDebtFamily
     public IReadOnlyList<CheckRule> Rules { get; } = [CodeShape.BlockByHand, CodeShape.HiddenReading];
 
     /// <inheritdoc/>
-    public IReadOnlySet<string> Gated => Rules.Select(rule => rule.Id).ToHashSet();
-
-    /// <inheritdoc/>
     public bool Owned => true;
 
     /// <inheritdoc/>

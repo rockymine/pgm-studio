@@ -111,8 +111,7 @@ public static class RegionFootprint
     {
         if (Number(region, "radius") is not { } radius) return null;
         double atX = At(region, centre, "x"), atZ = At(region, centre, "z");
-        return (x, z) => Math.Pow(x - atX, 2) + Math.Pow(z - atZ, 2) is var squared
-                         && (edge ? squared <= radius * radius : squared < radius * radius);
+        return (x, z) => PgmStudio.Geom.Disc.Holds(radius, x - atX, z - atZ, edge);
     }
 
     private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
@@ -121,7 +120,7 @@ public static class RegionFootprint
     /// <summary>The finite bounds an entry states under <c>min</c> and <c>max</c>, or null.</summary>
     /// <param name="stated">The entry.</param>
     internal static Rectangle? Bounds(Dict stated) =>
-        Corners(stated) is { } rect && double.IsFinite(rect.MinX + rect.MinZ) && double.IsFinite(rect.MaxX + rect.MaxZ) ? rect : null;
+        Corners(stated) is { } rect && new[] { rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ }.All(double.IsFinite) ? rect : null;
 
     private static Rectangle? Corners(Dict stated) =>
         Number(stated.GetValueOrDefault("min"), "x") is { } x1 && Number(stated.GetValueOrDefault("min"), "z") is { } z1
