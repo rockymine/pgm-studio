@@ -31,7 +31,7 @@ public sealed class SymmetryExpanderCarryTests
     /// <summary>The cells a goal anchored at <paramref name="anchor"/> stamps.</summary>
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Footprint(Pt anchor, int width, int depth)
     {
-        var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
+        var (x, z) = ObjectiveFootprint.AnchorCell(anchor);
         var footprint = ObjectiveFootprint.Centred(x, z, width, depth);
         return (footprint.MinX, footprint.MinZ, footprint.LastX, footprint.LastZ);
     }

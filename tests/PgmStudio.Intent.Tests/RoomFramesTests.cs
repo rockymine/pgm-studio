@@ -9,7 +9,7 @@ namespace PgmStudio.Intent.Tests;
 /// </summary>
 public sealed class RoomFramesTests
 {
-    private static readonly (double MinX, double MinZ, double MaxX, double MaxZ) FullTopEntry = (0, 0, 10, 0);
+    private static readonly Rectangle FullTopEntry = new(0, 0, 10, 0);
 
     // ── WX1/WX2 — footprints ────────────────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ public sealed class RoomFramesTests
     {
         // A 5×5 piece insets to 3×3.
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 5, 5), footprint: null, shellBound: true, 2.5, 2.5,
-            RoomFrames.EntryDoors([(0, 0, 5, 0)], new ColumnRect(0, 0, 5, 5)), spawn: false, out var raised);
+            RoomFrames.EntryDoors([new(0, 0, 5, 0)], new ColumnRect(0, 0, 5, 5)), spawn: false, out var raised);
         await Assert.That(frame).IsNotNull();
         await Assert.That(raised).IsEmpty();
     }
@@ -56,7 +56,7 @@ public sealed class RoomFramesTests
         var footprint = new ColumnRect(0, 0, 5, 5);
         foreach (var bound in new[] { false, true })
         {
-            var room = RoomFrames.Resolve(piece, footprint, bound, 2, 2, RoomFrames.EntryDoors([(0, 0, 5, 0)], piece), spawn: false, out var raised);
+            var room = RoomFrames.Resolve(piece, footprint, bound, 2, 2, RoomFrames.EntryDoors([new(0, 0, 5, 0)], piece), spawn: false, out var raised);
             await Assert.That(raised).IsEmpty();
             await Assert.That((room!.MinX, room.MinZ, room.MaxX, room.MaxZ)).IsEqualTo((0, 0, 5, 5));
             await Assert.That(room.Pad.Size).IsEqualTo(2);
@@ -66,7 +66,7 @@ public sealed class RoomFramesTests
 
         // Two more blocks on each axis and the same binding raises them.
         var roomy = RoomFrames.Resolve(new ColumnRect(0, 0, 7, 7), new ColumnRect(0, 0, 7, 7), shellBound: true,
-            3, 3, RoomFrames.EntryDoors([(0, 0, 7, 0)], new ColumnRect(0, 0, 7, 7)), spawn: false, out _)!;
+            3, 3, RoomFrames.EntryDoors([new(0, 0, 7, 0)], new ColumnRect(0, 0, 7, 7)), spawn: false, out _)!;
         await Assert.That(roomy.Wall).IsEqualTo(1);
     }
 
@@ -74,7 +74,7 @@ public sealed class RoomFramesTests
     public async Task A_footprint_reaching_past_its_piece_refuses_with_WX12()
     {
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), new ColumnRect(1, 1, 12, 9), shellBound: true,
-            5, 5, RoomFrames.EntryDoors([(0, 0, 10, 0)], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised);
+            5, 5, RoomFrames.EntryDoors([new(0, 0, 10, 0)], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised);
         await Assert.That(frame).IsNull();
         await Assert.That(raised.Refuses).IsTrue();
         await Assert.That(raised.Single().Rule).IsEqualTo("WX12");
@@ -101,7 +101,7 @@ public sealed class RoomFramesTests
     public async Task Centre_parity_marker_takes_a_3x3_pad_when_the_interior_affords_it()
     {
         // A 9×9 piece: shell 7×7, interior 5×5 — the 3×3 pad fits with exactly the one-block ring.
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 9, 9), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([(0, 0, 9, 0)], new ColumnRect(0, 0, 9, 9)), spawn: false, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 9, 9), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([new(0, 0, 9, 0)], new ColumnRect(0, 0, 9, 9)), spawn: false, out _)!;
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ, frame.Pad.Size)).IsEqualTo((3, 3, 3));
         await Assert.That(frame.Pad.Shifted).IsFalse();
         await Assert.That((frame.Pad.CenterX, frame.Pad.CenterZ)).IsEqualTo((4.5, 4.5));
@@ -111,7 +111,7 @@ public sealed class RoomFramesTests
     public async Task Centre_parity_pad_degrades_to_1x1_jointly_in_a_minimum_interior()
     {
         // An 8×10 piece: the 4-across interior can't clear a 3×3, so the pad is 1×1 — never a 1×3.
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 10), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([(0, 0, 8, 0)], new ColumnRect(0, 0, 8, 10)), spawn: false, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 10), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([new(0, 0, 8, 0)], new ColumnRect(0, 0, 8, 10)), spawn: false, out _)!;
         await Assert.That(frame.Pad.Size).IsEqualTo(1);
     }
 
@@ -121,7 +121,7 @@ public sealed class RoomFramesTests
         // Cell-4 board, marker at a corner cell's centre: block (2,2) is the interior boundary, so the
         // ideal pad sits flush against two walls and shifts to keep the clearance (WX4); the exported
         // point is the shifted pad's centre (WX5).
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 2, 2, RoomFrames.EntryDoors([(0, 0, 8, 0)], new ColumnRect(0, 0, 8, 8)), spawn: false, out _)!;
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 2, 2, RoomFrames.EntryDoors([new(0, 0, 8, 0)], new ColumnRect(0, 0, 8, 8)), spawn: false, out _)!;
         await Assert.That(frame.Pad.Shifted).IsTrue();
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ)).IsEqualTo((3, 3));
         await Assert.That((frame.Pad.CenterX, frame.Pad.CenterZ)).IsEqualTo((4.0, 4.0));
@@ -151,7 +151,7 @@ public sealed class RoomFramesTests
     {
         // A land seam on the top edge and a build-zone edge on the left both open doors (WX6).
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 12, 12), footprint: null, shellBound: true, 6, 6,
-            RoomFrames.EntryDoors([(2, 0, 10, 0), (0, 3, 0, 9)], new ColumnRect(0, 0, 12, 12)), spawn: false, out _)!;
+            RoomFrames.EntryDoors([new(2, 0, 10, 0), new(0, 3, 0, 9)], new ColumnRect(0, 0, 12, 12)), spawn: false, out _)!;
         await Assert.That(frame.Doors.Count).IsEqualTo(2);
         await Assert.That(frame.Doors.Select(d => d.Edge))
             .IsEquivalentTo([Side.North, Side.West]);

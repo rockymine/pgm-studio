@@ -144,27 +144,26 @@ public static class ShopGenerator
 
     private static Dict Keeper(ShopIntent shop, ShopkeeperIntent keeper, SpawnIntent spawn, Standing standing, int rank)
     {
-        var (facingX, facingZ) = Cardinal(spawn.Yaw);
-        var (acrossX, acrossZ) = (facingZ, -facingX);
-        var side = rank % 2 == 0 ? 1 : -1;
-        var (stepX, stepZ) = (side * acrossX, side * acrossZ);
+        var across = Heading.SideOf(spawn.Yaw).Turned(Turn.Anticlockwise);
+        var side = rank % 2 == 0 ? across : across.Opposite();
 
         // Blocks are counted from the one the spawn point stands in, so the two sides of it are the same
         // distance out and every keeper lands on a block centre — PGM spawns the entity exactly where the
         // point says, and a whole number puts it on a corner with half of it in the next block.
         var point = standing.PointOf(spawn);
-        var (baseX, baseZ) = (Centre(point.X), Centre(point.Z));
-        var blocks = Reach(Room(spawn, standing), baseX, baseZ, stepX, stepZ, FirstOffset + rank / 2 * OffsetStep);
+        var stood = Column.Holding(point.X, point.Z);
+        var blocks = Reach(Room(spawn, standing), stood, side, FirstOffset + rank / 2 * OffsetStep);
+        var at = stood.Toward(side, blocks);
 
         var entry = new Dict
         {
             ["shop"] = IntentNaming.Slug(shop.Id),
             // Facing back along the offset, so the keeper looks at the player who has just arrived — unless
             // the board stated a facing of its own.
-            ["yaw"] = keeper.Yaw ?? Yaw(-stepX, -stepZ),
+            ["yaw"] = keeper.Yaw ?? Heading.Wrap(side.Opposite().Yaw()),
             ["location"] = new Dict
             {
-                ["x"] = baseX + stepX * blocks, ["y"] = point.Y, ["z"] = baseZ + stepZ * blocks,
+                ["x"] = at.Centre[0], ["y"] = point.Y, ["z"] = at.Centre[1],
             },
         };
         Label(entry, keeper);
@@ -180,36 +179,18 @@ public static class ShopGenerator
         if (keeper.Mob.Trim().Length > 0) entry["mob"] = keeper.Mob.Trim();
     }
 
-    private static double Reach(Rectangle? within, double x, double z, double stepX, double stepZ, int wanted)
+    private static int Reach(ColumnRect? within, Column from, Side side, int wanted)
     {
         if (within is not { } room) return wanted;
-        var limit = (double)wanted;
-        if (stepX != 0) limit = Math.Min(limit, stepX > 0 ? room.MaxX + 0.5 - x : x - room.MinX - 0.5);
-        if (stepZ != 0) limit = Math.Min(limit, stepZ > 0 ? room.MaxZ + 0.5 - z : z - room.MinZ - 0.5);
-        return Math.Max(1, Math.Floor(limit));
+        var toWall = room.Grown(side.Positive() ? 1 : 0).InFrom(side, from);
+        return Math.Max(1, Math.Min(wanted, toWall));
     }
 
-    private static Rectangle? Room(SpawnIntent spawn, Standing standing)
+    private static ColumnRect? Room(SpawnIntent spawn, Standing standing)
     {
-        if (spawn.House?.Room is { } footprint) return Inset(footprint, 1);
-        return standing.ProtectionOf(spawn).Bounds() is { } ground ? Inset(ground, 2) : null;
+        if (spawn.House?.Room is { } footprint) return RegionSpan.Blocks(footprint).Grown(-1);
+        return standing.ProtectionOf(spawn).Bounds() is { } ground ? RegionSpan.Blocks(ground).Grown(-2) : null;
     }
-
-    private static Rectangle Inset(Rectangle rect, double by) =>
-        new(rect.MinX + by, rect.MinZ + by, rect.MaxX - by, rect.MaxZ - by);
-
-    /// <summary>The unit facing a yaw states, snapped to the nearest of the four compass directions. A hall
-    /// that opens on a corner faces between two of them, and a keeper placed on that diagonal would sit off
-    /// the block lattice the room is built on.</summary>
-    private static (double X, double Z) Cardinal(double yaw)
-    {
-        var quarter = ((int)Math.Round(yaw / 90) % 4 + 4) % 4;
-        return quarter switch { 0 => (0, 1), 1 => (-1, 0), 2 => (0, -1), _ => (1, 0) };
-    }
-
-    /// <summary>The yaw that looks along a direction — Minecraft's, where 0 is +z and the angle runs the
-    /// other way round from the mathematical one.</summary>
-    private static double Yaw(double x, double z) => Math.Round(Math.Atan2(-x, z) * 180 / Math.PI);
 
     /// <summary>The centre of the block a coordinate falls in.</summary>
     private static double Centre(double v) => Math.Floor(v) + 0.5;

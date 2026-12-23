@@ -72,6 +72,6 @@ public static class GeometryLayer
     /// <summary>Folders whose x and z are the pixels of a picture, which <see cref="Coordinate"/> leaves alone.</summary>
     public static readonly IReadOnlyList<string> Pixels = ["src/PgmStudio.Render/Image/"];
 
-    /// <summary>Paths outside Geom that may ask the fold for an image: the screens that draw ghost images.</summary>
-    public static readonly IReadOnlyList<string> SymmetryCallers = ["src/PgmStudio.Client/"];
+    /// <summary>Paths outside Geom that may ask the fold for an image: the intent, and the screens that draw ghost images.</summary>
+    public static readonly IReadOnlyList<string> SymmetryCallers = ["src/PgmStudio.Intent/Symmetry/", "src/PgmStudio.Client/"];
 }

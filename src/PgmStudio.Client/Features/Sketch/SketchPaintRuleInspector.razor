@@ -15,7 +15,7 @@
         @* On and off is the list row's eye, and the same eye here. *@
         <Button Variant="icon" Icon="eye" Writes Class="@(IsOff(rule) ? "stack-row-eye--off" : null)"
                 Title="@(IsOff(rule) ? "Switch on" : "Switch off")"
-                OnClick="() => Edit(edited => SetOrRemove(edited, Off, IsOff(rule) ? null : true))" />
+                OnClick="() => Edit(edited => edited.SetOrRemove(Off, IsOff(rule) ? null : true))" />
         <Button Variant="icon" Icon="x" Title="Close" OnClick="() => OnClose.InvokeAsync()" />
       </span>
     </DetailHeader>
@@ -23,7 +23,7 @@
     <Section>
       <Field Label="Name">
         <input class="field-input" value="@(Text(rule, Name) ?? "")" placeholder="@IdOf(rule)"
-               @onchange="e => Edit(edited => SetOrRemove(edited, Name, string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim()))" />
+               @onchange="e => Edit(edited => edited.SetOrRemove(Name, string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value!.ToString()!.Trim()))" />
       </Field>
       <Field Label="Material">
         <SlotSelect Styles="styles" Blocks="blocks" Value="@SlotOf(rule).StyleId" Block="@SlotOf(rule).Block"
@@ -58,7 +58,7 @@
           </Field>
         }
         <Field Label="Thickness" Unit="blocks" Half>
-          <NumberField Value="@(Number(rule, Depth) ?? 1)" Min="1" Max="8" ValueChanged="v => Edit(edited => SetOrRemove(edited, Depth, (int)v == 1 ? null : (int)v))" />
+          <NumberField Value="@(Number(rule, Depth) ?? 1)" Min="1" Max="8" ValueChanged="v => Edit(edited => edited.SetOrRemove(Depth, (int)v == 1 ? null : (int)v))" />
         </Field>
         <Field Label="Coverage" Unit="%" Term="coverage" Half>
           <NumberField Value="@Coverage(rule)" Min="5" Max="100" Step="5" ValueChanged="SetCoverage" />
@@ -112,7 +112,7 @@
 
     private async Task Edit(Action<JsonObject> edit) => error = await EditAsync(Handle, PaintJson, RuleId, edit);
 
-    private Task Fill(SlotFill fill) => Edit(rule => SetOrRemove(rule, Material, fill.ToMaterial(styles)));
+    private Task Fill(SlotFill fill) => Edit(rule => rule.SetOrRemove(Material, fill.ToMaterial(styles)));
 
     private Task SetPair(string field, int end, double? value) => Edit(rule =>
     {
@@ -121,11 +121,11 @@
         JsonNode? second = pair is { Count: > 1 } ? pair[1]?.DeepClone() : null;
         if (end == 0) first = value is { } low ? JsonValue.Create((int)low) : null;
         else second = value is { } high ? JsonValue.Create((int)high) : null;
-        SetOrRemove(rule, field, first is null && second is null ? null : new JsonArray(first, second));
+        rule.SetOrRemove(field, first is null && second is null ? null : new JsonArray(first, second));
     });
 
     private Task SetNear(string modifier) => Edit(rule =>
-        SetOrRemove(rule, Near, string.IsNullOrEmpty(modifier) ? null
+        rule.SetOrRemove(Near, string.IsNullOrEmpty(modifier) ? null
             : new JsonObject { [Modifier] = modifier, [Width] = Number(rule[Near], Width) ?? 3 }));
 
     /// <summary>How much of the masked ground the material takes, in percent: all of it with no noise, and otherwise
@@ -136,7 +136,7 @@
     /// <summary>At 100% the rule lays everywhere its mask holds, so it carries no noise; below, it lays in patches.</summary>
     private Task SetCoverage(double percent) => Edit(rule =>
     {
-        if (percent >= 100) { SetOrRemove(rule, Noise, null); return; }
+        if (percent >= 100) { rule.SetOrRemove(Noise, null); return; }
         var noise = rule[Noise]?.DeepClone() as JsonObject ?? new JsonObject { [Cell] = 8, ["seed"] = 1 };
         noise[Above] = Math.Round(1 - percent / 100, 2);
         rule[Noise] = noise;

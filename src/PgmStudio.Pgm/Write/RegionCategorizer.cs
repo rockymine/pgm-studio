@@ -13,7 +13,6 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static partial class RegionCategorizer
 {
-    private static readonly string[] RuleEvents = ["block", "block_break", "block_place", "enter"];
     private static readonly HashSet<string> CompoundTypes = ["union", "complement", "negative", "intersect", "mirror", "translate"];
     private static readonly HashSet<string> TimeFilterTypes = ["after", "time", "pulse"];
 
@@ -95,7 +94,7 @@ public static partial class RegionCategorizer
             if (!string.IsNullOrEmpty(kit) && IsSpawnKit(kit)) spawnKitIds.Add(rid);
             else if (!string.IsNullOrEmpty(rule.GetValueOrDefault("velocity") as string) || !string.IsNullOrEmpty(kit)) actionMechanicRegions.Add(rid);
 
-            foreach (var ev in RuleEvents)
+            foreach (var ev in RegionEvents.Access)
             {
                 if (rule.GetValueOrDefault(ev) is not string fid || fid.Length == 0) continue;
                 rulesByRegion.TryAdd(rid, []);

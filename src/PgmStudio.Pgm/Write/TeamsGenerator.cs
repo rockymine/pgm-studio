@@ -136,7 +136,7 @@ public static class TeamsGenerator
     /// <summary>How long the spawn kit's damage immunity lasts, in PGM's duration syntax.</summary>
     public const string SpawnResistance = "5s";
 
-    private static Dict Effect(string type, string duration, int amplifier) =>
+    internal static Dict Effect(string type, string duration, int amplifier) =>
         new() { ["type"] = type, ["duration"] = duration, ["amplifier"] = amplifier };
 
     private static Dict Item(int slot, string material, int amount = 1, bool unbreakable = false, bool teamColor = false,
@@ -263,19 +263,11 @@ public static class TeamsGenerator
         regions.Remove(pointId);
         regions.Remove(protId);
         // multi-rect protection lives in numbered children ({slug}-spawn-1…) under the union
-        foreach (var k in regions.Keys.Where(k => IsNumberedChild(protId, k)).ToList()) regions.Remove(k);
+        foreach (var k in regions.Keys.Where(k => DocAccess.IsNumberedChild(protId, k)).ToList()) regions.Remove(k);
         DocAccess.Filters(doc).Remove($"only-{slug}");
         if (doc.GetValueOrDefault("spawns") is List<object?> spawns)
             spawns.RemoveAll(s => s is Dict d && DocAccess.SpawnRegionIds(d).Contains(pointId));
         if (doc.GetValueOrDefault("apply_rules") is List<object?> rules)
             rules.RemoveAll(r => r is Dict d && d.GetValueOrDefault("region") as string == protId);
-    }
-
-    // True for a union member id "{prefix}-N" (N all digits) — the numbered rect children of a multi-rect region.
-    private static bool IsNumberedChild(string prefix, string id)
-    {
-        if (!id.StartsWith($"{prefix}-")) return false;
-        var tail = id[(prefix.Length + 1)..];
-        return tail.Length > 0 && tail.All(char.IsDigit);
     }
 }

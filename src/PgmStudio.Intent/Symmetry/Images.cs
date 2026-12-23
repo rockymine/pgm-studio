@@ -1,0 +1,91 @@
+using PgmStudio.Geom;
+
+namespace PgmStudio.Intent;
+
+/// <summary>What each thing an intent states becomes on another side of a symmetric map.</summary>
+public static class Images
+{
+    /// <summary>The <paramref name="k"/>-th image of a position.</summary>
+    public static Pt Image(this Pt at, Fold fold, int k)
+    {
+        var (x, z) = fold.Point(at.X, at.Z, k);
+        return at with { X = x, Z = z };
+    }
+
+    /// <summary>The <paramref name="k"/>-th image of a point naming a block, each whole coordinate read as the block's.</summary>
+    public static Pt BlockImage(this Pt block, Fold fold, int k)
+    {
+        const double middle = 0.5;
+        var inset = new Vec3(double.IsInteger(block.X) ? middle : 0, 0, double.IsInteger(block.Z) ? middle : 0);
+        var turned = fold.ImageTurn(k).Transposes() ? new Vec3(inset.Z, 0, inset.X) : inset;
+        return Image(block + inset, fold, k) - turned;
+    }
+
+    /// <summary>The anchor of the <paramref name="k"/>-th image of a structure, so its footprint is the image of this one's.</summary>
+    public static Pt AnchorImage(this Pt anchor, (int Width, int Depth) footprint, Fold fold, int k)
+    {
+        var (x, z) = fold.Image(ObjectiveFootprint.Anchored(anchor, footprint), k).Centre;
+        return anchor with { X = x, Z = z };
+    }
+
+    /// <summary>A displacement turned with the <paramref name="k"/>-th image.</summary>
+    public static Vec3 Turned(this Vec3 step, Fold fold, int k)
+    {
+        var (dx, dz) = fold.ImageTurn(k).Linear(step.X, step.Z);
+        return step with { X = dx, Z = dz };
+    }
+
+    /// <summary>The <paramref name="k"/>-th image of a rectangle, unrounded.</summary>
+    public static Rectangle Image(this Rectangle rect, Fold fold, int k) => fold.Image(rect, k);
+
+    /// <summary>The <paramref name="k"/>-th image of a ring.</summary>
+    public static TRing Image<TRing>(this TRing ring, Fold fold, int k) where TRing : RegionRing =>
+        k == 0 ? ring : (TRing)ring.Mapped((x, z) => fold.Point(x, z, k));
+
+    /// <summary>The <paramref name="k"/>-th image of a block volume.</summary>
+    public static BlockCuboid Image(this BlockCuboid box, Fold fold, int k) => fold.Image(box, k);
+
+    /// <summary>A size along the axes of the <paramref name="k"/>-th image.</summary>
+    public static BlockSize Image(this BlockSize size, Fold fold, int k)
+    {
+        var (width, depth) = fold.ImageTurn(k).Extent(size.Width, size.Depth);
+        return size with { Width = width, Depth = depth };
+    }
+
+    /// <summary>The yaw that looks on the <paramref name="k"/>-th image the way <paramref name="yaw"/> looks here, in [0, 360).</summary>
+    public static double YawImage(this Fold fold, double yaw, int k)
+    {
+        var facing = Heading.Direction(yaw, 0).Turned(fold, k);
+        return Math.Round(Heading.FullTurn(Heading.YawTo(0, 0, facing.X, facing.Z)), 1);
+    }
+
+    /// <summary>The door on the <paramref name="k"/>-th image, its wall turned with it.</summary>
+    public static StatedDoor Image(this StatedDoor door, Fold fold, int k) =>
+        door.Mapped((x, z) => fold.Point(x, z, k), edge => edge.Turned(fold.ImageTurn(k)));
+
+    /// <summary>The house on the <paramref name="k"/>-th image, on whole blocks.</summary>
+    public static RoomHouse Image(this RoomHouse house, Fold fold, int k) =>
+        k == 0 ? house : house.Mapped(rect => fold.Image(rect, k).Rounded(), fold.ImageTurn(k));
+
+    /// <summary>The chest on the <paramref name="k"/>-th image.</summary>
+    public static ChestMarker Image(this ChestMarker chest, Fold fold, int k)
+    {
+        var (x, z) = fold.ImageCell(chest.X, chest.Z, k);
+        return chest with
+        {
+            X = x, Z = z, Stamp = chest.Stamp.At(k),
+            Facing = SideWords.OfWord(chest.Facing)?.Turned(fold.ImageTurn(k)).Word() ?? chest.Facing,
+        };
+    }
+
+    /// <summary>The wall on the <paramref name="k"/>-th image, each corner on the block corner it lands on.</summary>
+    public static WallStructure Image(this WallStructure wall, Fold fold, int k) => wall with
+    {
+        Points = [.. wall.Points.Select(point =>
+        {
+            var (x, z) = fold.Point(point[0], point[1], k);
+            return new[] { (int)Math.Round(x), (int)Math.Round(z) };
+        })],
+        Stamp = wall.Stamp.At(k),
+    };
+}

@@ -94,7 +94,7 @@ public static class SymmetryExpander
     {
         var authored = new List<PieceArea>();
         foreach (var area in areas)
-            if (symmetry is null || !Enumerable.Range(1, symmetry.Order - 1).Any(step => authored.Any(earlier => TransformRing(earlier, symmetry, step).SameGround(area))))
+            if (symmetry is null || !Enumerable.Range(1, symmetry.Order - 1).Any(step => authored.Any(earlier => earlier.Image(symmetry, step).SameGround(area))))
                 authored.Add(area);
         return authored;
     }
@@ -108,7 +108,7 @@ public static class SymmetryExpander
         foreach (var ring in rings)
             for (var k = 0; k < fold.Order; k++)
             {
-                var image = k == 0 ? ring : (T)TransformRing(ring, fold, k);
+                var image = ring.Image(fold, k);
                 if (!held.Any(kept => kept.SameGround(image))) held.Add(k == 0 || unnamed is null ? image : unnamed(image));
             }
         return held;
@@ -133,12 +133,12 @@ public static class SymmetryExpander
                     Team = target,
                     Id = "", Stamp = src.Stamp.At(k),
                     Reflected = src.Reflected != fold.Reflects(k),
-                    Point = TransformPt(src.Point, fold, k),
-                    Protection = [.. src.Protection.Select(ring => TransformRing(ring, fold, k))],
-                    Yaw = TransformYaw(src.Yaw, fold, k),
-                    House = src.House?.Mapped(rect => TransformRect(rect, fold, k), fold.ImageTurn(k)),
-                    Iron = [.. src.Iron.Select(iron => TransformPt(iron, fold, k))],
-                    Doors = TransformDoors(src.Doors, fold, k),
+                    Point = src.Point.Image(fold, k),
+                    Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
+                    Yaw = fold.YawImage(src.Yaw, k),
+                    House = src.House?.Image(fold, k),
+                    Iron = [.. src.Iron.Select(iron => iron.Image(fold, k))],
+                    Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
                 });
             }
         }
@@ -165,15 +165,15 @@ public static class SymmetryExpander
                     Id = "", Stamp = src.Stamp.At(k),
                     Reflected = src.Reflected != fold.Reflects(k),
                     Color = "",   // orbit copies default to the new owner team's colour (WoolGenerator.ColorSlug)
-                    Protection = [.. src.Protection.Select(ring => TransformRing(ring, fold, k))],
-                    House = src.House?.Mapped(rect => TransformRect(rect, fold, k), fold.ImageTurn(k)),
-                    Doors = TransformDoors(src.Doors, fold, k),
-                    Spawn = TransformPt(src.Spawn, fold, k),
+                    Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
+                    House = src.House?.Image(fold, k),
+                    Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
+                    Spawn = src.Spawn.Image(fold, k),
                     Monuments = [.. src.Monuments.Select(m => m with
                     {
                         // shift the capturing team by the same orbit step; transform its capture block
                         Team = RemapTeam(teams, m.Team, k),
-                        Location = TransformBlock(m.Location, fold, k),
+                        Location = m.Location.BlockImage(fold, k),
                     })],
                 });
             }
@@ -212,10 +212,10 @@ public static class SymmetryExpander
                     // PGM rejects a nameless destroyable, and one name for both teams reads as one goal —
                     // so the copy takes its new owner's, the same form the plan compiler mints.
                     Name = $"{owner.Name} Monument",
-                    Anchor = TransformAnchor(src.Anchor, fold, k, (src.Extent.Width, src.Extent.Depth)),
-                    Size = TransformSize(src.Size, fold, k),
-                    Core = TransformSize(src.Core, fold, k),
-                    Box = TransformBox(src.Box, fold, k),
+                    Anchor = src.Anchor.AnchorImage((src.Extent.Width, src.Extent.Depth), fold, k),
+                    Size = src.Size?.Image(fold, k),
+                    Core = src.Core?.Image(fold, k),
+                    Box = src.Box?.Image(fold, k),
                 });
             }
         }
@@ -242,8 +242,8 @@ public static class SymmetryExpander
                 {
                     Owner = owner.Id,
                     Id = "", Stamp = src.Stamp.At(k),
-                    Anchor = TransformAnchor(src.Anchor, fold, k, ObjectiveFootprint.Core(src.Size)),
-                    Box = TransformBox(src.Box, fold, k),
+                    Anchor = src.Anchor.AnchorImage(ObjectiveFootprint.Core(src.Size), fold, k),
+                    Box = src.Box?.Image(fold, k),
                 });
             }
         }
@@ -265,8 +265,8 @@ public static class SymmetryExpander
                 if (!have.Add(team.Id)) continue;
                 result.Add(src with
                 {
-                    Stamp = src.Stamp.At(k), Team = team.Id, Box = TransformBox(src.Box, fold, k)!.Value,
-                    Door = src.Door is { } edge ? new StatedDoor(edge).Fanned(fold, k).Edge : null,
+                    Stamp = src.Stamp.At(k), Team = team.Id, Box = src.Box.Image(fold, k),
+                    Door = src.Door is { } edge ? new StatedDoor(edge).Image(fold, k).Edge : null,
                 });
             }
         }
@@ -289,7 +289,7 @@ public static class SymmetryExpander
             {
                 var team = teams[(index + k) % teams.Count];
                 if (!have.Add((zone.Id, team.Id))) continue;
-                List<RegionRing> area = [.. zone.Area.Select(ring => TransformRing(ring, fold, k))];
+                List<RegionRing> area = [.. zone.Area.Select(ring => ring.Image(fold, k))];
                 if (!owned.Any(kept => kept.Team == team.Id && kept.Area.SequenceEqual(area)))
                     result.Add(zone with { Team = team.Id, Area = area });
             }
@@ -302,13 +302,13 @@ public static class SymmetryExpander
     {
         if (authored is null || fold.Order == 1) return authored;
         var result = new List<SpawnerIntent>(authored);
-        var placed = authored.Select(spawner => (spawner.At.X, spawner.At.Z)).ToList();
+        var placed = authored.Select(spawner => spawner.At).ToList();
         foreach (var src in authored)
             for (var k = 1; k < fold.Order; k++)
             {
-                var at = TransformPt(src.At, fold, k);
-                if (placed.Any(seen => SamePoint(seen, (at.X, at.Z)))) continue;
-                placed.Add((at.X, at.Z));
+                var at = src.At.Image(fold, k);
+                if (placed.Any(seen => ((Vec3)seen).Beside(at, 0.5))) continue;
+                placed.Add(at);
                 result.Add(src with { Id = $"{src.Id}-{k + 1}", At = at });
             }
         return result;
@@ -319,15 +319,15 @@ public static class SymmetryExpander
     {
         if (authored is null || fold.Order == 1) return authored;
         var result = PieceNames.Assign(authored);
-        var placed = result.Select(p => Pad(p.Anchor, p.PadSize)).ToList();
+        var placed = result.Select(p => ObjectiveFootprint.Anchored(p.Anchor, ObjectiveFootprint.ControlPoint(p.PadSize))).ToList();
 
         foreach (var src in result.ToList())
             for (var k = 1; k < fold.Order; k++)
             {
-                var anchor = TransformAnchor(src.Anchor, fold, k, ObjectiveFootprint.ControlPoint(src.PadSize));
+                var anchor = src.Anchor.AnchorImage(ObjectiveFootprint.ControlPoint(src.PadSize), fold, k);
                 // An image overlapping a pad already placed is that pad: its own image, which about a centre on a
                 // grid line is the middle pad one block over, or a point another authored one already holds.
-                var pad = Pad(anchor, src.PadSize);
+                var pad = ObjectiveFootprint.Anchored(anchor, ObjectiveFootprint.ControlPoint(src.PadSize));
                 if (placed.Any(seen => ShapeRelation.Of(seen, pad).Overlaps)) continue;
                 placed.Add(pad);
                 result.Add(src with
@@ -359,7 +359,7 @@ public static class SymmetryExpander
                     Team = team.Id,
                     Name = "",
                     Color = null,
-                    Net = TransformBox(src.Net, fold, k),
+                    Net = src.Net?.Image(fold, k),
                     Posts = [.. src.Posts.Select(post => Turned(post, k) with { Name = post.Name })],
                 });
             }
@@ -369,8 +369,8 @@ public static class SymmetryExpander
         FlagPostIntent Turned(FlagPostIntent post, int k) => post with
         {
             Stamp = post.Stamp.At(k),
-            At = TransformBlock(post.At, fold, k),
-            Yaw = post.Yaw is { } yaw ? TransformYaw(yaw, fold, k) : null,
+            At = post.At.BlockImage(fold, k),
+            Yaw = post.Yaw is { } yaw ? fold.YawImage(yaw, k) : null,
         };
 
         // A post's image on the block beside a placed post, or on it, is that post: about a centre on a grid
@@ -384,7 +384,7 @@ public static class SymmetryExpander
                 {
                     var image = Turned(src, k);
                     var cell = Cell(image.At);
-                    if (placed.Any(seen => Math.Abs(seen.X - cell.X) <= 1 && Math.Abs(seen.Z - cell.Z) <= 1)) continue;
+                    if (placed.Any(seen => seen.StepsTo(cell) <= 1)) continue;
                     placed.Add(cell);
                     filled.Add(image with { Name = src.Name.Length > 0 ? $"{src.Name} {k + 1}" : "" });
                 }
@@ -393,76 +393,7 @@ public static class SymmetryExpander
     }
 
     // Half a block: a position is authored on the half-block lattice, so two nearer than that are one.
-    private static bool SamePoint((double X, double Z) a, (double X, double Z) b)
-        => Math.Abs(a.X - b.X) < 0.5 && Math.Abs(a.Z - b.Z) < 0.5;
-
-    private static (int X, int Z) Cell(Pt at) => Column.Holding(at.X, at.Z);
-
-    /// <summary>The cells a capture point's pad covers, as the stamper lays it.</summary>
-    private static ColumnRect Pad(Pt anchor, int size)
-    {
-        var (x, z) = ObjectiveFootprint.AnchorCell(anchor.X, anchor.Z);
-        var (width, depth) = ObjectiveFootprint.ControlPoint(size);
-        return ObjectiveFootprint.Centred(x, z, width, depth);
-    }
-
-    private static BlockCuboid? TransformBox(BlockCuboid? box, Fold fold, int k) =>
-        box is { } source ? fold.Image(source, k) : null;
-
-    private static Pt TransformAnchor(Pt anchor, Fold fold, int k, (int Width, int Depth) footprint)
-    {
-        var (x, z) = ObjectiveFootprint.ImageAnchor(
-            anchor.X, anchor.Z, fold, k, footprint.Width, footprint.Depth);
-        return new Pt(x, anchor.Y, z);
-    }
-
-    private static BlockSize? TransformSize(BlockSize? size, Fold fold, int k)
-    {
-        if (size is not { } stated) return null;
-        return fold.ImageTurn(k).Transposes() ? stated with { Width = stated.Depth, Depth = stated.Width } : stated;
-    }
-
-    private static Pt TransformBlock(Pt p, Fold fold, int k)
-    {
-        bool wholeX = double.IsInteger(p.X), wholeZ = double.IsInteger(p.Z);
-        var (x, z) = fold.Point(wholeX ? p.X + 0.5 : p.X, wholeZ ? p.Z + 0.5 : p.Z, k);
-        var (imageWholeX, imageWholeZ) = fold.ImageTurn(k).Transposes() ? (wholeZ, wholeX) : (wholeX, wholeZ);
-        return new Pt(imageWholeX ? x - 0.5 : x, p.Y, imageWholeZ ? z - 0.5 : z);
-    }
-
-    // ── geometry (exact reflect/rotate, matching PGM MirroredRegion) ──────────────────────────────────
-    // The reflection itself is exact float arithmetic for every mode (n² ∈ {1,2} ⇒ the 2/n² cancels;
-    // rotations are coordinate swaps). A position — where a player stands, a rectangle's edge — turns as a
-    // point; what names a block turns as that block (TransformBlock, TransformBox, TransformAnchor). A
-    // rectangle's bounds live on the 1×1 block grid, so TransformRect snaps corners to whole blocks — a drawn
-    // 20×50 box stays exactly 20×50 through the orbit.
-    private static Pt TransformPt(Pt p, Fold fold, int k)
-    {
-        var (x, z) = fold.Point(p.X, p.Z, k);
-        return new Pt(x, p.Y, z);
-    }
-
-    private static RegionRing TransformRing(RegionRing ring, Fold fold, int k) =>
-        ring.Mapped((x, z) => fold.Point(x, z, k));
-
-    private static Rectangle TransformRect(Rectangle r, Fold fold, int k) =>
-        fold.Image(r, k).Rounded();
-
-    // Transform a Minecraft yaw by running its facing vector through the linear part of the symmetry op
-    // (origin 0). Yaw 0 faces +Z (south); facing = (-sin, cos), inverse yaw = atan2(-x, z). Unlike the
-    // coordinate transforms this goes through atan2, so round away the float noise (90.00000001 → 90).
-    private static double TransformYaw(double yaw, Fold fold, int k)
-    {
-        var rad = yaw * Math.PI / 180.0;
-        var (tx, tz) = fold.ImageTurn(k).About(-Math.Sin(rad), Math.Cos(rad), 0, 0);
-        var deg = Math.Atan2(-tx, tz) * 180.0 / Math.PI;
-        return Math.Round(((deg % 360) + 360) % 360, 1);
-    }
-
-    // The walls a room opens through, as the edges their outward normals point at once turned by the linear
-    // part of the symmetry op. Order is kept, because the first door is the one a room is measured from.
-    private static List<StatedDoor> TransformDoors(List<StatedDoor> doors, Fold fold, int k) =>
-        [.. doors.Select(door => door.Fanned(fold, k))];
+    private static Column Cell(Pt at) => Column.Holding(at.X, at.Z);
 
     // ── helpers ─────────────────────────────────────────────────────────────────────────
     private static int IndexOfTeam(List<TeamDef> teams, string id)

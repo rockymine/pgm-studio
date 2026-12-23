@@ -32,7 +32,7 @@ public sealed class RoomStyleTests
 
     private static RoomFrame Baseline(Side? spawnDoor = null) =>
         RoomFrames.Resolve(new ColumnRect(-5, -5, 5, 5), new ColumnRect(-4, -4, 4, 4), shellBound: true, 0, 0,
-            spawnDoor is { } door ? [new AskedDoor(door)] : RoomFrames.EntryDoors([(-5, -5, 5, -5)], new ColumnRect(-5, -5, 5, 5)),
+            spawnDoor is { } door ? [new AskedDoor(door)] : RoomFrames.EntryDoors([new(-5, -5, 5, -5)], new ColumnRect(-5, -5, 5, 5)),
             spawn: spawnDoor is not null, out _)!;
 
     // ── the shipped shell, unmoved ─────────────────────────────────────────────────────────────────

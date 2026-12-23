@@ -139,7 +139,7 @@ public sealed class Standing
     public (IReadOnlyList<Side> Sides, double? Yaw) ObserverFacing()
     {
         var stated = Intent.Observer ?? new ObserverIntent();
-        var (x, z) = ObjectiveFootprint.AnchorCell(stated.Point.X, stated.Point.Z);
+        var (x, z) = ObjectiveFootprint.AnchorCell(stated.Point);
         return ObserverSides.Of(x, z, stated.Yaw, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
     }
 
@@ -148,8 +148,7 @@ public sealed class Standing
     private IReadOnlyList<RegionRing> ProtectionOf(IReadOnlyList<RegionRing> stated, Pt marker, PieceId piece)
     {
         if (stated.Count > 0 || PadOf(piece) is null) return stated;
-        var room = RoomFrames.Default(marker.X, marker.Z);
-        return [new Rectangle(room.MinX, room.MinZ, room.MaxX, room.MaxZ)];
+        return [(Rectangle)RoomFrames.Default(marker.X, marker.Z)];
     }
 
     private IReadOnlyList<string> Capturers(WoolIntent wool) => wool.Monuments.Count > 0

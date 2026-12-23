@@ -105,4 +105,12 @@ public sealed class ColumnRectTests
         await Assert.That(ColumnRect.FromSize(0, 0, 9, 6).Middle(3, 2)).IsEqualTo(ColumnRect.FromSize(3, 2, 3, 2));
         await Assert.That(ColumnRect.FromSize(0, 0, 8, 8).Middle(3, 5)).IsEqualTo(ColumnRect.FromSize(2, 1, 3, 5));
     }
+
+    [Test]
+    [Arguments(Side.North, 1, 0, 5, 7)]
+    [Arguments(Side.South, 1, 2, 5, 9)]
+    [Arguments(Side.West, -1, 2, 5, 7)]
+    [Arguments(Side.East, 1, 2, 7, 7)]
+    public async Task A_side_grows_alone(Side side, int minX, int minZ, int maxX, int maxZ)
+        => await Assert.That(new ColumnRect(1, 2, 5, 7).Grown(side, 2)).IsEqualTo(new ColumnRect(minX, minZ, maxX, maxZ));
 }

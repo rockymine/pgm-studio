@@ -16,17 +16,20 @@ public static partial class PgmText
 
     private static readonly HashSet<string> Dyes = [.. WoolColors.All.Append("light_gray").Select(Simple)];
 
+    /// <summary>The game ticks of one second.</summary>
+    public const int TicksPerSecond = 20;
+
     /// <summary>A number of seconds, a text such as <c>1h30m</c>, or <c>oo</c> for no end.</summary>
     public static bool IsDuration(string text) => IsInfinite(text) || IsNumber(text) || Ticks(text) is not null;
 
     /// <summary>A duration in game ticks, or null where it has no end or is none.</summary>
     public static long? Ticks(string text)
     {
-        if (IsNumber(text)) return (long)(double.Parse(text, CultureInfo.InvariantCulture) * 20);
+        if (IsNumber(text)) return (long)(double.Parse(text, CultureInfo.InvariantCulture) * TicksPerSecond);
         var parts = Duration().Match(text);
         if (!parts.Success || text.Length == 0 || text.EndsWith('t')) return null;
         double Part(string name) => parts.Groups[name] is { Success: true } part ? double.Parse(part.Value, CultureInfo.InvariantCulture) : 0;
-        return (long)((((Part("d") * 24 + Part("h")) * 60 + Part("m")) * 60 + Part("s")) * 20);
+        return (long)((((Part("d") * 24 + Part("h")) * 60 + Part("m")) * 60 + Part("s")) * TicksPerSecond);
     }
 
     /// <summary>A number with an end.</summary>

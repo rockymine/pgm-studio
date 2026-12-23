@@ -115,6 +115,15 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>The rectangle with <paramref name="margin"/> columns added on every side.</summary>
     public ColumnRect Grown(int margin) => new(MinX - margin, MinZ - margin, MaxX + margin, MaxZ + margin);
 
+    /// <summary>The rectangle with <paramref name="margin"/> columns added beyond one side, or taken off it for a negative margin.</summary>
+    public ColumnRect Grown(Side side, int margin) => side switch
+    {
+        Side.North => this with { MinZ = MinZ - margin },
+        Side.South => this with { MaxZ = MaxZ + margin },
+        Side.West => this with { MinX = MinX - margin },
+        _ => this with { MaxX = MaxX + margin },
+    };
+
     /// <summary>The fewest columns between <paramref name="inner"/> and any side, negative where it reaches past one.</summary>
     public int MarginRound(ColumnRect inner) =>
         Math.Min(Math.Min(inner.MinX - MinX, MaxX - inner.MaxX), Math.Min(inner.MinZ - MinZ, MaxZ - inner.MaxZ));
