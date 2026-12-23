@@ -521,6 +521,7 @@ material, and the block keeps its owner.
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
 piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
 goes down from the top block. A mask reads its noise at the column's canonical image, so all images lie alike.
+What a cover writes over is the placer's answer, `Placer.Lands`. An `OwnerMask` asks the record who owns a block.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it
