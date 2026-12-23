@@ -3,6 +3,7 @@ using PgmStudio.Build.Painting;
 using PgmStudio.Build.Render;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Measures;
 using PgmStudio.Render.Debug;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
@@ -118,8 +119,8 @@ public static class DebugTones
     /// <summary>The colour of a block as the biome of its column tints it.</summary>
     public static int BlockColor(BuiltWorld built, int x, int y, int z)
     {
-        var (id, data) = built.World.GetBlock(x, y, z);
-        return BiomeColours.PackedRgb(id, data, built.World.GetBiome(x, z), x, z);
+        var block = BlockRead.Of(built.World, x, y, z);
+        return BiomeColours.PackedRgb(block.Id, block.Data, built.World.GetBiome(x, z), x, z);
     }
 
     /// <summary>Paints the tones on a board, every tone outside <paramref name="only"/> in one grey.</summary>

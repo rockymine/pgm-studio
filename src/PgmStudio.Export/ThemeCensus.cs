@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using System.Text;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Scan;
@@ -108,18 +109,8 @@ public static class ThemeCensus
         return text.ToString();
     }
 
-    /// <summary>The block a cell's surface reads as in the finished world — the first block found scanning
-    /// down from the course under <see cref="BuiltWorld.Surface"/>, since a cut or a levelling leaves the
-    /// recorded surface over air, and air is not a material a theme spends. Air where the column is empty.</summary>
-    private static (int Id, int Data) SurfaceBlock(BuiltWorld built, (int X, int Z) cell)
-    {
-        for (var y = built.Surface[cell] - 1; y >= 0; y--)
-        {
-            var block = built.World.GetBlock(cell.X, y, cell.Z);
-            if (block.Id != 0) return block;
-        }
-        return (0, 0);
-    }
+    private static (int Id, int Data) SurfaceBlock(BuiltWorld built, (int X, int Z) cell) =>
+        BlockRead.Top(built.World, cell.X, cell.Z, built.Surface[cell] - 1) is { } top ? (top.Id, top.Data) : (Blocks.Air, 0);
 
     private static string? ThemeOf(IReadOnlyList<BuildStep> paints, (int X, int Z) cell, int top)
     {
