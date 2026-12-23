@@ -75,6 +75,27 @@ public static class Code
         }
     }
 
+    /// <summary>Whether a member is reached from outside its type.</summary>
+    public static bool Public(MemberDeclarationSyntax member) => member.Modifiers.Any(SyntaxKind.PublicKeyword)
+        || member.Parent is InterfaceDeclarationSyntax || member is EnumMemberDeclarationSyntax;
+
+    /// <summary>Whether a type and every type it nests in are public.</summary>
+    public static bool Visible(BaseTypeDeclarationSyntax type) =>
+        type.AncestorsAndSelf().OfType<BaseTypeDeclarationSyntax>().All(Public);
+
+    /// <summary>The first sentence of a declaration's summary, or nothing where it states none.</summary>
+    public static string Purpose(SyntaxNode node)
+    {
+        var doc = node.GetLeadingTrivia().Select(trivia => trivia.GetStructure()).OfType<DocumentationCommentTriviaSyntax>().FirstOrDefault();
+        var summary = doc?.Content.OfType<XmlElementSyntax>().FirstOrDefault(element => element.StartTag.Name.ToString() == "summary");
+        if (summary is null) return "";
+        var text = Regex.Replace(summary.Content.ToString(), @"<\w+\s+(?:cref|name|langword)=""([^""]+)""\s*/>", "$1");
+        text = Regex.Replace(Regex.Replace(text, @"<[^>]+>", ""), @"\s*///\s*", " ");
+        text = Regex.Replace(System.Net.WebUtility.HtmlDecode(text), @"\s+", " ").Trim();
+        var end = text.IndexOf(". ", StringComparison.Ordinal);
+        return (end > 0 ? text[..(end + 1)] : text).Replace('\t', ' ');
+    }
+
     /// <summary>A node's text on one line, cut to a readable length.</summary>
     public static string Excerpt(string text)
     {

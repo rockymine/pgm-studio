@@ -26,7 +26,7 @@ public static class StageAnswers
         foreach (var point in standing.Intent.ControlPoints ?? [])
             foreach (var (region, box) in new[] { ("capture pad", standing.PadOf(point)), ("objective marker", standing.MarkerOf(point)) })
             {
-                if (box is not { } display || display.Blocks().Any(at => Blocks.Is(world.GetBlock(at.X, at.Y, at.Z).Id, BlockTag.Recoloured))) continue;
+                if (box is not { } display || display.Blocks().Any(at => BlockRead.Of(world, at.X, at.Y, at.Z).Is(BlockTag.Recoloured))) continue;
                 yield return new Finding(ObjectiveRules.PointNeverChangesColour,
                     $"the {region} of the capture point from ({display.MinX}, {display.MinZ}) "
                     + $"to ({display.LastX}, {display.LastZ}) has no block that takes the team colour",
@@ -62,8 +62,7 @@ public static class StageAnswers
     {
         if (spans.Count == 0 || !site.Terrain.Ground.TryGetValue(cell, out var ground)) return false;
         var top = ground;
-        while (top < VoxelWorld.MaxHeight && site.World.GetBlock(cell.X, top, cell.Z).Id != Blocks.Air
-               && site.Log.BlockAt(cell.X, top, cell.Z) is not { Piece.Kind: PieceKinds.Snow }) top++;
+        while (site.Log.BlockAt(cell.X, top, cell.Z) is { Piece.Kind: not PieceKinds.Snow }) top++;
         return spans.Any(span => span.Floor <= top && ground < span.Top);
     }
 

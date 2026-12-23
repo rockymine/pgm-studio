@@ -278,7 +278,7 @@ file-based scripts `dotnet run` builds on demand, and three folders hold no code
 
 | Tool | References | Is |
 |---|---|---|
-| `PgmStudio.CodeCheck` | `Vocabulary` | the one checker of the code's structure: one index of the repository, the writing, geometry, kernel, homes, writers, twins and moves rules, their debt lists under `tools/debts/`, and the verbs `trace`, `check` and `gate`; tested by `tests/PgmStudio.CodeCheck.Tests` |
+| `PgmStudio.CodeCheck` | `Vocabulary` | the one checker of the code's structure: one index of the repository, the writing, geometry, kernel, homes, writers, readings, twins and moves rules, their debt lists under `tools/debts/`, and the verbs `trace`, `check`, `gate` and `readings`, which lists every reading of the map with its question; tested by `tests/PgmStudio.CodeCheck.Tests` |
 | `PgmStudio.RoundTrip` | `Pgm`, `Analysis`, `Build` | the corpus regression net (`--goldens`): the four map-level derivations over every corpus map, diffed against `corpus-goldens.json` |
 
 **`Export` exists so the export path is reachable without the web host.** `WorldBuilder` and
