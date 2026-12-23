@@ -1,10 +1,11 @@
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Measures;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Painting;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>The courses each shape of one material adds to the ground, which are the ones its material paints.</summary>
 internal sealed class OwnCourses

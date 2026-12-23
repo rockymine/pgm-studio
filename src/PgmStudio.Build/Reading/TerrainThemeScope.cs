@@ -30,7 +30,8 @@ public static class TerrainThemeScope
             ? mapTheme : TerrainTheme.Default;
 
         var shapeTheme = new Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)>();
-        foreach (var layer in SketchLayout.Stack(layout))
+        var layers = SketchLayout.Stack(layout);
+        foreach (var layer in layers)
             foreach (var s in layer.Shapes)
                 if (MaterialOf(s) is { } material)
                     shapeTheme[(layer.Id!, s.Id)] = (MaterialName(s.Id), TerrainTheme.OfMaterial(material, mapDefault));
@@ -56,7 +57,7 @@ public static class TerrainThemeScope
         var madeOf = MadeOfMaterial(layout);
         PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
 
-        var standing = SketchLayout.Stack(layout).Where(layer => !layer.OfThing && layer.Shapes.Any(StandsOnGround))
+        var standing = layers.Where(layer => !layer.OfThing && layer.Shapes.Any(StandsOnGround))
             .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
                 .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
                     new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
