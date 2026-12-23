@@ -64,9 +64,9 @@ public sealed class DistanceTests
 
         // Seats beside the chests: x -7 and x 5.
         await Assert.That(Distance.Walked(open, near, far)).IsEqualTo(12);
-        await Assert.That(Relations.WalkableBetween(open, near, far).Holds).IsTrue();
+        await Assert.That(Relations.JoinedByAWalk(open, near, far).Holds).IsTrue();
         await Assert.That(Distance.Walked(parted, near, far)).IsNull();
-        await Assert.That(Relations.WalkableBetween(parted, near, far).Holds).IsFalse();
+        await Assert.That(Relations.JoinedByAWalk(parted, near, far).Holds).IsFalse();
         await Assert.That(Distance.Walked(new Space(record), near, far)).IsNull();
     }
 }

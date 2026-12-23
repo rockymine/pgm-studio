@@ -255,7 +255,7 @@ public sealed class BuiltWalkTests
     }
 
     private static TeamWay ToWool(BuiltWorld built, Dict doc) =>
-        TeamWays.All(MapWalk.Built(built, doc).Space!, PgmStudio.Minecraft.Movement.WalkAim.Reach).Single(way => way.Word == PieceKinds.WoolRoom);
+        TeamWays.All(MapWalk.Built(built, doc).Space!, MeasureWay.FewestBlocksWalk).Single(way => way.Word == PieceKinds.WoolRoom);
 
     /// <summary>A rule over the blocks x0..x1, z0..z1 that forbids breaking anything in them.</summary>
     private static void NoBreakingIn(Dict doc, int x0, int z0, int x1, int z1)

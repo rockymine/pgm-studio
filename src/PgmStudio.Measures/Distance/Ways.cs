@@ -12,7 +12,7 @@ public static class Ways
     public static IReadOnlyList<(Placed To, WalkCost Cost)> From(Space space, Placed from) =>
         space.Once($"{nameof(Ways)} {from.Subject}", () =>
         {
-            var field = Walk.Field(from.Seat, space.Ground!, Walks.Aim(MeasureWay.FewestBlocksWalk));
+            var field = Walks.Field(from.Seat, space.Ground!, MeasureWay.FewestBlocksWalk);
             return (IReadOnlyList<(Placed To, WalkCost Cost)>)
             [
                 .. space.Placed.Where(to => to.Subject.Piece != from.Subject.Piece && field.ContainsKey(to.Seat))
@@ -49,8 +49,8 @@ public static class Ways
         var rooms = space.Once($"rooms {room}", () => Subject.Columns(space.Record, room));
         return space.Once($"{nameof(Out)} {room} {seat}", () =>
         {
-            var outside = Walk.Field(seat, ground, WalkAim.Reach)
-                .Where(reached => reached.Value.Blocks == 0 && !rooms.Contains(reached.Key.Cell)).ToList();
+            var outside = Walks.Field(seat, ground, MeasureWay.WalkOnFoot)
+                .Where(reached => !rooms.Contains(reached.Key.Cell)).ToList();
             var nearest = outside.Select(reached => reached.Value.Distance).DefaultIfEmpty(0).Min();
             return outside.Where(reached => reached.Value.Distance <= nearest + 1).Select(reached => reached.Key).ToList();
         });

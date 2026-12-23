@@ -183,7 +183,7 @@ public static class MeasureCatalogue
         new("pointClear", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.PointClear),
         new("sharesFloorWidth", new(MeasureName.Distance, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.Floor), Of: Relations.SharesFloorWidth),
         new("centredOnFloor", new(MeasureName.Distance, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.Floor), Of: Relations.CentredOnFloor),
-        new("walkableBetween", new(MeasureName.Distance, MeasureWay.ShortestWalk, MeasureValue.Least), Between: Relations.WalkableBetween),
+        new("joinedByAWalk", new(MeasureName.Distance, MeasureWay.ShortestWalk, MeasureValue.Least), Between: Relations.JoinedByAWalk),
         new("inSightOf", new(MeasureName.Sight, MeasureWay.Line, MeasureValue.Count), Between: Relations.InSightOf),
     ];
 

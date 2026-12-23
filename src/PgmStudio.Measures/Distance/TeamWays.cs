@@ -43,20 +43,20 @@ public static class TeamWays
             ? space.Ground!.Narrowed(place => !closed.Any(area => area.Contains(place.X, place.Z))) : space.Ground!);
 
     /// <summary>Every team's walk to each goal it plays for and each spawn; a closed one ends at the edge.</summary>
-    /// <param name="aim">Which walk is taken.</param>
-    public static IReadOnlyList<TeamWay> All(Space space, WalkAim aim) => space.Once($"{nameof(TeamWays)} {aim}", () => (IReadOnlyList<TeamWay>)
-        [.. space.Stated.Spawns.Select(spawn => spawn.Team).Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(team => Of(space, team, aim))]);
+    /// <param name="walk">One of <see cref="MeasureWays.Walks"/>.</param>
+    public static IReadOnlyList<TeamWay> All(Space space, MeasureWay walk) => space.Once($"{nameof(TeamWays)} {walk}", () => (IReadOnlyList<TeamWay>)
+        [.. space.Stated.Spawns.Select(spawn => spawn.Team).Distinct(StringComparer.OrdinalIgnoreCase).SelectMany(team => Of(space, team, walk))]);
 
     /// <summary>The places walked through on <paramref name="way"/>, start first, or null where there is no walk.</summary>
-    public static WalkPath? Path(Space space, TeamWay way, WalkAim aim) =>
-        way.Ends is var (start, end) ? Walk.Between(start, end, Ground(space, way.Team), aim) : null;
+    public static WalkPath? Path(Space space, TeamWay way, MeasureWay walk) =>
+        way.Ends is var (start, end) ? Walks.Between(start, end, Ground(space, way.Team), walk) : null;
 
-    private static List<TeamWay> Of(Space space, string team, WalkAim aim)
+    private static List<TeamWay> Of(Space space, string team, MeasureWay walk)
     {
         var ground = Ground(space, team);
         var spawns = space.Stood.Where(thing => thing.Role == PlayRole.Start && Same(thing.Team, team)).ToList();
         var starts = spawns.Select(spawn => (spawn.Subject, spawn.Seat, Field: spawn.Seat is { } seat && ground.Passable.Contains(seat)
-            ? Walk.Field(seat, ground, aim == WalkAim.Comfort ? WalkAim.Travel : aim) : [])).ToList();
+            ? Walks.Field(seat, ground, walk) : new Dictionary<WalkPlace, WalkCost>())).ToList();
         var targets = space.Stood.Where(thing => !Same(thing.Team, team) || thing.Role != PlayRole.Start)
             .Where(thing => thing.Role != PlayRole.Score || thing.Team.Length == 0 || Same(thing.Team, team))
             .Concat(space.Deliveries.Where(thing => Same(thing.Team, team))).ToList();
@@ -68,7 +68,6 @@ public static class TeamWays
                 .OrderBy(way => way.At!.Value.Cost.Blocks).ThenBy(way => way.At!.Value.Cost.Distance).ToList();
             if (reached is not [var best, ..]) return new TeamWay(team, target.Subject, target.Word, target.Blocks, null, Cause(target.Seat));
             var (start, (end, cost)) = (best.Seat!.Value, best.At!.Value);
-            if (aim == WalkAim.Comfort) cost = Walk.Between(start, end, ground, aim)!.Cost;
             return new TeamWay(team, target.Subject, target.Word, target.Blocks, Walked(cost) ? cost : null,
                 cost.Blocks > kit ? WalkCauses.BeyondTheKit : null, Ends: Walked(cost) ? (start, end) : null);
         }).ToList();
@@ -86,7 +85,7 @@ public static class TeamWays
 
         bool Walked(WalkCost cost) => kit > 0 || cost.Blocks == 0;
 
-        (WalkPlace Place, WalkCost Cost)? Arrival(Dictionary<WalkPlace, WalkCost> field, Stood target)
+        (WalkPlace Place, WalkCost Cost)? Arrival(IReadOnlyDictionary<WalkPlace, WalkCost> field, Stood target)
         {
             if (target.Seat is not { } seat) return null;
             if (field.TryGetValue(seat, out var cost)) return (seat, cost);
@@ -99,7 +98,7 @@ public static class TeamWays
         }
 
         string Cause(WalkPlace? seat) => seat is { } at && spawns.Any(spawn => spawn.Seat is { } from
-            && space.Once($"{nameof(Cause)} {from}", () => Walk.Field(from, space.Ground!, WalkAim.Reach)).TryGetValue(at, out var cost) && Walked(cost))
+            && space.Once($"{nameof(Cause)} {from}", () => Walks.Field(from, space.Ground!, MeasureWay.FewestBlocksWalk)).TryGetValue(at, out var cost) && Walked(cost))
                 ? WalkCauses.Closed : WalkCauses.NoGround;
     }
 
