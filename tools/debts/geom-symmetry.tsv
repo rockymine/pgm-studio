@@ -11,9 +11,9 @@ src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	1
 src/PgmStudio.Build/Composition/Crossing/MidCarver.cs	MidCarver.BandContactsOk	2
 src/PgmStudio.Build/Composition/Crossing/MidCarver.cs	MidCarver.StoneLandCells	1
 src/PgmStudio.Build/Place/GoalOperations.cs	GoalOperations.PlaceChest	1
-src/PgmStudio.Build/Place/RoomOperations.cs	RoomOperations.RoomOf	2
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.TreeFootprints	1
 src/PgmStudio.Build/Reading/PropPieces.cs	PropPieces.Copies	2
+src/PgmStudio.Build/Reading/ReadMap.cs	ReadMap.CarryTo	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1
 src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1

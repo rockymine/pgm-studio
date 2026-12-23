@@ -33,7 +33,7 @@ public static class PorchBuilder
     {
         var roof = house.Style.Roof;
         var seated = new RoofField(porch.Roof, deck.Bounds, roof.Overhang, 0, roof.Pitch, house.Front, porch.ClimbsInHalves(roof),
-            deck.Wings[0].RidgeAlongX, house.Reflected);
+            deck.Wings[0].RidgeAlongX);
         return seated.Raised(house.FloorY + house.DoorHeight + 2 - seated.Trough);
     }
 
@@ -43,7 +43,7 @@ public static class PorchBuilder
         var run = deck.Bounds.Along(house.Front).Length - 1;
         var spans = Math.Max(1, (run + LongestSpan - 1) / LongestSpan);
         return Enumerable.Range(0, spans + 1).Select(index => openSide.ToMap(new Column(
-            house.Front.Handed(house.Reflected, 0, run, (int)Math.Round((double)index * run / spans)), -1)));
+            house.Front.Handed(reflected: false, 0, run, (int)Math.Round((double)index * run / spans)), -1)));
     }
 
     private static IEnumerable<Column> Rail(HouseDesign house, BuildingPlan deck)

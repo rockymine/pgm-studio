@@ -10,7 +10,6 @@ public sealed class RoofField
     public const int MaxEaveDrop = 2;
 
     private readonly int overhang, pitch;
-    private readonly bool reflected;
 
     /// <param name="form">Which roof this is.</param>
     /// <param name="walls">The columns of the building it stands on, walls included.</param>
@@ -20,13 +19,12 @@ public sealed class RoofField
     /// <param name="front">The wall a shed or a steep slope faces.</param>
     /// <param name="inHalves">Whether the roof climbs in half blocks.</param>
     /// <param name="ridgeAlongX">Whether the ridge runs along x; null for the longer side.</param>
-    /// <param name="reflected">Whether the building is mirrored.</param>
     public RoofField(
         RoofForm form, ColumnRect walls, int overhang, int baseY, int pitch, Side front, bool inHalves = false,
-        bool? ridgeAlongX = null, bool reflected = false)
+        bool? ridgeAlongX = null)
     {
         (Form, Walls, BaseY, Front, InHalves) = (form, walls, baseY, front, inHalves);
-        (this.overhang, this.pitch, this.reflected) = (Math.Max(0, overhang), Math.Max(1, pitch), reflected);
+        (this.overhang, this.pitch) = (Math.Max(0, overhang), Math.Max(1, pitch));
         RidgeAlongX = ridgeAlongX ?? walls.Depth <= walls.Width;
         Plan = walls.Grown(this.overhang);
         var crowns = Plan.Cells().Select(at => At(at).Crown).ToList();
@@ -64,7 +62,7 @@ public sealed class RoofField
     internal int Step => InHalves ? pitch : 2 * pitch;
 
     /// <summary>Whether a saltbox's steep slope is the one on the high side.</summary>
-    internal bool SteepIsHigh => AcrossRidge.Contains(Front) ? Front.Positive() : !Front.AlongRunsRight(reflected);
+    internal bool SteepIsHigh => AcrossRidge.Contains(Front) ? Front.Positive() : !Front.AlongRunsRight(reflected: false);
 
     /// <summary>The highest course any of the roof's columns tops out at.</summary>
     public int Peak { get; }
@@ -73,7 +71,7 @@ public sealed class RoofField
     public int Trough { get; }
 
     /// <summary>The same roof standing <paramref name="courses"/> higher.</summary>
-    public RoofField Raised(int courses) => new(Form, Walls, overhang, BaseY + courses, pitch, Front, InHalves, RidgeAlongX, reflected);
+    public RoofField Raised(int courses) => new(Form, Walls, overhang, BaseY + courses, pitch, Front, InHalves, RidgeAlongX);
 
     /// <summary>The roof at one column, inside its <see cref="Plan"/> or out of it.</summary>
     public RoofSpot At(Column at) => new(this, at);

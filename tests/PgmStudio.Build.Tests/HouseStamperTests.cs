@@ -1,3 +1,5 @@
+using PgmStudio.Build.Stamping;
+using PgmStudio.World;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
@@ -2089,89 +2091,49 @@ public sealed class HouseStamperTests
         return styles.Select(named => (Func<(string Name, HouseStyle Style)>)(() => named));
     }
 
+    /// <summary>Pieces of both parities on both axes, with a door on every wall. Each image's frame is resolved by itself, as the fan does.</summary>
     [Test]
     [MethodDataSource(nameof(RoomStyles))]
-    public async Task A_room_and_its_rot_180_image_stand_on_the_same_columns((string Name, HouseStyle Style) named)
+    public async Task Every_image_of_a_room_is_the_authored_house_turned((string Name, HouseStyle Style) named)
     {
-        // Pieces of both parities on both axes, each resolved with its door on every wall, against the piece a
-        // half-turn about the board's centre carries it onto — whose door is the opposite wall. A block cell x
-        // turns onto -1 - x. What must hold is geometry: which cells are built. A style's noise and cell
-        // materials are keyed on the world's own coordinates, so which stone lands where is not an image.
         var pieces = new[]
         {
-            (MinX: -10, MinZ: -80, MaxX: 10, MaxZ: -65, MarkerX: 0.0, MarkerZ: -72.0),
-            (MinX: -12, MinZ: -20, MaxX: -2, MaxZ: -8, MarkerX: -7.0, MarkerZ: -14.0),
-            (MinX: -11, MinZ: -19, MaxX: -2, MaxZ: -8, MarkerX: -6.5, MarkerZ: -13.5),
-            (MinX: -30, MinZ: -9, MaxX: -14, MaxZ: 9, MarkerX: -22.0, MarkerZ: 0.0),
+            (Rect: new ColumnRect(-10, -80, 10, -65), MarkerX: 0.0, MarkerZ: -72.0),
+            (Rect: new ColumnRect(-12, -20, -2, -8), MarkerX: -7.0, MarkerZ: -14.0),
+            (Rect: new ColumnRect(-11, -19, -2, -8), MarkerX: -6.5, MarkerZ: -13.5),
+            (Rect: new ColumnRect(-30, -9, -14, 9), MarkerX: -22.0, MarkerZ: 0.0),
         };
         var faults = new List<string>();
-        foreach (var piece in pieces)
-            foreach (var door in Sides.All)
-            {
-                var room = RoomFrames.Resolve(new ColumnRect(piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ), null,
-                    shellBound: true, piece.MarkerX, piece.MarkerZ, [new AskedDoor(door)], spawn: true, out _)!;
-                var image = RoomFrames.Resolve(new ColumnRect(-piece.MaxX, -piece.MaxZ, -piece.MinX, -piece.MinZ),
-                    null, shellBound: true, -piece.MarkerX, -piece.MarkerZ, [new AskedDoor(door.Opposite())], spawn: true, out _)!;
-                var (world, turned) = (new VoxelWorld(), new VoxelWorld());
-                HouseStamper.Stamp(world, room, FloorY, named.Style);
-                HouseStamper.Stamp(turned, image, FloorY, named.Style);
-
-                for (var x = piece.MinX - 4; x < piece.MaxX + 4; x++)
-                    for (var z = piece.MinZ - 4; z < piece.MaxZ + 4; z++)
-                        for (var y = FloorY - 4; y < FloorY + 50; y++)
-                            if ((world.GetBlock(x, y, z).Id == Blocks.Air)
-                                != (turned.GetBlock(-1 - x, y, -1 - z).Id == Blocks.Air))
-                                faults.Add($"{named.Name} {room.Width}x{room.Length} door {door.Word()} at ({x}, {y}, {z})");
-            }
-        await Assert.That(faults).IsEmpty();
-    }
-
-    [Test]
-    [MethodDataSource(nameof(RoomStyles))]
-    public async Task A_room_and_its_mirror_images_stand_on_the_same_columns((string Name, HouseStyle Style) named)
-    {
-        // The rot_180 comparison under the two mirrors. mirror_x carries block cell x onto -1 - x and keeps z,
-        // so a wall facing ±x turns onto the opposite wall and one facing ±z keeps its edge; mirror_z the same
-        // with the axes swapped. The image is a reflection, so its frame is resolved reflected — the fact the
-        // fan hands the resolver — and every choice a wall cannot centre has to land on the mirror of the
-        // original's.
-        var pieces = new[]
-        {
-            (MinX: -10, MinZ: -80, MaxX: 10, MaxZ: -65, MarkerX: 0.0, MarkerZ: -72.0),
-            (MinX: -12, MinZ: -20, MaxX: -2, MaxZ: -8, MarkerX: -7.0, MarkerZ: -14.0),
-            (MinX: -11, MinZ: -19, MaxX: -2, MaxZ: -8, MarkerX: -6.5, MarkerZ: -13.5),
-            (MinX: -30, MinZ: -9, MaxX: -14, MaxZ: 9, MarkerX: -22.0, MarkerZ: 0.0),
-        };
-        var faults = new List<string>();
-        foreach (var acrossX in new[] { true, false })
+        foreach (var fold in new[] { FoldMode.Rot90, FoldMode.MirrorX, FoldMode.MirrorZ, FoldMode.MirrorD1 }.Select(mode => new Fold(mode)))
             foreach (var piece in pieces)
                 foreach (var door in Sides.All)
                 {
-                    var room = RoomFrames.Resolve(new ColumnRect(piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ),
-                        null, shellBound: true, piece.MarkerX, piece.MarkerZ, [new AskedDoor(door)], spawn: true, out _)!;
-                    var mirroredDoor = door.AlongX() == acrossX ? door : door.Opposite();
-                    var image = (acrossX
-                        ? RoomFrames.Resolve(new ColumnRect(-piece.MaxX, piece.MinZ, -piece.MinX, piece.MaxZ), null,
-                            shellBound: true, -piece.MarkerX, piece.MarkerZ, [new AskedDoor(mirroredDoor)], spawn: true, out _)!
-                        : RoomFrames.Resolve(new ColumnRect(piece.MinX, -piece.MaxZ, piece.MaxX, -piece.MinZ), null,
-                            shellBound: true, piece.MarkerX, -piece.MarkerZ, [new AskedDoor(mirroredDoor)], spawn: true, out _)!)
-                        with { Reflected = true };
-                    var (world, mirrored) = (new VoxelWorld(), new VoxelWorld());
-                    HouseStamper.Stamp(world, room, FloorY, named.Style);
-                    HouseStamper.Stamp(mirrored, image, FloorY, named.Style, turn: acrossX ? Turn.FlipX : Turn.FlipZ);
+                    var authored = ImageOf(0);
+                    for (var k = 1; k < fold.Order; k++)
+                    {
+                        var (image, frame) = (ImageOf(k), fold.Images(default).ElementAt(k));
+                        if (piece.Rect.Grown(4).Cells().SelectMany(at => Enumerable.Range(FloorY - 4, 54).Select(y => (at, y)))
+                            .Any(cell => Turned(authored, frame, cell.at, cell.y) != image.GetBlock(frame.ToMap(cell.at).X, cell.y, frame.ToMap(cell.at).Z)))
+                            faults.Add($"{named.Name} {piece.Rect.Width}x{piece.Rect.Depth} door {door.Word()} {fold.Mode} image {k}");
+                    }
 
-                    for (var x = piece.MinX - 4; x < piece.MaxX + 4; x++)
-                        for (var z = piece.MinZ - 4; z < piece.MaxZ + 4; z++)
-                            for (var y = FloorY - 4; y < FloorY + 50; y++)
-                            {
-                                var (imageX, imageZ) = acrossX ? (-1 - x, z) : (x, -1 - z);
-                                if ((world.GetBlock(x, y, z).Id == Blocks.Air)
-                                    != (mirrored.GetBlock(imageX, y, imageZ).Id == Blocks.Air))
-                                    faults.Add($"{named.Name} {room.Width}x{room.Length} door {door.Word()} "
-                                               + $"mirror_{(acrossX ? "x" : "z")} at ({x}, {y}, {z})");
-                            }
+                    VoxelWorld ImageOf(int k)
+                    {
+                        var (markerX, markerZ) = fold.Point(piece.MarkerX, piece.MarkerZ, k);
+                        var room = RoomFrames.Resolve(fold.Image(piece.Rect, k), null, shellBound: true, markerX, markerZ,
+                            [new AskedDoor(door.Turned(fold.ImageTurn(k)))], spawn: true, out _)! with { Reflected = fold.Reflects(k) };
+                        var world = new VoxelWorld();
+                        HouseRecipe.Place(world, new WorldProvenance(), new PieceId(PieceKinds.Spawn, "spawn", k), room, FloorY, named.Style, -1, [], fold.Images(default).ElementAt(k));
+                        return world;
+                    }
                 }
         await Assert.That(faults).IsEmpty();
+
+        static (int Id, int Data) Turned(VoxelWorld world, Frame frame, Column at, int y)
+        {
+            var (id, data) = world.GetBlock(at.X, y, at.Z);
+            return (id, BlockGeometry.Turned(id, data, frame.Turn));
+        }
     }
 
     private static IEnumerable<(int X, int Z)> Cells(int width, int depth)

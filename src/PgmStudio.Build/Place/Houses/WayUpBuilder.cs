@@ -20,7 +20,7 @@ public static class WayUpBuilder
     {
         if (house.FrontWallOf(house.Storeys[^1].Plan) is not { } wall) return null;
         var run = wall.BetweenCorners;
-        int Handed(int fromLeft) => wall.Facing.Handed(house.Reflected, run.Min, run.Last, fromLeft);
+        int Handed(int fromLeft) => wall.Facing.Handed(reflected: false, run.Min, run.Last, fromLeft);
         var along = Handed(Math.Min(run.Min + 1, run.Last));
         if (house.Openings.Any(door => door.Wall == wall && Span.FromLast(door.Lo - 1, door.Along.Max).Contains(along)))
             along = Handed(Math.Max(run.Last - 1, run.Min));

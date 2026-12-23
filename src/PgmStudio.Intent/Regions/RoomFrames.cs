@@ -4,11 +4,22 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Intent;
 
-/// <summary>A door opening cut into a room shell wall: the <see cref="Edge"/> it sits on, the low
-/// along-axis block coordinate <see cref="Lo"/> (x for a Z edge, z for an X edge), and its
-/// <see cref="Width"/> in blocks. <see cref="Line"/> is the block line across that axis the door was stated
-/// on, where it names one — what tells two walls facing one way apart on a house of several wings.</summary>
-public readonly record struct RoomDoor(Side Edge, int Lo, int Width, int? Line = null);
+/// <summary>A door opening cut into the wall of a room.</summary>
+/// <param name="Edge">The side the wall stands on.</param>
+/// <param name="Lo">Its first block along the wall.</param>
+/// <param name="Width">Its width in blocks.</param>
+/// <param name="Line">The block line of the wall, where the door names one.</param>
+public readonly record struct RoomDoor(Side Edge, int Lo, int Width, int? Line = null)
+{
+    /// <summary>The door where <paramref name="frame"/> carries it.</summary>
+    public RoomDoor CarriedBy(Frame frame)
+    {
+        var line = Line ?? 0;
+        var opening = Edge.AlongX() ? ColumnRect.FromSize(Lo, line, Width, 1) : ColumnRect.FromSize(line, Lo, 1, Width);
+        var (image, edge) = (frame.ToMap(opening), Edge.Turned(frame.Turn));
+        return new RoomDoor(edge, image.Along(edge).Min, Width, Line is null ? null : image.Across(edge).Min);
+    }
+}
 
 /// <summary>A door asked of a room's frame: the wall it is cut in, the block coordinate along that wall it is
 /// centred on (x for a Z edge, z for an X edge), or null to centre it on the wall, and the block line across
