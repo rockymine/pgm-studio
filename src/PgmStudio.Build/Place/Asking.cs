@@ -22,7 +22,6 @@ public static class Asking
             if (finding.Severity == Severity.Decline && RulePolicy.Enforces(finding.Rule)) return finding;
             if (!said.Any(before => before.Key == finding.Key)) said.Add(judgement.Raised());
         }
-        if (Loses(space.Record, images) is { } lost) return lost;
         remarks.AddRange(said);
         return null;
     }

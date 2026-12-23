@@ -111,18 +111,27 @@ public sealed class InsideTests
     [Test]
     [Arguments(3, true)]
     [Arguments(4, false)]
-    public async Task A_prop_is_not_placed_where_a_house_takes_over_a_third_of_it(int inside, bool placed)
+    public async Task A_boulder_is_not_placed_where_a_house_takes_over_a_third_of_it(int inside, bool placed)
     {
         var (_, record) = Standing();
-        var piece = new Piece(Oak, new Placement(new Frame((0, 0)), Height.OnGround, Writes.Yield));
-        var step = Commit.Step(record, BuildOperations.Place, Oak,
-            [(null, [.. Enumerable.Range(0, 10).Select(at => new LaidBlock(at < inside ? 6 + at : -at, Floor + 2, 0, Blocks.Leaves, 0))])]);
 
-        var lost = Asking.Loses(record, [(piece, step)]);
+        var lost = Asking.Loses(record, [Reaching(record, new PieceId(PieceKinds.Boulder, "rock", 0), inside)]);
 
         await Assert.That(lost is null).IsEqualTo(placed);
         await Assert.That(lost?.Severity ?? Severity.Decline).IsEqualTo(Severity.Decline);
     }
+
+    [Test]
+    public async Task A_tree_is_placed_though_a_house_takes_most_of_its_crown()
+    {
+        var (world, record) = Standing();
+
+        await Assert.That(Asking.Stops(new Space(record, world), [Reaching(record, Oak, 6)], [])).IsNull();
+    }
+
+    private static (Piece Piece, BuildStep Step) Reaching(WorldProvenance record, PieceId prop, int inside) =>
+        (new Piece(prop, new Placement(new Frame((0, 0)), Height.OnGround, Writes.Yield)), Commit.Step(record, BuildOperations.Place, prop,
+            [(null, [.. Enumerable.Range(0, 10).Select(at => new LaidBlock(at < inside ? 6 + at : -at, Floor + 2, 0, Blocks.Leaves, 0))])]));
 
     [Test]
     public async Task A_house_with_an_open_roof_keeps_the_place_under_the_hole_clear()

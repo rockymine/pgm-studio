@@ -101,7 +101,8 @@ them when it is built, ground included. When another piece lays a block there la
 the house that takes the block out again. A chest, pad or door already there stays as it is.
 
 **Some pieces may stand inside a house.** They are what belongs to the house, a chest, and every piece laid in the stage
-of the game pieces. A tree or boulder that would lose more than a third of its blocks to a house is not placed. The
+of the game pieces. A boulder or schematic that would lose more than a third of its blocks to a house is not placed. A tree is
+placed all the same, and `prop keeps its blocks` complains of what it lost. The
 criterion `inside kept clear` complains of a foreign block that is there all the same.
 
 **The build says that it did so.** One report, `grass turned to dirt`, names the count, the blocks and the pieces. It is
