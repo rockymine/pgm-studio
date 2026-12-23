@@ -102,9 +102,9 @@ public sealed class DestroyableBlocksTests
     public async Task A_pillar_keeps_the_obsidian_it_asked_for(DestroyableStyle style)
     {
         // One to three blocks is what obsidian is for, and what half the corpus builds.
-        var (materials, correction) = DestroyableBlocks.Resolve(style, "obsidian");
+        var (materials, faults) = (DestroyableBlocks.Resolve(style, "obsidian"), Faults(style, "obsidian"));
         await Assert.That(materials).IsEqualTo("obsidian");
-        await Assert.That(correction).IsNull();
+        await Assert.That(faults).IsEmpty();
     }
 
     [Test]
@@ -113,20 +113,18 @@ public sealed class DestroyableBlocksTests
     public async Task A_goal_bigger_than_obsidian_is_worth_is_built_in_ender_stone(
         DestroyableStyle style, int blocks)
     {
-        var (materials, correction) = DestroyableBlocks.Resolve(style, "obsidian");
+        var (materials, faults) = (DestroyableBlocks.Resolve(style, "obsidian"), Faults(style, "obsidian"));
         await Assert.That(materials).IsEqualTo(DestroyableBlocks.Bulk);
-        await Assert.That(correction).IsNotNull();
-        await Assert.That(correction!).Contains(blocks.ToString());
-        await Assert.That(correction!).Contains(DestroyableBlocks.ObsidianLimit.ToString());
+        await Assert.That(faults.Single().Measured).IsEqualTo(new Measurement(blocks, High: DestroyableBlocks.ObsidianLimit));
     }
 
     [Test]
     public async Task A_cube_in_a_material_it_may_carry_is_left_alone()
     {
         // The cap is obsidian's, not the cube's: emerald and gold are exactly what the corpus builds them in.
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "emerald block").Correction)
-            .IsNull();
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube4, "gold block").Materials)
+        await Assert.That(Faults(DestroyableStyle.Cube3, "emerald block"))
+            .IsEmpty();
+        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube4, "gold block"))
             .IsEqualTo("gold block");
     }
 
@@ -136,20 +134,19 @@ public sealed class DestroyableBlocksTests
         // The silence this closes: BlockId falls back to obsidian while the name goes into the map.xml
         // verbatim, so the declared material matches nothing in its own region and the goal loads at zero
         // health. The correction is what the blocks were always going to be.
-        var (materials, correction) = DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, "diamond block");
+        var (materials, faults) = (DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, "diamond block"), Faults(DestroyableStyle.Pillar3, "diamond block"));
         await Assert.That(materials).IsEqualTo("obsidian");
-        await Assert.That(correction!).Contains("diamond block");
+        await Assert.That(faults.Single().Message).Contains("diamond block");
     }
 
     [Test]
     public async Task An_unbuildable_name_on_a_cube_takes_both_corrections_at_once()
     {
-        // Correcting the first fault produces the second — obsidian on a cube of 26 blocks of goal — so one resolve
-        // answers both and the caller writes one complaint.
-        var (materials, correction) = DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "diamond block");
+        // Correcting the first fault produces the second — obsidian on a cube of 26 blocks of goal — so both
+        // are said and the material is the bulk one.
+        var (materials, faults) = (DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "diamond block"), Faults(DestroyableStyle.Cube3, "diamond block"));
         await Assert.That(materials).IsEqualTo(DestroyableBlocks.Bulk);
-        await Assert.That(correction!).Contains("diamond block");
-        await Assert.That(correction!).Contains("26 blocks");
+        await Assert.That(faults.Select(fault => fault.Fault!.Value!)).IsEquivalentTo(["diamond block", "26"]);
     }
 
     [Test]
@@ -157,20 +154,23 @@ public sealed class DestroyableBlocksTests
     {
         // BlockId takes the first buildable pattern, so `gold block;obsidian` builds gold — correcting it
         // would be correcting something that never happens. The other order really does build obsidian.
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "gold block;obsidian").Correction)
-            .IsNull();
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "obsidian;gold block").Materials)
+        await Assert.That(Faults(DestroyableStyle.Cube3, "gold block;obsidian"))
+            .IsEmpty();
+        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, "obsidian;gold block"))
             .IsEqualTo(DestroyableBlocks.Bulk);
     }
 
     [Test]
     public async Task An_unstated_material_is_the_default_and_no_complaint_on_a_pillar()
     {
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, null).Correction).IsNull();
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, null).Materials)
+        await Assert.That(Faults(DestroyableStyle.Pillar3, null)).IsEmpty();
+        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Pillar3, null))
             .IsEqualTo("obsidian");
         // …and on a cube it is the default that is over the cap, so the correction is still made.
-        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, null).Materials)
+        await Assert.That(DestroyableBlocks.Resolve(DestroyableStyle.Cube3, null))
             .IsEqualTo(DestroyableBlocks.Bulk);
     }
+
+    private static Findings Faults(DestroyableStyle style, string? materials) => FieldCheck.Of(GoalFields.Rows,
+        new LaidMonument(new DestroyableIntent { Id = "m", Style = DestroyableStyles.Slug(style), Materials = materials! }, "m"));
 }

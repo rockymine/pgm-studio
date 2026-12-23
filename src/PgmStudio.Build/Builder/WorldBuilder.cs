@@ -93,5 +93,5 @@ public static class WorldBuilder
     }
 
     private static string? MaterialOf(DestroyableIntent goal) => DestroyableStyles.TryParse(goal.Style, out var style)
-        ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core).Materials : goal.Materials;
+        ? DestroyableBlocks.Resolve(style, goal.Materials, goal.Size, goal.Core) : goal.Materials;
 }

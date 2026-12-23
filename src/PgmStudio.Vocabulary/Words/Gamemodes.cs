@@ -16,11 +16,8 @@ public static class Gamemodes
     public const string Blitz = "blitz";
     public const string Rage = "rage";
 
-    /// <summary>Every id PGM's own <c>Gamemode</c> enum recognizes (<c>Gamemode.java</c>), matched
-    /// case-insensitively the same way <c>Gamemode.byId</c> does. A <c>&lt;gamemode&gt;</c> element outside
-    /// this set is not a stricter or looser label — it is a map <c>MapInfoImpl.parseGamemodes</c> refuses to
-    /// load.</summary>
-    private static readonly HashSet<string> KnownIds = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Every id PGM knows, whatever its letter case.</summary>
+    public static readonly IReadOnlySet<string> KnownIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "arcade", "ad", "bedwars", "blitz", "br", "bridge", "ctf", "ctw", "cp", "tdm", "dtc", "dtm",
         "5cp", "ffb", "ffa", "infection", "kotf", "koth", "mixed", "payload", "rfw", "rage", "scorebox",

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
@@ -550,9 +551,7 @@ public sealed record HouseProp : PlacedProp
     /// <summary>What is wrong with the building: a refusal where it cannot be raised, else every complaint about it.</summary>
     public Findings Check()
     {
-        if (Wings.Count == 0)
-            return Findings.Of(new Finding(HousePropRules.NoWings,
-                "the building has no wing", Field: "wings"));
+        if (HouseFields.Wings.Of(this).ToList() is { Count: > 0 } wingless) return new(wingless);
         var complaints = new List<Finding>();
         for (var index = 0; index < Wings.Count; index++)
         {

@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -48,7 +49,7 @@ public sealed record FrontlineEdge(string Piece, string Zone, int X1, int Z1, in
 /// </summary>
 public sealed class ContactGraph
 {
-    private const int CorridorMin = Reading.SketchSeamCheck.CorridorMin;
+    private static readonly double CorridorMin = LayoutCriteria.CorridorWidth.Limits[0].Low!.Value;
 
     /// <summary>A contact whose kind forms a walkable land interface (any positive shared border): full-width
     /// land or a narrow seam. Corner (point) and disjoint contacts do not connect.</summary>

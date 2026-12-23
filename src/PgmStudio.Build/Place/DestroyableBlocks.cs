@@ -25,32 +25,16 @@ public static class DestroyableBlocks
     /// <summary>The material of a goal too big for obsidian.</summary>
     public const string Bulk = "ender stone";
 
-    /// <summary>The material a goal is built in, and the sentence saying what was corrected, or null.</summary>
-    public static (string Materials, string? Correction) Resolve(
-        DestroyableStyle style, string? materials, BlockSize? size = null, BlockSize? core = null)
+    /// <summary>The material a goal is built in, whatever it asked for.</summary>
+    public static string Resolve(DestroyableStyle style, string? materials, BlockSize? size = null, BlockSize? core = null)
     {
-        var asked = string.IsNullOrWhiteSpace(materials) ? DestroyableMaterials.All[0] : materials;
-        var unknown = !IsBuildable(materials);
-        var built = unknown ? DestroyableMaterials.All[0] : asked;
-
-        var blocks = ObjectiveFootprint.BlockCount(style, size, core);
-        var overweight = blocks > ObsidianLimit && BlockId(built) == Blocks.Obsidian;
-        if (overweight) built = Bulk;
-
-        return (built, (unknown, overweight) switch
-        {
-            (true, true) =>
-                $"states materials '{materials}', which the studio does not build, and as a "
-                + $"{DestroyableStyles.Slug(style)} is {blocks} blocks, more than {ObsidianLimit} blocks of obsidian, "
-                + $"and is built of {Bulk}",
-            (true, false) =>
-                $"states materials '{materials}', which the studio does not build, and is built of {built}",
-            (false, true) =>
-                $"is a {DestroyableStyles.Slug(style)} of {blocks} blocks, more than {ObsidianLimit} blocks of "
-                + $"obsidian, and is built of {Bulk}",
-            _ => null,
-        });
+        var built = string.IsNullOrWhiteSpace(materials) || !IsBuildable(materials) ? DestroyableMaterials.All[0] : materials;
+        return InObsidian(style, built, size, core) > ObsidianLimit ? Bulk : built;
     }
+
+    /// <summary>How many blocks a goal has in the obsidian its material asks for; 0 in another material.</summary>
+    public static int InObsidian(DestroyableStyle style, string? materials, BlockSize? size = null, BlockSize? core = null) =>
+        BlockId(materials) == Blocks.Obsidian ? ObjectiveFootprint.BlockCount(style, size, core) : 0;
 
     private static readonly IReadOnlyList<int> Buildable = [.. DestroyableMaterials.All.Select(Blocks.IdOf)];
 

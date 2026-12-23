@@ -1,3 +1,4 @@
+using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
@@ -107,7 +108,7 @@ public sealed class MapExportComposerPlayabilityTests
 
         var orphaned = findings.Single(finding => finding.Rule == "EX4");
         await Assert.That(orphaned.Field).IsEqualTo("teams");
-        await Assert.That(orphaned.Message).Contains("2 objective");
+        await Assert.That(orphaned.Message).Contains("no team");
     }
 
     /// <summary>A board with no objective at all is not asked. It is unfinished rather than wrong — which is

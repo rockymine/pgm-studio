@@ -68,46 +68,6 @@ public static class SketchLayoutCheck
         SketchRules.ThemeShowsOnlyItsEdge,
     ];
 
-    /// <summary>Every placement naming a recipe the document's registry has no entry for, as the placement's
-    /// own id and the key it named.
-    ///
-    /// <para>Read off the raw JSON rather than the typed document, because a layout carries its dressing as
-    /// an opaque element — the model lives in <c>Minecraft</c>, which this project does not see — and because
-    /// what is being asked is a question about two <em>names</em> and needs nothing else parsed.</para></summary>
-    private static IEnumerable<(string Subject, string Key)> UnstatedRecipes(SketchLayout layout)
-    {
-        if (layout.Dressing is not { ValueKind: JsonValueKind.Object } dressing) yield break;
-        if (!dressing.TryGetProperty("props", out var props) || props.ValueKind != JsonValueKind.Array) yield break;
-
-        var stated = new HashSet<string>(StringComparer.Ordinal);
-        if (dressing.TryGetProperty("styles", out var styles) && styles.ValueKind == JsonValueKind.Object)
-            foreach (var entry in styles.EnumerateObject()) stated.Add(entry.Name);
-
-        var index = 0;
-        foreach (var prop in props.EnumerateArray())
-        {
-            var at = index++;
-            if (prop.ValueKind != JsonValueKind.Object) continue;
-            // Only the clicked kinds name a recipe. A stroke's `style` is the word for its edge — worn,
-            // rough, stepping stones — and names nothing in the registry.
-            if (!prop.TryGetProperty("kind", out var kind) || kind.ValueKind != JsonValueKind.String
-                || kind.GetString() is not ("tree" or "boulder" or "house")) continue;
-            if (prop.TryGetProperty("style", out var style) && style.ValueKind == JsonValueKind.String
-                && style.GetString() is { Length: > 0 } key && !stated.Contains(key))
-            {
-                var id = prop.TryGetProperty("id", out var stated_id) && stated_id.ValueKind == JsonValueKind.String
-                    ? stated_id.GetString() ?? $"#{at}" : $"#{at}";
-                yield return (id, key);
-            }
-        }
-    }
-
-    /// <summary>The shape kinds the rasterizer draws (<c>SketchRasterizer.RingOf</c>). Anything else rings
-    /// empty, which is the same board as a shape that was never drawn.</summary>
-    private static readonly string[] Kinds = ShapeKinds.All;
-
-    private static readonly string[] Modes = SymmetryModes.All;
-
     /// <summary>The world's own height, restated here because <c>Pgm</c> cannot see
     /// <c>VoxelWorld.MaxHeight</c>, and pinned to it by <c>SketchLayoutCheckPinTests</c> in the one test
     /// project that sees both.</summary>
@@ -118,38 +78,13 @@ public static class SketchLayoutCheck
     public static Findings Check(string layoutJson, LayoutReading reading = LayoutReading.Ground) =>
         Check(SketchLayout.Stated(layoutJson), reading);
 
-    /// <summary>
-    /// Whether a board carries any finish at all — a theme registry, a modifier stack, or props — and which of the
-    /// three it does not, or null where it carries at least one.
-    ///
-    /// <para>Asked at the <b>finish</b> rather than in <see cref="Check(SketchLayout?, LayoutReading)"/>,
-    /// because a board mid-draw has every right to be bare and only finishing declares the drawing done. That is the same
-    /// reason <c>SK6</c> and <c>SK7</c> live at that stage: it is the last point where what a board does not
-    /// have can still be said.</para>
-    /// </summary>
+    /// <summary>The fault of a board with no palettes, terraform or props, or null.</summary>
     public static Finding? Unfinished(SketchLayout? layout)
     {
         if (layout is null) return null;
 
-        var absent = new List<string>();
-        if (layout.Themes is not { Count: > 0 }) absent.Add("no palettes");
-        if (layout.Modifiers is not { Count: > 0 }) absent.Add("no terraform");
-        if (!HasProps(layout)) absent.Add("no props");
-        if (absent.Count < 3) return null;
-
-        return new Finding(SketchRules.NoFinish,
-            "the layout has " + string.Join(", ", absent.Take(absent.Count - 1)) + " and " + absent[^1],
-            Severity.Complaint);
+        return LayoutFields.Finish.Of(layout).FirstOrDefault();
     }
-
-    /// <summary>Whether the dressing document holds a prop. The document is carried as an opaque snapshot, so
-    /// this reads the one key the pass reads rather than deserializing a shape this project does not own.
-    /// </summary>
-    private static bool HasProps(SketchLayout layout) =>
-        layout.Dressing is { ValueKind: JsonValueKind.Object } dressing
-        && dressing.TryGetProperty("props", out var props)
-        && props.ValueKind == JsonValueKind.Array
-        && props.GetArrayLength() > 0;
 
     public static Findings Check(SketchLayout? layout, LayoutReading reading = LayoutReading.Ground)
     {
@@ -239,14 +174,7 @@ public static class SketchLayoutCheck
                 $"layer '{upper}' is listed after layer '{lower}' and has a lower `base_y`",
                 Severity: null, Subjects: [lower, upper]));
 
-        // SK19 — a placement naming a recipe the document does not state. A refusal rather than a complaint:
-        // every read of the dressing refuses it anyway, so a document carrying one is one no world can be
-        // built from. The save still stores it and says so, because a save that fails halfway through
-        // authoring is worse than a board with a fault in it; the finish is where it stops.
-        foreach (var (subject, key) in UnstatedRecipes(layout))
-            findings.Add(new Finding(SketchRules.RecipeNotStated,
-                $"prop '{subject}' names the recipe '{key}', which the sketch does not have",
-                Severity.Refusal, Field: "dressing", Subjects: [subject]));
+        findings.AddRange(FieldCheck.Of(LayoutFields.Rows, layout));
 
         var fold = layout.Fold();
         if (!fold.KeepsBlocks)
@@ -254,78 +182,46 @@ public static class SketchLayoutCheck
                 $"the centre ({fold.CenterX}, {fold.CenterZ}) under '{fold.Mode.Word()}' puts a copy off the block grid",
                 Severity.Refusal, Field: "symmetry"));
 
-        var shapeIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (shape, where) in Shapes(layout))
+        foreach (var drawn in LayoutFields.Shapes(layout))
         {
-            if (shape.Id.Length > 0) shapeIds.Add(shape.Id);
-            var kind = shape.Type ?? "";
-
-            if (!Kinds.Contains(kind))
-            {
-                findings.Add(new Finding(SketchRules.NamesNothing,
-                    $"{Named(shape)} names the kind '{kind}', which is not one of {string.Join(", ", Kinds)}",
-                    Severity.Complaint, Field: $"{where}.type", Subjects: Ids(shape)));
-            }
-            else if (Empty(shape) is var (rule, why))
-            {
-                findings.Add(new Finding(rule,
-                    $"{Named(shape)} {why}",
-                    Severity.Complaint, Field: where, Subjects: Ids(shape)));
-            }
+            var (shape, where) = drawn;
+            findings.AddRange(FieldCheck.Of(ShapeFields.Rows, drawn));
 
             if (PerVertexHeightUnread(shape) is { } unread)
                 findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
-                    $"{Named(shape)} {unread}",
-                    Severity.Complaint, Field: $"{where}.anchor_heights", Subjects: Ids(shape)));
+                    $"{drawn.Named} {unread}",
+                    Severity.Complaint, Field: $"{where}.anchor_heights", Subjects: drawn.Subjects));
 
             if (ShapeLoft.Unread(shape) is { } unlofted)
                 findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
-                    $"{Named(shape)} {unlofted}",
-                    Severity.Complaint, Field: $"{where}.frames", Subjects: Ids(shape)));
+                    $"{drawn.Named} {unlofted}",
+                    Severity.Complaint, Field: $"{where}.frames", Subjects: drawn.Subjects));
 
             if (SideLoft.Unread(shape) is { } unsided)
                 findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
-                    $"{Named(shape)} {unsided}",
-                    Severity.Complaint, Field: $"{where}.sides", Subjects: Ids(shape)));
+                    $"{drawn.Named} {unsided}",
+                    Severity.Complaint, Field: $"{where}.sides", Subjects: drawn.Subjects));
 
             if (ShapeMesh.Unread(shape) is { } unmeshed)
                 findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
-                    $"{Named(shape)} {unmeshed}",
-                    Severity.Complaint, Field: $"{where}.points", Subjects: Ids(shape)));
+                    $"{drawn.Named} {unmeshed}",
+                    Severity.Complaint, Field: $"{where}.points", Subjects: drawn.Subjects));
 
             if (Enclosure.Unread(shape) is { } unenclosed)
                 findings.Add(new Finding(SketchRules.PerVertexHeightUnread,
-                    $"{Named(shape)} {unenclosed}",
-                    Severity.Complaint, Field: $"{where}.operation", Subjects: Ids(shape)));
-
-            if (Unbuildable(shape) is { } height)
-                findings.Add(new Finding(SketchRules.UnbuildableHeight,
-                    $"{Named(shape)} {height}",
-                    Severity.Complaint, Field: where, Subjects: Ids(shape)));
+                    $"{drawn.Named} {unenclosed}",
+                    Severity.Complaint, Field: $"{where}.operation", Subjects: drawn.Subjects));
 
             // SK24 — a shape saying what paints it twice. A refusal rather than a complaint: the build has a
             // defined answer (the material, the narrower of the two), so the world is fine and the document is
             // the thing that is wrong, and a theme nothing reads is exactly the silence the rest of this class
             // exists to end.
-            if (shape.Override && shape.HeightMode?.ToLowerInvariant() is HeightModes.Raise or HeightModes.Sink or HeightModes.Drape)
-                findings.Add(new Finding(SketchRules.OverrideMeasuresCleared,
-                    $"{Named(shape)} states `override` with height mode '{shape.HeightMode}', measured from the ground the override clears",
-                    Severity.Refusal, Field: $"{where}.override", Subjects: Ids(shape)));
-
             if (shape.Theme is not null && shape.Material is not null)
                 findings.Add(new Finding(SketchRules.PaintStatedTwice,
-                    $"{Named(shape)} states both palette '{shape.Theme}' and a material",
-                    Severity.Refusal, Field: $"{where}.material", Subjects: Ids(shape)));
+                    $"{drawn.Named} states both palette '{shape.Theme}' and a material",
+                    Severity.Refusal, Field: $"{where}.material", Subjects: drawn.Subjects));
 
         }
-
-        var groups = new HashSet<string>(SketchLayout.GroupIds(layout), StringComparer.Ordinal);
-        foreach (var (group, _, where) in Groups(layout))
-            foreach (var named in group.ShapeIds.Where(id => !shapeIds.Contains(id)))
-                findings.Add(new Finding(SketchRules.NamesNothing,
-                    $"group '{group.Id}' lists shape '{named}', which the layout does not carry",
-                    Severity.Complaint, Field: $"{where}.shapeIds",
-                    Subjects: group.Id is { Length: > 0 } id ? [id] : null));
 
         // SK17 — a shape no group lists. The fan is read off each mirroring group's shapeIds, so a shape no
         // list names is built where it was drawn and nowhere else. Only where the board fans at all, and
@@ -341,7 +237,7 @@ public static class SketchLayoutCheck
                 foreach (var (shape, at) in layer.Shapes.Select((shape, at) => (shape, at)))
                 {
                     if (shape.Role is not null || shape.Id.Length == 0 || listed.Contains(shape.Id)) continue;
-                    if (!Kinds.Contains(shape.Type ?? "") || Empty(shape) is not null) continue;
+                    if (!ShapeFields.Draws(shape)) continue;
                     if (CutsNothing(shape, layer)) continue;
                     findings.Add(new Finding(SketchRules.ShapeInNoGroup,
                         $"shape '{shape.Id}' on layer '{layer.Id}' is listed in none of the layer's "
@@ -374,43 +270,6 @@ public static class SketchLayoutCheck
                         Severity: null, Field: $"layers[{index}].layout.groups[{at}].mirrors",
                         Subjects: group.Id is { Length: > 0 } id ? [id] : null));
                 }
-
-        // SK12 — one id, two groups. A placement names its group by the id, so a board carrying it twice has
-        // no single answer. The layers are named because they say where the second one is.
-        foreach (var group in Groups(layout).Where(entry => entry.Group.Id is { Length: > 0 })
-                                             .GroupBy(entry => entry.Group.Id!, StringComparer.Ordinal)
-                                             .Where(group => group.Count() > 1)
-                                             .OrderBy(group => group.Key, StringComparer.Ordinal))
-        {
-            var layers = group.Select(entry => entry.Layer).Distinct(StringComparer.Ordinal).ToList();
-            findings.Add(new Finding(SketchRules.GroupIdTwice,
-                $"{group.Count()} groups have the id '{group.Key}' on layer{(layers.Count == 1 ? "" : "s")} "
-                + $"{Wording.Ids(layers)}, more than 1",
-                Severity.Complaint, Subjects: [group.Key]));
-        }
-
-        foreach (var finding in Things(layout)) findings.Add(finding);
-
-        // A theme scope resolves shape → map default, and a shape naming a registry entry that is not there
-        // falls all the way through to whatever the map default happens to be — which paints a board and says
-        // nothing, exactly the silence the three names above are reported for. Reported once per name rather
-        // than once per shape: a board that mistyped one key wants one sentence, not thirty.
-        var themes = new HashSet<string>(
-            (IEnumerable<string>?)layout.Themes?.Keys ?? [], StringComparer.Ordinal);
-        var missing = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
-        foreach (var (shape, _) in Shapes(layout))
-            if (shape.Theme is { Length: > 0 } named && !themes.Contains(named))
-                (missing.TryGetValue(named, out var on) ? on : missing[named] = []).Add(shape.Id);
-        foreach (var (named, on) in missing)
-            findings.Add(new Finding(SketchRules.NamesNothing,
-                $"{on.Count} shape{(on.Count == 1 ? " names" : "s name")} palette '{named}', "
-                + "which the layout does not have",
-                Severity.Complaint, Field: "themes", Subjects: [.. on.Where(id => id.Length > 0)]));
-
-        if (layout.MapTheme is { Length: > 0 } mapTheme && !themes.Contains(mapTheme))
-            findings.Add(new Finding(SketchRules.NamesNothing,
-                $"the layout's `mapTheme` names palette '{mapTheme}', which the layout does not have",
-                Severity.Complaint, Field: "mapTheme"));
 
         findings.AddRange(PlateausPaintedApart(layout));
 
@@ -508,7 +367,7 @@ public static class SketchLayoutCheck
         var fold = layout.Fold();
         var covered = new List<Rectangle>();
 
-        foreach (var (shape, _) in Shapes(layout))
+        foreach (var (shape, _) in LayoutFields.Shapes(layout))
         {
             if (Bounds(shape) is not { } box) continue;
             covered.AddRange(Enumerable.Range(0, fold.Order).Select(k => fold.Image(box, k)));
@@ -523,88 +382,6 @@ public static class SketchLayoutCheck
             $"the layout spans {Span(extent.MaxX - extent.MinX)} by {Span(extent.MaxZ - extent.MinZ)} columns "
             + $"across its symmetry copies, {columns:N0} columns, more than {SketchRules.MaxBoardColumns:N0} "
             + "columns");
-    }
-
-    // Every shape the layout carries, with the path to it — the layers a stacked sketch holds, and the
-    // single top-level layout a legacy one does (the same two the group walk reads).
-    private static IEnumerable<(SketchShape Shape, string Where)> Shapes(SketchLayout layout)
-    {
-        foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, index) => (layer, index)))
-            foreach (var (shape, at) in layer.Shapes.Select((shape, at) => (shape, at)))
-                yield return (shape, $"layers[{index}].layout.shapes[{at}]");
-    }
-
-    private static IEnumerable<(SketchGroup Group, string Layer, string Where)> Groups(SketchLayout layout)
-    {
-        foreach (var (layer, index) in SketchLayout.Stack(layout).Select((layer, index) => (layer, index)))
-            foreach (var (group, at) in layer.Groups.Select((group, at) => (group, at)))
-                yield return (group, layer.Id ?? $"layer{index}", $"layers[{index}].layout.groups[{at}]");
-    }
-
-    // Twice the signed area a ring encloses, absolute — the shoelace sum. Zero says the vertices are
-    // collinear however many of them there are, which is the same "no ground" a rectangle of no width has.
-    private static double Area(double[][] vertices)
-    {
-        var sum = 0.0;
-        for (var i = 0; i < vertices.Length; i++)
-        {
-            var a = vertices[i];
-            var b = vertices[(i + 1) % vertices.Length];
-            if (a.Length < 2 || b.Length < 2) return 0;
-            sum += (a[0] * b[1]) - (b[0] * a[1]);
-        }
-        return Math.Abs(sum);
-    }
-
-    // The rule a shape of a known kind breaks by drawing nothing, and what it states; null where it draws
-    // something.
-    private static (string Rule, string Why)? Empty(SketchShape shape) => shape.Type switch
-    {
-        ShapeKinds.Polygon or ShapeKinds.Lasso => shape.Vertices is not { Length: >= 3 }
-            ? (SketchRules.DrawsNothing, $"has {Wording.Count(shape.Vertices?.Length ?? 0, "point")}, less than 3")
-            : Area(shape.Vertices) > 0
-                ? null
-                : (SketchRules.DrawsNoArea,
-                    $"has {Wording.Count(shape.Vertices.Length, "point")} that enclose no area"),
-        ShapeKinds.Circle => shape.Radius > 0
-            ? null
-            : (SketchRules.DrawsNothing, $"has a radius of {shape.Radius ?? 0:0.##} blocks"),
-        ShapeKinds.Polyline => shape.Radius > 0
-            ? shape.Vertices is { Length: >= 2 }
-                ? null
-                : (SketchRules.DrawsNothing, $"has {Wording.Count(shape.Vertices?.Length ?? 0, "point")}, less than 2")
-            : (SketchRules.DrawsNothing, $"has a radius of {shape.Radius ?? 0:0.##} blocks"),
-        ShapeKinds.Rectangle => (shape.MaxX ?? 0) - (shape.MinX ?? 0) != 0 && (shape.MaxZ ?? 0) - (shape.MinZ ?? 0) != 0
-            ? null
-            : (SketchRules.DrawsNoArea, "has no area"),
-        _ => SketchSolids.Is(shape) ? SolidEmpty(shape) : null,
-    };
-
-    private static (string Rule, string Why)? SolidEmpty(SketchShape shape)
-    {
-        switch (shape.Type)
-        {
-            case ShapeKinds.Box
-                when (shape.MaxX ?? 0) - (shape.MinX ?? 0) == 0 || (shape.MaxZ ?? 0) - (shape.MinZ ?? 0) == 0:
-                return (SketchRules.DrawsNoArea, "has no area");
-            case ShapeKinds.Cylinder or ShapeKinds.Sphere when !(shape.Radius > 0):
-                return (SketchRules.DrawsNothing, $"has a radius of {shape.Radius ?? 0:0.##} blocks");
-            case ShapeKinds.Box or ShapeKinds.Cylinder when !(shape.Height is null or > 0):
-                return (SketchRules.DrawsNothing, $"has a `height` of {shape.Height:0.##} blocks");
-            default:
-                return null;
-        }
-    }
-
-    // A column the world cannot hold, said as the fact that makes it one.
-    private static string? Unbuildable(SketchShape shape)
-    {
-        double floor = shape.Floor ?? 0,
-               top = SketchSolids.Is(shape) ? SketchSolids.Top(shape) : floor + (shape.Height ?? 0);
-        if (shape.Height < 0) return $"has a `height` of {shape.Height:0.##} blocks, less than 0 blocks";
-        if (floor < 0) return $"has a `floor` of {floor:0.##} blocks, less than 0 blocks";
-        if (top >= WorldHeight) return $"has a top of {top:0.##} blocks, more than {WorldHeight - 1} blocks";
-        return null;
     }
 
     // The ground a shape covers, before the orbit fans it — its own outline's bounding box.
@@ -662,36 +439,6 @@ public static class SketchLayoutCheck
     }
 
     private static string Span(double side) => double.IsFinite(side) ? side.ToString("N0") : "∞";
-
-    /// <summary>A shape as a message names it: by its id, or as a shape where it has none.</summary>
-    private static string Named(SketchShape shape) => shape.Id.Length > 0 ? $"shape '{shape.Id}'" : "a shape";
-
-    private static IReadOnlyList<string>? Ids(SketchShape shape) => shape.Id.Length > 0 ? [shape.Id] : null;
-
-    private static IEnumerable<Finding> Things(SketchLayout layout)
-    {
-        var things = layout.Things ?? [];
-        foreach (var (thing, index) in things.Select((thing, index) => (thing, index)))
-        {
-            if (thing.Id is not { Length: > 0 })
-                yield return new Finding(SketchRules.ThingIdTwice, $"`things[{index}]` has no `id`",
-                    Field: $"things[{index}].id");
-            if (!PieceKinds.All.Contains(thing.Kind))
-                yield return new Finding(SketchRules.ThingKindUnknown,
-                    $"thing '{thing.Id}' has the kind '{thing.Kind}', not one of {string.Join(", ", PieceKinds.All)}",
-                    Field: $"things[{index}].kind", Subjects: thing.Id is { Length: > 0 } id ? [id] : null);
-        }
-        foreach (var twice in things.Where(thing => thing.Id is { Length: > 0 }).GroupBy(thing => thing.Id!, StringComparer.Ordinal)
-                                    .Where(group => group.Count() > 1))
-            yield return new Finding(SketchRules.ThingIdTwice,
-                $"{twice.Count()} things have the id '{twice.Key}', more than 1", Subjects: [twice.Key]);
-
-        var stated = things.Select(thing => thing.Id).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        foreach (var layer in SketchLayout.Stack(layout).Where(layer => layer.OfThing && !stated.Contains(layer.Thing!)))
-            yield return new Finding(SketchRules.ThingNotStated,
-                $"layer '{layer.Id}' names thing '{layer.Thing}', which `things` does not have",
-                Subjects: layer.Id is { Length: > 0 } id ? [id] : null);
-    }
 
     /// <summary>Consecutive pairs of plain layers whose base_y falls rather than rises, each named by the one
     /// that is out of place. A layer naming a thing is skipped rather than compared: a sculpture's slices share

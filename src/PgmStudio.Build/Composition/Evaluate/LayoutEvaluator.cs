@@ -23,7 +23,6 @@ public static class LayoutEvaluator
         // hard terms — the acceptance gate
         new StructuralIntegrity(),
         new LintRejectTerm(BoardRules.CornerContact),
-        new LintRejectTerm(LayoutRules.CorridorWidth),
         new BandWoolClearance(),
         new SpawnWoolFloor(),      // WL2 as a surface-distance floor
         new WoolRoomSpawnSeam(),   // WL2's lane clause: no wool room shares an edge with its own spawn

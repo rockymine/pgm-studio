@@ -46,9 +46,24 @@ public sealed class EditException(int status, string error, Finding finding) : E
 
     /// <summary>A reference the document cannot resolve. <c>ED1</c> at 400.</summary>
     public static EditException Unresolved(string message, string? field = null) =>
-        new(400, "unresolved reference", new Finding(EditRules.UnresolvedReference, message, Field: field));
+        new(400, UnresolvedReference, new Finding(EditRules.UnresolvedReference, message, Field: field));
 
     /// <summary>An edit the document is not in a state to take, under <paramref name="rule"/>, at 400.</summary>
     public static EditException Inapplicable(string message, string rule) =>
-        new(400, "edit not applicable", new Finding(rule, message));
+        new(400, NotApplicable, new Finding(rule, message));
+
+    /// <summary>The label of a reference nothing answers.</summary>
+    public const string UnresolvedReference = "unresolved reference";
+
+    /// <summary>The label of an edit the document cannot take as it stands.</summary>
+    public const string NotApplicable = "edit not applicable";
+
+    /// <summary>Throws the first fault the rows find in an entry, at 400.</summary>
+    /// <param name="rows">The fields the entry is held to.</param>
+    /// <param name="entry">The entry with the document it goes into.</param>
+    /// <param name="error">The label of the refusal.</param>
+    public static void Hold(IReadOnlyList<FieldRow<DocumentEntry>> rows, DocumentEntry entry, string error)
+    {
+        if (FieldCheck.Of(rows, entry).FirstOrDefault() is { } finding) throw new EditException(400, error, finding);
+    }
 }

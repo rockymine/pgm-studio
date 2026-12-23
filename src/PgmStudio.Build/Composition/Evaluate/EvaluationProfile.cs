@@ -35,7 +35,10 @@ public sealed class EvaluationProfile
     public static IReadOnlyList<string> ComposerFloors { get; } = [new SpawnFrontFloor().Id, new WoolFrontFloor().Id];
 
     private static IReadOnlyList<string> Unscored { get; } =
-        [LayoutCriteria.FrontLineNarrow.Name, LayoutCriteria.FrontLineShare.Name, LayoutCriteria.HoleWidth.Name, LayoutCriteria.TeamGapWidth.Name];
+    [
+        LayoutCriteria.FrontLineNarrow.Name, LayoutCriteria.FrontLineShare.Name, LayoutCriteria.HoleWidth.Name, LayoutCriteria.TeamGapWidth.Name,
+        LayoutCriteria.ApproachWallMouth.Name,
+    ];
 
     private static Dictionary<string, Setting> MiddleZone { get; } = new()
     {

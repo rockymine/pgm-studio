@@ -56,20 +56,11 @@ public sealed class SketchSeamCheckTests
     // The rules the seam check raises, each under the id the plan raises it by.
     private static readonly HashSet<string> Seams =
     [
-        LayoutRules.CorridorWidth, LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
+        LayoutRules.ZoneTouchesSpawn, LayoutRules.StitchedZones,
         LayoutRules.WaterLaneOverGround,
-        LayoutRules.ApproachWallEdgeLength, LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
+        LayoutRules.SpawnDoorGround, LayoutRules.ApproachWallStandoff,
     ];
 
-
-    [Test]
-    public async Task A_region_narrower_than_a_corridor_is_named_with_its_width()
-    {
-        var finding = Check(intent => WithArea(intent, PieceArea.Rectangle(30, -40, 35, -20, "narrow")))
-            .Single(finding => finding.Rule == LayoutRules.CorridorWidth);
-
-        await Assert.That(finding.Message).Contains("'narrow' is 5 blocks across its shorter side");
-    }
 
     [Test]
     public async Task A_region_against_a_spawns_region_touches_it_and_one_a_corner_away_does_not()
@@ -101,24 +92,6 @@ public sealed class SketchSeamCheckTests
 
         await Assert.That(Check(intent => Lane(intent, 35)).Select(finding => finding.Rule)).Contains(LayoutRules.WaterLaneOverGround);
         await Assert.That(Check(intent => Lane(intent, 65)).Select(finding => finding.Rule)).DoesNotContain(LayoutRules.WaterLaneOverGround);
-    }
-
-    [Test]
-    public async Task A_wall_across_the_whole_quay_bars_its_depth()
-    {
-        var rules = Check(intent => WithWall(intent, 40, -15, 40, 15)).Select(finding => finding.Rule).ToList();
-
-        await Assert.That(rules).DoesNotContain(LayoutRules.ApproachWallEdgeLength)
-            .Because("the line is longer than the ground it crosses, and the mouth is the ground's depth");
-    }
-
-    [Test]
-    public async Task A_wall_ending_inside_the_quay_bars_too_short_a_mouth()
-    {
-        var findings = Check(intent => WithWall(intent, 40, -3, 40, 3));
-
-        await Assert.That(findings.Single(finding => finding.Rule == LayoutRules.ApproachWallEdgeLength).Message)
-            .Contains("6 blocks across, less than 10 blocks");
     }
 
     [Test]

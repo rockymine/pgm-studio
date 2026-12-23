@@ -39,14 +39,14 @@ public sealed class GateTermsTests
         await Assert.That(new StructuralIntegrity().Measure(ctx).Violation).IsNull();
     }
 
-    // ── LintRejectTerm (WL2 / PC-C / G2) ────────────────────────────────────────────────────────────────
+    // ── LintRejectTerm (PC-C) and corridorWidth (G2) ────────────────────────────────────────────────────────────────
 
     [Test]
-    public async Task Lint_reject_fires_on_a_narrow_zone_g2()
+    public async Task Corridor_width_fires_on_a_narrow_zone()
     {
         // cell 5, a 1×3-cell zone is 5 blocks wide < the 10-block corridor minimum → G2 lint present.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9).Build(new Rectangle(0, 0, 5, 15)), cell: 5);
-        var score = new LintRejectTerm("G2").Measure(ctx);
+        var score = new CriterionTerm(LayoutCriteria.CorridorWidth).Measure(ctx);
         await Assert.That(score.Violation).IsNotNull();
         await Assert.That(score.Violation!.RuleId).IsEqualTo("G2");
         await Assert.That(score.Violation!.Subjects).Contains("build-1");
@@ -61,11 +61,11 @@ public sealed class GateTermsTests
     }
 
     [Test]
-    public async Task Lint_reject_is_clean_when_the_zone_meets_the_corridor_minimum()
+    public async Task Corridor_width_is_clean_when_the_zone_meets_the_corridor_minimum()
     {
         // a 2×3-cell zone is 10 blocks wide = the corridor minimum → no G2.
         var ctx = Ctx(new TestBoard("none").Land(0, 0, 20, 20, 9).Build(new Rectangle(0, 0, 10, 15)), cell: 5);
-        await Assert.That(new LintRejectTerm("G2").Measure(ctx).Violation).IsNull();
+        await Assert.That(new CriterionTerm(LayoutCriteria.CorridorWidth).Measure(ctx).Violation).IsNull();
     }
 
     // ── voidHop (G5) ─────────────────────────────────────────────────────────────────────────────────

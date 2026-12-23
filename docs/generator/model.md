@@ -1483,7 +1483,7 @@ how good the result **reads**.
 | **knob** | a free parameter *within* legality — never changes identity | entry shift, attachment width, arm placement |
 | **target** | a **per-request, prescriptive** constraint a compose holds and verifies | none live |
 | **limit** | the least and the greatest value a measure is held to; a soft term scores the distance outside it | `Limit`, stated on each `SoftTerm` |
-| **hard term** | a well-formedness symptom on the derived board — flat penalty | the void hop (`voidHop`) |
+| **hard term** | a well-formedness symptom on the derived board — flat penalty | the void hop (`voidHop`), the corridor width (`corridorWidth`) |
 | **law** | the id-bearing author rule the mechanisms implement | `rules-history.md` — FR6, CT9, BZ8 |
 | **doctrine** | a meta-rule about where rules may live | "the labels drive, the deriver verifies" |
 

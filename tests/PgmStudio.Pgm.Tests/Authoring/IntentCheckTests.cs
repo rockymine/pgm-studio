@@ -121,11 +121,11 @@ public sealed class IntentCheckTests
     public async Task A_block_states_its_size_and_every_stated_size_has_a_side_of_1_block()
     {
         await Assert.That(OneGoal(new DestroyableIntent { Style = "block" }).Single().Message)
-            .IsEqualTo("monument 'seal-1' is a block and states no size");
+            .IsEqualTo("monument 'seal-1' has no size");
         await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "block", Size = new BlockSize(3, 0, 3) })))
             .IsEquivalentTo(new[] { ObjectiveRules.SizeWithoutSide });
         await Assert.That(OneGoal(new DestroyableIntent { Style = "pillar-2", Size = new BlockSize(1, 0, 1) }).Single().Message)
-            .IsEqualTo("monument 'seal-1' is 1 by 0 by 1, with a side under 1 block");
+            .IsEqualTo("monument 'seal-1' has a shortest side of 0 blocks, less than 1 block");
         await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(3, 4, 3) })).IsEmpty();
     }
 

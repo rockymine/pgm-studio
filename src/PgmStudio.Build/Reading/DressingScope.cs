@@ -77,6 +77,7 @@ public static class DressingScope
                 .Concat(FlagPosts(intent).Select(post => post.At))),
             [PlayRegions.EntryPlate] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Entries)
                 .SelectMany(entry => entry.Place.Keys).Select(cell => (Column)cell)),
+            [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void).Select(cell => (Column)cell)),
         };
 
         static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>

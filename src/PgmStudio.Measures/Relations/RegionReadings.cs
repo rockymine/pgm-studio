@@ -40,6 +40,14 @@ internal static class RegionReadings
         HoleWidths.Narrowest(space) is { Count: > 0 } holes ? holes.Select(hole =>
             Region(space, hole.Hole, hole.Way.Count, hole.Way, $"{hole.Hole.Subject} is {hole.Way.Count} blocks across at its narrowest")) : null;
 
+    internal static IEnumerable<Reading>? ZoneWidth(Space space, Subject subject, string? against, int broken) =>
+        StatedZones.Across(space) is { Count: > 0 } zones ? zones.Select(zone => Stated(space, zone.Area.Id, zone.Across, zone.Area.Columns(),
+            $"{(zone.Water ? "water lane" : "build region")} '{zone.Area.Id}' is {zone.Across} blocks across its shorter side")) : null;
+
+    internal static IEnumerable<Reading>? WallMouth(Space space, Subject subject, string? against, int broken) =>
+        WallMouths.Of(space) is { Count: > 0 } walls ? walls.Select(wall => Stated(space, wall.Wall.Id, wall.Blocks, wall.Band,
+            $"approach wall '{wall.Wall.Id}' closes a way {wall.Blocks} blocks wide")) : null;
+
     internal static IEnumerable<Reading>? TeamGap(Space space, Subject subject, string? against, int broken) =>
         space is { Teams.Count: 2, Stated.Wools.Count: > 0 } ? Gaps(space, teams: true) : null;
 
@@ -72,6 +80,9 @@ internal static class RegionReadings
 
     private static Reading Region(Space space, BoardRegion region, double value, Columns where, string says) =>
         new(Value: value, Where: [.. where.Select(space.TopOf)], Says: says, Subject: region.Subject);
+
+    private static Reading Stated(Space space, string id, double value, Columns where, string says) =>
+        new(Value: value, Where: [.. where.Select(space.TopOf)], Says: says, Subject: Subject.Region(id));
 
     private static Reading Middle(Space space, int blocks, string way) =>
         new(Value: blocks, Where: [.. RegionCount.Of(space, BoardRegions.MiddleZone)!.SelectMany(region => region.Columns).Select(space.TopOf)],

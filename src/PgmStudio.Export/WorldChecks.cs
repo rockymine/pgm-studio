@@ -306,36 +306,6 @@ public static class WorldChecks
         }
     }
 
-    /// <summary><b><c>LN7</c> — a lane under the ground has void beside it</b>: each enclosure has void beside
-    /// its floor, and no column of that void holds a block under the roof, or under the lip where one hangs over
-    /// it.</summary>
-    [Check(CheckStation.World, Gate = "a lane under the ground has void beside it", Order = 13)]
-    public static IEnumerable<Finding> EnclosedLanesHaveVoidBeside(BuiltWorld built)
-    {
-        foreach (var enclosure in (built.Enclosures ?? []).Where(enclosure => enclosure.Through is null))
-        {
-            if (enclosure.Void.Count == 0)
-            {
-                var at = enclosure.Floor.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z).First();
-                yield return new Finding(LayoutRules.LaneVoidClosed,
-                    $"enclosure '{enclosure.Id}' has no void beside its floor, whose first cell is ({at.X}, {at.Z})",
-                    Severity.Complaint, Subjects: [enclosure.Id]);
-                continue;
-            }
-            var lipped = enclosure.Entries.SelectMany(entry => entry.Lip.Select(cell => (cell, entry.LipFloorY)))
-                .GroupBy(lip => lip.cell).ToDictionary(lip => lip.Key, lip => lip.Min(entry => entry.LipFloorY));
-            var closed = new List<(int X, int Y, int Z)>();
-            foreach (var cell in enclosure.Void.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
-                for (var y = 0; y < lipped.GetValueOrDefault(cell, enclosure.RoofY); y++)
-                    if (built.World.GetBlock(cell.X, y, cell.Z).Id != Blocks.Air) { closed.Add((cell.X, y, cell.Z)); break; }
-            if (closed.Count == 0) continue;
-            yield return new Finding(LayoutRules.LaneVoidClosed,
-                $"enclosure '{enclosure.Id}' has {closed.Count} of the {enclosure.Void.Count} columns of its void holding a "
-                + $"block under the roof at y {enclosure.RoofY}, first at ({closed[0].X}, {closed[0].Y}, {closed[0].Z})",
-                Severity.Complaint, Subjects: [enclosure.Id], Measured: new Measurement(closed.Count, High: 0));
-        }
-    }
-
     /// <summary>The kinds of stamp a road may end on: an objective, a spawn or a wool room, and a building.</summary>
     private static readonly HashSet<string> Destinations =
         [PieceKinds.WoolRoom, PieceKinds.Spawn, PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.FlagPost, PieceKinds.House];

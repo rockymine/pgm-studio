@@ -76,7 +76,9 @@ public sealed record FieldRow<TDocument, TValue>(
     {
         var subjects = places.SelectMany(place => place.Subjects ?? []).Distinct(StringComparer.Ordinal).ToList();
         var others = places.Count - 1;
-        var more = others == 0 || Takes.OncePerValue ? "" : $", as {(others == 1 ? "does 1 other" : $"do {others} others")}";
+        var owners = places.Select(place => place.Owner).Distinct(StringComparer.Ordinal).Skip(1).ToList();
+        var more = Takes.OncePerValue ? owners.Count == 0 ? "" : $", also by {string.Join(" and ", owners)}"
+            : others == 0 ? "" : $", as {(others == 1 ? "does 1 other" : $"do {others} others")}";
         return new Finding(Rule, $"{places[0].Owner} {fault.Said}{more}{(Reason is null ? "" : $": {Reason}")}", Verdict, places[^1].Field,
             subjects.Count == 0 ? null : subjects, Measured: fault.Measured,
             Fault: new FieldFault(fault.Kind, Document, fault.Value, Takes.Spoken(ids)));

@@ -201,14 +201,12 @@ public sealed partial class LibraryNames(
         if (match.Name is not null) return await CopyAsync(kind, match.Id, ct);
 
         var stated = name.TryGetValue<string>(out var text) ? text : null;
-        var said = stated is not null ? $"'{stated}'" : name.ToJsonString();
-        resolution.Findings.Add(new Finding(SourceRules.NamesNoLibraryEntry,
-            $"`{path}` names library entry {said}, which the library does not have",
-            Field: $"refinement.{path}.library",
-            Edit: stated is not null && Nearest(rows.Select(row => row.Name), stated) is { } nearest
-                ? DocumentEdit.Of(DocumentNames.Refinement, $"{path}.library", DocumentEdit.Set, nearest,
-                    $"set `{path}.library` to '{nearest}'")
-                : null));
+        var edit = stated is not null && Nearest(rows.Select(row => row.Name), stated) is { } nearest
+            ? DocumentEdit.Of(DocumentNames.Refinement, $"{path}.library", DocumentEdit.Set, nearest, $"set `{path}.library` to '{nearest}'")
+            : null;
+        resolution.Findings.AddRange(FieldCheck.Of(RefinementFields.Named, new NamedId(
+                RefinementFields.Library, $"refinement.{path}.library", $"`{path}`", stated ?? name.ToJsonString(), [.. rows.Select(row => row.Name)]))
+            .Select(finding => finding with { Edit = edit }));
         return null;
     }
 

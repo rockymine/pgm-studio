@@ -12,12 +12,7 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static partial class ApplyRuleEditor
 {
-    private static readonly string[] RuleFilterKeys =
-        ["enter", "leave", "block", "block_place", "block_break", "block_physics", "block_place_against", "use", "filter"];
-    private static readonly string[] ActionKeys = ["kit", "lend_kit", "velocity", "message"];
     private const string IdPrefix = "rule_";
-    private static readonly HashSet<string> BuiltinFilters = ["never", "always"];
-    private static readonly HashSet<string> BuiltinRegions = ["everywhere", "nowhere"];
 
     public static Dict CreateApplyRule(Dict data, Dict payload)
     {
@@ -53,27 +48,10 @@ public static partial class ApplyRuleEditor
 
     private static void Validate(Dict data, Dict payload)
     {
-        var hasSomething = RuleFilterKeys.Concat(ActionKeys).Append("region")
-            .Any(k => payload.GetValueOrDefault(k) is string s && s.Length > 0);
-        if (!hasSomething) throw EditException.Inapplicable("the apply rule has no region, filter or action", EditRules.EmptyApplyRule);
-
-        var regions = data.GetValueOrDefault("regions") as Dict ?? new Dict();
-        var filters = data.GetValueOrDefault("filters") as Dict ?? new Dict();
-
-        if (payload.GetValueOrDefault("region") is string region && region.Length > 0 && IsSimpleRef(region)
-            && !regions.ContainsKey(region) && !BuiltinRegions.Contains(region))
-            throw EditException.Unresolved($"the apply rule names region '{region}', which the document does not have", "region");
-
-        var teams = DocAccess.TeamIds(data);
-        foreach (var key in RuleFilterKeys)
-            if (payload.GetValueOrDefault(key) is string val && val.Length > 0 && IsSimpleRef(val)
-                && !filters.ContainsKey(val) && !regions.ContainsKey(val) && !teams.Contains(val)
-                && !BuiltinFilters.Contains(val))
-                throw EditException.Unresolved($"the apply rule's `{key}` names '{val}', which the document does not have", key);
+        var entry = new DocumentEntry(data, payload);
+        EditException.Hold([EditFields.RuleStates], entry, EditException.NotApplicable);
+        EditException.Hold(EditFields.RuleNames, entry, EditException.UnresolvedReference);
     }
 
-    private static bool IsSimpleRef(string value) => SimpleRef().IsMatch(value);
-
-    [GeneratedRegex(@"^[A-Za-z0-9_-]+$")] private static partial Regex SimpleRef();
     [GeneratedRegex(@"^rule_(\d+)$")] private static partial Regex RuleId();
 }

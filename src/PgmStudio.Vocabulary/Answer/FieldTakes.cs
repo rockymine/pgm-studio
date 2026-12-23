@@ -81,8 +81,11 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
             : number > Most ? $"more than {Counted(Most.Value)}"
             : null;
         return beyond is null ? null
-            : new(Written(number), $"has {("aeiou".Contains(row.Noun[0]) ? "an" : "a")} {row.Noun} of {Counted(number)}, {beyond}", new Measurement(number, Least, Most));
+            : new(Written(number), $"has {Of(row.Noun)}{Counted(number)}, {beyond}", new Measurement(number, Least, Most));
     }
+
+    private string Of(string noun) =>
+        noun == Unit ? "" : $"{("aeiou".Contains(noun[0]) ? "an" : "a")} {noun} of ";
 
     private string Counted(double number) =>
         Unit.Length == 0 ? Written(number) : $"{Written(number)} {(number == 1 ? Unit.TrimEnd('s') : Unit)}";
