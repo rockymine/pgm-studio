@@ -1,7 +1,6 @@
 # writers-name-kind: A measure names no piece kind: the criterion names the thing.
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
 src/PgmStudio.Measures/Cover/Cover.cs	Cover.Under	1
-src/PgmStudio.Measures/Distance/CrossingWays.cs	CrossingWays.From	1
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Carries	2
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.Standing	1
 src/PgmStudio.Measures/Extent/RoomFloor.cs	RoomFloor.Open	1

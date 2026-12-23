@@ -10,6 +10,10 @@ public static class LayoutCriteria
 
     private static readonly Divisor Teams = new(new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Teams));
 
+    private static readonly MeasureAsked Walked = new(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least);
+
+    private static readonly Other OwnSpawn = new(PieceKinds.Spawn, Whose.Own);
+
     /// <summary>The map has 0 to 3 crossings between the teams.</summary>
     public static readonly Criterion CrossingCount = Report("crossingCount", "The map has 0 to 3 crossings between the teams.",
         Regions, BoardRegions.Crossing, new Limit("crossings", 0, 3, MeasureUnit.Count, "regions"), LayoutRules.CrossingCount);
@@ -83,16 +87,44 @@ public static class LayoutCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.WallMouth), new Limit("approach wall mouth", 10, 20, MeasureUnit.Blocks), LayoutRules.ApproachWallEdgeLength);
 
     /// <summary>The nearest spawn is at least 55 blocks of walk from the crossing.</summary>
-    public static readonly Criterion SpawnFromCrossing = Complaint("spawnFromCrossing", "The spawn nearest to the crossing is at least 55 blocks of walk from it.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.Crossing), Limit.Least("spawn to crossing", 55, MeasureUnit.Blocks), LayoutRules.SpawnFrontDistance) with { Against = PieceKinds.Spawn };
+    public static readonly Criterion SpawnFromCrossing = Walk("spawnFromCrossing", "The spawn nearest to the crossing is at least 55 blocks of walk from it.",
+        PieceKinds.Spawn, MeasureValue.Least, BoardRegions.Crossing, Limit.Least("spawn to crossing", 55, MeasureUnit.Blocks), LayoutRules.SpawnFrontDistance);
 
     /// <summary>The nearest wool is at least 59 blocks of walk from the crossing.</summary>
-    public static readonly Criterion WoolOffCrossing = Complaint("woolOffCrossing", "The wool nearest to the crossing of a composed board is at least 59 blocks of walk from it.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.Crossing), Limit.Least("wool to crossing", 59, MeasureUnit.Blocks), LayoutRules.WoolFrontFloor) with { Against = PieceKinds.WoolRoom };
+    public static readonly Criterion WoolOffCrossing = Walk("woolOffCrossing", "The wool nearest to the crossing of a composed board is at least 59 blocks of walk from it.",
+        PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, Limit.Least("wool to crossing", 59, MeasureUnit.Blocks), LayoutRules.WoolFrontFloor);
 
     /// <summary>The nearest wool is 22 to 147 blocks of walk from the crossing.</summary>
-    public static readonly Criterion WoolFromCrossing = Complaint("woolFromCrossing", "The wool nearest to the crossing is 22 to 147 blocks of walk from it.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.Walk, MeasureValue.Least, MeasuredPlaces.Crossing), new Limit("wool to crossing", 22, 147, MeasureUnit.Blocks), LayoutRules.WoolFrontDistance) with { Against = PieceKinds.WoolRoom };
+    public static readonly Criterion WoolFromCrossing = Walk("woolFromCrossing", "The wool nearest to the crossing is 22 to 147 blocks of walk from it.",
+        PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, new Limit("wool to crossing", 22, 147, MeasureUnit.Blocks), LayoutRules.WoolFrontDistance);
+
+    /// <summary>The farthest wool is 25 to 130 blocks of walk from the crossing.</summary>
+    public static readonly Criterion FarthestWoolFromCrossing = Walk("farthestWoolFromCrossing", "The wool farthest from the crossing is 25 to 130 blocks of walk from it.",
+        PieceKinds.WoolRoom, MeasureValue.Greatest, BoardRegions.Crossing, new Limit("farthest wool to crossing", 25, 130, MeasureUnit.Blocks), LayoutRules.WoolRemoteness);
+
+    /// <summary>The farthest wool of a team walks at most 1.44 times as far to the crossing as its nearest.</summary>
+    public static readonly Criterion WoolCrossingRatio = Walk("woolCrossingRatio", "The walk from the crossing to a team's farthest wool over that to its nearest lies within the limit.",
+        PieceKinds.WoolRoom, MeasureValue.Greatest, BoardRegions.Crossing, new Limit("farthest over nearest wool", 1, 1.439025, MeasureUnit.Times), LayoutRules.WoolFrontRatio) with { Over = new(Walked, BoardRegions.Crossing) };
+
+    /// <summary>The farthest wool of a team is at most 1.22 times as far from its spawn as its nearest.</summary>
+    public static readonly Criterion WoolSpawnRatio = Walk("woolSpawnRatio", "The walk from a team's spawn to its farthest wool over that to its nearest lies within the limit.",
+        PieceKinds.WoolRoom, MeasureValue.Greatest, OwnSpawn, new Limit("farthest over nearest wool", 1, 1.220339, MeasureUnit.Times), LayoutRules.WoolSpawnRatio) with { Over = new(Walked, OwnSpawn) };
+
+    /// <summary>The farthest wool of a team is at most 73 blocks farther from its spawn than its nearest.</summary>
+    public static readonly Criterion WoolSpawnSpread = Walk("woolSpawnSpread", "The walk from a team's spawn to its farthest wool is at most 73 blocks longer than that to its nearest.",
+        PieceKinds.WoolRoom, MeasureValue.Spread, OwnSpawn, new Limit("wool to spawn spread", 0, 73, MeasureUnit.Blocks), LayoutRules.WoolSpawnSpread);
+
+    /// <summary>The walk to the spawn less that to the crossing differs by at most 116 blocks between a team's wools.</summary>
+    public static readonly Criterion WoolFrontBalance = Walk("woolFrontBalance", "The walk to the spawn less that to the crossing differs by at most 116 blocks between the wools of a team.",
+        PieceKinds.WoolRoom, MeasureValue.Spread, OwnSpawn, new Limit("wool front balance", 0, 116, MeasureUnit.Blocks), LayoutRules.WoolFrontBalance, MeasuredPlaces.PastTheCrossing);
+
+    /// <summary>At most 12 percent of the ground lies on no way between two spawns or goals.</summary>
+    public static readonly Criterion GroundOffWays = Complaint("groundOffWays", "At most 12 percent of the ground lies on no way between two spawns or goals.",
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.OffEveryWay), new Limit("ground off every way", 0, 0.120438, MeasureUnit.Share), LayoutRules.GroundOffRoutes);
+
+    /// <summary>The attackers walk on at most 87.5 percent of the defenders' way to a wool, averaged over the wools.</summary>
+    public static readonly Criterion SharedAttackWay = Complaint("sharedAttackWay", "The attackers walk on a limited share of the defenders' way to a wool, averaged over the wools.",
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.EnemyWay), new Limit("shared way", 0, 0.875, MeasureUnit.Share), LayoutRules.SharedAttackRoute) with { Subject = Subject.Region(PieceKinds.WoolRoom) };
 
     /// <summary>Every criterion on the regions of the board.</summary>
     public static readonly IReadOnlyList<Criterion> All =
@@ -100,7 +132,8 @@ public static class LayoutCriteria
         CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
-        SpawnFromCrossing, WoolOffCrossing, WoolFromCrossing,
+        SpawnFromCrossing, WoolOffCrossing, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
+        WoolSpawnRatio, WoolSpawnSpread, WoolFrontBalance, GroundOffWays, SharedAttackWay,
     ];
 
     private static Criterion Report(string name, string asks, MeasureAsked reads, Other against, Limit limit, string alias, Divisor? over = null) =>
@@ -108,4 +141,7 @@ public static class LayoutCriteria
 
     private static Criterion Complaint(string name, string asks, MeasureAsked reads, Limit limit, string alias, Divisor? over = null) =>
         new(name, CriteriaGroups.Layout, asks, Subject.Map, reads, Severity.Complaint, [limit], Alias: alias, Over: over);
+
+    private static Criterion Walk(string name, string asks, string from, MeasureValue value, Other to, Limit limit, string alias, string? found = null) =>
+        Complaint(name, asks, Walked with { Value = value, Found = found }, limit, alias) with { Subject = Subject.Region(from), Against = to };
 }

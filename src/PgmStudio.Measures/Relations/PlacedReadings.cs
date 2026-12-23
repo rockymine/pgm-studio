@@ -8,7 +8,8 @@ namespace PgmStudio.Measures;
 internal static class PlacedReadings
 {
     internal static IEnumerable<Reading>? Walked(Space space, Subject subject, Other? against, int broken) =>
-        At(space, subject) is { } from && Ways.Shortest(space, from, against!.Word, against.Whose == Whose.Own) is { } way
+        subject.Kind == SubjectKind.Region ? RegionReadings.Closest(space, subject, against, broken)
+        : At(space, subject) is { } from && Ways.Shortest(space, from, against!.Word, against.Whose == Whose.Own) is { } way
             ? [new(Value: way.Cost.Distance, Where: from.Blocks, Against: way.To.Subject, Says: $"{way.Cost.Distance} blocks walked to {way.To.Subject}")]
             : null;
 
