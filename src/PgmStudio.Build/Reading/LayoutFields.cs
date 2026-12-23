@@ -77,11 +77,11 @@ public static class LayoutFields
             layer.Groups.Select((group, at) => (group, layer.Id ?? $"layer{index}", $"layers[{index}].layout.groups[{at}]")));
 
     /// <summary>The ids of the layers a stored layout has.</summary>
-    internal static IReadOnlyCollection<string> LayerIds(string layoutJson) =>
+    public static IReadOnlyCollection<string> LayerIds(string layoutJson) =>
         [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).Select(layer => layer.Id).OfType<string>()];
 
     /// <summary>The ids of the shapes a layout draws, layer by layer.</summary>
-    internal static IReadOnlyList<string> ShapeIds(string layoutJson) =>
+    public static IReadOnlyList<string> ShapeIds(string layoutJson) =>
         [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)];
 
     private static IEnumerable<FieldPlace<string?>> Things(SketchLayout layout, string field, Func<SketchThing, string?> read) =>

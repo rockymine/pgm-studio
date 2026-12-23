@@ -58,6 +58,6 @@ public sealed class NegativeSpaceTests
         var clamp = ShapeEmitter.Emit(CompoundForm.Clamp, 12, 15, LaneWidth);
 
         await Leaves(clamp, bays: 1);
-        await Leaves(clamp.WithoutRoom(), notches: 1);
+        await Leaves(clamp with { Rects = [.. clamp.Rects.Where(rect => rect != clamp.Room)] }, notches: 1);
     }
 }

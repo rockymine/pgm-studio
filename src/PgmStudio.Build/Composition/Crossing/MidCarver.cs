@@ -36,13 +36,6 @@ public static class MidCarver
     /// the crossing's ground from the team unit's.</summary>
     public const string StoneIdPrefix = "mid-stone-";
 
-    /// <summary>Whether a plan piece id names one of the crossing's own stones. A reader that means <em>the
-    /// authored unit</em> asks this and leaves them out: a stone is ordinary generating terrain to everything
-    /// that walks a board, and the one piece that sits across the axis, so a front-row read that counts it
-    /// measures the crossing instead of the unit.</summary>
-    public static bool IsStone(string? pieceId) =>
-        pieceId is not null && pieceId.StartsWith(StoneIdPrefix, StringComparison.Ordinal);
-
     private static Limit StoneDeep(string band, MidGrain grain) =>
         (grain == MidGrain.Fine ? ComposerNumbers.Lane : ComposerNumbers.StoneDepth).Of(band);
 

@@ -55,7 +55,6 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
-src/PgmStudio.Build/Composition/Boards/Refinement.cs	Refinement.AtEveryImage	2
 src/PgmStudio.Build/Dressing/CaveCarver.cs	CaveCarver.Carve	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
@@ -167,6 +166,7 @@ src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.Pi
 src/PgmStudio.Client/Features/Sketch/SketchNotesStep.razor.cs	SketchNotesStep.PointerMove	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.RoomHouse.cs	SketchTool.LoadRoomHouseAsync	2
 src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	4
+src/PgmStudio.Export/Authors/Refinement.cs	Refinement.AtEveryImage	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Box	4
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.Levels	2
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	6
