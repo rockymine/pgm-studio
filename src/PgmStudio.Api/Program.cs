@@ -42,8 +42,6 @@ builder.Configuration
 
 builder.Services.AddFastEndpoints();
 
-// Which rules stop the work (docs/refusals.md § Which rules stop the work): Rules:Mode=minimal relaxes every rule
-// outside MinimalRules, Rules:Levels states a level per rule, and an admin's level, loaded below, wins over both.
 PgmStudio.Api.RuleSettings.Configure(builder.Configuration);
 
 // The API describes itself, at /api-docs, from the routes and DTOs rather than from a table anyone keeps by

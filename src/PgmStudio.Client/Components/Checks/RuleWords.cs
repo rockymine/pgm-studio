@@ -5,11 +5,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
-/// <summary>
-/// The words the client puts on a rule: what a category asks of the author, a family's name and its place in
-/// the order a map is made, a subject's label, and a rule's text reduced to one
-/// line or rendered inline. The server serves ids and categories; these are how an author reads them.
-/// </summary>
+/// <summary>The words the client puts on a rule: labels for its category, group, subject and verdict, and its text on one line.</summary>
 public static partial class RuleWords
 {
     /// <summary>A category as the action it asks for, with the line that says when it applies.</summary>
@@ -32,39 +28,12 @@ public static partial class RuleWords
 
     public static Action ActionOf(RuleCategory category) => Actions.First(action => action.Category == category);
 
-    /// <summary>The families in the order a map is made — the request, the plan, its game settings, the sketch,
-    /// the built world, its decoration — each under the name a list heads it with.</summary>
-    private static readonly (string Family, string Name)[] Families =
-    [
-        ("RQ", "The request"), ("ED", "Document edits"), ("SR", "A map's source"), ("IM", "Import"),
-        ("PL", "Plan structure"), ("PC", "Piece contact"), ("WX", "Room frames"), ("CT", "Mid contact"),
-        ("SP", "Spawn"), ("WL", "Wool"), ("LN", "Lanes"), ("FR", "Front line"), ("MD", "The mid"),
-        ("EL", "Elevation"), ("HB", "Hubs"), ("BZ", "Build regions"), ("G", "General"), ("GO", "Destroy objectives"),
-        ("OB", "Objectives"), ("DC", "Monuments and cores"), ("SH", "Shops"),
-        ("SK", "Sketch"), ("RL", "Terraform"), ("EZ", "Editable ground"), ("EX", "Export"),
-        ("LB", "Library"), ("HS", "House materials"), ("PT", "Palette materials"), ("ST", "Structures"),
-        ("HP", "A placed building"), ("HJ", "Wing joints"), ("DR", "Decoration"),
-    ];
+    /// <summary>A group as a list heads it.</summary>
+    public static string GroupLabel(string group) => Capital(group);
 
-    public static string FamilyName(string family) =>
-        Families.FirstOrDefault(entry => entry.Family == family).Name ?? family;
-
-    /// <summary>Where a family sits in the order a map is made; an unlisted one sorts last.</summary>
-    public static int FamilyRank(string family)
-    {
-        var index = Array.FindIndex(Families, entry => entry.Family == family);
-        return index < 0 ? Families.Length : index;
-    }
-
-    /// <summary>One question asked at every stage a map passes, each by its own rule: can a player get there.
-    /// A rule on this ladder shows the others beside it.</summary>
-    public static readonly IReadOnlyList<(string Rule, string Asks)> Reachability =
-    [
-        ("WX6", "One piece: can a door be cut into this room?"),
-        ("EX1", "The built ground: does every team reach every spawn and goal?"),
-        ("DR-PASS", "One building: does it leave a way past 8 blocks wide?"),
-        ("DR-SLOPE", "One building: is its footprint level enough?"),
-    ];
+    /// <summary>What a rule says on one line: what a criterion asks, else what the rule finds wrong.</summary>
+    public static string Summary(RuleDto rule) =>
+        FirstSentence((rule.Criterion is null ? rule.Means : rule.Asks) ?? rule.Asks ?? "");
 
     /// <summary>A subject as an author says it.</summary>
     public static string ConcernLabel(RuleConcern concern) => concern switch
@@ -77,18 +46,42 @@ public static partial class RuleWords
         _ => concern.ToString().ToLowerInvariant(),
     };
 
-    /// <summary>Whether a rule is a layout rule, a claim about how a map plays declared in <c>LayoutRules</c>,
-    /// rather than a check the code raises.</summary>
-    public static bool IsLayoutRule(RuleDto rule) => rule.Owner.StartsWith(LayoutOwner, StringComparison.Ordinal);
+    /// <summary>Whether a rule is declared in <c>LayoutRules</c>.</summary>
+    public static bool IsLayoutRule(RuleDto rule) => rule.Owner?.StartsWith(LayoutOwner, StringComparison.Ordinal) == true;
 
     private const string LayoutOwner = "PgmStudio.Vocabulary.LayoutRules.";
 
     /// <summary>What a layout rule is, beside its name.</summary>
     public const string LayoutSays = "How a good map is laid out. The studio measures plans against it.";
 
-    /// <summary>The word a list shows beside a rule: its action, or what kind of rule it is when it has none.</summary>
+    /// <summary>The word a list shows beside a rule: its action, else its verdict, else that it is a method.</summary>
     public static string KindWord(RuleDto rule) =>
-        IsLayoutRule(rule) ? "Layout rule" : rule.Category is { } category ? ActionOf(category).Label : "Method";
+        IsLayoutRule(rule) ? "Layout rule" : rule.Category is { } category ? ActionOf(category).Label
+        : rule.Verdict is { } verdict ? Capital(verdict) : "Method";
+
+    /// <summary>What a finding of a rule does where no setting states a level.</summary>
+    public static string VerdictSays(RuleDto rule) => rule.Verdict switch
+    {
+        Verdicts.Refusal => $"Stops the work where it is a problem{MomentsSay(rule)}, and shows beside the result where it is a warning.",
+        Verdicts.Decline => "Leaves the piece out, and the rest is built.",
+        Verdicts.Complaint => "Never stops the work: the finding is a warning beside the result.",
+        Verdicts.Report => "Never stops the work: the finding is a report beside the result.",
+        _ => "States how something is worked out. No check stops a map on it.",
+    };
+
+    private static string MomentsSay(RuleDto rule) =>
+        rule.RefusesAt is { Count: > 0 } moments ? $", {string.Join(" and ", moments.Select(MomentLabel))}" : "";
+
+    private static string MomentLabel(string moment) => moment switch
+    {
+        RuleMoments.Request => "when a request is read",
+        RuleMoments.List => "before the first block is placed",
+        RuleMoments.Stage => "after each stage of the build",
+        RuleMoments.Map => "on the finished map",
+        _ => "when the map.xml is written",
+    };
+
+    private static string Capital(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 
     /// <summary>A rule's text without its markdown, as plain words.</summary>
     public static string Plain(string text) =>

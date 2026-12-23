@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using PgmStudio.Api.Endpoints;
 using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 
@@ -8,7 +7,7 @@ namespace PgmStudio.Api.Tests;
 /// <summary>Every rule has one name in words, stated beside it or by the one criterion that cites it.</summary>
 public sealed class RuleNamesTests
 {
-    private static readonly IReadOnlyList<RuleDoc> Rules = RuleCatalog.Read(RulesEndpoint.Declaring);
+    private static readonly IReadOnlyList<RuleDoc> Rules = RuleCatalog.Read(RuleList.Declaring);
     private static readonly ILookup<string, Criterion> Citing = CriteriaCatalogue.All.Where(criterion => criterion.Alias is not null).ToLookup(criterion => criterion.Alias!);
 
     [Test]
