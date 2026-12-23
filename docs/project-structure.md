@@ -22,6 +22,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Client  ──> Contracts, Geom                       (Blazor WASM)
    ├── Import  ──> Data, Pgm, Contracts, Migrations      (rows ⇄ map document, and the ingest CLI)
    ├── Data    ──> Contracts, Build, Analysis
+   ├── Render  ──> World, Minecraft, Geom, Fields        (every picture: the debug board, the eye scene, the isometric)
    ├── Export  ──> Build, Pgm, Criteria                   (the export path — world build + map.xml, no DB)
    ├── Pgm     ──> Geom, World, Intent, Vocabulary
    ├── Analysis──> Geom, Minecraft, Vocabulary
@@ -29,7 +30,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Build   ──> Criteria, Measures, Intent, World, Minecraft, Geom, Fields (what the studio builds and reads in a world)
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, objectives, regions, symmetry)
-   ├── Minecraft ──> Geom, Fields                        (what the game fixes: the Anvil format, the blocks)
+   ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
    ├── Geom    ──> Fields                                (geometry; the noise in its relief)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Migrations ──> Build                              (the DB schema, and what carries stored rows forward)
@@ -43,7 +44,7 @@ region and stamped volume is, is read by the WASM client and by every project th
 `Geom` is the one leaf all of them reach.
 
 **`Fields` holds numbers over coordinates.** `Noise/`, `Cells/`, `Grids/` and `Random/` take plain numbers and a seed and
-answer a number or an index. The project knows no block and no shape. `Geom` and `Minecraft` reference it against the
+answer a number or an index. The project knows no block and no shape. `Geom` references it against the
 table of homes, and `tools/debts/homes-reference.tsv` lists those uses.
 
 **`Vocabulary` does the same for the words.** A `Finding` is raised by gates in `Build`, `Pgm`, `Analysis` and
@@ -109,7 +110,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Footprint/` · `Playability/` · `Region/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Houses/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` · `Views/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Houses/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Stamping/` · `Suggest/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -121,9 +122,9 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 | `Intent` | `Match/` · `Objectives/` · `Regions/` · `Symmetry/` |
 | `Measures` | `Cover/` · `Distance/` · `Extent/` · `HeightDifference/` · `Relations/` · `Sight/` · `Space/` |
 | `Migrations` | `Migrations/` |
-| `Minecraft` | `Anvil/` · `Blocks/` · `Movement/` · `Textures/` |
+| `Minecraft` | `Anvil/` · `Blocks/` · `Movement/` |
 | `Pgm` | `Check/` · `Edit/` · `Read/` · `Write/` |
-| `Render` | `Debug/` |
+| `Render` | `Colour/` · `Debug/` · `Eye/` · `Grid/` · `Image/` · `Isometric/` |
 | `Vocabulary` | `Answer/` · `Words/` · `Writing/` |
 | `World` | `Commit/` · `File/` · `Log/` · `Piece/` |
 <!-- /census -->
@@ -133,13 +134,18 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 that once shared its name is `Build/Composition/`, because it lays the pieces a board is built of and touches no
 XML.
 
-**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` and `Fields` alone, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
+**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
 memory (regions, chunks, `level.dat`, the voxel world, the solid runs of a column); **`Palette/`** is the
 block vocabulary (ids, colours, variants, materials, families, geometry, roles, biomes and tints, and the items
-a broken block drops that build nothing); **`Textures/`** is how the game draws a block (its sprites, faces and
-shape inside its cell, read from the client jar); **`Movement/`** is how a player moves through blocks (the step
+a broken block drops that build nothing); **`Movement/`** is how a player moves through blocks (the step
 a player walks, climbs or falls, the walk and its grounds, the sprint jump, the eye's sight). Another game or another studio over the same game would
 reuse it as it is.
+
+**`Render` draws every picture and lays no block.** It takes a finished world or plain columns and references no project
+that builds or judges, so a caller builds first. **`Debug/`** is the flat board and its mosaic; **`Eye/`** is the camera
+scene, the library's picture of a building and the sprites and shapes of blocks from the client jar; **`Isometric/`**
+is the view from a corner and the X-ray. **`Colour/`** works out the colour a block shows in its biome, **`Grid/`** draws
+the small block pictures of the library, and **`Image/`** reads and writes a PNG and sets text on it.
 
 **`Build` is what the studio builds over it and reads back, folded by what a file is for** (`A7`). Its
 building folders come first.
@@ -161,7 +167,7 @@ family; **`Dressing/`** places trees, boulders and strokes and writes the dressi
 **`Library/`** is the seed folder.
 
 Its reading folders follow. **`Scan/`** reads a built world back against what the studio
-laid (layers, features, monument slices, the runs a walk stands on); **`Render/`** and **`Views/`** draw the reads.
+laid (layers, features, monument slices, the runs a walk stands on); **`Render/`** writes the reads as text.
 
 **`Suggest/`** reads a built world back into the plain facts a derivation needs, blocks by position and the
 signs, armour stands and wool-bearing item frames that carry an author's words. What those facts *mean* is
@@ -247,12 +253,12 @@ and the harness; its `FromJson` is the production codec.
 
 | Project | Verdict | What it needs |
 |---|---|---|
-| `Geom` | **Exemplary.** `Fields` is its one project reference and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/`, `Relief/`, `Render/` are all pure. | the noise leaves with the relief |
+| `Geom` | **Exemplary.** `Fields` is its one project reference and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/` and `Relief/` are pure. | the noise leaves with the relief |
 | `Contracts` | **Earns its place** — the only model project `Client` can see. | none |
 | `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |
 | `Migrations` | **Clean** — one file per migration, in order. | none |
-| `Minecraft` | **Pure.** What the game fixes, four folders, `Geom` and `Fields` its only references (§3). | the swamp tint's noise leaves |
+| `Minecraft` | **Pure.** What the game fixes, three folders, `Geom` its only reference (§3). | none |
 | `Build` | **Folded (`A7`).** Folders by what a file is for (§3). | the reads move out with the measures and statements |
 | `Import` | **Where the codec meets the rows.** `MapReader` and `MapWriter` turn a map's rows into its document and back, `MapImporter` replays parquet into rows, and the world scan is `Data/Features/WorldFeatureWriter`. | none |
 | `Pgm` | **One charter** (§3): the `map.xml` model, its reading, writing, editing and checking. | none |

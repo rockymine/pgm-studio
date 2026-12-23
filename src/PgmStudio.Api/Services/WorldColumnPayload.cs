@@ -4,6 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Scan;
+using PgmStudio.Render.Colour;
 
 namespace PgmStudio.Api.Services;
 
@@ -48,7 +49,7 @@ public static class WorldColumnPayload
                 int slot;
                 if (Blocks.TintOf(run.BlockId, run.BlockData) != TintChannel.None)
                 {
-                    var hex = Blocks.Hex(run.BlockId, run.BlockData, biome, x, z);
+                    var hex = BiomeColours.Hex(run.BlockId, run.BlockData, biome, x, z);
                     if (!tinted.TryGetValue(hex, out slot))
                     {
                         tinted[hex] = slot = palette.Count;

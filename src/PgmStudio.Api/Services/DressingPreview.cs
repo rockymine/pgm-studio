@@ -10,10 +10,10 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Views;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Render.Grid;
 
 namespace PgmStudio.Api.Services;
 

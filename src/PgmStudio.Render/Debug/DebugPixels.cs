@@ -1,7 +1,7 @@
 using System.Globalization;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Geom.Render;
+using PgmStudio.Render.Image;
 
 namespace PgmStudio.Render.Debug;
 

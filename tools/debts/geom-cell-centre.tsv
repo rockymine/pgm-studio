@@ -7,5 +7,5 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RoomRelations	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.Moved	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.MovedCourses	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.RunStack	1
-src/PgmStudio.Export/BoardIsometric.cs	BoardIsometric.Spans	2
 src/PgmStudio.Pgm/Write/PlayPieceMove.cs	PlayPieceMove.PadCell	1
+src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Spans	2

@@ -1,8 +1,8 @@
 # Reading a built world back
 
 Everything a caller does with the studio runs through the API, and the API describes itself — except the one
-thing done *after* building, which is looking at what was built. Nine renderers sit in
-`PgmStudio.Build/Render/` and `PgmStudio.Export/`, and until `WS6` they reached a caller only through
+thing done *after* building, which is looking at what was built. The renderers sit in
+`PgmStudio.Render`, the text reads in `PgmStudio.Build/Render/` and `PgmStudio.Export/`, and until `WS6` they reached a caller only through
 `PgmStudio.RoundTrip`'s flags: a capability no schema named, so a brief had to carry a table of them and an
 agent had to know a .NET binary existed at all.
 

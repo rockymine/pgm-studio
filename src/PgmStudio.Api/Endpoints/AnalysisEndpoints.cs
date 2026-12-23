@@ -13,6 +13,7 @@ using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
+using PgmStudio.Render.Colour;
 
 namespace PgmStudio.Api.Endpoints;
 

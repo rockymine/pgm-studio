@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using PgmStudio.Minecraft.Textures;
+using PgmStudio.Render.Eye;
 
 namespace PgmStudio.Api.Services;
 

@@ -4,7 +4,11 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build;
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Scan;
+using PgmStudio.Intent;
 
 using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
@@ -384,5 +388,21 @@ public sealed class WorldColumnsTests
         var (_, _, _, lifts) = LaidColumns.ForWalk(world, new WorldProvenance(), [new ColumnSegment(0, 0, 0, 1, "ground")]);
 
         await Assert.That(lifts).IsEquivalentTo(new[] { (0, 0, new WalkLift(1, 9)) });
+    }
+
+    /// <summary>A slab on a sketch layer, a lamp on a layer of its own over it, and a post no layer laid.</summary>
+    [Test]
+    public async Task The_ground_is_what_a_layer_laid_that_is_no_thing()
+    {
+        var world = new VoxelWorld();
+        for (var y = 0; y < 3; y++) world.SetBlock(0, y, 0, Blocks.Stone);
+        world.SetBlock(0, 5, 0, Blocks.Glowstone);
+        world.SetBlock(4, 0, 0, Blocks.Stone);
+        var built = new BuiltWorld(world, 0, 3, 0, Standing.Stated(new MapIntent()), new WorldProvenance(), RoomShells.BuiltIn,
+            Columns: [new ColumnSegment(0, 0, 0, 3, "ground"), new ColumnSegment(0, 0, 5, 6, "lamp")],
+            ThingLayers: new HashSet<string> { "lamp" });
+
+        await Assert.That(LaidColumns.Ground(built)!).IsEquivalentTo(new[] { (0, 0, 0), (0, 1, 0), (0, 2, 0) });
+        await Assert.That(LaidColumns.Ground(built with { Columns = null })).IsNull();
     }
 }
