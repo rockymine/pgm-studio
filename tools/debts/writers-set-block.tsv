@@ -1,7 +1,6 @@
 # writers-set-block: A block is set only by the commit.
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
-src/PgmStudio.Build/Houses/HouseStamper.cs	HouseStamper.Stamp	13
-src/PgmStudio.Build/Houses/HouseWindows.cs	HouseWindows.Cut	1
+src/PgmStudio.Build/Houses/HouseStamper.cs	HouseStamper.Stamp	1
 src/PgmStudio.Build/Render/StructurePicture.cs	StructurePicture.Clipped	1
 src/PgmStudio.Build/Scan/WorldLayer.cs	WorldLayer.Of	1
 src/PgmStudio.Export/StageWool.cs	StageWool.Paint	1

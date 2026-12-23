@@ -69,7 +69,7 @@ internal static class Readings
     }
 
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
-        [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || loss.Part == subject.Part))];
+        [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || StampParts.Within(loss.Part, subject.Part)))];
 
     internal static Reading Of(IReadOnlyList<Loss> losses, double value, string words, Func<Loss, PieceId> other)
     {

@@ -157,9 +157,9 @@ public static class HouseOperations
         var window = ColumnRect.Around(seat.Covered.Concat(plan.Cells()));
         var before = Standing(world, seat.Covered);
         var doors = house.Front is { } front ? Doorway(house.Style, plan, front.Turned(seat.Turn), seat.Turn.Reflects()) : null;
-        var (building, _) = Stamp.Recorded(world, (window.MinX, window.MinZ, window.LastX, window.LastZ), (0, 0, 0), StampParts.House,
-            scratch => HouseStamper.Stamp(scratch, plan, floorY, house.Style, doors: doors, turn: seat.Turn, symmetry: site.Context.Symmetry));
-        Placer.Lay(world, site.Log, building, InWorld, seat.Piece.Id);
+        var scratch = world.Window(window.MinX, window.MinZ, window.LastX, window.LastZ);
+        var building = HouseStamper.Stamp(scratch, plan, floorY, house.Style, doors: doors, turn: seat.Turn, symmetry: site.Context.Symmetry);
+        Placer.Lay(world, site.Log, building.Stamp.As(StampParts.House), InWorld, seat.Piece.Id);
         site.Stamps.Add(new PropStamp(seat.Piece.Id, [.. Standing(world, seat.Covered).Except(before)]));
         site.Raise(seat.Piece with { Placement = new Placement(new Frame(plan.Bounds.Centre, seat.Turn), new Height.Absolute(floorY)) });
         return dug;

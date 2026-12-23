@@ -21,10 +21,10 @@ public static class StampParts
     /// <summary>The upper chest of a wool room.</summary>
     public const string Upper = "upper";
 
-    /// <summary>A room's house.</summary>
+    /// <summary>A house, whose own parts carry its name before theirs.</summary>
     public const string House = "house";
 
-    /// <summary>The stone a structure stands on.</summary>
+    /// <summary>The stone a structure stands on, or a house's plate and footing.</summary>
     public const string Foundation = "foundation";
 
     /// <summary>An entrance line.</summary>
@@ -36,7 +36,7 @@ public static class StampParts
     /// <summary>A goal's plate.</summary>
     public const string Plate = "plate";
 
-    /// <summary>A defence wall.</summary>
+    /// <summary>A defence wall, or the wall courses of a house.</summary>
     public const string Wall = "wall";
 
     /// <summary>A flag's banner.</summary>
@@ -84,7 +84,7 @@ public static class StampParts
     /// <summary>An enclosure's flat entry plates.</summary>
     public const string Plates = "plates";
 
-    /// <summary>An enclosure's lane floor with the air over it, or an observer stand's bedrock pad.</summary>
+    /// <summary>An enclosure's lane floor with its air, an observer stand's bedrock pad, or the floors of a house.</summary>
     public const string Floor = "floor";
 
     /// <summary>The void beside an enclosure's floor.</summary>
@@ -93,7 +93,7 @@ public static class StampParts
     /// <summary>An enclosure's fill and bedrock ring.</summary>
     public const string Surround = "surround";
 
-    /// <summary>An enclosure's roof slab with its cover, passages and lips.</summary>
+    /// <summary>An enclosure's roof slab with its cover, passages and lips, or the roof of a house.</summary>
     public const string Roof = "roof";
 
     /// <summary>An enclosure's treads cut open to the sky, with the entry plate past each.</summary>
@@ -111,6 +111,25 @@ public static class StampParts
     /// <summary>An observer stand's signs.</summary>
     public const string Signs = "signs";
 
-    /// <summary>The blocks across an opening a player walks through.</summary>
+    /// <summary>The blocks across an opening a player walks through, with the head over a house's.</summary>
     public const string Door = "door";
+
+    /// <summary>The corner and bay posts of a house, and its beam ends past the corners.</summary>
+    public const string PostAndBeam = "postAndBeam";
+
+    /// <summary>The windows in the walls of a house.</summary>
+    public const string Window = "window";
+
+    /// <summary>The ladder between the storeys of a house.</summary>
+    public const string WayUp = "wayUp";
+
+    /// <summary>The walls of a house over its wall top, with the windows in them.</summary>
+    public const string Gable = "gable";
+
+    /// <summary>The canopy, posts and rail of a house's porch.</summary>
+    public const string Porch = "porch";
+
+    /// <summary>Whether <paramref name="part"/> is <paramref name="whole"/> or a part of a stamp set in under that name.</summary>
+    public static bool Within(string? part, string whole) =>
+        part is not null && part.StartsWith(whole, StringComparison.Ordinal) && (part.Length == whole.Length || part[whole.Length] == '/');
 }

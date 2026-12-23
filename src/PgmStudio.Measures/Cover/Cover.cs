@@ -53,7 +53,7 @@ public static class Cover
     public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Inside(WorldProvenance record, WalkGround ground) =>
         ground.Passable
             .Select(place => (Place: place, Floor: record.BlockAt(place.X, place.Y - 1, place.Z)))
-            .Where(standing => standing.Floor is { Part: StampParts.House } floor
+            .Where(standing => standing.Floor is { } floor && StampParts.Within(floor.Part, StampParts.House)
                 && Enumerable.Range(standing.Place.Y + Walk.Headroom, RoofReach)
                     .Any(y => record.BlockAt(standing.Place.X, y, standing.Place.Z)?.Piece == floor.Piece))
             .GroupBy(standing => standing.Floor!.Value.Piece, standing => standing.Place).ToDictionary(house => house.Key, house => house.ToList());
