@@ -11,8 +11,8 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Houses;
 
-/// <summary>A stamped house by its parts, with its doorways.</summary>
-/// <param name="Stamp">Its parts, each block under the part that set it last, where they stand in the world.</param>
+/// <summary>A stamped house and its filled doorways.</summary>
+/// <param name="Stamp">Its parts, where they stand in the world.</param>
 /// <param name="Doorway">The blocks its doorways were filled with.</param>
 public sealed record StampedHouse(Stamp Stamp, IReadOnlyList<(int X, int Y, int Z)> Doorway);
 
