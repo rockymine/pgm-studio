@@ -192,6 +192,8 @@ public sealed class PlainCriteriaTests
         record.LayRect(-3, 10, 2, 14, 0, 9, own);
         record.LayRect(10, 20, 14, 24, 0, 9, first);
         record.LayRect(-15, 20, -11, 24, 0, 9, second);
+        record.LayRect(10, 30, 14, 34, 0, 9, new PieceId(PieceKinds.Shape, "drawn over", 0));
+        record.LayRect(-15, 30, -11, 34, 0, 9, new PieceId(PieceKinds.Shape, "on top", 0));
 
         var faults = Failing.Of(new Space(record, Mirror: new Fold(FoldMode.MirrorX)), SymmetryCriteria.ShapeMirrored);
 

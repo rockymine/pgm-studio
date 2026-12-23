@@ -55,7 +55,7 @@ internal static class BuiltReadings
         if (Images.Alone(space, subject) is not { } alone) return null;
         var own = subject.BlocksIn(space.Record);
         return [new(Value: Math.Round((double)alone.Count / own.Count, 3), Where: [.. alone.Select(cell => (cell.X, own[cell].Highest, cell.Z))],
-            Says: $"{alone.Count} of its {own.Count} columns have no copy of it at their image")];
+            Says: $"{alone.Count} of its {own.Count} columns have neither a copy of it nor equal ground at their image")];
     }
 
     internal static IEnumerable<Reading>? OutsideTheWorld(Space space, Subject map, Other? against, int broken) =>

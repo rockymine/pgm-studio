@@ -12,14 +12,14 @@ public static class SymmetryCriteria
 
     /// <summary>A drawn shape stands at each of its images too; a report only.</summary>
     public static readonly Criterion ShapeMirrored = new("shapeMirrored", CriteriaGroups.Layout,
-        "At most a tenth of the columns of a drawn shape have no copy of it at their image.", Subject.Each(PieceKinds.Shape),
+        "At most a tenth of the columns of a drawn shape lack a copy of it or equal ground at their image.", Subject.Each(PieceKinds.Shape),
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.UnlikeItsImage), null,
         [Limit.Most(nameof(AloneMost), AloneMost, MeasureUnit.Share)], Alias: SketchRules.ShapeInNoGroup);
 
     /// <summary>Every symmetry criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All = [SymmetryHeld, ShapeMirrored];
 
-    /// <summary>The largest share of a shape's columns without a copy at their image.</summary>
+    /// <summary>The largest share of a shape's columns that may lack their image.</summary>
     public const double AloneMost = 0.1;
 
     /// <summary>The fewest touching columns that differ from their image for the patch to be a fault.</summary>
