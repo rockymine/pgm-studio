@@ -78,8 +78,7 @@ public static class FloraOverlay
     private static IReadOnlyList<BlockState> Crop(FloraSpec flora, uint seed, Column sample)
     {
         IReadOnlyList<string> crops = flora.Crops is { Count: > 0 } named ? named : [CropKinds.Wheat];
-        var width = Math.Max(1, flora.Scale);
-        var plot = (X: (int)Math.Floor(sample.X / (double)width), Z: (int)Math.Floor(sample.Z / (double)width));
+        var plot = Column.CellHolding(sample.X, sample.Z, Math.Max(1, flora.Scale));
         var pick = (int)(PatternNoise.Unit(plot.X, plot.Z, seed + 92) * crops.Count) % crops.Count;
         if (DressingPalette.CropBlock(crops[pick]) is not { } block) return [];
 
