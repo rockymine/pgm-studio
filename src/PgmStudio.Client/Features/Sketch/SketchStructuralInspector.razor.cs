@@ -47,6 +47,7 @@ public partial class SketchStructuralInspector
         StampSwitches.Outline => "Redstone outline",
         StampSwitches.Wall => "Its bedrock",
         StampSwitches.Loot => "Chests in it",
+        StampSwitches.Line => "Redstone line at its edge",
         StampSwitches.KitPairing => "Sets the kit's pickaxe",
         StampSwitches.FloatCheck => "Float checked on export",
         _ => word,
