@@ -28,19 +28,19 @@ public static class GroundJoins
     /// <summary>The columns of <paramref name="surface"/> a player can stand on, whatever hangs over them or lies on them.</summary>
     /// <param name="world">The built blocks.</param>
     /// <param name="surface">The first course over each column's ground.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int> Ground(IBlockSource world, IReadOnlyDictionary<(int X, int Z), int> surface) =>
+    public static IReadOnlyDictionary<Column, int> Ground(IBlockSource world, IReadOnlyDictionary<Column, int> surface) =>
         surface.Where(column => BlockRead.Of(world, column.Key.X, column.Value - 1, column.Key.Z).CarriesAPlayer && !BlockRead.Of(world, column.Key.X, column.Value, column.Key.Z).InTheWay)
             .ToDictionary(column => column.Key, column => column.Value);
 
     /// <summary>Each column above a drop steeper than the slopes beside it by <see cref="LipExcess"/> or more, with the drop.</summary>
     /// <param name="ground">The course each column of ground tops at.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int> Lips(IReadOnlyDictionary<(int X, int Z), int> ground)
+    public static IReadOnlyDictionary<Column, int> Lips(IReadOnlyDictionary<Column, int> ground)
     {
-        var lips = new Dictionary<(int X, int Z), int>();
+        var lips = new Dictionary<Column, int>();
         foreach (var (cell, top) in ground)
             foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
             {
-                var under = ((Column)cell).Shifted(dx, dz);
+                var under = cell.Shifted(dx, dz);
                 if (!ground.TryGetValue(under, out var beside) || top - beside < LipDrop) continue;
                 var leadsIn = Math.Max(Incline(ground, cell, (-dx, -dz)) ?? 0, -(Incline(ground, under, (dx, dz)) ?? 0));
                 if (top - beside - Math.Max(0, leadsIn) >= LipExcess) lips[cell] = Math.Max(top - beside, lips.GetValueOrDefault(cell));
@@ -50,10 +50,10 @@ public static class GroundJoins
 
     /// <summary>Each rim column of a flat with ground <see cref="FaceRise"/> or more off beside it, with how far off.</summary>
     /// <param name="ground">The course each column of ground tops at.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int> FlatFaces(IReadOnlyDictionary<(int X, int Z), int> ground)
+    public static IReadOnlyDictionary<Column, int> FlatFaces(IReadOnlyDictionary<Column, int> ground)
     {
-        var faces = new Dictionary<(int X, int Z), int>();
-        var level = Columns.Of(ground.Where(column => ((Column)column.Key).Beside(Neighbours.Eight)
+        var faces = new Dictionary<Column, int>();
+        var level = Columns.Of(ground.Where(column => column.Key.Beside(Neighbours.Eight)
             .All(beside => ground.TryGetValue(beside, out var top) && top == column.Value)).Select(column => (Column)column.Key));
         foreach (var flat in level.Stretches(FlatLeast).Named)
             foreach (var cell in flat)
@@ -64,7 +64,7 @@ public static class GroundJoins
         return faces;
     }
 
-    private static double? Incline(IReadOnlyDictionary<(int X, int Z), int> ground, Column from, (int X, int Z) away)
+    private static double? Incline(IReadOnlyDictionary<Column, int> ground, Column from, Column away)
     {
         var line = Onward(from, away).Take(LipReach + 1).Select(cell => ground.TryGetValue(cell, out var top) ? top : (int?)null).ToList();
         return line.Zip(line.Skip(1), (near, far) => far - near).Average();

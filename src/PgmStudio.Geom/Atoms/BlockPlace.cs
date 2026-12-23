@@ -4,10 +4,13 @@ namespace PgmStudio.Geom;
 /// <param name="X">The block on the x axis.</param>
 /// <param name="Y">Its course.</param>
 /// <param name="Z">The block on the z axis.</param>
-public readonly record struct BlockPlace(int X, int Y, int Z)
+public readonly record struct BlockPlace(int X, int Y, int Z) : IComparable<BlockPlace>
 {
     /// <summary>The column it stands in.</summary>
     public Column Column => new(X, Z);
+
+    /// <summary>Orders blocks by x, then y, then z.</summary>
+    public int CompareTo(BlockPlace other) => (X, Y, Z).CompareTo((other.X, other.Y, other.Z));
 
     /// <summary>The place as (x, y, z).</summary>
     public override string ToString() => $"({X}, {Y}, {Z})";

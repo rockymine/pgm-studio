@@ -2,6 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Build.Composition;
 using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Composition.Shapes;
+using PgmStudio.Pgm.Tests.Shapes;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests.Compose;
@@ -31,11 +32,11 @@ public sealed class WoolBoxGrowthTests
         throw new InvalidOperationException($"no seed in [{seedFrom}..{seedFrom + 20}) fills at {players} players");
     }
 
-    private static (HashSet<(int, int)> Filled, HashSet<(int, int)> Room) BoxCells(
+    private static (HashSet<Column> Filled, HashSet<Column> Room) BoxCells(
         IReadOnlyList<UnitRect> boxPieces, string roomId)
     {
-        var filled = new HashSet<(int, int)>();
-        var roomCells = new HashSet<(int, int)>();
+        var filled = new HashSet<Column>();
+        var roomCells = new HashSet<Column>();
         foreach (var p in boxPieces)
             for (var x = p.Rect.MinX; x < p.Rect.MinX + p.Rect.Width; x++)
                 for (var z = p.Rect.MinZ; z < p.Rect.MinZ + p.Rect.Depth; z++)

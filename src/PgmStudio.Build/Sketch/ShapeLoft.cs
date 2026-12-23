@@ -46,7 +46,7 @@ public static class ShapeLoft
         var loft = Shape.Loft([.. Chain(shape, fold).Select(line =>
             Shape.Line([.. Drawn(line).Select(point => new[] { point[0], point[1], under + point[2] })], 0))], SamplesPerBlock);
         var columns = loft.Tops.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z).ToList();
-        var filled = new Dictionary<(int X, int Z), int>();
+        var filled = new Dictionary<Column, int>();
         return (x, z) =>
         {
             if (loft.HeightAt(x, z) is { } course) return course - under;

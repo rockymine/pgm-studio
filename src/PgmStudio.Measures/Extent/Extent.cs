@@ -23,7 +23,7 @@ public static class Extent
     public static int Tallest(WorldProvenance record, Subject subject) => subject.BlocksIn(record).Values.Max(courses => courses.Count);
 
     /// <summary>The pieces that reach out of the world and so are not built, each with its first block outside.</summary>
-    public static IReadOnlyList<(PieceId Piece, (int X, int Y, int Z) At)> Outside(WorldProvenance record) => record.OutsideTheWorld;
+    public static IReadOnlyList<(PieceId Piece, BlockPlace At)> Outside(WorldProvenance record) => record.OutsideTheWorld;
 
     /// <summary>The longest of a stated rectangle's three spans, in blocks.</summary>
     public static double Longest(StatedRect rect) => Math.Max(rect.Rect.LongSide, rect.Height);
@@ -54,7 +54,7 @@ public static class Extent
     }
 
     /// <summary>The subject's columns in the smallest rectangle round each piece of <paramref name="kind"/>.</summary>
-    public static IReadOnlyDictionary<PieceId, List<(int X, int Z)>> Within(WorldProvenance record, Subject subject, string kind)
+    public static IReadOnlyDictionary<PieceId, List<Column>> Within(WorldProvenance record, Subject subject, string kind)
     {
         var own = subject.BlocksIn(record).Keys.Order().ToList();
         return Subject.Things(record, kind).Select(piece => (Piece: piece, Box: Box(record, piece)!.Value))
@@ -63,18 +63,18 @@ public static class Extent
     }
 
     /// <summary>The subject's columns that a piece of <paramref name="kind"/> holds with every column beside them.</summary>
-    public static IReadOnlyDictionary<PieceId, List<(int X, int Z)>> Inside(WorldProvenance record, Subject subject, string kind)
+    public static IReadOnlyDictionary<PieceId, List<Column>> Inside(WorldProvenance record, Subject subject, string kind)
     {
         return subject.BlocksIn(record).Keys.Order().Select(cell => (Cell: cell, Piece: At(cell)))
-            .Where(shared => shared.Piece is not null && ((Column)shared.Cell).Beside().All(near => At(near) == shared.Piece))
+            .Where(shared => shared.Piece is not null && shared.Cell.Beside().All(near => At(near) == shared.Piece))
             .GroupBy(shared => shared.Piece!.Value, shared => shared.Cell).ToDictionary(group => group.Key, group => group.ToList());
 
-        PieceId? At((int X, int Z) cell) =>
+        PieceId? At(Column cell) =>
             record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece).LastOrDefault(piece => piece?.Kind == kind);
     }
 
     /// <summary>How far a build zone reaches across the front between two teams' things, or null where nothing reads.</summary>
-    public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone,
+    public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone,
         IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
         ZoneFront.Read(GridOf(world, record, zone, floor), first, second);
 
@@ -123,7 +123,7 @@ public static class Extent
     ];
 
     /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
-    public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
+    public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0)
     {
         var frame = (world.ChunkBounds is { } chunks ? ColumnRect.FromLast(chunks.MinX, chunks.MinZ, chunks.MaxX, chunks.MaxZ) : default)
             .Around(zone.Count == 0 ? default : ColumnRect.Around(zone));
@@ -140,7 +140,7 @@ public static class Extent
     }
 
     /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
-    public static Columns Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<(int X, int Z)> zone, int floor = 0)
+    public static Columns Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0)
     {
         var grid = GridOf(world, record, zone, floor);
         return Matching(grid, index => !grid.Void[index] || grid.Zone[index]).Filled();
@@ -149,7 +149,7 @@ public static class Extent
     /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
     public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0)
     {
-        var grid = GridOf(world, record, new HashSet<(int X, int Z)>(), floor);
+        var grid = GridOf(world, record, new HashSet<Column>(), floor);
         return [.. Matching(grid, index => !grid.Void[index]).Holes().Where(pit => pit.Holes().Count == 0)];
     }
 
@@ -167,19 +167,19 @@ public static class Extent
     }
 
     /// <summary>At each station, the side of the largest square of land holding it, looked for within <paramref name="reach"/>.</summary>
-    public static IReadOnlyList<int> Breadth(Columns land, IReadOnlyList<(int X, int Z)> line, int reach)
+    public static IReadOnlyList<int> Breadth(Columns land, IReadOnlyList<Column> line, int reach)
     {
         var inset = Inset(land);
         return
         [
-            .. line.Select(cell => (Column)cell).Select(station => station.Within(reach).Cells()
+            .. line.Select(station => station.Within(reach).Cells()
                 .Select(middle => inset.TryGetValue(middle, out var depth) && station.StepsTo(middle) < depth ? 2 * depth - 1 : 0).Max()),
         ];
     }
 
-    private static Dictionary<(int X, int Z), int> Inset(Columns land)
+    private static Dictionary<Column, int> Inset(Columns land)
     {
-        var inset = new Dictionary<(int X, int Z), int>();
+        var inset = new Dictionary<Column, int>();
         var queue = new Queue<Column>();
         foreach (var cell in land.Where(cell => cell.Beside(Neighbours.Eight).Any(near => !land.Contains(near))))
         {

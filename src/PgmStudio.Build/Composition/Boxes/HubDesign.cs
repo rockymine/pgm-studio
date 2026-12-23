@@ -24,7 +24,7 @@ public sealed class HubDesign(int lane, int cell, ComposeRng rng)
         var target = Math.Max(1, land);
         var leastDepth = ComposerNumbers.HubDepth.Lowest * lane;
         var leastAlong = lane + ComposerNumbers.HubPastLane.LeastCells(cell);
-        var along = Math.Clamp((int)Math.Round(Math.Sqrt(target * aspect)), leastAlong, Math.Max(leastAlong, (int)(target / leastDepth)));
+        var along = Math.Clamp((int)Math.Round(ColumnRect.SquareSide(target * aspect)), leastAlong, Math.Max(leastAlong, (int)(target / leastDepth)));
         return new(along, Math.Max(leastDepth, (int)Math.Round(target / along)));
     }
 

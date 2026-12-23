@@ -37,7 +37,7 @@ internal static class TeamReadings
                 new Reading(false, Where: Blocks(patches.Skip(PatchesNamed)), Subject: Subject.Map, Says: $"{patches.Count - PatchesNamed} smaller patches"),
             ]);
 
-        IReadOnlyList<(int X, int Y, int Z)> Blocks(IEnumerable<Columns> of) =>
+        IReadOnlyList<BlockPlace> Blocks(IEnumerable<Columns> of) =>
             [.. of.SelectMany(patch => patch).Select(cell => (cell.X, surface[(cell.X, cell.Z)][^1].Y - 1, cell.Z))];
     }
 

@@ -152,7 +152,7 @@ public readonly record struct BlockCuboid
         new(MinX - margin, MinY - margin, MinZ - margin, MaxX + margin, MaxY + margin, MaxZ + margin);
 
     /// <summary>Every block inside the box, x fastest, then z, then y.</summary>
-    public IEnumerable<(int X, int Y, int Z)> Blocks()
+    public IEnumerable<BlockPlace> Blocks()
     {
         for (var y = MinY; y < MaxY; y++)
         for (var z = MinZ; z < MaxZ; z++)

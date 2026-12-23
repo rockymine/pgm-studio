@@ -53,11 +53,11 @@ public static class WorldBuilder
                                   ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
         }
 
-        (int X, int Y, int Z) SpawnOnGround()
+        BlockPlace SpawnOnGround()
         {
             var (x, z) = terrain.Ground.Count > 0
                 ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
-                : (0, 0);
+                : new Column(0, 0);
             return (x, terrain.Ground.GetValueOrDefault((x, z), 1) + 1, z);
         }
 
@@ -76,7 +76,7 @@ public static class WorldBuilder
         built.AddRange(StageAnswers.ThingsInStamps(site));
         var dressed = site.Dressing.Placement;
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
-            ? ((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
+            ? new BlockPlace((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
             : SpawnOnGround();
         var colourless = StageAnswers.CapturePointsShowColour(world, standing).ToList();
         List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0

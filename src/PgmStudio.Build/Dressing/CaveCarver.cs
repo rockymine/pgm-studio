@@ -35,11 +35,11 @@ public static class CaveCarver
     /// <param name="held">Whether a stamp or a thing laid a block, which stays.</param>
     /// <param name="fold">A cell's member of its orbit, where the draws are made.</param>
     public static int Carve(VoxelWorld world, WorldProvenance record, PieceId piece, CarveSpec carve, Func<int, int, int?> groundTop,
-                            Func<int, int, int, bool> held, Func<int, int, (int X, int Z)> fold)
+                            Func<int, int, int, bool> held, Func<int, int, Column> fold)
     {
         var cut = Carves.Cut(carve, groundTop);
         var laying = new Laying(world);
-        var opened = new List<(int X, int Y, int Z)>();
+        var opened = new List<BlockPlace>();
         foreach (var (x, y, z) in cut.Air)
         {
             if (y <= 0 || held(x, y, z)) continue;
@@ -57,7 +57,7 @@ public static class CaveCarver
         return opened.Count;
     }
 
-    private static void Dress(Laying laying, PieceId piece, List<(int X, int Y, int Z)> opened, int seed, Func<int, int, (int X, int Z)> fold)
+    private static void Dress(Laying laying, PieceId piece, List<BlockPlace> opened, int seed, Func<int, int, Column> fold)
     {
         double Draw(int x, int y, int z, int row)
         {

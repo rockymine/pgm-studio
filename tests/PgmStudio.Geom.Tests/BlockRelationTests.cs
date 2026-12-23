@@ -2,11 +2,11 @@ namespace PgmStudio.Geom.Tests;
 
 public sealed class BlockRelationTests
 {
-    private static Dictionary<(int X, int Z), CourseSet> Block(int x, int y, int z) => new() { [(x, z)] = default(CourseSet).With(y) };
+    private static Dictionary<Column, CourseSet> Block(int x, int y, int z) => new() { [(x, z)] = default(CourseSet).With(y) };
 
-    private static Dictionary<(int X, int Z), CourseSet> Box(int minX, int minY, int minZ, int lastX, int lastY, int lastZ)
+    private static Dictionary<Column, CourseSet> Box(int minX, int minY, int minZ, int lastX, int lastY, int lastZ)
     {
-        var box = new Dictionary<(int X, int Z), CourseSet>();
+        var box = new Dictionary<Column, CourseSet>();
         for (var x = minX; x <= lastX; x++)
             for (var z = minZ; z <= lastZ; z++) box[(x, z)] = CourseSet.Span(minY, lastY);
         return box;
@@ -61,6 +61,6 @@ public sealed class BlockRelationTests
     [Test]
     public async Task An_empty_set_is_related_to_nothing()
     {
-        await Assert.That(BlockRelation.Of(new Dictionary<(int X, int Z), CourseSet>(), Block(0, 0, 0))).IsEqualTo(BlockRelation.Unrelated);
+        await Assert.That(BlockRelation.Of(new Dictionary<Column, CourseSet>(), Block(0, 0, 0))).IsEqualTo(BlockRelation.Unrelated);
     }
 }

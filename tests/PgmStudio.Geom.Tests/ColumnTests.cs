@@ -54,4 +54,13 @@ public sealed class ColumnTests
         await Assert.That(from.PassedTo(new Column(11, 10))).IsEmpty();
         await Assert.That(from.PassedTo(from)).IsEmpty();
     }
+
+    [Test]
+    public async Task A_point_in_cells_and_in_blocks_lie_in_the_same_cell()
+    {
+        var (x, z) = Column.InBlocks(-1.5, 2.25, 4);
+
+        await Assert.That((x, z)).IsEqualTo((-6d, 9d));
+        await Assert.That(Column.CellHolding(x, z, 4)).IsEqualTo(Column.Holding(-1.5, 2.25));
+    }
 }

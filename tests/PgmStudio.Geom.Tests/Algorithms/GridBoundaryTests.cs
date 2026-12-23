@@ -11,7 +11,7 @@ public sealed class GridBoundaryTests
     [Test]
     public async Task A_filled_block_numbers_its_ring_and_skips_the_interior()
     {
-        var cells = new List<(int X, int Z)>();
+        var cells = new List<Column>();
         for (var x = 0; x < 3; x++)
         for (var z = 0; z < 3; z++)
             cells.Add((x, z));
@@ -48,7 +48,7 @@ public sealed class GridBoundaryTests
     [Test]
     public async Task A_trace_stops_when_its_loop_closes()
     {
-        var square = new List<(int X, int Z)>();
+        var square = new List<Column>();
         for (var x = 0; x < 20; x++)
         for (var z = 0; z < 20; z++)
             square.Add((x, z));

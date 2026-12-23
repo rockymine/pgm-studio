@@ -20,16 +20,16 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class ClaimRasterTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int minX, int minZ, int maxX, int maxZ)
+    private static Dictionary<Column, int> Ground(int minX, int minZ, int maxX, int maxZ)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var z = minZ; z <= maxZ; z++)
         for (var x = minX; x <= maxX; x++)
             surface[(x, z)] = 8;
         return surface;
     }
 
-    private static (PieceId Piece, IReadOnlyList<(int X, int Z)> Cells) Claim(string kind, params (int X, int Z)[] cells) =>
+    private static (PieceId Piece, IReadOnlyList<Column> Cells) Claim(string kind, params Column[] cells) =>
         (new PieceId(kind, "u", 0), cells);
 
     [Test]
@@ -177,11 +177,11 @@ public sealed class ClaimRasterTests
             Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
         };
 
-    private static (VoxelWorld World, Dictionary<(int X, int Z), int> Top) World(
-        IReadOnlyDictionary<(int X, int Z), int> surface)
+    private static (VoxelWorld World, Dictionary<Column, int> Top) World(
+        IReadOnlyDictionary<Column, int> surface)
     {
         var world = new VoxelWorld();
-        var top = new Dictionary<(int X, int Z), int>();
+        var top = new Dictionary<Column, int>();
         foreach (var (cell, height) in surface)
         {
             for (var y = 0; y < height - 1; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
@@ -331,7 +331,7 @@ public sealed class ClaimRasterTests
         // A route along z 3. A 3×3 boulder anchored at z 1 covers z 1–3, the route on its edge row, and seats;
         // anchored at z 2 it covers z 2–4, the route through its middle, and is refused as DR-ROAD.
         var surface = Ground(0, 0, 8, 8);
-        var route = Enumerable.Range(0, 9).Select(x => (x, 3)).ToArray();
+        var route = Enumerable.Range(0, 9).Select(x => new Column(x, 3)).ToArray();
         var grid = ClaimRaster.Read([Claim("stroke", route)], surface,
                                     (_, _) => null, (_, _) => false);
 

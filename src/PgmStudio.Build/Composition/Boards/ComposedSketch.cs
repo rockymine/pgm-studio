@@ -43,7 +43,7 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
         List<SketchShape> shapes = [.. land, .. Holes(plan)];
         return new SketchLayout
         {
-            Setup = new SketchSetup { Bbox = Framed(land, board.Fold, plan.Cell) },
+            Setup = new SketchSetup { Bbox = Framed(board, plan.Cell) },
             Symmetry = board.Fold,
             Layers = [SketchLayer.Ground(shapes, [new SketchGroup { Id = "team", Name = "Team island", Mirrors = true, ShapeIds = [.. shapes.Select(shape => shape.Id)] }])],
             Rooms = roomDoors.Count == 0 ? null : roomDoors.ToDictionary(room => room.Key, room => new RoomGround
@@ -77,14 +77,9 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
         Vertices = [.. RectilinearUnion.Outlines([.. rects.Select(rect => (rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ))]).Single()],
     };
 
-    private static SketchBbox Framed(IReadOnlyList<SketchShape> land, Fold fold, int cell)
+    private static SketchBbox Framed(ContactGraph board, int cell)
     {
-        var corners = land.SelectMany(shape => shape.Vertices ?? [])
-            .SelectMany(vertex => Enumerable.Range(0, fold.Order).Select(image => fold.Point(vertex[0], vertex[1], image))).ToList();
-        return new SketchBbox
-        {
-            MinX = corners.Min(corner => corner.X) - cell, MinZ = corners.Min(corner => corner.Z) - cell,
-            MaxX = corners.Max(corner => corner.X) + cell, MaxZ = corners.Max(corner => corner.Z) + cell,
-        };
+        var frame = board.Rects.SelectMany(rect => board.Fold.Frames.Select(image => image.ToMap(rect.Rect))).Aggregate((all, rect) => all.Around(rect)).Grown(cell);
+        return new SketchBbox { MinX = frame.MinX, MinZ = frame.MinZ, MaxX = frame.MaxX, MaxZ = frame.MaxZ };
     }
 }

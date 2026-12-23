@@ -17,7 +17,7 @@ namespace PgmStudio.Build;
 /// <param name="Ground">The first course of air over each column of its layer.</param>
 /// <param name="Rise">How far the ground rises across its walls.</param>
 /// <param name="Bare">The first column under its walls without ground, or null.</param>
-public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Plan, IReadOnlyDictionary<(int X, int Z), int> Ground, int Rise, Column? Bare)
+public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Plan, IReadOnlyDictionary<Column, int> Ground, int Rise, Column? Bare)
 {
     /// <summary>The word its answers call it by.</summary>
     public const string Word = "building";
@@ -30,7 +30,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         var stated = new StatedHouse(authored, 0, house.Style, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
         var plan = authored.CarriedBy(stated.Middle.Inverse().Then(piece.Placement.Frame));
         var ground = context.GroundFor(house);
-        var (lowest, highest, bare) = SiteLevel.Read(ground, plan.Cells.Select(cell => (cell.X, cell.Z)));
+        var (lowest, highest, bare) = SiteLevel.Read(ground, plan.Cells);
         return new HouseSite(piece, stated with { FloorY = lowest - 1 }, plan, ground, highest - lowest, bare);
     }
 
@@ -65,9 +65,9 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     /// <summary>What levelling the site takes out: every course over its floor that ground stands in.</summary>
     public SiteDig Digs(VoxelWorld world)
     {
-        var tops = Plan.Cells.Where(cell => Ground.ContainsKey(cell)).Select(cell => (cell.X, Ground[cell] - 1, cell.Z));
+        var tops = Plan.Cells.Where(cell => Ground.ContainsKey(cell)).Select(cell => new BlockPlace(cell.X, Ground[cell] - 1, cell.Z));
         List<BlockPlace> cleared = [.. BlockRead.Among(world, tops, block => !DressingPalette.IsStamp(block.Id)).SelectMany(top => OverFloor(top.At))];
-        return new SiteDig(this, cleared, BlockRead.Among(world, cleared.Select(place => (place.X, place.Y, place.Z)), block => !block.IsAir));
+        return new SiteDig(this, cleared, BlockRead.Among(world, cleared, block => !block.IsAir));
     }
 
     /// <summary>An answer about the building.</summary>

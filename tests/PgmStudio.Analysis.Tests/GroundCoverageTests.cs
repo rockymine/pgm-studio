@@ -15,13 +15,13 @@ public sealed class GroundCoverageTests
 {
     /// <summary>The coverage of a scanned board over its own walk ground.</summary>
     private static GroundCoverage.Result Covered(Dict data, SegmentIndex? segments,
-        IReadOnlyList<(int X, int Z)> propCells, ColumnRect? bbox = null)
+        IReadOnlyList<Column> propCells, ColumnRect? bbox = null)
         => GroundCoverage.Read(data, ScannedGround.Of(data, segments, bbox), propCells);
 
     /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
     /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>
-    private static SegmentIndex Flat(IEnumerable<(int, int)> cells)
-        => new(cells.Select(cell => (cell.Item1, cell.Item2, 0, 0)));
+    private static SegmentIndex Flat(IEnumerable<Column> cells)
+        => new(cells.Select(cell => (cell.X, cell.Z, 0, 0)));
 
     private static Dict Xz(double x, double z) => new() { ["x"] = x, ["z"] = z };
 
@@ -42,9 +42,9 @@ public sealed class GroundCoverageTests
         ["wools"] = new List<object?> { new Dict { ["color"] = "blue", ["team"] = "blue", ["location"] = Xz(58, 3) } },
     };
 
-    private static HashSet<(int, int)> Ground()
+    private static HashSet<Column> Ground()
     {
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x <= 60; x++) for (var z = 0; z <= 6; z++) surface.Add((x, z));       // the strip
         for (var x = 28; x <= 32; x++) for (var z = 7; z <= 19; z++) surface.Add((x, z));     // the neck
         for (var x = 20; x <= 40; x++) for (var z = 20; z <= 40; z++) surface.Add((x, z));    // the plateau
@@ -84,7 +84,7 @@ public sealed class GroundCoverageTests
     public async Task A_board_that_is_all_corridor_reports_no_dead_ground()
     {
         // The strip alone: every cell within the corridor margin or a waypoint ring.
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x <= 60; x++) for (var z = 0; z <= 6; z++) surface.Add((x, z));
 
         var res = Covered(Board, Flat(surface), [], bbox: new(-10, -10, 70, 20));
@@ -101,9 +101,9 @@ public sealed class GroundCoverageTests
         ["wools"] = new List<object?> { new Dict { ["color"] = "blue", ["team"] = "blue", ["location"] = Xz(40, 11) } },
     };
 
-    private static HashSet<(int, int)> RingGround()
+    private static HashSet<Column> RingGround()
     {
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x <= 40; x++) for (var z = 0; z <= 4; z++) surface.Add((x, z));       // north arm
         for (var x = 0; x <= 40; x++) for (var z = 18; z <= 22; z++) surface.Add((x, z));     // south arm
         for (var x = 0; x <= 4; x++) for (var z = 0; z <= 22; z++) surface.Add((x, z));       // west end
@@ -144,9 +144,9 @@ public sealed class GroundCoverageTests
         },
     };
 
-    private static HashSet<(int, int)> TwoSidedGround()
+    private static HashSet<Column> TwoSidedGround()
     {
-        var surface = new HashSet<(int, int)>();
+        var surface = new HashSet<Column>();
         for (var x = 0; x <= 20; x++) for (var z = 0; z <= 40; z++) surface.Add((x, z));      // west block
         for (var x = 40; x <= 60; x++) for (var z = 0; z <= 40; z++) surface.Add((x, z));     // east block
         for (var x = 21; x < 40; x++) for (var z = 0; z <= 6; z++) surface.Add((x, z));       // north crossing

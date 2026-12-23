@@ -1,3 +1,5 @@
+using PgmStudio.Geom;
+
 namespace PgmStudio.Build.Composition.Derive;
 
 /// <summary>The ground a board's structure is read off, in cells.</summary>
@@ -9,8 +11,8 @@ namespace PgmStudio.Build.Composition.Derive;
 /// <param name="WoolRooms">Each wool's room at each image.</param>
 public sealed record BoardGround(
     int Cell,
-    Dictionary<(int X, int Z), (string Owner, int K)> Filled,
-    HashSet<(int X, int Z)> Build,
+    Dictionary<Column, (string Owner, int K)> Filled,
+    HashSet<Column> Build,
     IReadOnlySet<string> SpawnOwners,
     IReadOnlySet<string> WoolOwners,
     IReadOnlyList<BoardWoolRoom> WoolRooms);
@@ -18,4 +20,4 @@ public sealed record BoardGround(
 /// <summary>One wool's room at one image, in cells.</summary>
 /// <param name="Cells">The cells the room covers.</param>
 /// <param name="Walls">The cells that bar the way round an enclosure, or null.</param>
-public sealed record BoardWoolRoom(HashSet<(int X, int Z)> Cells, IReadOnlySet<(int X, int Z)>? Walls = null);
+public sealed record BoardWoolRoom(HashSet<Column> Cells, IReadOnlySet<Column>? Walls = null);

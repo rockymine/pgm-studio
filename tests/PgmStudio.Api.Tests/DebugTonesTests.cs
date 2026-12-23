@@ -16,7 +16,7 @@ namespace PgmStudio.Api.Tests;
 /// <summary>The colourings of a debug board that read the build record and the walk.</summary>
 public sealed class DebugTonesTests
 {
-    private static BuildStep Laid(string stage, PieceId piece, int y, params (int X, int Z)[] cells) =>
+    private static BuildStep Laid(string stage, PieceId piece, int y, params Column[] cells) =>
         new(stage, "lay", piece)
         {
             Laid = [new StepPart(null, cells.ToDictionary(cell => cell, _ => CourseSet.Span(y, y)))],
@@ -68,15 +68,15 @@ public sealed class DebugTonesTests
 
         await Assert.That(tones.Sum(tone => tone.Columns.Count)).IsEqualTo(41);
         await Assert.That(tones.Count(tone => tone.Label.EndsWith("blocks away", StringComparison.Ordinal))).IsEqualTo(8);
-        await Assert.That(tones.Single(tone => tone.Label == "never reached").Columns).IsEquivalentTo([(90, 0)]);
+        await Assert.That(tones.Single(tone => tone.Label == "never reached").Columns).IsEquivalentTo(new Column[] { (90, 0) });
     }
 
     /// <summary>Changed columns are drawn by what changed, over ground that holds both builds.</summary>
     [Test]
     public async Task A_comparison_colours_the_columns_that_changed()
     {
-        var before = new Dictionary<(int X, int Z), int> { [(0, 0)] = 10, [(9, 0)] = 8 };
-        var after = new Dictionary<(int X, int Z), int> { [(0, 0)] = 12 };
+        var before = new Dictionary<Column, int> { [(0, 0)] = 10, [(9, 0)] = 8 };
+        var after = new Dictionary<Column, int> { [(0, 0)] = 12 };
 
         var board = MeasuredBoards.Changed(new WorldDiff([(0, 0), (9, 0)], [], [(1, 0)]), before, after, "two versions");
 

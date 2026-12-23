@@ -98,7 +98,7 @@ public sealed class LossesTests
         var share = Taking(MeasureValue.Ratio)(space, Boulder, null, 1)!.Single();
 
         await Assert.That((blocks.Value, share.Value, blocks.Against)).IsEqualTo((2.0, 0.25, (Subject?)House));
-        await Assert.That(blocks.Where!).IsEquivalentTo([(0, 10, 0), (0, 11, 0)]);
+        await Assert.That(blocks.Where!).IsEquivalentTo(new BlockPlace[] { (0, 10, 0), (0, 11, 0) });
         await Assert.That(Taking(MeasureValue.Count)(space, House, null, 1)!).IsEmpty();
     }
 }

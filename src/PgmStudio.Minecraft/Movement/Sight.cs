@@ -24,13 +24,11 @@ public static class Sight
     /// <summary>The first block on the line from <paramref name="eye"/> to the middle of <paramref name="target"/>
     /// that <paramref name="stopsSight"/> says an eye cannot see through, or null where the line reaches the box
     /// clear.</summary>
-    public static (int X, int Y, int Z)? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
+    public static BlockPlace? FirstBlocker(Vec3 eye, BlockCuboid target, Func<int, int, int, bool> stopsSight) =>
         FirstBlocker(eye, target.Middle(), stopsSight, target);
 
-    /// <summary>The first block on the line from <paramref name="eye"/> to <paramref name="to"/> that
-    /// <paramref name="stopsSight"/> says an eye cannot see through, or null where the line is clear. The line ends
-    /// early, clear, where it enters <paramref name="arrive"/>.</summary>
-    public static (int X, int Y, int Z)? FirstBlocker(Vec3 eye, Vec3 to, Func<int, int, int, bool> stopsSight,
+    /// <summary>The first sight-stopping block on the line, or null; the line ends where it enters <paramref name="arrive"/>.</summary>
+    public static BlockPlace? FirstBlocker(Vec3 eye, Vec3 to, Func<int, int, int, bool> stopsSight,
         BlockCuboid? arrive = null)
     {
         foreach (var (x, y, z) in eye.BlocksTo(to))

@@ -30,7 +30,7 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     public double CenterZ => (MinZ + MaxZ) / 2.0;
 
     /// <summary>Its middle column, the lower of the two middle columns along a side of even span.</summary>
-    public (int X, int Z) Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);
+    public Column Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);
 
     /// <summary>The rectangle of that size in its middle, the lower middle where two are as near.</summary>
     public ColumnRect Middle(int width, int depth) => FromSize(MinX + (Width - width) / 2, MinZ + (Depth - depth) / 2, width, depth);
@@ -123,6 +123,20 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// <summary>The rectangle with <paramref name="margin"/> columns added on every side.</summary>
     public ColumnRect Grown(int margin) => new(MinX - margin, MinZ - margin, MaxX + margin, MaxZ + margin);
 
+    /// <summary>The columns between two rectangles that face each other, over the run both sides share, or null.</summary>
+    public ColumnRect? Between(ColumnRect other)
+    {
+        foreach (var side in Sides.All)
+        {
+            var gap = side.Positive() ? other.Across(side).Min - Across(side).Max : Across(side).Min - other.Across(side).Max;
+            if (gap > 0) return Strip(side, gap).Intersect(other.Strip(side.Opposite(), gap));
+        }
+        return null;
+    }
+
+    /// <summary>The side of a square of that <paramref name="area"/>.</summary>
+    public static double SquareSide(double area) => Math.Sqrt(area);
+
     /// <summary>The rectangle with <paramref name="margin"/> columns added beyond one side, or taken off it for a negative margin.</summary>
     public ColumnRect Grown(Side side, int margin) => side switch
     {
@@ -169,9 +183,8 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     /// a <see cref="BlockCuboid"/>, which ends one past its last block.</summary>
     public BlockCuboid Box(int minY, int maxY) => BlockCuboid.FromLast(MinX, minY, MinZ, MaxX - 1, maxY, MaxZ - 1);
 
-    /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which must not be empty —
-    /// the footprint a read of a world's columns is drawn over.</summary>
-    public static ColumnRect Around(IEnumerable<(int X, int Z)> columns)
+    /// <summary>The smallest rect holding every one of <paramref name="columns"/>, which hold at least one.</summary>
+    public static ColumnRect Around(IEnumerable<Column> columns)
     {
         int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
         foreach (var (x, z) in columns)

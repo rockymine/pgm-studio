@@ -168,7 +168,7 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
             : new JsonObject { ["exclude_islands"] = new JsonArray(), ["exclude_blocks"] = new JsonArray() };
         config["scan_read"] = "surface";
         config["scan_read_confirmed"] = true;
-        config["bounding_box"] = SurfaceBbox(cells.Select(c => (c.X, c.Z)));
+        config["bounding_box"] = SurfaceBbox(cells.Select(c => new Column(c.X, c.Z)));
         config[SketchScanRevision] = source.Layout;
         config[SketchScanIntentRevision] = source.Intent;
 
@@ -230,7 +230,7 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
             ["exclude_blocks"] = new JsonArray(),
             ["scan_read"] = "cleanbase",
             ["scan_read_confirmed"] = false,
-            ["bounding_box"] = SurfaceBbox(surface.Select(s => (s.WorldX, s.WorldZ))),
+            ["bounding_box"] = SurfaceBbox(surface.Select(s => new Column(s.WorldX, s.WorldZ))),
         };
 
         await StoreArtifactAsync(mapId, ArtifactKind.SurfaceParquet, layerBytes, ct);
@@ -250,7 +250,7 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
 
     // The surface-layer extent (min/max of the scanned surface cells) — the canonical map bounding box,
     // saved at scan and read back as the canvas frame + the analysis clip box. Null when there are no cells.
-    private static JsonObject? SurfaceBbox(IEnumerable<(int X, int Z)> cells)
+    private static JsonObject? SurfaceBbox(IEnumerable<Column> cells)
     {
         if (!cells.Any()) return null;
         var extent = ColumnRect.Around(cells);

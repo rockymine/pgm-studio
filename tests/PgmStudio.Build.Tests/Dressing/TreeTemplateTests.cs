@@ -59,7 +59,7 @@ public sealed class TreeTemplateTests
         var leaning = TreeTemplate.Build(new TemplateShape(6, 4, CanopyProfile.Umbrella, Lean: 4), 5);
 
         await Assert.That(Middle(leaning.Leaves) - Middle(straight.Leaves)).IsGreaterThan(2);
-        static double Middle(IReadOnlyList<(int X, int Y, int Z)> cells) => cells.Average(cell => (double)cell.X);
+        static double Middle(IReadOnlyList<BlockPlace> cells) => cells.Average(cell => (double)cell.X);
     }
 
     [Test]
@@ -68,9 +68,9 @@ public sealed class TreeTemplateTests
         var slim = TreeTemplate.Build(new TemplateShape(6, 3), 5);
         var wide = TreeTemplate.Build(new TemplateShape(6, 3, WideTrunk: true), 5);
 
-        await Assert.That(Columns(slim.Wood)).IsEqualTo(1);
-        await Assert.That(Columns(wide.Wood)).IsEqualTo(4);
-        static int Columns(IReadOnlyList<(int X, int Y, int Z)> wood)
+        await Assert.That(Columns(slim.Trunk)).IsEqualTo(1);
+        await Assert.That(Columns(wide.Trunk)).IsEqualTo(4);
+        static int Columns(IReadOnlyList<BlockPlace> wood)
             => wood.Select(cell => (cell.X, cell.Z)).Distinct().Count();
     }
 
@@ -78,7 +78,7 @@ public sealed class TreeTemplateTests
     public async Task Leaves_never_take_a_cell_the_trunk_holds_and_never_reach_the_ground()
     {
         var tree = TreeTemplate.Build(new TemplateShape(6, 3.5), 5);
-        var wood = tree.Wood.ToHashSet();
+        var wood = tree.Trunk.Concat(tree.Limbs).ToHashSet();
 
         await Assert.That(tree.Leaves.Any(cell => wood.Contains(cell))).IsFalse();
         await Assert.That(tree.Leaves.Min(cell => cell.Y)).IsGreaterThanOrEqualTo(1);
@@ -107,12 +107,12 @@ public sealed class TreeTemplateTests
 
         await Assert.That(weeping.Leaves.Min(cell => cell.Y)).IsLessThan(blob.Leaves.Min(cell => cell.Y) - 2);
         await Assert.That(weeping.Leaves.Min(cell => cell.Y)).IsGreaterThanOrEqualTo(1);
-        await Assert.That(weeping.Wood.Count(cell => cell.X != 0 || cell.Z != 0)).IsGreaterThanOrEqualTo(4);
-        await Assert.That(weeping.Leaves.Any(cell => weeping.Wood.Contains(cell))).IsFalse();
+        await Assert.That(weeping.Limbs.Count).IsGreaterThanOrEqualTo(4);
+        await Assert.That(weeping.Leaves.Any(cell => weeping.Trunk.Concat(weeping.Limbs).Contains(cell))).IsFalse();
 
         // Below the dome only curtains stand: under the crown's outer ring, clear of the trunk, and not under
         // every column of that ring.
-        static double Out((int X, int Z) column) => Math.Sqrt(column.X * column.X + column.Z * column.Z);
+        static double Out(Column column) => Math.Sqrt(column.X * column.X + column.Z * column.Z);
         var ring = weeping.Leaves.Where(cell => cell.Y >= 7).Select(cell => (cell.X, cell.Z))
             .Where(column => Out(column) > 2).ToHashSet();
         var hanging = weeping.Leaves.Where(cell => cell.Y <= 4).Select(cell => (cell.X, cell.Z)).ToHashSet();

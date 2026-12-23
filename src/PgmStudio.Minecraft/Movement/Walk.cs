@@ -35,9 +35,9 @@ public sealed record WalkGround(
     IReadOnlySet<WalkPlace> Bridgeable,
     ColumnRect Bounds,
     int BlocksPerCell = 1,
-    IReadOnlySet<(int X, int Z)>? Water = null,
+    IReadOnlySet<Column>? Water = null,
     IReadOnlyDictionary<WalkPlace, int>? Clear = null,
-    IReadOnlyDictionary<(int X, int Z), WalkLift[]>? Lifts = null)
+    IReadOnlyDictionary<Column, WalkLift[]>? Lifts = null)
 {
     /// <summary>Every place a route may enter — ground plus what can be bridged onto. Computed once at
     /// construction, because the solve asks it per neighbour and a union rebuilt per call would dominate the
@@ -45,40 +45,33 @@ public sealed record WalkGround(
     /// constructing a new <see cref="WalkGround"/>, never copying one and replacing its sets.</summary>
     public IReadOnlySet<WalkPlace> Passable { get; } = Union(Ground, Bridgeable);
 
-    /// <summary>The places of each cell, lowest first. A stacked column holds more than one, and this is what
-    /// the step out of a cell walks: a neighbour is a place in an adjacent cell, not the adjacent cell.</summary>
-    public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Stacks => _stacks ??= Stack(Passable);
+    /// <summary>The places of each cell, lowest first.</summary>
+    public IReadOnlyDictionary<Column, WalkPlace[]> Stacks => _stacks ??= Stack(Passable);
 
-    private Dictionary<(int X, int Z), WalkPlace[]>? _stacks;
+    private Dictionary<Column, WalkPlace[]>? _stacks;
 
-    /// <summary>Stacks already known, such as a wider ground's stacks with the dropped places left out.</summary>
-    private Dictionary<(int X, int Z), WalkPlace[]>? KnownStacks { init => _stacks = value; }
+    private Dictionary<Column, WalkPlace[]>? KnownStacks { init => _stacks = value; }
 
-    /// <summary>Every cell holding at least one place — the projection a clearance read and a picture take,
-    /// and the only place the storey is deliberately discarded.</summary>
-    public IReadOnlySet<(int X, int Z)> Footprint => _footprint ??= [.. Passable.Select(place => place.Cell)];
+    /// <summary>Every cell holding at least one place.</summary>
+    public IReadOnlySet<Column> Footprint => _footprint ??= [.. Passable.Select(place => place.Cell)];
 
-    private HashSet<(int X, int Z)>? _footprint;
+    private HashSet<Column>? _footprint;
 
     /// <summary>Whether this walk takes running jumps (<see cref="Jump"/>): true on ground read from a world's
     /// own blocks, where a cell with no place is a gap; false on a plan's cells, where it may be a wall.</summary>
     public bool Jumps { get; init; }
 
-    /// <summary>The ground a world has, cell by cell, before any walk narrowed it — what a jump asks whether a
-    /// cell is a gap of. A cell an <c>enter</c> rule bars a team from is still ground underfoot, and a build
-    /// zone over the void is still a gap.</summary>
-    public IReadOnlyDictionary<(int X, int Z), WalkPlace[]> Floors
+    /// <summary>The ground each cell of the world has before a walk narrowed it.</summary>
+    public IReadOnlyDictionary<Column, WalkPlace[]> Floors
     {
         get => _floors ??= Stack(Ground);
         init => _floors = value;
     }
 
-    private IReadOnlyDictionary<(int X, int Z), WalkPlace[]>? _floors;
+    private IReadOnlyDictionary<Column, WalkPlace[]>? _floors;
 
-    /// <summary>Every solid span of each cell, as <c>(floor, top course)</c>, where the ground was read from
-    /// a world's blocks — what a jump's line has to pass clear of, a crown over a gap included. Null on ground
-    /// stated without its blocks, where a jump reads the places instead.</summary>
-    public IReadOnlyDictionary<(int X, int Z), (int Floor, int TopCourse)[]>? Solid { get; init; }
+    /// <summary>Every solid span of each cell, or null on ground stated without its blocks.</summary>
+    public IReadOnlyDictionary<Column, (int Floor, int TopCourse)[]>? Solid { get; init; }
 
     private HashSet<WalkPlace>? _rims;
 
@@ -86,23 +79,20 @@ public sealed record WalkGround(
     /// or one under it, so a jump is only ever tried over a gap. Worked out on first ask, and carried by
     /// <c>with</c> like the sets above.</summary>
     public IReadOnlySet<WalkPlace> Rims => _rims ??= [.. Passable.Where(place =>
-        Around.Any(side => !HasFloorFrom(((Column)place.Cell).Shifted(side.Dx, side.Dz), place.Y - 1)))];
+        Around.Any(side => !HasFloorFrom(place.Cell.Shifted(side.Dx, side.Dz), place.Y - 1)))];
 
     private static readonly IReadOnlyList<(int Dx, int Dz)> Around = Column.Steps(Neighbours.Eight);
 
-    /// <summary>Whether a cell holds ground at <paramref name="y"/> or above (<see cref="Floors"/>) — ground a
-    /// player at that height walks onto rather than jumps across.</summary>
-    public bool HasFloorFrom((int X, int Z) cell, int y)
+    /// <summary>Whether a cell holds ground at <paramref name="y"/> or above (<see cref="Floors"/>).</summary>
+    public bool HasFloorFrom(Column cell, int y)
         => Floors.TryGetValue(cell, out var places) && places.Any(place => place.Y >= y);
 
-    /// <summary>Where a player walking in at terrain level ends up in a cell: its lowest place, or null where
-    /// the cell holds none. What a caller naming a cell and no storey means.</summary>
-    public WalkPlace? Stand((int X, int Z) cell) =>
+    /// <summary>The lowest place of a cell, or null where it holds none.</summary>
+    public WalkPlace? Stand(Column cell) =>
         Stacks.TryGetValue(cell, out var places) && places.Length > 0 ? places[0] : null;
 
-    /// <summary>The place in a cell nearest a stated height — what a marker that knows its own Y means, so a
-    /// spawn on a deck resolves to the deck rather than to the floor twenty blocks under it.</summary>
-    public WalkPlace? Nearest((int X, int Z) cell, int y) =>
+    /// <summary>The place in a cell nearest the height <paramref name="y"/>.</summary>
+    public WalkPlace? Nearest(Column cell, int y) =>
         Stacks.TryGetValue(cell, out var places) && places.Length > 0
             ? places.MinBy(place => Math.Abs(place.Y - y))
             : null;
@@ -115,7 +105,7 @@ public sealed record WalkGround(
     public int? RoofOver(WalkPlace place) => ClearAbove(place) is var clear and not int.MaxValue ? place.Y + clear : null;
 
     /// <summary>The same ground where the blocks in <paramref name="floating"/> roof no place, and the solid block over them does.</summary>
-    public WalkGround Uncovered(IReadOnlyDictionary<(int X, int Z), CourseSet> floating)
+    public WalkGround Uncovered(IReadOnlyDictionary<Column, CourseSet> floating)
     {
         if (Clear is null || floating.Count == 0) return this;
         var clear = new Dictionary<WalkPlace, int>(Clear.Count);
@@ -164,15 +154,15 @@ public sealed record WalkGround(
         return all;
     }
 
-    private static Dictionary<(int X, int Z), WalkPlace[]> Stack(IEnumerable<WalkPlace> places)
+    private static Dictionary<Column, WalkPlace[]> Stack(IEnumerable<WalkPlace> places)
     {
-        var cells = new Dictionary<(int X, int Z), List<WalkPlace>>();
+        var cells = new Dictionary<Column, List<WalkPlace>>();
         foreach (var place in places)
         {
             if (!cells.TryGetValue(place.Cell, out var stack)) cells[place.Cell] = stack = [];
             stack.Add(place);
         }
-        var stacks = new Dictionary<(int X, int Z), WalkPlace[]>(cells.Count);
+        var stacks = new Dictionary<Column, WalkPlace[]>(cells.Count);
         foreach (var (cell, stack) in cells)
         {
             var sorted = stack.ToArray();
@@ -182,9 +172,8 @@ public sealed record WalkGround(
         return stacks;
     }
 
-    /// <summary>The same ground restricted to the cells in <paramref name="keep"/>, every storey of each — a
-    /// way deliberately cut to ask whether another one exists.</summary>
-    public WalkGround Narrowed(IReadOnlySet<(int X, int Z)> keep) => Narrowed(place => keep.Contains(place.Cell));
+    /// <summary>The same ground restricted to the cells in <paramref name="keep"/>, every storey of each.</summary>
+    public WalkGround Narrowed(IReadOnlySet<Column> keep) => Narrowed(place => keep.Contains(place.Cell));
 
     /// <summary>The same ground restricted to the places <paramref name="keep"/> admits — what a caller wants
     /// when some are out of bounds for this walk in particular, such as the storeys an <c>enter</c> rule bars
@@ -192,7 +181,7 @@ public sealed record WalkGround(
     /// <c>with</c> would carry the wider set through.</summary>
     public WalkGround Narrowed(Func<WalkPlace, bool> keep)
     {
-        var stacks = new Dictionary<(int X, int Z), WalkPlace[]>(Stacks.Count);
+        var stacks = new Dictionary<Column, WalkPlace[]>(Stacks.Count);
         foreach (var (cell, stack) in Stacks)
             if (Array.FindAll(stack, place => keep(place)) is { Length: > 0 } kept) stacks[cell] = kept;
         return new(
@@ -215,13 +204,13 @@ public sealed record WalkGround(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
         IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)
     {
-        var stacks = new Dictionary<(int X, int Z), List<(int Floor, int TopCourse)>>();
+        var stacks = new Dictionary<Column, List<(int Floor, int TopCourse)>>();
         foreach (var (x, z, floor, top) in columns)
         {
             if (!stacks.TryGetValue((x, z), out var spans)) stacks[(x, z)] = spans = [];
             spans.Add((floor, top));
         }
-        var propStacks = new Dictionary<(int X, int Z), List<(int Floor, int TopCourse)>>();
+        var propStacks = new Dictionary<Column, List<(int Floor, int TopCourse)>>();
         foreach (var (x, z, floor, top) in props)
         {
             if (!propStacks.TryGetValue((x, z), out var spans)) propStacks[(x, z)] = spans = [];
@@ -258,12 +247,12 @@ public sealed record WalkGround(
     public static WalkGround OfBuilt(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
-        IEnumerable<(int X, int Z)> granted,
-        IReadOnlySet<(int X, int Z)>? water = null,
+        IEnumerable<Column> granted,
+        IReadOnlySet<Column>? water = null,
         IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)
     {
         var solid = OfSpans(columns, props, lifts);
-        var floor = new Dictionary<(int X, int Z), int>();
+        var floor = new Dictionary<Column, int>();
         foreach (var place in solid.Ground)
             if (!floor.TryGetValue(place.Cell, out var lowest) || place.Y < lowest) floor[place.Cell] = place.Y;
 
@@ -278,38 +267,34 @@ public sealed record WalkGround(
     /// <summary>Every open cell a bridge can reach, at the height of the ground nearest it.</summary>
     /// <param name="open">The cells a player may build across.</param>
     /// <param name="floor">Each cell's lowest standing height; gains every cell reached.</param>
-    public static HashSet<WalkPlace> Levelled(IReadOnlySet<(int X, int Z)> open, Dictionary<(int X, int Z), int> floor)
+    public static HashSet<WalkPlace> Levelled(IReadOnlySet<Column> open, Dictionary<Column, int> floor)
     {
-        var queue = new Queue<(int X, int Z)>();
+        var queue = new Queue<Column>();
         foreach (var cell in open)
-            foreach (var side in ((Column)cell).Beside())
+            foreach (var side in cell.Beside())
                 if (floor.ContainsKey(side)) { queue.Enqueue(side); break; }
 
         while (queue.Count > 0)
         {
             var cell = queue.Dequeue();
-            foreach (var side in ((Column)cell).Beside())
+            foreach (var side in cell.Beside())
                 if (open.Contains(side) && floor.TryAdd(side, floor[cell])) queue.Enqueue(side);
         }
         return [.. open.Where(floor.ContainsKey).Select(cell => new WalkPlace(cell.X, cell.Z, floor[cell]))];
     }
 
     /// <summary>Lifts gathered by cell, or null where there are none.</summary>
-    public static IReadOnlyDictionary<(int X, int Z), WalkLift[]>? ByCell(IEnumerable<(int X, int Z, WalkLift Lift)>? lifts)
+    public static IReadOnlyDictionary<Column, WalkLift[]>? ByCell(IEnumerable<(int X, int Z, WalkLift Lift)>? lifts)
     {
-        var byCell = (lifts ?? []).GroupBy(entry => (entry.X, entry.Z))
+        var byCell = (lifts ?? []).GroupBy(entry => new Column(entry.X, entry.Z))
             .ToDictionary(group => group.Key, group => group.Select(entry => entry.Lift).ToArray());
         return byCell.Count == 0 ? null : byCell;
     }
 
-    /// <summary>Ground that is just a set of cells: everything in it is stood on for nothing, nothing is
-    /// bridged, and no cell states a height. What a plan is before its ground is terraformed — a climb it does not
-    /// yet know about cannot be charged, and pretending otherwise would price a slope the author has not
-    /// drawn. Every cell holds exactly one place, so a plan board is a stack of one the whole way through and
-    /// needs no second reader.</summary>
+    /// <summary>Level ground made of a set of cells, one place in each and nothing bridged.</summary>
     /// <param name="cells">Every cell a player may stand on.</param>
-    /// <param name="blocksPerCell">How many blocks one cell is across, so the distance answers in blocks.</param>
-    public static WalkGround Over(IReadOnlySet<(int X, int Z)> cells, int blocksPerCell = 1)
+    /// <param name="blocksPerCell">How many blocks one cell is across.</param>
+    public static WalkGround Over(IReadOnlySet<Column> cells, int blocksPerCell = 1)
         => new(cells.Select(cell => new WalkPlace(cell.X, cell.Z, 0)).ToHashSet(), new HashSet<WalkPlace>(),
                cells.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(cells), blocksPerCell);
 }
@@ -331,9 +316,8 @@ public readonly record struct WalkCost(int Distance, int Blocks, int Drops, int 
 /// <summary>One journey: the cells it passes through, and what it cost.</summary>
 public sealed record WalkPath(IReadOnlyList<WalkPlace> Places, WalkCost Cost)
 {
-    /// <summary>The route projected to the board, in order — what a picture draws and what a read that does
-    /// not care which storey a step was on asks for.</summary>
-    public IReadOnlyList<(int X, int Z)> Cells => [.. Places.Select(place => place.Cell)];
+    /// <summary>The columns of the route, in order.</summary>
+    public IReadOnlyList<Column> Cells => [.. Places.Select(place => place.Cell)];
 }
 
 /// <summary>Which question a walk is answering, since a board can offer two different best routes and the
@@ -491,7 +475,7 @@ public static class Walk
         }
     }
 
-    private static readonly IReadOnlyList<(int X, int Z)> Sides = Column.Steps(Neighbours.Eight);
+    private static readonly (int Dx, int Dz)[] Sides = [.. Column.Steps(Neighbours.Eight)];
 
     /// <summary>One step and what it costs: the distance in hundredths of a block, and the height gained and
     /// lost crossing from one cell to the next. <see cref="Rise"/> and <see cref="Fall"/> are measured
@@ -517,7 +501,7 @@ public static class Walk
     /// <summary><see cref="Steps"/> into a list the caller holds, in the same order.</summary>
     private static void AddSteps(WalkPlace place, WalkGround ground, List<WalkStep> steps)
     {
-        Column here = place.Cell;
+        var here = place.Cell;
         foreach (var (dx, dz) in Sides)
         {
             var side = here.Shifted(dx, dz);
@@ -534,7 +518,7 @@ public static class Walk
         }
 
         if (!Leaps(place, ground)) return;
-        foreach (var offset in JumpOffsets.Values)
+        foreach (var offset in Jumps)
         {
             if (!ground.Stacks.TryGetValue(here.Shifted(offset.X, offset.Z), out var landing)) continue;
             foreach (var next in landing)
@@ -542,10 +526,12 @@ public static class Walk
         }
     }
 
-    private readonly record struct JumpOffset(int X, int Z, double Length, double Gap, Column[] Over);
+    private sealed record JumpOffset(int X, int Z, int Distance, double Gap, Column[] Over);
 
     /// <summary>Every offset a jump of up to <see cref="Jump.MaxGap"/> blocks lands at, by offset.</summary>
     private static readonly Dictionary<(int X, int Z), JumpOffset> JumpOffsets = Offsets();
+
+    private static readonly JumpOffset[] Jumps = [.. JumpOffsets.Values];
 
     private static Dictionary<(int X, int Z), JumpOffset> Offsets()
     {
@@ -555,7 +541,7 @@ public static class Walk
         {
             var gap = ShapeRelation.Of(start.Within(0), landing.Within(0)).Distance;
             if (gap is < 1 or > Jump.MaxGap) continue;
-            offsets[landing] = new JumpOffset(landing.X, landing.Z, start.DistanceTo(landing), gap, [.. start.PassedTo(landing)]);
+            offsets[landing] = new JumpOffset(landing.X, landing.Z, (int)Math.Round(start.DistanceTo(landing) * Straight), gap, [.. start.PassedTo(landing)]);
         }
         return offsets;
     }
@@ -581,7 +567,7 @@ public static class Walk
         var body = Math.Max(from.Y, to.Y) + Jump.Headroom;
         foreach (var (dx, dz) in offset.Over)
         {
-            var cell = ((Column)from.Cell).Shifted(dx, dz);
+            var cell = from.Cell.Shifted(dx, dz);
             if (ground.HasFloorFrom(cell, low)) return null;
             if (ground.Solid is { } solid)
             {
@@ -593,16 +579,15 @@ public static class Walk
                 && under.Any(place => ground.RoofOver(place) is { } roof && roof < body))
                 return null;
         }
-        var across = (int)Math.Round(offset.Length * Straight);
-        return new WalkStep(to, offset.X != 0 && offset.Z != 0, across, Math.Max(0, rise), Math.Max(0, -rise));
+        return new WalkStep(to, offset.X != 0 && offset.Z != 0, offset.Distance, Math.Max(0, rise), Math.Max(0, -rise));
     }
 
     /// <summary>The step a route takes between two of its places, priced as the walk prices it: a step to a
     /// neighbouring cell, or a jump to one further off.</summary>
     private static WalkStep? StepOf(WalkPlace from, WalkPlace to, WalkGround ground)
     {
-        var (dx, dz) = ((Column)from.Cell).OffsetTo(to.Cell);
-        if (((Column)from.Cell).StepsTo(to.Cell) <= 1) return Priced(from, to, dx != 0 && dz != 0, ground);
+        var (dx, dz) = from.Cell.OffsetTo(to.Cell);
+        if (from.Cell.StepsTo(to.Cell) <= 1) return Priced(from, to, dx != 0 && dz != 0, ground);
         return Leaps(from, ground) && JumpOffsets.TryGetValue((dx, dz), out var offset) ? Leap(from, to, offset, ground) : null;
     }
 
@@ -684,33 +669,27 @@ public static class Walk
         return reached;
     }
 
-    /// <summary>How many edge steps each cell of the footprint lies from a cell outside it or from the edge of the
-    /// ground's bounds, counting from 1 at the border: the room a route has either side of it.</summary>
-    private static Dictionary<(int X, int Z), int> Clearance(WalkGround ground) =>
+    private static Dictionary<Column, int> Clearance(WalkGround ground) =>
         Clearances.GetValue(ground, board =>
         {
             var bounds = board.Bounds;
-            return Columns.Of(board.Footprint.Select(column => (Column)column))
+            return Columns.Of(board.Footprint)
                 .StepsIn(within: new ColumnRect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ))
                 .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
         });
 
-    /// <summary>Each ground's clearance, read once however many walks are solved over it. Keyed by the
-    /// instance, so a narrowed or copied ground reads its own.</summary>
-    private static readonly ConditionalWeakTable<WalkGround, Dictionary<(int X, int Z), int>> Clearances = new();
+    private static readonly ConditionalWeakTable<WalkGround, Dictionary<Column, int>> Clearances = new();
 
-    /// <summary>The clearance a solve weighs, counted only as far as <paramref name="wanted"/>: a cell further in
-    /// than that is left out and reads as wanted, since the solve asks only how far short of it a cell falls.</summary>
-    private static Dictionary<(int X, int Z), int> ClearanceUpTo(WalkGround ground, int wanted) =>
+    private static Dictionary<Column, int> ClearanceUpTo(WalkGround ground, int wanted) =>
         ShortClearances.GetValue(ground, board =>
         {
             var bounds = board.Bounds;
-            return Columns.Of(board.Footprint.Select(column => (Column)column))
+            return Columns.Of(board.Footprint)
                 .StepsIn(within: new ColumnRect(bounds.MinX, bounds.MinZ, bounds.MaxX, bounds.MaxZ), most: wanted - 1)
                 .ToDictionary(entry => entry.Key, entry => entry.Value + 1);
         });
 
-    private static readonly ConditionalWeakTable<WalkGround, Dictionary<(int X, int Z), int>> ShortClearances = new();
+    private static readonly ConditionalWeakTable<WalkGround, Dictionary<Column, int>> ShortClearances = new();
 
     /// <summary>The cheapest journey from one cell to another under <paramref name="aim"/>, or null when
     /// there is none.</summary>
@@ -840,7 +819,7 @@ public static class Walk
         var seats = new List<WalkPlace>();
         var reachNear = Cheapest(near, ground);
         var reachFar = Cheapest(far, ground);
-        var meeting = new Dictionary<(int X, int Z), WalkPlace>();
+        var meeting = new Dictionary<Column, WalkPlace>();
         foreach (var (place, fromNear) in reachNear)
             if (reachFar.TryGetValue(place, out var fromFar) && Math.Abs(fromNear - fromFar) <= slack)
                 // One seat a cell: the storey the two sides meet lowest on is the one they meet on.
@@ -849,7 +828,7 @@ public static class Walk
         if (meeting.Count == 0) return seats;
 
         var clearance = Clearance(ground);
-        foreach (var stretch in Columns.Of(meeting.Keys.Select(column => (Column)column)).Components())
+        foreach (var stretch in Columns.Of(meeting.Keys).Components())
         {
             if (stretch.Count < floor) continue;
             var seat = stretch.OrderByDescending(one => clearance.GetValueOrDefault((one.X, one.Z), 0))
@@ -1013,7 +992,7 @@ public static class Walk
 
         int Caution(WalkPlace place, WalkStep step, int placed) => aim != WalkAim.Careful ? 0
             : (placed * CarefulBlock + Math.Max(0, step.Fall - Step.MaxWalk) * CarefulDrop
-               + (((Column)place.Cell).StepsTo(step.Next.Cell) > 1 ? CarefulJump : 0))
+               + (place.Cell.StepsTo(step.Next.Cell) > 1 ? CarefulJump : 0))
               * Straight / Math.Max(1, ground.BlocksPerCell);
 
         int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
@@ -1026,7 +1005,7 @@ public static class Walk
         (int, int, int) Ahead(WalkPlace place, (int, int, int) rank)
         {
             if (aim is not (WalkAim.Travel or WalkAim.Careful) || target is not { } goal) return rank;
-            return (rank.Item1 + (int)(((Column)place.Cell).DistanceTo(goal.Cell) * LeastPerCell), rank.Item2, rank.Item3);
+            return (rank.Item1 + (int)(place.Cell.DistanceTo(goal.Cell) * LeastPerCell), rank.Item2, rank.Item3);
         }
 
         int Deficit(WalkPlace place)

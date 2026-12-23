@@ -48,16 +48,16 @@ public sealed class HeldRoomFootprintTests
     }
     """;
 
-    private static HashSet<(int X, int Z)> Cells((string Id, int MinX, int MinZ, int MaxX, int MaxZ) room) =>
+    private static HashSet<Column> Cells((string Id, int MinX, int MinZ, int MaxX, int MaxZ) room) =>
         [.. from x in Enumerable.Range(room.MinX, room.MaxX - room.MinX)
             from z in Enumerable.Range(room.MinZ, room.MaxZ - room.MinZ)
             select (x, z)];
 
-    private static HashSet<(int X, int Z)> MovedByStanding(string board) =>
+    private static HashSet<Column> MovedByStanding(string board) =>
         [.. SketchRasterizer.GroundHistory(board).Where(stage => stage.Name.StartsWith("shape:", StringComparison.Ordinal))
             .SelectMany(stage => stage.Courses.Keys)];
 
-    private static Dictionary<(int X, int Z), int> Tops(string board) =>
+    private static Dictionary<Column, int> Tops(string board) =>
         SketchRasterizer.RasterizeColumns(board).ToDictionary(run => run.Cell, run => run.YTop);
 
     [Test]

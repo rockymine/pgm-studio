@@ -126,9 +126,9 @@ public sealed class GroundReachTests
 
     /// <summary>The columns x 2..4, z <paramref name="minZ"/>..<paramref name="maxZ"/> — the gap between the
     /// two platforms, or part of it.</summary>
-    private static HashSet<(int X, int Z)> Gap(int minZ = 0, int maxZ = 1)
+    private static HashSet<Column> Gap(int minZ = 0, int maxZ = 1)
     {
-        var cells = new HashSet<(int X, int Z)>();
+        var cells = new HashSet<Column>();
         for (var x = 2; x <= 4; x++)
             for (var z = minZ; z <= maxZ; z++)
                 cells.Add((x, z));

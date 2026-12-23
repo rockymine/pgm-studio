@@ -17,7 +17,7 @@ public sealed class SpacingCriteriaTests
     private static readonly PieceId Red = new(PieceKinds.Destroyable, "middle", 0);
     private static readonly PieceId Blue = new(PieceKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<(int X, int Z)>? path = null, int step = int.MaxValue)
+    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<Column>? path = null, int step = int.MaxValue)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();

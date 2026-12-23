@@ -4,7 +4,7 @@ namespace PgmStudio.Geom.Algorithms;
 public static class Loft
 {
     /// <summary>The block under every sample of the surface, in the order drawn, so a block can repeat.</summary>
-    public static List<(int X, int Y, int Z)> Blocks(IReadOnlyList<Shape> lines, int perBlock = 3)
+    public static List<BlockPlace> Blocks(IReadOnlyList<Shape> lines, int perBlock = 3)
     {
         if (lines.Count == 0) throw new ArgumentException("A loft needs a line.", nameof(lines));
         var points = Math.Max(2, lines.Max(line => line.Points.Count));
@@ -19,7 +19,7 @@ public static class Loft
         var cuts = Math.Max(1, (int)(5 * rails.Max(rail => rail.Length)));
         var spans = resampled.Count - 1;
 
-        var blocks = new List<(int X, int Y, int Z)>();
+        var blocks = new List<BlockPlace>();
         var across = new Vec3[points];
         for (var cut = 0; cut <= cuts; cut++)
         {

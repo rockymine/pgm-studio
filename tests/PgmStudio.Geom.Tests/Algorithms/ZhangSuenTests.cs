@@ -8,9 +8,9 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 /// </summary>
 public sealed class ZhangSuenTests
 {
-    private static HashSet<(int, int)> Rect(int x0, int z0, int w, int h)
+    private static HashSet<Column> Rect(int x0, int z0, int w, int h)
     {
-        var s = new HashSet<(int, int)>();
+        var s = new HashSet<Column>();
         for (var x = x0; x < x0 + w; x++)
             for (var z = z0; z < z0 + h; z++)
                 s.Add((x, z));
@@ -22,7 +22,7 @@ public sealed class ZhangSuenTests
     {
         var skel = ZhangSuen.Thin(Rect(0, 0, 40, 7));
         await Assert.That(skel.Count).IsLessThan(40 * 7);
-        var span = skel.Max(c => c.Item2) - skel.Min(c => c.Item2);   // z-extent of a horizontal bar's skeleton
+        var span = skel.Max(c => c.Z) - skel.Min(c => c.Z);   // z-extent of a horizontal bar's skeleton
         await Assert.That(span).IsLessThanOrEqualTo(3);
     }
 

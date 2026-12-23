@@ -403,9 +403,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP158 — The plain tuple of a block's place.** `BlockPlace` is the type, and `Reading.Where`, `BlockCuboid.Blocks`
-      and some 80 source files still answer `(int X, int Y, int Z)`. Move them once the tasks that build on the shared
-      readings are merged, and drop the conversions that nothing asks for any more.
 - [ ] **RP162 — The sight of a goal is answered twice.** `GoalSight`, `GoalWays` and `GoalFooting` in Analysis walk to a
       goal and read what is seen, the ways in and the ground beside them; `Lookout` in Measures answers the same for the
       criteria. Fold the three into `Lookout` and the walks, with `Crowding` as a reading of the space round a walk, and
@@ -420,6 +417,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
       516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
       that the editable columns of every stored map stay the same for all three.
+- [ ] **RP165 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
+      the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
+      walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
+      jumps with the columns each answer passes, and wait for the author's word on them first.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
@@ -456,6 +457,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE254 — A block without an owner is no stand-in for the ground.** `TreeOperations.Kept` lists what stands in a tree's
+  way by the piece that owns it, and gives a block the record does not know to `GroundSteps.Rest`. Once every course of the
+  ground is a piece, the fallback goes and an ownerless block is a fault. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one

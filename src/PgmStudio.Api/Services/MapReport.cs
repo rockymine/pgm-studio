@@ -268,16 +268,16 @@ internal sealed class MapReport(
     }
 
     private static MapReportReadDto TransectRead(string name, BuiltRead read, (int MinX, int MinZ, int MaxX, int MaxZ) box,
-                                                (int X, int Z) start, (int X, int Z) end)
+                                                Column start, Column end)
     {
-        List<(int X, int Z)> points = [Within(start, box), Within(end, box)];
+        List<Column> points = [Within(start, box), Within(end, box)];
         return Answered(name,
             Invariant($"transect?points={points[0].X},{points[0].Z};{points[1].X},{points[1].Z}&beside={Beside}&format=text"),
             () => Transect.Render(Transect.Walk(read.Built.World, read.Built.Provenance, read.Built.Surface,
                 read.Built.Columns, points, 1, Beside), points, 1, Beside));
     }
 
-    private static (int X, int Z) Within((int X, int Z) point, (int MinX, int MinZ, int MaxX, int MaxZ) box) =>
+    private static Column Within(Column point, (int MinX, int MinZ, int MaxX, int MaxZ) box) =>
         (Math.Clamp(point.X, box.MinX, box.MaxX), Math.Clamp(point.Z, box.MinZ, box.MaxZ));
 
     private static string? Seats(BuiltWorld built, ClaimRaster.Grid claims, string kind, int width, int depth)
@@ -288,8 +288,7 @@ internal sealed class MapReport(
             ClaimRaster.Seat(claims, kind, standoff, width, depth, level, SurfaceSoil.Of(built, width, depth)));
     }
 
-    /// <summary>The board's own extent, the ground's least and greatest x and z.</summary>
-    private static (int MinX, int MinZ, int MaxX, int MaxZ)? Extent(IReadOnlyDictionary<(int X, int Z), int> surface) =>
+    private static (int MinX, int MinZ, int MaxX, int MaxZ)? Extent(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? null : Last(ColumnRect.Around(surface.Keys));
 
     /// <summary>Every thing on the board a transect is worth taking through, by the box it stands in: the
@@ -315,14 +314,14 @@ internal sealed class MapReport(
                      claim.Piece.Image == 0 && claim.Cells.Count > 0
                      && claim.Piece.Kind is PieceKinds.House or PieceKinds.Fluid or PieceKinds.Boulder))
             yield return ($"{claim.Piece.Kind} {claim.Piece.Unit}",
-                Last(ColumnRect.Around(claim.Cells.Select(cell => (cell.X, cell.Z)))));
+                Last(ColumnRect.Around(claim.Cells)));
 
         var thingOf = SketchLayout.Stack(layout).Where(layer => layer.OfThing && layer.Id is { Length: > 0 })
                                                 .ToDictionary(layer => layer.Id!, layer => layer.Thing!, StringComparer.Ordinal);
         foreach (var thing in (built.Columns ?? []).Where(segment => thingOf.ContainsKey(segment.Layer))
                                                    .GroupBy(segment => thingOf[segment.Layer]))
             yield return ($"thing {thing.Key}",
-                Last(ColumnRect.Around(thing.Select(segment => (segment.X, segment.Z)))));
+                Last(ColumnRect.Around(thing.Select(segment => new Column(segment.X, segment.Z)))));
     }
 
     private static (int MinX, int MinZ, int MaxX, int MaxZ) Box(Rectangle rect) => Last(RegionSpan.Blocks(rect));

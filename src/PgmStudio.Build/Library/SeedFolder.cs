@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Library;
 
@@ -104,4 +105,4 @@ public static class SeedFolder
 public sealed record CutTrees(string World, IReadOnlyList<CutTree> Trees);
 
 /// <summary>One tree cut out of a world: its name, the foot it stood on, and the recipe it is.</summary>
-public sealed record CutTree(string Name, (int X, int Y, int Z) Foot, TreeStyle Style);
+public sealed record CutTree(string Name, BlockPlace Foot, TreeStyle Style);

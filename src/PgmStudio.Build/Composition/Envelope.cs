@@ -16,10 +16,6 @@ namespace PgmStudio.Build.Composition;
 /// <param name="BoardWidthBlocks">The whole board's extent across the direction the symmetry doubles, in blocks.</param>
 /// <param name="BoardLengthBlocks">The whole board's extent along that direction, in blocks.</param>
 /// <param name="LandPerTeam">The land the grower spends on a team, in square blocks.</param>
-/// <param name="UnitMinX">The least x of the cells the unit may fill.</param>
-/// <param name="UnitMinZ">The least z of the cells the unit may fill.</param>
-/// <param name="UnitMaxX">The greatest x of the cells the unit may fill.</param>
-/// <param name="UnitMaxZ">The greatest z of the cells the unit may fill.</param>
 public sealed record ComposeEnvelope(
     FoldMode Symmetry,
     int Teams,
@@ -31,11 +27,7 @@ public sealed record ComposeEnvelope(
     int WoolLaneWidth,
     int BoardWidthBlocks,
     int BoardLengthBlocks,
-    double LandPerTeam,
-    int UnitMinX,
-    int UnitMinZ,
-    int UnitMaxX,
-    int UnitMaxZ)
+    double LandPerTeam)
 {
     /// <summary>The land budget in cells — the band's whole measured land for one team's half of a board.</summary>
     public double BudgetCells => LandPerTeam / (Cell * (double)Cell);
@@ -75,38 +67,25 @@ public static class Envelope
         int boardWidthBlocks, boardLengthBlocks;
         if (request.Teams == 4)
         {
-            var side = Within(ComposerNumbers.BoardSide, Math.Sqrt(fannedArea));
+            var side = Within(ComposerNumbers.BoardSide, ColumnRect.SquareSide(fannedArea));
             boardWidthBlocks = boardLengthBlocks = (int)Math.Round(side);
         }
         else
         {
             var aspect = rng.NextDouble(ComposerNumbers.BoardAspect.Low!.Value, ComposerNumbers.BoardAspect.High!.Value);
-            var width = Within(ComposerNumbers.BoardWidth, Math.Sqrt(fannedArea / aspect));
+            var width = Within(ComposerNumbers.BoardWidth, ColumnRect.SquareSide(fannedArea / aspect));
             var length = Within(ComposerNumbers.BoardLength, fannedArea / width);
             boardWidthBlocks = (int)Math.Round(width);
             boardLengthBlocks = (int)Math.Round(length);
         }
 
         var symmetry = request.Symmetry;
-        var frame = Frame.OfFold(symmetry);
         var cell = request.Cell;
-        var boardWidthCells = Math.Max(1, (int)Math.Round(boardWidthBlocks / (double)cell));
-        var boardLengthCells = Math.Max(1, (int)Math.Round(boardLengthBlocks / (double)cell));
-
-        // The authored unit's cell bounds: for rot_180/mirror_z/rot_90 the board's z-extent is the doubled
-        // (length) axis and the unit gets half of it (u), with the full x-extent as its cross range (v); for
-        // mirror_x the roles of x/z swap per Frame. rot_90's board is square, so length==width and this bound
-        // is really a generous bounding box for the wedge — the grower's fan-overlap check is the real limit.
-        var margin = ComposerNumbers.CrossingHalf.LeastCells(cell);
-        var uMax = Math.Max(margin + 1, boardLengthCells / 2);
-        var vHalf = Math.Max(1, boardWidthCells / 2);
-        var bounds = frame.ToMap(new ColumnRect(-vHalf, margin, vHalf, uMax));
 
         return new ComposeEnvelope(
             symmetry, request.Teams, request.PlayersPerTeam, band, cell, Surface: 9,
             Lane(ComposerNumbers.Lane), Lane(ComposerNumbers.WoolLane),
-            boardWidthBlocks, boardLengthBlocks, landPerTeam,
-            bounds.MinX, bounds.MinZ, bounds.MinX + bounds.Width, bounds.MinZ + bounds.Depth);
+            boardWidthBlocks, boardLengthBlocks, landPerTeam);
 
         int Lane(IReadOnlyDictionary<string, Limit> widths) =>
             Math.Max(ComposerNumbers.NarrowestLane.LeastCells(cell), widths.Of(band).NearestCells(cell));

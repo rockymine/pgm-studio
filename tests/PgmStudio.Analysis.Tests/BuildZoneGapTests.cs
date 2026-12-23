@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 
@@ -13,8 +14,8 @@ public sealed class BuildZoneGapTests
 {
     private static IReadOnlyList<Finding> Gaps(params string[] rows)
     {
-        var floor = new HashSet<(int, int)>();
-        var occupied = new HashSet<(int X, int Z)>();
+        var floor = new HashSet<Column>();
+        var occupied = new HashSet<Column>();
         var zones = new List<string>();
         for (var z = 0; z < rows.Length; z++)
         {

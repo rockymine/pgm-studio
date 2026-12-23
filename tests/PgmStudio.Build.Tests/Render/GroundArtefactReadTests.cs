@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
@@ -10,14 +11,14 @@ namespace PgmStudio.Build.Tests.Render;
 /// <summary>A built ground's artefacts, each named by the build step that last laid the ground under it.</summary>
 public sealed class GroundArtefactReadTests
 {
-    private static Dictionary<(int X, int Z), int> Level(int size, int top)
+    private static Dictionary<Column, int> Level(int size, int top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < size; x++) for (var z = 0; z < size; z++) surface[(x, z)] = top;
         return surface;
     }
 
-    private static VoxelWorld Built(IReadOnlyDictionary<(int X, int Z), int> surface)
+    private static VoxelWorld Built(IReadOnlyDictionary<Column, int> surface)
     {
         var world = new VoxelWorld();
         foreach (var ((x, z), top) in surface)

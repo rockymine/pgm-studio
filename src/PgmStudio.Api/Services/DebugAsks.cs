@@ -88,7 +88,7 @@ internal static class DebugAsks
         if (word("cut") is { Length: > 0 } cutWord)
         {
             if (Cut(cutWord) is not { } cut) return Unreadable("`cut` is `z:N` or `x:N`", "cut");
-            (int X, int Y, int Z)? thing = null;
+            BlockPlace? thing = null;
             if (word("thing") is { Length: > 0 } thingWord)
             {
                 if (Point3(thingWord) is not { } point) return Unreadable("`thing` is three whole numbers, `x,y,z`", "thing");
@@ -130,7 +130,7 @@ internal static class DebugAsks
 
         if (word("highlight") is { Length: > 0 } tinted)
             foreach (var rect in Rects(tinted))
-                board.Columns(rect.Cells().Select(cell => ((int X, int Z))cell), "highlight", Highlight, 0.5);
+                board.Columns(rect.Cells(), "highlight", Highlight, 0.5);
         if (word("outline") is { Length: > 0 } outlined)
             foreach (var rect in Rects(outlined))
                 board.Region(rect, "", OutlineColor, filled: false, kind: "outline");
@@ -204,17 +204,17 @@ internal static class DebugAsks
         return parts.Length == count && parts.All(part => int.TryParse(part, out _)) ? [.. parts.Select(int.Parse)] : null;
     }
 
-    private static (int X, int Y, int Z)? Point3(string text) =>
+    private static BlockPlace? Point3(string text) =>
         Whole(text, 3) is { } at ? (at[0], at[1], at[2]) : null;
 
     private static IEnumerable<ColumnRect> Rects(string text) =>
         text.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(Rect).OfType<ColumnRect>();
 
-    private static IEnumerable<(int X, int Z)> Points(string text) =>
+    private static IEnumerable<Column> Points(string text) =>
         text.Split(';', StringSplitOptions.RemoveEmptyEntries)
             .Select(point => point.Split(','))
             .Where(parts => parts.Length == 2 && int.TryParse(parts[0], out _) && int.TryParse(parts[1], out _))
-            .Select(parts => (int.Parse(parts[0]), int.Parse(parts[1])));
+            .Select(parts => new Column(int.Parse(parts[0]), int.Parse(parts[1])));
 
     private static ColumnRect? Rect(string text)
     {

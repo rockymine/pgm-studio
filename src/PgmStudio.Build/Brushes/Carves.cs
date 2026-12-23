@@ -14,7 +14,7 @@ public static class Carves
     /// <param name="groundTop">The first course of air over a column's ground.</param>
     public static CarveCut Cut(CarveSpec spec, Func<int, int, int?> groundTop)
     {
-        var air = new HashSet<(int X, int Y, int Z)>();
+        var air = new HashSet<BlockPlace>();
         var ladders = new List<(int X, int Y, int Z, int Data)>();
         foreach (var area in spec.Areas)
         {
@@ -34,7 +34,7 @@ public static class Carves
         return new CarveCut([.. air.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z)], ladders);
     }
 
-    private static void Chamber(CarveSpec spec, MaskArea area, Func<int, int, int?> groundTop, HashSet<(int X, int Y, int Z)> air)
+    private static void Chamber(CarveSpec spec, MaskArea area, Func<int, int, int?> groundTop, HashSet<BlockPlace> air)
     {
         double height = Math.Max(1, spec.Height ?? CarveDefaults.ChamberHeight), cover = spec.Cover ?? CarveDefaults.Cover;
         var jag = spec.Jag ?? CarveDefaults.ChamberJag;
@@ -53,7 +53,7 @@ public static class Carves
     }
 
     private static void Shaft(CarveSpec spec, MaskArea area, Func<int, int, int?> groundTop,
-                              HashSet<(int X, int Y, int Z)> air, List<(int X, int Y, int Z, int Data)> ladders)
+                              HashSet<BlockPlace> air, List<(int X, int Y, int Z, int Data)> ladders)
     {
         var inside = Inside(area, groundTop);
         if (inside.Count == 0) return;

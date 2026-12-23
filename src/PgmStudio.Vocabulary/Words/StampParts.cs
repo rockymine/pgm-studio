@@ -9,6 +9,15 @@ public static class StampParts
     /// <summary>The lowest blocks of a tree, which it stands on.</summary>
     public const string Foot = "foot";
 
+    /// <summary>The wood that carries a tree from its foot up.</summary>
+    public const string Trunk = "trunk";
+
+    /// <summary>The leaves of a tree, with the wood that branches among them.</summary>
+    public const string Crown = "crown";
+
+    /// <summary>The lobes of a cloud, each a part under this name with its number.</summary>
+    public const string Lobe = "lobe";
+
     /// <summary>A chest, or a stack of chests in a wool room.</summary>
     public const string Chest = "chest";
 

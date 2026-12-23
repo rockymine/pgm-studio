@@ -69,7 +69,7 @@ public sealed class BridgeableColumnsTests
         var zones = Editability.Compute(doc, [], new(-16, -16, 24, 24));
         var reach = GroundReach.Read(chunks, markers: [], BridgeableColumns.Of(chunks, doc));
 
-        var ground = new HashSet<(int, int)> { (0, 0), (0, 1), (1, 0), (1, 1), (5, 0), (5, 1), (6, 0), (6, 1) };
+        var ground = new HashSet<Column> { (0, 0), (0, 1), (1, 0), (1, 1), (5, 0), (5, 1), (6, 0), (6, 1) };
         await Assert.That(reach!.BridgeableCount)
             .IsEqualTo(zones.BridgeableCells().Count(cell => !ground.Contains(cell)));
     }

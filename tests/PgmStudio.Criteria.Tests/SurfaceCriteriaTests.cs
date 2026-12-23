@@ -20,7 +20,7 @@ public sealed class SurfaceCriteriaTests
         record.LayRect(0, 0, 9, 9, 0, 9);
         var cells = ColumnRect.FromSize(0, 0, 10, 10).Cells().ToList();
         foreach (var cell in cells) world.SetBlock(cell.X, 9, cell.Z, ground, data);
-        return new Space(record, world, Surface: cells.ToDictionary(cell => (cell.X, cell.Z), _ => 10),
+        return new Space(record, world, Surface: cells.ToDictionary(cell => new Column(cell.X, cell.Z), _ => 10),
             Regions: new Dictionary<string, Columns> { [PlayRegions.SharedGround] = Columns.Of(cells) },
             Standing: Standing.Stated(new MapIntent { Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }] }));
     }
@@ -43,7 +43,7 @@ public sealed class SurfaceCriteriaTests
         var failing = Failing(space, SurfaceCriteria.SnowCarried);
 
         await Assert.That(failing.Count).IsEqualTo(faults);
-        if (faults > 0) await Assert.That(failing[0].Where).IsEquivalentTo([(3, 9, 3)]);
+        if (faults > 0) await Assert.That(failing[0].Where).IsEquivalentTo(new BlockPlace[] { (3, 9, 3) });
     }
 
     [Test]
@@ -56,7 +56,7 @@ public sealed class SurfaceCriteriaTests
         space.World!.SetBlock(3, 12, 3, Blocks.SnowLayer);
         var fault = Failing(space, SurfaceCriteria.SnowShallow).Single();
         await Assert.That(fault.Measured).IsEqualTo(3);
-        await Assert.That(fault.Where).IsEquivalentTo([(3, 10, 3)]);
+        await Assert.That(fault.Where).IsEquivalentTo(new BlockPlace[] { (3, 10, 3) });
     }
 
     [Test]

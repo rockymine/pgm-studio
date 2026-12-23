@@ -124,7 +124,7 @@ public sealed class ShapeHeightTests
                      (Shape.Mesh(Scattered), Shape.Mesh(Turn(Scattered))),
                  })
         {
-            await Assert.That(image.Cells().ToHashSet().SetEquals(drawn.Cells().Select(cell => frame.ToMap(new Column(cell.X, cell.Z))).Select(cell => (cell.X, cell.Z)))).IsTrue();
+            await Assert.That(image.Cells().ToHashSet().SetEquals(drawn.Cells().Select(cell => frame.ToMap(new Column(cell.X, cell.Z))).Select(cell => new Column(cell.X, cell.Z)))).IsTrue();
             foreach (var (x, z) in drawn.Cells())
             {
                 var (imageX, imageZ) = frame.ToMap(x + 0.5, z + 0.5);

@@ -48,7 +48,7 @@ public class HeightDifferenceTests
         for (var x = -4; x <= 4; x++)
             for (var z = -4; z <= 4; z++)
                 record.Lay(x, z, 0, 40 + Top(x, z));
-        var line = Enumerable.Range(-1, 3).Select(step => (step * dx, step * dz)).ToList();
+        var line = Enumerable.Range(-1, 3).Select(step => new Column(step * dx, step * dz)).ToList();
 
         var across = HeightDifference.Across(record, line, reach);
 

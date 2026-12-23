@@ -2,7 +2,7 @@
 // Figure check for the shape model's ASCII catalogs: every labelled grid drawn in the shape-model section of
 // docs/generator/model.md is parsed back out of the doc and pushed through the real classifier for its kind.
 // A compound figure must read as its CompoundForm (ClassifyCompound), a family figure as its CompoundForm
-// (ShapeClassifier.Classify), a negative-space figure as its NegativeSpaceKinds word (CompoundEdges.Classify).
+// (ShapeClassifier.Classify), a negative-space figure as its NegativeSpaceKinds word (NegativeSpace.Of).
 //
 // The figures are READ FROM THE DOC, never duplicated here, so this cannot drift from what a reader sees.
 // Three of the figures were wrong when
@@ -102,9 +102,9 @@ for (var i = start; i < end; i++)
 }
 Flush();
 
-static IReadOnlySet<(int, int)> Cells(List<string> rows, params char[] want)
+static IReadOnlySet<Column> Cells(List<string> rows, params char[] want)
 {
-    var set = new HashSet<(int, int)>();
+    var set = new HashSet<Column>();
     for (var z = 0; z < rows.Count; z++)
         for (var x = 0; x < rows[z].Length; x++)
             if (want.Contains(rows[z][x])) set.Add((x, z));
@@ -140,7 +140,7 @@ foreach (var (label, grid) in figures)
         {
             // the drawn compound's negative spaces must include one of the claimed class
             var kind = name.ToLowerInvariant();
-            var spaces = CompoundEdges.Classify(Cells(grid, 't')).Spaces;
+            var spaces = NegativeSpace.Of(Columns.Of(Cells(grid, 't').Select(column => (Column)column)));
             var kinds = spaces.Select(s => s.Kind).ToList();
             claim = kind;
             read = kinds.Count == 0 ? "(no space)" : string.Join("/", kinds.Distinct());

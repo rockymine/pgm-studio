@@ -116,6 +116,24 @@ public sealed class ColumnRectTests
     }
 
     [Test]
+    public async Task Between_two_rectangles_lies_what_parts_them_over_the_run_they_share()
+    {
+        var low = new ColumnRect(0, 0, 4, 10);
+
+        await Assert.That(low.Between(new ColumnRect(6, 3, 9, 14))).IsEqualTo(new ColumnRect(4, 3, 6, 10));
+        await Assert.That(new ColumnRect(6, 3, 9, 14).Between(low)).IsEqualTo(new ColumnRect(4, 3, 6, 10));
+        await Assert.That(low.Between(new ColumnRect(1, 13, 9, 15))).IsEqualTo(new ColumnRect(1, 10, 4, 13));
+        await Assert.That(low.Between(new ColumnRect(4, 0, 6, 10))).IsNull();
+        await Assert.That(low.Between(new ColumnRect(6, 12, 9, 14))).IsNull();
+    }
+
+    [Test]
+    public async Task The_side_of_a_square_covers_its_area()
+    {
+        await Assert.That(ColumnRect.SquareSide(49)).IsEqualTo(7);
+    }
+
+    [Test]
     [Arguments(Side.North, 1, 0, 5, 7)]
     [Arguments(Side.South, 1, 2, 5, 9)]
     [Arguments(Side.West, -1, 2, 5, 7)]

@@ -47,15 +47,20 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
-        Losing(space, subject) is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
+        Losing(space, subject).Where(loss => against?.Names(loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
 
     internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
-        space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
-            .SelectMany(piece => ShareLost(space, new Subject(piece, against?.Word), null, broken)!.Select(reading => reading with { Subject = piece }));
+        from piece in space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
+        let subject = new Subject(piece, against?.Word)
+        let lost = Losing(space, subject).Where(loss => !loss.By.Piece.OfTheGround).ToList()
+        where lost.Count > 0
+        select SharedOut(space, subject, lost) with { Subject = piece };
 
     internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, Other? against, int broken) =>
-        Losing(space, subject) is { Count: > 0 } lost
-            ? [Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece)] : [];
+        Losing(space, subject) is { Count: > 0 } lost ? [SharedOut(space, subject, lost)] : [];
+
+    private static Reading SharedOut(Space space, Subject subject, IReadOnlyList<Loss> lost) =>
+        Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece);
 
     internal static IEnumerable<Reading>? Foreign(Space space, Subject subject, Other? against, int broken) =>
         Contents.Foreign(space.Record, subject.Thing()) is { Count: > 0 } foreign
@@ -67,7 +72,7 @@ internal static class Readings
     internal static IEnumerable<Reading>? Inside(Space space, Subject subject, Other? against, int broken) =>
         Shared(space, subject, Extent.Inside(space.Record, subject, against!.Word));
 
-    private static IEnumerable<Reading> Shared(Space space, Subject subject, IReadOnlyDictionary<PieceId, List<(int X, int Z)>> pieces)
+    private static IEnumerable<Reading> Shared(Space space, Subject subject, IReadOnlyDictionary<PieceId, List<Column>> pieces)
     {
         var own = subject.BlocksIn(space.Record);
         return pieces.Select(shared => new Reading(Value: shared.Value.Count, Against: shared.Key,
@@ -115,7 +120,7 @@ internal static class Readings
     internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {
         if (Images.Unlike(space, map.Without ?? []) is not { } unlike) return null;
-        return Columns.Of(unlike.Keys.Select(cell => (Column)cell)).Components().Where(patch => patch.Count >= broken)
+        return Columns.Of(unlike.Keys).Components().Where(patch => patch.Count >= broken)
             .Select(patch => new Reading(Value: patch.Count, Where: [.. patch.Select(cell => (cell.X, unlike[cell], cell.Z))],
                 Says: $"{patch.Count} columns differ from their image", Subject: patch.Select(cell => space.Record.BlockAt(cell.X, unlike[cell], cell.Z)?.Piece)
                     .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key is { } owner ? owner : Subject.Region("air")));
@@ -136,10 +141,10 @@ internal static class Readings
     internal static IReadOnlySet<PieceId> Paths(Space space) =>
         space.Once(nameof(Paths), () => space.Record.PiecesLaying(StampParts.Paving).Select(path => path.Id).ToHashSet());
 
-    internal static IReadOnlyList<(int X, int Z)>? Line(Space space, Subject subject) =>
+    internal static IReadOnlyList<Column>? Line(Space space, Subject subject) =>
         Paths(space).Contains(subject.Thing()) ? space.Record.Listed(subject.Thing())?.Shape?.Centreline() : null;
 
-    private static IReadOnlyList<Reading> Stations(Space space, Subject subject, IReadOnlyList<(int X, int Z)> line,
+    private static IReadOnlyList<Reading> Stations(Space space, Subject subject, IReadOnlyList<Column> line,
         IReadOnlyList<int?> heights, int broken, string unit)
     {
         var own = subject.BlocksIn(space.Record);
@@ -153,14 +158,14 @@ internal static class Readings
         ];
     }
 
-    private static IReadOnlyDictionary<(int X, int Z), int>? Ground(Space space) =>
+    private static IReadOnlyDictionary<Column, int>? Ground(Space space) =>
         space is { Surface: { } surface, World: { } world } ? space.Once(nameof(GroundJoins), () => GroundJoins.Ground(world, surface)) : null;
 
-    private static IEnumerable<Reading> Runs(Space space, IReadOnlyDictionary<(int X, int Z), int> joins, int broken)
+    private static IEnumerable<Reading> Runs(Space space, IReadOnlyDictionary<Column, int> joins, int broken)
     {
         var surface = space.Surface!;
         var shapedBy = space.Once(nameof(WorldProvenance.ShapedBy), space.Record.ShapedBy);
-        return Columns.Of(joins.Keys.Select(cell => (Column)cell)).Components(Neighbours.Eight).Where(run => run.Count >= broken)
+        return Columns.Of(joins.Keys).Components(Neighbours.Eight).Where(run => run.Count >= broken)
             .OrderByDescending(run => run.Count)
             .Select(run => new Reading(Value: run.Count, Where: [.. run.Select(cell => (cell.X, surface[cell] - 1, cell.Z))],
                 Says: $"{run.Count} columns in one run, up to {run.Max(cell => joins[cell])} blocks high",

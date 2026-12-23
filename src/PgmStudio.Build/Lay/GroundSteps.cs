@@ -63,9 +63,9 @@ public static class GroundSteps
         Write(terrain, rest, BuildOperations.Lay);
     }
 
-    private static void LayDrawn(BuiltTerrain terrain, Dictionary<(int X, int Z), CourseSet> solid, IEnumerable<DrawnShape> drawn)
+    private static void LayDrawn(BuiltTerrain terrain, Dictionary<Column, CourseSet> solid, IEnumerable<DrawnShape> drawn)
     {
-        var ground = new Dictionary<(int Half, (int X, int Z) Cell), CourseSet>();
+        var ground = new Dictionary<(int Half, Column Cell), CourseSet>();
         foreach (var shape in drawn)
         {
             var laid = new OrderedDictionary<(PieceId Piece, string? Part), List<LaidBlock>>();
@@ -84,9 +84,9 @@ public static class GroundSteps
 
     private static CourseSet All(IEnumerable<ColumnPiece> stack) => stack.Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
 
-    private static Dictionary<(int X, int Z), CourseSet> Solid(IEnumerable<ColumnSegment> columns)
+    private static Dictionary<Column, CourseSet> Solid(IEnumerable<ColumnSegment> columns)
     {
-        var solid = new Dictionary<(int X, int Z), CourseSet>();
+        var solid = new Dictionary<Column, CourseSet>();
         foreach (var (x, z, floor, top, _) in columns)
         {
             var run = CourseSet.Span(Math.Max(1, floor), top - 1);
@@ -100,10 +100,10 @@ public static class GroundSteps
         things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing))).DistinctBy(entry => entry.layer)
               .ToDictionary(entry => entry.layer, entry => new PieceId(entry.thing.Kind, entry.thing.Id, 0), StringComparer.Ordinal);
 
-    private static Dictionary<(int X, int Z), List<ColumnPiece>> ThingsAt(
+    private static Dictionary<Column, List<ColumnPiece>> ThingsAt(
         BuiltTerrain terrain, IEnumerable<ColumnSegment> columns, Dictionary<string, PieceId> ofLayer)
     {
-        var at = new Dictionary<(int X, int Z), List<ColumnPiece>>();
+        var at = new Dictionary<Column, List<ColumnPiece>>();
         foreach (var ((layer, x, z), spans) in TerrainBuilder.SpansOf(columns, ofLayer.Keys.ToHashSet()))
         {
             if (terrain.SurfaceByLayer[layer][(x, z)] < terrain.SurfaceTop[(x, z)]) continue;
@@ -114,7 +114,7 @@ public static class GroundSteps
         return at;
     }
 
-    private static IEnumerable<ColumnPiece> Split(GroundMove move, (int X, int Z) cell, IReadOnlyList<ColumnPiece> things)
+    private static IEnumerable<ColumnPiece> Split(GroundMove move, Column cell, IReadOnlyList<ColumnPiece> things)
     {
         var taken = default(CourseSet);
         IReadOnlyList<ColumnPiece> stack = move.Owned.TryGetValue(cell, out var owned) ? owned
@@ -130,7 +130,7 @@ public static class GroundSteps
     }
 
     private static void Add(OrderedDictionary<(PieceId Piece, string? Part), List<LaidBlock>> laid, (PieceId Piece, string? Part) of,
-        (int X, int Z) cell, CourseSet courses, bool air = false)
+        Column cell, CourseSet courses, bool air = false)
     {
         if (courses.IsEmpty) return;
         if (!laid.TryGetValue(of, out var blocks)) laid[of] = blocks = [];

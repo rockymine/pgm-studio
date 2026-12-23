@@ -8,9 +8,9 @@ namespace PgmStudio.Build.Tests.Render;
 /// <summary>The small-scale artefacts of a ground surface, read by local predicates over its columns' tops.</summary>
 public sealed class GroundArtefactsTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);
@@ -78,7 +78,7 @@ public sealed class GroundArtefactsTests
         var found = GroundArtefacts.Find(Ground(12, 9, (x, z) => z == 4 && x is >= 3 and <= 8 ? 11 : 10));
         await Assert.That(Of(found, GroundArtefactKind.Ridge).Sum(artefact => artefact.Cells.Count)).IsEqualTo(4);
         await Assert.That(Of(found, GroundArtefactKind.SpurTip).SelectMany(artefact => artefact.Cells))
-            .IsEquivalentTo([(3, 4), (8, 4)]);
+            .IsEquivalentTo(new Column[] { (3, 4), (8, 4) });
         await Assert.That(Of(found, GroundArtefactKind.LoneBlock)).IsEmpty();
     }
 
@@ -173,7 +173,7 @@ public sealed class GroundArtefactsTests
 
     // A hub laid at 12 over z 0..9 meeting a mesh laid at 9 over z 10..19, along x 0..19, with a ramp at x 15..19
     // where the mesh climbs to meet it a block at a time.
-    private static (Dictionary<(int X, int Z), int> Surface, Func<int, int, string?> LaidBy) HubAndMesh()
+    private static (Dictionary<Column, int> Surface, Func<int, int, string?> LaidBy) HubAndMesh()
     {
         var surface = Ground(20, 20, (x, z) => z < 10 ? 12 : x >= 15 ? Math.Max(9, 12 - (z - 9)) : 9);
         return (surface, (_, z) => z < 10 ? "shape hub" : "modifier mesh");

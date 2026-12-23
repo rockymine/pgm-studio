@@ -424,7 +424,7 @@ public sealed record CheckerMaterial(int Size, TerrainMaterial Even, TerrainMate
     /// two materials — one board, described once.</summary>
     internal static int Parity(in BucketContext ctx, int size)
     {
-        var (along, up) = ctx.PerimeterArc >= 0 ? (ctx.PerimeterArc, ctx.Y) : ctx.Sample;
+        var (along, up) = ctx.PerimeterArc >= 0 ? (ctx.PerimeterArc, ctx.Y) : (ctx.Sample.X, ctx.Sample.Z);
         return Checker.Parity(along, up, size);
     }
 }

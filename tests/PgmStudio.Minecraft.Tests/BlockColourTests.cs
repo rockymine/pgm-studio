@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Minecraft.Tests;
@@ -139,7 +140,7 @@ public sealed class BlockColourTests
     [Test]
     public async Task The_number_and_the_text_of_a_colour_agree()
     {
-        foreach (var (id, data) in ((int, int)[])[(1, 3), (35, 14), (17, 9), (250, 3), (0, 0)])
+        foreach (var (id, data) in (Column[])[(1, 3), (35, 14), (17, 9), (250, 3), (0, 0)])
         {
             var packed = Blocks.PackedRgb(id, data);
             await Assert.That(Blocks.Hex(id, data)).IsEqualTo($"#{packed:x6}");

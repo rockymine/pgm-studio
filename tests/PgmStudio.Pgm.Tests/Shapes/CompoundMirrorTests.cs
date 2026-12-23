@@ -12,9 +12,9 @@ namespace PgmStudio.Pgm.Tests.Shapes;
 /// </summary>
 public sealed class CompoundMirrorTests
 {
-    private static HashSet<(int, int)> CellsOf(Compound compound)
+    private static HashSet<Column> CellsOf(Compound compound)
     {
-        var cells = new HashSet<(int, int)>();
+        var cells = new HashSet<Column>();
         foreach (var (r, _) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) cells.Add((x, z));
@@ -23,7 +23,7 @@ public sealed class CompoundMirrorTests
 
     private static int Overlaps(Compound compound)
     {
-        var seen = new HashSet<(int, int)>(); var n = 0;
+        var seen = new HashSet<Column>(); var n = 0;
         foreach (var (r, _) in compound.Rects)
             for (var x = r.MinX; x < r.MinX + r.Width; x++)
                 for (var z = r.MinZ; z < r.MinZ + r.Depth; z++) if (!seen.Add((x, z))) n++;
@@ -87,7 +87,7 @@ public sealed class CompoundMirrorTests
         // a staircase and a plus: void-free, not a rectangle, and no bounding-box edge is a full spine with arms
         foreach (var rows in new[] { new[] { "tt.", ".tt", "..t" }, new[] { ".t.", "ttt", ".t." } })
         {
-            var cells = new HashSet<(int, int)>();
+            var cells = new HashSet<Column>();
             for (var z = 0; z < rows.Length; z++)
                 for (var x = 0; x < rows[z].Length; x++)
                     if (rows[z][x] == 't') cells.Add((x, z));

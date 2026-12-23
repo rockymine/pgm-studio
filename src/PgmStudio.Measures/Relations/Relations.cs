@@ -22,8 +22,8 @@ public static class Relations
     {
         var record = space.Record;
         var own = subject.BlocksIn(record);
-        var around = new Dictionary<(int X, int Z), CourseSet>();
-        foreach (Column column in own.Keys)
+        var around = new Dictionary<Column, CourseSet>();
+        foreach (var column in own.Keys)
             foreach (var near in column.Within(1).Cells())
                 if (!around.ContainsKey(near) && Subject.Others(record, near, own) is { IsEmpty: false } others)
                     around[near] = others;
@@ -39,12 +39,12 @@ public static class Relations
     {
         var record = space.Record;
         var joined = new HashSet<PieceId> { subject.Thing() };
-        var group = new Dictionary<(int X, int Z), CourseSet>(subject.BlocksIn(record));
+        var group = new Dictionary<Column, CourseSet>(subject.BlocksIn(record));
         var reached = true;
         while (reached)
         {
             reached = false;
-            foreach (Column column in group.Keys.ToList())
+            foreach (var column in group.Keys.ToList())
                 foreach (var near in column.Within(1).Cells())
                     foreach (var (piece, held, _) in record.StackAt(near.X, near.Z))
                     {
@@ -125,15 +125,15 @@ public static class Relations
         return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
             Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
 
-        bool Built((int X, int Z) end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(held.Piece, held.Part));
-        bool Mouth((int X, int Z) end) => surface.TryGetValue(end, out var top)
+        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(held.Piece, held.Part));
+        bool Mouth(Column end) => surface.TryGetValue(end, out var top)
             && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
     }
 
     /// <summary>Whether a player gets into the house from a spawn, placing blocks where needed, or null with no room inside.</summary>
     public static Reading? EnteredFromASpawn(Space space, Subject subject) =>
         Inside(space, subject) is { } inside
-            ? new Reading(inside.Any(space.Reached.ContainsKey), Where: [.. inside.Select(place => (place.X, place.Y - 1, place.Z))]) : null;
+            ? new Reading(inside.Any(space.Reached.ContainsKey), Where: [.. inside.Select(place => new BlockPlace(place.X, place.Y - 1, place.Z))]) : null;
 
     /// <summary>Whether the house's floor shows no side, or null where nobody can stand in it.</summary>
     public static Reading? FloorHidden(Space space, Subject subject)
@@ -205,7 +205,7 @@ public static class Relations
         var ice = SweptBlock.Of(space).Where(block => Ice.Holds(block.Id, block.Data) && Extent.OfTheGround(space.Record, block.X, block.Y, block.Z)).ToList();
         var scattered = ice.GroupBy(block => block.Y)
             .SelectMany(course => Columns.Of(course.Select(block => new Column(block.X, block.Z))).Components().Where(patch => Stone(patch, course.Key) >= patch.Count)
-                .SelectMany(patch => patch.Select(cell => (cell.X, course.Key, cell.Z)))).ToList();
+                .SelectMany(patch => patch.Select(cell => new BlockPlace(cell.X, course.Key, cell.Z)))).ToList();
         return scattered.Count * 2 <= ice.Count ? new Reading(true, Where: [])
             : new Reading(false, Where: scattered, Says: $"{scattered.Count} of {ice.Count} blocks of ice stand scattered in stone");
 
@@ -221,7 +221,7 @@ public static class Relations
     private static Reading? Sweep(Space space, Func<SweptBlock, bool> asked, Func<VoxelWorld, int, int, int, bool> holds)
     {
         if (space.World is not { } world) return null;
-        var broken = SweptBlock.Of(space).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => (block.X, block.Y, block.Z)).ToList();
+        var broken = SweptBlock.Of(space).Where(block => asked(block) && !holds(world, block.X, block.Y, block.Z)).Select(block => new BlockPlace(block.X, block.Y, block.Z)).ToList();
         return new Reading(broken.Count == 0, Where: broken);
     }
 
@@ -235,7 +235,7 @@ public static class Relations
         var rect = Extent.Box(space.Record, room)!.Value.Footprint;
         var reached = space.Once("reached cells", () => space.Reached.Keys.ToLookup(place => place.Cell));
         var strip = faces.Where(face => face.OnVoid).SelectMany(face => Columns.Of(rect.Strip(face.Side, Extent.FaceReach)))
-            .SelectMany(cell => reached[cell]).Distinct().Select(place => (place.X, place.Y - 1, place.Z)).ToList();
+            .SelectMany(cell => reached[cell]).Distinct().Select(place => new BlockPlace(place.X, place.Y - 1, place.Z)).ToList();
         return new Reading(strip.Count == 0, Where: strip);
     }
 
@@ -246,7 +246,7 @@ public static class Relations
         var sills = RoomFloor.Doors(space.Record, room).GroupBy(entry => entry.Door)
             .Where(door => !door.Any(entry => ground.Stacks.TryGetValue(entry.Out, out var stack)
                 && stack.Any(place => Step.IsWalked(place.Y - door.Key.Y))))
-            .Select(door => (door.Key.X, door.Key.Y - 1, door.Key.Z)).ToList();
+            .Select(door => new BlockPlace(door.Key.X, door.Key.Y - 1, door.Key.Z)).ToList();
         return new Reading(sills.Count == 0, Where: sills);
     }
 
@@ -259,7 +259,7 @@ public static class Relations
         var sills = floor.Select(held => (At: held.Key, Top: held.Value.Highest, Out: frame.ToMap(frame.ToLocal(held.Key).Shifted(0, 1))))
             .Where(sill => !floor.ContainsKey(sill.Out))
             .Where(sill => !(ground.Stacks.TryGetValue(sill.Out, out var stack) && stack.Any(place => place.Y == sill.Top + 1)))
-            .Select(sill => (sill.At.X, sill.Top, sill.At.Z)).ToList();
+            .Select(sill => new BlockPlace(sill.At.X, sill.Top, sill.At.Z)).ToList();
         return new Reading(sills.Count == 0, Where: sills);
     }
 
@@ -269,7 +269,7 @@ public static class Relations
         if (space.World is not { } world || FrameOf(space, box) is not { } frame
             || space.Stated.ScoreBoxes?.FirstOrDefault(stated => stated.Stamp == box.Piece) is not { } score) return null;
         var web = Enumerable.Range(0, frame.ToLocal(score.Box.Footprint).Width).Select(along => frame.ToMap(new Column(along, 0)))
-            .Select(at => (at.X, score.Box.MinY, at.Z));
+            .Select(at => new BlockPlace(at.X, score.Box.MinY, at.Z));
         var faults = BlockRead.Among(world, web, block => block.Id != Blocks.Cobweb)
             .Concat(BlockRead.Among(world, score.Box.Blocks(), block => block.Id == Blocks.Cobweb)).ToList();
         return new Reading(faults.Count == 0, Where: [.. faults.Select(block => block.At)]);
@@ -289,7 +289,7 @@ public static class Relations
         if (space.Stated.Spawns.FirstOrDefault(stated => stated.Stamp == spawn.Piece) is not { } stated) return null;
         var (x, y, z) = Space.BlockHolding(space.Standing!.PointOf(stated));
         var built = Extent.Held(space.Record, x, z).Intersect(CourseSet.Span(y, y + Walk.Headroom - 1)).Courses()
-            .Select(course => (x, course, z)).ToList();
+            .Select(course => new BlockPlace(x, course, z)).ToList();
         return new Reading(built.Count == 0, Where: built);
     }
 
@@ -322,12 +322,12 @@ public static class Relations
     public static Reading? NotRounded(Space space, Subject wall)
     {
         if (space.Ground is not { } ground || Extent.Box(space.Record, wall) is not { } box) return null;
-        var run = Columns.Of(wall.BlocksIn(space.Record).Keys.Select(cell => (Column)cell));
+        var run = Columns.Of(wall.BlocksIn(space.Record).Keys);
         Side[] outward = box.Width >= box.Depth ? [Side.West, Side.East] : [Side.North, Side.South];
         var past = outward.SelectMany(side => side.Outward() is var (dx, dz) ? run.Shifted(dx, dz).Except(Columns.Of(run.Bounds)) : Columns.Empty)
             .Where(cell => ground.Stacks.ContainsKey(cell)).SelectMany(cell => ground.Stacks[cell])
             .Where(place => place.Y >= box.MinY && place.Y <= box.LastY + 1)
-            .Select(place => (place.X, place.Y - 1, place.Z)).ToList();
+            .Select(place => new BlockPlace(place.X, place.Y - 1, place.Z)).ToList();
         return new Reading(past.Count == 0, Where: past);
     }
 

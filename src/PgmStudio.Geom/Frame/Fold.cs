@@ -19,6 +19,10 @@ public sealed record Fold(
     [JsonIgnore]
     public int Order => Mode.Order();
 
+    /// <summary>The frame of every image, the drawn one first.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Frame> Frames => [.. Images(default)];
+
     /// <summary>The frame of every image beyond the drawn one, in image order.</summary>
     [JsonIgnore]
     public IReadOnlyList<Frame> Copies => [.. Images(default).Skip(1)];
@@ -29,7 +33,7 @@ public sealed record Fold(
         .All(corner => double.IsInteger(corner.X) && double.IsInteger(corner.Z));
 
     /// <summary>The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.</summary>
-    public (int X, int Z) Canonical(int x, int z)
+    public Column Canonical(int x, int z)
     {
         var best = (X: x, Z: z);
         for (var k = 1; k < Order; k++)
@@ -64,10 +68,10 @@ public sealed record Fold(
         .All(image => Math.Abs(image.X - x) <= reach && Math.Abs(image.Z - z) <= reach);
 
     /// <summary>The <paramref name="k"/>-th image of a cell, as a cell.</summary>
-    public (int X, int Z) ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
+    public Column ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
 
     /// <summary>The cell whose <paramref name="k"/>-th image is this one.</summary>
-    public (int X, int Z) AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
+    public Column AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
         .First(cell => ImageCell(cell.X, cell.Z, k) == (x, z));
 
     /// <summary>The <paramref name="k"/>-th image of an inclusive rectangle of cells.</summary>
@@ -113,13 +117,16 @@ public sealed record Fold(
         return image.ToMap((Column)image.ToLocal(footprint).Centre);
     }
 
+    /// <summary>Whether two points are one place, less than a hundredth of a block apart on each axis.</summary>
+    public static bool SamePlace((double X, double Z) one, (double X, double Z) other) =>
+        new Vec3(one.X, 0, one.Z).Beside(new Vec3(other.X, 0, other.Z), SamePoint);
+
     /// <summary>Whether some image lands an open path back on itself, reversed.</summary>
     public bool RunsBack(IReadOnlyList<double[]> path) =>
         path.Count > 1 && Enumerable.Range(1, Order - 1).Any(k => Enumerable.Range(0, path.Count).All(at =>
         {
-            var (x, z) = Point(path[at][0], path[at][1], k);
             var back = path[path.Count - 1 - at];
-            return Math.Abs(x - back[0]) < SamePoint && Math.Abs(z - back[1]) < SamePoint;
+            return SamePlace(Point(path[at][0], path[at][1], k), (back[0], back[1]));
         }));
 
     /// <summary>The vertex each vertex lands on under each further image, or null where the ring is not symmetric.</summary>
@@ -132,8 +139,8 @@ public sealed record Fold(
         {
             images[k - 1] = [.. vertices.Select(vertex =>
             {
-                var (x, z) = Point(vertex[0], vertex[1], k);
-                return vertices.FindIndex(other => Math.Abs(other[0] - x) < SamePoint && Math.Abs(other[1] - z) < SamePoint);
+                var image = Point(vertex[0], vertex[1], k);
+                return vertices.FindIndex(other => SamePlace((other[0], other[1]), image));
             })];
             if (images[k - 1].Contains(-1)) return null;
         }

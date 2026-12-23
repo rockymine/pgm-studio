@@ -39,11 +39,11 @@ public static class Editability
         public ColumnRect Over => new(MinX, MinZ, MaxX, MaxZ);
 
         /// <summary>Whether a block may be placed in a column with a block at y=0; false off the grid.</summary>
-        public bool PlaceableOverGroundAt((int X, int Z) cell) =>
+        public bool PlaceableOverGroundAt(Column cell) =>
             HasY0 && Over.Contains(cell) && Over.IndexOf(cell) is var i && Places[i] && !IsVoid[i];
 
         /// <summary>Whether some player may break blocks in a column; false off the grid.</summary>
-        public bool BreakableAt((int X, int Z) cell) => Over.Contains(cell) && Breaks[Over.IndexOf(cell)];
+        public bool BreakableAt(Column cell) => Over.Contains(cell) && Breaks[Over.IndexOf(cell)];
 
         /// <summary>Whether the column holding a point is void; null off the grid or without a y=0 layer.</summary>
         public bool? VoidAt(double x, double z) =>
@@ -53,7 +53,7 @@ public static class Editability
         public bool Bridgeable(int i) => Bridges[i];
 
         /// <summary>Every column a player may build across.</summary>
-        public IEnumerable<(int X, int Z)> BridgeableCells()
+        public IEnumerable<Column> BridgeableCells()
         {
             for (var i = 0; i < Bridges.Length; i++)
                 if (Bridges[i]) yield return Over.At(i);
@@ -185,9 +185,9 @@ public static class Editability
     /// <param name="margin">The blocks round the regions where no grid is given.</param>
     /// <param name="floorMarks">The columns with a floor mark at y=0.</param>
     /// <param name="occupied">Every column a block stands in, or null where unread.</param>
-    public static Result Compute(Dict data, HashSet<(int, int)>? y0Columns,
+    public static Result Compute(Dict data, HashSet<Column>? y0Columns,
         ColumnRect? bbox = null, int margin = 16,
-        IReadOnlySet<(int, int)>? floorMarks = null, IReadOnlySet<(int, int)>? occupied = null)
+        IReadOnlySet<Column>? floorMarks = null, IReadOnlySet<Column>? occupied = null)
     {
         var regions = DocAccess.DictOf(data, "regions");
         var filters = DocAccess.DictOf(data, "filters");
@@ -195,7 +195,7 @@ public static class Editability
         var over = bbox ?? RegionBbox(data, margin);
         var cells = over.Area;
 
-        bool[] Marked(IEnumerable<(int X, int Z)>? columns)
+        bool[] Marked(IEnumerable<Column>? columns)
         {
             var held = new bool[cells];
             foreach (var column in columns ?? [])
@@ -289,7 +289,7 @@ public static class Editability
     /// <param name="place">True to place the block, false to break it.</param>
     /// <param name="material">The block's material as PGM names it.</param>
     /// <returns>True where no rule refuses, null where it turns on the player.</returns>
-    public static bool? Lets(Dict data, (int X, int Z) cell, bool isVoid, bool place, string material)
+    public static bool? Lets(Dict data, Column cell, bool isVoid, bool place, string material)
     {
         var regions = DocAccess.DictOf(data, "regions");
         var filters = DocAccess.DictOf(data, "filters");

@@ -6,9 +6,9 @@ namespace PgmStudio.Geom.Tests.Algorithms;
 /// climb together, the upper step's first row gives way, in the inner column or in both over a few rows.</summary>
 public sealed class EdgeStripsTests
 {
-    private static Dictionary<(int X, int Z), int> Ground(int width, int depth, Func<int, int, int> top)
+    private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
     {
-        var surface = new Dictionary<(int X, int Z), int>();
+        var surface = new Dictionary<Column, int>();
         for (var x = 0; x < width; x++)
             for (var z = 0; z < depth; z++)
                 surface[(x, z)] = top(x, z);
@@ -17,7 +17,7 @@ public sealed class EdgeStripsTests
 
     // The board's edge at x 0: the outer two columns level, climbing a block every five rows along the edge, over
     // ground a block lower inside; the far edge at x 9 climbs the same way.
-    private static Dictionary<(int X, int Z), int> Stepped() => Ground(10, 40, (x, z) => 20 + z / 5 - (x <= 1 ? 0 : 1));
+    private static Dictionary<Column, int> Stepped() => Ground(10, 40, (x, z) => 20 + z / 5 - (x <= 1 ? 0 : 1));
 
     [Test]
     public async Task Every_riser_has_the_first_row_up_give_way_in_its_inner_column()

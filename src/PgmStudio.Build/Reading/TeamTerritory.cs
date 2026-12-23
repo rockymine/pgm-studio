@@ -12,12 +12,11 @@ public static class TeamTerritory
     public const string Neutral = "neutral";
 
     /// <summary>Per island number, the owning team or <see cref="Neutral"/>: a stored owner, else a spawn's team, else a wool's owner.</summary>
-    public static Dictionary<string, string> Assign(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
+    public static Dictionary<string, string> Assign(IEnumerable<Column> footprint, MapIntent intent)
         => Ownership(footprint, intent).IslandTeams;
 
-    /// <summary>A <c>cell → team-colour damage</c> function (0–15 nibble, -1 = neutral) for the terrain
-    /// painter, from the resolved ownership — one decomposition, read straight through.</summary>
-    public static Func<int, int, int> DamageAt(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
+    /// <summary>The team colour of each cell as a damage value from 0 to 15, or -1 for neutral ground.</summary>
+    public static Func<int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent)
     {
         var (cellToId, islandTeams, _) = Ownership(footprint, intent);
         var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
@@ -26,13 +25,9 @@ public static class TeamTerritory
             && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
     }
 
-    /// <summary>A <c>layer, cell → team-colour damage</c> function for a layered paint: <see cref="DamageAt(IEnumerable{ValueTuple{int, int}}, MapIntent)"/>
-    /// for the ground, and for a cell of one of <paramref name="thingLayers"/> standing on an island more than one
-    /// team's spawns stand on, or one no team owns, the team of the image that drew it. That image is read from
-    /// <paramref name="images"/>, else it is the image of the spawn nearest the cell; the team is the one whose
-    /// spawn that image places. So a thing mirrored across shared ground wears each side's colour, and an island a
-    /// single team owns tints whatever stands on it in that team's.</summary>
-    public static Func<string, int, int, int> DamageAt(IEnumerable<(int X, int Z)> footprint, MapIntent intent,
+    /// <summary>The team colour of each layer's cell: on shared ground its team is read from
+    /// <paramref name="images"/> or the nearest spawn.</summary>
+    public static Func<string, int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent,
         IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
     {
         var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
@@ -58,7 +53,7 @@ public static class TeamTerritory
     }
 
     /// <summary>The columns of every island the spawns of more than one team stand on.</summary>
-    public static Columns Shared(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
+    public static Columns Shared(IEnumerable<Column> footprint, MapIntent intent)
     {
         var (cellToId, _, spawnTeams) = Ownership(footprint, intent);
         return Columns.Of(cellToId.Where(cell => spawnTeams.GetValueOrDefault(cell.Value) is { Count: > 1 }).Select(cell => (Column)cell.Key));
@@ -66,14 +61,14 @@ public static class TeamTerritory
 
     // Decompose once and resolve each island's owner: stored IslandTeams first, then anchors, else neutral.
     // SpawnTeams is the same walk read for who enters an island rather than for who owns it.
-    private static (IReadOnlyDictionary<(int X, int Z), int> CellToId,
+    private static (IReadOnlyDictionary<Column, int> CellToId,
                     Dictionary<string, string> IslandTeams,
                     Dictionary<int, List<string>> SpawnTeams) Ownership(
-        IEnumerable<(int X, int Z)> footprint, MapIntent intent)
+        IEnumerable<Column> footprint, MapIntent intent)
     {
-        var islands = Columns.Of(footprint.Select(cell => (Column)cell)).Components(Neighbours.Eight)
+        var islands = Columns.Of(footprint).Components(Neighbours.Eight)
             .OrderByDescending(island => island.Count).ThenBy(island => island.Min(cell => (cell.X, cell.Z))).ToList();
-        var cellToId = new Dictionary<(int X, int Z), int>();
+        var cellToId = new Dictionary<Column, int>();
         for (var index = 0; index < islands.Count; index++)
             foreach (var cell in islands[index]) cellToId[cell] = index + 1;
         var stored = intent.IslandTeams ?? new();

@@ -144,7 +144,7 @@ public sealed class RectilinearUnionTests
             Cells((10, 10, 20, 20)).Except(Cells((15, 10, 20, 15))))).IsTrue();    // and exactly the L
     }
 
-    private static IEnumerable<(int X, int Z)> Cells((int MinX, int MinZ, int MaxX, int MaxZ) rect)
+    private static IEnumerable<Column> Cells((int MinX, int MinZ, int MaxX, int MaxZ) rect)
     {
         for (var x = rect.MinX; x < rect.MaxX; x++)
             for (var z = rect.MinZ; z < rect.MaxZ; z++) yield return (x, z);

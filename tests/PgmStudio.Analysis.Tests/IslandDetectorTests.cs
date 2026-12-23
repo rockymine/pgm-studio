@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Footprint;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Tests;
 
@@ -12,7 +13,7 @@ public class IslandDetectorTests
     public async Task Detect_SplitsComponents_FiltersTiny_SortsByBlockCount()
     {
         // Blob A: 5×5 = 25 cells at origin. Blob B: 4×4 = 16 cells far away. Speck: 3 cells (< min 10).
-        var coords = new List<(int, int)>();
+        var coords = new List<Column>();
         for (var x = 0; x < 5; x++) for (var z = 0; z < 5; z++) coords.Add((x, z));
         for (var x = 100; x < 104; x++) for (var z = 100; z < 104; z++) coords.Add((x, z));
         coords.Add((200, 200)); coords.Add((201, 200)); coords.Add((202, 200));
@@ -41,7 +42,7 @@ public class IslandDetectorTests
         for (var x = 10; x < 15; x++) for (var z = 0; z < 5; z++) cells.Add((x, z, 70));
 
         // Sanity: the (X,Z)-only detector merges them into a single island.
-        await Assert.That(IslandDetector.Detect(cells.Select(c => (c.Item1, c.Item2))).Count).IsEqualTo(1);
+        await Assert.That(IslandDetector.Detect(cells.Select(c => new Column(c.Item1, c.Item2))).Count).IsEqualTo(1);
 
         var islands = IslandDetector.DetectHeightAware(cells);
         await Assert.That(islands.Count).IsEqualTo(1);            // floating mass split off + pruned
@@ -156,7 +157,7 @@ public class IslandDetectorTests
     [Test]
     public async Task SerializeJson_EmitsGeoJsonPolygons()
     {
-        var coords = new List<(int, int)>();
+        var coords = new List<Column>();
         for (var x = 0; x < 4; x++) for (var z = 0; z < 4; z++) coords.Add((x, z));
         var json = IslandDetector.SerializeJson(IslandDetector.Detect(coords, minIslandSize: 1));
 

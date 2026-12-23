@@ -25,7 +25,7 @@ public sealed class PastCriteriaTests
         var record = new WorldProvenance();
         record.AddStep(new BuildStep(BuildStages.Populate, "stamp", piece)
         {
-            Laid = [new StepPart(null, Columns.Of(stands).ToDictionary(cell => (cell.X, cell.Z), _ => CourseSet.Span(13, 14)))],
+            Laid = [new StepPart(null, Columns.Of(stands).ToDictionary(cell => new Column(cell.X, cell.Z), _ => CourseSet.Span(13, 14)))],
         });
         var red = new SpawnIntent { Team = "red", Stamp = new PieceId(PieceKinds.Spawn, "0", 0), Point = new Pt(2.5, 9, 3.5) };
         var blue = new SpawnIntent { Team = "blue", Stamp = new PieceId(PieceKinds.Spawn, "1", 0), Point = new Pt(stands.MinX + 0.5, 9, stands.MinZ + 0.5) };

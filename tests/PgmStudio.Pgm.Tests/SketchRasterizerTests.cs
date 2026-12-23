@@ -12,7 +12,7 @@ namespace PgmStudio.Pgm.Tests;
 /// </summary>
 public sealed class SketchRasterizerTests
 {
-    private static HashSet<(int, int)> Raster(string json) => SketchRasterizer.Rasterize(json).ToHashSet();
+    private static HashSet<Column> Raster(string json) => SketchRasterizer.Rasterize(json).ToHashSet();
 
     [Test]
     public async Task Add_rectangle_rasterizes_to_block_cells()
@@ -66,7 +66,7 @@ public sealed class SketchRasterizerTests
           "groups":[{"id":"g","name":"G","mirrors":true,"shapeIds":["island","deck"]}]}}]}
         """);
 
-        var floorAt = new Dictionary<(int X, int Z), int>();
+        var floorAt = new Dictionary<Column, int>();
         foreach (var segment in columns)
             floorAt[(segment.X, segment.Z)] = Math.Min(floorAt.GetValueOrDefault((segment.X, segment.Z), int.MaxValue),
                                                        segment.YFloor);

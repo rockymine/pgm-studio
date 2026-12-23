@@ -1,4 +1,5 @@
 using PgmStudio.Geom.Relief;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Brushes;
 
@@ -120,4 +121,4 @@ public static class CarveDefaults
 /// <summary>What one carve empties and hangs.</summary>
 /// <param name="Air">Every block it empties.</param>
 /// <param name="Ladders">Every ladder block with its block data.</param>
-public sealed record CarveCut(IReadOnlyList<(int X, int Y, int Z)> Air, IReadOnlyList<(int X, int Y, int Z, int Data)> Ladders);
+public sealed record CarveCut(IReadOnlyList<BlockPlace> Air, IReadOnlyList<(int X, int Y, int Z, int Data)> Ladders);

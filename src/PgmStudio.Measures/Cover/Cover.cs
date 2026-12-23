@@ -28,7 +28,7 @@ public static class Cover
 
     /// <summary>Each column's courses of air up to the block over the subject's top, null where the sky is open.</summary>
     /// <param name="counted">The pieces that count as standing over it, or null for all.</param>
-    public static IReadOnlyDictionary<(int X, int Z), int?> Over(Space space, Subject subject, Func<PieceId, bool>? counted = null) =>
+    public static IReadOnlyDictionary<Column, int?> Over(Space space, Subject subject, Func<PieceId, bool>? counted = null) =>
         subject.BlocksIn(space.Record).ToDictionary(own => own.Key, own =>
             Roof(space.Record, own.Key.X, own.Value.Highest, own.Key.Z, held => counted?.Invoke(held.Piece) != false)?.Course - own.Value.Highest - 1);
 
