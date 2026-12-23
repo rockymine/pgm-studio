@@ -11,7 +11,7 @@ namespace PgmStudio.Build.Overlay;
 /// <param name="Masks">Where they grow.</param>
 public sealed record PlantGrowth(IReadOnlyList<Plant> Plants, uint Draw, IReadOnlyList<Mask> Masks)
 {
-    private static readonly BlockMask OnFertile = Ground((Blocks.Grass, null), (Blocks.Dirt, null));
+    private static readonly BlockMask OnFertile = new(BlockGroups.Named(BlockGroups.RootingSoil)!.Blocks, Below: true);
     private static readonly BlockMask OnDirt = Ground((Blocks.Dirt, null));
     private static readonly BlockMask OnSand = Ground((Blocks.Sand, null));
     private static readonly BlockMask OnDry = Ground((Blocks.Sand, null), (Blocks.HardenedClay, null), (Blocks.StainedClay, null));

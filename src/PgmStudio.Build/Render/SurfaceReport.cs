@@ -34,7 +34,7 @@ public static class SurfaceReport
     /// no family covers, which is a gap worth looking at.</para>
     /// </summary>
     private static string ToneName(int id, int data) =>
-        TerrainPalette.FamilyOf(id, data) ?? (Blocks.Is(id, BlockTag.Full) ? Unnamed : PartialBlock);
+        BlockGroups.ToneOf(id, data)?.Name ?? (Blocks.Is(id, BlockTag.Full) ? Unnamed : PartialBlock);
 
     private static bool IsDecoration(int id) => Blocks.Is(id, BlockTag.Growing | BlockTag.Placed);
 
@@ -114,7 +114,7 @@ public static class SurfaceReport
     /// or a slab belongs under its own legend colour, not under this one.</summary>
     private static IReadOnlyList<(string Name, int Count)> UnnamedMaterials(Dictionary<(int X, int Z), (int Id, int Data)> ground) =>
         [.. ground.Values
-            .Where(entry => TerrainPalette.FamilyOf(entry.Id, entry.Data) is null && Blocks.Is(entry.Id, BlockTag.Full))
+            .Where(entry => BlockGroups.ToneOf(entry.Id, entry.Data)is null && Blocks.Is(entry.Id, BlockTag.Full))
             .GroupBy(entry => Material(entry.Id, entry.Data))
             .Select(group => (Name: group.Key, Count: group.Count()))
             .OrderByDescending(entry => entry.Count)];

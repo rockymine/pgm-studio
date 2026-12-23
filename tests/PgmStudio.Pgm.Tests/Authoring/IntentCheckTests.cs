@@ -152,16 +152,14 @@ public sealed class IntentCheckTests
     }
 
     [Test]
-    public async Task A_core_touching_the_monuments_face_is_complained_of_and_one_filling_it_refused()
+    public async Task A_core_filling_the_monument_is_refused_and_one_touching_its_face_is_left_to_the_built_map()
     {
-        var refused = OneGoal(new DestroyableIntent { Style = "cube-4", Materials = "end stone", Core = new BlockSize(3, 2, 2) }).Single();
-        await Assert.That((refused.Rule, refused.Refuses)).IsEqualTo((ObjectiveRules.CoreOnTheFace, false));
+        var refused = OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(1, 1, 1) })
+            .Single(finding => finding.Rule == ObjectiveRules.CoreFillsTheGoal);
+        await Assert.That(refused.Refuses).IsTrue();
         await Assert.That(refused.Message).IsEqualTo(
-            "monument 'seal-1' is 4 by 4 by 4 around a bedrock core of 3 by 2 by 2, which touches its face");
-        await Assert.That(Rules(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(2, 2, 2) })))
-            .IsEquivalentTo(new[] { ObjectiveRules.CoreOnTheFace });
-        await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(1, 1, 1) })
-            .Single(finding => finding.Rule == ObjectiveRules.CoreOnTheFace).Refuses).IsTrue();
+            "monument 'seal-1' is 1 by 1 by 1 around a bedrock core of 1 by 1 by 1, which leaves none of it to break");
+        await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-4", Materials = "end stone", Core = new BlockSize(3, 2, 2) })).IsEmpty();
         await Assert.That(OneGoal(new DestroyableIntent { Style = "cube-3", Size = new BlockSize(2, 2, 2), Core = new BlockSize(0, 0, 0) }))
             .IsEmpty();
     }

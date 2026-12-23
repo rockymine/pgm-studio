@@ -102,8 +102,6 @@ public static class ClaimRaster
         var near = NearRoute(grid, standoff);
         var after = ReaderTable.PlaceOfProp(kind) ?? int.MaxValue;
         var building = kind == PieceKinds.House ? Crowded(grid) : null;
-        // …and only a tree is asked what it is rooted in (DR-ROOT), at its trunk, which is the whole of its
-        // footprint. Null where the caller has no world to read the surface block out of.
         var rooted = kind == "tree" ? roots : null;
 
         var rows = new List<string>(grid.Height);

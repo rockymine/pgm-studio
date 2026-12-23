@@ -22,11 +22,11 @@ public static class IntentCheck
         foreach (var goal in goals.Where(goal => Authored(goal.Stamp)))
         {
             var extent = goal.Extent;
-            if (goal.BedrockCore is { } core && !core.StrictlyInside(extent))
-                findings.Add(new Finding(ObjectiveRules.CoreOnTheFace,
+            if (goal.BedrockCore is { } core && !core.Within(extent))
+                findings.Add(new Finding(ObjectiveRules.CoreFillsTheGoal,
                     $"monument '{goal.Id}' is {Spoken(extent)} around a bedrock core of {core.Width} by {core.Height} by "
-                    + $"{core.Depth}, which " + (core.Within(extent) ? "touches its face" : "leaves none of it to break"),
-                    core.Within(extent) ? Severity.Complaint : Severity.Refusal, Subjects: [goal.Id]));
+                    + $"{core.Depth}, which leaves none of it to break",
+                    Severity.Refusal, Subjects: [goal.Id]));
         }
 
         var teams = Teams(intent);

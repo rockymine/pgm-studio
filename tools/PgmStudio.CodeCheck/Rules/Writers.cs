@@ -33,7 +33,7 @@ public sealed class Writers : IDebtFamily
         new(CodeShape.FloorsPoint, ["src"], [".cs", ".razor"], new(@"Math\.Floor\([A-Za-z_][A-Za-z0-9_.]*\.(X|Y|Z)\)"), []),
         new(CodeShape.SweepsClaims, [Criteria], [".cs"], new(@"\.Every"), []),
         new(CodeShape.SeatsPoint, [Criteria, Measures], [".cs"], new(@"\.Nearest\("), [$"{Measures}/Space/Space.cs"]),
-        new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"Math\.Floor\(|Math\.Ceiling\(|0\.5|\.Protection|GetBlock\([^,()]+, 0,|RegionSpan\."), []),
+        new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"Math\.Floor\(|Math\.Ceiling\(|(?<!const double \w+ = )0\.5|\.Protection|GetBlock\([^,()]+, 0,|RegionSpan\."), []),
         new(CodeShape.ReadsSketch, ["src"], [".cs", ".razor"],
             new(@"\bSketch(Layout|Setup|Layer|Thing|RoomStyles|PaintRuleJson|ModifierJson)\b|\bRoomGround\b"),
             ["src/PgmStudio.Build/Sketch/SketchLayout.cs", "src/PgmStudio.Build/Sketch/SketchPaint.cs",

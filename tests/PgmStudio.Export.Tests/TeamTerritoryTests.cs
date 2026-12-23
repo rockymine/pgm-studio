@@ -119,7 +119,7 @@ public sealed class TeamTerritoryTests
         await Assert.That(dmg("tower", 2, 2)).IsEqualTo(14);
     }
 
-    // ── land more than one team enters (PT5) ─────────────────────────────────────────────────────────
+    // ── land more than one team enters ─────────────────────────────────────────────────────────
     /// <summary>A team per island is the arrangement the tint can state, so nothing is shared.</summary>
     [Test]
     public async Task A_board_with_a_team_on_each_island_shares_none_of_its_land()
@@ -147,42 +147,22 @@ public sealed class TeamTerritoryTests
         await Assert.That(TeamTerritory.Shared(TwoIslands(), intent)).IsEmpty();
     }
 
-    /// <summary>And both teams entering one landmass is the case a per-island colour cannot answer: the
-    /// island comes back naming both teams, the one owner it resolved, and every cell wearing it.</summary>
     [Test]
-    public async Task One_island_both_teams_enter_is_shared_and_names_them_with_its_ground()
+    [Arguments(null)]
+    [Arguments("blue")]
+    public async Task One_island_both_teams_enter_is_shared_whoever_it_is_assigned_to(string? assigned)
     {
         var intent = TwoTeams(
         [
             new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1) },
             new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8) },
         ]);
+        if (assigned is not null) intent.IslandTeams["1"] = assigned;
 
         var shared = TeamTerritory.Shared(TwoIslands(), intent);
 
-        await Assert.That(shared.Count).IsEqualTo(1);
-        await Assert.That(shared[0].Island).IsEqualTo("1");
-        await Assert.That(shared[0].Owner).IsEqualTo("red");        // the first spawn read, which is the fault
-        await Assert.That(shared[0].Teams).IsEquivalentTo(new[] { "red", "blue" });
-        await Assert.That(shared[0].Cells.Count).IsEqualTo(100);
-    }
-
-    /// <summary>A stored assignment does not unshare the ground. It decides which colour the island wears,
-    /// and the island is still one colour for two teams — which is the whole of what the finding says.</summary>
-    [Test]
-    public async Task Assigning_the_island_by_hand_still_leaves_it_shared()
-    {
-        var intent = TwoTeams(
-        [
-            new SpawnIntent { Team = "red", Point = new Pt(1, 1, 1) },
-            new SpawnIntent { Team = "blue", Point = new Pt(8, 1, 8) },
-        ]);
-        intent.IslandTeams["1"] = "blue";
-
-        var shared = TeamTerritory.Shared(TwoIslands(), intent);
-
-        await Assert.That(shared.Count).IsEqualTo(1);
-        await Assert.That(shared[0].Owner).IsEqualTo("blue");
+        await Assert.That(shared.Count).IsEqualTo(100);
+        await Assert.That(shared.Contains(8, 8)).IsTrue();
     }
 
     /// <summary>A team the document never declared is not a team, so a spawn carrying one cannot make an

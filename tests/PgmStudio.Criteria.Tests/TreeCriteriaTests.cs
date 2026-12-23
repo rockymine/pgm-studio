@@ -123,6 +123,27 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
+    [Arguments(4, true)]
+    [Arguments(3, false)]
+    public async Task A_tree_stands_among_soil_where_half_the_ground_round_its_foot_is_soil(int soil, bool met)
+    {
+        var (world, record) = Meadow(Blocks.Stone);
+        foreach (var (x, z) in Column.Steps(Neighbours.Eight).Take(soil)) world.SetBlock(5 + x, 9, 5 + z, Blocks.Dirt, 2);
+        var space = With(world, record, null, Tree(Oak, 5, 5));
+
+        await Assert.That(CriteriaCatalogue.Judge(space, TreeCriteria.TreeOnSoil).Single().Met).IsEqualTo(met);
+    }
+
+    [Test]
+    public async Task Snow_over_the_soil_round_a_tree_is_no_fault()
+    {
+        var (world, record) = Meadow();
+        foreach (var (x, z) in Column.Steps(Neighbours.Eight)) world.SetBlock(5 + x, 10, 5 + z, Blocks.SnowBlock);
+
+        await Assert.That(CriteriaCatalogue.Judge(With(world, record, null, Tree(Oak, 5, 5)), TreeCriteria.TreeOnSoil).Single().Met).IsTrue();
+    }
+
+    [Test]
     public async Task A_tree_clear_of_everything_meets_each_criterion_once_and_none_whose_regions_are_not_drawn()
     {
         var (world, record) = Meadow();

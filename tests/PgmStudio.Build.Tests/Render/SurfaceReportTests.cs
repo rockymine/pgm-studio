@@ -71,7 +71,7 @@ public sealed class SurfaceReportTests
 
         var parts = SurfaceReport.Parts(world);
 
-        await Assert.That(parts[(0, 0)]).IsEqualTo(TerrainPalette.FamilyOf(Blocks.Grass, 0)!);
+        await Assert.That(parts[(0, 0)]).IsEqualTo(BlockGroups.ToneOf(Blocks.Grass, 0)?.Name);
         await Assert.That(parts[(1, 0)]).IsEqualTo(SurfaceReport.Structure);
         await Assert.That(parts[(2, 0)]).IsEqualTo(SurfaceReport.UnderFluid);
     }

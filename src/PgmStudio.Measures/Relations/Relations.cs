@@ -74,11 +74,6 @@ public static class Relations
     /// <summary>Whether some column of the subject has nothing built over its top.</summary>
     public static Reading OpenToTheSky(Space space, Subject subject) => Cover.Over(space, subject).Values.Any(roof => roof is null);
 
-    /// <summary>Whether the ground a tree stands on is soil it roots in, or null where no ground is under it.</summary>
-    public static Reading? RootsInSoil(Space space, Subject subject) =>
-        Cover.Under(space, subject.Thing()) is not { } ground ? null
-            : new Reading(Blocks.RootsATree(ground.Id), Where: [ground.At], Says: $"it stands on {Blocks.Name(ground.Id, ground.Data)}");
-
     /// <summary>Whether the first subject shares no block and no block face with another piece of the second's kind.</summary>
     public static Reading SharesNoFace(Space space, Subject first, Subject second) =>
         Distance.Touching(space, first.Thing(), second.Word!) is { } met

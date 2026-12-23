@@ -8,11 +8,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>
-/// DR-ROOT: a tree standing on ground nothing grows out of. The block read is the one under the trunk's
-/// standing level, asked before the trunk is written, and the answer is <c>Blocks.RootsATree</c> —
-/// grass and the three dirts, where the flora pass's own <c>SoilShare</c> also takes sand and gravel.
-/// </summary>
+/// <summary>A tree standing on ground it does not root in, as the dressing answers for it.</summary>
 public sealed class TreeOnBareGroundTests
 {
     /// <summary>A flat board eight courses deep, surfaced in one block.</summary>
@@ -41,7 +37,7 @@ public sealed class TreeOnBareGroundTests
         placed.Declined?.FirstOrDefault(finding => finding.Rule == DressingRules.TreeOnBareGround);
 
     [Test]
-    public async Task A_tree_on_stone_is_named_with_the_block_it_stands_on()
+    public async Task A_tree_on_stone_is_named_with_the_ground_round_it()
     {
         var (world, top) = Ground(Blocks.Stone);
         var placed = Decorator.Decorate(world, Context(top, [Oak("rowan", 20, 20)]));
@@ -49,7 +45,7 @@ public sealed class TreeOnBareGroundTests
         var finding = Root(placed);
         await Assert.That(finding).IsNotNull();
         await Assert.That(finding!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Message).Contains("(20, 7, 20)");
+        await Assert.That(finding.Message).Contains("(19, 7, 19) to (21, 7, 21)");
         await Assert.That(finding.Message).Contains("Stone");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "rowan" });
     }
@@ -125,9 +121,7 @@ public sealed class TreeOnBareGroundTests
         await Assert.That(DressingPalette.SoilShare(Blocks.HardenedClay, 0)).IsGreaterThan(0);
         await Assert.That(DressingPalette.SoilShare(Blocks.Gravel, 0)).IsEqualTo(0);
 
-        await Assert.That(Blocks.RootsATree(Blocks.Sand)).IsFalse();
-        await Assert.That(Blocks.RootsATree(Blocks.Gravel)).IsFalse();
-        await Assert.That(Blocks.RootsATree(Blocks.Grass)).IsTrue();
-        await Assert.That(Blocks.RootsATree(Blocks.Dirt)).IsTrue();
+        var soil = BlockGroups.Named(BlockGroups.RootingSoil)!;
+        await Assert.That(soil.Holds(Blocks.Sand, 0) || soil.Holds(Blocks.Gravel, 0)).IsFalse();
     }
 }

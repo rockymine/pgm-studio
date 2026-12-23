@@ -57,29 +57,11 @@ public static class TeamTerritory
         };
     }
 
-    /// <summary>The islands more than one team's spawns stand on. A tint is one colour per island, so such an
-    /// island is ground the paint cannot tell apart — every cell of it wears one team's colour whoever walks
-    /// there (<c>PT5</c>), and a board whose land is one island is the whole map.</summary>
-    public static IReadOnlyList<SharedIsland> Shared(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
+    /// <summary>The columns of every island the spawns of more than one team stand on.</summary>
+    public static Columns Shared(IEnumerable<(int X, int Z)> footprint, MapIntent intent)
     {
-        var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
-        var shared = spawnTeams.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key).ToHashSet();
-        if (shared.Count == 0) return [];
-
-        var cells = new Dictionary<int, List<(int X, int Z)>>();
-        foreach (var (cell, id) in cellToId)
-        {
-            if (!shared.Contains(id)) continue;
-            if (!cells.TryGetValue(id, out var held)) cells[id] = held = [];
-            held.Add(cell);
-        }
-
-        return
-        [
-            .. shared.Order().Select(id => new SharedIsland(
-                id.ToString(), islandTeams.GetValueOrDefault(id.ToString(), Neutral),
-                spawnTeams[id], cells.GetValueOrDefault(id, []))),
-        ];
+        var (cellToId, _, spawnTeams) = Ownership(footprint, intent);
+        return Columns.Of(cellToId.Where(cell => spawnTeams.GetValueOrDefault(cell.Value) is { Count: > 1 }).Select(cell => (Column)cell.Key));
     }
 
     // Decompose once and resolve each island's owner: stored IslandTeams first, then anchors, else neutral.
@@ -126,8 +108,3 @@ public static class TeamTerritory
     }
 }
 
-/// <summary>An island more than one team's spawns stand on: which island, the one team
-/// <see cref="TeamTerritory.Assign"/> gave it, the teams that enter it in spawn order, and its cells — what a
-/// caller asking whether the paint there says whose land it is has to walk.</summary>
-public sealed record SharedIsland(
-    string Island, string Owner, IReadOnlyList<string> Teams, IReadOnlyList<(int X, int Z)> Cells);

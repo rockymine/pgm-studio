@@ -213,7 +213,7 @@ public sealed class SketchGeometryEndpointsTests
             .Because("a write that did not walk the ground says so");
         var named = string.Join(" ", unwalked!).Split(' ');
         await Assert.That(named.Order(StringComparer.Ordinal))
-            .IsEquivalentTo(SketchMaterialGate.GroundRules.Order(StringComparer.Ordinal));
+            .IsEquivalentTo(SketchLayoutCheck.GroundRules.Order(StringComparer.Ordinal));
     }
 
     /// <summary>And the rules a write leaves out are answered where it says they are. The stack below is

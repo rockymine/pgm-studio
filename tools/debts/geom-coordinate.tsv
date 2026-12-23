@@ -276,7 +276,6 @@ src/PgmStudio.Export/MapExportComposer.cs	MapExportComposer.CheckGoalsFloat	2
 src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	4
 src/PgmStudio.Export/ThemeCensus.cs	ThemeCensus.Compute	2
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.BedrockLiesUnderGround	4
-src/PgmStudio.Export/WorldChecks.cs	WorldChecks.EnclosuresAreLinedAndCovered	6
 src/PgmStudio.Export/WorldChecks.cs	WorldChecks.MonumentsHavePlatforms	4
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Centre	2
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	16

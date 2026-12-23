@@ -37,6 +37,23 @@ public static class Extent
     /// <summary>The height of a stated rectangle, in blocks.</summary>
     public static double Height(StatedRect rect) => rect.Height;
 
+    /// <summary>The longest run of blocks of <paramref name="group"/> in each ground column that has one.</summary>
+    public static IReadOnlyList<(int Count, (int X, int Y, int Z) At)> Runs(Space space, BlockGroup group)
+    {
+        var runs = new List<(int Count, (int X, int Y, int Z) At)>();
+        foreach (var (x, z) in space.Surface!.Keys.OrderBy(cell => cell.X).ThenBy(cell => cell.Z))
+        {
+            var (run, longest) = (0, (Count: 0, At: (x, 0, z)));
+            for (var y = 0; y < VoxelWorld.MaxHeight; y++)
+            {
+                run = space.World!.GetBlock(x, y, z) is var (id, data) && group.Holds(id, data) ? run + 1 : 0;
+                if (run > longest.Count) longest = (run, (x, y - run + 1, z));
+            }
+            if (longest.Count > 0) runs.Add(longest);
+        }
+        return runs;
+    }
+
     /// <summary>The subject's columns in the smallest rectangle round each piece of <paramref name="kind"/>.</summary>
     public static IReadOnlyDictionary<PieceId, List<(int X, int Z)>> Within(WorldProvenance record, Subject subject, string kind)
     {
