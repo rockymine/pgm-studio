@@ -3,6 +3,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Export;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm;
 
 namespace PgmStudio.Api.Tests;
 
@@ -30,7 +31,7 @@ public sealed class CoverageReadsTests
         GroundCoverage.Result Walk(Dict judged)
         {
             walks++;
-            return GroundCoverage.Read(judged, BuiltWalk.Ground(world, judged), [], []);
+            return GroundCoverage.Read(judged, RegionFootprint.ReaderOf(judged), BuiltWalk.Ground(world, judged), [], []);
         }
 
         var first = CoverageReads.Of(world, doc, () => Walk(doc));

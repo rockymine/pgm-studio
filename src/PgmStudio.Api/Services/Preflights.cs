@@ -64,7 +64,7 @@ public static class Preflights
             .. Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, composedFrom, Authored: true, drawn ? null : await feature.BannersAsync(map.Id, ct),
                     MapXmlComposer.Includes(doc, isIntent: true, intent))),
-            .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, walk.Ground, segments is null ? null : zones.SealedCells(),
+            .. walk.BuiltWorld is null ? ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), walk.Ground, segments is null ? null : zones.SealedCells(),
                 segments is null ? Findings.None : GoalEdits.Check(doc, zones), declared) : Checks.Each(CheckStation.Walk, walk)]);
         if (asked.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");
@@ -78,7 +78,7 @@ public static class Preflights
         var refusing = Checks.Refused(asked);
         log.Add(refusing is { } closed ? $"Export is blocked: {closed.Error}." : "Export is open.");
 
-        var trav = Traversability.Check(doc, walk.Ground, declared);
+        var trav = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), walk.Ground, declared);
         var travDto = new TraversabilityDto(
             trav.Connected, trav.ComponentCount, [.. trav.Findings], trav.HaveLayers,
             trav.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),

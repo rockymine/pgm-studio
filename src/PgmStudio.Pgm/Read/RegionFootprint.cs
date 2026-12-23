@@ -18,6 +18,99 @@ public static class RegionFootprint
             ? Columns.Where(over, column => column.Centre is var centre && holds(centre[0], centre[1]))
             : null;
 
+    /// <summary>The regions of <paramref name="doc"/>, read as they stand when asked.</summary>
+    public static IRegionReader ReaderOf(Dict doc) => new DocumentRegions(doc);
+
+    private sealed class DocumentRegions(Dict doc) : IRegionReader
+    {
+        private Dict Regions => DocAccess.DictOf(doc, "regions");
+
+        public Columns? Covered(object? reference, ColumnRect over) => Of(reference, Regions, over);
+
+        public (double Low, double High) Heights(object? reference) => RegionFootprint.Heights(reference, Regions);
+
+        public Column? Middle(object? reference, ColumnRect over) => RegionFootprint.Middle(reference, Regions, over);
+
+        public int? LowestCourse(object? reference) => RegionFootprint.LowestCourse(reference, Regions);
+    }
+
+    /// <summary>The covered column nearest a region's middle, or the column its point stands in; null where it has neither.</summary>
+    /// <param name="reference">The region, by id or inline.</param>
+    /// <param name="regions">The regions of the document.</param>
+    /// <param name="over">The columns a region without an end is read in.</param>
+    public static Column? Middle(object? reference, Dict regions, ColumnRect over)
+    {
+        if (Entry(reference, regions) is not { } region) return null;
+        var bounds = Bounds(DocAccess.DictOf(region, "bounds_2d")) ?? Bounds(region);
+        var frame = bounds is { } around && !Unbounded(region, regions) ? RegionSpan.Blocks(around) : over;
+        if (Of(region, regions, frame) is { IsEmpty: false } held)
+            return held.Middle is var middle && held.Contains(middle) ? middle : held.MinBy(column => column.DistanceTo(middle));
+        if (Word(region) is "point" or "block") return Column.Holding(At(region, "position", "x"), At(region, "position", "z"));
+        return bounds is { } stated ? Column.Holding(stated.Centre.X, stated.Centre.Z) : null;
+    }
+
+    /// <summary>The course a region's lowest point lies in, or null where it states no height.</summary>
+    public static int? LowestCourse(object? reference, Dict regions, int depth = 0)
+    {
+        if (depth > MostNested || Entry(reference, regions) is not { } region) return null;
+        double? height = Word(region) switch
+        {
+            "cuboid" => Heights(region, regions).Low,
+            "cylinder" => Number(region.GetValueOrDefault("base"), "y"),
+            "sphere" or "half" => Number(region.GetValueOrDefault("origin"), "y"),
+            "block" or "point" => Number(region.GetValueOrDefault("position"), "y"),
+            "mirror" => LowestCourse(region.GetValueOrDefault("source_id"), regions, depth + 1),
+            "translate" => LowestCourse(region.GetValueOrDefault("source_id"), regions, depth + 1) + At(region, "offset", "y"),
+            "reference" => LowestCourse(region.GetValueOrDefault("ref_id"), regions, depth + 1),
+            _ => null,
+        };
+        return height is { } at && double.IsFinite(at) ? Column.AxisHolding(at) : null;
+    }
+
+    /// <summary>The lowest and highest height a region covers, both inside it: a union the span of its children, an
+    /// intersection what they share, a transform its source's; every height where the region states none.</summary>
+    public static (double Low, double High) Heights(object? reference, Dict regions, int depth = 0)
+    {
+        var all = (double.NegativeInfinity, double.PositiveInfinity);
+        if (depth > MostNested || Entry(reference, regions) is not { } region) return all;
+        var children = Children(region);
+        switch (Word(region))
+        {
+            case "cuboid" when Number(region.GetValueOrDefault("min"), "y") is { } low && Number(region.GetValueOrDefault("max"), "y") is { } high:
+                return (Math.Min(low, high), Math.Max(low, high));
+            case "cylinder" when Number(region.GetValueOrDefault("base"), "y") is { } bottom:
+                return (bottom, bottom + (Number(region, "height") ?? double.PositiveInfinity));
+            case "sphere" when Number(region.GetValueOrDefault("origin"), "y") is { } middle && Number(region, "radius") is { } radius:
+                return (middle - radius, middle + radius);
+            case "above" when Number(region, "y") is { } floor:
+                return (floor, double.PositiveInfinity);
+            case "below" when Number(region, "y") is { } ceiling:
+                return (double.NegativeInfinity, ceiling);
+            case "union" when children.Count > 0:
+            {
+                var spans = children.Select(child => Heights(child, regions, depth + 1)).ToList();
+                return (spans.Min(span => span.Low), spans.Max(span => span.High));
+            }
+            case "intersect" when children.Count > 0:
+            {
+                var spans = children.Select(child => Heights(child, regions, depth + 1)).ToList();
+                return (spans.Max(span => span.Low), spans.Min(span => span.High));
+            }
+            case "mirror":
+                return Heights(region.GetValueOrDefault("source_id"), regions, depth + 1);
+            case "translate":
+            {
+                var (low, high) = Heights(region.GetValueOrDefault("source_id"), regions, depth + 1);
+                var lift = At(region, "offset", "y");
+                return (low + lift, high + lift);
+            }
+            case "reference":
+                return Heights(region.GetValueOrDefault("ref_id"), regions, depth + 1);
+            default:
+                return all;
+        }
+    }
+
     /// <summary>Whether a region, stated by id or inline, covers every column but some area.</summary>
     public static bool Unbounded(object? reference, Dict regions) => Unbounded(reference, regions, 0);
 

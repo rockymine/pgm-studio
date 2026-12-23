@@ -1,6 +1,5 @@
 using PgmStudio.Vocabulary;
 using NetTopologySuite.Geometries;
-using NetTopologySuite.Geometries.Prepared;
 using NetTopologySuite.Geometries.Utilities;
 
 namespace PgmStudio.Analysis.Region;
@@ -8,7 +7,7 @@ namespace PgmStudio.Analysis.Region;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
-/// Resolves a region dict (xml_data.json shape) to a 2D footprint geometry, in NetTopologySuite.
+/// The outline of a region of the map document for the editor's canvas. What a region covers is asked of <see cref="Geom.IRegionReader"/>.
 /// Circles are buffered at 32 segments per quadrant; compounds use boolean union/difference/intersection; mirror/translate are affine.
 /// </summary>
 public static class RegionGeometry2d
@@ -98,21 +97,6 @@ public static class RegionGeometry2d
             }
             default: return null;
         }
-    }
-
-    /// <summary>Whether a region covers each column, by <see cref="Geom.ColumnRect.IndexOf"/>; null where it has no footprint.</summary>
-    public static bool[]? Mask(object? reference, Dict regions, Geom.ColumnRect over)
-    {
-        var geometry = ToGeometry(Resolve(reference, regions), (over.MinX, over.MinZ, over.MaxX, over.MaxZ), regions);
-        if (geometry is null || geometry.IsEmpty) return null;
-        var prepared = PreparedGeometryFactory.Prepare(geometry);
-        var mask = new bool[over.Area];
-        for (var i = 0; i < mask.Length; i++)
-        {
-            var column = over.At(i);
-            mask[i] = prepared.CoversCell(column.X, column.Z);
-        }
-        return mask;
     }
 
     private static Geometry? Disc(Dict center, Dict region)
@@ -229,7 +213,7 @@ public static class RegionGeometry2d
     /// <summary>A region reference as its document entry: an inline region as itself, an id as the region the
     /// map defines under it, and <c>everywhere</c> or <c>nowhere</c> as PGM's built-in regions of those ids,
     /// which a map refers to without defining.</summary>
-    public static Dict? Resolve(object? reference, Dict registry) => reference switch
+    private static Dict? Resolve(object? reference, Dict registry) => reference switch
     {
         Dict inline => inline,
         string id when registry.GetValueOrDefault(id) is Dict defined => defined,
@@ -240,53 +224,6 @@ public static class RegionGeometry2d
     private static Dict AsDict(object? o) => o as Dict ?? new Dict();
     private static List<object?> AsList(object? o) => o as List<object?> ?? [];
     private static Dict NonEmpty(Dict a, Dict b) => a.Count > 0 ? a : b;
-    /// <summary>The heights a region covers, <c>(low, high)</c> inclusive, as the vertical half of its
-    /// footprint: a cuboid's and a cylinder's own span, a sphere's diameter, an <c>above</c> or <c>below</c> on y
-    /// open on one side; a union the span of its children, an intersection their overlap, a transform its
-    /// source's. Everything else — a rectangle, a circle, a negative, a complement — covers every height.
-    /// </summary>
-    public static (double Low, double High) Heights(object? reference, Dict registry, int depth = 0)
-    {
-        var all = (double.NegativeInfinity, double.PositiveInfinity);
-        if (depth > 32 || Resolve(reference, registry) is not { } region) return all;
-        double? Y(object? point) => AsDict(point).GetValueOrDefault("y") is { } y ? Coord.Decode(y) : null;
-        var children = AsList(region.GetValueOrDefault("children"));
-        switch (region.GetValueOrDefault("type") as string)
-        {
-            case "cuboid" when Y(region.GetValueOrDefault("min")) is { } low && Y(region.GetValueOrDefault("max")) is { } high:
-                return (Math.Min(low, high), Math.Max(low, high));
-            case "cylinder" when Y(region.GetValueOrDefault("base")) is { } bottom:
-                return (bottom, region.GetValueOrDefault("height") is { } height ? bottom + Coord.Decode(height) : double.PositiveInfinity);
-            case "sphere" when Y(region.GetValueOrDefault("origin")) is { } middle && region.GetValueOrDefault("radius") is { } radius:
-                return (middle - Coord.Decode(radius), middle + Coord.Decode(radius));
-            case "above" when region.GetValueOrDefault("y") is { } floor:
-                return (Coord.Decode(floor), double.PositiveInfinity);
-            case "below" when region.GetValueOrDefault("y") is { } ceiling:
-                return (double.NegativeInfinity, Coord.Decode(ceiling));
-            case "union" when children.Count > 0:
-            {
-                var spans = children.Select(child => Heights(child, registry, depth + 1)).ToList();
-                return (spans.Min(span => span.Low), spans.Max(span => span.High));
-            }
-            case "intersect" when children.Count > 0:
-            {
-                var spans = children.Select(child => Heights(child, registry, depth + 1)).ToList();
-                return (spans.Max(span => span.Low), spans.Min(span => span.High));
-            }
-            case "mirror":
-                return Heights(region.GetValueOrDefault("source_id"), registry, depth + 1);
-            case "translate":
-            {
-                var (low, high) = Heights(region.GetValueOrDefault("source_id"), registry, depth + 1);
-                var lift = Y(region.GetValueOrDefault("offset")) ?? 0;
-                return (low + lift, high + lift);
-            }
-            case "reference":
-                return Heights(region.GetValueOrDefault("ref_id"), registry, depth + 1);
-            default:
-                return all;
-        }
-    }
 
     private static double? Num(object? v) => v switch { double d => d, long l => l, int i => i, float f => f, _ => null };
 }

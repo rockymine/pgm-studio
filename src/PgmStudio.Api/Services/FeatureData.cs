@@ -53,6 +53,16 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         return await MapBounds.ResolveAsync(artifacts, mapId, ct);
     }
 
+    private const int RegionMargin = 8;
+
+    /// <summary>The columns a map's regions are read in: the scan's bounds, or round the regions where there is no scan.</summary>
+    public async Task<ColumnRect> RegionFrameAsync(long mapId, Dict doc, CancellationToken ct = default) =>
+        await ScanFrameAsync(mapId, ct) ?? Editability.RegionBbox(doc, RegionMargin);
+
+    private async Task<ColumnRect?> ScanFrameAsync(long mapId, CancellationToken ct) =>
+        (await MapBboxAsync(mapId, ct))?.bounds is var (minX, minZ, maxX, maxZ)
+            ? new ColumnRect((int)minX, (int)minZ, (int)maxX, (int)maxZ) : null;
+
     public async Task<SegmentIndex?> SegmentsAsync(long mapId, CancellationToken ct = default)
     {
         var rows = await SegmentRowsAsync(mapId, ct: ct);
@@ -121,9 +131,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         CancellationToken ct = default)
     {
         var segments = await SegmentsAsync(mapId, ct);
-        var grid = (await MapBboxAsync(mapId, ct))?.bounds is var (minX, minZ, maxX, maxZ)
-            ? new ColumnRect((int)minX, (int)minZ, (int)maxX, (int)maxZ)
-            : (ColumnRect?)null;
+        var grid = await ScanFrameAsync(mapId, ct);
         return (Editability.Compute(doc, segments?.Y0Columns(), grid, floorMarks: segments?.FloorMarks,
             occupied: segments?.OccupiedColumns()), segments);
     }
@@ -172,7 +180,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
             if (r.SpawnsWool == true && r.SpawnItemDamage is { } dmg
                 && WoolColors.AtDamage(dmg) is { } c)
                 sources.Add(new("spawner", c, r.WorldX, r.WorldY, r.WorldZ, (r.SpawnCount ?? 1) == 0 ? 1 : r.SpawnCount ?? 1));
-        sources.AddRange(WoolSources.PgmSpawnerSources(doc, (await MapBboxAsync(mapId, ct))?.bounds));   // PGM <spawner> modules (from the map XML)
+        sources.AddRange(WoolSources.PgmSpawnerSources(doc, RegionFootprint.ReaderOf(doc), await RegionFrameAsync(mapId, doc, ct)));   // PGM <spawner> modules (from the map XML)
         return sources;
     }
 

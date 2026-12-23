@@ -332,6 +332,11 @@ HeightField.Footprint	A4		geom-manifest
 HeightField.Has(int,int)	A4		geom-manifest
 HeightField.Max	A4		geom-manifest
 HeightField.Min	A4		geom-manifest
+IRegionReader	A3	What the regions of a map document cover, each asked by the reference the document makes to it.	
+IRegionReader.Covered(object?,ColumnRect)	A3	The columns of over a region covers, or null where it bounds no column.	
+IRegionReader.Heights(object?)	A3	The lowest and highest height a region covers, both inside it, infinite where it states none.	
+IRegionReader.LowestCourse(object?)	A3	The course a region's lowest point lies in, or null where it states no height.	
+IRegionReader.Middle(object?,ColumnRect)	A3	The covered column nearest a region's middle, or the column its point stands in; null where it has neither.	
 Icosphere	A7	A ball of triangles about the origin, grown from an icosahedron.	
 Icosphere.Blocks(Vec3)	A7	The blocks from every triangle in to centre, a block standing about each whole coordinate.	
 Icosphere.MiddleCourse(double,double)	A7	The course the middle block of a ball stands at with its foot on floor.	

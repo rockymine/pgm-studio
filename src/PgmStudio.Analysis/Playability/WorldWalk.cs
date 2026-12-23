@@ -94,11 +94,11 @@ public static class WorldWalk
     /// several teams pay for the columns once. A marker is still snapped on the <b>shared</b> ground and
     /// looked up here: snapping on this one slides a barred objective sideways until it finds a cell the team
     /// may stand on, and reports the walk to that cell as the walk to the objective.</para></summary>
-    public static WalkGround For(WalkGround shared, Dict? data, string? team)
+    public static WalkGround For(WalkGround shared, Dict? data, IRegionReader? regions, string? team)
     {
         var over = shared.Bounds;
-        if (data is null || team is null || over.Width <= 0 || over.Depth <= 0) return shared;
-        return EntryDenials.For(data, team, over) is { } barred ? Without(shared, barred.Bars) : shared;
+        if (data is null || regions is null || team is null || over.Width <= 0 || over.Depth <= 0) return shared;
+        return EntryDenials.For(data, regions, team, over) is { } barred ? Without(shared, barred.Bars) : shared;
     }
 
     /// <summary>The same walk with the places a question bars taken out of it — the storeys a team may not

@@ -107,8 +107,8 @@ public static class CorpusGoldens
                 build = DescribeEditability(Editability.Compute(doc, index.Y0Columns(), floorMarks: index.FloorMarks,
                     occupied: index.OccupiedColumns()));
                 var woolSources = await FeatureData.WoolSourceRows(dir!);
-                woolSources.AddRange(WoolSources.PgmSpawnerSources(doc));
-                trav = DescribeTraversability(Traversability.Check(doc, Ground(doc, index), woolSources: woolSources));
+                woolSources.AddRange(WoolSources.PgmSpawnerSources(doc, RegionFootprint.ReaderOf(doc), Editability.RegionBbox(doc, 8)));
+                trav = DescribeTraversability(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), Ground(doc, index), woolSources: woolSources));
             }
             if (dir is not null && Directory.Exists(dir)) wool = await DescribeWool(doc, dir);
 
@@ -159,12 +159,12 @@ public static class CorpusGoldens
 
     private static async Task<string> DescribeWool(Dict doc, string dir)
     {
-        var sources = await FeatureData.WoolSourceRows(dir);
-        sources.AddRange(WoolSources.PgmSpawnerSources(doc));
-        var availability = WoolSources.CheckAvailability(doc, sources);
         var over = Editability.RegionBbox(doc, 8);
+        var sources = await FeatureData.WoolSourceRows(dir);
+        sources.AddRange(WoolSources.PgmSpawnerSources(doc, RegionFootprint.ReaderOf(doc), Editability.RegionBbox(doc, 8)));
+        var availability = WoolSources.CheckAvailability(doc, RegionFootprint.ReaderOf(doc), sources, over);
         var resources = ResourceSources.Summarize(
-            await FeatureData.ResourceBlocks(dir), null, ResourceSources.RenewableRegions(doc, (over.MinX, over.MinZ, over.MaxX, over.MaxZ)));
+            await FeatureData.ResourceBlocks(dir), null, ResourceSources.RenewableRegions(doc, RegionFootprint.ReaderOf(doc), over));
 
         var detail = availability
             .Select(a => $"{a.Color}\t{a.Obtainable}/{a.Repeatable}/{a.OneTime}\t{a.Severity}\t{string.Join(",", a.SourceTypes)}")
