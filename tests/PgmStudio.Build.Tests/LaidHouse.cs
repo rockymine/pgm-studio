@@ -17,7 +17,7 @@ internal static class LaidHouse
     public static StampedHouse Into(VoxelWorld world, BuildingPlan plan, int floorY, HouseStyle style, int color = -1,
         IReadOnlyList<RoomDoor>? doors = null)
     {
-        var house = HouseStamper.Stamp(plan, floorY, style, color, doors);
+        var house = HouseStamper.Stamp(new StatedHouse(plan, floorY, style, color, doors));
         Placer.Lay(world, new WorldProvenance(), house.Stamp, new Placement(default, new Height.Absolute(0)), new PieceId(PieceKinds.House, "house", 0));
         return house;
     }
