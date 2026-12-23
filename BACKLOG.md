@@ -507,6 +507,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **RP168 — A line from a block to itself is that block.** `Shape.Line` over two equal points holds no block, so
   `StructureRecipes.RedstoneLine` answers a line of one block itself. Let the line of Geom answer it, with a test, and
   take the case out of the recipe. `docs/project-structure.md`.
+
 - [ ] **WE256 — Snow stacks in layers and moves with the terrain.** `SnowDepths` works out one depth for each column before
   `OverlayOperations.Lay` lays it, so the snow is a single material. Layered snow needs three things: entries that stack in
   one column with a depth each, a depth that follows the slope below through the ground's shape, and a mask that asks what
