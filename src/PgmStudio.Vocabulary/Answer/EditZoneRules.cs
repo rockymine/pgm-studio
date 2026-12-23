@@ -61,4 +61,10 @@ public static class EditZoneRules
     /// ends, or shrink the <c>rect</c> until its ends meet the mid island's edges.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Intent)]
     public const string ZoneShortOfFront = "EZ9";
+
+    /// <summary>A map with a wool, a monument or a core has no build ceiling, so players build to the top of the
+    /// world.</summary>
+    /// <remarks>Add a <c>maxHeight</c> to the <c>build</c> of the game settings.</remarks>
+    [Rule(RuleCategory.Unfinished, RuleConcern.Intent)]
+    public const string NoBuildCeiling = "EZ10";
 }

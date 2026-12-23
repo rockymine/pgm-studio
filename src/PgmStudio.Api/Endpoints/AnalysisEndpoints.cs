@@ -49,6 +49,7 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
     {
         if (await repo.WithDocOfRouteAsync(reader, HttpContext, ct) is not ({ } map, { } doc)) return;
 
+        await feature.ProjectAsync(map.Id, doc, ct);
         var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
 
         // The dead-ground read needs somewhere to stand, so it is asked only of a scanned map — the walk over

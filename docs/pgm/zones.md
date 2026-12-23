@@ -29,7 +29,7 @@ protection gathered into `spawns` carries one `block="never"`. A wool room (`Woo
 `enter` rule turning the defenders away, a `block` rule letting attackers edit only the room's materials, and a
 `use` rule keeping the defenders' hands off their own chest. The build region (`BuildGenerator`) keeps its own
 region ids — `build-area`, `buildable`, `not-build-area` — and writes its void rule through the writer, as a
-board that is not built on writes its one rule over `everywhere`. A water lane is a region and an include
+board without a build area writes its one rule over `everywhere`. A water lane is a region and an include
 (`water-lanes.md`), and states no rule of its own.
 
 ## 3. A zone an author states
