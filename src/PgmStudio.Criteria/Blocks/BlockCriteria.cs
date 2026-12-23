@@ -25,9 +25,9 @@ public static class BlockCriteria
     public static readonly Criterion IceTogether = Block("ice together",
         "At least half of the ice in the ground lies in patches with more blocks than stone at their sides.", "iceTogether");
 
-    /// <summary>Bedrock faces no air, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
+    /// <summary>No bedrock is seen, save the floor's sides, an enclosure's underside and parts allowed to show it.</summary>
     public static readonly Criterion BedrockHidden = Block("bedrock hidden",
-        "Bedrock faces no air, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", "bedrockHidden");
+        "No bedrock is seen, save the floor's sides, an enclosure's underside, approach walls, pedestals and observer stands.", "bedrockHidden");
 
     /// <summary>A fluid faces air only over the void or where it falls to fluid below.</summary>
     public static readonly Criterion FluidHeld = Block("fluid held",

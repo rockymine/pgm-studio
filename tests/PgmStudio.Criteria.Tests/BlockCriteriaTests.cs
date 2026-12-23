@@ -183,6 +183,20 @@ public sealed class BlockCriteriaTests
     }
 
     [Test]
+    [Arguments(Blocks.Glass, 1)]
+    [Arguments(Blocks.OakFence, 1)]
+    [Arguments(Blocks.SnowLayer, 1)]
+    [Arguments(Blocks.Stone, 0)]
+    public async Task Bedrock_behind_a_block_an_eye_looks_through_is_seen(int over, int faults)
+    {
+        var (world, record) = Column();
+        world.SetBlock(0, 0, 0, Blocks.Bedrock);
+        world.SetBlock(0, 1, 0, over);
+
+        await Assert.That(Faults(world, record, BlockCriteria.BedrockHidden)).IsEqualTo(faults);
+    }
+
+    [Test]
     public async Task A_lone_source_by_the_void_is_alone_and_one_beside_ground_faces_the_air()
     {
         var (world, record) = Column();
