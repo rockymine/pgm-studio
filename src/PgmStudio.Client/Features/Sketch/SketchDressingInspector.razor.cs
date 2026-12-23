@@ -568,9 +568,6 @@ public partial class SketchDressingInspector
         ? $"Changes apply to this {Info.One.ToLowerInvariant()} and carry to the next one placed."
         : $"{Info.Gesture} Hold Shift to place several.";
 
-    private static string Capitalised(string word) =>
-        word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
-
     /// <summary>The recipe an unnamed tree placement builds: <c>TreeStyle</c>'s own defaults.</summary>
     private const string DefaultSpecies = "oak";
     private const double DefaultTreeHeight = 12;

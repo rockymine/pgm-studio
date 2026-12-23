@@ -155,3 +155,4 @@ src/PgmStudio.Vocabulary/Answer/DocumentBinding.cs	PgmStudio.Api	PgmStudio.Vocab
 StagedWorld.SideBySide(string,MapIntent,IReadOnlyList<string>,string?,bool)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
 StagedWorld.StagesOf(string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
 StageCopyRecipe.Signs(int,string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
+Wording.Capitalised(string)	PgmStudio.Client	PgmStudio.Vocabulary	the browser, the API and the map analysis start words with a capital the same way, and share only the words

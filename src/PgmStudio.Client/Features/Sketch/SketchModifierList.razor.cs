@@ -24,11 +24,8 @@ public partial class SketchModifierList
     /// <summary>The shapes that are ground. A carve takes ground away and has none of its own to meet the stack.</summary>
     private IReadOnlyList<SketchShapeRow> Ground => [.. Shapes.Where(shape => shape.Operation != "subtract")];
 
-    private static string Capitalised(string word) =>
-        word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
-
     private static string HeightModeNote(string mode) =>
-        $"{Capitalised(mode)} stands at its own height, so the modifiers leave it out.";
+        $"{Wording.Capitalised(mode)} stands at its own height, so the modifiers leave it out.";
 
     private Task Relate(string id, string word) => Call("setReliefScope", id, word);
 

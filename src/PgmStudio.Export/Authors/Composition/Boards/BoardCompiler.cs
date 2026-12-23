@@ -10,7 +10,7 @@ namespace PgmStudio.Export.Authors.Composition;
 internal static class BoardCompiler
 {
     private static readonly TeamDef[] Teams =
-        [.. new[] { "red", "blue", "yellow", "green" }.Select(color => new TeamDef { Id = color, Name = char.ToUpperInvariant(color[0]) + color[1..], Color = color })];
+        [.. new[] { "red", "blue", "yellow", "green" }.Select(color => new TeamDef { Id = color, Name = Wording.Capitalised(color), Color = color })];
 
     /// <summary>The intent of <paramref name="plan"/>, and the sides each of its rooms opens through by the room's id.</summary>
     public static (MapIntent Intent, IReadOnlyDictionary<string, IReadOnlyList<Side>> RoomDoors) Compile(ComposedBoard plan, ContactGraph board)

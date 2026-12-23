@@ -1,3 +1,4 @@
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
@@ -107,11 +108,8 @@ public static class DestroyableSuggester
                 bucket.Add(cell);
             }
 
-            var visited = new HashSet<BlockPlace>();
-            foreach (var start in cells.OrderBy(c => c.Y).ThenBy(c => c.X).ThenBy(c => c.Z))
+            foreach (var mass in BlockPieces.Of(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ThenBy(c => c.Z)))
             {
-                if (!visited.Add(start)) continue;
-                var mass = Flood(start, cells, visited);
                 var box = BoxOf(mass);
 
                 var same = SameWithin(box, mass, buckets);
@@ -169,30 +167,11 @@ public static class DestroyableSuggester
         return top;
     }
 
-    private static List<BlockPlace> Flood(BlockPlace start,
-                                                     HashSet<BlockPlace> cells,
-                                                     HashSet<BlockPlace> visited)
-    {
-        var mass = new List<BlockPlace> { start };
-        var queue = new Queue<BlockPlace>();
-        queue.Enqueue(start);
-        while (queue.Count > 0)
-        {
-            var cell = queue.Dequeue();
-            foreach (var face in BlockStep.Faces)
-            {
-                var next = face.From(cell);
-                if (cells.Contains(next) && visited.Add(next)) { mass.Add(next); queue.Enqueue(next); }
-            }
-        }
-        return mass;
-    }
-
-    private static BlockCuboid BoxOf(List<BlockPlace> mass) => BlockCuboid.FromLast(
+    private static BlockCuboid BoxOf(IReadOnlyList<BlockPlace> mass) => BlockCuboid.FromLast(
         mass.Min(c => c.X), mass.Min(c => c.Y), mass.Min(c => c.Z),
         mass.Max(c => c.X), mass.Max(c => c.Y), mass.Max(c => c.Z));
 
-    private static int SameWithin(BlockCuboid box, List<BlockPlace> mass,
+    private static int SameWithin(BlockCuboid box, IReadOnlyList<BlockPlace> mass,
                                   Dictionary<Column, List<BlockPlace>> buckets)
     {
         var own = mass.ToHashSet();
