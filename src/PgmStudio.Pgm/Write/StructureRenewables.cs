@@ -19,8 +19,7 @@ public static class StructureRenewables
 {
     private const int AvoidPlayers = 2;
 
-    /// <summary>Adds a renewable per stamped cube, and answers whether any of them stands in a spawn — the
-    /// ore the caller states the spawns' block protection over.</summary>
+    /// <summary>Adds a renewable per cube and answers the ore that stands in a spawn.</summary>
     public static List<SpawnOreProtection.Ore> Apply(MapXml m, IReadOnlyList<ColumnRect> cubes)
     {
         if (cubes.Count == 0) return [];
@@ -61,7 +60,7 @@ public static class StructureRenewables
         // A cube overlapping a spawn protection is ore in a spawn, whatever put it there. Overlap rather than
         // containment: a cube half inside the protection is half unmineable, which is the same fault.
         var spawns = SpawnOreProtection.Protections(m);
-        var inSpawn = cubes.Any(c => spawns.Any(s => ShapeRelation.Of(s.Box, new Rectangle(c.MinX, c.MinZ, c.MaxX, c.MaxZ)).Overlaps));
+        var inSpawn = cubes.Any(c => spawns.Any(s => ShapeRelation.Of(s.Box, new Rectangle(c.MinX, c.MinZ, c.LastX, c.LastZ)).Overlaps));
         return inSpawn ? [new SpawnOreProtection.Ore("iron", "iron block")] : [];
     }
 }

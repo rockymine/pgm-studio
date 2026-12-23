@@ -291,11 +291,7 @@ internal sealed class MapReport(
     private static ColumnRect? Extent(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? null : ColumnRect.Around(surface.Keys);
 
-    /// <summary>Every thing on the board a transect is worth taking through, by the box it stands in: the
-    /// spawns and the goals as the build placed them, every house, fluid and boulder the dressing placed — its
-    /// authored image, the others being the same thing turned — and every thing.</summary>
-    private static IEnumerable<(string Name, ColumnRect Box)> Things(
-        BuiltWorld built, SketchLayout? layout)
+    private static IEnumerable<(string Name, ColumnRect Box)> Things(BuiltWorld built, SketchLayout? layout)
     {
         var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))

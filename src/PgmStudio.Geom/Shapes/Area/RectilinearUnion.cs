@@ -13,16 +13,11 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class RectilinearUnion
 {
-    /// <summary>Union the <paramref name="rects"/> (each <c>[minX, minZ, maxX, maxZ]</c>, integer, min &lt;
-    /// max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of
-    /// <c>[x, z]</c> corner vertices (no repeated close), wound CCW, ordered largest patch first. Returns an
-    /// empty list if no rectangle has area.</summary>
+    /// <summary>The outer ring of each connected patch the rectangles cover, wound CCW, largest patch first.</summary>
     public static List<List<double[]>> Outlines(IReadOnlyList<ColumnRect> rects)
         => Outlines(rects, []);
 
-    /// <summary>The same outlines for the region the <paramref name="rects"/> cover and the
-    /// <paramref name="minus"/> rectangles do not — one ring per connected patch of the difference, so a
-    /// subtraction that splits a patch in two yields a ring each and one that erases it yields none.</summary>
+    /// <summary>The outer ring of each connected patch left of the rectangles once <paramref name="minus"/> is taken away.</summary>
     public static List<List<double[]>> Difference(
         IReadOnlyList<ColumnRect> rects,
         IReadOnlyList<ColumnRect> minus)
@@ -61,12 +56,7 @@ public static class RectilinearUnion
             .ToList();
     }
 
-    /// <summary>The ground the union of <paramref name="rects"/> encircles but no rectangle covers — the
-    /// enclosed voids an <c>Outlines</c> ring states as solid — as disjoint rectangles, in reading
-    /// order. A void is found by connectivity, not by winding: the uncovered cells that cannot reach the
-    /// outside are enclosed. <paramref name="filled"/> names rectangles that count as ground without joining
-    /// the union, so a void something else lays into is not reported and a partly covered one comes back as
-    /// only the part that stays open. Empty when the union encloses nothing.</summary>
+    /// <summary>The uncovered areas a union shuts in, as disjoint rectangles; <paramref name="filled"/> counts as covered.</summary>
     public static List<ColumnRect> EnclosedVoids(
         IReadOnlyList<ColumnRect> rects,
         IReadOnlyList<ColumnRect>? filled = null)

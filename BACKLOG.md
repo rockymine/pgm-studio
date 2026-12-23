@@ -458,11 +458,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.
 
-- [~] **RP153 — A rectangle of block columns is a `ColumnRect`.** Beside the named rectangles, 53 bare
-  `(int MinX, int MinZ, int MaxX, int MaxZ)` tuples in 25 files state nothing, so every call site decides afresh
-  which end is in, and `WE221` is one that decided wrong. Every integer column rectangle becomes a `ColumnRect`,
-  a whole cell rectangle included, asked through its one `Contains`; `RectilinearUnion`, `MapReport`
-  and `SketchLayoutCheck` hold the most, and `ShapeRelation` is asked of the types they become. The 31 `double` tuples are `Rectangle`'s and are read after. `docs/project-structure.md`.
+- [ ] **RP165 — An island's bounds end one block past the island and are read as its last block.** `IslandDetector.SerializeJson`
+  writes the exclusive maximum into `islands.json`, `IslandDto` documents it as inclusive, and `AuthoringContext`'s centre
+  adds one more, so an island over x 0 to 4 is centred on 3 and not on 2.5. The wizard's scan box is a block too wide the
+  same way. Choose one end for the file and the wire, and carry the stored files over.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

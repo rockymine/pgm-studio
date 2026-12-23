@@ -25,7 +25,7 @@ src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	2
 src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Read	1
 src/PgmStudio.Api/Endpoints/MapChangeEndpoints.cs	MapChangeRead.Columns	2
 src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	4
-src/PgmStudio.Api/Endpoints/ScanEndpoints.cs	BlockPixels.RunPixels	4
+src/PgmStudio.Api/Endpoints/ScanEndpoints.cs	BlockPixels.RunPixels	2
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchDressingEndpoint.HandleAsync	2
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchReliefEndpoint.HandleAsync	2
 src/PgmStudio.Api/Endpoints/SketchEndpoints.cs	SketchSeatsEndpoint.HandleAsync	2
@@ -42,8 +42,7 @@ src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.RecentreWings	6
 src/PgmStudio.Api/Services/DressingPreview.cs	DressingPreview.Standing	6
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Resolve	2
 src/PgmStudio.Api/Services/EyeAim.cs	EyeAim.Triple	2
-src/PgmStudio.Api/Services/MapReport.cs	MapReport.Around	4
-src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	10
+src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	8
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
 src/PgmStudio.Api/Services/PlaceLookup.cs	PlaceLookup.At	2
 src/PgmStudio.Api/Services/RoomStylePreview.cs	RoomStylePreview.CutawayPlane	1
@@ -79,7 +78,6 @@ src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile.Slope	2
 src/PgmStudio.Build/Place/PropSeating.cs	PropSeating.MovedOffRoad	2
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.Paint	4
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
-src/PgmStudio.Build/Reading/RoomFraming.cs	RoomFraming.RenewableCubeFootprints	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	2
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Columns	2
@@ -87,7 +85,6 @@ src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	3
 src/PgmStudio.Build/Reading/TeamTerritory.cs	TeamTerritory.DamageAt	4
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.Interior	4
 src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Side	10
-src/PgmStudio.Build/Render/GroundArtefactRead.cs	GroundArtefactRead.Where	4
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.At	6
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.Holds	6
 src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.Of	4
@@ -138,10 +135,6 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.HoldWater	6
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.Near	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.RunStack	2
 src/PgmStudio.Build/Suggest/WorldReader.cs	WorldReader.FrameWool	2
-src/PgmStudio.Client/Features/Configure/CoreObjectivesStep.razor.cs	CoreObjectivesStep.AddManualAsync	4
-src/PgmStudio.Client/Features/Configure/CoreObjectivesStep.razor.cs	CoreObjectivesStep.LoadSuggestionsAsync	2
-src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.AddManualAsync	2
-src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.LoadSuggestionsAsync	2
 src/PgmStudio.Client/Features/Configure/FlagPostsStep.razor.cs	FlagPostsStep.AddBanner	2
 src/PgmStudio.Client/Features/Configure/FlagPostsStep.razor.cs	FlagPostsStep.Marker	2
 src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.PaintProtection	4
@@ -149,13 +142,11 @@ src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPrefl
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.Diamond	4
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.Triangle	5
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.ZoneOf	2
-src/PgmStudio.Client/Features/Configure/ScoreBoxesStep.razor.cs	ScoreBoxesStep.OnRectDrawn	2
 src/PgmStudio.Client/Features/Configure/ScoreBoxesStep.razor.cs	ScoreBoxesStep.Paint	2
 src/PgmStudio.Client/Features/Configure/SpawnStep.razor.cs	SpawnStep.MapMiddle	2
 src/PgmStudio.Client/Features/Configure/SpawnStep.razor.cs	SpawnStep.Marker	4
-src/PgmStudio.Client/Features/Configure/WoolMonumentsStep.razor.cs	WoolMonumentsStep.DetectInBox	4
+src/PgmStudio.Client/Features/Configure/WoolMonumentsStep.razor.cs	WoolMonumentsStep.DetectInBox	2
 src/PgmStudio.Client/Features/Configure/WoolMonumentsStep.razor.cs	WoolMonumentsStep.Paint	4
-src/PgmStudio.Client/Features/Configure/WoolObjectivesStep.razor.cs	WoolObjectivesStep.DetectAsync	2
 src/PgmStudio.Client/Features/Configure/WoolObjectivesStep.razor.cs	WoolObjectivesStep.Paint	4
 src/PgmStudio.Client/Features/Configure/WoolSpawnStep.razor.cs	WoolSpawnStep.ChestForAsync	2
 src/PgmStudio.Client/Features/Configure/WoolSpawnStep.razor.cs	WoolSpawnStep.UseChest	2
@@ -188,7 +179,7 @@ src/PgmStudio.Export/WorldViews.cs	WorldViews.StraightDown	4
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Suggested	2
 src/PgmStudio.Measures/Cover/Cover.cs	Cover.Faces	2
 src/PgmStudio.Measures/Distance/Distance.cs	Distance.ToNearest	2
-src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	10
+src/PgmStudio.Measures/Distance/Distance.cs	Distance.Unheld	4
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Breadth	2
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.GridOf	6
 src/PgmStudio.Measures/Extent/Extent.cs	Extent.Matching	3
