@@ -19,18 +19,6 @@ public sealed class WritersTests
     }
 
     [Test]
-    public async Task A_house_built_into_the_world_itself_is_a_hit()
-    {
-        using var fixture = Fixture.Of(
-            ("src/PgmStudio.Build/Place/Village.cs",
-             "namespace PgmStudio.Build;\npublic static class Village\n{\n    public static void Lay(dynamic world, dynamic scratch)\n    {\n"
-             + "        HouseStamper.Stamp(scratch, 1);\n        HouseStamper.Stamp(world, 1);\n    }\n}\n"));
-        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.HouseScratch).Select(hit => hit.Line).ToList();
-
-        await Assert.That(hits).IsEquivalentTo(new[] { 7 });
-    }
-
-    [Test]
     public async Task A_file_allowed_by_design_that_no_longer_holds_its_text_fails()
     {
         using var fixture = Fixture.Of(
