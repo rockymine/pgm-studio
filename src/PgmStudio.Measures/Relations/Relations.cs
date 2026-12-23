@@ -147,11 +147,11 @@ public static class Relations
         if (space.World is not { } world || Inside(space, subject) is not { } inside) return null;
         var level = inside.Min(place => place.Y) - 1;
         var shown = subject.BlocksIn(space.Record).Where(column => column.Value.Contains(level)).Select(column => column.Key)
-            .Where(cell => Cover.Faces(world, cell.X, level, cell.Z, beside => beside.IsAir).Any(face => face.Y == 0)).ToList();
+            .Where(cell => Cover.Seen(world, cell.X, level, cell.Z).Any(face => face.Y == 0)).ToList();
         return new Reading(shown.Count == 0, Where: [.. shown.Select(cell => (cell.X, level, cell.Z))]);
     }
 
-    /// <summary>The kinds and parts whose bedrock may face the air.</summary>
+    /// <summary>The kinds and parts whose bedrock may be seen.</summary>
     public static readonly IReadOnlyList<(string Kind, string Part)> BedrockShown =
     [
         (PieceKinds.Wall, StampParts.Wall),
@@ -160,13 +160,13 @@ public static class Relations
         (PieceKinds.Observer, StampParts.Holders),
     ];
 
-    /// <summary>Whether no bedrock is seen from the air outside <see cref="BedrockShown"/>.</summary>
+    /// <summary>Whether no bedrock is seen outside <see cref="BedrockShown"/>.</summary>
     public static Reading? BedrockHidden(Space space, Subject map) =>
         Blockwise(space, id => id == Blocks.Bedrock, (world, x, y, z) =>
         {
             var held = space.Record.BlockAt(x, y, z);
             var below = held?.Piece.Kind != PieceKinds.Enclosure;
-            return !Cover.Faces(world, x, y, z, beside => beside.IsAir).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)))
+            return !Cover.Seen(world, x, y, z).Any(face => face.Y > 0 || (y > 0 && (face.Y == 0 || below)))
                 || BedrockShown.Any(shown => held?.Piece.Kind == shown.Kind && held?.Part == shown.Part);
         });
 

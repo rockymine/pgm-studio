@@ -377,11 +377,6 @@ the client source.
 The layout generator is frozen (author): a change to its code stays here only where every composed board comes
 out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
-- [ ] **RP156 — One reading for a face a player can see.** `Cover.Seen` answers which faces of a block are seen, by the
-      block list's `StopsSight`, and only `iceOffSnow` asks it. `Relations.BedrockHidden` and `Relations.FloorHidden`
-      ask `Cover.Faces` for air, and `RoomFloor.Open` tests the record by hand. Bedrock behind a fence, a pane or water
-      is therefore not named today. Move the ones that mean sight onto `Cover.Seen`, and state the counts before and
-      after on the stored boards. `FluidHeld` asks where a fluid would run and stays on air.
 - [ ] **RP157 — Water as one block group.** `StandingWater.IsWater` lists the two water ids, and `LaidColumns`,
       `FeatureExtractors`, `SurfaceExtractors` and `CaveCarver` spell the same pair by hand. Name the group in
       `BlockGroups` beside snow and ice, ask it everywhere, and delete `IsWater`. Every board stays identical.
