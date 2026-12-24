@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -29,6 +30,42 @@ public sealed class PathCriteriaTests
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString())).Distinct()).IsEquivalentTo(
             [(PathCriteria.PathLevelAcross, Hillside.ToString()), (PathCriteria.PathWalkedAlong, Level.ToString())]);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_step_from_the_last_painted_block_is_named_unless_a_wall_fills_the_place_past_it(bool walled)
+    {
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 4, 0, 0, 9);
+        record.LayRect(5, 0, 5, 0, 0, 7);
+        record.Stroke(Level, [(0, 0), (5, 0)]);
+        record.Lay(Enumerable.Range(0, 5).Select(x => new Column(x, 0)), 9, 9, Level, StampParts.Paving);
+        var world = new VoxelWorld();
+        if (walled) for (var y = 8; y < 14; y++) world.SetBlock(5, y, 0, 1);
+        var surface = Enumerable.Range(0, 6).ToDictionary(x => new Column(x, 0), x => x < 5 ? 10 : 8);
+
+        var faults = Failing.Of(new Space(record, world, Surface: surface), PathCriteria.PathWalkedAlong);
+
+        await Assert.That(faults.Count).IsEqualTo(walled ? 0 : 1);
+    }
+
+    [Test]
+    public async Task A_step_up_from_the_last_painted_block_is_named_and_one_past_the_paint_is_not()
+    {
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 4, 0, 0, 9);
+        record.LayRect(5, 0, 7, 0, 0, 12);
+        record.LayRect(8, 0, 9, 0, 0, 15);
+        record.Stroke(Level, [(0, 0), (9, 0)]);
+        record.Lay(Enumerable.Range(0, 5).Select(x => new Column(x, 0)), 9, 9, Level, StampParts.Paving);
+        var surface = Enumerable.Range(0, 10).ToDictionary(x => new Column(x, 0), x => x < 5 ? 10 : x < 8 ? 13 : 16);
+
+        var faults = Failing.Of(new Space(record, Surface: surface), PathCriteria.PathWalkedAlong);
+
+        await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([Level.ToString()]);
+        await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (4, 9, 0) });
     }
 
     [Test]

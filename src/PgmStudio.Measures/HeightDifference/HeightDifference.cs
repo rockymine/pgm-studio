@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -99,11 +100,28 @@ public static class HeightDifference
         int? Side(Vec3 at) => Standing(space, Column.Holding(at.X, at.Z));
     }
 
-    /// <summary>At each station, the course over the subject's own top block, else over the ground.</summary>
+    /// <summary>At each station, the course over the subject's own top block, else over the ground, under any that hangs overhead.</summary>
     public static IReadOnlyList<int?> StandingAlong(Space space, Subject subject, IReadOnlyList<Column> line)
     {
         var own = subject.BlocksIn(space.Record);
-        return [.. line.Select(cell => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Standing(space, cell))];
+        var standing = new List<int?>(line.Count);
+        int? before = line.Where(own.ContainsKey).Select(cell => (int?)own[cell].Highest + 1).FirstOrDefault();
+        foreach (var cell in line)
+        {
+            standing.Add(own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Under(space, cell, before));
+            before = standing[^1] ?? before;
+        }
+        return standing;
+    }
+
+    private static int? Under(Space space, Column column, int? from)
+    {
+        var standing = Standing(space, column);
+        for (var foot = GroundFoot(space.Record, column.X, column.Z);
+             foot > from && Ground(space.Record, column.X, column.Z, foot.Value) is { } lower;
+             foot = GroundFoot(space.Record, column.X, column.Z, foot.Value))
+            if (foot - lower.Standing >= Walk.Headroom) standing = lower.Standing;
+        return standing;
     }
 
     /// <summary>Along a line, the course a player stands in at each station less the one before (<see cref="StandingAlong"/>).</summary>

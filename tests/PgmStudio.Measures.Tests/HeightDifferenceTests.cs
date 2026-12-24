@@ -100,6 +100,17 @@ public class HeightDifferenceTests
     }
 
     [Test]
+    public async Task A_step_along_a_road_passes_under_ground_that_hangs_over_it_and_not_into_ground_that_closes_it()
+    {
+        var road = new PieceId(PieceKinds.Stroke, "road", 0);
+        var beam = new PieceId(PieceKinds.Shape, "beam", 0);
+        var record = Field((road, 0, 9, 9), (beam, 1, 12, 12), (beam, 2, 11, 12));
+        var surface = new Dictionary<Column, int> { [(0, 0)] = 10, [(1, 0)] = 13, [(2, 0)] = 13 };
+
+        await Assert.That(HeightDifference.Along(new Space(record, Surface: surface), road, [(0, 0), (1, 0), (2, 0)])).IsEquivalentTo(new int?[] { null, 0, 3 });
+    }
+
+    [Test]
     public async Task Ground_that_was_cut_away_is_stood_on_where_it_is_left()
     {
         var record = new WorldProvenance();
