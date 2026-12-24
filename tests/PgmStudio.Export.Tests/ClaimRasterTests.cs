@@ -338,19 +338,15 @@ public sealed class ClaimRasterTests
     }
 
     [Test]
-    public async Task A_boulder_seats_with_its_outer_ring_on_a_route_and_not_with_its_middle()
+    public async Task A_boulder_seats_on_a_route_and_a_chest_does_not()
     {
-        // A route along z 3. A 3×3 boulder anchored at z 1 covers z 1–3, the route on its edge row, and seats;
-        // anchored at z 2 it covers z 2–4, the route through its middle, and is refused as DR-ROAD.
         var surface = Ground(0, 0, 8, 8);
         var route = Enumerable.Range(0, 9).Select(x => new Column(x, 3)).ToArray();
         var grid = ClaimRaster.Read([Claim("stroke", route)], surface,
                                     (_, _) => null, (_, _) => false);
 
-        var seating = ClaimRaster.Seat(grid, "boulder", standoff: 0, width: 3, depth: 3);
-        await Assert.That(seating.Rows[1][2]).IsEqualTo('1');
-        await Assert.That(seating.Rows[2][2]).IsEqualTo('0');
-        await Assert.That(seating.Refused.Any(because => because.Rule == DressingRules.RoadStandoff)).IsTrue();
+        await Assert.That(ClaimRaster.Seat(grid, "boulder", standoff: 0, width: 3, depth: 3).Rows[2][2]).IsEqualTo('1');
+        await Assert.That(ClaimRaster.Seat(grid, "chest", standoff: 0, width: 3, depth: 3).Rows[2][2]).IsEqualTo('0');
     }
 
     [Test]

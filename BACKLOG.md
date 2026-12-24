@@ -553,11 +553,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
   clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE286 — The move suggested for a goal's chest names a prop that is not there.** `Clearing.Move` writes
-  `dressing.props[core:added-1]` for the chest the build adds beside a goal, and the layout holds no prop of that id.
-  On 78 stored boards "chest off goal" and "chest off goal marker" carry 90 such suggestions. Suggest only a change to a
-  field the document has. `docs/world-export/sketch-world-export.md`.
-
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
   has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.

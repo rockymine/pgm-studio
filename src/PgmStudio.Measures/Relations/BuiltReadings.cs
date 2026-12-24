@@ -53,13 +53,6 @@ internal static class BuiltReadings
     internal static IEnumerable<Reading>? Unfounded(Space space, Subject subject, Other? against, int broken) =>
         space.Surface is not { } surface ? null : Columns(space, subject, Cover.Unfounded(space.Record, subject, surface), "without ground under it");
 
-    internal static IEnumerable<Reading>? PastTheRing(Space space, Subject subject, Other? against, int broken)
-    {
-        var own = subject.BlocksIn(space.Record);
-        var holding = space.Holding(against!, CourseSet.Span(own.Values.Min(held => held.Lowest), own.Values.Max(held => held.Highest)), subject.Piece);
-        return Columns(space, subject, Cover.PastTheRing(space.Record, subject, column => holding(column).Holds), $"past its outer ring on {against!.Word}");
-    }
-
     internal static IEnumerable<Reading>? FreeUnder(Space space, Subject subject, Other? against, int broken) =>
         space.World is not { } world ? null
         : [.. subject.BlocksIn(space.Record).OrderBy(column => column.Key)

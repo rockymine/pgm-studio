@@ -69,22 +69,86 @@ public sealed class PathCriteriaTests
         await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (4, 9, 0) });
     }
 
-    [Test]
-    public async Task A_path_beside_a_house_passes_and_one_laid_over_its_blocks_fails()
+    /// <summary>A road five wide over x 0 to 29 at course 9, with a piece standing on some of its rows from x 14 to 16.</summary>
+    /// <param name="first">Whether the piece was built before the road and kept its place.</param>
+    private static Space Narrowed(PieceId piece, int rows, int high, bool first)
     {
-        var beside = new PieceId(PieceKinds.Stroke, "beside", 0);
-        var over = new PieceId(PieceKinds.Stroke, "over", 0);
-        var house = new PieceId(PieceKinds.House, "mill", 0);
-        var record = new WorldProvenance();
+        var (record, world) = (new WorldProvenance(), new VoxelWorld());
         record.LayRect(0, 0, 29, 29, 0, 9);
-        record.LayRect(10, 10, 19, 19, 10, 14, house);
-        record.Road(beside, [.. Enumerable.Range(0, 10).Select(x => (x, 9))], 10);
-        record.Road(over, [.. Enumerable.Range(8, 6).Select(x => (x, 12))], 10);
+        LaidBlock[] stated = [.. ColumnRect.FromLast(0, 8, 29, 12).Cells().Select(cell => new LaidBlock(cell.X, 9, cell.Z, Blocks.Gravel, 0))];
+        foreach (var block in stated) world.SetBlock(block.X, 9, block.Z, Blocks.Gravel);
+        var bottom = first ? 9 : 10;
+        if (first) record.LayRect(14, 8, 16, 7 + rows, bottom, 9 + high, piece);
+        record.Stroke(Level, [(0, 10), (29, 10)]);
+        record.Lay(stated.Select(block => new Column(block.X, block.Z)).Where(cell => !first || cell.X is < 14 or > 16 || cell.Z > 7 + rows), 9, 9, Level, StampParts.Paving);
+        if (!first) record.LayRect(14, 8, 16, 7 + rows, bottom, 9 + high, piece);
+        for (var x = 14; x <= 16; x++)
+            for (var z = 8; z < 8 + rows; z++)
+                for (var y = bottom; y <= 9 + high; y++) world.SetBlock(x, y, z, 1);
+        return new Space(record, world, Layout: new StatedLayout([], Pieces: [new StatedPiece(Level, stated)]));
+    }
 
-        var faults = Failing.Of(new Space(record), PathCriteria.PathOverNothingBuilt);
+    [Test]
+    [Arguments(PieceKinds.Boulder, 1, 3, false)]
+    [Arguments(PieceKinds.Boulder, 2, 3, true)]
+    [Arguments(PieceKinds.Object, 2, 3, true)]
+    [Arguments(PieceKinds.IronCube, 5, 3, true)]
+    [Arguments(PieceKinds.Object, 5, 1, false)]
+    [Arguments(PieceKinds.Wall, 5, 3, false)]
+    public async Task A_road_keeps_two_thirds_of_its_width_beside_a_piece_whichever_was_built_first(string kind, int rows, int high, bool narrow)
+    {
+        var piece = new PieceId(kind, "block", 0);
 
-        await Assert.That(faults.Select(fault => fault.Subject.ToString())).IsEquivalentTo([over.ToString()]);
-        await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (10, 10, 12), (11, 10, 12), (12, 10, 12), (13, 10, 12) });
+        foreach (var first in new[] { true, false })
+        {
+            var faults = Failing.Of(Narrowed(piece, rows, high, first), PathCriteria.RoadKeepsWidth);
+
+            await Assert.That(faults.Count).IsEqualTo(narrow ? 1 : 0);
+            if (!narrow) continue;
+            await Assert.That(faults[0].Raised().Message).Contains($"{piece} stands on {rows} of the 5 columns across the road");
+            await Assert.That(faults[0].Where.Count).IsEqualTo(3 * rows);
+        }
+    }
+
+    [Test]
+    public async Task A_road_that_a_piece_built_first_covers_whole_is_named()
+    {
+        var (record, world) = (new WorldProvenance(), new VoxelWorld());
+        var works = new PieceId(PieceKinds.Object, "works", 0);
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(0, 0, 29, 29, 9, 12, works);
+        record.Stroke(Level, [(0, 10), (29, 10)]);
+        foreach (var cell in ColumnRect.FromLast(0, 0, 29, 29).Cells())
+            for (var y = 9; y <= 12; y++) world.SetBlock(cell.X, y, cell.Z, 1);
+        LaidBlock[] stated = [.. Enumerable.Range(0, 30).Select(x => new LaidBlock(x, 9, 10, Blocks.Gravel, 0))];
+
+        var faults = Failing.Of(new Space(record, world, Layout: new StatedLayout([], Pieces: [new StatedPiece(Level, stated)])), PathCriteria.RoadKeepsWidth);
+
+        await Assert.That(faults.Select(fault => (fault.Subject.ToString(), $"{fault.Against}", fault.Measured))).IsEquivalentTo([($"{Level}", $"{works}", (double?)0)]);
+    }
+
+    [Test]
+    [Arguments(24, 29, false)]
+    [Arguments(12, 17, true)]
+    public async Task A_house_at_the_end_of_a_road_leaves_its_width_and_one_in_the_middle_takes_it(int from, int to, bool narrow)
+    {
+        var house = new PieceId(PieceKinds.House, "mill", 0);
+        var (record, world) = (new WorldProvenance(), new VoxelWorld());
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        LaidBlock[] stated = [.. ColumnRect.FromLast(0, 8, 29, 12).Cells().Select(cell => new LaidBlock(cell.X, 9, cell.Z, Blocks.Gravel, 0))];
+        foreach (var block in stated) world.SetBlock(block.X, 9, block.Z, Blocks.Gravel);
+        record.Stroke(Level, [(0, 10), (29, 10)]);
+        record.Lay(stated.Select(block => new Column(block.X, block.Z)), 9, 9, Level, StampParts.Paving);
+        var walls = ColumnRect.FromLast(from, 4, to, 16).Cells().Where(cell => (cell.X == from || cell.X == to || cell.Z is 4 or 16) && cell.Z != 10)
+            .ToList();
+        record.LayRect(from, 4, to, 16, 9, 9, house, StampParts.House);
+        record.Lay(walls, 10, 13, house, StampParts.House);
+        foreach (var cell in walls)
+            for (var y = 10; y <= 13; y++) world.SetBlock(cell.X, y, cell.Z, 1);
+
+        var faults = Failing.Of(new Space(record, world, Layout: new StatedLayout([], Pieces: [new StatedPiece(Level, stated)])), PathCriteria.RoadKeepsWidth);
+
+        await Assert.That(faults.Select(fault => $"{fault.Against}")).IsEquivalentTo(narrow ? [$"{house}"] : Array.Empty<string>());
     }
 
     [Test]

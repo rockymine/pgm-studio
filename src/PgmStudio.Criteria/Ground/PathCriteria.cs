@@ -19,10 +19,6 @@ public static class PathCriteria
         "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
         Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, MeasureUnit.Blocks));
 
-    /// <summary>A path lays at most <see cref="Overlaid"/> blocks over a piece outside <see cref="PieceKinds.Paved"/>.</summary>
-    public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("path over nothing built", CriteriaGroups.Ground,
-        "A path lays at most Overlaid blocks over blocks of a piece that is neither ground, a bank nor a road.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
-
     /// <summary>No water or lava keeps a block of a road, unless something stands over it.</summary>
     public static readonly Criterion RoadStaysDry = Criterion.Complaint("road stays dry", CriteriaGroups.Ground,
         "No water or lava lies in the way of a road, unless a bridge stands over it.", Roads, Withheld,
@@ -36,6 +32,16 @@ public static class PathCriteria
     public static readonly Criterion RoadLaidWhole = new("road laid whole", CriteriaGroups.Ground,
         "No floor, pad, house or object keeps a block of a road.", Roads, Withheld, null,
         [Limit.Most("blocks kept by a piece", 0, MeasureUnit.Count, "blocks")]) { Against = Other.AnyOf(PieceKinds.All.Except(PieceKinds.Paved)) };
+
+    /// <summary>A road keeps most of its stated width where something stands on it.</summary>
+    public static readonly Criterion RoadKeepsWidth = Criterion.Complaint("road keeps its width", CriteriaGroups.Ground,
+        "A player walks on at least WidthLeft of a road's stated width beside every piece on it but an approach wall and the house it ends at.",
+        Roads, new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Ratio, MeasuredPlaces.RoadLeft),
+        Limit.Least(nameof(WidthLeft), WidthLeft, MeasureUnit.Share)) with
+    {
+        Against = Other.AnyOf(PieceKinds.All.Except([.. PieceKinds.Paved, PieceKinds.Wall])),
+        Fix = "Either lead the road round the piece, or move the piece off the road.",
+    };
 
     /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
     public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("stroke outside buildings", CriteriaGroups.Ground,
@@ -55,12 +61,12 @@ public static class PathCriteria
     /// <summary>How many blocks short of a place half the width of a road may end.</summary>
     public const int ShortOfPlace = 0;
 
-    /// <summary>How many blocks of a piece that is neither ground, a bank nor a road a path may lay over.</summary>
-    public const int Overlaid = 0;
+    /// <summary>The least share of a road's stated width left beside what stands on it.</summary>
+    public const double WidthLeft = 2 / 3.0;
 
     /// <summary>The height difference across a path at which it tilts.</summary>
     public const int Tilt = 4;
 
     /// <summary>Every path criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, PathOverNothingBuilt, RoadStaysDry, RoadLaidWhole, StrokeOutsideBuildings, RoadEndsAtPlace];
+    public static readonly IReadOnlyList<Criterion> All = [PathLevelAcross, PathWalkedAlong, RoadStaysDry, RoadLaidWhole, RoadKeepsWidth, StrokeOutsideBuildings, RoadEndsAtPlace];
 }

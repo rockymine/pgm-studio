@@ -367,23 +367,4 @@ public sealed class PlainCriteriaTests
 
         await Assert.That(ends[0].Gap > 0).IsTrue();
     }
-
-    [Test]
-    public async Task A_boulder_near_a_road_and_a_house_near_a_goal_are_reported()
-    {
-        var (near, far) = (new PieceId(PieceKinds.Boulder, "near", 0), new PieceId(PieceKinds.Boulder, "far", 0));
-        var house = new PieceId(PieceKinds.House, "mill", 0);
-        var record = Field();
-        record.Road(new PieceId(PieceKinds.Stroke, "road", 0), [(0, 0), (0, 1)], 9);
-        record.LayRect(2, 0, 3, 1, 10, 11, near);
-        record.LayRect(-4, 0, -3, 1, 10, 11, far);
-        record.LayRect(20, 20, 24, 24, 10, 14, house);
-        var goal = new Dictionary<string, Columns> { [PlayRegions.Goal] = Columns.Of([new Column(28, 22)]) };
-
-        var faults = Failing.Of(new Space(record, Regions: goal), ClearanceCriteria.All);
-
-        await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.Piece))).IsEquivalentTo(
-            [(ClearanceCriteria.BoulderBackFromRoad, (PieceId?)near), (ClearanceCriteria.HouseOffGoal, (PieceId?)house)]);
-        await Assert.That(faults.All(fault => fault.Raised().Severity is null)).IsTrue();
-    }
 }
