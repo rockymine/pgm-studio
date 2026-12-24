@@ -240,7 +240,7 @@ EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the sp
 EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
 EllipseAxes.Out(double,double)	A7	How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.	
-EllipseAxes.TurnDegrees	?	The turn of the x radius from east toward south, in degrees.	
+EllipseAxes.TurnDegrees	A7	The turn of the x radius from east toward south, in degrees.	
 EllipseAxes.Turned(Turn,double,double)	A7	The ellipse after a turn about the centre (cx, cz).	
 Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
 Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each and the ellipsoid it is of.	
