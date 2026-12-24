@@ -357,7 +357,8 @@ points, a point that is not three numbers.
 
 **An image holds the columns of the drawn half.** The loft is laid once, from the frames as stated, and a
 mirroring group's image reads its thickness off the shape itself at the point each of its own cells came from,
-as a graded road's image does.
+as a graded road's image does. The image stands as the drawn shape does, by the same `height_mode`, whether the
+drawn shape states the word or stands by its `frames` or `sides`.
 
 **A line on the board's centre line is lofted as one chain across it.** A polyline whose own points are their
 own image under the board's symmetry — each in place under a mirror, the list reversed under a turn — is the

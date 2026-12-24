@@ -10,7 +10,7 @@ public sealed class SketchImageTests
 {
     // The drawn part of a board, clear of every axis: a plate, and on it a road whose vertices stand at block
     // centres and which passes through a hill of ordinary ground, a tilted polygon, a circle, a standing pad, a
-    // mound with frames and, where asked, a mesh over the plate with a pit and a mound in the modifier stack.
+    // mound that stands by its frames alone and cuts the butte under it and, where asked, a mesh over the plate with a pit and a mound in the modifier stack.
     private const int Hill = 15;
 
     private const string Stack = """
@@ -41,12 +41,14 @@ public sealed class SketchImageTests
             "center_x": 67.5, "center_z": 15.5, "radius": 6.5 },
           { "id": "pad", "type": "rectangle", "operation": "add", "height_mode": "raise",
             "min_x": 44, "min_z": 20, "max_x": 48, "max_z": 24, "height": 2, "floor": 0 },
-          { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+          { "id": "road", "type": "polyline", "operation": "add", {{(sides ? "" : """ "height_mode": "level", """)}} "radius": 1.5, "floor": 0,
             "vertices": [[50.5, 8.5], [62.5, 16.5], [72.5, 14.5], [80.5, 20.5]],
             "anchor_heights": [7, 8, 9, 9], "stroke_seed": 11
             {{(sides ? """, "sides": { "left": { "setback": [3, 5], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } }""" : "")}} },
           { "id": "path", "type": "polyline", "operation": "add", "radius": 1.5, "floor": 0, "height": 6,
             "vertices": [[86.5, 6.5], [86.5, 14.5], [94.5, 14.5]] },
+          { "id": "butte", "type": "rectangle", "operation": "add",
+            "min_x": 100, "min_z": 8, "max_x": 116, "max_z": 24, "height": {{Hill}}, "floor": 0 },
           { "id": "mound", "type": "polygon", "operation": "add", "floor": 4,
             "vertices": [[98, 6], [118, 6], [118, 26], [98, 26]], "anchor_heights": [2, 2, 2, 2],
             "frames": [
@@ -55,7 +57,7 @@ public sealed class SketchImageTests
           {{(mesh ? Land : "")}}
         ],
         "groups": [ { "id": "part", "mirrors": true,
-                      "shapeIds": ["plate", "tilt", "knoll", "hill", "pad", "road", "path", "mound", "land"] } ]
+                      "shapeIds": ["plate", "tilt", "knoll", "hill", "pad", "road", "path", "butte", "mound", "land"] } ]
       } }]
       {{(mesh ? Stack : "")}}
     }
@@ -80,6 +82,10 @@ public sealed class SketchImageTests
         // The road climbs to 9 and its sides stand 4 over it at most.
         await Assert.That(cut.All(column => column.Value <= 9 + 4)).IsTrue();
     }
+
+    [Test]
+    public async Task The_mound_cuts_the_butte_under_it() =>
+        await Assert.That(Tops("rot_180", sides: false)[(101, 9)]).IsLessThan(Hill);
 
     [Test]
     [MatrixDataSource]

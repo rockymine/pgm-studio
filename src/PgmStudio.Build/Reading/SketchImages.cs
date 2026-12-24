@@ -82,7 +82,7 @@ public sealed class SketchImages(SketchLayout? layout)
                 Id = shape.Id, Type = shape.Type, Operation = shape.Operation, Override = shape.Override,
                 Vertices = [.. vertices.Select(At)], Controls = shape.Controls?.ToDictionary(control => control.Key, control => Handle(control.Value)),
                 AnchorHeights = shape.AnchorHeights, Height = shape.Height, Floor = shape.Floor,
-                HeightMode = shape.HeightMode, Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
+                HeightMode = SketchRasterizer.StandingMode(shape), Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
                 Material = shape.Material, Points = shape.Points,
             };
         return new SketchShape
@@ -90,7 +90,7 @@ public sealed class SketchImages(SketchLayout? layout)
             Image = carried,
             Id = shape.Id, Type = ShapeKinds.Polygon, Operation = shape.Operation, Override = shape.Override,
             Vertices = [.. SketchRasterizer.ShapeOf(shape).Outline.Select(At)], Height = shape.Height, Floor = shape.Floor,
-            HeightMode = shape.HeightMode, Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
+            HeightMode = SketchRasterizer.StandingMode(shape), Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
             Material = shape.Material,
         };
     }
