@@ -152,10 +152,10 @@ public static class ReaderTable
     });
 
     private static IEnumerable<Piece> WoolMonuments(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
-        RoomHouse.Interior(spawn.House, RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn).Frame, out _).Monuments
-            .Zip(Standing.Stated(map.Intent).CapturedBy(spawn.Team), (seat, wool) => (seat, Color: TeamColours.SlugOf(wool, map.Intent.Teams)))
-            .Select((held, index) => new Piece(new PieceId(PieceKinds.WoolMonument, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image),
-                new Placement(new Frame((held.seat.X, held.seat.Z), held.seat.Wall.NorthOnto()), Height.OnGround), spawn.Stamp.For(PieceKinds.House), Settings: new WoolMonumentSettings(held.Color))));
+        MonumentSeats.Of(spawn, map.Intent.Spawns, Standing.Stated(map.Intent).CapturedBy(spawn.Team), map.Options.Shells)
+            .Select(held => new Piece(new PieceId(PieceKinds.WoolMonument, $"{spawn.Stamp.Unit}:{held.Index}", spawn.Stamp.Image),
+                new Placement(new Frame((held.Cell.X, held.Cell.Z), held.Back.NorthOnto()), Height.OnGround),
+                held.Seated ? spawn.Stamp.For(PieceKinds.House) : null, Settings: new WoolMonumentSettings(TeamColours.SlugOf(held.Wool, map.Intent.Teams)))));
 
     private static IEnumerable<Piece> Chests(ReadMap map) => (map.Intent.Structures?.Chests ?? []).Select(chest =>
         new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), (SideWords.OfWord(chest.Facing) ?? Side.South).NorthOnto()), Height.OnGround),

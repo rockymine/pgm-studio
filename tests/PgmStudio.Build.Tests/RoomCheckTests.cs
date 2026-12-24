@@ -22,7 +22,7 @@ public sealed class RoomCheckTests
     {
         Id = id, Owner = "blue", Stamp = new PieceId(PieceKinds.WoolRoom, id, image), Spawn = new Pt(40.5, 12, 10.5),
         Protection = [new Rectangle(32, 2, 50, 18)], House = RoomHouse.Over(new Rectangle(35, 5, 47, 15)),
-        Monuments = [new MonumentIntent { Team = "red", Location = new Pt(10, 12, 10) }],
+        Monuments = [new MonumentIntent { Team = "red" }],
     };
 
     private static MapIntent Clean() => new() { Spawns = [Spawn()], Wools = [Wool("wool-lime")] };
@@ -96,6 +96,18 @@ public sealed class RoomCheckTests
 
         await Assert.That(Rules(many)).Contains(RoomFrameRules.MonumentSeatsStated);
         await Assert.That(Rules(Clean())).DoesNotContain(RoomFrameRules.MonumentSeatsStated);
+    }
+
+    [Test]
+    public async Task A_wool_whose_monument_stands_outside_the_spawn_needs_no_seat_in_it()
+    {
+        var outside = Clean() with
+        {
+            Spawns = [Spawn() with { House = Spawn().House! with { Monuments = [] } }],
+            Wools = [Wool("wool-lime") with { Monuments = [new MonumentIntent { Team = "red", Location = new Pt(40, 12, 40) }] }],
+        };
+
+        await Assert.That(Rules(outside)).DoesNotContain(RoomFrameRules.MonumentSeatsStated);
     }
 
     [Test]

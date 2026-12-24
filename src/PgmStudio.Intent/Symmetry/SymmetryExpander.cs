@@ -180,7 +180,7 @@ public static class SymmetryExpander
             Monuments = [.. src.Monuments.Select(m => m with
             {
                 Team = RemapTeam(teams, m.Team, k),
-                Location = m.Location.BlockImage(fold, k),
+                Location = m.Placed ? m.Location.BlockImage(fold, k) : default,
             })],
         });
         return [.. authored, .. Coloured(authored, [.. carried.Skip(authored.Count)], teams)];
