@@ -2379,7 +2379,7 @@ bars its lane on purpose. Two thirds is `PathCriteria.WidthLeft`.
 
 **A road does not cross water or lava.** It paves the bank and stops at the first column of water. The complaint `road stays dry`
 names the water, the blocks not laid and how many of the water's columns the road would take away. Lead the road round a pond, or
-state a bridge over a river as an object. The complaint goes once the bridge stands there.
+state a bridge over a river as an object, with its piers in the water if it has any. The complaint goes once the bridge stands there.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points
@@ -2655,6 +2655,11 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 | `blocks` | rows of `[x, y, z, id, data]` | the blocks in the recipe's own frame: 0, 0 is the anchor, `y` 0 stands on the ground, facing north |
 | `builder` | a Minecraft name | who built it, credited in `map.xml` |
 | `cut` | `{world, x, y, z, at}` | where in a world it was taken from |
+
+**An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the
+place of the fluid in their own columns, and the fluid round them stays. An object whose lowest course reaches from the bank over the fluid stands on the bed as well,
+so a deck needs piers as long as the fluid is deep, or a placement with a height of `{"at": y}`, which keeps that course. A tree,
+a house and a chest are declined there.
 
 The document is refused (`DR-DOC`) for a label outside the four, a part with no name or no blocks, two parts of one name
 and two rows for one block. A leaf block stands without decaying. A copied tree is a recipe labelled `tree` with the parts

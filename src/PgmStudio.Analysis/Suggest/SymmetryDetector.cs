@@ -1,12 +1,20 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Analysis.Footprint;
+namespace PgmStudio.Analysis.Suggest;
 
 /// <summary>Which symmetries the island outlines have about the middle of their bounds, each with its confidence.</summary>
 public static class SymmetryDetector
 {
-    /// <summary>An island as consumed by detection: area + centre (from bounds) + exterior ring.</summary>
-    public sealed record Island(int Id, int Area, double Cx, double Cz, IReadOnlyList<(double x, double z)> Exterior, double[] Bounds);
+    /// <summary>An island as the detection reads it.</summary>
+    /// <param name="Id">Its number.</param>
+    /// <param name="Area">How many columns it holds.</param>
+    /// <param name="Exterior">The corners of its outline.</param>
+    /// <param name="Bounds">The bounds round it.</param>
+    public sealed record Island(int Id, int Area, IReadOnlyList<(double x, double z)> Exterior, Rectangle Bounds)
+    {
+        /// <summary>The middle of its bounds, on the ground.</summary>
+        public Vec3 Middle { get; } = OnGround(Bounds.Centre);
+    }
 
     public sealed record Mode(string Type, bool Detected, double Confidence);
     public sealed record Result(IReadOnlyList<Mode> Modes, double Cx, double Cz);
@@ -21,20 +29,11 @@ public static class SymmetryDetector
         if (islands.Count == 0)
             return new Result(Candidates.Select(t => new Mode(t.Word(), false, 0.0)).ToArray(), 0.0, 0.0);
 
-        double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
-        foreach (var i in islands)
-        {
-            if (i.Bounds[0] < minX) minX = i.Bounds[0];
-            if (i.Bounds[1] < minZ) minZ = i.Bounds[1];
-            if (i.Bounds[2] > maxX) maxX = i.Bounds[2];
-            if (i.Bounds[3] > maxZ) maxZ = i.Bounds[3];
-        }
-        var cx = (minX + maxX) / 2.0;
-        var cz = (minZ + maxZ) / 2.0;
+        var centre = OnGround(Rectangle.Around(islands.Select(island => island.Bounds)).Centre);
 
-        var (pairs, counts, totalPairs) = AggregatePairTransforms(islands, cx, cz);
+        var (pairs, counts, totalPairs) = AggregatePairTransforms(islands, centre);
         var ground = Ground(islands);
-        var ious = Candidates.ToDictionary(t => t, t => ground.SharedWith(t.Turns()[0], cx, cz));
+        var ious = Candidates.ToDictionary(t => t, t => ground.SharedWith(t.Turns()[0], centre.X, centre.Z));
 
         var modes = new List<Mode>();
         foreach (var symType in Candidates)
@@ -57,7 +56,7 @@ public static class SymmetryDetector
             }
             else
             {
-                var (sup, tot) = GeometricPairSupport(islands, symType.Turns()[0], cx, cz);
+                var (sup, tot) = GeometricPairSupport(islands, symType.Turns()[0], centre);
                 pairSupport = tot > 0 ? (double)sup / tot : 0.0;
             }
 
@@ -66,14 +65,14 @@ public static class SymmetryDetector
             modes.Add(new Mode(symType.Word(), confidence >= 0.60, confidence));
         }
 
-        return new Result(modes, cx, cz);
+        return new Result(modes, centre.X, centre.Z);
     }
 
     // ── pairing ──────────────────────────────────────────────────────────────────
     private sealed record PairDetail(int IslandA, int IslandB, int Area, List<Turn> Transforms);
 
     private static (List<PairDetail> pairs, Dictionary<Turn, int> counts, int total)
-        AggregatePairTransforms(IReadOnlyList<Island> islands, double cx, double cz, double tolerance = 3.0)
+        AggregatePairTransforms(IReadOnlyList<Island> islands, Vec3 centre, double tolerance = 3.0)
     {
         var byArea = islands.GroupBy(i => i.Area);
         var canonical = new List<(Island a, Island b)>();
@@ -91,26 +90,18 @@ public static class SymmetryDetector
         var details = new List<PairDetail>();
         foreach (var (a, b) in canonical)
         {
-            var transforms = DetectPairTransform(a, b, cx, cz, tolerance);
+            var transforms = DetectPairTransform(a, b, centre, tolerance);
             foreach (var t in transforms) counts[t] = counts.GetValueOrDefault(t) + 1;
             details.Add(new PairDetail(a.Id, b.Id, a.Area, transforms));
         }
         return (details, counts, canonical.Count);
     }
 
-    private static List<Turn> DetectPairTransform(Island a, Island b, double cx, double cz, double tolerance)
-    {
-        var outList = new List<Turn>();
-        foreach (var turn in PairTransforms)
-        {
-            var (ex, ez) = turn.About(a.Cx, a.Cz, cx, cz);
-            if (Math.Abs(ex - b.Cx) < tolerance && Math.Abs(ez - b.Cz) < tolerance) outList.Add(turn);
-        }
-        return outList;
-    }
+    private static List<Turn> DetectPairTransform(Island a, Island b, Vec3 centre, double tolerance) =>
+        [.. PairTransforms.Where(turn => Image(a, turn, centre).Beside(b.Middle, tolerance))];
 
     // ── geometric pair support (handles groups of 4+ identical-area islands) ───────
-    private static (int supporting, int total) GeometricPairSupport(IReadOnlyList<Island> islands, Turn transform, double cx, double cz, double tolerance = 3.0)
+    private static (int supporting, int total) GeometricPairSupport(IReadOnlyList<Island> islands, Turn transform, Vec3 centre, double tolerance = 3.0)
     {
         int supporting = 0, total = 0;
         foreach (var group in islands.GroupBy(i => i.Area))
@@ -119,8 +110,7 @@ public static class SymmetryDetector
             var needsPartner = new List<Island>();
             foreach (var isl in group)
             {
-                var (ex, ez) = transform.About(isl.Cx, isl.Cz, cx, cz);
-                var dist = Math.Sqrt((ex - isl.Cx) * (ex - isl.Cx) + (ez - isl.Cz) * (ez - isl.Cz));
+                var dist = (Image(isl, transform, centre) - isl.Middle).Length;
                 if (dist < tolerance) selfSym.Add(isl); else needsPartner.Add(isl);
             }
 
@@ -139,12 +129,12 @@ public static class SymmetryDetector
             while (unassigned.Count >= 2)
             {
                 var i = unassigned[0];
-                var (ex, ez) = transform.About(needsPartner[i].Cx, needsPartner[i].Cz, cx, cz);
+                var image = Image(needsPartner[i], transform, centre);
                 int? bestJ = null;
                 var bestDist = double.PositiveInfinity;
                 foreach (var j in unassigned.Skip(1))
                 {
-                    var d = Math.Sqrt((ex - needsPartner[j].Cx) * (ex - needsPartner[j].Cx) + (ez - needsPartner[j].Cz) * (ez - needsPartner[j].Cz));
+                    var d = (image - needsPartner[j].Middle).Length;
                     if (d < bestDist) { bestDist = d; bestJ = j; }
                 }
                 unassigned.Remove(i);
@@ -154,6 +144,10 @@ public static class SymmetryDetector
         }
         return (supporting, total);
     }
+
+    private static Vec3 Image(Island island, Turn turn, Vec3 centre) => (island.Middle - centre).Turned(turn) + centre;
+
+    private static Vec3 OnGround((double X, double Z) at) => new(at.X, 0, at.Z);
 
     private static Columns Ground(IReadOnlyList<Island> islands) =>
         Columns.Of(islands.SelectMany(island => Shape.Inside([.. island.Exterior.Select(at => new[] { at.x, at.z })])));

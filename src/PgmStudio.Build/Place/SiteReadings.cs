@@ -144,7 +144,7 @@ public static class SiteReadings
         return OnFoot(site, piece, tree, TreeRecipe.Build(tree));
     }
 
-    /// <summary>A stated recipe at its course, or its height over the lowest ground under its foot.</summary>
+    /// <summary>A stated recipe at its course, or its height over the lowest ground or bed under its foot.</summary>
     public static SiteReading Stated(BuildSite site, Piece piece)
     {
         var stated = (RecipeProp)piece.Settings!;
@@ -153,7 +153,7 @@ public static class SiteReadings
             : OnFoot(site, piece, stated.Style, built, (stated.Height as Height.Area)?.Difference ?? 0);
     }
 
-    /// <summary>A boulder at the angle of the ground where it was drawn, on the bed of any water.</summary>
+    /// <summary>A boulder at the angle of the ground where it was drawn, on the bed of any water or lava.</summary>
     public static SiteReading Boulder(BuildSite site, Piece piece)
     {
         var boulder = (BoulderProp)piece.Settings!;
@@ -161,7 +161,7 @@ public static class SiteReadings
         var settings = new BoulderSettings(boulder.Style, boulder.Seed, SurfaceGradient.Rise(ground, boulder.X, boulder.Z));
         var built = BoulderRecipe.Build(settings);
         var foot = built.Foot;
-        int Bed(Column column) => StandingWater.BedUnder(site.World, column.X, ground[column], column.Z);
+        int Bed(Column column) => StandsAt(site, piece, ground, column);
         int? Lowest(Frame frame) => foot.Select(cell => frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => (int?)Bed(cell)).Min();
 
         var drawn = boulder.ToFrame();
@@ -179,9 +179,12 @@ public static class SiteReadings
     private static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
     {
         var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
-        return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => ground[cell])
+        return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => StandsAt(site, piece, ground, cell))
             .DefaultIfEmpty(Placer.NoGround).Min() + over, settings) with { Built = built };
     }
+
+    private static int StandsAt(BuildSite site, Piece piece, IReadOnlyDictionary<Column, int> ground, Column column) =>
+        piece.Placement.Writes == Writes.Wade ? StandingWater.BedUnder(site.World, column.X, ground[column], column.Z) : ground[column];
 
     /// <summary>The ground over a carve.</summary>
     public static SiteReading Carve(BuildSite site, Piece piece)

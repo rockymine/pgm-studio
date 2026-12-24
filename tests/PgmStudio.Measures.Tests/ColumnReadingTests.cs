@@ -46,6 +46,15 @@ public sealed class ColumnReadingTests
     }
 
     [Test]
+    public async Task Still_lava_answers_its_bed_and_is_no_standing_water()
+    {
+        var world = Column((4, Blocks.Stone), (5, Blocks.StationaryLava), (6, Blocks.StationaryLava));
+
+        await Assert.That(StandingWater.BedUnder(world, 0, 7, 0)).IsEqualTo(5);
+        await Assert.That(StandingWater.In(world, 0, 7, 0)).IsNull();
+    }
+
+    [Test]
     public async Task Water_under_a_block_flowing_or_far_from_the_ground_is_no_standing_water()
     {
         var covered = Column((5, Blocks.StationaryWater), (6, Blocks.LilyPad));

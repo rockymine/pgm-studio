@@ -1,4 +1,4 @@
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Tests;

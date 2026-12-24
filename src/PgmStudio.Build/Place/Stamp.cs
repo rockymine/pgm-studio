@@ -115,7 +115,8 @@ public static class Placer
     public const int NoGround = 1;
 
     private static readonly IReadOnlyList<Mask> IntoAir = [new BlockMask([(Blocks.Air, null)])];
-    private static readonly IReadOnlyList<Mask> IntoAirAndWater = [new BlockMask([(Blocks.Air, null), .. BlockGroups.Named(BlockGroups.Water)!.Blocks])];
+    private static readonly IReadOnlyList<Mask> IntoAirAndFluid =
+        [new BlockMask([(Blocks.Air, null), .. BlockGroups.Named(BlockGroups.Water)!.Blocks, .. BlockGroups.Named(BlockGroups.Lava)!.Blocks])];
 
     /// <summary>The blocks of a part set down that land for a piece that <paramref name="writes"/>.</summary>
     public static IEnumerable<LaidBlock> Landing(StampPart part, Writes writes, MaskSurroundings around)
@@ -126,7 +127,7 @@ public static class Placer
     }
 
     /// <summary>What a piece that <paramref name="writes"/> asks of a block it lands on.</summary>
-    public static IReadOnlyList<Mask> Into(Writes writes) => writes switch { Writes.Yield => IntoAir, Writes.Wade => IntoAirAndWater, _ => [] };
+    public static IReadOnlyList<Mask> Into(Writes writes) => writes switch { Writes.Yield => IntoAir, Writes.Wade => IntoAirAndFluid, _ => [] };
 
     /// <summary>Whether a block lands at a position <paramref name="masks"/> are asked at.</summary>
     public static bool Lands(in MaskPosition at, IReadOnlyList<Mask> masks) => at.Y is >= 1 and < VoxelWorld.MaxHeight && Mask.AllHold(masks, in at);

@@ -720,7 +720,9 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   monument from the spawn", is not dead. `WayGround` holds the second part: ground is dead that lies on no way between
   two spawns or goals (10 blocks of detour, 10 blocks round each place) and under nothing placed. `ground off ways`
   complains over 12 percent, which 107 of 201 boards are. On wide destroy boards the open width between the ways is
-  dead (sciara 40 percent, russetford 47). Collect his verdicts on pictures of such boards first; the definition is his.
+  dead (sciara 40 percent, russetford 47). On the six boards of 24 Dec what is left is ground beside objects, the rim,
+  hills and rivers: whether water and the ground close to an object count is asked. Collect his verdicts on pictures
+  of such boards first; the definition is his.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

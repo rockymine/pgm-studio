@@ -128,6 +128,30 @@ public sealed class MapWalkTests
             .Because("only the eaves of the house reach past its drawn plan");
     }
 
+    /// <summary>A shed drawn as a layer in the corner of a plate turned half round, far from the way between the spawns.</summary>
+    private const string Shed =
+        """
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"things":[{"id":"shed","kind":"object"}],"layers":[
+          {"id":"ground","base_y":0,"layout":{"shapes":[
+            {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-40,"max_x":60,"max_z":40,"height":10}],"groups":[]}},
+          {"id":"shed-base","base_y":10,"thing":"shed","layout":{"shapes":[
+            {"id":"base","type":"rectangle","operation":"add","min_x":40,"min_z":30,"max_x":50,"max_z":36,"height":4}],"groups":[]}}]}
+        """;
+
+    [Test]
+    public async Task An_object_drawn_out_of_layers_covers_its_ground_on_the_drawn_board_as_on_the_built_map()
+    {
+        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
+        var laid = Columns.Of(Subject.Columns(WorldBuilder.Build(Shed, intent).Provenance, PieceKinds.Object));
+        var ways = WayGround.Between(BoardReading.Space(Shed, intent)!)!;
+
+        await Assert.That(laid.Count).IsEqualTo(2 * 10 * 6);
+        await Assert.That(laid.Any(ways.Uses)).IsFalse().Because("the shed stands off every way");
+        await Assert.That(ways.Dressed.Except(laid)).IsEmpty();
+        await Assert.That(laid.Except(ways.Dressed)).IsEmpty();
+        await Assert.That(ways.Off.Intersect(laid)).IsEmpty();
+    }
+
     [Test]
     public async Task Without_a_walk_a_criterion_that_reads_one_answers_nothing_and_none_asked_of_a_placed_prop_does()
     {
