@@ -38,6 +38,30 @@ public static class PieceNames
     public static List<ControlPointIntent> Assign(List<ControlPointIntent> points) =>
         Named(points, PieceKinds.ControlPoint, point => point.Stamp, (point, id) => point with { Stamp = id });
 
+    /// <summary>Every name the pieces <paramref name="asked"/> names go by, those names among them.</summary>
+    /// <param name="intent">The intent as stored.</param>
+    /// <param name="asked">Ids as the author gave or the build log holds them.</param>
+    public static IReadOnlyList<PieceWord> Called(MapIntent intent, IReadOnlyList<PieceWord> asked) =>
+    [
+        .. asked,
+        .. Both(PlayIds.Assign(Assign(SymmetryExpander.Expand(intent)))).Where(piece => piece.Id.Length > 0)
+            .Select(piece => (Given: new PieceWord(piece.Log.Kind, piece.Id, null), Logged: PieceWord.Of(piece.Log.ToString())))
+            .Where(piece => asked.Any(word => word.Meets(piece.Given) || word.Meets(piece.Logged)))
+            .SelectMany(piece => new[] { piece.Given, piece.Logged }),
+    ];
+
+    private static IEnumerable<(string Id, PieceId Log)> Both(MapIntent intent) =>
+    [
+        .. intent.Spawns.Select(spawn => (spawn.Id, spawn.Stamp)),
+        .. (intent.Wools ?? []).Select(wool => (wool.Id, wool.Stamp)),
+        .. (intent.Destroyables ?? []).Select(goal => (goal.Id, goal.Stamp)),
+        .. (intent.Cores ?? []).Select(core => (core.Id, core.Stamp)),
+        .. (intent.ControlPoints ?? []).Select(point => (point.Id, point.Stamp)),
+        .. (intent.Structures?.IronCubes ?? []).Select(cube => (cube.Id, cube.Stamp)),
+        .. (intent.Structures?.Walls ?? []).Select(wall => (wall.Id, wall.Stamp)),
+        .. (intent.Structures?.Chests ?? []).Select(chest => (chest.Id, chest.Stamp)),
+    ];
+
     private static List<T> Named<T>(List<T> pieces, string kind, Func<T, PieceId> stated, Func<T, PieceId, T> named)
     {
         var names = new Names(kind);
