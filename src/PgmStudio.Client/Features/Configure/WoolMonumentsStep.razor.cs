@@ -170,14 +170,15 @@ public partial class WoolMonumentsStep
 
         if (added == 0 && Selected is { } sel)                              // empty box → manual placement
         {
-            double cx = (box.MinX + box.LastX) / 2.0, cz = (box.MinZ + box.LastZ) / 2.0;
-            var team = Ctx.IslandTeamAt(cx, cz, islands, islandTeams)
+            var column = box.Centre;
+            var middle = column.At(0);
+            var team = Ctx.IslandTeamAt(middle.X, middle.Z, islands, islandTeams)
                        ?? Capturers(sel).FirstOrDefault(t => MonumentFor(sel, t.Id) is null)?.Id ?? "";
             // Seated on the column the author boxed, not at world-bottom: a monument is a block a wool is
             // placed into, so the resting Y is the one position in that column that already answers the
             // seat check. The author moves it from there, and the side-view says what each move costs.
-            var y = await ColumnFloor.RestingYAsync(Http, Slug, cx, cz) ?? 0;
-            if (team != sel.Owner && AddMonument(sel, team, Math.Floor(cx), y, Math.Floor(cz)))
+            var y = await ColumnFloor.RestingYAsync(Http, Slug, middle.X, middle.Z) ?? 0;
+            if (team != sel.Owner && AddMonument(sel, team, column.X, y, column.Z))
                 await SelectMonument(team);
         }
         detecting = false;
@@ -208,21 +209,10 @@ public partial class WoolMonumentsStep
         foreach (var w in wools)
         {
             // the wool source (faint, for orientation)
-            markers.Add(new
-            {
-                id = $"wool-src-{w.Color}",
-                type = "point", marker = true, primary = false, color = W.Hex(w.Color),
-                label = $"{W.Name(w.Color)} wool spawn",
-                bounds = new { min_x = w.SpawnX - 0.5, min_z = w.SpawnZ - 0.5, max_x = w.SpawnX + 0.5, max_z = w.SpawnZ + 0.5 },
-            });
+            markers.Add(CanvasShapes.Marker($"wool-src-{w.Color}", w.SpawnX, w.SpawnZ, W.Hex(w.Color), $"{W.Name(w.Color)} wool spawn", primary: false));
             foreach (var m in w.Monuments)
-                markers.Add(new
-                {
-                    id = $"wool-mon-{w.Color}-{m.Team}",
-                    type = "point", marker = true, primary = w.Color == selectedColor, color = W.Hex(w.Color),
-                    label = $"{W.Name(w.Color)} wool monument, {(string.IsNullOrEmpty(m.Team) ? "no team" : TeamName(m.Team))} captures",
-                    bounds = new { min_x = m.X - 0.5, min_z = m.Z - 0.5, max_x = m.X + 0.5, max_z = m.Z + 0.5 },
-                });
+                markers.Add(CanvasShapes.Marker($"wool-mon-{w.Color}-{m.Team}", m.X, m.Z, W.Hex(w.Color),
+                    $"{W.Name(w.Color)} wool monument, {(string.IsNullOrEmpty(m.Team) ? "no team" : TeamName(m.Team))} captures", primary: w.Color == selectedColor));
         }
         await canvas.SetAuthorRegionsAsync(markers);
     }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 
 using PgmStudio.Vocabulary;
 
@@ -157,11 +158,7 @@ public partial class SketchDressingList
     private static string Length(JsonElement prop)
     {
         var points = Points(prop);
-        if (points.Count < 2) return "";
-        var length = 0.0;
-        for (var i = 1; i < points.Count; i++)
-            length += Math.Sqrt(Math.Pow(points[i].X - points[i - 1].X, 2) + Math.Pow(points[i].Z - points[i - 1].Z, 2));
-        return $"{Whole(length)} long";
+        return points.Count < 2 ? "" : $"{Whole(Polyline.Length([.. points.Select(point => new[] { point.X, point.Z })]))} long";
     }
 
     /// <summary>The box an area's outline spans, in whole blocks.</summary>
@@ -169,8 +166,8 @@ public partial class SketchDressingList
     {
         var points = Points(prop);
         if (points.Count == 0) return "";
-        var (minX, minZ, maxX, maxZ) = Rectangle.Around(points);
-        return $"{Whole(maxX - minX)} × {Whole(maxZ - minZ)}";
+        var bounds = Rectangle.Around(points);
+        return $"{Whole(bounds.Width)} × {Whole(bounds.Depth)}";
     }
 
     private static List<(double X, double Z)> Points(JsonElement prop)
@@ -191,19 +188,19 @@ public partial class SketchDressingList
         if (!prop.TryGetProperty("wings", out var wings) || wings.ValueKind != JsonValueKind.Array
             || wings.GetArrayLength() == 0) return "";
 
-        var spanned = new List<(double X, double Z)>();
+        var spanned = new List<Column>();
         foreach (var wing in wings.EnumerateArray())
         {
             if (!wing.TryGetProperty("corners", out var corners) || corners.ValueKind != JsonValueKind.Array) continue;
             foreach (var corner in corners.EnumerateArray())
             {
                 if (corner.ValueKind != JsonValueKind.Array || corner.GetArrayLength() < 2) continue;
-                spanned.Add((Math.Floor(corner[0].GetDouble()), Math.Floor(corner[1].GetDouble())));
+                spanned.Add(Column.Holding(corner[0].GetDouble(), corner[1].GetDouble()));
             }
         }
         if (spanned.Count == 0) return "";
-        var (minX, minZ, maxX, maxZ) = Rectangle.Around(spanned);
-        return $"{(int)(maxX - minX) + 1} × {(int)(maxZ - minZ) + 1}";
+        var footprint = ColumnRect.Around(spanned);
+        return $"{footprint.Width} × {footprint.Depth}";
     }
 
     private static bool Bool(JsonElement prop, string name)

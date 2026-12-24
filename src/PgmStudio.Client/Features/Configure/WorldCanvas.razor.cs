@@ -120,11 +120,7 @@ public partial class WorldCanvas
         }
     }
 
-    private async Task SetTool(string t)
-    {
-        tool = t;
-        if (handle is not null) await handle.InvokeVoidAsync("setTool", t);
-    }
+    private Task SetTool(string t) => handle.ArmAsync(tool = t);
 
     private bool blocksOn;
 

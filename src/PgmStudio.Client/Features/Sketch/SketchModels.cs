@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using PgmStudio.Geom.Relief;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
@@ -102,11 +103,15 @@ public sealed record SketchStructuralRow(
     /// <summary>Whether the piece is a room's point, which moves, comes and goes with its room.</summary>
     public bool IsPoint => Role is PieceKinds.SpawnPoint or PieceKinds.WoolSpawn;
 
+    /// <summary>The ground the piece covers.</summary>
+    [JsonIgnore]
+    public Rectangle Bounds => new(MinX, MinZ, MaxX, MaxZ);
+
     /// <summary>The point at the middle of the piece, in blocks.</summary>
-    public (double X, double Z) Middle => ((MinX + MaxX) / 2, (MinZ + MaxZ) / 2);
+    public (double X, double Z) Middle => Bounds.Centre;
 
     /// <summary>The piece's extent in blocks, the way every other selection on this canvas reads one.</summary>
-    public string Dim => $"{MaxX - MinX:0.#} × {MaxZ - MinZ:0.#}";
+    public string Dim => $"{Bounds.Width:0.#} × {Bounds.Depth:0.#}";
 
     /// <summary>Who it belongs to: a spawn's team colour, a wool's dye.</summary>
     public string Who => Color ?? "";

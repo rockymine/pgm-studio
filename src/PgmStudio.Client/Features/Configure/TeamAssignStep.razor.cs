@@ -49,7 +49,7 @@ public partial class TeamAssignStep
     {
         LoadFromIntent();
         symMode = (Wizard.Intent["symmetry"] as JsonObject)?["mode"]?.GetValue<string>();
-        await LoadIslands();
+        islands = await AuthoringContext.LargestIslandsAsync(Http, Slug);
         disagreements = ObjectiveTeams.Disagreements(Wizard.Intent, islands, islandTeams);
     }
 
@@ -66,16 +66,6 @@ public partial class TeamAssignStep
             foreach (var kv in it)
                 if (kv.Value?.GetValue<string>() is { Length: > 0 } team) islandTeams[kv.Key] = team;
         selectedTeamId = teams.FirstOrDefault()?.Id;
-    }
-
-    private async Task LoadIslands()
-    {
-        try
-        {
-            islands = (await AuthoringContext.LoadIslandsAsync(Http, Slug))
-                .OrderByDescending(i => i.BlockCount).ToList();
-        }
-        catch { islands = new(); }
     }
 
     private async Task OnCanvasReady() => await PaintIslands();

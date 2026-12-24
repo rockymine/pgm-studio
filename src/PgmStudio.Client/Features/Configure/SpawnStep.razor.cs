@@ -54,7 +54,7 @@ public partial class SpawnStep
     protected override async Task OnInitializedAsync()
     {
         LoadFromIntent();
-        await LoadIslands();
+        islands = await Ctx.LoadIslandsAsync(Http, Slug);
         await EnsureObserverDefault();
     }
 
@@ -66,21 +66,20 @@ public partial class SpawnStep
         teams.Clear();
         teams.AddRange(Ctx.LoadTeams(Wizard.Intent));
         islandTeams.Clear();
-        if (Wizard.Intent["islandTeams"] is JsonObject it)
-            foreach (var kv in it) if (kv.Value?.GetValue<string>() is { Length: > 0 } v) islandTeams[kv.Key] = v;
+        foreach (var (island, team) in Ctx.LoadIslandTeams(Wizard.Intent)) islandTeams[island] = team;
         stated = Ctx.FoldOf(Wizard.Intent);
         spawns.Clear();
         if (Wizard.Intent["spawns"] is JsonArray sp)
             foreach (var s in sp.OfType<JsonObject>())
             {
                 var pt = s["point"] as JsonObject;
-                spawns.Add(new Spawn { Team = S(s, "team"), X = D(pt, "x"), Y = D(pt, "y"), Z = D(pt, "z"), Yaw = D(s, "yaw") });
+                spawns.Add(new Spawn { Team = Ctx.S(s, "team"), X = Ctx.D(pt, "x"), Y = Ctx.D(pt, "y"), Z = Ctx.D(pt, "z"), Yaw = Ctx.D(s, "yaw") });
             }
         Rekey();
         if (spawns.Count > 0) spawns[0].Authored = true;   // the placed one (heuristic on reload)
         observer = null;
         if (Wizard.Intent["observer"] is JsonObject ob && ob["point"] is JsonObject opt)
-            observer = new Spawn { Team = ObserverId, Key = ObserverId, X = D(opt, "x"), Y = D(opt, "y"), Z = D(opt, "z"), Yaw = D(ob, "yaw") };
+            observer = new Spawn { Team = ObserverId, Key = ObserverId, X = Ctx.D(opt, "x"), Y = Ctx.D(opt, "y"), Z = Ctx.D(opt, "z"), Yaw = Ctx.D(ob, "yaw") };
         selectedKey = spawns.FirstOrDefault()?.Key;
     }
 
@@ -96,7 +95,7 @@ public partial class SpawnStep
     {
         if (observer is not null) return;
         var (mx, mz) = MapMiddle();
-        double x = Snap(mx), z = Snap(mz);
+        double x = Ctx.Snap(mx), z = Ctx.Snap(mz);
         // Seat the default observer on the terrain at the map middle (falling back to the first team spawn's
         // height, else world-bottom) instead of dropping it at Y=0.
         double y = await StandingYAsync(x, z) is { } f ? f : (spawns.FirstOrDefault()?.Y ?? 0);
@@ -104,21 +103,12 @@ public partial class SpawnStep
         RecomputeObserverYaw();
     }
 
-    private async Task LoadIslands()
-    {
-        try
-        {
-            islands = await AuthoringContext.LoadIslandsAsync(Http, Slug);
-        }
-        catch { islands = new(); }
-    }
-
     private async Task OnCanvasReady() => await PaintSpawns();
 
     // Point tool → place the spawn on the clicked island's team + orbit-fill the rest (island-aware).
     private async Task OnPointPick((double X, double Z) p)
     {
-        double x = Snap(p.X), z = Snap(p.Z);
+        double x = Ctx.Snap(p.X), z = Ctx.Snap(p.Z);
         // With the observer selected, the point tool relocates it (it has no orbit) rather than placing a team.
         if (selectedKey == ObserverId && observer is not null)
         {
@@ -127,7 +117,7 @@ public partial class SpawnStep
             RecomputeObserverYaw();
             WriteIntent(); await PaintSpawns(); return;
         }
-        var team0 = IslandTeamAt(x, z) ?? Selected?.Team ?? teams.FirstOrDefault()?.Id;
+        var team0 = Ctx.IslandTeamAt(x, z, islands, islandTeams) ?? Selected?.Team ?? teams.FirstOrDefault()?.Id;
         if (team0 is null) return;
         // Stand the spawn on the clicked column's terrain; the orbit shares it (symmetric terrain).
         var y = await StandingYAsync(x, z) ?? 0;
@@ -153,8 +143,8 @@ public partial class SpawnStep
         for (var k = 1; k < fold.Order && i0 >= 0; k++)
         {
             var (ox, oz) = fold.Point(x, z, k);
-            ox = Snap(ox); oz = Snap(oz);
-            var tk = IslandTeamAt(ox, oz) ?? teams[(i0 + k) % teams.Count].Id;
+            ox = Ctx.Snap(ox); oz = Ctx.Snap(oz);
+            var tk = Ctx.IslandTeamAt(ox, oz, islands, islandTeams) ?? teams[(i0 + k) % teams.Count].Id;
             if (spawns.All(s => s.Team != tk)) spawns.Add(new Spawn { Team = tk, X = ox, Y = y, Z = oz });
         }
         Rekey();
@@ -168,11 +158,7 @@ public partial class SpawnStep
     {
         if (stated is not null) return (stated.CenterX, stated.CenterZ);
         var corners = islands.SelectMany(isl => isl.Ring()).Select(p => (p[0], p[1])).ToList();
-        if (corners.Count > 0)
-        {
-            var (minX, minZ, maxX, maxZ) = Rectangle.Around(corners);
-            return ((minX + maxX) / 2, (minZ + maxZ) / 2);
-        }
+        if (corners.Count > 0) return Rectangle.Around(corners).Centre;
         if (spawns.Count > 0) return (spawns.Average(s => s.X), spawns.Average(s => s.Z));
         return (0, 0);
     }
@@ -190,15 +176,6 @@ public partial class SpawnStep
         var target = spawns.FirstOrDefault(s => s.Authored) ?? spawns.FirstOrDefault();
         observer.Yaw = target is null ? 0 : Math.Round(Heading.YawTo(observer.X, observer.Z, target.X, target.Z), 1);
     }
-
-    private string? IslandTeamAt(double x, double z)
-    {
-        foreach (var isl in islands)
-            if (Polygon.PointInRing(x, z, isl.Ring()) && islandTeams.TryGetValue(isl.Id.ToString(), out var t)) return t;
-        return null;
-    }
-
-    private static double Snap(double v) => Math.Floor(v) + 0.5;
 
     // The Y a spawn stands at in a column — the topmost surface, since the author picked the column on the
     // top-down canvas. Null when the column is void.
@@ -317,21 +294,5 @@ public partial class SpawnStep
         await canvas.SetAuthorRegionsAsync(markers);
     }
 
-    private object Marker(Spawn s, bool primary) => new
-    {
-        id = s.Key,
-        type = "point",
-        marker = true,
-        primary,
-        color = Hex(s.Team),
-        label = SpawnName(s),
-        bounds = new { min_x = s.X - 0.5, min_z = s.Z - 0.5, max_x = s.X + 0.5, max_z = s.Z + 0.5 },
-    };
-
-    private static string S(JsonObject? o, string k) => o?[k]?.GetValue<string>() ?? "";
-    private static double D(JsonObject? o, string k)
-    {
-        if (o?[k] is JsonValue v) { if (v.TryGetValue(out double d)) return d; if (v.TryGetValue(out int i)) return i; }
-        return 0;
-    }
+    private object Marker(Spawn s, bool primary) => CanvasShapes.Marker(s.Key, s.X, s.Z, Hex(s.Team), SpawnName(s), primary);
 }

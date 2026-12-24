@@ -66,7 +66,7 @@ public partial class ReviewPreflightStep
     // wool (square) / monument (diamond) nodes in their real colours — everything the author authored, in
     // one image. A node cut off from the spawn↔wool chain is ringed red. No interaction.
     private sealed record MapView(
-        double MinX, double MinZ, double W, double H,
+        Rectangle Bounds,
         IReadOnlyList<string> Islands,
         IReadOnlyList<IReadOnlyList<(double X, double Z)>> Bridges,
         IReadOnlyList<Zone> Protections,
@@ -77,7 +77,7 @@ public partial class ReviewPreflightStep
     /// <summary>A walk point: its kind (spawn, wool, destroyable, core, point, flag, scorebox), where it is, its
     /// colour, what its tooltip calls it, and whether the walk cut it off.</summary>
     private readonly record struct Dot(double X, double Z, string Kind, string Color, string Name, bool Isolated);
-    private readonly record struct Zone(double X, double Z, double W, double H, string Color, string Name);
+    private readonly record struct Zone(Rectangle Bounds, string Color, string Name);
     private readonly record struct Marker(double X, double Z, string Color, string Name);
 
     private async Task<MapView?> BuildViewAsync()
@@ -96,19 +96,10 @@ public partial class ReviewPreflightStep
         if (islands.Count == 0 && bridges.Count == 0 && points.Count == 0) return null;
 
         // Bbox over everything drawn, with a small margin so nothing touches the edge.
-        var drawn = new List<(double X, double Z)>();
-        void GrowZone(Zone z) { drawn.Add((z.X, z.Z)); drawn.Add((z.X + z.W, z.Z + z.H)); }
-        foreach (var (_, bx) in islands) { drawn.Add((bx.MinX, bx.MinZ)); drawn.Add((bx.MaxX, bx.MaxZ)); }
-        foreach (var ring in bridges) drawn.AddRange(ring);
-        foreach (var z in protections) GrowZone(z);
-        foreach (var z in rooms) GrowZone(z);
-        foreach (var mo in monuments) drawn.Add((mo.X, mo.Z));
-        foreach (var p in points) drawn.Add((p.X, p.Z));
-        var (minX, minZ, maxX, maxZ) = Rectangle.Around(drawn);
-
-        var m = Math.Max(4, Math.Max(maxX - minX, maxZ - minZ) * 0.04);
-        minX -= m; minZ -= m; maxX += m; maxZ += m;
-        return new MapView(minX, minZ, maxX - minX, maxZ - minZ,
+        var drawn = Rectangle.Around(islands.Select(island => island.Bounds).Concat(protections.Concat(rooms).Select(zone => zone.Bounds))
+            .SelectMany(AuthoringContext.CornersOf).Concat(bridges.SelectMany(ring => ring))
+            .Concat(monuments.Select(monument => (monument.X, monument.Z))).Concat(points.Select(point => (point.X, point.Z))));
+        return new MapView(drawn.Grown(Math.Max(4, Math.Max(drawn.Width, drawn.Depth) * 0.04)),
             islands.Select(i => i.Points).ToList(), bridges, protections, rooms, monuments, points);
     }
 
@@ -126,7 +117,7 @@ public partial class ReviewPreflightStep
             {
                 var team = s["team"]?.GetValue<string>() ?? "";
                 foreach (var r in AuthoringContext.BoundsOf(s["protection"]))
-                    protections.Add(ZoneOf(r, GameColors.ChatHex(teamColors.GetValueOrDefault(team, team)), $"{TeamNameOf(team)} protection"));
+                    protections.Add(new Zone(r, GameColors.ChatHex(teamColors.GetValueOrDefault(team, team)), $"{TeamNameOf(team)} protection"));
             }
 
         if (Wizard.Intent["wools"] is JsonArray wools)
@@ -137,7 +128,7 @@ public partial class ReviewPreflightStep
                 var color = WoolAuthoring.ColorOf(w, teams);
                 var dye = GameColors.DyeHex(color);
                 var label = color.Length == 0 ? "Wool" : WoolAuthoring.Name(color);
-                foreach (var rr in AuthoringContext.BoundsOf(w["protection"])) rooms.Add(ZoneOf(rr, dye, $"{label} wool room"));
+                foreach (var rr in AuthoringContext.BoundsOf(w["protection"])) rooms.Add(new Zone(rr, dye, $"{label} wool room"));
                 if (w["monuments"] is JsonArray ms)
                     foreach (var mo in ms.OfType<JsonObject>())
                         if (mo["location"] is JsonObject loc)
@@ -147,9 +138,6 @@ public partial class ReviewPreflightStep
 
         return (protections, rooms, monuments);
     }
-
-    private static Zone ZoneOf(Rectangle rect, string color, string label) =>
-        new(rect.MinX, rect.MinZ, rect.MaxX - rect.MinX, rect.MaxZ - rect.MinZ, color, label);
 
     private static double Num(JsonObject o, string k) => o[k] is JsonValue v && v.TryGetValue(out double d) ? d : 0;
 
@@ -219,8 +207,7 @@ public partial class ReviewPreflightStep
         return colors;
     }
 
-    private string TeamNameOf(string id) =>
-        AuthoringContext.LoadTeams(Wizard.Intent).FirstOrDefault(team => team.Id == id)?.Name is { Length: > 0 } name ? name : id;
+    private string TeamNameOf(string id) => AuthoringContext.TeamName(AuthoringContext.LoadTeams(Wizard.Intent), id);
 
     private Dictionary<string, string> TeamColors()
     {
@@ -254,15 +241,14 @@ public partial class ReviewPreflightStep
     }
 
     // Stroke + node sizes scale with the map so they read the same at any map size.
-    private double Span => view is null ? 1 : Math.Max(view.W, view.H);
+    private double Span => view is null ? 1 : Math.Max(view.Bounds.Width, view.Bounds.Depth);
     private string Sw => F(Math.Max(0.4, Span * 0.004));
     private string IsoSw => F(Math.Max(1.0, Span * 0.011));   // the red ring on a cut-off node
     private double MarkerR => Math.Max(1.5, Span * 0.013);
     private string ProtDash => $"{F(Math.Max(1.0, Span * 0.012))} {F(Math.Max(0.8, Span * 0.009))}";   // dashed protection outline
 
     // Triangle polygon points around a centre: a flag post, set apart from the spawn circle and the wool square.
-    private string Triangle(double x, double z) =>
-        $"{F(x)},{F(z - MarkerR * 1.2)} {F(x + MarkerR * 1.1)},{F(z + MarkerR)} {F(x - MarkerR * 1.1)},{F(z + MarkerR)}";
+    private string Triangle(double x, double z) => Mark(x, z, (0, -1.2), (1.1, 1), (-1.1, 1));
 
     // The legend names only what the picture draws, each as its mark and its name.
     private static IEnumerable<(string Key, string Label)> Legend(MapView v)
@@ -281,11 +267,10 @@ public partial class ReviewPreflightStep
     }
 
     // Diamond polygon points around a centre (distinguishes a monument from the wool square / spawn circle).
-    private string Diamond(double x, double z)
-    {
-        var r = MarkerR;
-        return $"{F(x)},{F(z - r)} {F(x + r)},{F(z)} {F(x)},{F(z + r)} {F(x - r)},{F(z)}";
-    }
+    private string Diamond(double x, double z) => Mark(x, z, (0, -1), (1, 0), (0, 1), (-1, 0));
+
+    private string Mark(double x, double z, params (double X, double Z)[] corners) =>
+        Ring([.. corners.Select(corner => (new Vec3(corner.X, 0, corner.Z) * MarkerR).Moves(x, z))]);
 
     // SVG coords must use '.' regardless of the WASM thread's culture.
     private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
