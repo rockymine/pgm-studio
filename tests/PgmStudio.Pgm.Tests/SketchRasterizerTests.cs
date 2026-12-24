@@ -331,13 +331,13 @@ public sealed class SketchRasterizerTests
         // A wall drawn as terrain is terrain: nothing about its material or its layer separates it from the
         // ground beside it, so the shape has to say so itself. What comes back is the marked shape's own
         // footprint, and only that — the ground round it is still ground to dress.
-        var kept = SketchRasterizer.KeepClearCells(SketchLayout.Parse("""
+        var kept = SketchRasterizer.KeepClearCells("""
         {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":10,"min_z":0,"max_z":10},
             {"id":"w","type":"rectangle","operation":"add","override":true,"keepClear":true,
              "min_x":2,"max_x":4,"min_z":0,"max_z":10}],
           "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a","w"]}]} }]}
-        """));
+        """);
 
         await Assert.That(kept.Count).IsEqualTo(20);             // 2 wide x 10 long
         await Assert.That(kept.Contains((2, 5))).IsTrue();
@@ -351,12 +351,12 @@ public sealed class SketchRasterizerTests
     {
         // A prop is fanned through the symmetry frame, so a keep-out that held on one half only would decline
         // one image of a pair and place the other.
-        var kept = SketchRasterizer.KeepClearCells(SketchLayout.Parse("""
+        var kept = SketchRasterizer.KeepClearCells("""
         {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"w","type":"rectangle","operation":"add","keepClear":true,
              "min_x":4,"max_x":6,"min_z":4,"max_z":6}],
           "groups":[{"id":"i1","name":"A","mirrors":true,"shapeIds":["w"]}]} }]}
-        """));
+        """);
 
         await Assert.That(kept.Contains((4, 4))).IsTrue();
         await Assert.That(kept.Contains((-5, -5))).IsTrue();     // its rot_180 image
@@ -365,11 +365,11 @@ public sealed class SketchRasterizerTests
     [Test]
     public async Task An_unmarked_layout_keeps_nothing_clear()
     {
-        var kept = SketchRasterizer.KeepClearCells(SketchLayout.Parse("""
+        var kept = SketchRasterizer.KeepClearCells("""
         {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":10,"min_z":0,"max_z":10}],
           "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
-        """));
+        """);
         await Assert.That(kept).IsEmpty();
     }
 

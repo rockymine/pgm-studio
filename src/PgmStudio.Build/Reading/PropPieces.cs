@@ -17,6 +17,9 @@ public static class PropPieces
             ? Copies(prop, new PieceId(word, prop.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold)
             : []);
 
+    /// <summary>One prop as a piece on every side of the symmetry.</summary>
+    internal static IEnumerable<Piece> Copies(PlacedProp prop, Fold fold) => Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold);
+
     private static IEnumerable<Piece> Copies(PlacedProp prop, PieceId id, Fold fold)
     {
         var line = prop is StrokeProp { Points.Count: > 1 } stroke ? stroke.Line() : null;
@@ -73,7 +76,7 @@ public static class PropPieces
         return Columns.Of(props.Where(prop => PieceKinds.PlacedOnGround.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
         {
             var drawn = CoveredBy(prop).ToList();
-            var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold)]);
+            var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, fold)]);
             return copies.Carries.SelectMany(carry => drawn.Select(cell => (Column)carry.ToMap(cell)));
         }));
     }
