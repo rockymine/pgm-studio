@@ -196,6 +196,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   log holds each step, and `WorldProvenance.After` answers the state after one. Three callers cut: two posted ground reads
   in `SketchEndpoints` (query word `step`), which read no log today, and `StagedWorld.BuildAt`. `docs/tools/sketch.md`.
 
+- [ ] **TS272 — The reader makes the images of a sketch once and hands them to the rasterizer.** `SketchImages` holds a
+  sketch with every team image, and seven members outside `Build/Reading` still make one for themselves: six entries of
+  `SketchRasterizer`, among them `ColumnsOf`, `ShapeScopeOwners` and `KeepClearCells`, and `SketchSteps.Through`. Each works
+  out the same images again. They take the images the reader made instead of the document, and the debt list
+  `writers-make-images` empties. `docs/tools/sketch.md`.
+
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
   loop doubles back, the chord crosses the wall and `laidLog` shows its cut end. The walk starts at the least z, so a

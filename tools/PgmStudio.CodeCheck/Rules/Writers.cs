@@ -40,7 +40,7 @@ public sealed class Writers : IDebtFamily
              "src/PgmStudio.Export/Authors/Composition/Boards/ComposedSketch.cs",
              "src/PgmStudio.Export/Authors/Refinement.cs"], ["src/PgmStudio.Build/Reading", "src/PgmStudio.Migrations"]),
         new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Place"]),
-        new(CodeShape.MakesImages, ["src/PgmStudio.Build"], [".cs"], new(@"\.(ImageCell|Images|Image)\(|\bSymmetryExpander\.|\bMaskArea\.Fanned\(|\b[Ff]old(\(\))?\.(Copies|Frames)\b"),
+        new(CodeShape.MakesImages, ["src/PgmStudio.Build"], [".cs"], new(@"\.(ImageCell|Images|Image)\(|\bSymmetryExpander\.|\bMaskArea\.Fanned\(|\b[Ff]old(\(\))?\.(Copies|Frames)\b|\bnew SketchImages\("),
             ["src/PgmStudio.Build/Lay/SolvedHalf.cs", "src/PgmStudio.Build/Sketch/ShapeLoft.cs"],
             ["src/PgmStudio.Build/Reading", "src/PgmStudio.Build/Render"]),
         new(CodeShape.NamesKind, [Measures], [".cs"], new(@"\bPieceKinds\."), [], [$"{Measures}/Space"]),
