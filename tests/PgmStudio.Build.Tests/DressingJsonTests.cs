@@ -118,6 +118,8 @@ public sealed class DressingJsonTests
             {"props":[{"kind":"recipe","id":"t","x":1,"z":1,"seed":3,"label":"object","parts":[{"name":"body","blocks":[[0,0,0,5,0],[0,1,0,85,0]]}]}]}
             """);
         await Assert.That(((RecipeProp)inline.Props[0]).StyleKey).IsEqualTo("object-2");
+        await Assert.That(DressingJson.Serialize(inline)).DoesNotContain("mirrors");
+        await Assert.That(((RecipeProp)DressingJson.Deserialize("""{"props":[{"kind":"recipe","id":"t","x":1,"z":1,"mirrors":false,"label":"object","parts":[]}]}""").Props[0]).Mirrors!.Value).IsFalse();
     }
 
     private static readonly RecipeStyle Cut = RecipeStyle.TreeOf([[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]], "rockymine", new WorldCut("showcase", 8, 1, -493));

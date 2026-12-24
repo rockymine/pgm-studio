@@ -5,11 +5,12 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
-/// <summary>What the observer stand is built of: a bedrock pad level in a stone platform, with a sign holder on one, two or four sides.</summary>
+/// <summary>What the observer stand is built of: a bedrock pad, its sign holders, and a stone platform where the map builds none itself.</summary>
 public static class ObserverRecipe
 {
     private static readonly ColumnRect Pad = new(-1, -1, 1, 1);
-    private static readonly ColumnRect Holder = new(-1, -3, 1, -2);
+    private static readonly ColumnRect Holder = new(-1, -1, 1, 0);
+    private static readonly Frame BesidePad = new((0, -2));
 
     /// <summary>The piece of the observer stand.</summary>
     public static readonly PieceId Piece = new(PieceKinds.Observer, PieceKinds.Observer, 0);
@@ -17,26 +18,39 @@ public static class ObserverRecipe
     /// <summary>The stand, its origin on the pad's south east block.</summary>
     public static Stamp Build(ObserverSettings stand)
     {
-        var name = MapNameSign(stand.MapName, stand.Gamemodes);
-        var signs = SignRecipe.OnWalls(StampParts.Signs, AuthorsSign(stand.Authors) is { } authors
-            ? [new((-1, 1, -2), Side.South, name), new((0, 1, -2), Side.South, authors)] : [new((-1, 1, -2), Side.South, name)]);
+        var holder = SideBySide(stand);
         return new Stamp([
-            StampPart.Of(StampParts.Floor, Pad.Box(0, 0).Blocks(), Blocks.Bedrock),
-            StampPart.Of(StampParts.Platform, Footprint(stand.Sides).Cells().Where(cell => !Pad.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone),
-            .. stand.Sides.SelectMany(side => new[] { StampPart.Of(StampParts.Holders, Holder.Box(1, 1).Blocks(), Blocks.Bedrock), signs }
-                .Select(part => part.At(On(side), _ => 0))),
+            StructureRecipes.PadOf(StampParts.Floor, Pad.Width, Blocks.Bedrock).At(new Frame((Pad.MinX, Pad.MinZ)), _ => 0),
+            .. stand.Platform is { } platform
+                ? [StampPart.Of(StampParts.Platform, platform.Cells().Where(cell => !Pad.Contains(cell)).Select(cell => new BlockPlace(cell.X, 0, cell.Z)), Blocks.Stone)]
+                : Array.Empty<StampPart>(),
+            .. stand.Holders.SelectMany(place => holder.Select(part => part.At(place.At, _ => place.Course))),
         ]);
     }
 
-    /// <summary>The columns of the platform: the pad and the holders, one block wider all round.</summary>
-    public static ColumnRect Footprint(IReadOnlyList<Side> sides) =>
-        sides.Select(side => On(side).ToMap(Holder)).Aggregate(Pad, (all, holder) => all.Around(holder)).Grown(1);
+    /// <summary>The stand of a map that states no sign holder, with one on each of <paramref name="sides"/>.</summary>
+    public static ObserverSettings Default(IReadOnlyList<Side> sides, string mapName, IReadOnlyList<string> authors, IReadOnlyList<string> gamemodes) =>
+        new([.. sides.Select(side => new HolderPlace(BesidePad.Then(Facing(side.Opposite())), 1))], Footprint(sides), mapName, authors, gamemodes);
 
-    private static Frame On(Side side)
+    /// <summary>The columns of the default platform: the pad and the holders, one block wider all round.</summary>
+    public static ColumnRect Footprint(IReadOnlyList<Side> sides) =>
+        sides.Select(side => BesidePad.Then(Facing(side.Opposite())).ToMap(Holder)).Aggregate(Pad, (all, holder) => all.Around(holder)).Grown(1);
+
+    /// <summary>The frame of a sign holder whose signs face <paramref name="side"/>, its origin on the corner between their blocks.</summary>
+    /// <param name="side">The side the signs face.</param>
+    /// <param name="corner">The column south east of that corner.</param>
+    public static Frame Facing(Side side, Column corner = default)
     {
-        var turn = side switch { Side.North => Turn.None, Side.East => Turn.Clockwise, Side.South => Turn.HalfTurn, _ => Turn.Anticlockwise };
-        return new Frame(turn.CellAbout(0, 0, 0, 0), turn);
+        var turn = side switch { Side.South => Turn.None, Side.West => Turn.Clockwise, Side.North => Turn.HalfTurn, _ => Turn.Anticlockwise };
+        var origin = turn.CellAbout(0, 0, 0, 0);
+        return new Frame(corner.Shifted(origin.X, origin.Z), turn);
     }
+
+    private static IReadOnlyList<StampPart> SideBySide(ObserverSettings stand) =>
+    [
+        .. new[] { MapNameSign(stand.MapName, stand.Gamemodes), AuthorsSign(stand.Authors) }.SelectMany((lines, at) =>
+            SignRecipe.Holder(StampParts.Holders, StampParts.Signs, lines).Select(part => part.At(new Frame(new Column(Holder.MinX, Holder.MinZ).Shifted(at, 0)), _ => 0))),
+    ];
 
     private static IReadOnlyList<SignLine> MapNameSign(string mapName, IReadOnlyList<string> gamemodes)
     {

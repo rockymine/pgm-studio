@@ -720,3 +720,15 @@ test("a stated recipe is a marker whose reach is the widest offset of its parts"
   assert.equal(propReach(placed, styles), 6);
   assert.equal(propReach({ ...placed, style: "" }, styles), 2);
 });
+
+test("a recipe that does not mirror is drawn once", () => {
+  const drawn = (mirrors) => {
+    const painter = recordingPainter();
+    const crate = { id: "c", kind: "recipe", x: 4, z: 4, turn: 0, style: "crate", ...(mirrors === undefined ? {} : { mirrors }) };
+    const styles = { crate: { kind: "recipe", label: "object", parts: [{ name: "body", blocks: [[0, 0, 0, 5, 0]] }] } };
+    paintDressing(painter, [crate], { styles, order: 2, mirrorPoint: (x, z, k) => (k ? [-x, z] : [x, z]) });
+    return painter.of("ring").length;
+  };
+  assert.equal(drawn(undefined), 2 * drawn(false));
+  assert.ok(drawn(false) > 0);
+});

@@ -122,9 +122,9 @@ internal static class Readings
     internal static IEnumerable<Reading>? FlatFaces(Space space, Subject subject, Other? against, int broken) =>
         Ground(space) is { } ground ? Runs(space, GroundJoins.FlatFaces(ground), broken) : null;
 
-    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, Other? against, int broken) => Loose(space, against!, touching: false);
+    internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, Other? against, int broken) => Loose(space, subject, against!, touching: false);
 
-    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, Other? against, int broken) => Loose(space, against!, touching: true);
+    internal static IEnumerable<Reading>? HeldAtCorner(Space space, Subject subject, Other? against, int broken) => Loose(space, subject, against!, touching: true);
 
     internal static IEnumerable<Reading>? Unwalked(Space space, Subject subject, Other? against, int broken)
     {
@@ -145,7 +145,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {
-        if (Images.Unlike(space, map.Without ?? []) is not { } unlike) return null;
+        if (Images.Unlike(space, map.Without ?? [], map.Apart) is not { } unlike) return null;
         return Columns.Of(unlike.Keys).Components().Where(patch => patch.Count >= broken).Select(patch =>
         {
             var owners = patch.GroupBy(cell => space.Record.BlockAt(unlike[cell].At.X, unlike[cell].At.Y, unlike[cell].At.Z)?.Piece)
@@ -219,11 +219,11 @@ internal static class Readings
                 Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece))));
     }
 
-    private static IEnumerable<Reading>? Loose(Space space, Other carrying, bool touching)
+    private static IEnumerable<Reading>? Loose(Space space, Subject map, Other carrying, bool touching)
     {
         if (space is not { World: { } world, Record: var record }) return null;
         return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
-            .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
+            .Where(group => group.Touches == touching && !Joined.Beside(space, map.Apart, group.Blocks[0])).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));
     }

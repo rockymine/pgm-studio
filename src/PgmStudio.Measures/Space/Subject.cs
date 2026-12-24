@@ -27,8 +27,9 @@ public enum SubjectKind
 /// <param name="Without">The piece kinds and house uses left out, or null.</param>
 /// <param name="Only">The only piece kinds and house uses asked for, or null.</param>
 /// <param name="Face">The one side of its blocks meant, or null for all.</param>
+/// <param name="Apart">A kind left out with all joined to it, or null.</param>
 public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, string? NotUnder = null, int? Number = null,
-    IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null)
+    IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null, string? Apart = null)
 {
     /// <summary>One piece, or one part of it.</summary>
     public Subject(PieceId piece, string? part = null) : this(SubjectKind.Piece, piece.Kind, part, piece) { }

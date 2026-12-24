@@ -44,19 +44,13 @@ const CIRCLE_POINTS = 24;      // a marker's footprint is a disc; this many poin
 /** The strength a prop draws at while `activeLayer` is the storey being drawn on. */
 export const layerAlpha = (prop, activeLayer) => (onLayer(prop, activeLayer) ? 1 : OFF_LAYER_ALPHA);
 
-/**
- * Paint every prop, plus the mirror images of each. `mirrorPoint(x, z, k)` gives the k-th image of a point and
- * `order` how many images there are — the canvas already owns the map's symmetry, so this asks rather than
- * re-deriving it. `activeLayer` is the storey being drawn on; a prop on any other is dimmed. A building of
- * several wings draws each wing's outline inside its silhouette, and the picked one's — `selectedWing` of the
- * picked building — in the selection ink.
- */
+/** Paints every prop with its mirror images, `mirrorPoint(x, z, k)` the k-th image of a point and `order` their number. */
 export function paintDressing(painter, props, {
   selectedId = null, selectedWing = 0, mirrorPoint = null, order = 1, styles = {}, activeLayer = "",
 } = {}) {
   for (const prop of props ?? []) {
     const strength = layerAlpha(prop, activeLayer);
-    for (let k = order - 1; k >= 0; k--) {          // images first, so the real prop draws over them
+    for (let k = (prop.mirrors === false ? 1 : order) - 1; k >= 0; k--) {
       for (const ring of footprints(prop, k, mirrorPoint, styles)) {
         if (ring.length < 3) continue;
         const kind = KIND_STYLE[pieceOf(prop, styles)] ?? KIND_STYLE.boulder;

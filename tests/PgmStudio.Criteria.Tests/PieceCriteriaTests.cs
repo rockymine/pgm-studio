@@ -45,6 +45,20 @@ public sealed class PieceCriteriaTests
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString())))
             .IsEquivalentTo([(PieceCriteria.PieceHeld, Lintel.ToString()), (PieceCriteria.PieceMeetsByFace, Stair.ToString())]);
     }
+
+    [Test]
+    [Arguments(PieceKinds.Observer, 0)]
+    [Arguments(PieceKinds.Chest, 1)]
+    public async Task An_object_in_the_air_needs_no_hold_where_it_carries_the_observer_stand(string carried, int faults)
+    {
+        var (world, record) = Ground();
+        Lay(world, record, 0, 20, Stair);
+        var stand = new PieceId(carried, carried, 0);
+        record.List(new Piece(stand, new Placement(default, new Height.Absolute(21))));
+        Lay(world, record, 0, 21, stand);
+
+        await Assert.That(Failing.Of(new Space(record, world), PieceCriteria.PieceHeld).Count).IsEqualTo(faults);
+    }
 }
 
 public sealed class PieceTopReachedTests

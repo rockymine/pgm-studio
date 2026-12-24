@@ -117,14 +117,18 @@ public static class SiteReadings
         return new(new ScoreBoxSettings(size, TeamColours.SlugOf(score.Team, site.Map.Intent.Teams), ScoreBoxRecipe.Reach(size).Where(Stands).ToHashSet()));
     }
 
-    /// <summary>The sides the observer stand faces, and its stated height or the first clear one over what is built there.</summary>
+    /// <summary>The stated sign holders round the pad at its course, or the default stand at the first clear one.</summary>
     public static SiteReading Observer(BuildSite site, Piece piece)
     {
         var intent = site.Map.Intent;
+        var (name, authors) = (intent.Meta?.Name ?? "", (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name)).ToList());
+        var (frame, course) = (piece.Placement.Frame, ((Height.Absolute)piece.Placement.Height).Y);
+        if (((ObserverIntent)piece.Settings!).SignHolders is { } stated)
+            return At(piece, course, new ObserverSettings([.. stated.Select(holder => new HolderPlace(
+                ObserverRecipe.Facing(SideWords.OfWord(holder.Facing) ?? Side.South, frame.ToLocal(ObjectiveFootprint.AnchorCell(holder.Point))),
+                Column.AxisHolding(holder.Point.Y) - course))], null, name, authors, intent.Gamemodes));
         var sides = site.Standing.ObserverFacing().Sides;
-        var footprint = piece.Placement.Frame.ToMap(ObserverRecipe.Footprint(sides));
-        return At(piece, RoomFraming.SafeFloor(ClearFloorAt(site.World, footprint, ((Height.Absolute)piece.Placement.Height).Y)), new ObserverSettings(sides, intent.Meta?.Name ?? "",
-            [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
+        return At(piece, RoomFraming.SafeFloor(ClearFloorAt(site.World, frame.ToMap(ObserverRecipe.Footprint(sides)), course)), ObserverRecipe.Default(sides, name, authors, intent.Gamemodes));
     }
 
     /// <summary>A room on its floor, or a building with its front door cut, or nothing where none is stated.</summary>

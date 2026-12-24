@@ -49,6 +49,27 @@ public sealed class SymmetryCriteriaTests
     }
 
     [Test]
+    [Arguments(20, 0)]
+    [Arguments(2, 1)]
+    public async Task What_carries_the_observer_stand_needs_no_image_off_the_ground_alone(int course, int faults)
+    {
+        var (world, record, deck) = (new VoxelWorld(), new WorldProvenance(), new PieceId(PieceKinds.Object, "deck", 0));
+        for (var x = -10; x < 10; x++)
+            for (var z = -10; z < 10; z++) world.SetBlock(x, 0, z, Blocks.Stone);
+        record.LayRect(-10, -10, 9, 9, 0, 0);
+        for (var x = 4; x < 7; x++)
+            for (var z = 0; z < 3; z++)
+                for (var y = course - 1; y <= course; y++) world.SetBlock(x, y, z, Blocks.Stone);
+        record.LayRect(4, 0, 6, 2, course - 1, course, deck);
+        var stand = new PieceId(PieceKinds.Observer, PieceKinds.Observer, 0);
+        record.List(new Piece(stand, new Placement(new Frame((5, 1)), new Height.Absolute(course + 1))));
+        record.LayRect(5, 1, 5, 1, course + 1, course + 1, stand);
+        world.SetBlock(5, course + 1, 1, Blocks.Bedrock);
+
+        await Assert.That(Failing.Of(new Space(record, world, Mirror: new Fold(FoldMode.MirrorX)), SymmetryCriteria.SymmetryHeld).Count).IsEqualTo(faults);
+    }
+
+    [Test]
     [Arguments(PieceKinds.Destroyable, -32, 0)]
     [Arguments(PieceKinds.Destroyable, -31, 2)]
     [Arguments(PieceKinds.WoolMonument, -31, 2)]

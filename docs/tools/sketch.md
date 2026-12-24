@@ -2662,6 +2662,10 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 | `builder` | a Minecraft name | who built it, credited in `map.xml` |
 | `cut` | `{world, x, y, z, at}` | where in a world it was taken from |
 
+**A stated recipe that states `mirrors: false` stands once.** The placement says it, with the word and the meaning a
+shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
+so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
+
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the
 place of the fluid in their own columns, and the fluid round them stays. An object whose lowest course reaches from the bank over the fluid stands on the bed as well,
 so a deck needs piers as long as the fluid is deep, or a placement with a height of `{"at": y}`, which keeps that course. A tree,

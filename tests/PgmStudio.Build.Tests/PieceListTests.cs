@@ -159,6 +159,16 @@ public sealed class PieceListTests
     }
 
     [Test]
+    [Arguments(null, 2)]
+    [Arguments(true, 2)]
+    [Arguments(false, 1)]
+    public async Task A_recipe_that_does_not_mirror_is_placed_once(bool? mirrors, int copies)
+    {
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [new RecipeProp { X = 100, Z = 30, Mirrors = mirrors }] }, Ground).Pieces;
+        await Assert.That(pieces.Count(piece => piece.Settings is RecipeProp)).IsEqualTo(copies);
+    }
+
+    [Test]
     public async Task The_reader_lists_its_pieces_stage_by_stage()
     {
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;

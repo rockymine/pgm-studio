@@ -12,7 +12,11 @@ public static class StructureRecipes
 {
     /// <summary>A pad of one course, in its material or else in wool of its colour.</summary>
     public static Stamp Pad(PadSettings pad, BlockState? material) =>
-        new([StampPart.Of(StampParts.Pad, ObjectiveFootprint.Centred(0, 0, pad.Size, pad.Size).Box(0, 0).Blocks(), material ?? TeamColours.Dyed(Blocks.Wool, pad.Color!))]);
+        new([PadOf(StampParts.Pad, pad.Size, material ?? TeamColours.Dyed(Blocks.Wool, pad.Color!))]);
+
+    /// <summary>One course of <paramref name="block"/>, <paramref name="size"/> blocks square, as the part <paramref name="name"/>.</summary>
+    public static StampPart PadOf(string name, int size, BlockState block) =>
+        StampPart.Of(name, ObjectiveFootprint.Centred(0, 0, size, size).Box(0, 0).Blocks(), block);
 
     /// <summary>A cube of iron.</summary>
     public static Stamp IronCube(CubeSettings cube) =>
@@ -48,10 +52,9 @@ public static class StructureRecipes
     {
         var chat = SignRecipe.ChatColor(monument.Color);
         return new Stamp([
-            StampPart.Of(StampParts.Pedestal, [(0, 0, 0)], Blocks.Bedrock),
+            .. SignRecipe.Holder(StampParts.Pedestal, StampParts.Sign,
+                [new SignLine("Place the"), new SignLine(WoolColors.Label(monument.Color), chat, Bold: true), new SignLine("Wool", chat), new SignLine("here!")]),
             StampPart.Of(StampParts.Cap, [(0, 2, 0)], TeamColours.Dyed(Blocks.StainedGlass, monument.Color)),
-            SignRecipe.OnWalls(StampParts.Sign, [new((0, 0, 1), Side.South,
-                [new SignLine("Place the"), new SignLine(WoolColors.Label(monument.Color), chat, Bold: true), new SignLine("Wool", chat), new SignLine("here!")])]),
         ]);
     }
 }

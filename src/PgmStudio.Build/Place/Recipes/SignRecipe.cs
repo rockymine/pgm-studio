@@ -62,6 +62,16 @@ public static class SignRecipe
         return sign;
     }
 
+    /// <summary>A block of bedrock with a sign on its south face, or none where it has no lines.</summary>
+    /// <param name="holder">What the piece calls the block.</param>
+    /// <param name="sign">What the piece calls the sign.</param>
+    /// <param name="lines">The text of the sign, or null.</param>
+    public static IReadOnlyList<StampPart> Holder(string holder, string sign, IReadOnlyList<SignLine>? lines) =>
+    [
+        StampPart.Of(holder, [(0, 0, 0)], Blocks.Bedrock),
+        .. lines is null ? Array.Empty<StampPart>() : [OnWalls(sign, [new WallSign((0, 0, 1), Side.South, lines)])],
+    ];
+
     /// <summary>A part of wall signs, each a sign block fronting its side and its tile entity.</summary>
     public static StampPart OnWalls(string part, IReadOnlyList<WallSign> signs) =>
         new(part,

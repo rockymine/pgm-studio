@@ -480,7 +480,7 @@ public static class Glossary
             "A small coloured cube or cross the studio hangs high over an objective, above the build ceiling, so players see where it is.",
             ["goal marker"], ["objective", "build ceiling"]),
         new("observer stand",
-            "The bedrock pad above the map where observers start, and the one, two or four sign holders beside it giving the map's name and authors.",
+            "The bedrock pad where observers start, with sign holders beside it giving the map's name and authors; it lies on a default platform unless the map states its sign holders.",
             [], ["spawn"]),
         new("open sky",
             "Nothing solid over a location up to the top of the world.",

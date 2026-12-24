@@ -35,31 +35,8 @@ public static class Relations
     public static Reading LiesLevel(Space space, Subject subject) =>
         HeightDifference.Beside(space.Record, subject) is { Count: > 0 } drops && drops.Values.All(drop => drop == 0);
 
-    /// <summary>Whether the subject and every piece joined to it, step by step, keep one step clear of the ground.</summary>
-    public static Reading FloatsWithWhatItTouches(Space space, Subject subject)
-    {
-        var record = space.Record;
-        var joined = new HashSet<PieceId> { subject.OnePiece() };
-        var group = new Dictionary<Column, CourseSet>(subject.BlocksIn(record));
-        var reached = true;
-        while (reached)
-        {
-            reached = false;
-            foreach (var column in group.Keys.ToList())
-                foreach (var near in column.Within(1).Cells())
-                    foreach (var (piece, held, _) in record.StackAt(near.X, near.Z))
-                    {
-                        if (joined.Contains(piece)) continue;
-                        if (held.Except(group.GetValueOrDefault(near)).NearestTo(group[column]) is < 0 or > 1) continue;
-                        if (piece.OfTheGround) return false;
-                        joined.Add(piece);
-                        foreach (var (cell, courses) in record.BlocksOf(piece))
-                            group[cell] = group.GetValueOrDefault(cell).Union(courses);
-                        reached = true;
-                    }
-        }
-        return true;
-    }
+    /// <summary>Whether no player reaches what is joined to the subject, step by step.</summary>
+    public static Reading FloatsWithWhatItTouches(Space space, Subject subject) => Joined.OffThePlay(space, subject.OnePiece()) is not null;
 
     /// <summary>Whether the record holds no block of the subject.</summary>
     public static Reading Absent(Space space, Subject subject) => Extent.Box(space.Record, subject) is null;

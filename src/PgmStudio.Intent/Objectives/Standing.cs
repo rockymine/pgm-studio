@@ -131,7 +131,7 @@ public sealed class Standing
             if (Intent.Observer is not { } stated || _log?.Pieces.FirstOrDefault(piece => piece.Id.Kind == PieceKinds.Observer) is not { } stand
                 || _log.LaidBox(stand.Id, StampParts.Floor) is not { } floor) return Intent.Observer;
             var (x, z) = stand.Placement.Frame.Origin;
-            return new ObserverIntent { Point = new Pt(x, floor.MaxY, z), Yaw = ObserverFacing().Yaw ?? stated.Yaw };
+            return stated with { Point = new Pt(x, floor.MaxY, z), Yaw = ObserverFacing().Yaw ?? stated.Yaw };
         }
     }
 
@@ -139,6 +139,7 @@ public sealed class Standing
     public (IReadOnlyList<Side> Sides, double? Yaw) ObserverFacing()
     {
         var stated = Intent.Observer ?? new ObserverIntent();
+        if (stated.SignHolders is not null) return ([], null);
         var (x, z) = ObjectiveFootprint.AnchorCell(stated.Point);
         return ObserverSides.Of(x, z, stated.Yaw, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
     }
