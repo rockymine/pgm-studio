@@ -44,12 +44,12 @@ src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.Geometry	2
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.TeamOf	1
 src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.ThemeGrid	1
+src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	12
+src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.PoolShoreCells	2
+src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.RingCells	10
 src/PgmStudio.Build/Builder/WorldBuilder.cs	WorldBuilder.BuildOn	2
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
-src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	12
-src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.PoolShoreCells	2
-src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.RingCells	10
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2

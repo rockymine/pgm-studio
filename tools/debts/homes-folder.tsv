@@ -21,12 +21,10 @@ src/PgmStudio.Build/Dressing/DressingJson.cs	-	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	-	1
 src/PgmStudio.Build/Dressing/DressingPalette.cs	-	1
 src/PgmStudio.Build/Dressing/DressingReportFile.cs	-	1
-src/PgmStudio.Build/Dressing/FluidBed.cs	-	1
 src/PgmStudio.Build/Dressing/GroundClaims.cs	-	1
 src/PgmStudio.Build/Dressing/PlacedProp.cs	-	1
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	-	1
 src/PgmStudio.Build/Dressing/SiteLevel.cs	-	1
-src/PgmStudio.Build/Dressing/StackedWater.cs	-	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	-	1
 src/PgmStudio.Build/Dressing/WayThrough.cs	-	1
 src/PgmStudio.Build/Library/SeedFolder.cs	-	1
@@ -64,7 +62,6 @@ src/PgmStudio.Build/Sketch/SketchSteps.cs	-	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	-	1
 src/PgmStudio.Build/Suggest/WorldReader.cs	-	1
 src/PgmStudio.Build/Usings.cs	-	1
-src/PgmStudio.Build/WetColumn.cs	-	1
 src/PgmStudio.Export/BridgeableColumns.cs	-	1
 src/PgmStudio.Export/BuilderCredits.cs	-	1
 src/PgmStudio.Export/BuiltWalk.cs	-	1
