@@ -1,4 +1,0 @@
-# twins-body: No two members anywhere in the repository hold the same body.
-# file	member	count: the hits this rule still owes; written by codecheck debts twins, and a line may only fall
-src/PgmStudio.Export/Authors/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
-src/PgmStudio.Export/Authors/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1

@@ -3,7 +3,7 @@ using System.Text.Json;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Export.Tests;
 

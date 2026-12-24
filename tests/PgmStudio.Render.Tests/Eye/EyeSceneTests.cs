@@ -1,6 +1,9 @@
+using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Eye;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Render.Tests.Eye;
 
@@ -12,7 +15,7 @@ namespace PgmStudio.Render.Tests.Eye;
 /// </summary>
 public sealed class EyeSceneTests
 {
-    private const int Stone = 1, Cobblestone = 4, Glass = 20, GoldBlock = 41, StoneSlab = 44, OakFence = 85, OakLog = 17, Floor = 10;
+    private const int Stone = 1, Cobblestone = 4, Glass = 20, GoldBlock = 41, StoneSlab = 44, StandingBanner = 176, WallBanner = 177, OakFence = 85, OakLog = 17, Floor = 10;
 
     private static BlockTextureSet Sprites(bool withStone = true)
     {
@@ -24,6 +27,7 @@ public sealed class EyeSceneTests
             ["planks_oak"] = Uniform(150, 120, 70),
             ["log_oak_top"] = Uniform(180, 150, 100),
             ["log_oak"] = new(2, [40, 40, 40, 255, 200, 200, 200, 255, 40, 40, 40, 255, 200, 200, 200, 255]),
+            ["wool_colored_white"] = Uniform(255, 255, 255),
             ["stone_slab_top"] = Uniform(120, 120, 120),
             ["stone_slab_side"] = Uniform(120, 120, 120),
         };
@@ -104,6 +108,26 @@ public sealed class EyeSceneTests
         var picture = EyeScene.Of(world, Sprites()).Draw(FacingTheGold, 64, 36);
 
         await Assert.That(Centre(picture)).IsEqualTo((160, 144, 0));
+    }
+
+    [Test]
+    [Arguments(StandingBanner, 8)]
+    [Arguments(WallBanner, 2)]
+    public async Task A_banner_is_drawn_in_its_own_dye_and_is_no_ground(int id, int data)
+    {
+        var world = FloorWorld();
+        world.SetBlock(16, Floor + 1, 20, id, data);
+        world.AddTileEntity(16, 20, new NbtCompound
+        {
+            new NbtString("id", "Banner"), new NbtInt("x", 16), new NbtInt("y", Floor + 1), new NbtInt("z", 20),
+            new NbtInt("Base", WoolColors.DyeDamageOf("blue")),
+        });
+
+        var scene = EyeScene.Of(world, Sprites());
+        var (red, green, blue) = Centre(scene.Draw(FacingTheGold, 64, 36));
+
+        await Assert.That(blue).IsGreaterThan(Math.Max(red, green));
+        await Assert.That(scene.GroundAt(16, 20)).IsEqualTo(Floor);
     }
 
     [Test]

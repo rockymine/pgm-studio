@@ -1,5 +1,4 @@
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -47,18 +46,19 @@ public sealed record BuildGround(
     /// <summary>The ground a sketch layout draws, each stage of it checked.</summary>
     public static BuildGround OfSketch(string layoutJson)
     {
-        var pieces = SketchRasterizer.DrawnPieces(layoutJson);
-        var enclosures = SketchRasterizer.Enclosures(layoutJson);
-        var columns = SketchRasterizer.RasterizeColumns(layoutJson);
-        return new BuildGround(columns, pieces, GroundPieces.Split(columns, SketchRasterizer.GroundHistory(layoutJson), pieces),
-            [.. SketchRasterizer.GroundStages(layoutJson).SelectMany(GroundChecks.Of)], enclosures,
-            ImagesOf(layoutJson, pieces.SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal), enclosures));
+        var sketch = SketchImages.Parse(layoutJson);
+        var pieces = SketchRasterizer.DrawnPieces(sketch);
+        var enclosures = SketchRasterizer.Enclosures(sketch);
+        var columns = SketchRasterizer.RasterizeColumns(sketch);
+        return new BuildGround(columns, pieces, GroundPieces.Split(columns, SketchRasterizer.GroundHistory(sketch), pieces),
+            [.. SketchRasterizer.GroundStages(sketch).SelectMany(GroundChecks.Of)], enclosures,
+            ImagesOf(sketch, pieces.SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal), enclosures));
     }
 
     private static Dictionary<(string Layer, int X, int Z), int> ImagesOf(
-        string layoutJson, IReadOnlySet<string> pieceLayers, IReadOnlyList<Enclosure> enclosures)
+        SketchImages sketch, IReadOnlySet<string> pieceLayers, IReadOnlyList<Enclosure> enclosures)
     {
-        var images = SketchGround.MirroredImages(layoutJson)
+        var images = SketchGround.MirroredImages(sketch)
             .Where(entry => pieceLayers.Contains(entry.Key.Layer))
             .ToDictionary(entry => entry.Key, entry => entry.Value);
         foreach (var copies in enclosures.GroupBy(enclosure => enclosure.PartsLayer))

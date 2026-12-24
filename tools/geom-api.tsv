@@ -252,6 +252,7 @@ Fold	O7	One board's symmetry: the one place the making of a map asks which orbit
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
+Fold.Carries(ColumnRect,ColumnRect,int)	O7	Whether a rectangle of columns, to, is the k-th image of from.	
 Fold.Carries(Columns,Columns,int)	O7	Whether to is the k-th image of from.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
 Fold.Frames	O7	The frame of every image, the drawn one first.	
@@ -689,7 +690,7 @@ Sides.AlongRunsRight(Side,bool)	A5	Whether a step up the along axis of a wall on
 Sides.AlongX(Side)	A5	Whether a wall on this side runs along x, so the line it stands on is a z.	
 Sides.Handed(Side,bool,int,int,int,int)	A5	The low end of a width-wide stretch of the run lo to hi inclusive whose low end counted from the left hand (AlongRunsRight) is fromLeft.	
 Sides.Inward(Side)	A5	The step from a wall on this side to the column behind it, into the shape.	
-Sides.Lean(Side,(intDx,intDz))	A5	How far a direction leans into a wall on this side: the dot product of the step with the wall's outward face.	
+Sides.Lean(Side,(doubleDx,doubleDz))	A5	How far a direction leans into a wall on this side: its part along the outward face.	
 Sides.Nearest((intDx,intDz),IReadOnlyList<Side>)	A5	The side a direction leans into most, out of the ones offered, the first of them on a tie; null where none is offered.	
 Sides.NorthOnto(Side)	A5	The turn that lays a shape's north side onto side: the identity, a flip, or a quarter turn.	
 Sides.OfStep(int,int)	A5	The side a step points along, or null for a step that is not one of the four.	

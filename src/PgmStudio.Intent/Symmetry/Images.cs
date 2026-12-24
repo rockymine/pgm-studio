@@ -77,10 +77,24 @@ public static class Images
     /// <summary>The middle of the iron cube a marker on the <paramref name="k"/>-th image stands for.</summary>
     public static Pt CubeMiddle(this Pt iron, Fold fold, int k)
     {
-        var authored = fold.ImageTurn(k).Inverse().About(iron.X, iron.Z, fold.CenterX, fold.CenterZ);
-        var (x, z) = Column.OnHalves(authored.X, authored.Z);
+        var (x, z) = AuthoredOf(iron, fold, k);
         var cube = fold.Image(RoomFrames.IronCube(x, z), k);
         return iron with { X = cube.CenterX, Z = cube.CenterZ };
+    }
+
+    /// <summary>Where a room's marker on the <paramref name="k"/>-th image takes its pad, the image of the authored one's place.</summary>
+    public static Pt PadMarker(this Pt marker, Fold fold, int k)
+    {
+        var (x, z) = AuthoredOf(marker, fold, k);
+        if (fold.ImageTurn(k) == Turn.None || !SpawnPad.MixedParity(x, z)) return marker;
+        var (padX, padZ) = SpawnPad.SameParity(x, z);
+        return (marker with { X = padX, Z = padZ }).Image(fold, k);
+    }
+
+    private static (double X, double Z) AuthoredOf(Pt image, Fold fold, int k)
+    {
+        var (x, z) = fold.ImageTurn(k).Inverse().About(image.X, image.Z, fold.CenterX, fold.CenterZ);
+        return Column.OnHalves(x, z);
     }
 
     /// <summary>The iron cube on the <paramref name="k"/>-th image.</summary>

@@ -68,4 +68,13 @@ public sealed class LayoutTextTests
         await Assert.That(UnreadFields.OfLayout("""{"layers":[{"heigth":3}]}""")).IsEquivalentTo(["layers[0].heigth"]);
         await Assert.That(UnreadFields.OfLayout("not a layout")).IsEmpty();
     }
+
+    [Test]
+    public async Task The_symmetry_is_read_off_the_tree_and_is_none_where_none_is_stated()
+    {
+        var stated = System.Text.Json.Nodes.JsonNode.Parse("""{"symmetry":{"mode":"mirror_x","centerX":4}}""")!.AsObject();
+
+        await Assert.That(LayoutText.Symmetry(stated)).IsEqualTo(new Geom.Fold(Geom.FoldMode.MirrorX, 4));
+        await Assert.That(LayoutText.Symmetry([])).IsEqualTo(Geom.Fold.None);
+    }
 }

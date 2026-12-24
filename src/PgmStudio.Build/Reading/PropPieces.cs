@@ -1,7 +1,7 @@
 using System.Globalization;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -16,6 +16,9 @@ public static class PropPieces
         map.Options.Props.SelectMany((prop, index) => PlacedProp.PieceOf(prop) == word
             ? Copies(prop, new PieceId(word, prop.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold)
             : []);
+
+    /// <summary>One prop as a piece on every side of the symmetry.</summary>
+    internal static IEnumerable<Piece> Copies(PlacedProp prop, Fold fold) => Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold);
 
     private static IEnumerable<Piece> Copies(PlacedProp prop, PieceId id, Fold fold)
     {
@@ -73,7 +76,7 @@ public static class PropPieces
         return Columns.Of(props.Where(prop => PieceKinds.PlacedOnGround.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
         {
             var drawn = CoveredBy(prop).ToList();
-            var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold)]);
+            var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, fold)]);
             return copies.Carries.SelectMany(carry => drawn.Select(cell => (Column)carry.ToMap(cell)));
         }));
     }

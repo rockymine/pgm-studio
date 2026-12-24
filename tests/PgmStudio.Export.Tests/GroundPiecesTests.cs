@@ -2,7 +2,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;

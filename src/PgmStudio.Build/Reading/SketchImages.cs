@@ -1,6 +1,6 @@
+using System.Text.Json;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
@@ -14,14 +14,37 @@ public sealed class SketchImages(SketchLayout? layout)
     private readonly Dictionary<SketchShape, SketchShape[]> shapes = new(ReferenceEqualityComparer.Instance);
     private readonly IReadOnlyList<Frame> frames = layout.Fold().Copies;
 
-    /// <summary>The sketch as it is stated.</summary>
-    public SketchLayout? Layout { get; } = layout;
+    /// <summary>The sketch a layout's text states; a text that will not read throws.</summary>
+    public static SketchImages Parse(string layoutJson) => new(SketchLayout.Parse(layoutJson));
+
+    /// <summary>The sketch a layout's text states, one that draws nothing where the text will not read.</summary>
+    public static SketchImages Stated(string layoutJson) => new(SketchLayout.Stated(layoutJson));
+
+    /// <summary>The document the sketch was read from, as bytes that are equal for equal documents.</summary>
+    internal byte[] Document => JsonSerializer.SerializeToUtf8Bytes(layout, SketchLayout.Json);
 
     /// <summary>The symmetry the images are made by, for comparing a column with its image.</summary>
     public Fold Fold { get; } = layout.Fold();
 
     /// <summary>The layers, in draw order.</summary>
-    public IReadOnlyList<SketchLayer> Layers { get; } = SketchLayout.Stack(layout);
+    public IReadOnlyList<SketchLayer> Layers { get; } = OnFold(SketchLayout.Stack(layout), layout.Fold());
+
+    /// <summary>The modifiers of the stack, in the order they run, the ones switched off among them.</summary>
+    public IReadOnlyList<SketchModifierJson> Modifiers => layout?.Modifiers ?? [];
+
+    /// <summary>How many of the ground's fixes run, or null for all of them.</summary>
+    public int? Fixes => layout?.Fixes;
+
+    /// <summary>The id of every piece drawn from layers: the stated ones, then the ones only a layer names.</summary>
+    public IReadOnlyList<string> PieceIds =>
+        [.. (layout?.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>().Where(id => id.Length > 0)
+            .Concat(Layers.Where(layer => layer.OfPiece).Select(layer => layer.Piece!)).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>What kind of piece <paramref name="id"/> is.</summary>
+    public string KindOf(string id) => layout?.KindOf(id) ?? PieceKinds.Object;
+
+    /// <summary>A modifier as the ground solve runs it, or null where it is off or moves no ground.</summary>
+    internal ModifierSpec? Run(SketchModifierJson modifier) => modifier.Off ? null : ModifierReader.SpecOf(modifier, Of(modifier.Mask));
 
     /// <summary>The number of each image beyond the drawn one.</summary>
     public IEnumerable<int> Further => Enumerable.Range(1, frames.Count);
@@ -29,6 +52,14 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>Whether <paramref name="layer"/> sets <paramref name="shape"/> on every image.</summary>
     public static bool Mirrors(SketchLayer layer, string shape) =>
         layer.Groups.Count == 0 || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape));
+
+    /// <summary>The columns of a shape without copies; one that is its own image takes every image of its columns.</summary>
+    internal static IEnumerable<Column> DrawnOnce(Shape shape, Fold fold)
+    {
+        if (shape.Kind != ShapeKind.Area || fold.SelfImage(shape.Outline) is null) return shape.Cells();
+        var cells = shape.Cells().ToList();
+        return cells.Concat(fold.Copies.SelectMany(image => cells.Select(cell => (Column)image.ToMap(cell)))).Distinct();
+    }
 
     /// <summary>What <paramref name="shape"/> is on <paramref name="image"/>, itself on image zero; a line is carried as its band.</summary>
     public SketchShape Of(SketchShape shape, int image)
@@ -49,7 +80,7 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>The areas of <paramref name="mask"/> on every image it is set on.</summary>
     public IReadOnlyList<MaskArea> Of(ModifierMaskJson? mask)
     {
-        var areas = Stated(mask);
+        var areas = AreasOf(mask);
         return mask?.Mirror == true ? MaskArea.Fanned(areas, Fold) : areas;
     }
 
@@ -58,9 +89,17 @@ public sealed class SketchImages(SketchLayout? layout)
 
     /// <summary>The areas of <paramref name="mask"/> as they are drawn, each with the images it is set on.</summary>
     public IReadOnlyList<CarveArea> CarvedBy(ModifierMaskJson? mask) =>
-        [.. Stated(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];
+        [.. AreasOf(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];
 
-    private static List<MaskArea> Stated(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).Select(SketchTerraform.AreaOf).OfType<MaskArea>()];
+    private static List<MaskArea> AreasOf(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).Select(ModifierReader.AreaOf).OfType<MaskArea>()];
+
+    private static IReadOnlyList<SketchLayer> OnFold(IReadOnlyList<SketchLayer> layers, Fold fold)
+    {
+        foreach (var layer in layers)
+            foreach (var shape in layer.Shapes)
+                shape.DrawnOnceOn = fold.Order > 1 && !Mirrors(layer, shape.Id) ? fold : null;
+        return layers;
+    }
 
     private SketchShape Carried(SketchShape shape, Frame image)
     {

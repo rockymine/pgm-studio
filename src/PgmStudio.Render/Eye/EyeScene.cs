@@ -1,8 +1,10 @@
+using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Image;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Render.Eye;
 
@@ -121,7 +123,9 @@ public sealed class EyeScene
                     }
                     var faces = id == 175 && (nibble & 8) != 0
                         ? BlockFaces.UpperHalf(world.GetBlock(x, y - 1, z).Data)
-                        : BlockFaces.Of(id, nibble);
+                        : id is Blocks.StandingBanner or Blocks.WallBanner && BannerColor(chunk, (x, y, z)) is { } dye
+                            ? BlockFaces.Banner(dye)
+                            : BlockFaces.Of(id, nibble);
                     if (faces is { Form: FaceForm.Hidden }) continue;
                     var tint = Tint(faces, id, nibble, world.GetBiome(x, z), x, z);
                     if (!index.TryGetValue((id, nibble, tint, Joins.None), out var slot))
@@ -175,6 +179,11 @@ public sealed class EyeScene
         }
         foreach (var (cell, slot) in updates) cells[cell] = slot;
     }
+
+    private static string? BannerColor(VoxelWorld.ChunkData chunk, BlockPlace at) =>
+        chunk.TileEntities.FirstOrDefault(tile => tile.Get<NbtInt>("x")?.Value == at.X
+            && tile.Get<NbtInt>("y")?.Value == at.Y && tile.Get<NbtInt>("z")?.Value == at.Z)?.Get<NbtInt>("Base") is { } dye
+            ? WoolColors.AtDyeDamage(dye.Value) : null;
 
     private static uint Tint(BlockFaces? faces, int id, int data, byte biome, int x, int z) =>
         BlockSprites.Tint(faces, id, data, biome, x, z);

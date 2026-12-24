@@ -4,7 +4,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>The ground lofted out from a polyline's edge on the sides it states, over rungs square to the line.</summary>
 public static class SideLoft

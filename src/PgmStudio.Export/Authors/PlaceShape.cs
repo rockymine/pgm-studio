@@ -31,7 +31,7 @@ public static class PlaceShape
         var (shape, refusal) = Of(place, floor ?? 0, radius ?? PlaceAreas.Reach);
         if (refusal is not null) return GeometryEdit.Refused(refusal);
 
-        var layers = SketchLayout.Stack(SketchLayout.Stated(layoutJson ?? "{}"));
+        var layers = LayoutText.Layers(layoutJson);
         if (layers.Any(layer => layer.Shapes.Any(drawn => drawn.Id == placeId)))
             return GeometryEdit.Refused(new Finding(RequestRules.Taken,
                 $"the layout already draws a shape '{placeId}'", Field: "id", Subjects: [placeId]));
