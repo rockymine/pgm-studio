@@ -466,15 +466,15 @@ public sealed class TerrainThemeScopeTests
 
     /// <summary>A thing layer ten courses up holding the given shapes as one group, fanned by
     /// <paramref name="mode"/> about the origin where <paramref name="mirrors"/> says so.</summary>
-    private static string Thing(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
+    private static string Piece(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
     {
         Symmetry = new Fold(FoldModes.Asked(mode), 0, 0),
-        Things = [new SketchThing { Id = "thing", Kind = PieceKinds.Object }],
+        Pieces = [new SketchPiece { Id = "thing", Kind = PieceKinds.Object }],
         Layers =
         [
             new SketchLayer
             {
-                Id = "thing", BaseY = Course, Thing = "thing",
+                Id = "thing", BaseY = Course, Piece = "thing",
                 Layout = new SketchShapes
                 {
                     Shapes = [.. shapes],
@@ -501,7 +501,7 @@ public sealed class TerrainThemeScopeTests
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson),
                              foldAt: DressingScope.SymmetryOf(layoutJson).Canonical,
-                             floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "thing" });
+                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "thing" });
         return terrain.World;
     }
 
@@ -551,7 +551,7 @@ public sealed class TerrainThemeScopeTests
     [Arguments("rot_90")]
     public async Task Every_image_of_a_fanned_made_thing_points_at_the_image_of_its_wall(string mode)
     {
-        var world = Painted(Thing(mode, mirrors: true, Pointing()));
+        var world = Painted(Piece(mode, mirrors: true, Pointing()));
 
         for (var image = 0; image < FoldModes.Asked(mode).Order(); image++)
         {
@@ -585,7 +585,7 @@ public sealed class TerrainThemeScopeTests
         const int LadderLookingSouth = 3;
         var wall = new Fold(FoldMode.Rot180).ImageCell(WallCell.X, WallCell.Z, 1);
         var ladderCell = (wall.X, wall.Z + 1);
-        var world = Painted(Thing("rot_180", mirrors: false,
+        var world = Painted(Piece("rot_180", mirrors: false,
             Block("wall", wall, Wall, 0),
             Block("ladder", ladderCell, Blocks.Ladder, LadderLookingSouth)));
 

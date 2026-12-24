@@ -6,9 +6,9 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>One team's walk from its spawns to a thing it has to reach.</summary>
+/// <summary>One team's walk from its spawns to a place it has to reach.</summary>
 /// <param name="Team">The team walking.</param>
-/// <param name="To">The thing walked to.</param>
+/// <param name="To">The place walked to.</param>
 /// <param name="Word">The region or piece kind it counts as.</param>
 /// <param name="Blocks">The blocks a reading names.</param>
 /// <param name="Cost">What the walk costs, or null where there is none.</param>
@@ -54,12 +54,12 @@ public static class TeamWays
     private static List<TeamWay> Of(Space space, string team, MeasureWay walk)
     {
         var ground = Ground(space, team);
-        var spawns = space.Stood.Where(thing => thing.Role == PlayRole.Start && Same(thing.Team, team)).ToList();
+        var spawns = space.Stood.Where(place => place.Role == PlayRole.Start && Same(place.Team, team)).ToList();
         var starts = spawns.Select(spawn => (spawn.Subject, spawn.Seat, Field: spawn.Seat is { } seat && ground.Passable.Contains(seat)
             ? Walks.Field(seat, ground, walk) : new Dictionary<WalkPlace, WalkCost>())).ToList();
-        var targets = space.Stood.Where(thing => !Same(thing.Team, team) || thing.Role != PlayRole.Start)
-            .Where(thing => thing.Role != PlayRole.Score || thing.Team.Length == 0 || Same(thing.Team, team))
-            .Concat(space.Deliveries.Where(thing => Same(thing.Team, team))).ToList();
+        var targets = space.Stood.Where(place => !Same(place.Team, team) || place.Role != PlayRole.Start)
+            .Where(place => place.Role != PlayRole.Score || place.Team.Length == 0 || Same(place.Team, team))
+            .Concat(space.Deliveries.Where(place => Same(place.Team, team))).ToList();
 
         var kit = SpawnKit.Blocks(space.Stated, space.Standing!.Build).Sum(stack => stack.Amount);
         var ways = targets.Select(target =>

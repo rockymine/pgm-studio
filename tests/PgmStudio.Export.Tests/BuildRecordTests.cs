@@ -96,11 +96,11 @@ public sealed class BuildRecordTests
     {
         var standing = new Dictionary<PieceId, int>();
         foreach (var (name, _, record) in Built.Value)
-            foreach (var (thing, height) in HeightDifference.OfThings(record)
+            foreach (var (piece, height) in HeightDifference.OfPieces(record)
                          .Where(entry => Standing.Contains(entry.Key.Kind)))
-                standing[thing with { Unit = $"{name}:{thing.Unit}" }] = height;
+                standing[piece with { Unit = $"{name}:{piece.Unit}" }] = height;
 
-        await Assert.That(standing.Keys.Select(thing => thing.Kind).Distinct()).IsEquivalentTo(Standing);
+        await Assert.That(standing.Keys.Select(piece => piece.Kind).Distinct()).IsEquivalentTo(Standing);
         await Assert.That(standing.Where(entry => entry.Value != 0)).IsEmpty();
     }
 

@@ -40,6 +40,6 @@ public static class Contents
     {
         var ground = space.Once("ground extent", () => Columns.Of(space.Record.Every.Where(entry => entry.Held.Piece.OfTheGround).Select(entry => (Column)entry.Cell)).Bounds);
         return subject.BlocksIn(space.Record).Keys.Any(cell => ground.Contains(cell.X, cell.Z))
-            ? Columns.Of(space.Record.BlocksOf(subject.Thing(), part).Keys).Components().Count : null;
+            ? Columns.Of(space.Record.BlocksOf(subject.OnePiece(), part).Keys).Components().Count : null;
     }
 }

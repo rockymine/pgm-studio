@@ -20,7 +20,7 @@ internal static class PastReadings
         : WaysPast.Of(space, taken, walk).Where(entry => entry.Past.Placed > 0).OrderByDescending(entry => entry.Past.Placed).Take(1)
             .Select(entry => new Reading(false, Says: $"the way {Named(entry.Way)} asks for {entry.Past.Placed} more blocks round it"));
 
-    /// <summary>The width of the way past a piece that leaves one; to a named thing, 0 where it leads through.</summary>
+    /// <summary>The width of the way past a piece that leaves one; to a named piece, 0 where it leads through.</summary>
     internal static TakesReading Width(MeasureWay walk) => (space, subject, against, broken) =>
         Taken(space, subject) is not { } taken ? null
         : WaysPast.Width(space, taken, broken, walk, against?.Word) is not var (width, way) || (width == 0 && against is null) ? []

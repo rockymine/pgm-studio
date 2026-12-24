@@ -7,7 +7,7 @@ namespace PgmStudio.Measures;
 /// <param name="Role">What it is in the layout, a <see cref="LayoutRoles"/> word.</param>
 /// <param name="Rect">The columns it covers.</param>
 /// <param name="AlongX">Whether its ridge runs along x.</param>
-/// <param name="Name">The id of the thing it belongs to, or null.</param>
+/// <param name="Name">The id of the piece it belongs to, or null.</param>
 /// <param name="Foot">How far it starts over the ground or floor, in blocks.</param>
 /// <param name="Top">How far it ends over the ground or floor, in blocks.</param>
 /// <param name="At">Its middle, where that is no middle of whole columns, or null.</param>

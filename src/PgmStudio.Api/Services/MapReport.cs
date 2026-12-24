@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Build.Scan;
 using PgmStudio.Build.Builder;
@@ -127,13 +128,13 @@ internal sealed class MapReport(
             reads.Add(Section(read, SectionAxis.AlongX, box.MinX, box.LastX, (box.MinZ + box.LastZ) / 2, every));
             reads.Add(Section(read, SectionAxis.AlongZ, box.MinZ, box.LastZ, (box.MinX + box.LastX) / 2, every));
 
-            foreach (var (name, thing) in Things(built, layout))
+            foreach (var (name, piece) in Pieces(built, layout))
             {
-                var (centreX, centreZ) = ((thing.MinX + thing.LastX) / 2, (thing.MinZ + thing.LastZ) / 2);
+                var (centreX, centreZ) = ((piece.MinX + piece.LastX) / 2, (piece.MinZ + piece.LastZ) / 2);
                 reads.Add(TransectRead($"transect {name} along x", read, box,
-                    (thing.MinX - Overshoot, centreZ), (thing.LastX + Overshoot, centreZ)));
+                    (piece.MinX - Overshoot, centreZ), (piece.LastX + Overshoot, centreZ)));
                 reads.Add(TransectRead($"transect {name} along z", read, box,
-                    (centreX, thing.MinZ - Overshoot), (centreX, thing.LastZ + Overshoot)));
+                    (centreX, piece.MinZ - Overshoot), (centreX, piece.LastZ + Overshoot)));
             }
         }
 
@@ -291,7 +292,7 @@ internal sealed class MapReport(
     private static ColumnRect? Extent(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? null : ColumnRect.Around(surface.Keys);
 
-    private static IEnumerable<(string Name, ColumnRect Box)> Things(BuiltWorld built, SketchLayout? layout)
+    private static IEnumerable<(string Name, ColumnRect Box)> Pieces(BuiltWorld built, SketchLayout? layout)
     {
         var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
@@ -312,12 +313,13 @@ internal sealed class MapReport(
             yield return ($"{claim.Piece.Kind} {claim.Piece.Unit}",
                 ColumnRect.Around(claim.Cells));
 
-        var thingOf = SketchLayout.Stack(layout).Where(layer => layer.OfThing && layer.Id is { Length: > 0 })
-                                                .ToDictionary(layer => layer.Id!, layer => layer.Thing!, StringComparer.Ordinal);
-        foreach (var thing in (built.Columns ?? []).Where(segment => thingOf.ContainsKey(segment.Layer))
-                                                   .GroupBy(segment => thingOf[segment.Layer]))
-            yield return ($"thing {thing.Key}",
-                ColumnRect.Around(thing.Select(segment => new Column(segment.X, segment.Z))));
+        var pieceOf = SketchLayout.Stack(layout).Where(layer => layer.OfPiece && layer.Id is { Length: > 0 })
+                                                .ToDictionary(layer => layer.Id!, layer => layer.Piece!, StringComparer.Ordinal);
+        var drawn = SketchRasterizer.DrawnPieces(layout);
+        foreach (var piece in (built.Columns ?? []).Where(segment => pieceOf.ContainsKey(segment.Layer))
+                                                   .GroupBy(segment => pieceOf[segment.Layer]))
+            yield return ($"piece {new PieceId(drawn.First(one => one.Id == piece.Key).Kind, piece.Key, 0)}",
+                ColumnRect.Around(piece.Select(segment => new Column(segment.X, segment.Z))));
     }
 
     private static ColumnRect Around(Pt point, int reach) => ColumnRect.Around([Column.Holding(point.X, point.Z)]).Grown(reach);

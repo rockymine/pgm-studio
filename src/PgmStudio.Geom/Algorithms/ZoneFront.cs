@@ -82,7 +82,7 @@ public static class ZoneFront
         }
     }
 
-    /// <summary>The front between two teams' things with the middle zone against it, or null where no coasts face each other.</summary>
+    /// <summary>The front between two teams' places with the middle zone against it, or null where no coasts face each other.</summary>
     public static Reading? Read(Grid grid, IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second)
     {
         if (first.Count == 0 || second.Count == 0) return null;

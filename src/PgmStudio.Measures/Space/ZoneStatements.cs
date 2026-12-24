@@ -7,7 +7,7 @@ namespace PgmStudio.Measures;
 /// <summary>What the intent states about building: the columns players may build in and where each of two teams stands.</summary>
 /// <param name="Zone">Every column of the build areas, symmetry copies included, less the holes.</param>
 /// <param name="First">The first team's spawns, defended wools, destroyables and cores.</param>
-/// <param name="Second">The second team's things.</param>
+/// <param name="Second">The second team's places.</param>
 /// <param name="OverVoid">Whether players build only over void outside the zone.</param>
 /// <param name="Spawns">Every spawn point, symmetry copies included.</param>
 /// <param name="Floor">The course void is read from: the kill height, else 0.</param>
@@ -15,7 +15,7 @@ public sealed record ZoneStatements(
     IReadOnlySet<Column> Zone, IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second,
     bool OverVoid, IReadOnlyList<Pt>? Spawns = null, int Floor = 0)
 {
-    /// <summary>The statements of the intent <paramref name="standing"/> answers for; a map without two teams states no team things.</summary>
+    /// <summary>The statements of the intent <paramref name="standing"/> answers for; a map without two teams states no team places.</summary>
     public static ZoneStatements Of(Standing standing)
     {
         var intent = standing.Intent;
@@ -34,10 +34,10 @@ public sealed record ZoneStatements(
         var expanded = SymmetryExpander.Expand(standing.Intent);
         var teams = (expanded.Teams ?? []).Select(team => team.Id).ToList();
         if (teams.Count != 2) return ([], []);
-        return (Things(standing, expanded, teams[0]), Things(standing, expanded, teams[1]));
+        return (PlacesOf(standing, expanded, teams[0]), PlacesOf(standing, expanded, teams[1]));
     }
 
-    private static List<(double X, double Z)> Things(Standing standing, MapIntent expanded, string team) =>
+    private static List<(double X, double Z)> PlacesOf(Standing standing, MapIntent expanded, string team) =>
     [
         .. expanded.Spawns.Where(spawn => Same(spawn.Team, team)).Select(standing.PointOf).Select(point => (point.X, point.Z)),
         .. (expanded.Wools ?? []).Where(wool => Same(wool.Owner, team)).Select(standing.PointOf).Select(point => (point.X, point.Z)),

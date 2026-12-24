@@ -84,7 +84,7 @@ public static class FluidOperations
                 if (!ground.TryGetValue((x, z), out var top) || top < 2) continue;
                 var surfaceSolid = top - 1;
                 if (DressingPalette.IsStamp(laying.GetBlock(x, surfaceSolid, z).Id)) continue;
-                cells.Add((x, z, surfaceSolid, cell.Depth, !context.OpenToFluid(x, z) && context.KeptClearAt(x, z) != KeepOut.Thing, station));
+                cells.Add((x, z, surfaceSolid, cell.Depth, !context.OpenToFluid(x, z) && context.KeptClearAt(x, z) != KeepOut.Piece, station));
                 lowest[station] = Math.Min(lowest[station], surfaceSolid);
             }
             if (cells.Count == 0) continue;
@@ -108,7 +108,7 @@ public static class FluidOperations
                     continue;
                 }
                 if (!fillOnly && bedFloor >= 1 && bedFloor <= surfaceSolid) Bank(laying, fluid, piece.Id, x, bedFloor, z, context.Symmetry, carry.Turn);
-                if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Thing) claims.Claim(x, z);
+                if (!fillOnly && context.KeptClearAt(x, z) != KeepOut.Piece) claims.Claim(x, z);
                 covered.Add((x, z));
             }
         }

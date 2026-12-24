@@ -72,7 +72,7 @@ src/PgmStudio.Build/Scan/LaidColumns.cs	-	1
 src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	-	1
 src/PgmStudio.Build/Scan/SurfaceExtractors.cs	-	1
 src/PgmStudio.Build/Scan/WorldLayer.cs	-	1
-src/PgmStudio.Build/Sketch/BoardThing.cs	-	1
+src/PgmStudio.Build/Sketch/DrawnPiece.cs	-	1
 src/PgmStudio.Build/Sketch/FirstStep.cs	-	1
 src/PgmStudio.Build/Sketch/FootprintProbe.cs	-	1
 src/PgmStudio.Build/Sketch/GroundFixes.cs	-	1

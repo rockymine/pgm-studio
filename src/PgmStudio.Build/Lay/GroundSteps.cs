@@ -18,13 +18,13 @@ public static class GroundSteps
     /// <param name="terrain">The empty terrain laid into, its surfaces already read.</param>
     /// <param name="columns">The runs the ground ends as.</param>
     /// <param name="moves">What made the ground, in order.</param>
-    /// <param name="things">The things whose layers' runs are their own.</param>
+    /// <param name="pieces">The pieces whose layers' runs are their own.</param>
     public static void Lay(BuiltTerrain terrain, IReadOnlyCollection<ColumnSegment> columns, IReadOnlyList<GroundMove> moves,
-                           IReadOnlyList<BoardThing> things)
+                           IReadOnlyList<DrawnPiece> pieces)
     {
         var solid = Solid(columns);
-        var ofLayer = PiecesByLayer(things);
-        var standing = ThingsAt(terrain, columns, ofLayer);
+        var ofLayer = PiecesByLayer(pieces);
+        var standing = PiecesAt(terrain, columns, ofLayer);
         foreach (var move in moves)
         {
             LayDrawn(terrain, solid, move.Drawn.Where(shape => !ofLayer.ContainsKey(shape.Layer)));
@@ -96,11 +96,11 @@ public static class GroundSteps
         return solid;
     }
 
-    private static Dictionary<string, PieceId> PiecesByLayer(IReadOnlyList<BoardThing> things) =>
-        things.SelectMany(thing => thing.Layers.Select(layer => (layer, thing))).DistinctBy(entry => entry.layer)
-              .ToDictionary(entry => entry.layer, entry => new PieceId(entry.thing.Kind, entry.thing.Id, 0), StringComparer.Ordinal);
+    private static Dictionary<string, PieceId> PiecesByLayer(IReadOnlyList<DrawnPiece> pieces) =>
+        pieces.SelectMany(piece => piece.Layers.Select(layer => (layer, piece))).DistinctBy(entry => entry.layer)
+              .ToDictionary(entry => entry.layer, entry => new PieceId(entry.piece.Kind, entry.piece.Id, 0), StringComparer.Ordinal);
 
-    private static Dictionary<Column, List<ColumnPiece>> ThingsAt(
+    private static Dictionary<Column, List<ColumnPiece>> PiecesAt(
         BuiltTerrain terrain, IEnumerable<ColumnSegment> columns, Dictionary<string, PieceId> ofLayer)
     {
         var at = new Dictionary<Column, List<ColumnPiece>>();
@@ -114,13 +114,13 @@ public static class GroundSteps
         return at;
     }
 
-    private static IEnumerable<ColumnPiece> Split(GroundMove move, Column cell, IReadOnlyList<ColumnPiece> things)
+    private static IEnumerable<ColumnPiece> Split(GroundMove move, Column cell, IReadOnlyList<ColumnPiece> pieces)
     {
         var taken = default(CourseSet);
         IReadOnlyList<ColumnPiece> stack = move.Owned.TryGetValue(cell, out var owned) ? owned
             : move.Maker is { } maker ? [new ColumnPiece(maker, move.Courses[cell], move.Part)] : [];
         foreach (var run in stack.Reverse())
-            foreach (var held in things.Reverse().Select(thing => new ColumnPiece(thing.Piece, thing.Courses.Intersect(run.Courses), run.Part))
+            foreach (var held in pieces.Reverse().Select(piece => new ColumnPiece(piece.Piece, piece.Courses.Intersect(run.Courses), run.Part))
                                        .Append(run))
             {
                 var kept = held.Courses.Except(taken);

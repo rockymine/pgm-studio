@@ -99,7 +99,7 @@ public sealed class DressingScopeTests
         await Assert.That(keptClear(20, 20)).IsEqualTo(KeepOut.WoolRoom);  // the wool
         await Assert.That(keptClear(30, 30)).IsEqualTo(KeepOut.Built);
         await Assert.That(keptClear(32, 32)).IsEqualTo(KeepOut.Beside);
-        await Assert.That(keptClear(10, 30)).IsEqualTo(KeepOut.Thing);
+        await Assert.That(keptClear(10, 30)).IsEqualTo(KeepOut.Piece);
         await Assert.That(keptClear(11, 30)).IsEqualTo(KeepOut.Beside);
         await Assert.That(keptClear(15, 34)).IsNull();                     // plain terrain
     }

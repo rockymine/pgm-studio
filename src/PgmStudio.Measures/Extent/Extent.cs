@@ -57,7 +57,7 @@ public static class Extent
     public static IReadOnlyDictionary<PieceId, List<Column>> Within(WorldProvenance record, Subject subject, string kind)
     {
         var own = subject.BlocksIn(record).Keys.Order().ToList();
-        return Subject.Things(record, kind).Select(piece => (Piece: piece, Box: Box(record, piece)!.Value))
+        return Subject.Pieces(record, kind).Select(piece => (Piece: piece, Box: Box(record, piece)!.Value))
             .Select(room => (room.Piece, Cells: own.Where(cell => room.Box.Contains(cell.X, room.Box.MinY, cell.Z)).ToList()))
             .Where(room => room.Cells.Count > 0).ToDictionary(room => room.Piece, room => room.Cells);
     }
@@ -70,10 +70,10 @@ public static class Extent
             .GroupBy(shared => shared.Piece!.Value, shared => shared.Cell).ToDictionary(group => group.Key, group => group.ToList());
 
         PieceId? At(Column cell) =>
-            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.ThingOf(held.Piece)).LastOrDefault(piece => piece?.Kind == kind);
+            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece?.Kind == kind);
     }
 
-    /// <summary>How far a build zone reaches across the front between two teams' things, or null where nothing reads.</summary>
+    /// <summary>How far a build zone reaches across the front between two teams' spawns and goals, or null where nothing reads.</summary>
     public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone,
         IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
         ZoneFront.Read(GridOf(world, record, zone, floor), first, second);

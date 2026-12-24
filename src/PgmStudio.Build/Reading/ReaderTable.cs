@@ -39,7 +39,7 @@ public static class ReaderTable
         Drawn("rooms", false, [PieceKinds.Room], map => Moved(map, PieceKinds.Room)),
         Drawn("modifiers", false, [PieceKinds.Modifier], map => Moved(map, PieceKinds.Modifier)),
         Drawn("fixes", false, [PieceKinds.Fix], map => Moved(map, PieceKinds.Fix)),
-        Drawn("things", false, PieceKinds.All, Things),
+        Drawn("things", false, PieceKinds.All, DrawnPieces),
         Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundSteps.Rest])),
         Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),
         Stated("wools", true, [PieceKinds.WoolRoom], Wools),
@@ -101,8 +101,8 @@ public static class ReaderTable
     private static IEnumerable<Piece> Moved(ReadMap map, string word) =>
         Laid(map, map.Ground.Moves.SelectMany(move => move.Pieces).Where(piece => piece.Kind == word).Distinct());
 
-    private static IEnumerable<Piece> Things(ReadMap map) =>
-        Laid(map, map.Ground.ThingPieces.Except(map.Ground.Enclosures.Select(enclosure => enclosure.Piece)));
+    private static IEnumerable<Piece> DrawnPieces(ReadMap map) =>
+        Laid(map, map.Ground.DrawnPieceIds.Except(map.Ground.Enclosures.Select(enclosure => enclosure.Piece)));
 
     private static IEnumerable<Piece> Enclosures(ReadMap map) => map.Ground.Enclosures.GroupBy(enclosure => enclosure.Piece)
         .Select(copies => new Piece(copies.Key, Everywhere, Settings: new EnclosureSettings([.. copies])));

@@ -34,11 +34,11 @@ public static class Relations
     public static Reading LiesLevel(Space space, Subject subject) =>
         HeightDifference.Beside(space.Record, subject) is { Count: > 0 } drops && drops.Values.All(drop => drop == 0);
 
-    /// <summary>Whether the subject and every thing joined to it, step by step, keep one step clear of the ground.</summary>
+    /// <summary>Whether the subject and every piece joined to it, step by step, keep one step clear of the ground.</summary>
     public static Reading FloatsWithWhatItTouches(Space space, Subject subject)
     {
         var record = space.Record;
-        var joined = new HashSet<PieceId> { subject.Thing() };
+        var joined = new HashSet<PieceId> { subject.OnePiece() };
         var group = new Dictionary<Column, CourseSet>(subject.BlocksIn(record));
         var reached = true;
         while (reached)
@@ -71,7 +71,7 @@ public static class Relations
 
     /// <summary>Whether the first subject shares no block and no block face with another piece of the second's kind.</summary>
     public static Reading SharesNoFace(Space space, Subject first, Subject second) =>
-        Distance.Touching(space, first.Thing(), second.Word!) is { } met
+        Distance.Touching(space, first.OnePiece(), second.Word!) is { } met
             ? new Reading(false, Where: [met.At], Says: $"it meets {met.Piece} there", Against: met.Piece)
             : true;
 
@@ -115,7 +115,7 @@ public static class Relations
         space.Surface is { } surface && subject.BlocksIn(space.Record) is var own && own.Values.Min(courses => courses.Lowest) == 0
             ? new Reading(own.Keys.Any(surface.ContainsKey), Says: "it stands on the bottom of the world with no ground in any of its columns") : null;
 
-    /// <summary>Whether both ends of a road lie at another thing, a cave mouth, another road or the void.</summary>
+    /// <summary>Whether both ends of a road lie at another piece, a cave mouth, another road or the void.</summary>
     public static Reading? EndsAtAPlace(Space space, Subject road, Other other)
     {
         if (space is not { World: not null, Surface: { } surface } || Readings.Line(space, road) is not { } line) return null;
@@ -125,7 +125,7 @@ public static class Relations
         return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
             Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
 
-        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record.ThingOf(held.Piece), held.Part));
+        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record.WholePieceOf(held.Piece), held.Part));
         bool Mouth(Column end) => surface.TryGetValue(end, out var top)
             && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
     }
@@ -145,13 +145,13 @@ public static class Relations
         return new Reading(shown.Count == 0, Where: [.. shown.Select(cell => (cell.X, level, cell.Z))]);
     }
 
-    /// <summary>Whether no bedrock is seen but of the things <paramref name="shown"/>, from the side each may show it on.</summary>
+    /// <summary>Whether no bedrock is seen but of the pieces <paramref name="shown"/>, from the side each may show it on.</summary>
     public static Reading? BedrockHidden(Space space, Subject map, Other shown) =>
         Blockwise(space, id => id == Blocks.Bedrock, (world, x, y, z) =>
         {
             var held = space.Record.BlockAt(x, y, z);
-            var allowed = held is { } block ? shown.Things.Where(thing => thing.Names(block.Piece, block.Part)).ToList() : [];
-            return !Cover.Seen(world, x, y, z).Any(face => (y > 0 || face.Y > 0) && !allowed.Any(thing => thing.Face is null || thing.Face == face));
+            var allowed = held is { } block ? shown.Subjects.Where(named => named.Names(block.Piece, block.Part)).ToList() : [];
+            return !Cover.Seen(world, x, y, z).Any(face => (y > 0 || face.Y > 0) && !allowed.Any(named => named.Face is null || named.Face == face));
         });
 
     /// <summary>Whether every fluid block is walled in, open only to the void or to a fall into fluid.</summary>
@@ -174,11 +174,11 @@ public static class Relations
         space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
         || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(piece)));
 
-    /// <summary>Whether bedrock stands only in one of the things <paramref name="allowed"/> or as the world's floor.</summary>
+    /// <summary>Whether bedrock stands only in one of the pieces <paramref name="allowed"/> or as the world's floor.</summary>
     public static Reading? BedrockWhereAllowed(Space space, Subject map, Other allowed) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>
     {
         var held = space.Record.BlockAt(x, y, z);
-        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(space.Record.ThingOf(block.Piece), block.Part));
+        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(space.Record.WholePieceOf(block.Piece), block.Part));
     });
 
     /// <summary>Whether no surfacing block of the ground lies under another, or under a full block but snow and leaves.</summary>
@@ -226,7 +226,7 @@ public static class Relations
     }
 
     private static IReadOnlyList<WalkPlace>? Inside(Space space, Subject subject) =>
-        space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.Thing()) : null;
+        space.Ground is { } ground ? space.Once(nameof(Cover.Inside), () => Cover.Inside(space.Record, ground)).GetValueOrDefault(subject.OnePiece()) : null;
 
     /// <summary>Whether no strip a player walks lies between a room's wall and the void.</summary>
     public static Reading? VoidAtWalls(Space space, Subject room)
@@ -254,7 +254,7 @@ public static class Relations
     public static Reading? DoorFloorLevel(Space space, Subject box)
     {
         if (space.Ground is not { } ground || FrameOf(space, box) is not { } frame) return null;
-        var floor = space.Record.BlocksOf(box.Thing(), StampParts.Floor);
+        var floor = space.Record.BlocksOf(box.OnePiece(), StampParts.Floor);
         if (floor.Count == 0) return null;
         var sills = floor.Select(held => (At: held.Key, Top: held.Value.Highest, Out: frame.ToMap(frame.ToLocal(held.Key).Shifted(0, 1))))
             .Where(sill => !floor.ContainsKey(sill.Out))
@@ -311,10 +311,10 @@ public static class Relations
                 + $"off its middle by {alongX:0.#} along x and {alongZ:0.#} along z"));
     }
 
-    /// <summary>Whether a column of the subject holds a block of one of the things <paramref name="held"/>; its corners are named.</summary>
+    /// <summary>Whether a column of the subject holds a block of one of the pieces <paramref name="held"/>; its corners are named.</summary>
     public static Reading? HoldsAnObjective(Space space, Subject subject, Other held) =>
         Extent.Box(space.Record, subject) is { } box
-            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(space.Record.ThingOf(there.Piece), there.Part))),
+            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(space.Record.WholePieceOf(there.Piece), there.Part))),
                 Where: [(box.MinX, box.MinY, box.MinZ), (box.LastX, box.LastY, box.LastZ)])
             : null;
 
@@ -333,15 +333,15 @@ public static class Relations
 
     /// <summary>Whether the nearest other copy of a drawn piece's recipe stands at another turn, or null without one.</summary>
     public static Reading? NearestCopyTurned(Space space, Subject subject) =>
-        Copies.Closest(space, subject.Thing()) is var (piece, other)
+        Copies.Closest(space, subject.OnePiece()) is var (piece, other)
             ? new Reading(other.Placement.Frame.Turn != piece.Placement.Frame.Turn, Where: Copies.At(space, piece), Says: Copies.Words(piece), Against: other.Id)
             : null;
 
-    /// <summary>Whether none of the things <paramref name="roofing"/> roofs the seat at a goal, or null where nobody stands there.</summary>
-    public static Reading? UnderNoThing(Space space, Subject subject, Other roofing)
+    /// <summary>Whether none of the pieces <paramref name="roofing"/> roofs the seat at a goal, or null where nobody stands there.</summary>
+    public static Reading? UnderNoRoof(Space space, Subject subject, Other roofing)
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
-        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record.ThingOf(roof.Piece), roof.Part)) return true;
+        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record.WholePieceOf(roof.Piece), roof.Part)) return true;
         return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece}", Against: roof.Piece);
     }
 

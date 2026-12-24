@@ -780,7 +780,7 @@ public static class Glossary
             "The size through one slab, such as one band of a band stack or a wall, whichever way the slab lies.",
             [], ["band", "depth", "extent"]),
         new("thing",
-            "One structure, prop or object on a map, with an id and a kind; the layers naming it draw it, and they are not ground.",
+            "The layout's field for a structure drawn out of layers, with an id and a kind.",
             ["made thing"], ["layer", "seat", "structure", "prop", "object"]),
         new("timber frame",
             "A building's corner posts, beam ends and the laid log course they belong to; the three are one frame and one wood.",

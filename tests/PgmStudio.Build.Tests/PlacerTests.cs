@@ -130,7 +130,7 @@ public sealed class PlacerTests
         Placer.Place(new VoxelWorld(), record, new Stamp([StampPart.Of("cube", new ColumnRect(0, 0, 2, 2).Box(0, 1).Blocks(), Blocks.IronBlock)]),
             new Placement(new Frame((10, 10)), new Height.Area(difference)), Goal);
 
-        await Assert.That(HeightDifference.OfThings(record)[Goal]).IsEqualTo(difference);
+        await Assert.That(HeightDifference.OfPieces(record)[Goal]).IsEqualTo(difference);
     }
 
     [Test]

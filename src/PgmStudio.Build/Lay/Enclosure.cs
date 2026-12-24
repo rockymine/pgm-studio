@@ -68,10 +68,10 @@ public sealed record Enclosure(
     /// <summary>The parts laid among the first steps, before any standing shape; the rest are laid after the ground's fixes.</summary>
     public static readonly string[] FirstParts = [StampParts.Treads, StampParts.Plates];
 
-    /// <summary>The thing this enclosure is, derived from its touching floors, under its id.</summary>
-    public BoardThing Thing => new(Id, PieceKinds.Enclosure, Layers);
+    /// <summary>The piece this enclosure is, derived from its touching floors, under its id.</summary>
+    public DrawnPiece Drawn => new(Id, PieceKinds.Enclosure, Layers);
 
-    /// <summary>The piece of <see cref="Thing"/>, which every copy shares.</summary>
+    /// <summary>The piece of <see cref="Drawn"/>, which every copy shares.</summary>
     public PieceId Piece => new(PieceKinds.Enclosure, Id, 0);
 
     /// <summary>The layer of the floor, the fill and the bedrock ring.</summary>
@@ -80,12 +80,12 @@ public sealed record Enclosure(
     /// <summary>The layer of the columns between a lower roof and the hall's.</summary>
     public string LowerRoofLayer => $"{PartsLayer} lower roofs";
 
-    /// <summary>The layers its <see cref="Thing"/> is written under.</summary>
+    /// <summary>The layers its <see cref="Drawn"/> is written under.</summary>
     public IReadOnlyList<string> Layers => [PartsLayer, LowerRoofLayer];
 
-    /// <summary>Every cell its <see cref="Thing"/> writes, with the layer it is written under: <see cref="PartsLayer"/>
+    /// <summary>Every cell its <see cref="Drawn"/> writes, with the layer it is written under: <see cref="PartsLayer"/>
     /// or <see cref="LowerRoofLayer"/>.</summary>
-    public IEnumerable<(string Layer, Column Cell)> ThingCells =>
+    public IEnumerable<(string Layer, Column Cell)> PieceCells =>
         Floor.Keys.Concat(Fill).Concat(Bedrock)
             .Concat(Entries.SelectMany(entry => entry.Passage.Keys.Concat(entry.Flight.Keys).Concat(entry.Cheeks.Keys)))
             .Select(cell => (PartsLayer, cell))

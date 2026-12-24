@@ -28,9 +28,9 @@ public sealed class SketchLayout
     /// ground is a layer like any other, which is what <see cref="Stack"/> reads.</summary>
     [JsonPropertyName("layers")] public List<SketchLayer>? Layers { get; set; }
 
-    /// <summary>Every thing drawn from layers, by id; an enclosure is derived and never stated here.</summary>
+    /// <summary>Every piece drawn from layers, by id; an enclosure is derived and never stated here.</summary>
     [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<SketchThing>? Things { get; set; }
+    public List<SketchPiece>? Pieces { get; set; }
 
     /// <summary>The terrain themes this map paints with, id → the theme JSON the painter deserializes. Held
     /// as snapshots rather than library ids, so editing a library row never repaints a shipped map. Absent on
@@ -199,17 +199,11 @@ public sealed class SketchLayer
     /// <summary>The height this layer's ground starts at, in blocks.</summary>
     [JsonPropertyName("base_y")] public double BaseY { get; set; }
 
-    /// <summary>The thing this layer draws a slice of, by its id in <see cref="SketchLayout.Things"/>. Absent, the
-    /// layer is ground, the stacking model every rule below is written for. A layer naming a thing stands on the
-    /// ground rather than being it: it is out of the walks and the stacking rules, and every layer naming one
-    /// thing is seated, addressed and moved together, because one balloon is eight layers.</summary>
+    /// <summary>The piece this layer draws a slice of, by its id; absent, the layer is ground.</summary>
     [JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Thing { get; set; }
+    public string? Piece { get; set; }
 
-    /// <summary>How the layer's floors meet the ground: absent, every shape's <c>floor</c> is the absolute
-    /// height it states; <c>ground</c> takes the whole layer down onto the lowest solid column under its own
-    /// footprint, so a thing settles into a slope instead of floating over it or being buried by
-    /// it.</summary>
+    /// <summary><c>ground</c> takes the layer down onto the ground under it; absent, its floors are absolute heights.</summary>
     [JsonPropertyName("seat")]   public string? Seat { get; set; }
 
     /// <summary>The rock hanging under this layer's ground: absent, every column is the flat slab its shapes
@@ -219,11 +213,11 @@ public sealed class SketchLayer
     /// is the layer's and not a shape's: two shapes of a layer that touch hang as one island.</summary>
     [JsonPropertyName("underside")] public UndersideSpec? Underside { get; set; }
 
-    /// <summary>Whether this layer draws a slice of a thing rather than terrain.</summary>
-    [JsonIgnore] public bool OfThing => Thing is { Length: > 0 };
+    /// <summary>Whether this layer draws a slice of a piece.</summary>
+    [JsonIgnore] public bool OfPiece => Piece is { Length: > 0 };
 
-    /// <summary>What this layer is seated and addressed as: its thing, or itself where it names none.</summary>
-    [JsonIgnore] public string Whole => OfThing ? Thing! : Id!;
+    /// <summary>What this layer is seated and addressed as: its piece, or itself where it names none.</summary>
+    [JsonIgnore] public string Whole => OfPiece ? Piece! : Id!;
 
     /// <summary>Whether this layer's floors are taken from the ground under it.</summary>
     [JsonIgnore] public bool SeatsOnGround => string.Equals(Seat, GroundSeat, StringComparison.OrdinalIgnoreCase);
@@ -242,8 +236,8 @@ public sealed class SketchLayer
     [JsonIgnore] public List<SketchGroup> Groups => Layout?.Groups ?? [];
 }
 
-/// <summary>One thing a sketch draws out of layers: its id, which each of its layers names, and its kind.</summary>
-public sealed class SketchThing
+/// <summary>One piece a sketch draws out of layers: its id, which each of its layers names, and its kind.</summary>
+public sealed class SketchPiece
 {
     /// <summary>What its layers, its provenance and its stages name it by.</summary>
     [JsonPropertyName("id")]   public string? Id { get; set; }
@@ -252,7 +246,7 @@ public sealed class SketchThing
     [JsonPropertyName("kind"), WordSet(typeof(PieceKinds))]
     public string? Kind { get; set; }
 
-    /// <summary>What the thing is called on screen. Absent is its id.</summary>
+    /// <summary>What the piece is called on screen, its id where absent.</summary>
     [JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Name { get; set; }
 }

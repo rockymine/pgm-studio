@@ -18,7 +18,7 @@ public sealed record MeasureRow(
 /// <param name="Reads">The measure, way and value it reads.</param>
 /// <param name="Of">The method answering it of one subject, or null.</param>
 /// <param name="Between">The method answering it between two subjects, or null.</param>
-/// <param name="Among">The method answering it against the things named, or null.</param>
+/// <param name="Among">The method answering it against the pieces named, or null.</param>
 public sealed record NamedRelation(
     string Name, MeasureAsked Reads, Func<Space, Subject, Reading?>? Of = null, Func<Space, Subject, Subject, Reading?>? Between = null,
     Func<Space, Subject, Other, Reading?>? Among = null);
@@ -167,7 +167,7 @@ public static class MeasureCatalogue
         new("absent", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.Absent),
         new("reachableOnFoot", new(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Least), Of: Relations.ReachableOnFoot),
         new("openToTheSky", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.OpenToTheSky),
-        new("underNoThing", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Among: Relations.UnderNoThing),
+        new("underNoRoof", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Among: Relations.UnderNoRoof),
         new("sharesNoFace", new(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count), Between: Relations.SharesNoFace),
         new("standsApartFrom", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Count), Between: Relations.StandsApartFrom),
         new("keepsItsFloat", new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Of: Relations.KeepsItsFloat),

@@ -57,9 +57,8 @@ public sealed record Refinement
     /// the point edits, so an outlined shape can still be edited and bent.</summary>
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
 
-    /// <summary>The things the board's layers draw, as <c>SketchLayout.things</c> takes them; it replaces what the
-    /// layout held.</summary>
-    [JsonPropertyName("things")] public List<SketchThing>? Things { get; init; }
+    /// <summary>The pieces the board's layers draw, replacing those the layout held.</summary>
+    [JsonPropertyName("things")] public List<SketchPiece>? Pieces { get; init; }
 
     /// <summary>The modifier stack, as <c>SketchLayout.modifiers</c> takes it; it replaces what the layout held.</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; init; }
@@ -325,13 +324,10 @@ public sealed record Refinement
         return layoutJson;
     }
 
-    // What the layout carries beside its drawing: the things, the modifier stack, the theme registry and its default, the
-    // biome, the room styles and the dressing — each replacing what the layout held, as the route that writes it
-    // does.
     private static void Finish(JsonObject refinement, JsonObject layout)
     {
         if (refinement["modifiers"] is JsonArray modifiers) layout["modifiers"] = modifiers.DeepClone();
-        if (refinement["things"] is JsonArray things) layout["things"] = things.DeepClone();
+        if (refinement["things"] is JsonArray pieces) layout["things"] = pieces.DeepClone();
         if (refinement["themes"] is JsonObject themes)
         {
             layout["themes"] = themes.DeepClone();
@@ -390,7 +386,7 @@ public sealed record Refinement
                     Severity.Complaint, Field: field, Subjects: [id]));
             else if (reached == 0)
                 findings.AddRange(NamesNothing("outlines", id,
-                    shapes.Concat(props).Select(thing => thing["id"].Word()).OfType<string>().Distinct()));
+                    shapes.Concat(props).Select(piece => piece["id"].Word()).OfType<string>().Distinct()));
         }
 
         static JsonArray Points(double[][] ring) => new([.. ring.Select(point =>
@@ -604,13 +600,12 @@ public sealed record Refinement
             : null;
 }
 
-/// <summary>A storey a refinement adds: its id and name, the height its ground starts at, the thing it is a slice of
-/// and how it meets the ground, whether it goes under the compiled ground, and its shapes and groups.</summary>
+/// <summary>A storey a refinement adds over or under the compiled ground.</summary>
 /// <param name="Id">What the rest of the document names it by.</param>
-/// <param name="Name">What it is called on screen. Absent is its id.</param>
-/// <param name="BaseY">The height its ground starts at, in blocks.</param>
-/// <param name="Below">Whether it goes under the compiled ground rather than over it.</param>
-/// <param name="Thing">The thing it is a slice of, by its id in <c>things</c>. Absent, it is ground.</param>
+/// <param name="Name">Its name on screen, else its id.</param>
+/// <param name="BaseY">The y its ground starts at.</param>
+/// <param name="Below">Whether it goes under the compiled ground.</param>
+/// <param name="Piece">The piece it draws, or null for ground.</param>
 /// <param name="Seat"><c>ground</c> to settle it onto the terrain under it.</param>
 /// <param name="Shapes">Its shapes.</param>
 /// <param name="Groups">The groups they group into.</param>
@@ -619,7 +614,7 @@ public sealed record AddedLayer(
     [property: JsonPropertyName("name")] string? Name = null,
     [property: JsonPropertyName("base_y")] double BaseY = 0,
     [property: JsonPropertyName("below")] bool? Below = null,
-    [property: JsonPropertyName("thing")] string? Thing = null,
+    [property: JsonPropertyName("thing")] string? Piece = null,
     [property: JsonPropertyName("seat")] string? Seat = null,
     [property: JsonPropertyName("shapes")] List<SketchShape>? Shapes = null,
     [property: JsonPropertyName("groups")] List<SketchGroup>? Groups = null);
@@ -738,7 +733,7 @@ public static class SourceRules
         RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string UnseenChange = "SR1";
 
-    /// <summary>A refinement names a shape or a layer that the map does not have, or states an outline for a thing
+    /// <summary>A refinement names a shape or a layer that the map does not have, or states an outline for a piece
     /// that has none.</summary>
     /// <remarks>Either change the id in the entry to the id of a shape or layer the finding names, or delete the
     /// entry from the <c>refinement</c>.</remarks>

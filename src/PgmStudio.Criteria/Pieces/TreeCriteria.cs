@@ -22,7 +22,7 @@ public static class TreeCriteria
     /// <summary>The fewest blocks from a tree's foot to a house.</summary>
     public const int HouseLeast = 2;
 
-    /// <summary>The fewest columns between two things that may not share one.</summary>
+    /// <summary>The fewest columns between two pieces that may not share one.</summary>
     public const int ApartLeast = 1;
 
     /// <summary>The least share of the ground round a tree's foot a tree roots in.</summary>

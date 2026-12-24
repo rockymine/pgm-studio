@@ -29,7 +29,7 @@ public sealed class WorldChecksTests
                                      WallStructure? wall = null, IReadOnlySet<string>? made = null) =>
         new(world, 0, 8, 0,
             Standing.Stated(new MapIntent { Structures = wall is { } stated ? new StructureIntent { Walls = [stated] } : null }),
-            Recorded(wall), RoomShells.BuiltIn, Columns: columns, ThingLayers: made);
+            Recorded(wall), RoomShells.BuiltIn, Columns: columns, PieceLayers: made);
 
     private static WorldProvenance Recorded(WallStructure? wall)
     {

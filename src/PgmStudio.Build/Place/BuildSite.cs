@@ -35,7 +35,7 @@ public sealed class BuildSite
     /// <summary>The map as the reader read it.</summary>
     public ReadMap Map { get; }
 
-    /// <summary>The ground a sketch states, with its things and enclosures.</summary>
+    /// <summary>The ground a sketch states, with its pieces and enclosures.</summary>
     public BuildGround Ground => Map.Ground;
 
     /// <summary>The world the ground is laid into, its surfaces and its log.</summary>
@@ -80,7 +80,7 @@ public sealed class BuildSite
             if (dressing.Answers[index].Stage is null) dressing.Answers[index] = dressing.Answers[index] with { Stage = stage };
     }
 
-    /// <summary>Whether a game piece or a thing holds a course, read once the game pieces stand.</summary>
+    /// <summary>Whether a game piece or a drawn piece holds a course, read once the game pieces stand.</summary>
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
     /// <summary>What the masks of a piece look at here.</summary>
@@ -126,7 +126,7 @@ public sealed class BuildSite
         foreach (var step in Log.Steps.Where(DressingScope.Stamps))
             foreach (var cell in step.Columns)
                 Hold(cell, step.CoursesAt(cell).Lowest, step.CoursesAt(cell).Highest + 1);
-        foreach (var ((_, x, z), spans) in TerrainBuilder.SpansOf(Ground.Columns, Ground.ThingLayers))
+        foreach (var ((_, x, z), spans) in TerrainBuilder.SpansOf(Ground.Columns, Ground.PieceLayers))
             foreach (var (floor, top) in spans) Hold((x, z), floor, top);
         return (x, y, z) => courses.TryGetValue((x, z), out var spans) && spans.Any(span => y >= span.Floor && y < span.Top);
     }
