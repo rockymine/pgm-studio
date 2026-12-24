@@ -100,7 +100,7 @@ public sealed record PropClip(PieceId Owner, int X, int Y, int Z, int Wanted, in
 /// <summary>What one dressing pass placed and declined, counted per orbit image, with what it placed read from the build record.</summary>
 public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
-    int Chests = 0, int Clouds = 0, int Schematics = 0,
+    int Chests = 0, int Clouds = 0, int Objects = 0,
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null,
@@ -123,8 +123,8 @@ public readonly record struct DressingPlacement(
     /// <summary>Who built the copied trees that stand.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
 
-    /// <summary>Who built the schematics that stand.</summary>
-    public IReadOnlyList<string> SchematicBuilders => Makers ?? [];
+    /// <summary>Who built the other stated recipes that stand.</summary>
+    public IReadOnlyList<string> ObjectBuilders => Makers ?? [];
 
     /// <summary>Everything placed, each with the columns it owns.</summary>
     public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> Placements =>

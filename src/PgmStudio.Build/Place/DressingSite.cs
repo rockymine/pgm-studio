@@ -48,8 +48,8 @@ public sealed class DressingSite
     /// <summary>Who built the copied trees that stand.</summary>
     public List<string> TreeBuilders { get; } = [];
 
-    /// <summary>Who built the schematics that stand.</summary>
-    public List<string> SchematicBuilders { get; } = [];
+    /// <summary>Who built the other stated recipes that stand.</summary>
+    public List<string> ObjectBuilders { get; } = [];
 
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
     public WayThrough? Ways => ways.Value;
@@ -90,8 +90,8 @@ public sealed class DressingSite
     public DressingPlacement Placement => new(
         Plants: Of(PieceKinds.Flora), Boulders: Of(PieceKinds.Boulder), Trees: Of(PieceKinds.Tree), PathCells: Of(PieceKinds.Stroke),
         FluidCells: Of(PieceKinds.Fluid), Houses: Of(PieceKinds.House), Chests: Of(PieceKinds.Chest), Clouds: Of(PieceKinds.Cloud),
-        Schematics: Of(PieceKinds.Schematic),
-        Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(SchematicBuilders),
+        Objects: Of(PieceKinds.Object),
+        Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),
         Stamped: Held(Stamps), Record: owners.Count > 0 ? Log : null, Clipped: Held(Clips));
 
     private int Of(string kind) => counts.GetValueOrDefault(kind);

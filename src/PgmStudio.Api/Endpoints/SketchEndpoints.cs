@@ -395,7 +395,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
         Post("/map/{slug}/sketch/seats");
         Description(b => b.Accepts<SketchLayout>("application/json").AlsoText().Refuses(400, 404, 422).Reads(
             new QueryWord("kind", "Whose placement rules to run — the standoff a route is kept at is the "
-                + "kind's own. Absent runs `tree`'s.", [.. PlacedProp.Kinds]),
+                + "kind's own. Absent runs `tree`'s.", PieceKinds.Props),
             new QueryWord("width", $"The footprint across, in blocks, 1 to {WidestFootprint}. Absent is 1. "
                 + "For a building this is its walls: the roof over them reaches a block further, and the "
                 + "passage beside it is measured from there.",
@@ -417,7 +417,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
             await Refusals.WriteAsync(HttpContext, 422, "no such prop kind",
                 [new Finding(RequestRules.NoSuchSubject,
                     $"the request's `kind` '{kind}' is not one of "
-                    + string.Join(", ", PlacedProp.Kinds), Field: "kind")], ct);
+                    + string.Join(", ", PieceKinds.Props), Field: "kind")], ct);
             return;
         }
 

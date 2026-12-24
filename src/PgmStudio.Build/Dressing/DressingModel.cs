@@ -72,25 +72,6 @@ public enum BoulderForm
     Cairn,
 }
 
-/// <summary>
-/// Which of the two trees a <see cref="TreeProp"/> is. They are different things, not settings of one thing.
-///
-/// <para>A <see cref="Template"/> is the vanilla tree: a trunk of a known height under a canopy of a known
-/// profile, per species. It is what a player reads as "an oak", and it is what most maps want. A
-/// <see cref="Copied"/> tree is whatever an author built, so the studio describes it with no numbers at
-/// all.</para>
-/// </summary>
-public enum TreeForm
-{
-    /// <summary>The vanilla tree of a named species.</summary>
-    Template,
-    /// <summary>A tree an author built by hand, cut out of a world and carried block by block as the recipe's
-    /// own <see cref="TreeStyle.Body"/>, with the <see cref="TreeStyle.Cut"/> that says where. It has no species,
-    /// no wood and no knob: what it looks like is what was built, and the studio's part is only to seat it, turn
-    /// it round the symmetry and keep its leaves.</summary>
-    Copied,
-}
-
 /// <summary>What a tree is made of: the log and leaf blocks, named once. It is a species' own row rather than
 /// a field on it because a wood is a pair of blocks and a species is a silhouette, and the two are asked for
 /// separately — the crown is cut from the profile, the blocks it is written in from here.</summary>
@@ -273,113 +254,23 @@ public static class CloudShapes
 [JsonDerivedType(typeof(TreeStyle), "tree")]
 [JsonDerivedType(typeof(BoulderStyle), "boulder")]
 [JsonDerivedType(typeof(HouseStyleRef), "house")]
-[JsonDerivedType(typeof(SchematicStyle), PieceKinds.Schematic)]
+[JsonDerivedType(typeof(RecipeStyle), StatedRecipes.Kind)]
 public abstract record PropStyle;
 
-/// <summary>A body of blocks carried block for block: <c>[x, y, z, id, data]</c> rows, offsets from the body's
-/// foot at <c>(0, 0, 0)</c>, every block at <c>y 0</c> resting on the ground. What a copied tree and a
-/// schematic both carry.</summary>
-public static class PropBody
-{
-    /// <summary>The rows as cells, dropping any row that does not carry five numbers. A document is read by
-    /// hand as often as by a tool, and a short row is a slip rather than a reason to refuse the whole recipe.</summary>
-    public static IEnumerable<(int X, int Y, int Z, int Id, int Data)> Cells(IReadOnlyList<int[]>? body) =>
-        (body ?? []).Where(row => row.Length >= 5).Select(row => (row[0], row[1], row[2], row[3], row[4]));
-
-    /// <summary>The first place the body states a block at a second time, or null where every place is stated once.</summary>
-    public static BlockPlace? Twice(IReadOnlyList<int[]>? body)
-    {
-        var seen = new HashSet<(int, int, int)>();
-        foreach (var cell in Cells(body))
-            if (!seen.Add((cell.X, cell.Y, cell.Z))) return (cell.X, cell.Y, cell.Z);
-        return null;
-    }
-
-    /// <summary>How many courses the body stands, or nought where it carries none.</summary>
-    public static int Height(IReadOnlyList<int[]>? body)
-    {
-        var courses = Cells(body).Select(cell => cell.Y).ToList();
-        return courses.Count > 0 ? courses.Max() - courses.Min() + 1 : 0;
-    }
-}
-
-/// <summary>Where in a world a copied tree was cut: the world's directory and the foot's position there, and
-/// when, where the cut recorded it. A pull from the tree library carries it into a map's recipe.</summary>
-public sealed record WorldCut(string World, int X, int Y, int Z, DateTime? At = null);
-
-/// <summary>A hand-built body, as a recipe: a body of blocks the map states as it is, stamped block for block and
-/// turned round the symmetry. What an author or an agent built by hand rather than pulled from the library —
-/// a copied body that names no cut is read as one.</summary>
-public sealed record SchematicStyle : PropStyle
-{
-    /// <summary>The blocks, as <see cref="PropBody"/> rows. Leaves take the no-decay bit as a copied tree's
-    /// do.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<int[]>? Body { get; init; }
-
-    /// <summary>Who built it, as a Minecraft name; a map it stands on credits them
-    /// (<see cref="DressingPlacement.SchematicBuilders"/>).</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Builder { get; init; }
-
-    [JsonIgnore] public IEnumerable<(int X, int Y, int Z, int Id, int Data)> BodyCells => PropBody.Cells(Body);
-
-    [JsonIgnore] public int BodyHeight => PropBody.Height(Body);
-}
-
-/// <summary>
-/// One tree, as a recipe — and one of <b>two</b> trees, which <see cref="Form"/> picks.
-///
-/// <para>A <see cref="TreeForm.Template"/> tree is vanilla: <see cref="Species"/> names its wood, its canopy
-/// profile and its proportions, and <see cref="Height"/> scales the lot. A <see cref="TreeForm.Copied"/> tree
-/// is the blocks an author placed, carried in <see cref="Body"/>. Each form reads only its own fields, so the
-/// ones it does not read are inert rather than wrong.</para>
-/// </summary>
+/// <summary>One tree, as a recipe: a vanilla species at a height.</summary>
 public sealed record TreeStyle : PropStyle
 {
-    public TreeForm Form { get; init; } = TreeForm.Template;
-
-    /// <summary>Copied only — the tree's blocks as <see cref="PropBody"/> rows, the foot being the lowest wood
-    /// block. Leaves carry whatever data they were cut with; the stamp sets the no-decay bit and clears the
-    /// game's own check bit, so a copied crown neither rots nor depends on how it was saved.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<int[]>? Body { get; init; }
-
-    [JsonIgnore] public IEnumerable<(int X, int Y, int Z, int Id, int Data)> BodyCells => PropBody.Cells(Body);
-
-    /// <summary>Copied only — where the body was cut. A copied recipe a document states without one is read as
-    /// a <see cref="SchematicStyle"/>.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public WorldCut? Cut { get; init; }
-
-    /// <summary>Copied only — who built the tree in the world it was cut from, as a Minecraft name. A pull
-    /// carries it from the library's cut, and a map the tree stands on credits them as a contributor for its
-    /// trees (<see cref="DressingPlacement.TreeBuilders"/>).</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Builder { get; init; }
-
-    [JsonIgnore] public int BodyHeight => PropBody.Height(Body);
-
-    /// <summary>Template only — a row in <see cref="DressingPalette.Species"/>: the wood, the canopy profile
-    /// and the proportions of one vanilla species. A template stating none grows as the first row, the oak; a
-    /// copied tree states none, since it is made of the blocks it was cut with.</summary>
+    /// <summary>A row in <see cref="DressingPalette.Species"/>, or null for the first of them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Species { get; init; }
 
-    /// <summary>Overall height in blocks: on a template it scales the species' proportions; on a copy it is
-    /// the courses the body stands, read off the blocks rather than stated.</summary>
+    /// <summary>Its height in blocks, which scales the proportions of its species.</summary>
     public double Height { get; init; } = 12;
 
-    /// <summary>How tall this tree is built, held to the range the editor offers.
-    ///
-    /// <para>The bound is load-bearing rather than tidiness. A tree's cost is superlinear in its reach — the
-    /// sample patch a preview cuts is quadratic in it — so a height of 999 asks for a patch hundreds of blocks
-    /// on a side. Holding the value here covers every caller instead of each guarding its own input, and means
-    /// a stored recipe that is out of range still builds something.</para></summary>
-    [JsonIgnore] public double Reach => Math.Clamp(Form == TreeForm.Copied ? BodyHeight : Height, 5, 40);
+    /// <summary>The height it is built at.</summary>
+    [JsonIgnore] public double Reach => Math.Clamp(Height, 5, 40);
 
-    /// <summary>The blocks this tree is made of: its species' wood. Read on a template, which is the form that
-    /// builds its own blocks — a copied tree is written in the blocks it was cut with.</summary>
+    /// <summary>The wood of its species.</summary>
     [JsonIgnore] public TreeWood Timber => DressingPalette.SpeciesNamed(Species).Wood;
 }
 

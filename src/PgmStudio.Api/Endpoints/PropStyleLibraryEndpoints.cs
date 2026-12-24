@@ -24,10 +24,11 @@ public sealed class TreeStyleListEndpoint(PropStyleLibrary library, BlockTexture
 
     private static TreeStyleSummary Summary(TreeStyleRow row, string card)
     {
-        var tree = PropStyleLibrary.TreeOf(row);
-        return new TreeStyleSummary(row.Id, row.Name, card,
-            tree.Form == TreeForm.Copied ? TreeForms.Copied : TreeForms.Template,
-            tree.Species, tree.Form == TreeForm.Copied ? tree.BodyHeight : tree.Height, tree.Builder);
+        return PropStyleLibrary.TreeOf(row) switch
+        {
+            RecipeStyle copied => new(row.Id, row.Name, card, TreeForms.Copied, null, copied.Courses, copied.Builder),
+            var species => new(row.Id, row.Name, card, TreeForms.Template, ((TreeStyle)species).Species, ((TreeStyle)species).Height, null),
+        };
     }
 }
 

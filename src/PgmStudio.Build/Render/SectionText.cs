@@ -23,7 +23,7 @@ public static class SectionText
     public const char Ground = '#';
     public const char Storey = 'L';
     public const char House = 'H';
-    public const char Schematic = 'M';
+    public const char Object = 'M';
     public const char Spawn = 'S';
     public const char GoalMarker = '!';
     public const char Wool = 'W';
@@ -35,7 +35,7 @@ public static class SectionText
     private static readonly (char Glyph, string Name)[] Legend =
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
-        (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Schematic, "schematic"),
+        (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Object, "object"),
         (Spawn, "spawn"), (GoalMarker, "destroyable/core/sky marker"), (Wool, "wool"), (Prop, "prop"),
     ];
 
@@ -83,7 +83,7 @@ public static class SectionText
             if (owner?.Kind == PieceKinds.Spawn) return Spawn;
             if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or PieceKinds.Marker) return GoalMarker;
             if (owner?.Kind == PieceKinds.WoolRoom) return Wool;
-            if (owner?.Kind == PieceKinds.Schematic) return Schematic;
+            if (owner?.Kind == PieceKinds.Object) return Object;
             if (owner?.Built == true) return House;
             return Prop;
         }

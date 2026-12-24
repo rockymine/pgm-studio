@@ -150,11 +150,13 @@ public static class SiteReadings
         return OnFoot(site, piece, tree, TreeRecipe.Build(tree));
     }
 
-    /// <summary>A schematic on the lowest ground under its lowest course.</summary>
-    public static SiteReading Schematic(BuildSite site, Piece piece)
+    /// <summary>A stated recipe at the course it states, or as high over the lowest ground under its foot as it states.</summary>
+    public static SiteReading Stated(BuildSite site, Piece piece)
     {
-        var style = ((SchematicProp)piece.Settings!).Style;
-        return OnFoot(site, piece, style, SchematicRecipe.Build(style));
+        var stated = (RecipeProp)piece.Settings!;
+        var built = StatedRecipe.Build(stated.Style);
+        return stated.Course is { } course ? At(piece, course, stated.Style) with { Built = built }
+            : OnFoot(site, piece, stated.Style, built, (stated.Height as Height.Area)?.Difference ?? 0);
     }
 
     /// <summary>A boulder at the angle of the ground where it was drawn, on the bed of any water.</summary>
@@ -180,11 +182,11 @@ public static class SiteReadings
         return At(piece, cloud.Course ?? 0, new CloudSettings(cloud.Form, cloud.Reach, cloud.Seed));
     }
 
-    private static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built)
+    private static SiteReading OnFoot(BuildSite site, Piece piece, object settings, Stamp built, int over = 0)
     {
         var ground = site.Dressing.Context.GroundFor((PlacedProp)piece.Settings!);
         return At(piece, built.Foot.Select(cell => piece.Placement.Frame.ToMap(cell)).Where(ground.ContainsKey).Select(cell => ground[cell])
-            .DefaultIfEmpty(Placer.NoGround).Min(), settings) with { Built = built };
+            .DefaultIfEmpty(Placer.NoGround).Min() + over, settings) with { Built = built };
     }
 
     /// <summary>The ground over a carve.</summary>

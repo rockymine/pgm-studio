@@ -70,7 +70,7 @@ public static class SeedFolder
             {
                 var foot = entry.Value!["foot"]!.AsArray().Select(axis => axis!.GetValue<int>()).ToArray();
                 return new CutTree(entry.Key, (foot[0], foot[1], foot[2]),
-                    (TreeStyle)Style(entry.Value["style"]!.ToJsonString()));
+                    entry.Value["body"]!.Deserialize<int[][]>(DressingJson.Options)!, entry.Value["builder"]?.GetValue<string>());
             })]);
     });
 
@@ -104,5 +104,9 @@ public static class SeedFolder
 /// <summary>The trees one world was cut into, each under its name with the foot it stood on.</summary>
 public sealed record CutTrees(string World, IReadOnlyList<CutTree> Trees);
 
-/// <summary>One tree cut out of a world: its name, the foot it stood on, and the recipe it is.</summary>
-public sealed record CutTree(string Name, BlockPlace Foot, TreeStyle Style);
+/// <summary>One tree cut out of a world.</summary>
+/// <param name="Name">Its name in the library.</param>
+/// <param name="Foot">The foot it stood on.</param>
+/// <param name="Body">Its blocks as <c>[x, y, z, id, data]</c> rows round that foot.</param>
+/// <param name="Builder">Who built it, or null.</param>
+public sealed record CutTree(string Name, BlockPlace Foot, int[][] Body, string? Builder);

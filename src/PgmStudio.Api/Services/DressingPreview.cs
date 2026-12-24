@@ -180,7 +180,7 @@ public static class DressingPreview
         => SectionCards(theme, cell, [.. DressingPalette.Species.Select(species => (
             Key: species.Name,
             Label: species.Name,
-            Prop: (PlacedProp)new TreeProp { Seed = 5, Style = new TreeStyle { Form = TreeForm.Template, Species = species.Name, Height = species.Height } },
+            Prop: (PlacedProp)new TreeProp { Seed = 5, Style = new TreeStyle { Species = species.Name, Height = species.Height } },
             Defaults: (string?)new JsonObject
             {
                 ["species"] = species.Name, ["height"] = species.Height,
@@ -214,6 +214,7 @@ public static class DressingPreview
     private static int SpanFor(PlacedProp prop) => prop switch
     {
         TreeProp tree => Math.Max(24, (int)tree.Style.Reach + 8),
+        RecipeProp stated => Math.Max(24, Math.Clamp(stated.Style.Courses, 5, 40) + 8),
         BoulderProp boulder => Math.Max(16, (int)(boulder.Style.Reach * 5)),
         _ => Span,
     };
@@ -278,7 +279,7 @@ public static class DressingPreview
     {
         TreeProp tree => tree with { X = x, Z = z },
         BoulderProp boulder => boulder with { X = x, Z = z },
-        SchematicProp schematic => schematic with { X = x, Z = z },
+        RecipeProp stated => stated with { X = x, Z = z },
         StrokeProp path => path with { Points = Recentre(path.Points, x, z) },
         FluidProp fluid => fluid with { Points = Recentre(fluid.Points, x, z) },
         FloraProp area => area with { Points = Recentre(area.Points, x, z) },

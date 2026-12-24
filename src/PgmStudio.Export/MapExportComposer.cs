@@ -166,7 +166,7 @@ public static class MapExportComposer
     {
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
         decorate?.Invoke(doc);
-        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
+        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.ObjectBuilders, accounts);
 
         gates.Asked(CheckStation.Document, [.. Drawn(intent, layoutJson, placesJson)
             .Select(asked => asked.Gate == DocumentChecks.PlayGate ? asked : (asked.Gate, asked.Findings.AsComplaints()))]);

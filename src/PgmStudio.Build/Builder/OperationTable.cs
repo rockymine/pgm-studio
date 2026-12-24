@@ -54,7 +54,7 @@ public static class OperationTable
         Seated<ChestProp>(PieceKinds.Chest),
         Seated<BoulderProp>(PieceKinds.Boulder),
         Seated<TreeProp>(PieceKinds.Tree),
-        Seated<SchematicProp>(PieceKinds.Schematic),
+        .. StatedRecipes.Labels.Select(Seated<RecipeProp>),
         Covering<FloraProp>(PieceKinds.Flora, FloraOverlay.Of),
         Seated<CloudProp>(PieceKinds.Cloud),
         Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),

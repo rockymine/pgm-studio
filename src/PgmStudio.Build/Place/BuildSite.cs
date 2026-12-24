@@ -106,7 +106,7 @@ public sealed class BuildSite
     /// <summary>What the recipe of <paramref name="piece"/> builds where its site puts it, or null where the site gives it no place.</summary>
     public ReadyPiece? Read(Piece piece)
     {
-        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
+        var recipe = RecipeCatalogue.Of(piece);
         if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return null;
         return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
     }

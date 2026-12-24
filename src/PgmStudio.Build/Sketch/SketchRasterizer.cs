@@ -1864,17 +1864,17 @@ public static class SketchRasterizer
 
     /// <summary>Every thing on the board, each with its kind and the layers its columns are written under: the
     /// things the layers name, in the order the sketch states them, then one structure per enclosure the build
-    /// derives. A thing a layer names and the sketch does not state (<c>SK35</c>) is read as a schematic, and a
+    /// derives. A thing a layer names and the sketch does not state (<c>SK35</c>) is read as an object, and a
     /// stated thing no layer names has no layers.</summary>
     public static IReadOnlyList<BoardThing> Things(SketchLayout? state)
     {
         var layers = ResolveLayers(state);
         var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var thing in state?.Things ?? [])
-            if (thing.Id is { Length: > 0 } id) kinds.TryAdd(id, thing.Kind ?? PieceKinds.Schematic);
+            if (thing.Id is { Length: > 0 } id) kinds.TryAdd(id, thing.Kind ?? PieceKinds.Object);
         var named = layers.Where(layer => layer.OfThing).Select(layer => layer.Thing!);
         return [.. kinds.Keys.Concat(named).Distinct(StringComparer.Ordinal)
-                    .Select(id => new BoardThing(id, kinds.GetValueOrDefault(id, PieceKinds.Schematic),
+                    .Select(id => new BoardThing(id, kinds.GetValueOrDefault(id, PieceKinds.Object),
                         [.. layers.Where(layer => layer.Thing == id).Select(layer => layer.Id!)])),
                 .. DrawnEnclosures(state).Select(enclosure => enclosure.Thing)];
     }

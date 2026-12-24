@@ -11,7 +11,7 @@
 import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
-export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest", "cloud"];
+export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest", "cloud", "recipe"];
 
 /** A fresh prop of each kind, before the author has touched a knob. The numbers mirror the C# record defaults,
  *  so a prop drawn on the canvas and one deserialized from an empty object are the same prop. */
@@ -61,8 +61,12 @@ export function defaultProp(kind, seed) {
  *  name. Takes a kind or a prop, since callers have one or the other and neither should have to unwrap. */
 export const isMarker = (propOrKind) => {
   const kind = typeof propOrKind === "string" ? propOrKind : propOrKind?.kind;
-  return kind === "tree" || kind === "boulder" || kind === "chest" || kind === "cloud" || kind === "schematic";
+  return kind === "tree" || kind === "boulder" || kind === "chest" || kind === "cloud" || kind === "recipe";
 };
+
+/** What a placement is: the label of the recipe a `recipe` placement names, else its own kind. */
+export const pieceOf = (prop, styles = {}) =>
+  prop?.kind === "recipe" ? styles?.[prop.style]?.label ?? "object" : prop?.kind;
 
 /** Whether a prop — or a kind — is a route, an open line that goes somewhere and keeps two points: a stroke, and a
  *  fluid drawn as a channel. A ground cover and a fluid drawn as a `pool` or a `basin` are rings, closed and kept
@@ -207,8 +211,8 @@ export function propReach(prop, styles = {}) {
   if (prop?.kind === "tree") return Math.max(3, (recipe?.height ?? 12) * 0.35);
   if (prop?.kind === "boulder") return Math.max(2, recipe?.size ?? 4);
   if (prop?.kind === "cloud") return Math.max(4, prop.size ?? 9);
-  if (prop?.kind === "schematic") {
-    const across = (recipe?.body ?? []).map(([x, , z]) => Math.max(Math.abs(x ?? 0), Math.abs(z ?? 0)));
+  if (prop?.kind === "recipe") {
+    const across = (recipe?.parts ?? []).flatMap(part => part.blocks ?? []).map(([x, , z]) => Math.max(Math.abs(x ?? 0), Math.abs(z ?? 0)));
     return Math.max(2, ...across);
   }
   return 0;
@@ -330,7 +334,7 @@ export class DressingDoc {
   /** Place a prop. It takes the active layer unless it names one already — an edit that carries a layer
    *  keeps it, and a re-placed prop is not silently moved to whichever layer is being looked at. */
   add(prop) {
-    const placed = { ...prop, id: prop.id || this.#mintId() };
+    const placed = this.#kindOfRecipe({ ...prop, id: prop.id || this.#mintId() });
     if (this.#layer && !placed.layer) placed.layer = this.#layer;
     this.#props.push(placed);
     return placed;
@@ -339,8 +343,16 @@ export class DressingDoc {
   update(id, patch) {
     const at = this.#props.findIndex(prop => prop.id === id);
     if (at < 0) return null;
-    this.#props[at] = { ...this.#props[at], ...patch, id, kind: this.#props[at].kind };
+    this.#props[at] = this.#kindOfRecipe({ ...this.#props[at], ...patch, id, kind: this.#props[at].kind });
     return this.#props[at];
+  }
+
+  // A tree is picked from species and from stated recipes alike, and the placement states the kind of the one it
+  // names.
+  #kindOfRecipe(prop) {
+    const kind = this.#styles[prop.style]?.kind;
+    const either = ["tree", "recipe"];
+    return either.includes(prop.kind) && either.includes(kind) ? { ...prop, kind } : prop;
   }
 
   remove(id) { this.#props = this.#props.filter(prop => prop.id !== id); }

@@ -203,8 +203,8 @@ public static class SketchRules
         Name = "thing id twice", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string ThingIdTwice = "SK36";
 
-    /// <summary>A thing states a kind that is not structure, prop or schematic.</summary>
-    /// <remarks>Set the <c>kind</c> of the thing in <c>things</c> to structure, prop or schematic.</remarks>
+    /// <summary>A thing states a kind that is not structure, prop or object.</summary>
+    /// <remarks>Set the <c>kind</c> of the thing in <c>things</c> to structure, prop or object.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Structure, Stops = RuleStop.Read,
         Name = "unknown thing kind", Group = CriteriaGroups.Pieces, RefusesAt = [RuleMoments.List])]
     public const string ThingKindUnknown = "SK37";

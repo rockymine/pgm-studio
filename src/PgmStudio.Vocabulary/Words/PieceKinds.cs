@@ -69,7 +69,7 @@ public static class PieceKinds
     /// <summary>Scattered greenery: grass, flowers, the ground's own cover.</summary>
     public const string Flora = "flora";
 
-    /// <summary>One tree, grown from a species and a wood.</summary>
+    /// <summary>One tree, grown from a species or built block by block.</summary>
     public const string Tree = "tree";
 
     /// <summary>One boulder, bedded into the ground it stands on.</summary>
@@ -81,8 +81,8 @@ public static class PieceKinds
     /// <summary>One cumulus cloud in glass, floating at the height its author states.</summary>
     public const string Cloud = "cloud";
 
-    /// <summary>A fixed block body placed as it is stated and only turned: a hand-built tree, a ship, a statue.</summary>
-    public const string Schematic = "schematic";
+    /// <summary>Anything built that is no house, tree or boulder: a ship, a statue, an obelisk.</summary>
+    public const string Object = "object";
 
     /// <summary>An enclosure: its lanes, ramp and plates, and the bedrock that closes them in.</summary>
     public const string Enclosure = "enclosure";
@@ -137,7 +137,7 @@ public static class PieceKinds
         [Spawn, WoolRoom, Destroyable, Core, BuildArea, WaterLane, IronCube, ControlPoint, Wall, Chest, Observer, SpawnPoint, WoolSpawn];
 
     /// <summary>The kinds a dressing placement is, each its own record.</summary>
-    public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Schematic];
+    public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Object];
 
     /// <summary>The kinds that lay a sketch's ground.</summary>
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground];
@@ -149,6 +149,6 @@ public static class PieceKinds
     public static readonly string[] All =
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
-         House, Cloud, Schematic, Enclosure, Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground,
+         House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground,
          Paint, Snow, Soil, Biome, ScoreBox];
 }

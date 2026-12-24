@@ -20,10 +20,13 @@ public static class PropKindNames
         (PieceKinds.Flora, new("flower", "Ground cover", "Ground cover", "Drag a ring on the canvas where this grows.")),
         (PieceKinds.Chest, new("box", "Chest", "Chests", "The next click on the canvas places this.")),
         (PieceKinds.Cloud, new("ellipse", "Cloud", "Clouds", "Stated in the decoration document; drag it to move it.")),
-        (PieceKinds.Schematic, new("blocks", "Schematic", "Schematics", "Stated in the document; drag it to move it.")),
+        (PieceKinds.Object, new("blocks", "Object", "Objects", "Stated in the document; drag it to move it.")),
     ];
 
     private static readonly Names Unknown = new("shapes", "Decoration", "Other", "Place this on the canvas.");
+
+    /// <summary>What a placement of <paramref name="kind"/> is listed as: the label of the recipe it names where it is a stated one.</summary>
+    public static string PieceOf(string kind, string? label) => kind == StatedRecipes.Kind ? label ?? PieceKinds.Object : kind;
 
     public static Names Of(string kind) => All.FirstOrDefault(entry => entry.Kind == kind).Names ?? Unknown;
 }
