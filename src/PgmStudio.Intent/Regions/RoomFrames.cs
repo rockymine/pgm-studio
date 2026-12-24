@@ -235,9 +235,13 @@ public static class RoomFrames
     /// <summary>The room raised round a marker that stands on no region: eight blocks a side.</summary>
     public static ColumnRect Default(double markerX, double markerZ)
     {
-        var (x, z) = ObjectiveFootprint.AnchorCell(new Pt(markerX, 0, markerZ));
+        var (x, z) = MarkerCorner(markerX, markerZ);
         return new ColumnRect(x, z, x, z).Grown(4);
     }
+
+    /// <summary>The block corner nearest a marker, a half going away from zero.</summary>
+    public static (int X, int Z) MarkerCorner(double markerX, double markerZ) =>
+        ((int)Math.Round(markerX, MidpointRounding.AwayFromZero), (int)Math.Round(markerZ, MidpointRounding.AwayFromZero));
 
     /// <summary>The footprint a piece carries where none is stated (WX1): the piece inset by
     /// <see cref="DefaultGap"/> on every side, and by up to <see cref="DefaultDoorGap"/> on each side a door
