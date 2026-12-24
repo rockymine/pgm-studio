@@ -34,8 +34,8 @@ public static class DressingRules
 
     /// <summary>An end of a road's line is more than 3 blocks from every objective, spawn, building, cave mouth, other
     /// road, door part of a stated recipe and edge of the ground beside the void.</summary>
-    /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until each end is within 3 blocks of the
-    /// place the message names or of another one. For a recipe, name the part players enter by <c>door</c>.</remarks>
+    /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until each end is within 3 blocks of what
+    /// the message names, or of another objective, spawn, building, cave mouth, road or edge of the ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoadEnd = "DR-END";
 

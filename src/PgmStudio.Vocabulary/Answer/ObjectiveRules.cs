@@ -93,8 +93,8 @@ public static class ObjectiveRules
         Name = "flag without a banner", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.File])]
     public const string FlagWithoutBanner = "OB36";
 
-    /// <summary>The air under a column of a monument or core is less than its float; plants, snow layers and a chest
-    /// count as air.</summary>
+    /// <summary>The air under a column of a monument or core is less than its float. Plants, snow layers and a
+    /// chest count as air.</summary>
     /// <remarks>Either move what stands under the monument or core in <c>dressing.props</c>, or add
     /// <c>floatCheck</c> to the <c>stampsOff</c> of the monument or core.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
