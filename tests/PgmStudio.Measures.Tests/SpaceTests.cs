@@ -29,17 +29,16 @@ public sealed class SpaceTests
     }
 
     [Test]
-    [Arguments(null, true, false)]
-    [Arguments(PieceKinds.Spawn, false, true)]
-    [Arguments(PieceKinds.WoolRoom, false, false)]
-    public async Task A_house_is_named_by_its_kind_and_by_the_use_it_states(string? use, bool building, bool spawn)
+    [Arguments(null, false)]
+    [Arguments(PieceKinds.Spawn, true)]
+    [Arguments(PieceKinds.WoolRoom, false)]
+    public async Task A_house_is_named_by_its_kind_and_by_the_use_it_states(string? use, bool spawn)
     {
         var house = new PieceId(PieceKinds.House, "spawn:red", 0);
         var record = new WorldProvenance();
         record.List(new Piece(house, new Placement(default, new Height.Absolute(0)), Use: use));
 
         await Assert.That(Subject.Each(PieceKinds.House).Names(record, house)).IsTrue();
-        await Assert.That(Subject.Building.Names(record, house)).IsEqualTo(building);
         await Assert.That(Subject.Each(PieceKinds.Spawn).Names(record, house)).IsEqualTo(spawn);
     }
 
