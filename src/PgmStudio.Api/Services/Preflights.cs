@@ -60,7 +60,7 @@ public static class Preflights
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 
-        var played = SymmetryExpander.Expand(intent);
+        var played = intent.Played();
         var log = new List<string> { Written(doc, played) };
         if (gates.Each.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");

@@ -37,7 +37,7 @@ public static class BoardReading
     /// <summary>The regions <paramref name="board"/> names, by word in the order <see cref="BoardRegions.All"/> lists them.</summary>
     public static IReadOnlyList<BoardRegion> Regions(BoardStructure board, MapIntent intent)
     {
-        intent = PlayIds.Assign(SymmetryExpander.Expand(intent));
+        intent = intent.Played();
         var owners = Owners(intent);
         var images = intent.Spawns.ToLookup(spawn => spawn.Stamp.Image, spawn => spawn.Team);
         var anchored = board.Islands.Select(island => Only(island.Select(cell => owners.GetValueOrDefault(board.Filled[cell].Owner)).OfType<string>())).ToList();

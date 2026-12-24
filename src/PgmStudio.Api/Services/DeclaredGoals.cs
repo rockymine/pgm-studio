@@ -30,7 +30,7 @@ public static class DeclaredGoals
     {
         var goals = new List<NavPoint>();
         if (intent is null) return goals;
-        intent = SymmetryExpander.Expand(intent);
+        intent = intent.Played();
 
         foreach (var wool in intent.Wools ?? [])
             goals.Add(new NavPoint("wool", WoolGenerator.ColorSlug(doc, wool), IntentNaming.TeamId(wool.Owner),

@@ -145,4 +145,24 @@ public sealed class SymmetryWholeTeamTests
         {
             Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "Obelisk", Anchor = new Pt(30, 12, 30) }],
         }).Destroyables![1].Name).IsEqualTo("Blue Obelisk");
+
+    [Test]
+    public async Task Every_piece_of_the_played_intent_has_an_id_and_a_name_of_its_own()
+    {
+        var played = new MapIntent
+        {
+            Teams = Two, Symmetry = new Fold(FoldMode.Rot180),
+            Wools = [Wool("red", 20), Wool("lime", -20)],
+            Structures = new StructureIntent { Walls = [new WallStructure([[10, 30], [16, 30]], 12)], Chests = [new ChestMarker(11, 33, EdgeWords.North)] },
+        }.Played();
+
+        List<(string Id, PieceId Stamp)> pieces =
+        [
+            .. played.Wools!.Select(wool => (wool.Id, wool.Stamp)), .. played.Structures!.Walls.Select(wall => (wall.Id, wall.Stamp)),
+            .. played.Structures.Chests.Select(chest => (chest.Id, chest.Stamp)),
+        ];
+        await Assert.That(pieces.Count).IsEqualTo(8);
+        await Assert.That(pieces.Select(piece => piece.Id).Where(id => id.Length > 0).Distinct().Count()).IsEqualTo(8);
+        await Assert.That(pieces.Select(piece => piece.Stamp).Distinct().Count()).IsEqualTo(8);
+    }
 }

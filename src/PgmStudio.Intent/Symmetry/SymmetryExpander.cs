@@ -7,6 +7,9 @@ using PgmStudio.World;
 /// <summary>Lays every piece an author stated on the sides they left out.</summary>
 public static class SymmetryExpander
 {
+    /// <summary>The intent as it is played: every piece of every side, each with an id and a stamp.</summary>
+    public static MapIntent Played(this MapIntent intent) => PlayIds.Assign(PieceNames.Assign(Expand(intent)));
+
     /// <summary>The intent with the images of a whole kind of piece for each team that states none of it.</summary>
     public static MapIntent Expand(MapIntent intent)
     {
