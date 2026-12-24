@@ -42,8 +42,8 @@ public static class ReaderTable
         Drawn("things", false, PieceKinds.All, DrawnPieces),
         Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundPieces.Rest])),
         Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),
-        Stated("wools", true, [PieceKinds.WoolRoom], Wools),
-        Stated("spawns", true, [PieceKinds.Spawn, PieceKinds.IronCube], Spawns),
+        Stated("wools", true, [PieceKinds.House], Wools),
+        Stated("spawns", true, [PieceKinds.House, PieceKinds.IronCube], Spawns),
         Stated("structures.walls", true, [PieceKinds.Wall], Walls),
         Stated("structures.ironCubes", true, [PieceKinds.IronCube], IronCubes),
         Stated("wools", true, [PieceKinds.WoolSpawn], WoolSpawns),
@@ -123,7 +123,7 @@ public static class ReaderTable
     {
         var room = RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn);
         return room.Iron.Where(iron => iron.Placeable).Select((iron, index) => Cube(
-                new PieceId(PieceKinds.IronCube, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image), iron.MinX, iron.MinZ, iron.Size, spawn.Layer, spawn.Stamp))
+                new PieceId(PieceKinds.IronCube, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image), iron.MinX, iron.MinZ, iron.Size, spawn.Layer, spawn.Stamp.For(PieceKinds.House)))
             .Prepend(RoomPieces.Of(map, spawn));
     });
 
@@ -154,7 +154,7 @@ public static class ReaderTable
         RoomHouse.Interior(spawn.House, RoomFraming.SpawnRoom(spawn, map.Options.Shells.Spawn).Frame, out _).Monuments
             .Zip(Standing.Stated(map.Intent).CapturedBy(spawn.Team), (seat, wool) => (seat, Color: TeamColours.SlugOf(wool, map.Intent.Teams)))
             .Select((held, index) => new Piece(new PieceId(PieceKinds.WoolMonument, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image),
-                new Placement(new Frame((held.seat.X, held.seat.Z), held.seat.Wall.NorthOnto()), Height.OnGround), spawn.Stamp, Settings: new WoolMonumentSettings(held.Color))));
+                new Placement(new Frame((held.seat.X, held.seat.Z), held.seat.Wall.NorthOnto()), Height.OnGround), spawn.Stamp.For(PieceKinds.House), Settings: new WoolMonumentSettings(held.Color))));
 
     private static IEnumerable<Piece> Chests(ReadMap map) => (map.Intent.Structures?.Chests ?? []).Select(chest =>
         new Piece(chest.Stamp, new Placement(new Frame((chest.X, chest.Z), (SideWords.OfWord(chest.Facing) ?? Side.South).NorthOnto()), Height.OnGround),
@@ -164,7 +164,7 @@ public static class ReaderTable
         Line(line.Stamp, (line.X1, line.Z1), (line.X2, line.Z2), line.Layer));
 
     private static IEnumerable<Piece> RoomLines(ReadMap map) => WoolLines.Of(map).Select(line =>
-        Line(line.Id, line.Row.At(0), line.Row.At(line.Row.Area - 1), line.Wool.Layer, line.Wool.Stamp));
+        Line(line.Id, line.Row.At(0), line.Row.At(line.Row.Area - 1), line.Wool.Layer, line.Wool.Stamp.For(PieceKinds.House)));
 
     private static Piece Line(PieceId id, Column from, Column to, string? layer, PieceId? room = null)
     {
@@ -207,7 +207,7 @@ public static class ReaderTable
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
 
     private static IEnumerable<Piece> WoolMarkers(ReadMap map) => (map.Intent.Wools ?? []).SelectMany(wool =>
-        Marker(map, wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams)));
+        Marker(map, wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House)));
 
     private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Monuments(map).SelectMany(goal =>
         Marker(map, goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams)));
@@ -245,7 +245,7 @@ public static class ReaderTable
         new(id, new Placement(new Frame(ColumnRect.FromSize(minX, minZ, size, size).Centre), Height.OnGround), parent, Settings: new CubeSettings(size, layer));
 
     private static Piece Within(string word, PieceId room, Frame pad, object settings) =>
-        new(new PieceId(word, room.Unit, room.Image), new Placement(pad, Flush), room, Settings: settings);
+        new(new PieceId(word, room.Unit, room.Image), new Placement(pad, Flush), room.For(PieceKinds.House), Settings: settings);
 
     private static IEnumerable<DestroyableIntent> Monuments(ReadMap map) => (map.Intent.Destroyables ?? []).Where(DestroyableBlocks.IsBuildable);
 
@@ -265,14 +265,14 @@ public static class ReaderTable
     private static Piece DefenceChest(ReadMap map, PieceId goal, ColumnRect footprint, string? layer)
     {
         var frame = GoalFrame(map, goal, footprint);
-        return new Piece(new PieceId(PieceKinds.Chest, $"{goal.Kind}:{goal.Unit}", goal.Image),
+        return new Piece(goal.For(PieceKinds.Chest),
             new Placement(frame with { Turn = Side.South.Turned(frame.Turn).NorthOnto() }, Height.OnGround), goal,
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), layer));
     }
 
-    private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, string colour) =>
+    private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, string colour, PieceId? parent = null) =>
         StampSwitches.On(off, StampSwitches.Marker)
-            ? [new Piece(new PieceId(PieceKinds.Marker, $"{goal.Kind}:{goal.Unit}", goal.Image), new Placement(new Frame(map.Fold.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
-                goal, Settings: new MarkerSettings(colour))]
+            ? [new Piece(goal.For(PieceKinds.Marker), new Placement(new Frame(map.Fold.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
+                parent ?? goal, Settings: new MarkerSettings(colour))]
             : [];
 }

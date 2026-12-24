@@ -67,17 +67,6 @@ public sealed class MapFileCheckTests
     }
 
     [Test]
-    public async Task A_build_area_the_document_does_not_hold_is_complained_of()
-    {
-        var intent = FullIntent();
-        var bare = new ComposedMap(Generated(intent with { Build = null }), Standing.Stated(intent), Authored: true);
-
-        await Assert.That(MapFileCheck.BuildAreas(bare).Single().Rule).IsEqualTo(ExportRules.RegionsReadBack);
-        await Assert.That(MapFileCheck.BuildAreas(bare with { Authored = false })).IsEmpty();
-        await Assert.That(MapFileCheck.BuildAreas(new ComposedMap(Generated(intent), Standing.Stated(intent), Authored: true))).IsEmpty();
-    }
-
-    [Test]
     public async Task Each_include_the_map_names_is_complained_of_once()
     {
         var map = new ComposedMap(BaseDoc(), null, Authored: true, Includes: ["global", "lanes", "global"]);

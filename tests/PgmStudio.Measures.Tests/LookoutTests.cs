@@ -17,8 +17,8 @@ public sealed class LookoutTests
         record.LayPad(padded, 2, 2, 2, 2, 10);
         record.LayRect(10, 0, 12, 2, 5, 20, bare);
 
-        await Assert.That(Lookout.Box(record, padded)).IsEqualTo(BlockCuboid.FromLast(0, 10, 0, 4, 10 + Lookout.RoomCourses - 1, 4));
-        await Assert.That(Lookout.Box(record, bare)).IsEqualTo(BlockCuboid.FromLast(10, 5, 0, 12, 20, 2));
+        await Assert.That(Lookout.Box(record, padded.For(PieceKinds.House))).IsEqualTo(BlockCuboid.FromLast(0, 10, 0, 4, 10 + Lookout.RoomCourses - 1, 4));
+        await Assert.That(Lookout.Box(record, bare.For(PieceKinds.House))).IsEqualTo(BlockCuboid.FromLast(10, 5, 0, 12, 20, 2));
     }
 
     [Test]

@@ -60,17 +60,17 @@ public class RecordShapeTests
     }
 
     [Test]
-    public async Task A_piece_is_its_id_placement_parent_recipe_shape_settings_and_material() =>
-        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Material", "Parent", "Placement", "Recipe", "Settings", "Shape" });
+    public async Task A_piece_is_its_id_placement_parent_recipe_shape_settings_material_and_use() =>
+        await Assert.That(Declared(typeof(Piece))).IsEquivalentTo(new[] { "Id", "Material", "Parent", "Placement", "Recipe", "Settings", "Shape", "Use" });
 
     [Test]
     public async Task The_piece_list_survives_the_file_in_its_order()
     {
-        var spawn = new PieceId(PieceKinds.Spawn, "red", 0);
+        var spawn = new PieceId(PieceKinds.House, "red", 0);
         Piece[] listed =
         [
             new(new PieceId(PieceKinds.WoolMonument, "red:0", 0), new Placement(new Frame((3, -4)), new Height.Absolute(9)), spawn),
-            new(spawn, new Placement(new Frame((0, 0)), new Height.Local(0))),
+            new(spawn, new Placement(new Frame((0, 0)), new Height.Local(0)), Use: PieceKinds.Spawn),
             new(new PieceId(PieceKinds.Tree, "oak-1", 1), new Placement(new Frame((0, 0), Turn.Clockwise), Height.OnGround), Recipe: "oak-great-3", Material: "stained clay:4"),
         ];
         var provenance = new WorldProvenance();

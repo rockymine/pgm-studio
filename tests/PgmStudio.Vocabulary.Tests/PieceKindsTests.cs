@@ -32,7 +32,7 @@ public sealed partial class PieceKindsTests
     [Test]
     public async Task Every_narrower_list_is_drawn_from_the_set()
     {
-        foreach (var subset in (string[][])[PieceKinds.Rooms, PieceKinds.PlayPieces, PieceKinds.Props, PieceKinds.OfTheGround, PieceKinds.Grown])
+        foreach (var subset in (string[][])[PieceKinds.HouseUses, PieceKinds.PlayPieces, PieceKinds.Props, PieceKinds.OfTheGround, PieceKinds.Grown])
             await Assert.That(subset.Except(PieceKinds.All)).IsEmpty();
     }
 

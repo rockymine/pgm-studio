@@ -143,7 +143,7 @@ public sealed class Standing
         return ObserverSides.Of(x, z, stated.Yaw, Fold, [.. Intent.Spawns.Select(spawn => (spawn.Team, PointOf(spawn).X, PointOf(spawn).Z))]);
     }
 
-    private BlockCuboid? PadIn(PieceId room) => _log?.ChildrenOf(room).Select(piece => PadOf(piece.Id)).FirstOrDefault(pad => pad is not null);
+    private BlockCuboid? PadIn(PieceId room) => _log?.ChildrenOf(room.For(PieceKinds.House)).Select(piece => PadOf(piece.Id)).FirstOrDefault(pad => pad is not null);
 
     private BlockCuboid? PadOf(PieceId piece) => _log?.LaidBox(piece, StampParts.Pad);
 
@@ -160,7 +160,7 @@ public sealed class Standing
     private Pt? CellOf(SpawnIntent spawn, WoolIntent wool)
     {
         var seat = CapturedBy(spawn.Team).Select(captured => captured.Stamp).ToList().IndexOf(wool.Stamp);
-        var monument = _log!.ChildrenOf(spawn.Stamp).Where(piece => piece.Id.Kind == PieceKinds.WoolMonument).ElementAtOrDefault(seat);
+        var monument = _log!.ChildrenOf(spawn.Stamp.For(PieceKinds.House)).Where(piece => piece.Id.Kind == PieceKinds.WoolMonument).ElementAtOrDefault(seat);
         return seat >= 0 && monument is not null && _log.LaidBox(monument.Id, StampParts.Pedestal) is { } pedestal
             ? new Pt(pedestal.MinX, pedestal.MaxY, pedestal.MinZ) : null;
     }

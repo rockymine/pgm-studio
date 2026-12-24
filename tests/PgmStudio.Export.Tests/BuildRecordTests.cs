@@ -84,8 +84,8 @@ public sealed class BuildRecordTests
     [Test]
     public async Task A_monument_and_a_marker_name_the_piece_they_belong_to()
     {
-        var parents = Built.Value.SelectMany(board => board.Record.Pieces).Where(piece => piece.Parent is not null)
-            .Select(piece => (piece.Id.Kind, Parent: piece.Parent!.Value.Kind)).ToHashSet();
+        var parents = Built.Value.SelectMany(board => board.Record.Pieces.Where(piece => piece.Parent is not null)
+            .Select(piece => (piece.Id.Kind, Parent: board.Record.Listed(piece.Parent!.Value)!.Use))).ToHashSet();
 
         await Assert.That(parents).Contains((PieceKinds.WoolMonument, PieceKinds.Spawn));
         await Assert.That(parents).Contains((PieceKinds.Marker, PieceKinds.WoolRoom));
@@ -169,7 +169,7 @@ public sealed class BuildRecordTests
         var bare = WorldBuilder.Build(Layout, Intent() with { Spawns = [], Structures = new StructureIntent { IronCubes = [cube] } });
         var housed = WorldBuilder.Build(Layout, Intent() with { Structures = new StructureIntent { IronCubes = [cube] } });
 
-        await Assert.That(housed.Provenance.StackAt(-24, 0).Any(held => held.Piece.Kind == PieceKinds.Spawn)).IsTrue();
+        await Assert.That(housed.Provenance.StackAt(-24, 0).Any(held => housed.Provenance.Is(held.Piece, PieceKinds.Spawn))).IsTrue();
         await Assert.That(housed.Provenance.BoxOf(cube.Stamp)).IsEqualTo(bare.Provenance.BoxOf(cube.Stamp));
     }
 

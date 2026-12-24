@@ -75,7 +75,7 @@ public static class PieceKinds
     /// <summary>One boulder, bedded into the ground it stands on.</summary>
     public const string Boulder = "boulder";
 
-    /// <summary>One building, stamped from a room style.</summary>
+    /// <summary>One building, a spawn or wool room where its use says so.</summary>
     public const string House = "house";
 
     /// <summary>One cumulus cloud in glass, floating at the height its author states.</summary>
@@ -123,10 +123,10 @@ public static class PieceKinds
     /// <summary>A box a score is counted in, with its floor, door and wall.</summary>
     public const string ScoreBox = "scoreBox";
 
-    /// <summary>The kinds a room lays a foundation for.</summary>
-    public static readonly string[] Rooms = [Spawn, WoolRoom];
+    /// <summary>What a house may be used for.</summary>
+    public static readonly string[] HouseUses = [Spawn, WoolRoom];
 
-    /// <summary>The kinds laid into the floor of a room and measured as part of it.</summary>
+    /// <summary>The kinds laid into the floor of a house and measured as part of it.</summary>
     public static readonly string[] Pads = [SpawnPoint, WoolSpawn];
 
     /// <summary>The kinds a team starts from, plays for or brings something to.</summary>

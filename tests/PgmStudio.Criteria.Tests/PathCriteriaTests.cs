@@ -149,6 +149,17 @@ public sealed class PathCriteriaTests
 
         await Assert.That(faults.Count).IsEqualTo(1);
         await Assert.That(faults[0].Criterion.Verdict).IsNull();
-        await Assert.That(faults[0].Raised().Message).Contains($"3 blocks not laid where {room} holds the place");
+        await Assert.That(faults[0].Raised().Message).Contains($"3 blocks not laid where {room.For(PieceKinds.House)} holds the place");
+    }
+
+    [Test]
+    public async Task A_stroke_inside_a_spawn_room_is_not_inside_a_building()
+    {
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(10, 10, 14, 14, 10, 14, new PieceId(PieceKinds.Spawn, "red", 0));
+        record.Lay([(11, 12), (12, 12)], 9, 9, new PieceId(PieceKinds.Stroke, "inside", 0), StampParts.Paving);
+
+        await Assert.That(Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings)).IsEmpty();
     }
 }

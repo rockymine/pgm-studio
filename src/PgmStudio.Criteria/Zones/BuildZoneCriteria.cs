@@ -36,7 +36,7 @@ public static class BuildZoneCriteria
 
     /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
     public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zone off objectives", CriteriaGroups.Zones,
-        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least(nameof(WoolClearance), WoolClearance, MeasureUnit.Blocks)) with { Against = Other.AnyOf(PieceKinds.Rooms) };
+        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least(nameof(WoolClearance), WoolClearance, MeasureUnit.Blocks)) with { Against = Other.AnyOf(PieceKinds.HouseUses) };
 
     /// <summary>No void narrower than <see cref="ZoneGaps.Reach"/> parts a coast from a zone or a wool's room.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("no void slit", CriteriaGroups.Zones,

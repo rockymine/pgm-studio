@@ -25,8 +25,8 @@ internal static class Clearing
 
     private static DocumentEdit? Move(Space space, Criterion criterion, Subject subject)
     {
-        if (criterion is not { Against.Word: { } against, Limits: [{ Low: { } low }, ..] } || subject.Piece is not { Image: 0 } piece) return null;
-        if (Array.IndexOf(PieceKinds.Props, piece.Kind) < 0) return null;
+        if (criterion is not { Against: { } against, Limits: [{ Low: { } low }, ..] } || subject.Piece is not { Image: 0 } piece) return null;
+        if (Array.IndexOf(PieceKinds.Props, subject.Word) < 0) return null;
         if (space.Record.Listed(piece) is not { } prop || Distance.Over(space, subject) is not { } courses) return null;
         var holding = space.Holding(against, courses, piece);
         var least = (int)low;

@@ -105,9 +105,9 @@ public sealed class RelationsTests
     {
         var several = Other.AnyOf(Subject.Each(PieceKinds.Observer, StampParts.Floor), Subject.Each(PieceKinds.Enclosure));
 
-        await Assert.That(several.Names(new PieceId(PieceKinds.Observer, "stand", 0), part)).IsEqualTo(named);
-        await Assert.That(several.Names(new PieceId(PieceKinds.Enclosure, "hall", 0), part)).IsTrue();
-        await Assert.That(several.Names(Marker, part)).IsFalse();
+        await Assert.That(several.Names(new WorldProvenance(), new PieceId(PieceKinds.Observer, "stand", 0), part)).IsEqualTo(named);
+        await Assert.That(several.Names(new WorldProvenance(), new PieceId(PieceKinds.Enclosure, "hall", 0), part)).IsTrue();
+        await Assert.That(several.Names(new WorldProvenance(), Marker, part)).IsFalse();
         await Assert.That($"{several}").IsEqualTo("observer floor, enclosure");
     }
 }

@@ -26,7 +26,7 @@ public static class GoalSightCriteria
     public static readonly Criterion GoalUnderNoRoof = Criterion.Complaint("goal under no roof", CriteriaGroups.Goals,
         "No house, object, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoRoof") with
     {
-        Against = Other.AnyOf([PieceKinds.House, PieceKinds.Object, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall, .. PieceKinds.Rooms]),
+        Against = Other.AnyOf([PieceKinds.House, PieceKinds.Object, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall]),
         Alias = ObjectiveRules.GoalUnderARoof,
     };
 

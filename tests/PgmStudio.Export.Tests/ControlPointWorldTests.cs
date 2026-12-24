@@ -117,10 +117,14 @@ public sealed class ControlPointWorldTests
 
         var kinds = Losses.Of(paved.Provenance).Where(loss => loss.By.Piece.Kind == PieceKinds.Stroke).Select(loss => loss.Piece.Kind).Distinct();
         await Assert.That(kinds.Except(PieceKinds.Paved)).IsEmpty();
-        foreach (var kind in PieceKinds.Rooms)
-            foreach (var (cell, held) in bare.Provenance.Every.Where(entry => entry.Held.Piece.Kind == kind))
+        foreach (var use in PieceKinds.HouseUses)
+        {
+            var room = bare.Provenance.Every.Where(entry => bare.Provenance.Is(entry.Held.Piece, use)).ToList();
+            await Assert.That(room).IsNotEmpty();
+            foreach (var (cell, held) in room)
                 foreach (var y in held.Courses.Courses())
                     await Assert.That(paved.World.GetBlock(cell.X, y, cell.Z)).IsEqualTo(bare.World.GetBlock(cell.X, y, cell.Z));
+        }
         await Assert.That(paved.World.GetBlock(0, 7, -25).Id).IsEqualTo(Blocks.HardenedClay);
     }
 

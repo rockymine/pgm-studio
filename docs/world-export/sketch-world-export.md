@@ -152,8 +152,8 @@ paint rules, such as `surface rule scree`. A course the paint left stone is colo
 
 **The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
 order it was laid (`WorldProvenance.Pieces`): its kind, unit and image, the column, turn and height it stands at, the
-library recipe it was built from, and the piece it belongs to as `parent`. A wool monument and a spawn's iron cube
-belong to their spawn, and a marker to its goal (`WorldProvenance.ChildrenOf`). The height is stored as the placement
+library recipe it was built from, what a house is used for as `use`, and the piece it belongs to as `parent`. A wool
+monument and a spawn's iron cube belong to the house of their spawn, and a marker to its goal (`WorldProvenance.ChildrenOf`). The height is stored as the placement
 states it: `over` the ground under the whole footprint, `each` over the ground of every column, or `at` a course. A
 piece nothing placed, such as a drawn shape or a road, is in the list by its name alone. `steps` holds each step with its
 stage, its operation, its piece by its place in the list, and the blocks it laid, coloured and removed as runs along each
@@ -231,7 +231,7 @@ Flat materials for now — a later task may add a surface palette. Handle stacke
 footprint, never embedded in or floating above it.
 
 **The surfaces of the ground are read from the log**, layer by layer, once the ground stage has laid it
-(`TerrainBuilder.Read`). A layer cut down to nothing in a column keeps the height it was solved at there.
+(`TerrainBuilder.Read`). A layer cut down to nothing in a column is no ground there.
 
 ---
 
@@ -583,23 +583,22 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 |---|---|---|
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
-| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the wool room |
+| `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
 | `ChestRecipes.Chest` | `chest` | a dressing chest |
 | `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
-| `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the wool room |
-| `RoomRecipe.Build` | `foundation`, then the parts of the house | the room |
+| `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
 | `RimRecipe.Build` | `rim` | the enclosure |
-| `HouseStamper.Stamp` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the room, or the building of the dressing |
+| `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the dressing |
 | `GoalRecipes.Marker` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `holders`, `signs` | `observer` |
-| `StructureRecipes.Pad` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the spawn |
+| `StructureRecipes.Pad` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
 | `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's destroyable stamp |
 | `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
 | `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `StructureRecipes.Banner` | `banner` | the intent's post stamp |
 | `ScoreBoxRecipe.Build` | `wall`, `floor`, `air`, `door` | the intent's score box stamp |
-| `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the spawn |
+| `StructureRecipes.WoolMonument` | `pedestal`, `cap`, `sign` | `woolMonument` of the spawn and its seat, its parent the house of the spawn |
 
 **A recipe may hold another recipe.** A `StampInStamp` piece sets a recipe into the outer one by a frame and
 the course its origin lands on, and `Stamp.Walk` walks every piece into the outer frame, the one recursion the placer lays from. A set-in recipe
@@ -610,6 +609,14 @@ stack set in at each stack's cell.
 **A house is a stamp of named parts.** The house stamper answers every block it set under the part that set it last (`Stamp.Of`). The parts go by kind over the whole house and
 never by wing or storey. A room and a building of the dressing state their house in one form (`StatedHouse`) and lay what one
 recipe builds from it (`HouseRecipe.Build`), under the name `house`, so the record holds its roof as `house/roof`.
+
+**A spawn and a wool room are houses with a use.** The record lists the house of the spawn `spawn:red#0` as
+`house:spawn:red#0` and states `spawn` as its use (`Piece.Use`, one of `PieceKinds.HouseUses`). The pad, the monuments and
+the chests of a wool are pieces of their own with that house as parent. A room without a building is listed as a house of
+that use whose only blocks of its own are the stone that levels its ground.
+
+**A criterion names a use as it names a kind.** One on `Subject.Each(PieceKinds.Spawn)` is asked of every house of that
+use, one on `Subject.Building` of every house without a use, and one on `Subject.Each(PieceKinds.House)` of both.
 
 **A building reads its site before a block changes there.** `HouseSite` answers the floor each copy gets, why it may not stand and
 how deep its site has to be dug. The recipe of a building reads the same site (`SiteReadings.House`).

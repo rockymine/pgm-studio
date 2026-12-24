@@ -17,7 +17,7 @@ internal static class WithheldBlocks
             var laid = space.Record.Steps.Where(step => step.Piece == stated.Piece).SelectMany(step => step.Laid).ToList();
             var kept = from at in Contents.Missing(space.World!, stated)
                        where !laid.Any(part => part.Columns.TryGetValue((at.X, at.Z), out var courses) && courses.Contains(at.Y))
-                       where space.Record.BlockAt(at.X, at.Y, at.Z) is { } held && keeper.Names(space.Record.WholePieceOf(held.Piece), held.Part)
+                       where space.Record.BlockAt(at.X, at.Y, at.Z) is { } held && keeper.Names(space.Record, space.Record.WholePieceOf(held.Piece), held.Part)
                        group at by space.Record.WholePieceOf(space.Record.BlockAt(at.X, at.Y, at.Z)!.Value.Piece);
             foreach (var by in kept)
             {

@@ -27,8 +27,18 @@ public class IslandDetectorTests
         await Assert.That(islands[1].Id).IsEqualTo(2);
         await Assert.That(islands[0].Bounds).IsEqualTo(new ColumnRect(0, 0, 5, 5));  // max is exclusive (+1)
         await Assert.That(islands[1].Bounds).IsEqualTo(new ColumnRect(100, 100, 104, 104));
-        // Each cell is a unit square → polygon area equals the block count.
-        await Assert.That(islands[0].Polygon.Area).IsEqualTo(25.0);
+        await Assert.That(islands[0].Rings.Single().Select(corner => (corner[0], corner[1])))
+            .IsEquivalentTo([(0.0, 0.0), (5.0, 0.0), (5.0, 5.0), (0.0, 5.0)]);
+    }
+
+    [Test]
+    public async Task An_island_joined_only_at_a_corner_is_counted_whole_and_outlined_by_its_largest_part()
+    {
+        var island = IslandDetector.Detect(new ColumnRect(0, 0, 2, 2).Cells().Concat(new ColumnRect(2, 2, 5, 5).Cells())).Single();
+
+        await Assert.That((island.BlockCount, island.Bounds)).IsEqualTo((13, new ColumnRect(0, 0, 5, 5)));
+        await Assert.That(island.Rings.Single().Select(corner => (corner[0], corner[1])))
+            .IsEquivalentTo([(2.0, 2.0), (5.0, 2.0), (5.0, 5.0), (2.0, 5.0)]);
     }
 
     [Test]

@@ -59,7 +59,7 @@ public static class EndsOfLine
         [.. from cell in ground.Order()
             from held in space.Record.StackAt(cell.X, cell.Z)
             let piece = space.Record.WholePieceOf(held.Piece)
-            where other.Names(piece, held.Part)
+            where other.Names(space.Record, piece, held.Part)
             select (cell, $"{piece}")];
 
     private static List<(Column At, string Place)> Open(Space space, IReadOnlyDictionary<Column, int> surface)

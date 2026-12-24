@@ -33,6 +33,16 @@ public sealed class SymmetryDetectorTests
         await Assert.That(Conf("mirror_d1")).IsEqualTo(0.0);
     }
 
+    // A quarter turn puts the 3 by 2 island half a block off the columns: 4 of the 8 columns' area is shared.
+    [Test]
+    public async Task An_image_that_lands_between_the_columns_is_shared_by_area()
+    {
+        var r = SymmetryDetector.Detect([new(1, 6, 1.5, 1, [(0, 0), (3, 0), (3, 2), (0, 2)], [0, 0, 3, 2])]);
+
+        await Assert.That(r.Modes.First(m => m.Type == "rot_90").Confidence).IsEqualTo(0.5);
+        await Assert.That(r.Modes.First(m => m.Type == "rot_180").Confidence).IsEqualTo(1.0);
+    }
+
     [Test]
     public async Task No_islands_reports_all_modes_undetected()
     {

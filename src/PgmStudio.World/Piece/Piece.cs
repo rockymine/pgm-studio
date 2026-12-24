@@ -29,5 +29,6 @@ public enum Writes
 /// <param name="Shape">The shape it was drawn as, in map coordinates, or null.</param>
 /// <param name="Settings">What its document states for it, never stored, or null.</param>
 /// <param name="Material">The block its document states for it, named as in map.xml.</param>
+/// <param name="Use">What a house is used for, one of <see cref="Vocabulary.PieceKinds.HouseUses"/>, or null.</param>
 public sealed record Piece(PieceId Id, Placement Placement, PieceId? Parent = null, string? Recipe = null, Shape? Shape = null, object? Settings = null,
-    string? Material = null);
+    string? Material = null, string? Use = null);

@@ -21,7 +21,7 @@ internal static class Readings
     internal static IEnumerable<Reading>? Across(Space space, Subject subject, Other? against, int broken)
     {
         if (space.Regions is null && Array.IndexOf(PlayRegions.All, against?.Word) >= 0) return null;
-        if (Distance.Across(space, subject, against!.Word, broken) is not { } near) return [];
+        if (Distance.Across(space, subject, against!, broken) is not { } near) return [];
         var blocks = subject.BlocksIn(space.Record).OrderBy(column => column.Key).Select(column => (column.Key.X, column.Value.Lowest, column.Key.Z));
         return
         [
@@ -49,18 +49,18 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
-        subject.Kind == SubjectKind.Map ? Losers(space, subject).SelectMany(piece => (Lost(space, new Subject(piece), against, broken) ?? []).Select(lost => lost with { Subject = piece }))
-        : Losing(space, subject).Where(loss => against?.Names(loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
+        subject.Kind == SubjectKind.Map ? Losers(space, subject).SelectMany(piece => (Lost(space, space.Whole(piece), against, broken) ?? []).Select(lost => lost with { Subject = space.Whole(piece) }))
+        : Losing(space, subject).Where(loss => against?.Names(space.Record, loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
 
     private static IEnumerable<PieceId> Losers(Space space, Subject map) =>
-        space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal);
+        space.Lost.Keys.Where(piece => map.Takes(space.Record, piece)).OrderBy(piece => $"{piece}", StringComparer.Ordinal);
 
     internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
         from piece in Losers(space, map)
         let subject = new Subject(piece, against?.Word)
         let lost = Losing(space, subject).Where(loss => !loss.By.Piece.OfTheGround).ToList()
         where lost.Count > 0
-        select SharedOut(space, subject, lost) with { Subject = piece };
+        select SharedOut(space, subject, lost) with { Subject = space.Whole(piece) };
 
     internal static IEnumerable<Reading>? ShareLost(Space space, Subject subject, Other? against, int broken) =>
         Losing(space, subject) is { Count: > 0 } lost ? [SharedOut(space, subject, lost)] : [];
@@ -76,7 +76,7 @@ internal static class Readings
         space is not { World: { } world, Layout.Pieces: { } pieces } ? null
         : against is not null ? WithheldBlocks.Of(space, pieces.Where(stated => map.Only?.Contains(stated.Piece.Kind) != false), against)
         : from stated in pieces
-          where map.Only?.Contains(stated.Piece.Kind) != false
+          where map.Takes(space.Record, stated.Piece)
           let missing = Contents.Missing(world, stated)
           where missing.Count > 0
           select new Reading(Value: missing.Count, Where: missing, Subject: stated.Piece,
@@ -94,7 +94,7 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? Inside(Space space, Subject subject, Other? against, int broken) =>
-        Shared(space, subject, Extent.Inside(space.Record, subject, against!.Word));
+        Shared(space, subject, Extent.Inside(space.Record, subject, against!));
 
     private static IEnumerable<Reading> Shared(Space space, Subject subject, IReadOnlyDictionary<PieceId, List<Column>> pieces)
     {
@@ -222,7 +222,7 @@ internal static class Readings
     private static IEnumerable<Reading>? Loose(Space space, Other carrying, bool touching)
     {
         if (space is not { World: { } world, Record: var record }) return null;
-        return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(held.Piece, carrying)))
+        return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
             .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)),

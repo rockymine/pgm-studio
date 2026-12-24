@@ -45,10 +45,15 @@ public static class PieceNames
     [
         .. asked,
         .. Both(intent.Played()).Where(piece => piece.Id.Length > 0)
-            .Select(piece => (Given: new PieceWord(piece.Log.Kind, piece.Id, null), Logged: PieceWord.Of(piece.Log.ToString())))
-            .Where(piece => asked.Any(word => word.Meets(piece.Given) || word.Meets(piece.Logged)))
-            .SelectMany(piece => new[] { piece.Given, piece.Logged }),
+            .Select(piece => Logged(piece.Log).Prepend(new PieceWord(piece.Log.Kind, piece.Id, null)).ToList())
+            .Where(names => asked.Any(word => names.Any(word.Meets))).SelectMany(names => names),
     ];
+
+    private static IEnumerable<PieceWord> Logged(PieceId stated)
+    {
+        yield return PieceWord.Of(stated.ToString());
+        if (PieceKinds.HouseUses.Contains(stated.Kind)) yield return PieceWord.Of(stated.For(PieceKinds.House).ToString());
+    }
 
     private static IEnumerable<(string Id, PieceId Log)> Both(MapIntent intent) =>
     [

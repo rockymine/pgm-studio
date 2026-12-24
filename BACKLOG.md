@@ -542,12 +542,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
-  that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
-  room as the piece and the house as a part in it, so a check about houses names the kinds of rooms beside them, as
-  `GoalSightCriteria` does. Make the house the piece, with the wool or the spawn it serves as its use and the pad as its
-  child. A room without a building is the pad alone. Which ground a house may refuse and which a room levels stays as it is.
-  `docs/world-export/sketch-world-export.md`.
+- [ ] **WE285 — The bench a room finding suggests can raise the high side of a step.** "Wool room level with ground" adds a
+  Level modifier at the floor of the room (`Clearing.Level`). On a synthetic board with ground at height 9 west of x -10
+  and 5 east of it, and a wool room over x -15 to -6, z 5 to 14, the bench at 9 brings the low half to 9 but lifts the
+  high half to 13 at (-16, 4) to (-11, 4). The room then stands 3 blocks over the ground beside it and the finding comes
+  back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
+  clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
@@ -642,6 +642,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   islands, 266 in all. The wizard shows an island's middle half a block too far on x and z, and scans one row and one
   column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
   correcting the documentation and `AuthoringContext` (`CentreX`, `CentreZ`, `MapBox`) is enough and needs no migration.
+
+- [ ] **WS107 — An island joined at a corner is outlined by one of its parts.** `IslandDetector` counts landmasses
+  that meet only at a corner as one island, then outlines the largest edge-joined part alone. Of 10,407 islands on 1,265
+  scanned worlds 722 lose ground that way, 38,060 columns on 186 worlds. tallow_weirgate shows 8,745 of the 20,921
+  columns of its island (x -71 to 70, z -95 to 94). The wizard draws the outline and the symmetry is read from it, so
+  both miss that ground. Write every part (`RectilinearUnion.Rings` answers them) as a `MultiPolygon` and let
+  `islands.js` and `SymmetrySupport.ParseIslands` read it. A detected symmetry may change; list the maps.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
