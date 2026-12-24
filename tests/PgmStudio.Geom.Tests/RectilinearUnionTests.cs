@@ -31,6 +31,18 @@ public sealed class RectilinearUnionTests
     }
 
     [Test]
+    public async Task The_rings_of_a_part_are_its_edge_and_then_its_holes()
+    {
+        var frame = Columns.Of(new ColumnRect(0, 0, 6, 6)).Except(Columns.Of(new ColumnRect(2, 2, 4, 3)));
+        var parts = RectilinearUnion.Rings(frame.Union(Columns.Of(new ColumnRect(9, 0, 10, 1))));
+
+        await Assert.That(parts.Count).IsEqualTo(2);
+        var holed = parts.Single(rings => rings.Count == 2);
+        await Assert.That(Norm(holed[0])).IsEqualTo(Norm([[0, 0], [6, 0], [6, 6], [0, 6]]));
+        await Assert.That(Norm(holed[1])).IsEqualTo(Norm([[2, 2], [4, 2], [4, 3], [2, 3]]));
+    }
+
+    [Test]
     public async Task A_single_rectangle_keeps_its_four_corners()
     {
         var ring = Outline([new ColumnRect(5, 5, 15, 15)]);

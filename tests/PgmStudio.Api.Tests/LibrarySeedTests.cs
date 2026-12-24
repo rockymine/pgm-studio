@@ -6,6 +6,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Library;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
@@ -36,7 +37,7 @@ public sealed class LibrarySeedTests
         var patterns = (await styles.ListStylesAsync()).Select(row => (row.Name, row.Params)).ToList();
         await Assert.That(patterns).IsEquivalentTo(
             SeedFolder.Patterns.Select(entry => (entry.Name, TerrainThemeJson.Serialize(entry.Material))));
-        await Assert.That(patterns.Where(row => Slots.IsBlockKind(TerrainThemeComposer.KindOf(
+        await Assert.That(patterns.Where(row => Slots.IsBlockKind(TerrainThemeParts.KindOf(
             TerrainThemeJson.DeserializeMaterial(row.Params))))).IsEmpty().Because("a single block is never a pattern");
 
         var rooms = scope.ServiceProvider.GetRequiredService<RoomStyleStore>();
@@ -63,7 +64,7 @@ public sealed class LibrarySeedTests
         {
             var row = trees.SingleOrDefault(row => row.CutX == tree.Foot.X && row.CutY == tree.Foot.Y && row.CutZ == tree.Foot.Z);
             await Assert.That(row?.Name).IsEqualTo(tree.Name);
-            await Assert.That(row!.Body).IsEqualTo(JsonSerializer.Serialize(tree.Style.Body));
+            await Assert.That(row!.Body).IsEqualTo(JsonSerializer.Serialize(tree.Body));
         }
         await Assert.That((await props.ListBouldersAsync()).Select(row => row.Name))
             .IsEquivalentTo(SeedFolder.Boulders.Select(boulder => boulder.Name));
@@ -210,7 +211,7 @@ public sealed class LibrarySeedTests
         var (_, material) = SeedFolder.Patterns.First();
         var mine = await styles.CreateStyleAsync(new StyleRow
         {
-            Name = "mine", Kind = TerrainThemeComposer.KindOf(material), Params = TerrainThemeJson.Serialize(material),
+            Name = "mine", Kind = TerrainThemeParts.KindOf(material), Params = TerrainThemeJson.Serialize(material),
         });
         await Seed(scope).SeedAsync();
 
@@ -232,7 +233,7 @@ public sealed class LibrarySeedTests
         var (name, material) = SeedFolder.Patterns.Last();
         var id = await styles.CreateStyleAsync(new StyleRow
         {
-            Name = "my field", Kind = TerrainThemeComposer.KindOf(material), Params = TerrainThemeJson.Serialize(material),
+            Name = "my field", Kind = TerrainThemeParts.KindOf(material), Params = TerrainThemeJson.Serialize(material),
         });
         await Seed(scope).SeedAsync();
 

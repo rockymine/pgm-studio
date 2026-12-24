@@ -110,7 +110,7 @@ internal static class DebugAsks
                 DebugTones.Paint(board, tones, only is { Count: > 0 } ? only : null);
             }
             else if (DebugTones.ByWalk.Contains(tone)) return Unreadable($"`tone={tone}` measures from `from`, an `x,z` near ground", "from");
-            if (tone == DebugTones.Reach) DebugBoards.AddCutOff(board, DebugBoards.Reached(read));
+            if (tone == DebugTones.Reach) DebugBoards.AddCutOff(board, WorldReads.Reach(read));
             if (tone == DebugTones.Mirror) DebugBoards.AddCentre(board, DebugBoards.Compared(read, word("mode")));
             DebugBoards.AddWalk(board, read, word("from"), word("to"), word("team"), aims);
             if (word("shapes") is "1" or "true") DebugBoards.AddShapes(board, layoutJson);
@@ -161,14 +161,14 @@ internal static class DebugAsks
         if (DebugTones.ByOwner.Contains(tone)) return DebugTones.Of(read.Built, tone!);
         if (tone == DebugTones.Ground) return DebugTones.Painted(read.Built);
         if (tone == DebugTones.Angle) return DebugTones.Angled(read.Built.Surface);
-        if (tone == DebugTones.Reach) return DebugBoards.Reached(read) is { } reached ? DebugTones.Joined(reached) : [];
+        if (tone == DebugTones.Reach) return WorldReads.Reach(read) is { } reached ? DebugTones.Joined(reached) : [];
         if (tone == DebugTones.Mirror)
-            return MirrorReport.Read(AnvilRegion.FromWorld(read.Built.World), DebugBoards.Compared(read, word("mode"))) is { } matched
+            return MirrorReport.Read(read.Built.World, DebugBoards.Compared(read, word("mode"))) is { } matched
                 ? DebugTones.Matched(matched) : [];
         if (!DebugTones.ByWalk.Contains(tone)) return null;
         var shared = WalkReads.Ground(read);
         if (WalkReads.Seat(word("from"), shared) is not { } start) return null;
-        var ground = WorldWalk.For(shared, read.Doc, WalkReads.Team(word("team"), read));
+        var ground = WalkReads.For(shared, read, WalkReads.Team(word("team"), read));
         return DebugTones.Walked(ground, Walk.Field(start, ground, WalkReads.Fieldable(WalkReads.Aim(Parts(word("aim")).FirstOrDefault() ?? "reach"))), tone!);
     }
 

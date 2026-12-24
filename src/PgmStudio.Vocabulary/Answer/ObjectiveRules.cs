@@ -102,8 +102,7 @@ public static class ObjectiveRules
     /// <summary>A wool monument has no ground under it.</summary>
     /// <remarks>Move the room piece of the spawn in <c>pieces</c> until the monument stands on ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Stops = RuleStop.Finish,
-        Name = "wool monument over void", Group = CriteriaGroups.Goals,
-        RefusesAt = [RuleMoments.Map], KeptInMinimal = true)]
+        KeptInMinimal = true)]
     public const string WoolMonumentOverVoid = "OB31";
 
     /// <summary>A tree, boulder or building stands within 4 blocks of an objective's structure, or less than 10
@@ -213,7 +212,7 @@ public static class ObjectiveRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World)]
     public const string GoalRaised = "OB50";
 
-    /// <summary>A monument or core has a roof laid by a thing: a layer drawn for a structure, schematic or prop, a
+    /// <summary>A monument or core has a roof laid by a thing: a layer drawn for a structure, object or prop, a
     /// room's shell, or a placed prop.</summary>
     /// <remarks>Either delete the thing over the monument or core from <c>layers</c> or <c>dressing.props</c>, or
     /// move the monument or core in <c>placements.destroyables</c> or <c>placements.cores</c> out from under

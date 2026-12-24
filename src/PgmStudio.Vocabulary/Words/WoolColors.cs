@@ -80,5 +80,5 @@ public static class WoolColors
 
     /// <summary>The title-cased label a picker shows — <c>Light Blue</c> for <c>light_blue</c>.</summary>
     public static string Label(string name)
-        => string.Join(' ', Normalize(name).Split('_').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+        => string.Join(' ', Normalize(name).Split('_').Select(Wording.Capitalised));
 }

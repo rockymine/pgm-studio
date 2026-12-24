@@ -146,12 +146,10 @@ internal static class WorldReads
                 : $"the request names layer '{layer}', which is not one of {string.Join(", ", names)}")]));
     }
 
-    /// <summary>The world as chunks, with the columns its map document opens to bridging, null where it has none.</summary>
-    public static (IReadOnlyList<AnvilRegion.Chunk> Chunks, HashSet<Column>? Bridgeable) Reach(BuiltRead read)
-    {
-        List<AnvilRegion.Chunk> chunks = [.. AnvilRegion.FromWorld(read.Built.World)];
-        return (chunks, read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null);
-    }
+    /// <summary>Which ground of the world joins up, over the void its map document opens to bridging, or null without ground.</summary>
+    public static GroundReach.Result? Reach(BuiltRead read) =>
+        GroundReach.Read(read.Built.World, DeclaredBoxes.Markers(read.Map),
+            read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null, read.Map?.MaxBuildHeight);
 }
 
 /// <summary>One world read that answers a picture: the world is loaded once, the view is drawn, and a view
@@ -451,8 +449,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        var (chunks, bridgeable) = WorldReads.Reach(read);
-        var walked = GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
+        var walked = WorldReads.Reach(read);
         if (walked is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to walk",
@@ -777,14 +774,12 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         var wanted = new List<Column>();
         foreach (var at in HttpContext.Request.Query["at"])
         {
-            var pair = (at ?? "").Split(',', StringSplitOptions.TrimEntries);
-            if (pair.Length != 2 || !int.TryParse(pair[0], out var x) || !int.TryParse(pair[1], out var z))
+            if (FindingQuery.Column(at) is not { } column)
             {
-                await Refusals.UnreadableAsync(HttpContext, "unreadable column",
-                    $"the request's `at` '{at}' is not two whole numbers x,z", ct, field: "at");
+                await Refusals.UnreadableAsync(HttpContext, "unreadable column", FindingQuery.Unreadable(at), ct, field: "at");
                 return;
             }
-            wanted.Add((x, z));
+            wanted.Add(column);
         }
         if (wanted.Count == 0)
         {
@@ -802,8 +797,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
             return;
         }
 
-        var stacks = ColumnReport.Render(
-            PgmStudio.Minecraft.Anvil.AnvilRegion.FromWorld(read.Built.World), wanted);
+        var stacks = ColumnReport.Render(read.Built.World, wanted);
 
         var surface = read.Built.Surface;
 
@@ -844,6 +838,10 @@ internal static class WalkReads
     /// <summary>A route's steepest climb on the wire, or null where the route never climbs.</summary>
     public static WalkClimbDto? Climb(WalkClimb? climb) =>
         climb is { Degrees: > 0 } steepest ? new WalkClimbDto(steepest.Degrees, Spot(steepest.From), Spot(steepest.To)) : null;
+
+    /// <summary>One team's part of a built board's ground, or all of it where no team is named.</summary>
+    public static WalkGround For(WalkGround shared, BuiltRead read, string? team) =>
+        WorldWalk.For(shared, read.Doc, read.Doc is { } doc ? RegionFootprint.ReaderOf(doc) : null, team);
 
     /// <summary>The team a walk is measured for, checked against the ones the map spawns so a misspelling
     /// answers as itself rather than silently as everybody. Null where none was asked for.</summary>
@@ -933,7 +931,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
 
         var shared = WalkReads.Ground(read);
         var team = WalkReads.Team(Query<string?>("team", isRequired: false), read);
-        var ground = WorldWalk.For(shared, read.Doc, team);
+        var ground = WalkReads.For(shared, read, team);
         var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
         var from = WalkReads.Seat(Query<string?>("from", isRequired: false), shared);
         var to = WalkReads.Seat(Query<string?>("to", isRequired: false), shared);
@@ -1016,8 +1014,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
 
         var walk = MapWalk.Built(read.Built, doc);
         var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(doc, (walk.Ground.Bounds.MinX, walk.Ground.Bounds.MinZ, walk.Ground.Bounds.MaxX,
-            walk.Ground.Bounds.MaxZ)).Where(point => point.Kind == "spawn").ToList();
+        var spawns = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
         var ground = walk.Ground.Uncovered(eyes.Cover);
         var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
         var reads = eyes.Goals.Concat(eyes.Rooms)

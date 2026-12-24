@@ -40,7 +40,7 @@ public sealed class PieceListTests
     public async Task Every_prop_that_stands_at_one_point_is_built_by_its_recipe()
     {
         var points = OperationTable.Rows.Where(row => row.Settings.IsAssignableTo(typeof(IPointPlacement))).Select(row => row.Word).ToList();
-        await Assert.That(points.Count).IsEqualTo(5);
+        await Assert.That(points.Count).IsEqualTo(8);
         await Assert.That(points.Where(word => RecipeCatalogue.Of(word) is not { Build: not null, Reads: not null })).IsEmpty();
     }
 
@@ -57,13 +57,17 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task A_boulder_lies_with_its_foot_and_bed_under_the_ground_and_its_rock_over_it()
+    [Arguments(0.0)]
+    [Arguments(0.6)]
+    public async Task A_boulder_lies_with_its_foot_and_bed_under_the_ground_and_its_rock_over_it(double rise)
     {
-        var parts = BoulderRecipe.Build(new(new BoulderStyle { Size = 10 }, 3)).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
-        await Assert.That(parts[StampParts.Bed].All(block => block.Y < 0)).IsTrue();
-        await Assert.That(parts[StampParts.Rock].All(block => block.Y >= 0)).IsTrue();
-        await Assert.That(parts[StampParts.Foot]).IsNotEmpty();
-        await Assert.That(parts[StampParts.Foot].All(block => block.Y < parts[StampParts.Rock].Min(rock => rock.Y))).IsTrue();
+        var parts = BoulderRecipe.Build(new(new BoulderStyle { Size = 10 }, 3, (rise, 0))).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
+        var lowest = parts[StampParts.Foot].Select(block => block.Y).Distinct().ToList();
+        await Assert.That(lowest.Count).IsEqualTo(1);
+        await Assert.That(lowest[0]).IsLessThan(parts.Where(part => part.Key != StampParts.Foot).SelectMany(part => part.Value).Min(block => block.Y));
+        await Assert.That(parts.ContainsKey(StampParts.Bed)).IsEqualTo(rise > 0);
+        var rock = parts[StampParts.Rock].ToLookup(block => (block.X, block.Z), block => block.Y);
+        await Assert.That(parts.GetValueOrDefault(StampParts.Bed, []).All(block => rock[(block.X, block.Z)].All(over => over > block.Y))).IsTrue();
     }
 
     [Test]
@@ -147,11 +151,12 @@ public sealed class PieceListTests
     [Test]
     public async Task Every_statement_an_operation_builds_is_read_from_a_document()
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        var stated = StatedRecipes.Labels.Select((label, index) => new RecipeProp { X = 100, Z = 200 + 10 * index, Style = new RecipeStyle { Label = label } });
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [.. Props, .. stated] }, Ground).Pieces;
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())
-            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Schematic));
+            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Object));
     }
 
     [Test]
@@ -188,7 +193,7 @@ public sealed class PieceListTests
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
             if (row.Field == "things")
             {
-                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Schematic, "hulk", 0));
+                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Object, "hulk", 0));
                 continue;
             }
             var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
@@ -261,7 +266,7 @@ public sealed class PieceListTests
         {
             Symmetry = fold,
             Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = MaskKinds.Ellipse, At = [9, 9], Rx = 2 }] } }],
-        }),
+        }.ToJson()),
         Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 
     private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
@@ -269,7 +274,7 @@ public sealed class PieceListTests
 
     private static readonly BuildGround Ground = new(
         Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
-        Things: [new BoardThing("hulk", PieceKinds.Schematic, ["hulk"]), Hall.Thing],
+        Things: [new BoardThing("hulk", PieceKinds.Object, ["hulk"]), Hall.Thing],
         Moves:
         [
             new GroundMove(GroundKinds.Shapes)
@@ -288,7 +293,7 @@ public sealed class PieceListTests
 
     private static readonly PlacedProp[] Props =
     [
-        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new SchematicProp { X = 100, Z = 30 },
+        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new RecipeProp { X = 100, Z = 30 },
         new TreeProp { X = 100, Z = 40 }, new BoulderProp { X = 100, Z = 50 }, new ChestProp { X = 100, Z = 60 },
         new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] }, new StrokeProp { Points = [[100, 90], [110, 90]] },
         new FluidProp { Points = [[100, 100], [110, 100]] },

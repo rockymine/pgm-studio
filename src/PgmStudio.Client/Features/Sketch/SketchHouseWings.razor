@@ -81,7 +81,7 @@
         [new("", "All"), new("1", "1"), new("2", "2"), new("3", "3")];
 
     private static readonly SelectOption[] RoofOptions =
-        [new("", "Same as house"), .. RoofForms.Offered.Select(form => new SelectOption(form, char.ToUpperInvariant(form[0]) + form[1..]))];
+        [new("", "Same as house"), .. RoofForms.Offered.Select(form => new SelectOption(form, Wording.Capitalised(form)))];
 
     private static readonly (string Word, string Label)[] Ridges = [("", "Follows shape"), ("alongX", "Along x"), ("alongZ", "Along z")];
 

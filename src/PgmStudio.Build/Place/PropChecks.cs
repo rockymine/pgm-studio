@@ -19,11 +19,12 @@ public static class PropChecks
     public static Finding? Declines(BuildSite site, PlacedProp prop, IReadOnlyList<PropSite> seats)
     {
         var (dressing, kind, around) = (site.Dressing, seats[0].Ready.Piece.Id.Kind, site.Around);
-        if (kind == PieceKinds.Boulder && Lies(dressing, prop, seats[0].Ready.Piece) is { } steep) return steep;
+        var aloft = prop is IPointPlacement { Course: not null };
+        if (kind == PieceKinds.Boulder && !aloft && Lies(dressing, prop, seats[0].Ready.Piece) is { } steep) return steep;
 
         var remarks = new List<Finding>();
         var whole = LaidWhole.Contains(kind);
-        var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: dressing.Context.GroundFor(prop));
+        var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
         var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot), remarks)
             ?? Asking.Loses(site.Log, Asked(site, seats, around, _ => whole), whole ? Kept(site, seats) : [], remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
@@ -36,15 +37,24 @@ public static class PropChecks
         var stated = new StatedRect(LayoutRoles.BoulderSite, ColumnRect.FromSize(drawn.X, drawn.Z, 1, 1), Name: piece.Id.Unit);
         Finding? Fails(Criterion criterion) => StatedCheck.Declines(criterion, stated, context.GroundFor(prop));
         if (Fails(SlopeCriteria.BoulderOffTheFace) is { } steep) return PropAnswers.TurnsAway(steep, site.Answers, out var decline) ? decline : null;
-        if (context.CliffAngleAt is { } cliff && Fails(SlopeCriteria.BoulderOffTheCliff(cliff(prop.Layer, drawn.X, drawn.Z) - 1)) is { } painted) site.Answers.Add(painted);
+        if (context.CliffAngleAt?.Invoke(prop.Layer, drawn.X, drawn.Z) is { } cliff
+            && Fails(SlopeCriteria.BoulderOffTheCliff with { Limits = [Limit.Most(nameof(SlopeCriteria.ThemeMost), cliff - 1, MeasureUnit.Degrees)] }) is { } painted) site.Answers.Add(painted);
         return null;
     }
 
     private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, MaskSurroundings around, Func<PartBlock, bool> always) =>
     [
         .. seats.GroupBy(seat => seat.Ready.Piece.Id).Select(own => (own.First().Ready.Piece, Commit.Step(site.Log, BuildOperations.Place, own.Key,
-            [.. own.SelectMany(seat => seat.Lands(around) is var lands ? seat.Wanted.Where(at => always(at) || lands.Contains((at.Block.X, at.Block.Y, at.Block.Z))) : []).GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]))),
+            [.. own.SelectMany(seat => seat.Lands(around) is var lands ? Footed(seat).Where(at => always(at) || lands.Contains((at.Block.X, at.Block.Y, at.Block.Z))) : [])
+                .GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]))),
     ];
+
+    private static IEnumerable<PartBlock> Footed(PropSite seat)
+    {
+        if (seat.Prop is not RecipeProp || seat.Wanted.Count == 0) return seat.Wanted;
+        var lowest = seat.Wanted.Min(at => at.Block.Y);
+        return seat.Wanted.Select(at => at.Block.Y == lowest ? at with { Part = StampParts.Foot } : at);
+    }
 
     private static List<BuildStep> Kept(BuildSite site, IEnumerable<PropSite> seats) =>
         [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World))).Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()

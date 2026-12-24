@@ -291,7 +291,7 @@ done. Configure is for a map built elsewhere, such as on a mapmaking server: imp
 questions, and the studio detects and writes the rest.
 
 **Library.** The library holds what is reused: block patterns and the palettes that give a map its look,
-schematics such as hand-cut trees, brushes that generate boulders and trees from a few settings, and parts
+recipes such as hand-cut trees, brushes that generate boulders and trees from a few settings, and parts
 that build houses. The same entry always gives the same result, and a map built this way records which
 patterns it uses, so anyone can see how it was made.
 

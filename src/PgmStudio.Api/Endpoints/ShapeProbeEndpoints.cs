@@ -1,11 +1,11 @@
+using PgmStudio.Build.Composition;
+using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Data.Compose;
 using FastEndpoints;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Composition;
 using PgmStudio.Build.Render;
-using PgmStudio.Build.Composition.Shapes;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
@@ -66,7 +66,8 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
             return;
         }
 
-        var svg = LayoutPicture.Svg(UnitRects.AsPlan(compound, "probe"), ProbeScale);
+        var sketch = ComposedSketch.Of(UnitRects.AsPlan(compound, "probe"));
+        var svg = LayoutPicture.Svg(sketch.Layout, sketch.Intent, ProbeScale);
         var parts = compound.Rects.Select(p => p.Part).ToList();
         await Send.ResponseAsync(
             new ShapeProbeResult(svg, [], BoxFiller.Land(compound), parts), cancellation: ct);

@@ -1,5 +1,5 @@
+using PgmStudio.Build.Composition;
 using PgmStudio.Geom;
-using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Pgm.Tests.Shapes;
 

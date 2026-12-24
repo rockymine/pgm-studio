@@ -1,3 +1,0 @@
-# writers-build-stamp: A stamp is built only by a recipe in Build's stamping.
-# file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
-src/PgmStudio.Export/StagedWorld.cs	StagedWorld.SideBySide	1

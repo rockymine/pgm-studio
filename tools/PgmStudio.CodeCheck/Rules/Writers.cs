@@ -26,7 +26,7 @@ public sealed class Writers : IDebtFamily
     public static readonly IReadOnlyList<Pattern> Patterns =
     [
         new(CodeShape.SetsBlock, ["src"], [".cs"], new(@"\.SetBlock\("),
-            ["src/PgmStudio.World/Commit/Commit.cs", "src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs"]),
+            ["src/PgmStudio.World/Commit/Commit.cs"]),
         new(CodeShape.AppendsStep, ["src"], [".cs"], new(@"\.AddStep\("),
             ["src/PgmStudio.World/Commit/Commit.cs", "src/PgmStudio.World/Log/WorldProvenance.cs", "src/PgmStudio.World/File/WorldProvenanceFile.cs"]),
         new(CodeShape.FloorsPoint, ["src"], [".cs", ".razor"], new(@"Math\.Floor\([A-Za-z_][A-Za-z0-9_.]*\.(X|Y|Z)\)"), []),
@@ -37,11 +37,11 @@ public sealed class Writers : IDebtFamily
             new(@"\bSketch(Layout|Setup|Layer|Thing|RoomStyles|PaintRuleJson|ModifierJson)\b|\bRoomGround\b"),
             ["src/PgmStudio.Build/Sketch/SketchLayout.cs", "src/PgmStudio.Build/Sketch/SketchPaint.cs",
              "src/PgmStudio.Build/Sketch/SketchModifiers.cs", "src/PgmStudio.Build/Sketch/RoomGround.cs",
-             "src/PgmStudio.Build/Reading/LayoutFields.cs", "src/PgmStudio.Build/Composition/Boards/ComposedSketch.cs",
-             "src/PgmStudio.Export/Authors/Refinement.cs"], ["src/PgmStudio.Migrations"]),
+             "src/PgmStudio.Export/Authors/Composition/Boards/ComposedSketch.cs",
+             "src/PgmStudio.Export/Authors/Refinement.cs"], ["src/PgmStudio.Build/Reading", "src/PgmStudio.Migrations"]),
         new(CodeShape.BuildsStamp, ["src"], [".cs"], new(@"\bnew\s+Stamp\(|\bStamp\s+\w+\s*=\s*new\s*\("), [], ["src/PgmStudio.Build/Place"]),
         new(CodeShape.MakesImages, ["src/PgmStudio.Build"], [".cs"], new(@"\.(ImageCell|Images|Image)\(|\bSymmetryExpander\.|\bMaskArea\.Fanned\("), [],
-            ["src/PgmStudio.Build/Reading", "src/PgmStudio.Build/Composition", "src/PgmStudio.Build/Render"]),
+            ["src/PgmStudio.Build/Reading", "src/PgmStudio.Build/Render"]),
         new(CodeShape.NamesKind, [Measures], [".cs"], new(@"\bPieceKinds\."), [], [$"{Measures}/Space"]),
         new(CodeShape.ReadsScan, ["src/PgmStudio.Api"], [".cs"],
             new(@"db\.(Segments|FloorMarks|DoorRuns)\b|LoadAsync\([^;]*ArtifactKind\.(SurfaceParquet|IslandsJson|MapConfigJson)|ScanConfig\.LoadAsync|MapBounds\.ResolveAsync"),

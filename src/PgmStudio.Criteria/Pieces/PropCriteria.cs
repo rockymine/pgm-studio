@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria a tree, boulder, schematic or chest on the ground is asked before it is laid and again on the finished map.</summary>
+/// <summary>The criteria a tree, boulder, object or chest on the ground is asked before it is laid and again on the finished map.</summary>
 public static class PropCriteria
 {
     /// <summary>The fewest blocks from a prop's foot to a goal's structure.</summary>
@@ -15,7 +15,7 @@ public static class PropCriteria
     /// <summary>The fewest blocks from a prop's foot to what the map is played with.</summary>
     public const int KeptClearLeast = 3;
 
-    /// <summary>The fewest blocks from a tree's or schematic's foot to a road.</summary>
+    /// <summary>The fewest blocks from a tree's or object's foot to a road.</summary>
     public const int RoadLeast = 3;
 
     /// <summary>The fewest blocks from a prop's foot to a house.</summary>
@@ -24,12 +24,13 @@ public static class PropCriteria
     /// <summary>The fewest columns between two pieces that may not share one.</summary>
     public const int ApartLeast = 1;
 
-    private static readonly string[] Standing = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Schematic, PieceKinds.Chest];
-    private static readonly string[] Dry = [PieceKinds.Tree, PieceKinds.Schematic, PieceKinds.Chest];
+    private static readonly string[] Standing = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
+    private static readonly string[] NoTree = [PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
+    private static readonly string[] Dry = [PieceKinds.Tree, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
 
     /// <summary>A prop stands on ground with every column of its foot.</summary>
     public static readonly Criterion PropOverGround = Under("prop over ground", "Every column of a prop's foot has ground under it.",
-        Standing, MeasuredPlaces.Void, "columns without ground", null, DressingRules.NoGround);
+        Standing, MeasuredPlaces.Floor, "columns without ground", null, DressingRules.NoGround);
 
     /// <summary>A prop stands clear of a goal's structure.</summary>
     public static readonly Criterion PropOffGoal = Off("prop off goal", "A prop's foot keeps the limit from a goal's structure.",
@@ -67,16 +68,20 @@ public static class PropCriteria
     public static readonly Criterion PropOffEnclosure = Off("prop off enclosure", "A prop's foot keeps the limit from an enclosure's open blocks.",
         Standing, PieceKinds.Enclosure, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
 
-    /// <summary>A tree, boulder or chest stands clear of a schematic.</summary>
-    public static readonly Criterion PropOffSchematic = Off("prop off schematic", "The foot of a tree, boulder or chest keeps the limit from a schematic.",
-        [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Chest], PieceKinds.Schematic, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
+    /// <summary>Every prop but a tree stands clear of a drawn object.</summary>
+    public static readonly Criterion PropOffDrawnObject = Off("prop off drawn object", "The foot of every prop but a tree keeps the limit from a drawn object.",
+        NoTree, PlayRegions.DrawnObject, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
 
-    /// <summary>A schematic stands in no other schematic.</summary>
-    public static readonly Criterion SchematicsApart = Off("schematics apart", "A schematic's foot stands in no column of another schematic.",
-        [PieceKinds.Schematic], PieceKinds.Schematic, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+    /// <summary>A tree stands clear of an object, drawn or placed.</summary>
+    public static readonly Criterion TreeOffObject = Off("tree off object", "A tree's foot keeps the limit from an object.",
+        [PieceKinds.Tree], PieceKinds.Object, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
 
-    /// <summary>A tree, schematic or chest stands in no water or lava.</summary>
-    public static readonly Criterion PropOffFluid = Off("prop off fluid", "The foot of a tree, schematic or chest stands in no column of a fluid.",
+    /// <summary>Every prop but a tree stands on no other object.</summary>
+    public static readonly Criterion PropOffObject = Off("prop off object", "The foot of every prop but a tree stands in no column of another object.",
+        NoTree, PieceKinds.Object, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+
+    /// <summary>A prop that is no boulder stands in no water or lava.</summary>
+    public static readonly Criterion PropOffFluid = Off("prop off fluid", "The foot of a prop that is no boulder stands in no column of a fluid.",
         Dry, PieceKinds.Fluid, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
     /// <summary>A prop stands outside every house.</summary>
@@ -91,17 +96,17 @@ public static class PropCriteria
     public static readonly Criterion PropOffChest = Off("prop off chest", "A prop's foot stands in no column of another chest.",
         Standing, PieceKinds.Chest, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
-    /// <summary>A schematic stands in no tree.</summary>
-    public static readonly Criterion SchematicOffTree = Off("schematic off tree", "A schematic's foot stands in no column of a tree.",
-        [PieceKinds.Schematic], PieceKinds.Tree, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+    /// <summary>An object or house stands in no tree.</summary>
+    public static readonly Criterion PropOffTree = Off("prop off tree", "The foot of an object or house stands in no column of a tree.",
+        [PieceKinds.Object, PieceKinds.House], PieceKinds.Tree, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
-    /// <summary>A tree, schematic or chest stands on no road.</summary>
-    public static readonly Criterion PropOffPaving = Off("prop off paving", "The foot of a tree, schematic or chest stands in no column of a road.",
-        Dry, StampParts.Paving, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+    /// <summary>A tree, object or chest stands on no road.</summary>
+    public static readonly Criterion PropOffPaving = Off("prop off paving", "The foot of a tree, object or chest stands in no column of a road.",
+        [PieceKinds.Tree, PieceKinds.Object, PieceKinds.Chest], StampParts.Paving, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
-    /// <summary>A tree or schematic stands back from a road.</summary>
-    public static readonly Criterion PropBackFromRoad = Off("prop back from road", "The foot of a tree or schematic keeps the limit from a road.",
-        [PieceKinds.Tree, PieceKinds.Schematic], StampParts.Paving, nameof(RoadLeast), RoadLeast, DressingRules.RoadStandoff);
+    /// <summary>A tree or object stands back from a road.</summary>
+    public static readonly Criterion PropBackFromRoad = Off("prop back from road", "The foot of a tree or object keeps the limit from a road.",
+        [PieceKinds.Tree, PieceKinds.Object], StampParts.Paving, nameof(RoadLeast), RoadLeast, DressingRules.RoadStandoff);
 
     /// <summary>A prop stands back from a house.</summary>
     public static readonly Criterion PropBackFromHouse = Off("prop back from house", "A prop's foot keeps the limit from a house.",
@@ -114,7 +119,7 @@ public static class PropCriteria
     /// <summary>Every one of them, in the order they are asked.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffSpawnGround, PropOffWoolGround, PropOffDoorApproach, PropOffKeptClear, PropOffGamePieces, PropOffSpawner, PropOffEnclosure, PropOffSchematic, SchematicsApart, PropOffFluid, PropOutsideHouse, PropOffBoulder, PropOffChest, SchematicOffTree, PropOffPaving, PropBackFromRoad, PropBackFromHouse, BoulderOverRoadEdge,
+        PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffSpawnGround, PropOffWoolGround, PropOffDoorApproach, PropOffKeptClear, PropOffGamePieces, PropOffSpawner, PropOffEnclosure, PropOffDrawnObject, TreeOffObject, PropOffObject, PropOffFluid, PropOutsideHouse, PropOffBoulder, PropOffChest, PropOffTree, PropOffPaving, PropBackFromRoad, PropBackFromHouse, BoulderOverRoadEdge,
     ];
 
     private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, string against, string limit, int least, string alias) =>

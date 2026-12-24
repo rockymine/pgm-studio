@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
@@ -43,7 +44,8 @@ public sealed record DressingContext(
     public static DressingContext Of(BuildSite site)
     {
         var (terrain, options, intent) = (site.Terrain, site.Map.Options, site.Map.Intent);
-        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys, site.Ground);
+        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys, site.Ground,
+            DressingScope.Over(site.Log, terrain.Ground, PieceKinds.Object));
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
             DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.CliffAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
@@ -55,6 +57,10 @@ public sealed record DressingContext(
         prop.Layer is { Length: > 0 } layer
             ? SurfaceByLayer?.GetValueOrDefault(layer) ?? Empty
             : SurfaceTop;
+
+    /// <summary>Those of <paramref name="cells"/> whose keep-out, or null for none, <paramref name="open"/> lets pass.</summary>
+    public CellsMask Where(IEnumerable<Column> cells, Func<KeepOut?, bool> open) =>
+        new(cells.Where(cell => open(KeptClearAt(cell.X, cell.Z))).ToHashSet());
 
     private static readonly IReadOnlyDictionary<Column, int> Empty =
         new Dictionary<Column, int>();
@@ -88,7 +94,7 @@ public sealed record PropClip(PieceId Owner, int X, int Y, int Z, int Wanted, in
 /// <summary>What one dressing pass placed and declined, counted per orbit image, with what it placed read from the build record.</summary>
 public readonly record struct DressingPlacement(
     int Plants = 0, int Boulders = 0, int Trees = 0, int PathCells = 0, int FluidCells = 0, int Houses = 0,
-    int Chests = 0, int Clouds = 0, int Schematics = 0,
+    int Chests = 0, int Clouds = 0, int Objects = 0,
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
     IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null,
@@ -111,8 +117,8 @@ public readonly record struct DressingPlacement(
     /// <summary>Who built the copied trees that stand.</summary>
     public IReadOnlyList<string> TreeBuilders => Builders ?? [];
 
-    /// <summary>Who built the schematics that stand.</summary>
-    public IReadOnlyList<string> SchematicBuilders => Makers ?? [];
+    /// <summary>Who built the other stated recipes that stand.</summary>
+    public IReadOnlyList<string> ObjectBuilders => Makers ?? [];
 
     /// <summary>Everything placed, each with the columns it owns.</summary>
     public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> Placements =>

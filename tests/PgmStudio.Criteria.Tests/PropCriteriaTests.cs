@@ -9,7 +9,7 @@ namespace PgmStudio.Criteria.Tests;
 /// <summary>Props on flat ground of courses 0 to 9, each a foot of three columns by three with its middle at x 0, z 0.</summary>
 public sealed class PropCriteriaTests
 {
-    private static readonly string[] Kinds = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Schematic, PieceKinds.Chest];
+    private static readonly string[] Kinds = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
 
     private static (Space Space, Piece Prop) Standing(string kind, Action<WorldProvenance>? before = null, (string Word, Column At)? region = null, int ground = 20)
     {
@@ -47,7 +47,7 @@ public sealed class PropCriteriaTests
     [Arguments(PieceKinds.Tree, PieceKinds.Boulder, 1, new string[0])]
     [Arguments(PieceKinds.Boulder, PieceKinds.Boulder, 0, new[] { "prop off boulder" })]
     [Arguments(PieceKinds.Chest, PieceKinds.Chest, 0, new[] { "prop off chest" })]
-    [Arguments(PieceKinds.Schematic, PieceKinds.Tree, 0, new[] { "schematic off tree" })]
+    [Arguments(PieceKinds.Object, PieceKinds.Tree, 0, new[] { "prop off tree" })]
     [Arguments(PieceKinds.Tree, PieceKinds.Fluid, 0, new[] { "prop off fluid" })]
     [Arguments(PieceKinds.Boulder, PieceKinds.Fluid, 0, new string[0])]
     [Arguments(PieceKinds.Boulder, PieceKinds.House, 0, new[] { "prop outside house", "prop back from house" })]
@@ -55,11 +55,37 @@ public sealed class PropCriteriaTests
     [Arguments(PieceKinds.Tree, PieceKinds.House, 2, new string[0])]
     [Arguments(PieceKinds.Boulder, PieceKinds.Spawner, 2, new[] { "prop off spawner" })]
     [Arguments(PieceKinds.Chest, PieceKinds.Enclosure, 2, new[] { "prop off enclosure" })]
-    [Arguments(PieceKinds.Boulder, PieceKinds.Schematic, 2, new[] { "prop off schematic" })]
-    [Arguments(PieceKinds.Schematic, PieceKinds.Schematic, 0, new[] { "schematics apart" })]
-    [Arguments(PieceKinds.Schematic, PieceKinds.Schematic, 1, new string[0])]
+    [Arguments(PieceKinds.Tree, PieceKinds.Object, 1, new[] { "tree off object" })]
+    [Arguments(PieceKinds.Boulder, PieceKinds.Object, 0, new[] { "prop off object" })]
+    [Arguments(PieceKinds.Object, PieceKinds.Object, 1, new string[0])]
     public async Task A_prop_keeps_its_foot_from_each_kind_of_piece(string prop, string kind, int columns, string[] failing) =>
         await Assert.That(Failed(Standing(prop, record => record.Lay([(1 + columns, 0)], 9, 9, new PieceId(kind, "other", 0))))).IsEquivalentTo(failing);
+
+    [Test]
+    [Arguments(10, 12, new[] { "prop off enclosure" })]
+    [Arguments(13, 14, new string[0])]
+    [Arguments(5, 9, new[] { "prop off enclosure" })]
+    [Arguments(5, 8, new string[0])]
+    public async Task An_enclosure_beside_a_prop_counts_at_its_courses_and_not_under_ground_or_over_its_top(int low, int high, string[] failing) =>
+        await Assert.That(Failed(Standing(PieceKinds.Boulder, record => record.Lay([(3, 0)], low, high, new PieceId(PieceKinds.Enclosure, "hall", 0))))).IsEquivalentTo(failing);
+
+    [Test]
+    public async Task An_enclosure_with_ground_for_its_roof_counts_as_ground() =>
+        await Assert.That(Failed(Standing(PieceKinds.Boulder, record =>
+        {
+            record.Lay([(3, 0)], 5, 20, new PieceId(PieceKinds.Enclosure, "hall", 0));
+            record.Lay([(3, 0)], 21, 21, new PieceId(PieceKinds.Shape, "roof", 0));
+        }))).IsEmpty();
+
+    [Test]
+    public async Task Every_prop_but_a_tree_keeps_three_blocks_from_a_drawn_object()
+    {
+        foreach (var kind in Kinds)
+        {
+            await Assert.That(Failed(Standing(kind, region: (PlayRegions.DrawnObject, new Column(3, 0))))).IsEquivalentTo(kind == PieceKinds.Tree ? Array.Empty<string>() : ["prop off drawn object"]);
+            await Assert.That(Failed(Standing(kind, region: (PlayRegions.DrawnObject, new Column(4, 0))))).IsEmpty();
+        }
+    }
 
     [Test]
     [Arguments(PieceKinds.Boulder, -1, new string[0])]

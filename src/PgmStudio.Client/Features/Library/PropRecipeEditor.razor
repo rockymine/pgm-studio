@@ -26,7 +26,7 @@
       @if (TreeForms.Canonical(tree.Form) == TreeForms.Template)
       {
         <Field Label="Species">
-          <Select Options="@(Select.Words(TreeSpeciesNames.All, name => char.ToUpperInvariant(name[0]) + name[1..]))" Value="@tree.Species"
+          <Select Options="@(Select.Words(TreeSpeciesNames.All, Wording.Capitalised))" Value="@tree.Species"
                   ValueChanged="v => Tree(t => t with { Species = v })" />
         </Field>
       }

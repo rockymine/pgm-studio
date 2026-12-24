@@ -1,13 +1,12 @@
-using PgmStudio.Geom;
+using PgmStudio.Tests;
 using PgmStudio.Build.Composition;
-using PgmStudio.Build.Composition.Shapes;
-using PgmStudio.Vocabulary;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests.Shapes;
 
 /// <summary>
 /// The emit↔derive mirror (docs/generator/model.md §5.4): emit every base family (and its variants)
-/// with <see cref="WoolBoxEmitter"/> and read each back with <see cref="ShapeClassifier"/> — requested ==
+/// with <see cref="ShapeEmitter"/> and read each back with <see cref="ShapeClassifier"/> — requested ==
 /// derived is the mirror closing, on <b>one</b> <see cref="CompoundForm"/> enum (no string bridge). It is a
 /// <b>true mirror</b>: each emission is also fed through <see cref="PartAssignment"/> to re-derive every
 /// piece's part from topology and assert it equals the part the emitter stamped (§5.3). The emitted pieces
@@ -46,25 +45,6 @@ public sealed class ShapeMirrorTests
         var parts = PartAssignment.AssignParts(derived, pieces, $"p{a.Rects.Count - 1}");
         for (var i = 0; i < a.Rects.Count; i++)
             await Assert.That(parts[$"p{i}"]).IsEqualTo(a.Rects[i].Part);
-    }
-
-    [Test]
-    [Arguments(CompoundForm.L)]
-    [Arguments(CompoundForm.Z)]
-    [Arguments(CompoundForm.Donut)]
-    public async Task A_flip_mirrors_the_entry_along_the_mouth(CompoundForm family)
-    {
-        // a single-entry family docked on a box's top: flipped, its entry lands at the mirror position along
-        // that edge, so an overhanging dock can hang the compound either way
-        const int laneWidth = 3;
-        var fill = WoolFill.Straight with { Family = family };
-        var (along, depth) = WoolBoxEmitter.Least(fill, laneWidth);
-        var box = new PgmStudio.Build.Composition.Box("probe", TeamRoles.Wool, ColumnRect.FromSize(0, 0, along + 2, depth + 2), laneWidth, Wool: fill);
-        var plain = BoxFiller.EntryOn(box, Side.North);
-        var flipped = BoxFiller.EntryOn(box with { Wool = fill with { Flip = true } }, Side.North);
-        await Assert.That(plain).IsNotNull();
-        await Assert.That(flipped!.Value.Min).IsEqualTo(along + 2 - plain!.Value.Max);
-        await Assert.That(flipped.Value.Min).IsNotEqualTo(plain.Value.Min);
     }
 
     [Test]

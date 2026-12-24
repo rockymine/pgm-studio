@@ -62,7 +62,7 @@ public partial class SketchDressingList
             var byKind = new Dictionary<string, Group>();
             foreach (var prop in props.EnumerateArray())
             {
-                var kind = Field(prop, "kind", "");
+                var kind = PropKindNames.PieceOf(Field(prop, "kind", ""), Field(Recipe(prop, styles), RecipeFields.Label, PieceKinds.Object));
                 if (!byKind.TryGetValue(kind, out var group))
                 {
                     var names = PropKindNames.Of(kind);
@@ -92,7 +92,8 @@ public partial class SketchDressingList
         var recipe = Recipe(prop, styles);
         return kind switch
         {
-            PieceKinds.Tree => new Row(id, TreeLabel(prop, recipe), Cell(prop), "Position"),
+            _ when Field(prop, "kind", "") == StatedRecipes.Kind => new Row(id, StatedLabel(prop, recipe), Cell(prop), "Position"),
+            PieceKinds.Tree => new Row(id, TreeLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Stroke => new Row(id, StrokeLabel(prop), Length(prop), "Length along the line"),
             PieceKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
@@ -100,7 +101,6 @@ public partial class SketchDressingList
             PieceKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
             PieceKinds.Chest => new Row(id, "Chest", Cell(prop), "Position"),
             PieceKinds.Cloud => new Row(id, $"{Capital(Field(prop, "form", "heap"))} cloud · y{Whole(Number(prop, "y", 0))}", Cell(prop), "Position"),
-            PieceKinds.Schematic => new Row(id, SchematicLabel(prop, recipe), Cell(prop), "Position"),
             _ => new Row(id, Capital(kind), "", ""),
         };
     }
@@ -111,24 +111,13 @@ public partial class SketchDressingList
         => styles.ValueKind == JsonValueKind.Object && Field(prop, PropFields.Style, "") is { Length: > 0 } key
            && styles.TryGetProperty(key, out var recipe) && recipe.ValueKind == JsonValueKind.Object ? recipe : default;
 
-    /// <summary>A generated tree by its species and height; a hand-built one by the library name it was pulled
-    /// under, since it has no species, and the courses it stands.</summary>
-    private static string TreeLabel(JsonElement prop, JsonElement recipe)
-    {
-        if (recipe.ValueKind != JsonValueKind.Object) return "Oak · 12";
-        if (Field(recipe, TreeFields.Form, TreeForms.Template) == TreeForms.Copied)
-        {
-            var name = Words(Field(prop, PropFields.Style, "tree"));
-            return BodyHeight(recipe) is > 0 and var courses ? $"{name} · {courses}" : name;
-        }
-        return $"{Capital(Field(recipe, TreeFields.Species, PropFields.OakSpecies))} · {Whole(Number(recipe, TreeFields.Height, 12))}";
-    }
+    private static string TreeLabel(JsonElement recipe) => recipe.ValueKind != JsonValueKind.Object ? "Oak · 12"
+        : $"{Capital(Field(recipe, TreeFields.Species, PropFields.OakSpecies))} · {Whole(Number(recipe, TreeFields.Height, 12))}";
 
-    /// <summary>A schematic by the key it is stated under and the courses it stands.</summary>
-    private static string SchematicLabel(JsonElement prop, JsonElement recipe)
+    private static string StatedLabel(JsonElement prop, JsonElement recipe)
     {
-        var name = Words(Field(prop, PropFields.Style, PieceKinds.Schematic));
-        return recipe.ValueKind == JsonValueKind.Object && BodyHeight(recipe) is > 0 and var courses ? $"{name} · {courses}" : name;
+        var name = Words(Field(prop, PropFields.Style, PieceKinds.Object));
+        return recipe.ValueKind == JsonValueKind.Object && Courses(recipe) is > 0 and var courses ? $"{name} · {courses}" : name;
     }
 
     private static string BoulderLabel(JsonElement recipe)
@@ -149,18 +138,16 @@ public partial class SketchDressingList
     private static string HouseLabel(JsonElement prop)
         => Field(prop, PropFields.Style, "") is { Length: > 0 } key ? Words(key) : "Building";
 
-    private static int BodyHeight(JsonElement recipe)
+    private static int Courses(JsonElement recipe)
     {
-        if (!recipe.TryGetProperty("body", out var body) || body.ValueKind != JsonValueKind.Array) return 0;
-        int low = int.MaxValue, high = int.MinValue;
-        foreach (var cell in body.EnumerateArray())
-        {
-            if (cell.ValueKind != JsonValueKind.Array || cell.GetArrayLength() < 5) continue;
-            var y = cell[1].GetInt32();
-            low = Math.Min(low, y); high = Math.Max(high, y);
-        }
-        return low > high ? 0 : high - low + 1;
+        var courses = Items(recipe, RecipeFields.Parts).SelectMany(part => Items(part, RecipeFields.Blocks))
+            .Where(block => block.ValueKind == JsonValueKind.Array && block.GetArrayLength() >= 5).Select(block => block[1].GetInt32()).ToList();
+        return courses.Count > 0 ? courses.Max() - courses.Min() + 1 : 0;
     }
+
+    private static IEnumerable<JsonElement> Items(JsonElement holder, string field) =>
+        holder.ValueKind == JsonValueKind.Object && holder.TryGetProperty(field, out var items) && items.ValueKind == JsonValueKind.Array
+            ? items.EnumerateArray() : [];
 
     private static string Cell(JsonElement prop)
         => prop.TryGetProperty("x", out var x) && prop.TryGetProperty("z", out var z)
@@ -233,7 +220,7 @@ public partial class SketchDressingList
     private static string Whole(double value) => Math.Round(value).ToString(CultureInfo.InvariantCulture);
 
     private static string Capital(string word)
-        => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..].Replace('_', ' ');
+        => Wording.Capitalised(word.Replace('_', ' '));
 
     /// <summary>A registry key read as words: <c>dark-oak-cottage</c> is <c>Dark oak cottage</c>.</summary>
     private static string Words(string key) => Capital(key.Replace('-', ' '));

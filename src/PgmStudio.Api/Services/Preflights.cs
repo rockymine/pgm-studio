@@ -25,9 +25,9 @@ using Dict = Dictionary<string, object?>;
 /// answers and the report reads, and the export verdict they come to.</summary>
 public static class Preflights
 {
-    /// <summary>What every gate of the export of <paramref name="map"/> finds; empty where it holds no intent.</summary>
+    /// <summary>What the gates of the export of <paramref name="map"/> find, narrowed to <paramref name="filter"/>; empty without an intent.</summary>
     public static async Task<PreflightDto> OfAsync(
-        MapRow map, MapReader reader, FeatureData feature, MapArtifactStore artifacts, CancellationToken ct)
+        MapRow map, MapReader reader, FeatureData feature, MapArtifactStore artifacts, CancellationToken ct, FindingFilter? filter = null)
     {
         var doc = await reader.ReadDocAsync(map, ct);
 
@@ -40,12 +40,12 @@ public static class Preflights
         if (await artifacts.LoadLayoutAsync(map.Id, ct) is { } layout)
         {
             var layoutJson = Encoding.UTF8.GetString(layout);
-            if (MapExportComposer.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
+            if (MapExport.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
             BuiltWorld built;
             try { built = (await feature.BuiltAsync(map.Id, ct))!.Value.World; }
             catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "dressing document invalid", [fault.Finding])); }
 
-            gates = MapExportComposer.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
+            gates = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
             ground = (gates.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc)))?.Ground;
         }
@@ -55,8 +55,8 @@ public static class Preflights
             ground = (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground;
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
             gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(intent), Authored: true,
-                await feature.BannersAsync(map.Id, ct), MapXmlComposer.Includes(doc, isIntent: true, intent))));
-            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, ground, scanned is null ? null : sealing.SealedCells(),
+                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))));
+            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 
@@ -68,8 +68,9 @@ public static class Preflights
         var unasked = gates.NotAsked is { } stations ? new List<Finding> { stations } : [];
         var overVoid = OverTheVoid(zones, intent, log, unasked);
         var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
-        IReadOnlyList<Finding> found = [.. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
+        IReadOnlyList<Finding> found = [.. gates.Build, .. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
             finding.Refuses ? finding with { Gate = entry.Gate } : finding)), .. overVoid, .. reach];
+        found = (filter ?? new FindingFilter()).Of(found);
 
         return new PreflightDto(true, gates.Refusal is null, found, unasked, log,
             ground is null ? null : Connected(doc, ground, DeclaredGoals.Of(doc, intent)), buildZone is null ? null : Dto(buildZone));
@@ -104,7 +105,7 @@ public static class Preflights
 
     private static TraversabilityDto Connected(Dict doc, WalkGround ground, IReadOnlyList<NavPoint> declared)
     {
-        var walked = Traversability.Check(doc, ground, declared);
+        var walked = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), ground, declared);
         return new TraversabilityDto(
             walked.Connected, walked.ComponentCount, [.. walked.Findings], walked.HaveLayers,
             walked.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),

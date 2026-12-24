@@ -1,9 +1,9 @@
-#:project ../../src/PgmStudio.Build/PgmStudio.Build.csproj
+#:project ../../src/PgmStudio.Export/PgmStudio.Export.csproj
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 // Record what the current composer makes of a fixed set of requests, so the test suite can tell a geometry
 // change apart from a version that failed to move with it. Run after deliberately changing the pipeline AND
 // bumping ComposerVersion.Current; the file it writes is meant to be regenerated, not defended.
-using PgmStudio.Build.Composition;
+using PgmStudio.Export.Authors.Composition;
 
 var path = Path.Combine([".", .. ComposerFingerprint.FilePath]);
 var previous = File.Exists(path) ? ComposerFingerprintFile.Parse(File.ReadAllText(path)) : null;

@@ -87,6 +87,9 @@ public enum BlockTag
     /// <summary>What states a dye colour as its data.</summary>
     Dyed = 1 << 27,
 
+    /// <summary>What counts as a block to bridge with where a kit hands it out.</summary>
+    Buildable = 1 << 28,
+
     /// <summary>The wood and leaves of a tree.</summary>
     Tree = Log | Leaves,
 

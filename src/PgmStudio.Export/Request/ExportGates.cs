@@ -6,6 +6,12 @@ namespace PgmStudio.Export;
 /// <param name="stations">Every station the export asks.</param>
 public sealed class ExportGates(params CheckStation[] stations)
 {
+    /// <summary>The gate a drawn board is refused under.</summary>
+    public const string Play = "the board is not playable as drawn";
+
+    /// <summary>What everything else the stored documents say is listed under; it refuses no export.</summary>
+    public const string Documents = "the stored documents";
+
     private readonly List<(string Gate, Findings Findings)> each = [];
 
     private readonly List<CheckStation> open = [.. stations];
@@ -13,8 +19,11 @@ public sealed class ExportGates(params CheckStation[] stations)
     /// <summary>Every gate asked and what it raised, in the order they were asked.</summary>
     public IReadOnlyList<(string Gate, Findings Findings)> Each => each;
 
-    /// <summary>Every finding the gates raised, in the order they were asked.</summary>
-    public IReadOnlyList<Finding> Raised => [.. each.SelectMany(entry => entry.Findings)];
+    /// <summary>What the build said while it ran; it refuses no export.</summary>
+    public IReadOnlyList<Finding> Build { get; internal set; } = [];
+
+    /// <summary>What the build said, then every finding the gates raised in the order they were asked.</summary>
+    public IReadOnlyList<Finding> Raised => [.. Build, .. each.SelectMany(entry => entry.Findings)];
 
     /// <summary>The walk over the built world, or null where the gates ended before it.</summary>
     public MapWalk? Walk { get; internal set; }
@@ -36,7 +45,7 @@ public sealed class ExportGates(params CheckStation[] stations)
 
     private static string Read(CheckStation station) => station switch
     {
-        CheckStation.Document => "the stored documents",
+        CheckStation.Document => Documents,
         CheckStation.Xml => "the map file",
         CheckStation.Walk => "the walk",
         CheckStation.Ground => "the ground",

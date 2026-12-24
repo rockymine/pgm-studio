@@ -1,17 +1,11 @@
-using NetTopologySuite.Geometries;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Region;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// Encodes the flat region registry into the authoring split (B4a) for the editor: <c>primitives</c>
-/// (leaf shapes you drew) and <c>composed</c> (structures grouping them, with apply-rule wiring),
-/// each node carrying derived category, type-specific coords, and a Shapely/NTS-derived
-/// <c>polygon_2d</c>.
-/// Geometry is delegated to <see cref="RegionGeometry2d"/> (the <c>_dict_to_shapely</c> port).
-/// </summary>
+/// <summary>The regions of the map document as the editor lists and draws them, each with its category, stated coordinates and outline.</summary>
 public static class RegionAuthoringEncoder
 {
     private static readonly string[] CategoryOrder =
@@ -29,7 +23,7 @@ public static class RegionAuthoringEncoder
     /// <summary>{primitives:[node], composed:[node]} for every named region in the registry.</summary>
     public static Dict EncodeAuthoring(
         Dict regionsDict, IReadOnlyDictionary<string, string> categories,
-        List<object?>? applyRules, (double minX, double minZ, double maxX, double maxZ)? bounds)
+        List<object?>? applyRules, IRegionReader reader, ColumnRect? over)
     {
         var primitives = new List<object?>();
         var composed = new List<object?>();
@@ -37,7 +31,7 @@ public static class RegionAuthoringEncoder
         {
             if (regionObj is not Dict region) continue;
             var cat = categories.TryGetValue(regionId, out var c) && CategoryOrder.Contains(c) ? c : "other";
-            var node = AuthoringNode(region, regionId, cat, bounds, regionsDict, applyRules);
+            var node = AuthoringNode(region, regionId, cat, reader, over, applyRules);
             var t = region.GetValueOrDefault("type") as string ?? "";
             (RegionTypes.Shapes.Contains(t) ? primitives : composed).Add(node);
         }
@@ -46,7 +40,7 @@ public static class RegionAuthoringEncoder
 
     private static Dict AuthoringNode(
         Dict region, string regionId, string category,
-        (double minX, double minZ, double maxX, double maxZ)? bounds, Dict registry, List<object?>? applyRules)
+        IRegionReader reader, ColumnRect? over, List<object?>? applyRules)
     {
         var t = region.GetValueOrDefault("type") as string ?? "unknown";
         var node = new Dict
@@ -60,20 +54,7 @@ public static class RegionAuthoringEncoder
             ["member_ids"] = MemberIds(region),
             ["wiring"] = WiringFor(regionId, applyRules),
         };
-        if (bounds is { } b && PolygonTypes.Contains(t))
-        {
-            var poly = ComputePolygon2d(region, b, registry);
-            if (poly is not null)
-            {
-                node["polygon_2d"] = poly;
-                if (node["bounds"] is null && poly["exterior"] is List<object?> ext && ext.Count > 0)
-                {
-                    var xs = ext.Select(p => ((List<object?>)p!)[0]).Select(Convert.ToDouble).ToList();
-                    var zs = ext.Select(p => ((List<object?>)p!)[1]).Select(Convert.ToDouble).ToList();
-                    node["bounds"] = new Dict { ["min_x"] = xs.Min(), ["min_z"] = zs.Min(), ["max_x"] = xs.Max(), ["max_z"] = zs.Max() };
-                }
-            }
-        }
+        if (over is { } frame && PolygonTypes.Contains(t)) Outline(node, reader.Covered(region, frame));
         return node;
     }
 
@@ -90,18 +71,18 @@ public static class RegionAuthoringEncoder
         var t = region.GetValueOrDefault("type") as string;
         if (NumEq(maxX, minX) && NumEq(maxZ, minZ))
         {
-            if (t == "block") { maxX = (Num(minX) ?? 0) + 1; maxZ = (Num(minZ) ?? 0) + 1; }
+            if (t == "block") { maxX = (MapDoc.Num(minX) ?? 0) + 1; maxZ = (MapDoc.Num(minZ) ?? 0) + 1; }
             else if (t == "point")
             {
-                minX = (Num(minX) ?? 0) - 0.5; minZ = (Num(minZ) ?? 0) - 0.5;
-                maxX = (Num(maxX) ?? 0) + 0.5; maxZ = (Num(maxZ) ?? 0) + 0.5;
+                minX = (MapDoc.Num(minX) ?? 0) - 0.5; minZ = (MapDoc.Num(minZ) ?? 0) - 0.5;
+                maxX = (MapDoc.Num(maxX) ?? 0) + 0.5; maxZ = (MapDoc.Num(maxZ) ?? 0) + 0.5;
             }
         }
         return new Dict { ["min_x"] = minX, ["min_z"] = minZ, ["max_x"] = maxX, ["max_z"] = maxZ };
     }
 
     private static bool NumEq(object? a, object? b) =>
-        Num(a) is { } x && Num(b) is { } y ? x == y : Equals(a, b);
+        MapDoc.Num(a) is { } x && MapDoc.Num(b) is { } y ? x == y : Equals(a, b);
 
     private static Dict? EncodeCoords(Dict region)
     {
@@ -116,12 +97,12 @@ public static class RegionAuthoringEncoder
                 var mx = region.GetValueOrDefault("max") as Dict ?? B2("max");
                 return new Dict
                 {
-                    ["min_x"] = mn.Count > 0 ? Num(mn.GetValueOrDefault("x")) : Num(region.GetValueOrDefault("min_x")),
-                    ["min_y"] = mn.Count > 0 ? Num(mn.GetValueOrDefault("y")) : Num(region.GetValueOrDefault("min_y")),
-                    ["min_z"] = mn.Count > 0 ? Num(mn.GetValueOrDefault("z")) : Num(region.GetValueOrDefault("min_z")),
-                    ["max_x"] = mx.Count > 0 ? Num(mx.GetValueOrDefault("x")) : Num(region.GetValueOrDefault("max_x")),
-                    ["max_y"] = mx.Count > 0 ? Num(mx.GetValueOrDefault("y")) : Num(region.GetValueOrDefault("max_y")),
-                    ["max_z"] = mx.Count > 0 ? Num(mx.GetValueOrDefault("z")) : Num(region.GetValueOrDefault("max_z")),
+                    ["min_x"] = mn.Count > 0 ? MapDoc.Num(mn.GetValueOrDefault("x")) : MapDoc.Num(region.GetValueOrDefault("min_x")),
+                    ["min_y"] = mn.Count > 0 ? MapDoc.Num(mn.GetValueOrDefault("y")) : MapDoc.Num(region.GetValueOrDefault("min_y")),
+                    ["min_z"] = mn.Count > 0 ? MapDoc.Num(mn.GetValueOrDefault("z")) : MapDoc.Num(region.GetValueOrDefault("min_z")),
+                    ["max_x"] = mx.Count > 0 ? MapDoc.Num(mx.GetValueOrDefault("x")) : MapDoc.Num(region.GetValueOrDefault("max_x")),
+                    ["max_y"] = mx.Count > 0 ? MapDoc.Num(mx.GetValueOrDefault("y")) : MapDoc.Num(region.GetValueOrDefault("max_y")),
+                    ["max_z"] = mx.Count > 0 ? MapDoc.Num(mx.GetValueOrDefault("z")) : MapDoc.Num(region.GetValueOrDefault("max_z")),
                 };
             }
             case "cylinder":
@@ -129,25 +110,25 @@ public static class RegionAuthoringEncoder
                 var bse = region.GetValueOrDefault("base") as Dict ?? new();
                 return new Dict
                 {
-                    ["base_x"] = Num(bse.GetValueOrDefault("x")), ["base_y"] = Num(bse.GetValueOrDefault("y")), ["base_z"] = Num(bse.GetValueOrDefault("z")),
-                    ["radius"] = Num(region.GetValueOrDefault("radius")), ["height"] = Num(region.GetValueOrDefault("height")),
+                    ["base_x"] = MapDoc.Num(bse.GetValueOrDefault("x")), ["base_y"] = MapDoc.Num(bse.GetValueOrDefault("y")), ["base_z"] = MapDoc.Num(bse.GetValueOrDefault("z")),
+                    ["radius"] = MapDoc.Num(region.GetValueOrDefault("radius")), ["height"] = MapDoc.Num(region.GetValueOrDefault("height")),
                 };
             }
             case "circle":
             {
                 var ctr = region.GetValueOrDefault("center") as Dict ?? new();
-                return new Dict { ["center_x"] = Num(ctr.GetValueOrDefault("x")), ["center_z"] = Num(ctr.GetValueOrDefault("z")), ["radius"] = Num(region.GetValueOrDefault("radius")) };
+                return new Dict { ["center_x"] = MapDoc.Num(ctr.GetValueOrDefault("x")), ["center_z"] = MapDoc.Num(ctr.GetValueOrDefault("z")), ["radius"] = MapDoc.Num(region.GetValueOrDefault("radius")) };
             }
             case "sphere":
             {
                 var org = region.GetValueOrDefault("origin") as Dict ?? new();
-                return new Dict { ["origin_x"] = Num(org.GetValueOrDefault("x")), ["origin_y"] = Num(org.GetValueOrDefault("y")), ["origin_z"] = Num(org.GetValueOrDefault("z")), ["radius"] = Num(region.GetValueOrDefault("radius")) };
+                return new Dict { ["origin_x"] = MapDoc.Num(org.GetValueOrDefault("x")), ["origin_y"] = MapDoc.Num(org.GetValueOrDefault("y")), ["origin_z"] = MapDoc.Num(org.GetValueOrDefault("z")), ["radius"] = MapDoc.Num(region.GetValueOrDefault("radius")) };
             }
             case "block":
             case "point":
             {
                 var pos = region.GetValueOrDefault("position") as Dict ?? new();
-                return new Dict { ["x"] = Num(pos.GetValueOrDefault("x")), ["y"] = Num(pos.GetValueOrDefault("y")), ["z"] = Num(pos.GetValueOrDefault("z")) };
+                return new Dict { ["x"] = MapDoc.Num(pos.GetValueOrDefault("x")), ["y"] = MapDoc.Num(pos.GetValueOrDefault("y")), ["z"] = MapDoc.Num(pos.GetValueOrDefault("z")) };
             }
             case "reference":
                 return new Dict { ["ref_id"] = region.GetValueOrDefault("ref_id") as string ?? "" };
@@ -157,8 +138,8 @@ public static class RegionAuthoringEncoder
                 var nrm = region.GetValueOrDefault("normal") as Dict ?? new();
                 return new Dict
                 {
-                    ["origin_x"] = Num(org.GetValueOrDefault("x")), ["origin_y"] = Num(org.GetValueOrDefault("y")), ["origin_z"] = Num(org.GetValueOrDefault("z")),
-                    ["normal_x"] = Num(nrm.GetValueOrDefault("x")), ["normal_y"] = Num(nrm.GetValueOrDefault("y")), ["normal_z"] = Num(nrm.GetValueOrDefault("z")),
+                    ["origin_x"] = MapDoc.Num(org.GetValueOrDefault("x")), ["origin_y"] = MapDoc.Num(org.GetValueOrDefault("y")), ["origin_z"] = MapDoc.Num(org.GetValueOrDefault("z")),
+                    ["normal_x"] = MapDoc.Num(nrm.GetValueOrDefault("x")), ["normal_y"] = MapDoc.Num(nrm.GetValueOrDefault("y")), ["normal_z"] = MapDoc.Num(nrm.GetValueOrDefault("z")),
                 };
             }
             case "mirror":
@@ -168,8 +149,8 @@ public static class RegionAuthoringEncoder
                 return new Dict
                 {
                     ["source_id"] = SourceId(region),
-                    ["origin_x"] = Num(org.GetValueOrDefault("x")), ["origin_y"] = Num(org.GetValueOrDefault("y")), ["origin_z"] = Num(org.GetValueOrDefault("z")),
-                    ["normal_x"] = Num(nrm.GetValueOrDefault("x")), ["normal_y"] = Num(nrm.GetValueOrDefault("y")), ["normal_z"] = Num(nrm.GetValueOrDefault("z")),
+                    ["origin_x"] = MapDoc.Num(org.GetValueOrDefault("x")), ["origin_y"] = MapDoc.Num(org.GetValueOrDefault("y")), ["origin_z"] = MapDoc.Num(org.GetValueOrDefault("z")),
+                    ["normal_x"] = MapDoc.Num(nrm.GetValueOrDefault("x")), ["normal_y"] = MapDoc.Num(nrm.GetValueOrDefault("y")), ["normal_z"] = MapDoc.Num(nrm.GetValueOrDefault("z")),
                 };
             }
             case "translate":
@@ -178,7 +159,7 @@ public static class RegionAuthoringEncoder
                 return new Dict
                 {
                     ["source_id"] = SourceId(region),
-                    ["offset_x"] = Num(off.GetValueOrDefault("x")), ["offset_y"] = Num(off.GetValueOrDefault("y")), ["offset_z"] = Num(off.GetValueOrDefault("z")),
+                    ["offset_x"] = MapDoc.Num(off.GetValueOrDefault("x")), ["offset_y"] = MapDoc.Num(off.GetValueOrDefault("y")), ["offset_z"] = MapDoc.Num(off.GetValueOrDefault("z")),
                 };
             }
             default:
@@ -231,39 +212,30 @@ public static class RegionAuthoringEncoder
 
     // ── polygon_2d ─────────────────────────────────────────────────────────────────
 
-    private static Dict? ComputePolygon2d(Dict region, (double, double, double, double) bounds, Dict registry)
+    private static void Outline(Dict node, Columns? covered)
     {
-        try { return ShapelyToPolygon2d(RegionGeometry2d.ToGeometry(region, bounds, registry)); }
-        catch { return null; }
-    }
-
-    private static Dict? ShapelyToPolygon2d(Geometry? geom)
-    {
-        if (geom is null || geom.IsEmpty) return null;
-        List<Polygon> polys;
-        if (geom is GeometryCollection coll)
-            polys = Enumerable.Range(0, coll.NumGeometries).Select(coll.GetGeometryN).OfType<Polygon>().Where(p => !p.IsEmpty).ToList();
-        else if (geom is Polygon p) polys = [p];
-        else return null;
-        if (polys.Count == 0) return null;
-
-        var encoded = polys.Select(pg => new Dict
+        if (covered is null || covered.IsEmpty) return;
+        var parts = RectilinearUnion.Rings(covered).Select(rings => new Dict
         {
-            ["exterior"] = Ring(pg.ExteriorRing),
-            ["holes"] = new List<object?>(Enumerable.Range(0, pg.NumInteriorRings).Select(i => (object?)Ring(pg.GetInteriorRingN(i)))),
+            ["exterior"] = Corners(rings[0]),
+            ["holes"] = rings.Skip(1).Select(hole => (object?)Corners(hole)).ToList(),
         }).ToList();
-
-        return new Dict
+        node["polygon_2d"] = new Dict
         {
-            ["polygons"] = encoded.Cast<object?>().ToList(),
-            ["exterior"] = encoded[0]["exterior"],
-            ["holes"] = encoded[0]["holes"],
+            ["polygons"] = parts.Cast<object?>().ToList(),
+            ["exterior"] = parts[0]["exterior"],
+            ["holes"] = parts[0]["holes"],
+        };
+        var bounds = covered.Bounds;
+        node["bounds"] ??= new Dict
+        {
+            ["min_x"] = (double)bounds.MinX, ["min_z"] = (double)bounds.MinZ,
+            ["max_x"] = (double)bounds.MaxX, ["max_z"] = (double)bounds.MaxZ,
         };
     }
 
-    // The footprint plane is X/Y in NTS (boxes built as Envelope(x,_,z,_)), so z lives in Coordinate.Y.
-    private static List<object?> Ring(LineString ring) =>
-        ring.Coordinates.Select(c => (object?)new List<object?> { Math.Round(c.X, 2), Math.Round(c.Y, 2) }).ToList();
+    private static List<object?> Corners(List<double[]> ring) =>
+        ring.Select(corner => (object?)new List<object?> { corner[0], corner[1] }).ToList();
 
     // ── helpers ────────────────────────────────────────────────────────────────────
 
@@ -279,11 +251,6 @@ public static class RegionAuthoringEncoder
         _ => v?.ToString() ?? "",
     };
 
-    private static double? Num(object? v) => v switch
-    {
-        double d => d, long l => l, int i => i, float f => f, _ => null,
-    };
-
     // ── region tree ────────────────────────────────────────────────────────────────
     // The canvas renders from this grouped, nested view (vs the flat authoring split above).
 
@@ -296,8 +263,7 @@ public static class RegionAuthoringEncoder
     /// <summary>Root regions grouped into thematic categories, each a recursive node tree (render input).</summary>
     public static List<object?> EncodeTree(
         Dict regionsDict, IReadOnlyDictionary<string, string> categories,
-        (double minX, double minZ, double maxX, double maxZ)? bounds,
-        IReadOnlyDictionary<string, RegionFacet>? facets = null)
+        IRegionReader reader, ColumnRect? over, IReadOnlyDictionary<string, RegionFacet>? facets = null)
     {
         var namedChildIds = new HashSet<string>();
         foreach (var ro in regionsDict.Values)
@@ -306,7 +272,7 @@ public static class RegionAuthoringEncoder
         var roots = new List<(string id, Dict node)>();
         foreach (var (regionId, ro) in regionsDict)
             if (ro is Dict region && !namedChildIds.Contains(regionId))
-                roots.Add((regionId, EncodeNode(region, bounds, regionsDict, facets)));
+                roots.Add((regionId, EncodeNode(region, regionsDict, reader, over, facets)));
 
         var groups = new Dictionary<string, List<object?>>();
         foreach (var (regionId, node) in roots)
@@ -319,7 +285,7 @@ public static class RegionAuthoringEncoder
         return ordered.Where(groups.ContainsKey).Select(cat => (object?)new Dict
         {
             ["name"] = cat,
-            ["label"] = CategoryLabels.GetValueOrDefault(cat, Capitalise(cat)),
+            ["label"] = CategoryLabels.GetValueOrDefault(cat, Wording.Capitalised(cat)),
             ["regions"] = groups[cat],
         }).ToList();
     }
@@ -346,7 +312,7 @@ public static class RegionAuthoringEncoder
         }
     }
 
-    private static Dict EncodeNode(Dict region, (double, double, double, double)? bounds, Dict registry,
+    private static Dict EncodeNode(Dict region, Dict registry, IRegionReader reader, ColumnRect? over,
         IReadOnlyDictionary<string, RegionFacet>? facets = null)
     {
         var xmlId = region.GetValueOrDefault("id") as string ?? "";
@@ -357,11 +323,11 @@ public static class RegionAuthoringEncoder
         var children = new List<object?>();
         foreach (var child in region.GetValueOrDefault("children") as List<object?> ?? [])
         {
-            if (child is string s) { if (registry.GetValueOrDefault(s) is Dict cr) children.Add(EncodeNode(cr, bounds, registry, facets)); }
-            else if (child is Dict cd) children.Add(EncodeNode(cd, bounds, registry, facets));
+            if (child is string s) { if (registry.GetValueOrDefault(s) is Dict cr) children.Add(EncodeNode(cr, registry, reader, over, facets)); }
+            else if (child is Dict cd) children.Add(EncodeNode(cd, registry, reader, over, facets));
         }
         var rawSource = ResolveSource(region, registry);
-        var sourceNode = rawSource is not null ? EncodeNode(rawSource, bounds, registry, facets) : null;
+        var sourceNode = rawSource is not null ? EncodeNode(rawSource, registry, reader, over, facets) : null;
 
         var facet = xmlId.Length > 0 ? facets?.GetValueOrDefault(xmlId) : null;
         var node = new Dict
@@ -385,20 +351,7 @@ public static class RegionAuthoringEncoder
             ["children"] = children,
             ["source"] = sourceNode,
         };
-        if (bounds is { } b && PolygonTypes.Contains(t))
-        {
-            var poly = ComputePolygon2d(region, b, registry);
-            if (poly is not null)
-            {
-                node["polygon_2d"] = poly;
-                if (node["bounds"] is null && poly["exterior"] is List<object?> ext && ext.Count > 0)
-                {
-                    var xs = ext.Select(p => Convert.ToDouble(((List<object?>)p!)[0])).ToList();
-                    var zs = ext.Select(p => Convert.ToDouble(((List<object?>)p!)[1])).ToList();
-                    node["bounds"] = new Dict { ["min_x"] = xs.Min(), ["min_z"] = zs.Min(), ["max_x"] = xs.Max(), ["max_z"] = zs.Max() };
-                }
-            }
-        }
+        if (over is { } frame && PolygonTypes.Contains(t)) Outline(node, reader.Covered(region, frame));
         return node;
     }
 
@@ -409,6 +362,4 @@ public static class RegionAuthoringEncoder
             : region.GetValueOrDefault("ref_region_id") as string ?? "";
         return sid.Length > 0 ? registry.GetValueOrDefault(sid) as Dict : null;
     }
-
-    private static string Capitalise(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 }

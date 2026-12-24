@@ -73,6 +73,14 @@ internal static class Readings
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
         against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
 
+    internal static IEnumerable<Reading>? OverVoid(Space space, Subject subject, Other? against, int broken)
+    {
+        if (space.World is null) return null;
+        var over = subject.BlocksIn(space.Record).Where(own => Extent.Void(space, own.Key)).OrderBy(own => own.Key).ToList();
+        return [new(Value: over.Count, Where: [.. over.Select(own => new BlockPlace(own.Key.X, own.Value.Lowest, own.Key.Z))],
+            Says: over is [var first, ..] ? $"{Wording.Count(over.Count, "column")} of it over void, first at ({first.Key.X}, {first.Key.Z})" : "no column of it over void")];
+    }
+
     internal static IEnumerable<Reading>? Inside(Space space, Subject subject, Other? against, int broken) =>
         Shared(space, subject, Extent.Inside(space.Record, subject, against!.Word));
 

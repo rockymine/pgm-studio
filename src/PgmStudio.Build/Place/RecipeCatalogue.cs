@@ -39,10 +39,10 @@ public static class RecipeCatalogue
         new(PieceKinds.CaveDressing, [typeof(CaveDressing)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CaveDressingSettings>(CaveRecipes.Dressing), Reads: SiteReadings.CaveDressing),
         new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Stroke, [typeof(StrokeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
-        new(PieceKinds.House, [typeof(HouseProp)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<StatedHouse>(HouseRecipe.Build), Reads: SiteReadings.House),
-        new(PieceKinds.Boulder, [typeof(BoulderProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: SiteReadings.Boulder),
-        new(PieceKinds.Tree, [typeof(TreeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: SiteReadings.Tree),
-        new(PieceKinds.Schematic, [typeof(SchematicProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<SchematicStyle>(SchematicRecipe.Build), Reads: SiteReadings.Schematic),
+        new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<StatedHouse>(HouseRecipe.Build), Reads: SiteReadings.House),
+        new(PieceKinds.Boulder, [typeof(BoulderProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: SiteReadings.Boulder),
+        new(PieceKinds.Tree, [typeof(TreeProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: SiteReadings.Tree),
+        new(PieceKinds.Object, [typeof(RecipeProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<RecipeStyle>(StatedRecipe.Build), Reads: SiteReadings.Stated),
         new(PieceKinds.Flora, [typeof(FloraProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Cloud, [typeof(CloudProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CloudSettings>(CloudRecipe.Build), Reads: SiteReadings.Cloud),
         new(PieceKinds.Snow, [typeof(MapPaint)], RecipeSize.Scalable, RecipeForm.Shapes),
@@ -65,12 +65,15 @@ public static class RecipeCatalogue
     public static Recipe Of(string word) => ByWord.TryGetValue(word, out var recipe)
         ? recipe : throw new ArgumentException($"no recipe builds a '{word}'", nameof(word));
 
+    /// <summary>The recipe that builds <paramref name="piece"/>: one the document states is built alike under every label.</summary>
+    public static Recipe Of(Piece piece) => Of(piece.Settings is RecipeProp ? PieceKinds.Object : piece.Id.Kind);
+
     /// <summary>The stamp of <paramref name="piece"/>; settings the recipe does not build from throw.</summary>
     /// <param name="piece">What to build, in its material.</param>
     /// <param name="settings">What it builds from, or null for the statement of the piece.</param>
     public static Stamp Build(Piece piece, object? settings = null)
     {
-        var build = Of(piece.Id.Kind).Build ?? throw new ArgumentException($"the recipe of a '{piece.Id.Kind}' builds nothing yet", nameof(piece));
+        var build = Of(piece).Build ?? throw new ArgumentException($"the recipe of a '{piece.Id.Kind}' builds nothing yet", nameof(piece));
         var stated = settings ?? piece.Settings;
         if (!build.From.IsInstanceOfType(stated))
             throw new ArgumentException($"{piece.Id} is built from {build.From.Name} and got {stated?.GetType().Name ?? "no settings"}", nameof(settings));
@@ -81,6 +84,6 @@ public static class RecipeCatalogue
     }
 
     /// <summary><paramref name="piece"/>, whose settings are of its recipe's type; any other piece throws.</summary>
-    public static Piece Checked(Piece piece) => Of(piece.Id.Kind).Settings.Any(type => type.IsInstanceOfType(piece.Settings))
+    public static Piece Checked(Piece piece) => Of(piece).Settings.Any(type => type.IsInstanceOfType(piece.Settings))
         ? piece : throw new ArgumentException($"{piece.Id} carries {piece.Settings?.GetType().Name ?? "no settings"}", nameof(piece));
 }

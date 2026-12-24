@@ -33,6 +33,9 @@ public static class PlayRegions
     /// <summary>The islands the spawns of more than one team stand on.</summary>
     public const string SharedGround = "shared ground";
 
+    /// <summary>The columns a drawn object holds on the ground or over it.</summary>
+    public const string DrawnObject = "drawn object";
+
     /// <summary>Every region word.</summary>
-    public static readonly string[] All = [SpawnGround, WoolGround, WoolEdge, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid, SharedGround];
+    public static readonly string[] All = [SpawnGround, WoolGround, WoolEdge, DoorApproach, KeptClear, Goal, GoalMarker, EntryPlate, EnclosureVoid, SharedGround, DrawnObject];
 }

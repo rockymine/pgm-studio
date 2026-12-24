@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Build.Scan;
 using PgmStudio.Build.Builder;
 using PgmStudio.Import;
@@ -20,8 +21,6 @@ using PgmStudio.Build.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
@@ -84,7 +83,7 @@ internal sealed class MapReport(
         var surface = built.Surface;
         var reads = new List<MapReportReadDto>();
 
-        var findings = await MapFindings.OfAsync(artifacts, feature, reader, map, ct);
+        var findings = await MapFindings.OfAsync(artifacts, map, ct);
         reads.Add(Answered("findings", "findings", () => FindingsText(findings)));
 
         reads.Add(Answered("declines", "POST sketch/columns",
@@ -118,11 +117,7 @@ internal sealed class MapReport(
         reads.Add(Answered("slopes", "slopes?format=text",
             () => slopes is null ? null : SlopeGrid.Render(slopes), NoGround));
         reads.Add(Answered("reach", "reach", () =>
-        {
-            var (chunks, bridgeable) = WorldReads.Reach(read);
-            return GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight) is { } walked
-                ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null;
-        }, NoGround));
+            WorldReads.Reach(read) is { } walked ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null, NoGround));
 
         var extent = Extent(surface);
         if (extent is { } box)
@@ -353,7 +348,7 @@ internal sealed class MapReport(
         if (goals.Count == 0) yield break;
 
         var shared = WalkReads.Ground(read);
-        var ground = WorldWalk.For(shared, read.Doc, null);
+        var ground = WalkReads.For(shared, read, null);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
         {
             var start = End(standing.PointOf(spawn), spawn.Layer);

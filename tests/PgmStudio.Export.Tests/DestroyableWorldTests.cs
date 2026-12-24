@@ -121,9 +121,9 @@ public sealed class DestroyableWorldTests
         await Assert.That(whole.Ended).IsNull();
         await Assert.That(whole.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint)).IsTrue();
 
-        var refused = MapExportComposer.BuildAndCompose(new Dict(), layout, board.Intent());
+        var refused = MapExport.BuildAndWrite(new Dict(), layout, board.Intent());
         await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalInARoom);
-        var forced = MapExportComposer.BuildAndCompose(new Dict(), layout, board.Intent(), overrideRefusals: true);
+        var forced = MapExport.BuildAndWrite(new Dict(), layout, board.Intent(), overrideRefusals: true);
         await Assert.That(forced.World!.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint)).IsTrue();
         await Assert.That(forced.Remarks!.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalInARoom);
     }
@@ -293,9 +293,9 @@ public sealed class DestroyableWorldTests
         {
             var box = built.Standing.BoxOf(goal)!.Value;
             var groundTop = box.MinY - goal.Float;                       // the surface the goal resolved on
-            var plateY = groundTop - 1 - GoalRecipes.PlateDepth;
+            var plateY = groundTop - 1 - ObjectiveFootprint.PlateDepth;
             var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(
-                box.MinX, box.MinZ, GoalRecipes.PlateSize, GoalRecipes.PlateSize);
+                box.MinX, box.MinZ, ObjectiveFootprint.PlateSize, ObjectiveFootprint.PlateSize);
             (maxX, maxZ) = (maxX - 1, maxZ - 1);
 
             // The board this claim needs: the goal on the low shelf and the plate's own square reaching the
@@ -314,7 +314,7 @@ public sealed class DestroyableWorldTests
 
             await Assert.That(plateY).IsLessThan(box.MinY)
                 .Because("a plate is buried under its goal, never over it");
-            await Assert.That(world.GetBlock(box.MinX, tallest - 1 - GoalRecipes.PlateDepth, box.MinZ).Id)
+            await Assert.That(world.GetBlock(box.MinX, tallest - 1 - ObjectiveFootprint.PlateDepth, box.MinZ).Id)
                 .IsNotEqualTo(Blocks.Bedrock)
                 .Because("the tallest column the square spans is not the ground this goal stands on");
         }
@@ -423,7 +423,7 @@ public sealed class DestroyableWorldTests
                 Anchor = new Pt(20, 8, 20), Stamp = new PieceId("destroyable", "blue-pillar", 0),
             }));
 
-        var findings = Checks.Run(CheckStation.World, built).Concat(MapCriteria.OfGoals(built)).ToList();
+        var findings = MapCriteria.OfGoals(built).Concat(MapCriteria.Failing(MapWalk.Built(built, null))).ToList();
         await Assert.That(findings.Any(finding => finding.Rule is ObjectiveRules.FloatShort
                                                     or LayoutRules.MonumentPlatform)).IsFalse();
         await Assert.That(built.Standing.BoxOf(built.Intent.Destroyables!.Single(goal => goal.Owner == "blue")))

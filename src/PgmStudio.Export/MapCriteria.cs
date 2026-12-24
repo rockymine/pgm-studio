@@ -20,7 +20,7 @@ public static class MapCriteria
     /// <summary>Every failing judgement that refuses the map, or the refusal that ended its build.</summary>
     [Check(CheckStation.Walk, Gate = CannotBePlayed, Order = 0)]
     public static IEnumerable<Finding> Refusing(MapWalk walk) =>
-        walk.BuiltWorld?.Ended is { } ended ? ended.Findings : Failing(walk, verdict => verdict == Severity.Refusal);
+        walk.BuiltWorld?.Ended is { } ended ? ended.Findings : Failing(walk, criterion => criterion.Verdict == Severity.Refusal);
 
     /// <summary>Every wool room is found and stood at, its walk to open sky asked where no enclosure laid its roof.</summary>
     [Check(CheckStation.Walk, Gate = "goals are found", Order = 1)]
@@ -35,9 +35,9 @@ public static class MapCriteria
                select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
         ];
 
-    /// <summary>Every other failing judgement with a verdict that the build did not already report.</summary>
+    /// <summary>Every other failing judgement the build did not already name, as a report where its criterion has no verdict.</summary>
     [Check(CheckStation.Walk, Gate = "criteria", Order = 2)]
-    public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, verdict => verdict is not (null or Severity.Refusal));
+    public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, criterion => criterion.Verdict != Severity.Refusal);
 
     /// <summary>The block rules let every goal be broken where it stands.</summary>
     [Check(CheckStation.Walk, Gate = "a goal cannot be broken", Order = 3)]
@@ -45,19 +45,19 @@ public static class MapCriteria
 
     /// <summary>What the built map breaks of the criteria on where a goal stands and what it keeps.</summary>
     public static IEnumerable<Finding> OfGoals(BuiltWorld built) =>
-        Of(built, [.. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. GoalBlockCriteria.All, HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalKeepsFloat, SizeCriteria.PieceInsideWorld]);
+        Of(built, [.. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. GoalBlockCriteria.All, GoalGroundCriteria.WoolMonumentOverGround, HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalKeepsFloat, SizeCriteria.PieceInsideWorld]);
 
     /// <summary>What the built map breaks of the criteria on how a room meets the ground beside it.</summary>
     public static IEnumerable<Finding> OfRooms(BuiltWorld built) => Of(built, [HeightCriteria.SpawnLevelWithGround, HeightCriteria.WoolRoomLevelWithGround]);
 
     private static IEnumerable<Finding> Of(BuiltWorld built, IReadOnlyList<Criterion> criteria) => built.Ended is not null ? []
-        : CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing), criteria)
+        : CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing, Layout: built.Stated), criteria)
             .Where(judgement => !judgement.Met).Select(judgement => judgement.Raised());
 
-    private static IEnumerable<Finding> Failing(MapWalk walk, Func<Severity?, bool> asked) =>
+    private static IEnumerable<Finding> Failing(MapWalk walk, Func<Criterion, bool> asked) =>
         walk is not { Space: { } space, BuiltWorld: { Ended: null } built } ? Findings.None
-        : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(criterion => asked(criterion.Verdict))])
+        : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(asked)])
             .Where(judgement => !judgement.Met)
             .Select(judgement => judgement.Raised())
-            .Where(finding => !built.Dressing.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
+            .Where(finding => !built.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
 }

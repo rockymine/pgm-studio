@@ -1,6 +1,5 @@
 using NetTopologySuite.Geometries;
 using NetTopologySuite.Geometries.Utilities;
-using PgmStudio.Analysis.Region;
 using PgmStudio.Geom;
 using Polygon = NetTopologySuite.Geometries.Polygon;
 
@@ -185,7 +184,13 @@ public static class SymmetryDetector
 
         var origUnion = Gf.BuildGeometry(original).Union();
         var transUnion = Gf.BuildGeometry(transformed).Union();
-        return Geometry2dOps.IoU(origUnion, transUnion);
+        return Overlap(origUnion, transUnion);
+    }
+
+    private static double Overlap(Geometry first, Geometry second)
+    {
+        var union = first.Union(second).Area;
+        return union < 1e-6 ? 0.0 : first.Intersection(second).Area / union;
     }
 
     private static Polygon? MakePolygon(IReadOnlyList<(double x, double z)> ext)

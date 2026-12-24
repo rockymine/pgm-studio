@@ -8,6 +8,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
+using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 using PgmStudio.Pgm.Authoring;
 
@@ -94,14 +95,14 @@ public sealed class BuiltWalkTests
         NoPlacingInTheMoat(doc);
 
         var terrain = built.Columns!.Select(column => (column.X, column.Z, column.YFloor, column.YTop));
-        await Assert.That(Traversability.Check(doc, WalkGround.OfBuilt(terrain, [], BridgeableColumns.Of(built.World, doc))).Connected).IsTrue()
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), WalkGround.OfBuilt(terrain, [], BridgeableColumns.Of(built.World, doc))).Connected).IsTrue()
             .Because("the terrain alone runs dry under the channel");
 
-        var walked = Traversability.Check(doc, BuiltWalk.Ground(built, doc));
+        var walked = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc));
         await Assert.That(walked.HaveLayers).IsTrue();
         await Assert.That(walked.Connected).IsFalse();
 
-        var result = MapExportComposer.BuildAndCompose(Doc(), LavaAcross, intent, decorate: NoPlacingInTheMoat);
+        var result = MapExport.BuildAndWrite(Doc(), LavaAcross, intent, decorate: NoPlacingInTheMoat);
         await Assert.That(result.Refusal?.Error).IsEqualTo("the map cannot be played");
     }
 
@@ -116,7 +117,7 @@ public sealed class BuiltWalkTests
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
 
         var ground = BuiltWalk.Ground(built, doc);
-        await Assert.That(Traversability.Check(doc, ground).Connected).IsTrue();
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), ground).Connected).IsTrue();
         await Assert.That(ground.Ground.Any(place => place.X == 0 && place.Z == 0)).IsFalse()
             .Because("nobody stands in lava");
         await Assert.That(ground.Bridgeable.Any(place => place.X == 0 && place.Z == 0)).IsTrue();
@@ -190,12 +191,12 @@ public sealed class BuiltWalkTests
         IntentGenerator.Apply(doc, intent);
         var built = new BuiltWorld(world, -15, 8, 0, Standing.Stated(intent), record, RoomShells.BuiltIn);
 
-        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue();
-        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built with { Provenance = new WorldProvenance() }, doc)).Connected)
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc)).Connected).IsTrue();
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built with { Provenance = new WorldProvenance() }, doc)).Connected)
             .IsFalse().Because("with its door read as wall the room is sealed");
 
         NoBreakingIn(doc, 5, -1, 5, 1);
-        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsFalse()
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc)).Connected).IsFalse()
             .Because("a door nobody may break is a wall");
     }
 
@@ -234,7 +235,7 @@ public sealed class BuiltWalkTests
         IntentGenerator.Apply(doc, staggered);
         var built = new BuiltWorld(world, -15, 8, 0, Standing.Stated(staggered), new WorldProvenance(), RoomShells.BuiltIn);
 
-        await Assert.That(Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Connected).IsTrue()
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc)).Connected).IsTrue()
             .Because("breaking the monument opens the room");
         await Assert.That(ToWool(built, doc).Cost?.Blocks).IsEqualTo(0);
 
@@ -242,7 +243,7 @@ public sealed class BuiltWalkTests
         var closedDoc = Doc();
         IntentGenerator.Apply(closedDoc, closedIntent);
         var closedRoom = built with { Standing = Standing.Stated(closedIntent) };
-        await Assert.That(Traversability.Check(closedDoc, BuiltWalk.Ground(closedRoom, closedDoc)).Connected).IsFalse()
+        await Assert.That(Traversability.Check(closedDoc, RegionFootprint.ReaderOf(closedDoc), BuiltWalk.Ground(closedRoom, closedDoc)).Connected).IsFalse()
             .Because("a monument that is no seal is a wall");
         await Assert.That(ToWool(closedRoom, closedDoc).Cause).IsEqualTo(WalkCauses.NoGround);
 
@@ -250,7 +251,7 @@ public sealed class BuiltWalkTests
         var sealedDoc = Doc();
         IntentGenerator.Apply(sealedDoc, sealedIntent);
         var sealedRoom = built with { Standing = Standing.Stated(sealedIntent) };
-        await Assert.That(Traversability.Check(sealedDoc, BuiltWalk.Ground(sealedRoom, sealedDoc)).Connected).IsFalse()
+        await Assert.That(Traversability.Check(sealedDoc, RegionFootprint.ReaderOf(sealedDoc), BuiltWalk.Ground(sealedRoom, sealedDoc)).Connected).IsFalse()
             .Because("end stone that is no destroyable is a wall");
     }
 

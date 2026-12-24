@@ -7,6 +7,7 @@ using PgmStudio.Api.Access;
 using PgmStudio.Api.Http;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Map;
+using PgmStudio.Build.Builder;
 using PgmStudio.Export;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;

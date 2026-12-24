@@ -44,7 +44,7 @@ replaces what it does, and a fixture script that pins a copy goes with the copy.
 | Landforms and modifiers | `Relief/Landforms`, the sketch's modifier stack | `ground/landform.py` | 6 |
 | Slope | `SurfaceGradient` | `terrain.slope_deg`; pinned by `data/export_slopes.cs` | 6 |
 | Layout rule numbers | the `LayoutRules` constants | `read/layout.py`, citing them by line number | 7 |
-| Kit, drops, build rule, `map.xml` | `MapStandards`, `IntentGenerator`, `MapXmlComposer` | `play/rules.py`, `play/mapxml.py` | 7 |
+| Kit, drops, build rule, `map.xml` | `MapStandards`, `IntentGenerator`, `MapXmlFile` | `play/rules.py`, `play/mapxml.py` | 7 |
 
 pgmvox also holds two pipelines, two half-turns and three box builders of its own, none of which is ported.
 
@@ -111,8 +111,8 @@ ran and the courses it paved (`WE183`).
 
 **The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
 top course or the course on it, and else where its claim stands over that ground; a stroke holds only as its part
-`paving`, and flora and clouds hold nothing. A thing placed later yields to what already holds its cell unless
-`Overlaps.Rows` lets it take the cell, as a house takes the paving it stands on and a rock takes the water it stands in.
+`paving`, and flora and clouds hold nothing. A thing placed later yields to what already holds its cell. `Overlaps.Share`
+names the two exceptions: a house takes the paving it stands on, and flora grows on the water of a fluid.
 `GroundClaims` is the dressing's view of that record, read at each layer's own ground, so two props on one ground meet
 whatever layer name each states.
 
@@ -126,11 +126,16 @@ fluid also fills under and round a thing's own blocks, so a bridge keeps its riv
 `WorldProvenance.StackAt` answers both. A course belongs to one piece only, the one that laid it last. The report of what each prop placed is read off
 the record (`WorldProvenance.ColumnsOf`).
 
-**A tree is asked its criteria before a block of it is laid.** `TreeCriteria` holds 19 of them: how many columns the
-tree's foot keeps from each goal, room, door lane, house, road, fluid, rock and chest, whether it shares a block or a
-face with another tree, and whether soil lies under it. `Asking.Stops` puts the tree into a copy of the build record
-and asks them there, and the finished map answers the same criteria again. Two orbit images on one trunk column are one
-tree.
+**Every prop is asked its criteria before a block of it is laid.** `PropCriteria` holds one list for trees, boulders,
+objects, chests and stated houses: ground under every column of the foot, and how many columns the foot keeps from each
+goal, room, door lane, house, road, fluid, rock and chest. `TreeCriteria` adds the spacing of two trees and the soil
+under one, `SlopeCriteria` the angle a boulder lies on, and `LossCriteria` the blocks a prop loses to other pieces.
+`PropChecks` hands the prop to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
+finished map answers the same criteria again. Two orbit images on one trunk column are one tree.
+
+**A distance looks at the courses the prop stands in.** A block over the top of the prop counts for nothing, and neither
+does one with ground straight on top of it. A drawn object is the exception for every prop but a tree: its columns are
+the region `drawn object`, which holds the deck of a tower at any height over the ground.
 
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
 `path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round
@@ -141,7 +146,7 @@ as an obstacle to it.
 **The studio's claims are already kind-aware.** A building takes the paving it stands on and a rock may stand in water, so
 the fault is in pgmvox's copy, not in the idea.
 
-**Which kinds may overlap is one table, `Overlaps.Rows` beside the studio's claims (`WE184`).** It
+**Which kinds may overlap is stated by the criteria of each kind.** The table
 reads as "the first, meeting the second"; "allowed at the edge" never means two owners, since the later thing takes
 the blocks it replaces and the record says so.
 
@@ -164,9 +169,13 @@ spawn's protection holds its whole column (`WE209`).
 
 ## One runner, and every walked fault a complaint first
 
-**A check attaches to a station and runs for every caller of it.** A station is named by what it reads —
-`Document`, `Ground`, `World`, `Xml`, `Walk` — and a check is a static method marked with its station, found by
-`Checks.Run` the way the rule catalogue finds rule ids (`RP134`). Five stations are five input types, not one
+**The reader answers for the stored documents.** `DocumentCheck.Play` holds what keeps a drawn board from an export,
+`DocumentCheck.Statements` what is not built as stated, and `StatedIntent`, `MaterialCheck` and `PlacesCheck` refuse a
+document before it is stored.
+
+**A check of anything built attaches to a station and runs for every caller of it.** A station is named by what it reads —
+`Ground`, `World`, `Xml`, `Walk` — and a check is a static method marked with its station, found by
+`Checks.Run` the way the rule catalogue finds rule ids (`RP134`). Four stations are four input types, not one
 interface. Every check answers `Findings` (`RP135`).
 
 **The rules come from the code alone.** `GET /api/rules` is the live list and the only one, families
@@ -175,7 +184,7 @@ The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`
 
 **All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
 the build, `Xml` and `Walk` once the document is composed, and `Document` with them, and the pre-flight asks the same
-stations through the same call (`MapExportComposer.Ask`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
+stations through the same call (`MapExport.Ask`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
 history, the family `GS` (`WE197`).
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
@@ -194,13 +203,13 @@ invented from theory; a fault nobody walked is not a rule.
 but did not run on the pgmvox build: the wool monument (`OB34`) and the monument platform (`ST6`). The ids the rest take are minted by their tasks.
 
 **Every studio build asks the objective rules.** The `Xml` station asks `OB34` and `EX9`, a spawn per team, of every
-authored export, and the `World` station reads each monument's plate back off the built world (`ST6`).
+authored export, and two criteria read each monument's platform back off the built world (`ST6`).
 
 | Fault from the walk | Family | Task |
 |---|---|---|
 | tree blocks overlap or touch faces | `DR` (`DR-CLAIM` on blocks) | `WE185` |
-| bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, asked of every build by the `World` station | `WE186`, landed |
-| an underground section not enclosed in bedrock, or its bedrock in sight | `ST13`, asked of every build by the `World` station, and the criterion `bedrock hidden` | `WE186`, `WE207`, landed |
+| bedrock under void; nothing at y 0 under floating ground; a defence wall under a roof | `EZ6`, `EZ7`, `ST12`, criteria asked of every export | `WE186`, landed |
+| an underground section not enclosed in bedrock, or its bedrock in sight | the criteria `enclosure in bedrock` (`ST13`) and `bedrock hidden` | `WE186`, `WE207`, landed |
 | a wool with no wool monument; a monument with no platform; no spawn per team in the `map.xml` | `OB34`, `EX9`, `ST6` on every export | `WE187`, landed |
 | houses cut or colliding; boulders filling only air or cut later (landed, `DR-CUT` on the whole stamp); a path ending nowhere (landed, `DR-END`); cave mouths closed or a cave with one exit; no void beside a lane (landed, `LN7`); wool-room entrances too close; snow on trees or stacked over 2; glowstone, a dirt and cobble checker floor (landed, `HS23`, `HS24`), no pillars at corners; asymmetric interiors | `DR`, `SK`, `LN`, `WL`, `PT`, `HS`, `WX` | `WE188` |
 
@@ -286,7 +295,7 @@ and `map-hybrid-r5` is restated the same way, its underground section six polygo
 |---|---|---|---|---|
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, the criterion `stroke outside buildings` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
-| 3. One check runner | `Checks.Run` and the five stations; every check answering `Findings`; the rules from code only | the runner with `Document`, `World`, `Xml` and `Walk` asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the `Ground` station asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
+| 3. One check runner | `Checks.Run` and the stations; every check answering `Findings`; the rules from code only | the runner with `World`, `Xml` and `Walk`, and the reader for the documents, asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the `Ground` station asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`, `WE188` | nothing |
 | 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Fold.ImageCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the `Ground` station (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the boulder brush, the jettied storey and the chimney | the boulder laid at the slope's angle (`WE191`); timber bays (`WE175`) | `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |

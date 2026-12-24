@@ -18,8 +18,8 @@ namespace PgmStudio.Api.Tests;
 /// </summary>
 public sealed class KindVocabularyTests
 {
-    /// <summary>Every prop kind names a subtype of <see cref="PlacedProp"/>, and the hierarchy declares no
-    /// discriminator the set does not carry — the two are one list, so the refusal that names the known kinds
+    /// <summary>Every prop kind names a subtype of <see cref="PlacedProp"/>, a stated recipe one of each label, and the hierarchy declares no
+    /// kind the set does not carry — the two are one list, so the refusal that names the known kinds
     /// and the picker that offers them cannot disagree.</summary>
     [Test]
     public async Task Every_prop_kind_is_a_derived_type_and_every_derived_type_is_a_prop_kind()
@@ -27,7 +27,8 @@ public sealed class KindVocabularyTests
         var declared = typeof(PlacedProp)
             .GetCustomAttributes<JsonDerivedTypeAttribute>()
             .Select(derived => (string)derived.TypeDiscriminator!)
-            .ToList();
+            .SelectMany(kind => kind == StatedRecipes.Kind ? StatedRecipes.Labels : [kind])
+            .Distinct().ToList();
 
         await Assert.That(declared.Order(StringComparer.Ordinal))
             .IsEquivalentTo(PieceKinds.Props.Order(StringComparer.Ordinal));

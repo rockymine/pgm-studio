@@ -18,7 +18,7 @@ public sealed class SurfaceReportTests
                 world.SetBlock(x, 5, z, Blocks.Stone);
         world.SetBlock(0, 6, 0, 5);   // a plank on top of one column — a built surface, not ground
 
-        var result = SurfaceReport.Read(AnvilRegion.FromWorld(world));
+        var result = SurfaceReport.Read(world);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ColumnCount).IsEqualTo(6);
@@ -36,7 +36,7 @@ public sealed class SurfaceReportTests
                 world.SetBlock(x, 5, z, Blocks.Stone);   // named by the "grey stone" family
         world.SetBlock(0, 5, 0, Blocks.Bedrock);         // a full cube no family claims, by design
 
-        var result = SurfaceReport.Read(AnvilRegion.FromWorld(world));
+        var result = SurfaceReport.Read(world);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.Unnamed.Count).IsEqualTo(1);
@@ -52,7 +52,7 @@ public sealed class SurfaceReportTests
             for (var z = 0; z < 2; z++)
                 world.SetBlock(x, 5, z, Blocks.Stone);
 
-        var result = SurfaceReport.Read(AnvilRegion.FromWorld(world));
+        var result = SurfaceReport.Read(world);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.Unnamed).IsEmpty();

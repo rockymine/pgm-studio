@@ -63,6 +63,11 @@ public sealed class Findings : IReadOnlyList<Finding>
             Field = finding.Field is { } field ? $"{root}.{field}" : root,
         }));
 
+    /// <summary>The findings as every answer lists them: refusals, declines, complaints, reports, and by piece inside each.</summary>
+    public static IEnumerable<Finding> InOrder(IEnumerable<Finding> findings) => findings
+        .OrderBy(finding => finding.Severity is { } severity ? (int)severity : int.MaxValue)
+        .ThenBy(finding => finding.SubjectIds.Count == 0 ? "" : PieceWord.Of(finding.SubjectIds[0]).Unit, StringComparer.Ordinal);
+
     public int Count => findings.Length;
 
     public Finding this[int index] => findings[index];

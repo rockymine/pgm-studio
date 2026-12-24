@@ -85,7 +85,7 @@ public sealed class GroundClaims
         PieceKinds.Stroke => part == StampParts.Paving ? ClaimKind.Paving : null,
         PieceKinds.House => ClaimKind.Structure,
         PieceKinds.Tree => ClaimKind.Tree,
-        PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Schematic => ClaimKind.Scatter,
+        PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Object => ClaimKind.Scatter,
         _ => null,
     };
 

@@ -1,5 +1,6 @@
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
@@ -14,7 +15,7 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public sealed class NavPointsTests
 {
-    private static readonly (double, double, double, double) Bounds = (-64, -64, 64, 64);
+    private static readonly ColumnRect Bounds = new(-64, -64, 64, 64);
 
     private static Dict Xz(double x, double z) => new() { ["x"] = x, ["z"] = z };
 
@@ -62,7 +63,7 @@ public sealed class NavPointsTests
             ["destroyables"] = new List<object?> { new Dict { ["owner"] = "red-team", ["region"] = "cairn" } },
         };
 
-        var points = NavPoints.Of(data, Bounds);
+        var points = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds);
         int? Storey(string kind, string name)
             => points.Single(point => point.Kind == kind && point.Name == name).Y;
 
@@ -114,7 +115,7 @@ public sealed class NavPointsTests
             ["cores"] = new List<object?> { new Dict { ["owner"] = "blue-team", ["region"] = "keep" } },
         };
 
-        var points = NavPoints.Of(data, Bounds);
+        var points = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds);
 
         await Assert.That(points.Select(point => point.Kind))
             .IsEquivalentTo(new[] { "spawn", "wool", "destroyable", "core" });
@@ -138,7 +139,7 @@ public sealed class NavPointsTests
             new("core", "blue-team", "blue-team", 30, -40),
         ];
 
-        var points = NavPoints.Of(data, Bounds, declared);
+        var points = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds, declared);
 
         await Assert.That(points.Count).IsEqualTo(3);
         await Assert.That(points.Any(point => point.Kind == "destroyable" && point.X == 19 && point.Z == -91))
@@ -161,7 +162,7 @@ public sealed class NavPointsTests
         };
         List<NavPoint> declared = [new("destroyable", "Cairn", "blue-team", -50, -50)];
 
-        var points = NavPoints.Of(data, Bounds, declared);
+        var points = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds, declared);
 
         await Assert.That(points.Count).IsEqualTo(1);
         await Assert.That(points[0].X).IsEqualTo(22);
@@ -178,7 +179,7 @@ public sealed class NavPointsTests
             new("destroyable", "Endstone Cairn", "blue-team", 19, -91),
         ];
 
-        await Assert.That(NavPoints.Of(data, Bounds, declared).Count).IsEqualTo(2);
+        await Assert.That(NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds, declared).Count).IsEqualTo(2);
     }
 
     // ── a control point is a goal, and it is the one nobody owns ─────────────────────────────────────────
@@ -205,7 +206,7 @@ public sealed class NavPointsTests
             },
         };
 
-        var points = NavPoints.Of(data, Bounds);
+        var points = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds);
         var hills = points.Where(point => point.Kind == "point").ToList();
 
         await Assert.That(hills.Select(hill => hill.Name)).IsEquivalentTo(new[] { "Hill", "The Quarry" });
@@ -226,7 +227,7 @@ public sealed class NavPointsTests
             ["control_points"] = new List<object?> { new Dict { ["id"] = "hill", ["progress_region"] = "pad" } },
         };
 
-        await Assert.That(NavPoints.Of(data, Bounds).Single(point => point.Kind == "point").Cell)
+        await Assert.That(NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds).Single(point => point.Kind == "point").Cell)
             .IsEqualTo((11, 11));
     }
 
@@ -269,11 +270,11 @@ public sealed class NavPointsTests
             },
         };
 
-        var flags = NavPoints.Of(data, Bounds).Where(point => point.Kind == "flag").ToList();
+        var flags = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds).Where(point => point.Kind == "flag").ToList();
 
         await Assert.That(flags.Select(point => (point.Name, point.Owner, point.X, point.Z, point.Y))).IsEquivalentTo(new[]
         {
-            ("red-flag", "red-team", -40, 0, (int?)10),
+            ("red-flag", "red-team", -41, 0, (int?)10),
             ("Hill", "", 0, 0, (int?)9),
             ("Hill", "", 40, 0, (int?)10),
         });
@@ -292,7 +293,7 @@ public sealed class NavPointsTests
             },
         };
 
-        var box = NavPoints.Of(data, Bounds).Single(point => point.Kind == "scorebox");
+        var box = NavPoints.Of(data, RegionFootprint.ReaderOf(data), Bounds).Single(point => point.Kind == "scorebox");
 
         await Assert.That((box.Name, box.Owner, box.X, box.Z, box.Y)).IsEqualTo(("red-team score box", "", 32, 0, (int?)12));
     }

@@ -17,8 +17,8 @@
 //
 // Run: dotnet run tools/deriver/figure-check.cs
 // Exits non-zero naming every figure that does not classify as drawn.
+using PgmStudio.Build.Composition;
 using PgmStudio.Geom;
-using PgmStudio.Build.Composition.Shapes;
 using PgmStudio.Vocabulary;
 
 var docPath = Path.Combine(AppContext.BaseDirectory, "../../../../../docs/generator/model.md");

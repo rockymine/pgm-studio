@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -65,6 +66,15 @@ public static class Cover
     {
         ArgumentOutOfRangeException.ThrowIfNegative(y);
         return Free(world, x, y, z, new(0, 1, 0), free);
+    }
+
+    /// <summary>The lowest course of a column where a player stands with room for the whole body, or null.</summary>
+    public static int? LowestStanding(IBlockSource world, int x, int z)
+    {
+        for (var y = 0; y + Walk.Headroom < VoxelWorld.MaxHeight; y++)
+            if (BlockRead.Of(world, x, y, z) is { IsAir: false } floor && !floor.Is(BlockTag.Liquid | BlockTag.OnGround)
+                && Free(world, x, y, z, new(0, 1, 0), over => !over.InTheWay, Walk.Headroom).Count == Walk.Headroom) return y + 1;
+        return null;
     }
 
     /// <summary>The free courses under a cell.</summary>

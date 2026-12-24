@@ -1,3 +1,4 @@
+using PgmStudio.Analysis;
 using PgmStudio.Import;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -53,7 +54,7 @@ public sealed class RegionCounterpartEndpoint(MapRepository repo, MapReader read
         var mode = (p.GetValueOrDefault("mode") as string ?? "").Trim();
 
         double? cx = null, cz = null;
-        if (p.GetValueOrDefault("center") is Dict center) { cx = Num(center.GetValueOrDefault("cx")); cz = Num(center.GetValueOrDefault("cz")); }
+        if (p.GetValueOrDefault("center") is Dict center) { cx = MapDoc.Num(center.GetValueOrDefault("cx")); cz = MapDoc.Num(center.GetValueOrDefault("cz")); }
         if (cx is null || cz is null)   // fall back to the confirmed symmetry centre
         {
             var symRow = await SymmetryStore.LoadAsync(db, map.Id, ct);
@@ -71,8 +72,6 @@ public sealed class RegionCounterpartEndpoint(MapRepository repo, MapReader read
             doc => SymmetryAuthoring.CreateCounterpart(doc, regionId, SymmetryAuthoring.Stated(mode, cx.Value, cz.Value)), Revisions.Expected(HttpContext), ct);
         await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
     }
-
-    private static double? Num(object? v) => v switch { double d => d, long l => l, int i => i, float f => f, _ => null };
 }
 
 /// <summary>

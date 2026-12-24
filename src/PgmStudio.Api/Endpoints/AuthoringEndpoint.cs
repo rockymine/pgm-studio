@@ -10,6 +10,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Intent;
+using PgmStudio.Pgm;
 using PgmStudio.Pgm.Authoring;
 
 namespace PgmStudio.Api.Endpoints;
@@ -42,7 +43,7 @@ public sealed class RegionsTreeEndpoint(MapRepository repo, MapReader reader, Fe
 
         await Send.OkAsync(new Dict
         {
-            ["groups"] = RegionAuthoringEncoder.EncodeTree(regions, cats, bbox?.bounds, facets),
+            ["groups"] = RegionAuthoringEncoder.EncodeTree(regions, cats, RegionFootprint.ReaderOf(doc), await feature.ScanFrameAsync(map.Id, ct), facets),
             ["bounding_box"] = bbox?.dict,
         }, ct);
     }
@@ -107,5 +108,5 @@ public sealed class ScanSummaryEndpoint(MapRepository repo, PgmDb db) : Endpoint
 
     private static string TitleCase(string slug) => string.Join(' ',
         slug.Split('_', StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+            .Select(Wording.Capitalised));
 }

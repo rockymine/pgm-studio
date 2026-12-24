@@ -12,6 +12,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Library;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
@@ -205,7 +206,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         foreach (var (seededName, material) in SeedFolder.Patterns)
         {
             var content = TerrainThemeJson.Serialize(material);
-            var kind = TerrainThemeComposer.KindOf(material);
+            var kind = TerrainThemeParts.KindOf(material);
             var held = await patterns.Claims.ClaimAsync(seededName,
                 [row => contents[row.Id] == content, row => Named(row.Name, seededName)], ct);
             long id;
@@ -476,8 +477,6 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         return (added, updated, claims);
     }
 
-    /// <summary>One house as the save request the library stores — the same value the composer would have been
-    /// handed by an editor, so a seeded row is a row an author could have made.</summary>
     private static RoomStyleSaveRequest HouseRequest(string house, HouseStyle style, Patterns patterns)
     {
         var bands = new List<RoomBandDto>();
@@ -566,7 +565,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         int added = 0, updated = 0;
         foreach (var (seededName, theme) in SeedFolder.Themes)
         {
-            var decomposed = TerrainThemeComposer.Decompose(theme);
+            var decomposed = TerrainThemeParts.Decompose(theme);
             var buckets = new List<ThemeBucketRow>();
             foreach (var binding in decomposed.Buckets)
             {
@@ -651,7 +650,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         foreach (var tree in cut.Trees)
         {
-            var seeded = PropStyleLibrary.RowOf(tree.Name, cut.World, tree.Foot, tree.Style);
+            var seeded = PropStyleLibrary.RowOf(cut.World, tree);
             seeded.CutAt = DateTime.UtcNow;
             await SeedTreeAsync(CutKey(tree.Foot), seeded,
                 row => row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }

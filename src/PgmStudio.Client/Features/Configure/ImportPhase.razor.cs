@@ -221,7 +221,7 @@ public partial class ImportPhase : IAsyncDisposable
         try
         {
             var refusal = await resp.Content.ReadFromJsonAsync<RefusalDto>();
-            if (refusal?.Error is { Length: > 0 } msg) return char.ToUpperInvariant(msg[0]) + msg[1..] + ".";
+            if (refusal?.Error is { Length: > 0 } msg) return Wording.Capitalised(msg) + ".";
         }
         catch { /* non-JSON body: fall through to the fallback */ }
         return fallback;

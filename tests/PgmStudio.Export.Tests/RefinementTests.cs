@@ -83,7 +83,7 @@ public sealed class RefinementTests
             {"addLayers":[
               {"id":"deck","base_y":30,"shapes":[],"groups":[]},
               {"id":"cellar","base_y":0,"below":true,"thing":"vault","shapes":[],"groups":[]}],
-             "things":[{"id":"vault","kind":"schematic"}]}
+             "things":[{"id":"vault","kind":"object"}]}
             """);
         var twice = Apply("""{"addLayers":[{"id":"ground","base_y":10,"shapes":[],"groups":[]}]}""");
 

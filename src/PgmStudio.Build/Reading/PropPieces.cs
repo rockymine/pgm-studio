@@ -1,6 +1,7 @@
 using System.Globalization;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
@@ -9,8 +10,8 @@ namespace PgmStudio.Build.Reading;
 public static class PropPieces
 {
     /// <summary>The pieces of every prop of one kind; a prop without an id takes its place in the list.</summary>
-    public static IEnumerable<Piece> Of<T>(ReadMap map, string word) where T : PlacedProp =>
-        map.Options.Props.SelectMany((prop, index) => prop is T
+    public static IEnumerable<Piece> Of(ReadMap map, string word) =>
+        map.Options.Props.SelectMany((prop, index) => PlacedProp.PieceOf(prop) == word
             ? Copies(prop, new PieceId(word, prop.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold)
             : []);
 
@@ -37,8 +38,8 @@ public static class PropPieces
 
     private static Writes WritesOf(PlacedProp prop) => prop switch
     {
-        ChestProp or TreeProp or SchematicProp or FloraProp or CloudProp => Writes.Yield,
-        BoulderProp => Writes.Wade,
+        BoulderProp or RecipeProp { Style.Label: PieceKinds.Boulder } => Writes.Wade,
+        ChestProp or TreeProp or RecipeProp or FloraProp or CloudProp => Writes.Yield,
         _ => Writes.Replace,
     };
 
@@ -47,7 +48,7 @@ public static class PropPieces
         HouseProp house => Named(house.StyleKey),
         BoulderProp boulder => Named(boulder.StyleKey),
         TreeProp tree => Named(tree.StyleKey),
-        SchematicProp schematic => Named(schematic.StyleKey),
+        RecipeProp stated => Named(stated.StyleKey),
         _ => null,
     };
 

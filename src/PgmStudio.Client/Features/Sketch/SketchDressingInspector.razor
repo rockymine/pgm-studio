@@ -168,7 +168,7 @@
           <Field Label="Sown"><ChildContent><div class="chip-row">
             @foreach (var crop in CropKinds.All)
             {
-              <Chip Active="Crops().Contains(crop)" @key="crop" OnClick="() => ToggleCrop(crop)">@Capitalised(crop)</Chip>
+              <Chip Active="Crops().Contains(crop)" @key="crop" OnClick="() => ToggleCrop(crop)">@Wording.Capitalised(crop)</Chip>
             }
           </div></ChildContent></Field>
           @ShareRow("Ripeness", SpecFields.Ripeness, 1, note: "From just sown to ready, varying a little from plot to plot.", half: false)

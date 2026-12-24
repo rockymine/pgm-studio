@@ -3,9 +3,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Migrations.Migrations.M0110;
 
-using PgmStudio.Build.Composition.Boards;
-using PgmStudio.Build.Composition.Derive;
-
 internal readonly record struct DerivedPiece(string Id, string Role, ColumnRect Rect, int Surface, bool Mirrors);
 
 internal enum ContactKind { None, Land, Narrow, Corner, Overlap }

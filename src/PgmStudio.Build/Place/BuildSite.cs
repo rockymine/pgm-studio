@@ -84,7 +84,7 @@ public sealed class BuildSite
     public bool Held(int x, int y, int z) => held.Value(x, y, z);
 
     /// <summary>What the masks of a piece look at here.</summary>
-    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z));
+    public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log);
 
     /// <summary>Lays <paramref name="stamp"/> as <paramref name="piece"/>, on the ground of <paramref name="layer"/> in <paramref name="ground"/> or the log.</summary>
     public void Place(Stamp stamp, Piece piece, string? layer = null, WorldProvenance? ground = null) => Place(new ReadyPiece(stamp, piece, layer, ground));
@@ -106,7 +106,7 @@ public sealed class BuildSite
     /// <summary>What the recipe of <paramref name="piece"/> builds where its site puts it, or null where the site gives it no place.</summary>
     public ReadyPiece? Read(Piece piece)
     {
-        var recipe = RecipeCatalogue.Of(piece.Id.Kind);
+        var recipe = RecipeCatalogue.Of(piece);
         if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return null;
         return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
     }

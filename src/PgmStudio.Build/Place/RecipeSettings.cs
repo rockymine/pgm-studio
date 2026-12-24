@@ -5,6 +5,7 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build;
@@ -52,7 +53,7 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <param name="Items">What it holds.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
 /// <param name="Lid">Whether the block over it is cleared.</param>
-/// <param name="OnGround">Whether it stands on the ground, and is so asked what every prop is asked there.</param>
+/// <param name="OnGround">Whether it stands on the ground, as a prop does.</param>
 public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
 
 /// <summary>What a tree is built from.</summary>
@@ -168,3 +169,9 @@ public readonly record struct CaveRun(Column At, int Floor, int Top, bool Stands
 /// <param name="Runs">What the carve opened.</param>
 /// <param name="SampleOf">The column whose draws a column shares.</param>
 public sealed record CaveDressingSettings(int Seed, IReadOnlyList<CaveRun> Runs, Func<int, int, Column> SampleOf);
+
+/// <summary>What the copy of a map at one of its stages is built from.</summary>
+/// <param name="World">The map as it stood then.</param>
+/// <param name="Number">The number of the copy in its row, counted from 1.</param>
+/// <param name="Stage">The name of the stage.</param>
+public sealed record StageCopySettings(VoxelWorld World, int Number, string Stage);

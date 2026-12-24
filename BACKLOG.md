@@ -76,6 +76,11 @@ its commit names the id. The skill `backlog` files and closes tasks.
   `HS25` corner pillars and `WX18` a symmetric middle wait for the author to say what they are asked of, rooms or
   every house. `docs/tools/sketch.md`.
 
+- [ ] **WE277 — Ask the bedrock round an enclosure of each enclosure.** `enclosure in bedrock` is asked of the map and its
+  reading names the enclosures itself (`UndergroundReadings.Rim`), while `enclosure void open` and its neighbour are
+  asked of each enclosure. It can join them once the record holds the fill and the slab, which `StatedLayout.Enclosures`
+  states today. `docs/tools/sketch.md`.
+
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative
@@ -246,7 +251,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   `docs/tools/sketch.md`.
 - [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
   (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
-  preview of a house, a chest, a cloud or a schematic draws the prop and answers zero of everything. The client
+  preview of a house, a chest, a cloud or an object draws the prop and answers zero of everything. The client
   shows no count; the caller who reads one is an agent on `POST /api/terrain/prop-preview`. `DressingPlacement`
   already holds those tallies: carry them on the DTO. `docs/tools/sketch.md`.
 - [ ] **WE154 — A chest PGM refills.** A `chest` prop's stacks are written into the world and never
@@ -444,12 +449,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       a room four times per block and keeps its own list, `SeenThrough`, of blocks a camera sees through. Ask
       `Sight.FirstBlocker` and `BlockRead.StopsSight` instead, and drop the list. Another camera can be picked, so show
       the views before and after to the author.
-- [ ] **RP164 — PGM's region tests seen from above belong in Geom.** `RegionFootprint` in Pgm subtracts coordinates by hand
-      for a moved region, a disc round a centre and a half region. Give Geom the three: `HalfPlane` with a real normal in
-      place of whole numbers, a disc round a centre with its edge in or out, and a moved region. Keep `HalfPlane`, which
-      follows PGM's own arithmetic. Tried in place of the hand-written half, it gave the same columns for every region of
-      516 map files. Made-up planes with odd normals differed in some columns, probably those exactly on the plane. Show
-      that the editable columns of every stored map stay the same for all three.
 - [ ] **RP167 — Two answers to which columns a line passes.** `Column.PassedTo` reads a line three times a step and names
       the columns a jump passes over; `Shape.Centreline` answers the same question for a drawn line. For the jumps of a
       walk the two name other columns in 16 of 80 offsets. Keep one. It changes which jumps are possible, so draw those 16
@@ -480,33 +479,50 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       geometry hits of the composer's clean-up. Two order the points inserted on one edge by the sum of their distances
       along x and z, and one asks the fold for the image of a stated point. Give Geom how far along an edge a point lies,
       and the image of a loose position. Show that the points land in the same order for every stored refinement.
+- [ ] **RP175 — Two answers to how high and how wide a region reaches.** `RegionBoxes` in Pgm answers the blocks of a
+      region as boxes with their heights, for the declared places and the blocks a map erases; `RegionFootprint` answers
+      the span of heights beside the columns, for the walk and the goals. `RegionFootprint.Reach` and `RegionBoundsDeriver`
+      both answer the rectangle round a region, one over the document and one over the typed regions. Let the boxes ask
+      the footprint, keep one rectangle, and list every stored map whose declared places or erased blocks change. A sphere
+      is read at its widest: in 74 published ones, 488 rim columns hold no block centre, since the centre lies between courses.
+- [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
+      (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
+      that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
+      by block through a set of edges. Let `Rings` go run by run, and read a region once where the tree names it twice.
+- [ ] **RP177 — The recorded corpus goldens are out of date.** `PgmStudio.RoundTrip -- --goldens` reports 442 of 1,147 maps
+      moved and 11 new on an unchanged main, so the net catches nothing. Find the changes that moved them, and record the
+      file again once each is known to be meant.
+- [ ] **RP178 — A goal without a height is looked for on the lowest floor.** `NavPoint.Seat` takes the lowest place of a
+      column where the region states no height. In `koth/sandy` the middle of Hill B is the column -892,-642, which has the
+      hill at 17 and a closed pocket at 2, so the hill is reported as cut off. Ask for the place that joins the other goals.
+- [ ] **RP179 — Two answers to the mirror image of a point.** `HalfPlane.Image` rounds as PGM's `MirroredRegion` does, and
+      `RegionFootprint` asks it for the columns of a mirror region. `Reflection.Point` divides by the normal's square, and two
+      places in Pgm ask it: `RegionBoundsDeriver` for the bounds of a mirror region and `MapParser` for the block a monument
+      stands on. For a mirror at an angle they differ in the last digits, which decides a block whose centre lies on an edge.
+      A board's own symmetry asks `Fold`, not these. Keep one, and list the monuments and bounds of stored maps that move.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
-  (`ED5`) can report only the standard includes `MapXmlComposer.Includes` adds. Store the ids on the document,
+  (`ED5`) can report only the standard includes `MapXmlFile.Includes` adds. Store the ids on the document,
   with a migration that re-reads every stored source so no row is left without them, write them back in
   `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
-- [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Several reads take
-  `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
-  arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
-  call: `SectionText`, `SurfaceReport`, `MirrorReport` and `GroundReach`. Give the reads one section reader both sources answer — the file's decoded
-  sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
-  and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
-  places. Lay a cover through the placer, or give both one step that answers which blocks land.
+- [ ] **RP173 — Where a player stands in a column is answered twice.** `Cover.LowestStanding` in Measures reads
+  the blocks that are in the way, and `Walk.Standing` reads solid runs and never stands on what a prop laid. The
+  reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
+  change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
+
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
   settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.
 
-- [ ] **WE253 — The site checks of a building and of every seated prop are criteria.** `HouseSite.Declines` asks clearance,
-  approach lane, ground taken, no ground and not level by hand, and `PropChecks` does
-  the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
-  so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
-  boards: today site dug 9, ground taken 5 and not level 1 for buildings. Three tests for a kind leave `PropOperations`
-  with it: no cut report and a listed stamp for a boulder, builder credit for a schematic, builder credit for a copied tree. `docs/world-export/sketch-world-export.md`.
+- [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks clearance, approach lane, ground
+  taken, no ground and not level by hand. Ask `PropCriteria` of a building too, so that the seat query (`ClaimRaster`)
+  and the build ask one list. The proof is the count per check on the stored
+  boards: today site dug 9, ground taken 5 and not level 1 for buildings. `PropLanding.Cut` reports by hand what
+  `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
   that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
@@ -534,14 +550,31 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   kinds list each copy. The reader states it once for all kinds: copies with one origin share an id, or the second is not
   made where it is the same body. The proof is the record of the boards with a prop on the centre. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE280 — A copy in a row of stages is laid without a list of all its blocks.** `StageCopyRecipe` states a copy as one
+  list of every block of its world. On `spec-gc-hollowcrown`, four copies, that costs 350 MB at the peak (1310 MB, 964 MB
+  before) and 3.3 s. The deployed studio builds three at once on 4 GB, so three such rows need about 3.9 GB. Laying a copy
+  chunk by chunk ends it, or a stamp read from the runs of the world. Take it up when a row is refused for memory, or when
+  the limit of three is raised. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
   `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
   so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
   the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
   `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE281 — Every finding names its piece by the record's id.** On 78 boards the findings name about 2,750 subjects, and
+  some 65 percent are ids of the build record (`house:kiosk#0`). About 40 rules name the author's id alone (`spawn-red`), a
+  zone (`build-17`) or a coordinate (`8,-33`). A reader who sorts findings by piece therefore sees one piece under two names.
+  `PieceNames.Called` joins the two names for the filter only. `docs/refusals.md`.
+
+- [ ] **WE279 — The size of a board is asked once.** An export and a pre-flight call `SketchLayoutCheck.Check` twice for one
+  layout: `MapExport.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
+  documents. Each call walks the ground of the whole layout. What the second walk costs is not measured. The project thread
+  "Measure what resuming builds saves" looks up the time of the checks and takes this with it. The findings stay the same.
+  `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
-  boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
+  boulder or an object beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
   of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.
   `docs/world-export/sketch-world-export.md`.
 
@@ -633,7 +666,7 @@ server's backups.
 `ResizedRegion`) moves a block-bounded static child's bounds out to `oldMin − min` and `oldMax + max` — `min` and
 `max` read as fractions of the old size when `relative` — and stretches the child onto that box axis by axis, so a
 circle becomes an ellipse rather than a ring around it. The parser does not read it, and `MapParser.EnsureSupported`
-refuses the five corpus maps using it. Read it with that stretch in `RegionParser`, `RegionFootprint` and `RegionGeometry2d`, and take
+refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionFootprint`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
 
 - [ ] **PG47 — The reader asks a core for its float and its leak together.** A core that states a `leak` and no `float`, or

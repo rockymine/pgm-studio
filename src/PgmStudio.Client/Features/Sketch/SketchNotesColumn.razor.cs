@@ -203,7 +203,7 @@ public partial class SketchNotesColumn : IDisposable
                 mark.Columns is { Count: > 0 } columns ? string.Create(CultureInfo.InvariantCulture, $" · {columns.Count} ground columns") : "",
                 mark.OverVoid is { Count: > 0 } overVoid ? string.Create(CultureInfo.InvariantCulture, $" · {overVoid.Count} over the void") : "",
             });
-        return $"{char.ToUpperInvariant(mark.Kind[0])}{mark.Kind[1..]}{on}{ground}";
+        return $"{Wording.Capitalised(mark.Kind)}{on}{ground}";
     }
 
     /// <summary>What a note is pinned to, in a few words.</summary>
@@ -213,7 +213,7 @@ public partial class SketchNotesColumn : IDisposable
         NoteAnchors.View => $"This view{Of(note)}",
         // A place's notes are listed under the place, so what tells two apart is what the first one says.
         NoteAnchors.Place => note.Messages.FirstOrDefault()?.Body is { Length: > 0 } body ? FirstSentence(body) : "Place",
-        var kind => $"{char.ToUpperInvariant(kind[0])}{kind[1..]}{Of(note)}",
+        var kind => $"{Wording.Capitalised(kind)}{Of(note)}",
     };
 
     private static string FirstSentence(string body)

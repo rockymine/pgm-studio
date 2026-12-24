@@ -45,7 +45,7 @@ enclosures, as bedrock and stone.
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
 iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
 capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
-each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
+each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
 dressing places, the snow a theme states, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
@@ -102,7 +102,7 @@ them when it is built, ground included. When another piece lays a block there la
 the house that takes the block out again. A chest, pad or door already there stays as it is.
 
 **Some pieces may stand inside a house.** They are what belongs to the house, a chest, and every piece laid in the stage
-of the game pieces. A boulder or schematic that would lose more than a third of its blocks to a house is not placed. A tree is
+of the game pieces. A boulder or object that would lose more than a third of its blocks to a house is not placed. A tree is
 placed all the same, and `prop keeps its blocks` complains of what it lost. The
 criterion `inside kept clear` complains of a foreign block that is there all the same.
 
@@ -169,13 +169,15 @@ ground: `shapes`, `shape:<id>`, `modifier:<id>`, `room:rooms`, `fix:<name>`, or 
 enclosure. A move that runs again is counted, and its `#` is sent as `%23`. `StagedWorld.StagesOf` lists a map's names. The
 build stops the ground with `SketchSteps.Through` and stands the copies along x, sixteen blocks apart, each signed with its
 number and stage two blocks past its south edge — on as many wall signs side by side, left to right, as the whole
-name takes at four lines of fifteen characters (`StagedWorld.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
+name takes at four lines of fifteen characters (`StageCopyRecipe.Signs`), so a long name is read whole. The answer is a ZIP of the world folder — `level.dat`,
 `region/*.mca` and `stages.json`, each copy's stage and how far along x it was moved — with the spawn on the first
 copy's. No map is played on it: it is what a person or an agent walks to see what each step changed. 404 for a map
 with no stored sketch layout, 400 (`RQ1`) for no stage named or a stage the map does not have.
 
-**`wool=true` paints each copy's ground by the move that laid it.** `StageWool.Paint` gives each column of the laid
-ground the wool of the last move that raised or cut it, over every solid block of its run but bedrock. The kind of a
+**`wool=true` paints each copy's ground by the move that laid it.** The builder does it after the last stage it runs
+(`BuildOptions.MoveKinds`). `StageWool.Paint` gives each column of the laid ground the wool of the last move that raised
+or cut it, over every solid block of its run but bedrock. The log takes it as one paint step, `paint:moves`, with a part
+for each kind of move, so every block keeps its owner. The kind of a
 move is a `GroundKinds` word (`GroundMove.Kind`): a standing shape is a loft, a crest, a road, a cliff, an override or a
 place as its fields make it, and the other moves are the drawn shapes, a mesh, a modifier, a fix, the rooms or an
 enclosure.
@@ -185,11 +187,16 @@ The query word's description in the schema names each kind's colour.
 answers for each stage — a world and its spawn (`StagedWorld.Stood`) — and the sketch form above is that method
 over `StagedWorld.BuildAt(layout, intent, stage)`.
 
-**The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
+**A copy is one piece of the row's own log.** `StageCopyRecipe` makes a stamp of the world it copies, with its tile
+entities, its holders and its signs, and the placer lays it through the commit. The piece is a `schematic` named after its
+stage. The log of the row (`Staged.Record`) names the copy a block belongs to, and the log of each build names the piece
+of the map that laid it.
+
+**The export runs one leg after the build, whatever the ground.** `MapExport.WriteBuilt(doc, built,
 intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of
-the document and the `Walk` station of the world, asks the `Document` station and writes the XML. `BuildAndCompose` is
-the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
-that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
+the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML. `BuildAndWrite` is
+the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `WriteBuilt`; a board script
+that built its own world with `BuildOn` calls `WriteBuilt` directly, with no layout.
 
 **Every render draws any stage, and the record reads as text.** The reads built on the world (`render/debug`,
 `section`, `heightmap`, `render/isometric`, `render/xray`) take
@@ -278,11 +285,11 @@ the ground it stands on is mined out from under it. One course is the whole of t
 reads as a wall grown out of the floor rather than as a plate under it — and the span is fixed rather than
 matched to the structure, because what it stops is a shaft rather than the goal.
 
-**Every build reads the plate back** (`ST6`, a report). The `World` station's
-`WorldChecks.MonumentsHavePlatforms` takes each destroyable the build resolved, asks `GoalRecipes.PlateUnder`
-for the square the stamper laid, and names every column of it with no bedrock at the plate's course, with the
-first one's coordinates. A carve that cut the plate after it was laid is heard there, and so is a goal
-whose ground is too shallow to bury a plate under, since the stamper lays none.
+**Every export reads the plate back** (`ST6`, two reports). The criterion `monument over plate` asks
+`ObjectiveFootprint.PlateUnder` for the square the recipe lays and names every block of it that is no bedrock.
+`monument on solid ground` names the air and the fluid between the plate and the top of the ground. A carve that cut
+the plate after it was laid is heard there, and so is a goal whose ground is too shallow to bury a plate under, since
+none is laid there.
 
 **A core takes no plate** (the author's ruling). A core is won by digging under it until its lava leaks, so
 bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `float`/`leak`
@@ -411,18 +418,18 @@ world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` 
 
 ## 4a. Credits in `map.xml`
 
-**A map the studio builds credits the builders of its trees and schematics, beside the people it states, and nobody else.**
+**A map the studio builds credits the builders of its trees and objects, beside the people it states, and nobody else.**
 `map.xml`'s `<authors>` and `<contributors>` are the map's own people, stated in Configure's Identity phase
 (`docs/tools/configure.md`). The studio is a tool the author uses and is not one of them, so it never names
 itself in the document. The contributors the export adds after the stated people are **the builder of every
-copied tree and every schematic that stands in the world** (`BuilderCredits`), read off the map on its way out
+stated recipe that stands in the world** (`BuilderCredits`), read off the map on its way out
 and never stored.
 
 The credit is `Original builder of the copied trees`, and it covers the copied trees only, since a vanilla
-tree on the same map is not theirs. A copied tree cut from a world whose builder was named carries the name as
+tree on the same map is not theirs. A recipe names who built it as
 `builder`, and the dressing pass reports the builders of the trees that landed. A tree
-declined everywhere credits nobody, since it is not in the map. A schematic's builder is credited the same way
-as `Original builder of the schematics`, and a person who built both a tree and a schematic on one map is
+declined everywhere credits nobody, since it is not in the map. The builder of a recipe with any other label is credited the same way
+as `Original builder of the objects`, and a person who built both a tree and an object on one map is
 credited once, for the trees. A corpus map is left as its authors credited it.
 
 A person the map already credits, in either role and by name or account, is not credited a second time. A
@@ -520,7 +527,10 @@ material, and the block keeps its owner.
 **Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A
 piece that yields is laid from the first air course upward and ends under a standing block, and a piece that replaces
-goes down from the top block. A mask reads its noise at the column's canonical image, so all images lie alike.
+goes down from the top block.
+
+**A mask says where a cover lies, and the placer what it writes over.** `Placer.Lands` answers for a cover as for a
+stamp. A mask reads its noise at the column's canonical image, so all images lie alike. An `OwnerMask` asks the record who owns a block.
 
 **Height comes from one procedure.** `Height.Area` puts the lowest block a height difference over the highest ground
 under the whole footprint, so `Height.OnGround` (a difference of 0) stands a thing level on the ground and buries it

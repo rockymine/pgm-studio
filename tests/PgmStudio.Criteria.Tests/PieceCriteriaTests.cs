@@ -13,7 +13,7 @@ namespace PgmStudio.Criteria.Tests;
 public sealed class PieceCriteriaTests
 {
     private static readonly PieceId Lintel = new(PieceKinds.Shape, "arch-lintel", 0);
-    private static readonly PieceId Stair = new(PieceKinds.Schematic, "obelisk", 0);
+    private static readonly PieceId Stair = new(PieceKinds.Object, "obelisk", 0);
     private static readonly PieceId Crown = new(PieceKinds.Tree, "oak", 0);
 
     private static (VoxelWorld World, WorldProvenance Record) Ground()

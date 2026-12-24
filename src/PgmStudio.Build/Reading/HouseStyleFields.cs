@@ -1,4 +1,5 @@
 using PgmStudio.Build.Houses;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;
@@ -63,7 +64,7 @@ public static class HouseStyleFields
     [
         new FieldRow<PartAt<TerrainMaterial>, string?>(Document, Planes, "material kind", HouseStyleRules.RoofMaterial, Severity.Complaint,
             new WordOf([MaterialKind.Solid, MaterialKind.LaidLog]),
-            plane => [new(plane.Field, TerrainThemeComposer.KindOf(plane.Part), $"`{plane.Field}`")]),
+            plane => [new(plane.Field, TerrainThemeParts.KindOf(plane.Part), $"`{plane.Field}`")]),
         Plank(BlockOf.Tagged("a log", BlockTag.Log), material => material is LaidLogMaterial laid ? (laid.Id, laid.Data) : null),
         Plank(BlockOf.Tagged("a log that is not laid", BlockTag.Log, outside: true), Solid),
         Plank(BlockOf.Tagged("a ground material", BlockTag.Soil, outside: true), Solid),

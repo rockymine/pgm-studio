@@ -24,7 +24,7 @@
  */
 
 import { paintDressingPreview, paintMarkerGhost, paintPropHover } from "../render/dressing-render.js";
-import { buildingsOverlap, defaultProp, isMarker, isRect, isRoute, propAnchor, propReach, rectFootprint, rectsJoinUp,
+import { buildingsOverlap, defaultProp, isMarker, isRect, isRoute, pieceOf, propAnchor, propReach, rectFootprint, rectsJoinUp,
          onLayer, translateProp, wingCorners, wingRects, withCorners } from "../dressing/dressing-doc.js";
 import { MIN_FOOTPRINT_SPAN, wallNear, wingOffWall } from "../shared/building.js";
 import { douglasPeucker, simplifyRing } from "../geometry/simplify.js";
@@ -234,7 +234,7 @@ export class DressingController {
       // The storey is where this one prop rests, not a starting value: the next prop placed takes the storey
       // being drawn on.
       const { layer, ...carried } = patch ?? {};
-      this.setSettings(updated.kind, carried);
+      this.setSettings(pieceOf(updated, this.#doc.styles), carried);
       this.refreshHandles();      // a wider path or a re-traced area moves its own grips
       this.#callbacks.onChanged?.();
     }
@@ -553,7 +553,7 @@ export class DressingController {
   // Each prop gets its own seed, so two rocks placed with the same settings are still two different rocks.
   // Derived from the count rather than rolled, so a document re-opened places nothing new.
   #nextSeed(kind) {
-    const same = this.#doc.props.filter(prop => prop.kind === kind).length;
+    const same = this.#doc.props.filter(prop => pieceOf(prop, this.#doc.styles) === kind).length;
     return seedFor(kind) + same * 7;
   }
 

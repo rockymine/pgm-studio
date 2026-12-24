@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Paint;
 
@@ -36,7 +37,8 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
 /// <param name="World">The world it stands in.</param>
 /// <param name="SampleOf">The column whose noise a column shares.</param>
 /// <param name="Held">Whether a block stays as it is, or null for none.</param>
-public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null);
+/// <param name="Record">What each piece laid, or null where nobody owns a block.</param>
+public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
 public abstract record Mask
@@ -106,6 +108,16 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, bool B
             if (Blocks[index].Id == id && (Blocks[index].Data ?? data) == data) return !Not;
         return Not;
     }
+}
+
+/// <summary>The pieces that own the block at a position or under it.</summary>
+/// <param name="Kinds">The kinds that pass; null passes where nobody owns the block.</param>
+/// <param name="Below">Whether the block under the position is asked.</param>
+public sealed record OwnerMask(IReadOnlyList<string?> Kinds, bool Below = false) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position) =>
+        Kinds.Contains(position.Around!.Record?.BlockAt(position.Cell.X, Below ? position.Y - 1 : position.Y, position.Cell.Z)?.Piece.Kind);
 }
 
 /// <summary>The block one step beside a position.</summary>

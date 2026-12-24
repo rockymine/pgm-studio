@@ -16,10 +16,10 @@ namespace PgmStudio.Api.Services;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>Loads from the store what <see cref="MapExportComposer.Compose"/> takes, for the routes that write a map out.</summary>
+/// <summary>Loads from the store what <see cref="MapExport.Write"/> takes, for the routes that write a map out.</summary>
 public static class MapExportLoader
 {
-    public static async Task<ExportComposition> ComposeAsync(
+    public static async Task<MapExportResult> ComposeAsync(
         long mapId, Dict doc, byte[]? layoutBytes, FeatureData feature, MapArtifactStore artifacts,
         PlayerLookup players, CancellationToken ct, bool overrideRefusals = false)
     {
@@ -45,7 +45,7 @@ public static class MapExportLoader
             banners = await feature.BannersAsync(mapId, ct);
             var ground = (await feature.WalkAsync(mapId, doc, ct: ct)).Ground;
             var (zones, segments) = await feature.ZonesAsync(mapId, doc, ct);
-            walkChecks = ImportedWalk.Checks(doc, ground, segments is null ? null : zones.SealedCells(),
+            walkChecks = ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, segments is null ? null : zones.SealedCells(),
                 segments is null ? Findings.None : GoalEdits.Check(doc, zones));
             if (await artifacts.LoadAsync(mapId, ArtifactKind.WorldBlocksJson, ct) is { } census)
                 worldBlocks = JsonSerializer.Deserialize<int[]>(census);
@@ -54,13 +54,10 @@ public static class MapExportLoader
 
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
         var places = layoutBytes is null ? null : await artifacts.LoadPlacesAsync(mapId, ct);
-        return MapExportComposer.Compose(doc, layoutBytes, isIntent, walkChecks, intent, worldBlocks, resources, accounts, banners,
+        return MapExport.Write(doc, layoutBytes, isIntent, walkChecks, intent, worldBlocks, resources, accounts, banners,
                                          places, overrideRefusals);
     }
 
-    /// <summary>The account behind each builder the layout names (<see cref="BuilderCredits.Named"/>, which
-    /// bounds how many), where one answers. A dressing document that does not parse names nobody here; the
-    /// composer refuses it by name.</summary>
     private static async Task<IReadOnlyDictionary<string, (string Uuid, string Name)>> AccountsAsync(
         string layoutJson, PlayerLookup players, CancellationToken ct)
     {

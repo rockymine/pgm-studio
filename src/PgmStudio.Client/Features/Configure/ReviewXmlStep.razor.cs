@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Components;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -44,7 +45,7 @@ public partial class ReviewXmlStep : IDisposable
             {
                 var refusal = await resp.Content.ReadFromJsonAsync<RefusalDto>();
                 var said = refusal?.Findings.FirstOrDefault()?.Message ?? refusal?.Message;
-                blocked = said is { Length: > 0 } m ? char.ToUpperInvariant(m[0]) + m[1..] : "Something can't be reached on foot";
+                blocked = said is { Length: > 0 } m ? Wording.Capitalised(m) : "Something can't be reached on foot";
                 Wizard.RegisterExport(false, null);
             }
             else if ((int)resp.StatusCode == 422)

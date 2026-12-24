@@ -63,8 +63,9 @@ public static class DressingScope
     /// <param name="enclosures">The underground sections of the map.</param>
     /// <param name="ground">Every column of ground, which its islands are read from.</param>
     /// <param name="laid">The ground the edges of wool rooms are read from, or null.</param>
+    /// <param name="objects">The columns of the drawn objects.</param>
     public static IReadOnlyDictionary<string, Columns> Regions(Standing standing, RoomShells shells,
-        IEnumerable<Column>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<Column>? ground = null, BuildGround? laid = null)
+        IEnumerable<Column>? keepClear = null, IReadOnlyList<Enclosure>? enclosures = null, IEnumerable<Column>? ground = null, BuildGround? laid = null, Columns? objects = null)
     {
         var intent = standing.Intent;
         var wools = intent.Wools ?? [];
@@ -83,6 +84,7 @@ public static class DressingScope
                 .SelectMany(entry => entry.Place.Keys)),
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),
             [PlayRegions.SharedGround] = TeamTerritory.Shared(ground ?? [], intent),
+            [PlayRegions.DrawnObject] = objects ?? Columns.Of(Array.Empty<Column>()),
         };
         if (laid is not null) regions[PlayRegions.WoolEdge] = WoolLines.Edge(intent, laid);
         return regions;
@@ -90,6 +92,11 @@ public static class DressingScope
         static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>
             areas.Ground().Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));
     }
+
+    /// <summary>The columns of ground a piece of one of <paramref name="kinds"/> holds the top block of or stands over.</summary>
+    public static Columns Over(WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, params string[] kinds) =>
+        Columns.Of(surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z)
+            .Any(held => kinds.Contains(held.Piece.Kind) && held.Courses.Highest >= column.Value - 1)).Select(column => column.Key));
 
     /// <summary>What the dressing leaves bare and why, read from the map's regions and the build record.</summary>
     public static Func<int, int, KeepOut?> KeptClearAt(
@@ -125,9 +132,7 @@ public static class DressingScope
         foreach (var (cell, top) in surfaceTop)
             if (top <= 1 || record.BlockAt(cell.X, top - 1, cell.Z) is { } block && Stamps(block.Laid))
                 built.Add(cell);
-        var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
-                held.Piece.Kind is PieceKinds.Schematic or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
-            .Select(column => column.Key).ToList();
+        var things = Over(record, surfaceTop, PieceKinds.Object, PieceKinds.Enclosure);
         Keep(Columns.Of(built.Concat(things)), KeepOut.Beside);
         foreach (var cell in things) blocked[cell] = KeepOut.Thing;
         foreach (var cell in built) blocked[cell] = KeepOut.Built;
@@ -247,11 +252,14 @@ public static class DressingScope
     public static IReadOnlyList<(int X, int Z, double Radius)> TreeFootprints(string layoutJson)
     {
         var symmetry = SymmetryOf(layoutJson);
-        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed))))
+        return [.. PropsOf(layoutJson).Where(prop => PlacedProp.PieceOf(prop) == PieceKinds.Tree)
+            .Select(tree => (Tree: (IPointPlacement)tree, Radius: TreeRecipe.CanopyRadius(BuiltOf(tree))))
             .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
     }
 
-    /// <summary>The cells the trees, boulders, schematics and buildings stand on, copies included.</summary>
+    private static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, tree.Seed));
+
+    /// <summary>The cells the trees, boulders, objects and buildings stand on, copies included.</summary>
     public static IReadOnlyList<Column> DecorCells(string layoutJson)
     {
         var carries = SymmetryOf(layoutJson).Images(default).ToList();
@@ -261,7 +269,7 @@ public static class DressingScope
 
     private static List<Column> StandsOn(PlacedProp prop) => prop switch
     {
-        TreeProp or BoulderProp or SchematicProp => [((IPointPlacement)prop).ToFrame().Origin],
+        TreeProp or BoulderProp or RecipeProp => [((IPointPlacement)prop).ToFrame().Origin],
         HouseProp house when house.Plan() is { } plan => [.. plan.Cells],
         _ => [],
     };

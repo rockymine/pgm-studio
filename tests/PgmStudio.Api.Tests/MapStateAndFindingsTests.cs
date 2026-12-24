@@ -22,16 +22,48 @@ public sealed class MapStateAndFindingsTests
     {
         using var client = await FreshAsync();
         var slug = await SketchAsync(client, "Weirgate");
-        var stated = await client.PutAsync($"/api/map/{slug}/intent", new StringContent(
-            "{\"teams\":[{\"id\":\"red\",\"name\":\"Red\",\"color\":\"red\"}],\"spawns\":[{\"team\":\"red\","
-            + "\"point\":{\"x\":-10,\"y\":12,\"z\":-10},\"protection\":[{\"points\":[[-20,-20],[0,-20],[0,0],[-20,0]]}],"
-            + "\"id\":\"spawn-red\"}]}", Encoding.UTF8, "application/json"));
-        await Assert.That(stated.IsSuccessStatusCode).IsTrue();
+        await StateSpawnAsync(client, slug);
 
         var found = await client.GetFromJsonAsync<MapFindingsDto>($"/api/map/{slug}/findings");
 
         await Assert.That(found!.Findings.Count(finding => finding.Message.Contains("no wool, monument, core, capture point, flag, score box or points for a kill")))
             .IsEqualTo(1).Because("the intent holds a spawn and no objective");
+    }
+
+    /// <summary>Each read of findings takes the same words, answers a part of its list and still speaks of the whole map.</summary>
+    [Test]
+    [Arguments("findings")]
+    [Arguments("preflight")]
+    [Arguments("criteria")]
+    public async Task A_read_of_findings_lists_the_part_asked_for(string read)
+    {
+        using var client = await FreshAsync();
+        var slug = await SketchAsync(client, "Weirgate");
+        await StateSpawnAsync(client, slug);
+        async Task<List<Finding>> Asked(string words) =>
+            (await client.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/map/{slug}/{read}{words}")).GetProperty("findings")
+            .EnumerateArray().Select(finding => System.Text.Json.JsonSerializer.Deserialize<Finding>(finding, System.Text.Json.JsonSerializerOptions.Web)!).ToList();
+
+        var every = await Asked("");
+        await Assert.That(every).IsNotEmpty();
+        await Assert.That(every.Select(finding => finding.Line)).IsEquivalentTo(
+            Findings.InOrder(every).Select(finding => finding.Line), TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        foreach (var verdict in Verdicts.All)
+            await Assert.That((await Asked($"?verdict={verdict}")).Select(finding => finding.Line)).IsEquivalentTo(
+                every.Where(finding => finding.Verdict == verdict).Select(finding => finding.Line));
+        await Assert.That(await Asked("?piece=nothing-is-called-this")).IsEmpty();
+        var ofSpawn = (await Asked("?piece=spawn-red")).Select(finding => finding.Line).ToList();
+        await Assert.That(ofSpawn).IsEquivalentTo(every.Where(finding => finding.SubjectIds.Any(subject => subject is "spawn-red" or "spawn:0#0")).Select(finding => finding.Line));
+        if (read != "findings") await Assert.That(ofSpawn).IsNotEmpty();
+        await Assert.That(ofSpawn.Except((await Asked("?at=-15,-15")).Select(finding => finding.Line))).IsEmpty().Because("the spawn room stands there");
+        await Assert.That((await Asked("?at=300,300")).Select(finding => finding.Line).Intersect(ofSpawn)).IsEmpty();
+
+        foreach (var (words, field) in new[] { ("?verdict=bad", "verdict"), ("?at=1", "at") })
+        {
+            var refused = await client.GetAsync($"/api/map/{slug}/{read}{words}");
+            await Assert.That((int)refused.StatusCode).IsEqualTo(400);
+            await Assert.That((await refused.Content.ReadFromJsonAsync<RefusalDto>())!.Findings.Single().Field).IsEqualTo(field);
+        }
     }
 
     /// <summary>
@@ -56,7 +88,7 @@ public sealed class MapStateAndFindingsTests
             await Assert.That(gate.SubjectIds).IsNotEmpty();
             await Assert.That(gate.Message).Contains("GET /api/map/");
         }
-        await Assert.That(found.Unasked.SelectMany(gate => gate.SubjectIds)).Contains("objective placement").And.Contains("goals are found").And.Contains("dressing");
+        await Assert.That(found.Unasked.SelectMany(gate => gate.SubjectIds)).Contains("the map cannot be played").And.Contains("goals are found").And.Contains("dressing");
     }
 
     /// <summary>A map's own read says where it has got to, what it holds and what may be done from there —
@@ -96,6 +128,15 @@ public sealed class MapStateAndFindingsTests
         await Assert.That(routes).Contains("PUT /api/map/{slug}/sketch");
         await Assert.That(routes).Contains("GET /api/map/{slug}/export");
         await Assert.That(state.Moves.Single(move => move.Route.EndsWith("/export")).Next).IsFalse();
+    }
+
+    private static async Task StateSpawnAsync(HttpClient client, string slug)
+    {
+        var stated = await client.PutAsync($"/api/map/{slug}/intent", new StringContent(
+            "{\"teams\":[{\"id\":\"red\",\"name\":\"Red\",\"color\":\"red\"}],\"spawns\":[{\"team\":\"red\","
+            + "\"point\":{\"x\":-10,\"y\":12,\"z\":-10},\"protection\":[{\"points\":[[-20,-20],[0,-20],[0,0],[-20,0]]}],"
+            + "\"id\":\"spawn-red\"}]}", Encoding.UTF8, "application/json"));
+        await Assert.That(stated.IsSuccessStatusCode).IsTrue();
     }
 
     private static async Task<HashSet<string>> ServedAsync(HttpClient client)

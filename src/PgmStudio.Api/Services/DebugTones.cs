@@ -44,7 +44,7 @@ public static class DebugTones
         [PieceKinds.House] = ("house", "#e07b2d"),
         [PieceKinds.Fluid] = ("fluid", FluidColor),
         [PieceKinds.WaterLane] = ("fluid", FluidColor),
-        [PieceKinds.Schematic] = ("schematic", "#e3c22f"),
+        [PieceKinds.Object] = ("object", "#e3c22f"),
         [PieceKinds.Cloud] = ("cloud", "#dfe7f2"),
         [PieceKinds.Snow] = ("snow", "#f4f8ff"),
         [PieceKinds.Enclosure] = ("enclosure", "#6d5a8c"),

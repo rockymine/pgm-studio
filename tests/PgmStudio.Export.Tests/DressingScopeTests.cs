@@ -82,7 +82,7 @@ public sealed class DressingScopeTests
             surface[(x, z)] = 8;
         var record = new WorldProvenance();
         record.Lay(surface.Keys, 0, 7);
-        record.Lay(10, 30, 8, 9, new PieceId(PieceKinds.Schematic, "barrow", 0));
+        record.Lay(10, 30, 8, 9, new PieceId(PieceKinds.Object, "barrow", 0));
         record.Stage = BuildStages.GamePieces;
         record.Lay(30, 30, 7, 7, new PieceId(PieceKinds.WoolRoom, "red", 0));
 

@@ -14,12 +14,6 @@ public static class GoalRecipes
     /// <summary>The edge of a goal marker, in blocks.</summary>
     public const int MarkerSize = 3;
 
-    /// <summary>The edge of the plate under a goal, in blocks.</summary>
-    public const int PlateSize = 5;
-
-    /// <summary>How many courses of ground lie over the plate under a goal.</summary>
-    public const int PlateDepth = 3;
-
     /// <summary>A monument: its box of <paramref name="material"/> round the bedrock centre it has, over a plate where it floats.</summary>
     public static Stamp Destroyable(DestroyableSettings goal, BlockState material)
     {
@@ -28,7 +22,7 @@ public static class GoalRecipes
         return new Stamp([
             StampPart.Of(StampParts.Body, box.Blocks().Where(at => centre?.Contains(at.X, at.Y, at.Z) != true), material),
             StampPart.Of(StampParts.Core, centre?.Blocks() ?? [], Blocks.Bedrock),
-            .. goal.Float is { } over ? [Plate(PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
+            .. goal.Float is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
         ]);
     }
 
@@ -66,9 +60,5 @@ public static class GoalRecipes
 
     /// <summary>The bedrock plate buried under a goal, on course <paramref name="y"/> of its stamp.</summary>
     public static StampPart Plate(int y) =>
-        StampPart.Of(StampParts.Plate, ObjectiveFootprint.Centred(0, 0, PlateSize, PlateSize).Box(y, y).Blocks(), Blocks.Bedrock);
-
-    /// <summary>The columns and the course of the plate under a goal over <paramref name="at"/>, its ground open from <paramref name="groundTop"/> up.</summary>
-    public static BlockCuboid PlateUnder(Column at, int groundTop) =>
-        ObjectiveFootprint.Centred(at.X, at.Z, PlateSize, PlateSize).Box(groundTop - 1 - PlateDepth, groundTop - 1 - PlateDepth);
+        StampPart.Of(StampParts.Plate, ObjectiveFootprint.Centred(0, 0, ObjectiveFootprint.PlateSize, ObjectiveFootprint.PlateSize).Box(y, y).Blocks(), Blocks.Bedrock);
 }

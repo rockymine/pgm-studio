@@ -17,7 +17,7 @@ namespace PgmStudio.Measures;
 /// <param name="Mirror">The symmetry the world was built to.</param>
 /// <param name="Uneditable">The columns no player may place or break a block in.</param>
 /// <param name="Board">The regions the board reading names.</param>
-/// <param name="Layout">The rectangles laid against each other.</param>
+/// <param name="Layout">The stated rectangles, ground layers and underground sections.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
     IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
     IReadOnlyDictionary<Column, int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,
@@ -166,7 +166,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     /// <summary>Which columns hold <paramref name="against"/>, and the piece there where it is no region.</summary>
     /// <param name="against">A region, stage, piece kind or part word.</param>
-    /// <param name="seen">The courses asked, blind to anything over them or buried under them.</param>
+    /// <param name="seen">The courses asked, blind to anything over them or covered by ground.</param>
     /// <param name="but">The piece left out with all its images, or null.</param>
     public Func<Column, (bool Holds, PieceId? Piece)> Holding(string against, CourseSet seen, PieceId? but = null)
     {
@@ -184,7 +184,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
                 if (but is { } own && Record.ThingOf(held.Piece) is var other && (other.Kind, other.Unit) == (own.Kind, own.Unit)) continue;
                 if (Record.ThingOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
-                var over = CourseSet.Span(courses.Highest + 1, seen.Lowest);
+                var over = CourseSet.Span(courses.Highest + 1, seen.Lowest).Union(CourseSet.Span(held.Courses.Highest + 1, held.Courses.Highest + 1));
                 if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.ThingOf(held.Piece));
             }
             return default;

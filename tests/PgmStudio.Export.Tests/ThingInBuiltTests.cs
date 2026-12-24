@@ -40,11 +40,11 @@ public sealed class ThingInBuiltTests
     }
 
     /// <summary>The seed's layout with an eight-block envelope over (x, z) at <paramref name="floor"/> — a
-    /// balloon: its own layer naming the schematic thing it draws, at an absolute floor.</summary>
+    /// balloon: its own layer naming the piece it draws, an object, at an absolute floor.</summary>
     private static string WithBalloon(string layout, int x, int z, int floor)
     {
         var doc = JsonNode.Parse(layout)!.AsObject();
-        doc["things"] = new JsonArray(new JsonObject { ["id"] = "balloon", ["kind"] = PieceKinds.Schematic });
+        doc["things"] = new JsonArray(new JsonObject { ["id"] = "balloon", ["kind"] = PieceKinds.Object });
         doc["layers"]!.AsArray().Add(new JsonObject
         {
             ["id"] = "balloon",
@@ -107,18 +107,18 @@ public sealed class ThingInBuiltTests
     }
 
     /// <summary>A thing's columns are claimed as its kind under its id, so one lookup over the record finds every
-    /// column of the balloon, and a render isolating schematics draws it.</summary>
+    /// column of the balloon, and a render isolating objects draws it.</summary>
     [Test]
     public async Task A_thing_claims_the_columns_it_tops_as_its_kind_under_its_id()
     {
         var (layout, intent) = Seed("two-teams-one-wool");
         var built = WorldBuilder.Build(WithBalloon(layout, 120, 120, floor: 30), intent);
 
-        var balloon = built.Provenance.Every.Select(entry => entry.Held.Piece).Where(piece => piece.Identity == (PieceKinds.Schematic, "balloon"));
+        var balloon = built.Provenance.Every.Select(entry => entry.Held.Piece).Where(piece => piece.Identity == (PieceKinds.Object, "balloon"));
         var columns = built.Provenance.ColumnsOf(balloon).SelectMany(piece => piece.Cells).ToList();
         await Assert.That(columns.Count).IsEqualTo(2 * 8 * 8); // the eight-block envelope at both images of the board
         foreach (var (x, z) in columns)
-            await Assert.That(built.Provenance.TopAt(x, z)?.Piece.Kind).IsEqualTo(PieceKinds.Schematic);
+            await Assert.That(built.Provenance.TopAt(x, z)?.Piece.Kind).IsEqualTo(PieceKinds.Object);
     }
 
     /// <summary>A goal marker has a height difference to the ground, as a cloud has, and stands over the build ceiling.</summary>

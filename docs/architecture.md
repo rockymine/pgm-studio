@@ -23,7 +23,7 @@ map is walked one stage at a time and each stage writes the document it has just
 That is not an arrangement the code enforces; it is where the doors happen to be. A second driver linking
 `Pgm`, `Minecraft` and `Export` directly is a few lines away at any time, and the moment one exists, a gate
 raised behind one door is a gate the other never meets. The export answers that by construction: **every
-gate a sketch map is judged by sits inside `MapExportComposer.BuildAndCompose`**, so which door a caller came
+gate a sketch map is judged by sits inside `MapExport.BuildAndWrite`**, so which door a caller came
 through cannot change what its map is held to.
 
 Doing that for one chain is not doing it for the pipeline. A step whose only home is an HTTP handler can only
@@ -277,7 +277,7 @@ That was also what made the export gates expensive, and the fix there is the sha
 scale: where a goal may stand is asked at the preview that already paid for the build, and `OB19` stopped being a gate at all
 — the prop it indicts is declined and the map ships.
 
-**Two reads finish it.** `GET /map/{slug}/findings` asks the `Document` station, every check the stored
+**Two reads finish it.** `GET /map/{slug}/findings` asks the reader (`DocumentCheck`) everything the stored
 documents can answer, at once — so a fault authored at one step is heard where it was authored rather than three
 calls later. It does not build: the `World`, `Xml` and `Walk` stations read what a build makes, and every gate
 registered at them is named in `unasked`, a report per station with the route that asks it, because a list silent about what it
