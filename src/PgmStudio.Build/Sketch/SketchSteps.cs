@@ -59,7 +59,7 @@ public static class SketchSteps
         {
             var shapes = layers[at].Layout?.Shapes ?? [];
             var stated = document["layers"]?[at]?["layout"]?["shapes"] as JsonArray;
-            foreach (var order in SketchRasterizer.SettleOrder(shapes))
+            foreach (var order in SketchRasterizer.SettleOrder(shapes, state.Fold()))
             {
                 if (++standing <= cut.Stood) continue;
                 if (stated?[order] is not JsonObject shape) continue;
