@@ -212,6 +212,7 @@ CourseSet.IsRun	A4	Whether the set is one unbroken run of courses.
 CourseSet.Lowest	A4	The lowest course in the set, or -1 for an empty set.	
 CourseSet.NearestTo(CourseSet)	A4	The fewest courses from this set to other, 0 when sharing one, -1 when either is empty.	
 CourseSet.Runs()	A4	The set as unbroken runs of courses, lowest first.	
+CourseSet.Shifted(int)	A4	This set moved by courses up, or down where it is negative.	
 CourseSet.Span(int,int)	A4	Every course from floor to top, both included.	
 CourseSet.Union(CourseSet)	A4	Every course in this set or in other.	
 CourseSet.Up()	A4	This set moved one course up, the top course dropping off.	
