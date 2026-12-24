@@ -1,4 +1,5 @@
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Analysis.Tests;
@@ -11,7 +12,7 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public sealed class ResourceSourcesTests
 {
-    private static readonly (double, double, double, double) Everywhere = (-64, -64, 64, 64);
+    private static readonly ColumnRect Everywhere = new(-64, -64, 64, 64);
 
     private const string Xml = """
         <?xml version="1.0"?>
@@ -35,14 +36,14 @@ public sealed class ResourceSourcesTests
         };
 
         // Whole map (null bounds): both iron + gold; iron renewable 1 of 2 → not all-renewable.
-        var all = ResourceSources.ResourcesInRegion(doc, blocks, null, Everywhere);
+        var all = ResourceSources.ResourcesInRegion(doc, RegionFootprint.ReaderOf(doc), blocks, null, Everywhere);
         var allIron = all.First(r => r.Type == "iron_block");
         await Assert.That(allIron.Total).IsEqualTo(2);
         await Assert.That(allIron.Renewable).IsEqualTo(1);
         await Assert.That(allIron.AllRenewable).IsFalse();
 
         // Drawn rect (0,0)-(10,10): the (50,50) iron is excluded.
-        var inRect = ResourceSources.ResourcesInRegion(doc, blocks, (0, 0, 10, 10), Everywhere);
+        var inRect = ResourceSources.ResourcesInRegion(doc, RegionFootprint.ReaderOf(doc), blocks, new Rectangle(0, 0, 10, 10), Everywhere);
         var iron = inRect.First(r => r.Type == "iron_block");
         await Assert.That(iron.Total).IsEqualTo(1);
         await Assert.That(iron.Renewable).IsEqualTo(1);

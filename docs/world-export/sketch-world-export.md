@@ -278,11 +278,11 @@ the ground it stands on is mined out from under it. One course is the whole of t
 reads as a wall grown out of the floor rather than as a plate under it — and the span is fixed rather than
 matched to the structure, because what it stops is a shaft rather than the goal.
 
-**Every build reads the plate back** (`ST6`, a report). The `World` station's
-`WorldChecks.MonumentsHavePlatforms` takes each destroyable the build resolved, asks `GoalRecipes.PlateUnder`
-for the square the stamper laid, and names every column of it with no bedrock at the plate's course, with the
-first one's coordinates. A carve that cut the plate after it was laid is heard there, and so is a goal
-whose ground is too shallow to bury a plate under, since the stamper lays none.
+**Every export reads the plate back** (`ST6`, two reports). The criterion `monument over plate` asks
+`ObjectiveFootprint.PlateUnder` for the square the recipe lays and names every block of it that is no bedrock.
+`monument on solid ground` names the air and the fluid between the plate and the top of the ground. A carve that cut
+the plate after it was laid is heard there, and so is a goal whose ground is too shallow to bury a plate under, since
+none is laid there.
 
 **A core takes no plate** (the author's ruling). A core is won by digging under it until its lava leaks, so
 bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `float`/`leak`

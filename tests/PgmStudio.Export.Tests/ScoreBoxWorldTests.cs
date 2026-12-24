@@ -106,7 +106,7 @@ public sealed class ScoreBoxWorldTests
     {
         var built = Build(OnTheField);
         var doc = Doc(built);
-        await Assert.That(PgmStudio.Analysis.Playability.Traversability.Check(doc, BuiltWalk.Ground(built, doc)).Findings).IsEmpty();
+        await Assert.That(PgmStudio.Analysis.Playability.Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc)).Findings).IsEmpty();
     }
 
     [Test]

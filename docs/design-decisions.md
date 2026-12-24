@@ -18,7 +18,7 @@ Rectangles and cuboids treat `min` as inclusive and `max` as exclusive: a single
   column too large on the +X/+Z sides (e.g. `WorldBuilder.CubeRect` returns `cx±4` for a
   cube whose blocks span `[cx-4, cx+3]` — exactly right under this convention).
 - *Enforced:* `Pgm/Read/RegionFootprint.cs` tests each column at its centre against the region as PGM
-  states it, and `Analysis/Region/RegionGeometry2d.cs` maps `rectangle` to `Box(min, max)` with no `+1`;
+  states it, and every other project is handed that answer as a `Geom.IRegionReader`;
   `RegionAuthoringEncoder` writes a block as `max = min + 1`.
 
 ### Wool `<location>` is floored; monument `<block>` is not
@@ -164,8 +164,7 @@ does, and the wiring every CTW map carries passes.
   compose, and anything unresolvable answers "allowed" — an exotic wiring can only under-refuse, never
   invent a barred region that is not there.
 - *Enforced:* `Traversability.TeamIsolations` + `Approaches` + `EntryDenials.Allows`; the entry-denial
-  rasterization is `RegionGeometry2d.Mask`, which tests a column at its centre as the block rules' own
-  `RegionFootprint` does.
+  columns come from `RegionFootprint`, the reader the block rules ask, which tests a column at its centre.
 
 ### A water lane is not a route; an open build zone over void is
 Before the lane timer fills it, a water lane is a void a player falls into — the water arrives
