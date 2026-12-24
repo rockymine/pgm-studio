@@ -1,6 +1,6 @@
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>One piece on a board as the build reads it: an id, a kind, and the layers carrying its columns.</summary>
 /// <param name="Id">The id its layers, record and stages carry.</param>

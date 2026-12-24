@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;

@@ -1,10 +1,9 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>The rules of a sketch ground's making, asked of every stage of its history.</summary>
 public static class GroundRules

@@ -1,7 +1,8 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Solve;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 

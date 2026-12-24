@@ -1,7 +1,6 @@
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 

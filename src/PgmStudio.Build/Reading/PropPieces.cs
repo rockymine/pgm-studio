@@ -1,7 +1,7 @@
 using System.Globalization;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
