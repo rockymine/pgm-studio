@@ -121,7 +121,6 @@ public static class DressingJson
         };
 
     /// <summary>Every prop, parsed and upgraded; none for a document without <c>props</c>.</summary>
-    /// <exception cref="DressingParseException">A prop or a field does not parse.</exception>
     public static DressingDoc Deserialize(string json) => Deserialize(json, out _);
 
     /// <summary>Every prop, parsed and upgraded, and the fields of the document that went unread.</summary>
