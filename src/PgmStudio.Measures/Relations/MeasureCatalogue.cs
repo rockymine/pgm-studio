@@ -77,6 +77,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Least, MeasuredPlaces.LandBeside), MeasureUnit.Blocks, typeof(VoidGoals), nameof(VoidGoals.Of), VoidGoalReadings.OverLand),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Least, MeasuredPlaces.ShapeEnd), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.Off), StepReadings.OffItsEnd),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Greatest, MeasuredPlaces.Edge), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.Off), StepReadings.OffTheRegion),
+        new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.Edge), MeasureUnit.Share, typeof(Steps), nameof(Steps.Off), StepReadings.SunkFloors),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.Lip), MeasureUnit.Columns, typeof(GroundJoins), nameof(GroundJoins.Lips), Readings.Lips),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.FlatFace), MeasureUnit.Columns, typeof(GroundJoins), nameof(GroundJoins.FlatFaces), Readings.FlatFaces),
         new(new(MeasureName.HeightDifference, MeasureWay.Across, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(HeightDifference), nameof(HeightDifference.Across), Readings.Tilt),

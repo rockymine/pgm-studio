@@ -72,7 +72,7 @@ public static class MeasuredPlaces
     /// <summary>The low and the high end of a climbing shape.</summary>
     public const string ShapeEnd = "end of the shape";
 
-    /// <summary>The edge of a region.</summary>
+    /// <summary>The edge of a region or a floor.</summary>
     public const string Edge = "edge";
 
     /// <summary>A harsh join of shaped to natural ground.</summary>
