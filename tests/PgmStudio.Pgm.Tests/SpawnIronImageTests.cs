@@ -57,4 +57,17 @@ public sealed class SpawnIronImageTests
 
         await Assert.That(drawn).IsEquivalentTo(new[] { new Rectangle(-2, 69, 1, 72), new Rectangle(-1, -72, 2, -69) });
     }
+
+    [Test]
+    public async Task A_moved_spawn_is_stored_with_the_marker_as_it_is_stated()
+    {
+        var stored = PlayIds.Assign(Map(FoldMode.Rot180, 0, 0, both: true));
+        var ground = stored.Spawns[0].Protection[0].Bounds;
+        var (moved, refused) = PlayPieceMove.Apply(stored, stored.Spawns[0].Id, null,
+            new Rectangle(ground.MinX + 4, ground.MinZ + 6, ground.MaxX + 4, ground.MaxZ + 6));
+
+        await Assert.That(refused.Count).IsEqualTo(0);
+        await Assert.That(moved!.Spawns[0].Iron.Single()).IsEqualTo(new Pt(4, 0, 76));
+        await Assert.That(moved.Spawns[1].Iron.Single()).IsEqualTo(new Pt(-4, 0, -76));
+    }
 }
