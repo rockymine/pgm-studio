@@ -42,7 +42,7 @@ public static class LayoutPicture
             board.Columns(columns, "", color, 0.45);
             board.Outline(columns, "", color);
         }
-        var areas = SymmetryExpander.Expand(intent).Build?.Areas ?? [];
+        var areas = intent.Played().Build?.Areas ?? [];
         foreach (var area in areas) board.Outline(PgmStudio.Geom.Columns.Of(area.Cells()), "", DebugColors.BuildZone);
         return board;
     }

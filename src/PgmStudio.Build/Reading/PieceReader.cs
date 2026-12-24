@@ -18,7 +18,7 @@ public static class PieceReader
     /// <summary>The map with its team images made, its pieces named and listed in build order.</summary>
     public static ReadMap Read(MapIntent intent, BuildOptions options, BuildGround ground)
     {
-        var map = new ReadMap(PieceNames.Assign(SymmetryExpander.Expand(intent with { ScoreBoxes = Faced(intent) })), options, ground);
+        var map = new ReadMap((intent with { ScoreBoxes = Faced(intent) }).Played(), options, ground);
         return map with
         {
             Pieces = [.. ReaderTable.Rows.SelectMany(row => row.Pieces(map)).Select(RecipeCatalogue.Checked)],
@@ -29,7 +29,7 @@ public static class PieceReader
 
     private static List<ScoreBoxIntent>? Faced(MapIntent intent)
     {
-        var spawns = SymmetryExpander.Expand(intent).Spawns;
+        var spawns = intent.Played().Spawns;
         return intent.ScoreBoxes?.Select(score => SideWords.OfWord(score.Door) is null
             && spawns.FirstOrDefault(spawn => IntentNaming.TeamId(spawn.Team) == IntentNaming.TeamId(score.Team)) is { } home
                 ? score with { Door = Sides.Toward((score.Box.CentreX, score.Box.CentreZ), (home.Point.X, home.Point.Z)).Word() }
