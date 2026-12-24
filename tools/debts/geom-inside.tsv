@@ -6,4 +6,3 @@ src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	1
 src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	1
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2

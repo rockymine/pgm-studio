@@ -7,7 +7,7 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Library;
+using PgmStudio.Build;
 
 namespace PgmStudio.Api.Tests;
 

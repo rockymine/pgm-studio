@@ -10,7 +10,7 @@ using PgmStudio.Build.Render;
 using PgmStudio.Analysis.Footprint;
 using JP = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Suggest;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
@@ -655,7 +655,7 @@ static async Task<int> RunScanOut(string mapDir, string outRoot)
         : PgmStudio.Geom.BlockCuboid.FromLast(chunks.Min(c => c.ChunkX) * 16, 0, chunks.Min(c => c.ChunkZ) * 16,
             chunks.Max(c => c.ChunkX) * 16 + 15, 255, chunks.Max(c => c.ChunkZ) * 16 + 15);
     var monuments = PgmStudio.Analysis.Suggest.MonumentSuggester.Gather(
-        PgmStudio.Build.Suggest.WorldReader.Read(chunks, worldBox), worldBox);
+        PgmStudio.Analysis.Scan.WorldReader.Read(chunks, worldBox), worldBox);
     await WriteParquet(Path.Combine(outDir, "monument_candidates.parquet"), monuments.Select(c => new ScanMonumentRow
     {
         CandX = c.X, CandY = c.Y, CandZ = c.Z, Source = c.Source,
@@ -965,7 +965,7 @@ static SuggestEval EvalSuggest(string regionDir, string xmlDataPath, bool autoSt
         var cp = autoStyle
             ? cl.Select(q => CapAbove(q.x, q.y, q.z)).GroupBy(k => k).OrderByDescending(g => g.Count()).First().Key
             : cap;
-        var read = PgmStudio.Build.Suggest.WorldReader.Read(chunks, box.Expand(2));
+        var read = PgmStudio.Analysis.Scan.WorldReader.Read(chunks, box.Expand(2));
         foreach (var s in PgmStudio.Analysis.Suggest.MonumentSuggester.Suggest(read, box, new PgmStudio.Analysis.Suggest.MonumentStyle(ped, label, cp)))
             if (!suggestions.TryGetValue((s.X, s.Y, s.Z), out var prev) || prev.Confidence < s.Confidence)
                 suggestions[(s.X, s.Y, s.Z)] = s;

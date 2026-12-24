@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The answers of a pure function, kept for the few documents most recently asked about and keyed on the

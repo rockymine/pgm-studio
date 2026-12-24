@@ -93,9 +93,9 @@ public partial class AuthorsEditor
         if (p.Error) { p.Uuid = ""; NotifyChanged(); StateHasChanged(); return; }
 
         p.Uuid = "";
-        if (AuthorNames.IsAccountName(typed) || AuthorNames.IsUuid(typed))
+        if (AuthorNames.IsAccountName(typed) || AuthorNames.IsAccountUuid(typed))
         {
-            var query = AuthorNames.IsUuid(typed) ? $"uuid={Uri.EscapeDataString(typed)}" : $"name={Uri.EscapeDataString(typed)}";
+            var query = AuthorNames.IsAccountUuid(typed) ? $"uuid={Uri.EscapeDataString(typed)}" : $"name={Uri.EscapeDataString(typed)}";
             try
             {
                 var player = await Http.GetFromJsonAsync<PlayerDto>($"api/minecraft/player?{query}");

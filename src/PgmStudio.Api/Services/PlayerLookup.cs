@@ -30,7 +30,7 @@ public sealed class PlayerLookup(MojangClient mojang, PlayerNameStore kept, Play
     {
         var asked = nameOrUuid.Trim();
         if (asked.Length == 0) return null;
-        if (!AuthorNames.IsAccountName(asked) && !AuthorNames.IsUuid(asked)) return null;
+        if (!AuthorNames.IsAccountName(asked) && !AuthorNames.IsAccountUuid(asked)) return null;
 
         if (await kept.LookAsync(asked, ct) is { } known) return known;
         if (misses.Recently(asked, DateTime.UtcNow)) return null;

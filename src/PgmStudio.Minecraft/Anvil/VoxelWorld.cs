@@ -208,22 +208,31 @@ public sealed class VoxelWorld : IBlockSource
     public ColumnRect? ChunkBounds => _chunks.Count == 0 ? null
         : ColumnRect.Around(_chunks.Keys.Select(key => new Column(key.Cx, key.Cz))).Scaled(16);
 
-    /// <summary>A new world holding copies of the blocks of every chunk over the inclusive column window, without tiles or biomes.</summary>
-    public VoxelWorld Window(int minX, int minZ, int maxX, int maxZ)
+    /// <summary>A new world of the blocks at <paramref name="courses"/> and the biomes of their columns, without tile entities.</summary>
+    public VoxelWorld Cut(IEnumerable<(Column Column, CourseSet Courses)> courses)
     {
-        var window = new VoxelWorld();
-        for (var cx = minX >> 4; cx <= maxX >> 4; cx++)
-        for (var cz = minZ >> 4; cz <= maxZ >> 4; cz++)
+        var cut = new VoxelWorld();
+        var columns = courses.ToList();
+        foreach (var ((x, z), kept) in columns)
         {
-            if (!_chunks.TryGetValue((cx, cz), out var chunk)) continue;
-            var copy = window._chunks[(cx, cz)] = new ChunkData();
-            for (var section = 0; section < 16; section++)
+            if (ChunkAt(x, z, create: false) is not { } chunk) continue;
+            ChunkData? target = null;
+            var column = ((z & 15) << 4) | (x & 15);
+            for (var y = 0; y < MaxHeight; y++)
             {
-                copy.Ids[section] = (ushort[]?)chunk.Ids[section]?.Clone();
-                copy.Data[section] = (byte[]?)chunk.Data[section]?.Clone();
+                if (chunk.Ids[y >> 4] is not { } ids)
+                {
+                    y |= 15;
+                    continue;
+                }
+
+                var idx = ((y & 15) << 8) | column;
+                if (ids[idx] != 0 && kept.Contains(y)) Put(target ??= cut.ChunkAt(x, z, create: true)!, x, y, z, ids[idx], chunk.Data[y >> 4]?[idx] ?? 0);
             }
         }
-        return window;
+
+        foreach (var ((x, z), _) in columns) cut.SetBiome(x, z, GetBiome(x, z));
+        return cut;
     }
 
     private ChunkData? ChunkAt(int x, int z, bool create)

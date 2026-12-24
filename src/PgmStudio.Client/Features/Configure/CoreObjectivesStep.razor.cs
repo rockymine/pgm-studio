@@ -21,6 +21,7 @@ public partial class CoreObjectivesStep
     private C.Defaults defaults = C.Defaults.Empty;
 
     protected override string Word => "core";
+    protected override string Suggestions => $"api/map/{Slug}/core-suggestions";
     protected override string Label => "Core";
 
     protected override List<C.Core> Stated() => C.ParseCores(Wizard.Intent);

@@ -40,11 +40,11 @@ public static class AuthorNames
         name is { Length: >= AccountMin and <= AccountMax }
         && name.All(c => c is '_' || (c < 128 && char.IsLetterOrDigit(c)));
 
-    /// <summary>Whether <paramref name="value"/> is a uuid, 32 hex digits with or without dashes.</summary>
-    public static bool IsUuid(string value)
+    /// <summary>Whether <paramref name="text"/> is shaped like an account's uuid: 32 hex digits, with or without dashes.</summary>
+    public static bool IsAccountUuid(string text)
     {
-        var bare = value.Replace("-", "");
-        return bare.Length == 32 && bare.All(char.IsAsciiHexDigit);
+        var bare = text.Replace("-", "");
+        return bare.Length == 32 && bare.All(Uri.IsHexDigit);
     }
 
     /// <summary>Whether <paramref name="name"/> may be stored as a person's name — an account name or a

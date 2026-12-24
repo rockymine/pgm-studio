@@ -45,6 +45,9 @@ public abstract class ScannedGoalStep<TGoal> : ComponentBase where TGoal : Scann
     /// <summary>Writes <see cref="goals"/> into the intent.</summary>
     protected abstract void State();
 
+    /// <summary>The route that answers the scan's proposals.</summary>
+    protected abstract string Suggestions { get; }
+
     /// <summary>The scan's proposals at a route, each with its volume and what the scan read of it.</summary>
     protected abstract Task<List<TGoal>> AskAsync(string route);
 
@@ -80,7 +83,7 @@ public abstract class ScannedGoalStep<TGoal> : ComponentBase where TGoal : Scann
     {
         try
         {
-            var route = $"api/map/{Slug}/{Word}-suggestions";
+            var route = Suggestions;
             if (box is { } b) route += $"?box={b.MinX},0,{b.MinZ},{b.MaxX},256,{b.MaxZ}";
             detected = await AskAsync(route);
             foreach (var goal in detected)

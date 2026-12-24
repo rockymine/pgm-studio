@@ -2,7 +2,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Library;
 
 namespace PgmStudio.Build.Tests;
 

@@ -164,3 +164,8 @@ ShapeBend	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document,
 ShapeEdges	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
 SketchGeometryEdit	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
 SketchGeometryEdit.Root(string?)	PgmStudio.Api	PgmStudio.Export	the API read the stored layout with two copies of it, and now asks the one that edits it
+WorldReader.HeadWool(NbtCompound)	PgmStudio.Build	PgmStudio.Analysis	it reads the chunks of an imported world, which is what Analysis holds
+SignText.PlainTextComponent(string)	PgmStudio.Build	PgmStudio.Minecraft	what a sign says is the world format, and two projects read it
+SignText.CollectText(JsonElement,StringBuilder)	PgmStudio.Build	PgmStudio.Minecraft	what a sign says is the world format, and two projects read it
+AuthorNames.IsAccountUuid(string)	PgmStudio.Api	PgmStudio.Vocabulary	the browser and the Api ask it of one text, beside the account name
+AuthorNames.IsAccountUuid(string)	PgmStudio.Client	PgmStudio.Vocabulary	the browser and the Api ask it of one text, beside the account name

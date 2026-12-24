@@ -23,6 +23,7 @@ public partial class DestroyableObjectivesStep
     private D.Defaults defaults = D.Defaults.Empty;
 
     protected override string Word => "destroyable";
+    protected override string Suggestions => $"api/map/{Slug}/destroyable-suggestions";
     protected override string Label => "Monument";
 
     protected override List<D.Destroyable> Stated() => D.Parse(Wizard.Intent);
