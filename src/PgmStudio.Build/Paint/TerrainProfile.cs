@@ -96,10 +96,15 @@ public sealed class TerrainProfile
     /// author would set and the face is still unmistakably a face.</para></summary>
     public const int SlopeWindow = SurfaceGradient.Window;
 
-    /// <summary>Reads the footprint's facts, the bands of a column starting at <b>floorAt</b> or at the bedrock course.</summary>
+    /// <summary>Reads the footprint's facts.</summary>
+    /// <param name="world">The world the footprint stands in.</param>
+    /// <param name="surfaceTop">The first air course over each column.</param>
+    /// <param name="floorAt">The lowest course of each column, the bedrock course where null.</param>
+    /// <param name="slopeWindow">How far either side of a column its gradient is measured.</param>
+    /// <param name="sampleOf">The column whose arc a column shares, itself where null.</param>
     public TerrainProfile(VoxelWorld world, IReadOnlyDictionary<Column, int> surfaceTop,
                           IReadOnlyDictionary<Column, int>? floorAt = null,
-                          int slopeWindow = SlopeWindow)
+                          int slopeWindow = SlopeWindow, Func<int, int, Column>? sampleOf = null)
     {
         _base = floorAt;
         Ground = new SmoothedGround(surfaceTop);
@@ -126,7 +131,7 @@ public sealed class TerrainProfile
             _facts[cell] = new CellFacts(top, structure, plateaus[cell], covered);
         }
 
-        LabelPerimeter(surfaceTop);
+        LabelPerimeter(surfaceTop, sampleOf ?? ((x, z) => (x, z)));
 
         // How far in from the void-facing edge each column stands, over the *whole* footprint — the same set
         // the perimeter is traced over, so the two axes are measured against one landmass. Running it over the
@@ -216,17 +221,13 @@ public sealed class TerrainProfile
         return plateaus;
     }
 
-    // The outer void-facing perimeter: split the footprint into connected landmasses (4-connected, all
-    // elevations — a structure is solid ground here so the outline stays whole) and Moore-trace each one's outer
-    // boundary, numbering its boundary cells 0..n-1 around the loop. A wall-run reads this arc so its stripes
-    // wrap the whole perimeter continuously, corners included. Interior cells and internal elevation steps (which
-    // face lower terrain, not void) are on no outer boundary and keep -1.
-    private void LabelPerimeter(IReadOnlyDictionary<Column, int> surfaceTop)
+    private void LabelPerimeter(IReadOnlyDictionary<Column, int> surfaceTop, Func<int, int, Column> sampleOf)
     {
+        var traced = new Dictionary<Column, int>();
         foreach (var landmass in Geom.Columns.Of(surfaceTop.Keys).Components())
         {
             var ring = GridBoundary.TracePerimeter(landmass);
-            foreach (var (cell, arc) in ring) _perimeterArc[cell] = arc;
+            foreach (var (cell, arc) in ring) traced[cell] = arc;
             foreach (var (cell, turn) in GridBoundary.Turns(ring, GridBoundary.CornerWindow))
                 _perimeterTurn[cell] = (int)Math.Round(turn);
             // Which way the face is going as well as how sharply it bends — what a block with a direction of
@@ -234,5 +235,7 @@ public sealed class TerrainProfile
             foreach (var (cell, run) in GridBoundary.Runs(ring, GridBoundary.CornerWindow))
                 _perimeterRun[cell] = run;
         }
+        foreach (var (cell, arc) in traced)
+            _perimeterArc[cell] = traced.GetValueOrDefault(sampleOf(cell.X, cell.Z), arc);
     }
 }
