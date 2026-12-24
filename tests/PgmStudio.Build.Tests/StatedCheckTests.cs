@@ -63,6 +63,13 @@ public sealed class StatedCheckTests
         await Breaks(rule, Rect(LayoutRoles.RoomRegion, 10, 6), Rect(LayoutRoles.SpawnPlace, 1, 1) with { At = (x, 3) });
 
     [Test]
+    public async Task A_spawn_in_front_of_the_middle_is_told_along_which_side_the_middle_is_taken()
+    {
+        var found = StatedCheck.Of([Rect(LayoutRoles.RoomRegion, 10, 6), Rect(LayoutRoles.SpawnPlace, 1, 1) with { At = (5.5, 3) }], new Fold(FoldMode.MirrorX, 100, 0));
+        await Assert.That(found.Single().Message).Contains("0.5 blocks in front of the middle of the room region, which is taken along its longer side at x 5");
+    }
+
+    [Test]
     [Arguments(1, null)]
     [Arguments(0, RoomFrameRules.PadClearance)]
     public async Task A_pad_keeps_off_the_walls_of_its_room(int x, string? rule) =>
