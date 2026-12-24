@@ -85,22 +85,16 @@ public sealed class ControlPointWorldTests
         await Assert.That(finding.Message).DoesNotContain("sky marker");
     }
 
-    /// <summary>One block is enough, because PGM filters the display region rather than requiring all of it:
-    /// a pad a road has partly paved still draws its pie over the clay that is left. Measured on the board a
-    /// road actually makes — a stroke's coverage is holes by design, so it never takes a whole pad.</summary>
+    /// <summary>A road that ends on a pad or crosses it paves up to its edge, and the pad keeps every block.</summary>
     [Test]
-    public async Task A_pad_a_road_only_partly_paves_still_shows_its_pie()
+    public async Task A_road_leaves_a_pad_whole()
     {
         var built = Paved(At(0, 0));
         var pad = built.Standing.PadOf(built.Intent.ControlPoints!.Single())!.Value;
+        var laid = pad.Blocks().Select(at => built.World.GetBlock(at.X, at.Y, at.Z).Id).Distinct();
 
-        var laid = new List<int>();
-        for (var x = pad.MinX; x < pad.MaxX; x++)
-        for (var z = pad.MinZ; z < pad.MaxZ; z++) laid.Add(built.World.GetBlock(x, pad.MinY, z).Id);
-
-        await Assert.That(laid).Contains(Blocks.HardenedClay).Because("the road paves part of the pad");
-        await Assert.That(laid).Contains(Blocks.StainedClay).Because("and a worn road leaves the rest");
-        await Assert.That(built.Declines.Any(f => f.Rule == ObjectiveRules.PointNeverChangesColour)).IsFalse();
+        await Assert.That(laid).IsEquivalentTo([Blocks.StainedClay]);
+        await Assert.That(built.World.GetBlock(pad.MinX - 1, pad.MinY, 0).Id).IsEqualTo(Blocks.HardenedClay);
     }
 
     /// <summary>The board with a road straight across <paramref name="acrossZ"/>, paved in a block PGM leaves

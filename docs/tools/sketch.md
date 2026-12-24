@@ -2339,6 +2339,12 @@ stated: a claiming stroke holds the cells it covers, so a tree or an object keep
 planted over. It is not a claim that players walk here — a protected verge and a road are the same
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
 
+**A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, a
+monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land, or the part
+named `door` of a stated recipe labelled `object`. An end up to 3 blocks from one counts. The complaint `road ends at place` (`DR-END`)
+names each end further off with the nearest place and its distance. A road paves up to a capture point's pad and
+leaves the pad whole, so its line may run onto the pad.
+
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points
 mean — a `channel` strokes them as a centerline and takes its width from `radius`, a `pool` closes them into a
@@ -2609,7 +2615,7 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 | Field | Takes | Says |
 |---|---|---|
 | `label` | `house`, `tree`, `boulder` or `object`, absent `object` | what it is; the build record lists its pieces under this kind, and the criteria of the kind are asked of it |
-| `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name |
+| `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name, and a road may end at a part named `door` of an `object` |
 | `blocks` | rows of `[x, y, z, id, data]` | the blocks in the recipe's own frame: 0, 0 is the anchor, `y` 0 stands on the ground, facing north |
 | `builder` | a Minecraft name | who built it, credited in `map.xml` |
 | `cut` | `{world, x, y, z, at}` | where in a world it was taken from |

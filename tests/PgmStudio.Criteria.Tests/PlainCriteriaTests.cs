@@ -264,6 +264,27 @@ public sealed class PlainCriteriaTests
         await Assert.That(faults[0].Where.Select(block => (block.X, block.Z))).IsEquivalentTo([(10, 20), (-10, 0)]);
     }
 
+    /// <summary>An end lies on a place up to three blocks from it, and further off the nearest place is named.</summary>
+    [Test]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 0, true)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 3, true)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 4, false)]
+    [Arguments(PieceKinds.Object, StampParts.Door, 1, true)]
+    [Arguments(PieceKinds.Object, "wall", 1, false)]
+    public async Task A_road_ends_near_a_pad_or_the_door_of_a_recipe(string kind, string part, int distance, bool ends)
+    {
+        var (road, place) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(kind, "p", 0));
+        var record = Field(top: 8);
+        record.LayRect(-2, -2, 2, 2, 8, 9, place, part);
+        record.Road(road, [(40, 5), (2 + distance, 0)], 8);
+
+        var faults = Failing.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace);
+
+        await Assert.That(faults.Select(fault => fault.Subject.Piece)).IsEquivalentTo(ends ? new PieceId?[0] : [road]);
+        if (!ends && kind == PieceKinds.ControlPoint)
+            await Assert.That(faults[0].Raised().Message).Contains($"4 blocks from {place} at (2, 0)").And.Contains("a road ends at house, spawn");
+    }
+
     [Test]
     public async Task A_boulder_near_a_road_and_a_house_near_a_goal_are_reported()
     {

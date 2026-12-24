@@ -210,6 +210,9 @@ public static class MeasuredPlaces
     /// <summary>The bedrock ring, the roof slab and the fill of an enclosure.</summary>
     public const string EnclosureRim = "rim of an enclosure";
 
+    /// <summary>The ends of a laid line.</summary>
+    public const string LineEnds = "ends of the line";
+
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
@@ -220,6 +223,6 @@ public static class MeasuredPlaces
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, Foreign, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, LineEnds,
     ];
 }

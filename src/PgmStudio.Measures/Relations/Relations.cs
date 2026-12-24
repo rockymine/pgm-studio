@@ -115,21 +115,6 @@ public static class Relations
         space.Surface is { } surface && subject.BlocksIn(space.Record) is var own && own.Values.Min(courses => courses.Lowest) == 0
             ? new Reading(own.Keys.Any(surface.ContainsKey), Says: "it stands on the bottom of the world with no ground in any of its columns") : null;
 
-    /// <summary>Whether both ends of a road lie at another piece, a cave mouth, another road or the void.</summary>
-    public static Reading? EndsAtAPlace(Space space, Subject road, Other other)
-    {
-        if (space is not { World: not null, Surface: { } surface } || Readings.Line(space, road) is not { } line) return null;
-        var carved = space.Record.Steps.Where(step => step.Stage == BuildStages.Caves).ToList();
-        var roads = Readings.Paths(space).Where(path => path != road.Piece).Select(path => Readings.Line(space, path)!.ToHashSet()).ToList();
-        var nowhere = new[] { line[0], line[^1] }.Distinct().Where(end => !(Built(end) || Mouth(end) || Extent.Rim(space, end) || roads.Any(path => path.Contains(end)))).ToList();
-        return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
-            Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
-
-        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record.WholePieceOf(held.Piece), held.Part));
-        bool Mouth(Column end) => surface.TryGetValue(end, out var top)
-            && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
-    }
-
     /// <summary>Whether a player gets into the house from a spawn, placing blocks where needed, or null with no room inside.</summary>
     public static Reading? EnteredFromASpawn(Space space, Subject subject) =>
         Inside(space, subject) is { } inside

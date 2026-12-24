@@ -26,9 +26,17 @@ public static class PathCriteria
         Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = PieceKinds.House };
 
     /// <summary>A road ends where a player goes.</summary>
-    public static readonly Criterion RoadEndsAtPlace = new("road ends at place", CriteriaGroups.Ground,
-        "A road ends at an objective, a house, a cave mouth, another road or the void.", Subject.Each(PieceKinds.Stroke), null, Severity.Complaint, [],
-        Against: Other.AnyOf([PieceKinds.House, .. PieceKinds.Objectives]), Relation: "endsAtAPlace", Alias: DressingRules.RoadEnd);
+    public static readonly Criterion RoadEndsAtPlace = Criterion.Complaint("road ends at place", CriteriaGroups.Ground,
+        "A road ends within PlaceReach blocks of an objective, a house, the door of a stated recipe, a cave mouth, another road or the void.",
+        Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.LineEnds),
+        Limit.Most(nameof(PlaceReach), PlaceReach, MeasureUnit.Blocks)) with
+    {
+        Against = Other.AnyOf([.. PieceKinds.Objectives.Prepend(PieceKinds.House).Select(kind => Subject.Each(kind)), Subject.Each(PieceKinds.Object, StampParts.Door)]),
+        Alias = DressingRules.RoadEnd,
+    };
+
+    /// <summary>How far from a place the end of a road may lie.</summary>
+    public const int PlaceReach = 3;
 
     /// <summary>How many blocks of a built piece a path may lay over.</summary>
     public const int Overlaid = 0;
