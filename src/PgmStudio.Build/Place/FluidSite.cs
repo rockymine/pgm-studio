@@ -30,7 +30,7 @@ public sealed class FluidSite
         (this.site, this.fluid, context) = (site, fluid, site.Dressing.Context);
         Frame Carry(Piece copy) => fluid.ToFrame().Inverse().Then(copy.Placement.Frame);
         carry = Carry(piece);
-        others = [.. site.Map.Pieces.Where(copy => ReferenceEquals(copy.Settings, piece.Settings) && copy.Id != piece.Id).Select(Carry)];
+        others = [.. site.Map.Pieces.Where(copy => copy.Id.Identity == piece.Id.Identity && copy.Id != piece.Id).Select(Carry)];
         depths = Drawn(fluid);
         ground = context.GroundFor(fluid);
         claims = site.Dressing.Claims(fluid);
