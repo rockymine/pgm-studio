@@ -17,8 +17,8 @@ public enum KeepOut
     Structure,
     /// <summary>A column whose surface block a stamp step laid, as the build record says.</summary>
     Built,
-    /// <summary>A column a thing of the board stands on: kept for props, open to fluid under and round it.</summary>
-    Thing,
+    /// <summary>A column a piece of the board stands on: kept for props, open to fluid under and round it.</summary>
+    Piece,
     /// <summary>A cell within the spacing of a built column: kept for props, open to fluid.</summary>
     Beside,
     /// <summary>The lane in front of a spawn room's door or a wool room's entry — the ground players walk out
@@ -59,8 +59,8 @@ public sealed class GroundClaims
 
     /// <summary>A view over <paramref name="record"/> reading each layer's ground at <paramref name="surface"/>, buildings kept <paramref name="clearance"/> blocks apart.</summary>
     public GroundClaims(WorldProvenance record, Func<string, IReadOnlyDictionary<Column, int>?> surface,
-                        int clearance = DressingLimits.StructureClearance, IReadOnlySet<PieceId>? things = null) =>
-        (Record, Surface, Clearance, Things) = (record, surface, Math.Max(0, clearance), things ?? new HashSet<PieceId>());
+                        int clearance = DressingLimits.StructureClearance, IReadOnlySet<PieceId>? drawnPieces = null) =>
+        (Record, Surface, Clearance, DrawnPieces) = (record, surface, Math.Max(0, clearance), drawnPieces ?? new HashSet<PieceId>());
 
     /// <summary>The build record the claims are read from.</summary>
     public WorldProvenance Record { get; }
@@ -71,10 +71,10 @@ public sealed class GroundClaims
     /// <summary>The spacing rule round a building: how many blocks past its claim read as held by it.</summary>
     public int Clearance { get; }
 
-    /// <summary>The sketch's things, whose claims hold no ground.</summary>
-    public IReadOnlySet<PieceId> Things { get; }
+    /// <summary>The sketch's pieces, whose claims hold no ground.</summary>
+    public IReadOnlySet<PieceId> DrawnPieces { get; }
 
-    /// <summary>The claims as one layer sees them, for one thing asking, the top surface where a prop names no layer.</summary>
+    /// <summary>The claims as one layer sees them, for one piece asking, the top surface where a prop names no layer.</summary>
     public LayerClaims On(string? layer, string kind, string unit, string? part = null) =>
         new(this, layer ?? "", kind, unit, part, Surface(layer ?? "") ?? NoGround, []);
 
@@ -89,21 +89,21 @@ public sealed class GroundClaims
         _ => null,
     };
 
-    /// <summary>One layer's view of the claims, with the verbs bound to the layer and the thing asking.</summary>
+    /// <summary>One layer's view of the claims, with the verbs bound to the layer and the piece asking.</summary>
     /// <param name="Book">The claims.</param>
-    /// <param name="Layer">The layer the asking thing rests on.</param>
-    /// <param name="Kind">The asking thing's kind word.</param>
-    /// <param name="Unit">The asking thing's id.</param>
-    /// <param name="Part">The part the asking thing claims its blocks as.</param>
+    /// <param name="Layer">The layer the asking piece rests on.</param>
+    /// <param name="Kind">The asking piece's kind word.</param>
+    /// <param name="Unit">The asking piece's id.</param>
+    /// <param name="Part">The part the asking piece claims its blocks as.</param>
     /// <param name="Ground">The layer's surface tops.</param>
-    /// <param name="Own">The cells the asking thing holds before its claims land.</param>
+    /// <param name="Own">The cells the asking piece holds before its claims land.</param>
     public readonly record struct LayerClaims(GroundClaims Book, string Layer, string Kind, string Unit, string? Part,
                                               IReadOnlyDictionary<Column, int> Ground, HashSet<Column> Own)
     {
-        /// <summary>The asking thing's authored piece.</summary>
+        /// <summary>The authored piece that asks.</summary>
         public PieceId Piece => new(Kind, Unit, 0);
 
-        /// <summary>Hold this cell for the asking thing where nothing holds it.</summary>
+        /// <summary>Hold this cell for the asking piece where nothing holds it.</summary>
         public void Claim(int x, int z)
         {
             if (At(x, z) is null) Own.Add((x, z));
@@ -128,7 +128,7 @@ public sealed class GroundClaims
         /// <summary>Whether anything holds the cell.</summary>
         public bool Holds(int x, int z) => At(x, z) is not null;
 
-        /// <summary>Who holds the ground at a cell: the asking thing, else the newest claim on the ground, else over it.</summary>
+        /// <summary>Who holds the ground at a cell: the asking piece, else the newest claim on the ground, else over it.</summary>
         public (ClaimKind Kind, string Owner)? HolderAt(int x, int z)
         {
             if (Own.Contains((x, z)) && KindOf(Kind, Part) is { } own) return (own, Unit);
@@ -138,7 +138,7 @@ public sealed class GroundClaims
             for (var index = stack.Count - 1; index >= 0; index--)
             {
                 var (owner, courses, part) = stack[index];
-                if (Book.Things.Contains(owner) || KindOf(owner.Kind, part) is not { } kind) continue;
+                if (Book.DrawnPieces.Contains(owner) || KindOf(owner.Kind, part) is not { } kind) continue;
                 if (courses.Contains(top - 1) || courses.Contains(top)) return (kind, owner.Unit);
                 if (courses.Highest > top) over ??= (kind, owner.Unit);
             }

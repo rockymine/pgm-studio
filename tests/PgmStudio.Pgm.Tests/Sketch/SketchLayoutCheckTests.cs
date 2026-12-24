@@ -486,14 +486,14 @@ public sealed class SketchLayoutCheckTests
     // ── SK20: the list order and base_y disagree about which layer is on top ──────────
 
     /// <summary>A stack whose layers are listed in the order their ground stands in.</summary>
-    private static string Stack(params (string Id, double BaseY, string? Thing)[] layers) =>
+    private static string Stack(params (string Id, double BaseY, string? Piece)[] layers) =>
         """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"things":["""
-        + string.Join(",", layers.Select(layer => layer.Thing).OfType<string>().Distinct()
-                                 .Select(thing => $$"""{"id":"{{thing}}","kind":"object"}"""))
+        + string.Join(",", layers.Select(layer => layer.Piece).OfType<string>().Distinct()
+                                 .Select(piece => $$"""{"id":"{{piece}}","kind":"object"}"""))
         + """],"layers":["""
         + string.Join(",", layers.Select(layer =>
             $$"""{"id":"{{layer.Id}}","base_y":{{layer.BaseY}}"""
-            + (layer.Thing is null ? "" : $$""","thing":"{{layer.Thing}}" """.TrimEnd())
+            + (layer.Piece is null ? "" : $$""","thing":"{{layer.Piece}}" """.TrimEnd())
             + ""","layout":{"shapes":[],"groups":[]}}"""))
         + "]}";
 

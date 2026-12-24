@@ -25,7 +25,7 @@ internal static class StepReadings
     {
         if (space.Ground is not { } ground) return null;
         var standing = space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground));
-        if (!standing.TryGetValue(subject.Thing(), out var places)) return null;
+        if (!standing.TryGetValue(subject.OnePiece(), out var places)) return null;
         var (low, high) = (places.Min(place => place.Y), places.Max(place => place.Y));
         if (high - low < LeastRise) return null;
         var off = Steps.Off(places, ground).ToList();

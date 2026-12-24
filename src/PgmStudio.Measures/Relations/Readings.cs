@@ -7,7 +7,7 @@ namespace PgmStudio.Measures;
 /// <summary>Takes a measure of one subject; no reading means nothing breaks the limit, and null that the space lacks what it reads.</summary>
 /// <param name="space">What may be read.</param>
 /// <param name="subject">The one piece, part or map measured.</param>
-/// <param name="against">The other thing measured to, or null.</param>
+/// <param name="against">The other piece measured to, or null.</param>
 /// <param name="broken">The first whole value that breaks the limit.</param>
 public delegate IEnumerable<Reading>? TakesReading(Space space, Subject subject, Other? against, int broken);
 
@@ -42,7 +42,7 @@ internal static class Readings
     internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, Other? against, int broken)
     {
         if (Line(space, subject) is null) return null;
-        var over = space.Taking.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How == Taken.Replaced && loss.Piece.Built).ToList();
+        var over = space.Taking.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How == Taken.Replaced && loss.Piece.Built).ToList();
         return over.Count == 0 ? [] : [Of(over, over.Sum(loss => loss.Courses.Count), "laid over", loss => loss.Piece)];
     }
 
@@ -67,7 +67,7 @@ internal static class Readings
         Of(lost, Math.Round(Losses.Share(space.Record, subject, lost), 3), "taken by", loss => loss.By.Piece);
 
     internal static IEnumerable<Reading>? Foreign(Space space, Subject subject, Other? against, int broken) =>
-        Contents.Foreign(space.Record, subject.Thing()) is { Count: > 0 } foreign
+        Contents.Foreign(space.Record, subject.OnePiece()) is { Count: > 0 } foreign
             ? [new(Value: foreign.Count, Where: [.. foreign.Select(block => block.At)], Against: foreign[0].Piece, Says: $"{foreign.Count} blocks of other pieces")] : [];
 
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
@@ -92,7 +92,7 @@ internal static class Readings
     }
 
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
-        [.. space.Lost.GetValueOrDefault(subject.Thing(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || StampParts.Within(loss.Part, subject.Part)))];
+        [.. space.Lost.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How != Taken.Coloured && (subject.Part is null || StampParts.Within(loss.Part, subject.Part)))];
 
     internal static Reading Of(IReadOnlyList<Loss> losses, double value, string words, Func<Loss, PieceId> other)
     {
@@ -116,7 +116,7 @@ internal static class Readings
     {
         if (space.Ground is not { } ground) return null;
         var standing = space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground));
-        if (!standing.TryGetValue(subject.Thing(), out var places)) return null;
+        if (!standing.TryGetValue(subject.OnePiece(), out var places)) return null;
         if (places.Any(space.Walked.Contains)) return [];
         return
         [
@@ -126,7 +126,7 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? TurnsUnused(Space space, Subject subject, Other? against, int broken) =>
-        Copies.Unused(space, subject.Thing()) is { } unused && space.Record.Listed(subject.Thing()) is { } piece
+        Copies.Unused(space, subject.OnePiece()) is { } unused && space.Record.Listed(subject.OnePiece()) is { } piece
             ? [new(Value: unused, Where: Copies.At(space, piece), Says: $"{Copies.Words(piece)}, {unused} turns unused by its copies")] : null;
 
     internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
@@ -146,7 +146,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Parts(Space space, Subject subject, Other? against, int broken) =>
         Contents.Parts(space, subject, against!.Word) is { } parts
-            ? [new(Value: parts, Says: $"{parts} {against.Word}", Where: [.. space.Record.BlocksOf(subject.Thing(), against.Word)
+            ? [new(Value: parts, Says: $"{parts} {against.Word}", Where: [.. space.Record.BlocksOf(subject.OnePiece(), against.Word)
                 .SelectMany(entry => entry.Value.Courses().Select(y => (entry.Key.X, y, entry.Key.Z)))])]
             : null;
 
@@ -154,7 +154,7 @@ internal static class Readings
         space.Once(nameof(Paths), () => space.Record.PiecesLaying(StampParts.Paving).Select(path => path.Id).ToHashSet());
 
     internal static IReadOnlyList<Column>? Line(Space space, Subject subject) =>
-        Paths(space).Contains(subject.Thing()) ? space.Record.Listed(subject.Thing())?.Shape?.Centreline() : null;
+        Paths(space).Contains(subject.OnePiece()) ? space.Record.Listed(subject.OnePiece())?.Shape?.Centreline() : null;
 
     private static IReadOnlyList<Reading> Stations(Space space, Subject subject, IReadOnlyList<Column> line,
         IReadOnlyList<int?> heights, int broken, string unit)

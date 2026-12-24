@@ -43,7 +43,7 @@ internal static class PlacedReadings
 
     internal static IEnumerable<Reading>? ToLine(Space space, Subject subject, Other? against, int broken)
     {
-        if (At(space, subject) is not { } goal || Ways.ToLine(space, subject.Thing(), against!.Word) is not { } nearest) return null;
+        if (At(space, subject) is not { } goal || Ways.ToLine(space, subject.OnePiece(), against!.Word) is not { } nearest) return null;
         return [new(Value: nearest, Where: goal.Blocks, Says: $"the nearest line of {against.Word} is {nearest} blocks off")];
     }
 
@@ -123,7 +123,7 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? Turned(Space space, Subject subject, Other? against, int broken)
     {
         if (At(space, subject) is not { Seat: var seat } || space.Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp == subject.Piece) is not { } spawn
-            || subject.BlocksIn(space.Record).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => space.Record.ThingOf(held.Piece).Kind == subject.Word)
+            || subject.BlocksIn(space.Record).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => space.Record.WholePieceOf(held.Piece).Kind == subject.Word)
             || Ways.Out(space, seat, subject.Word!) is not { Count: > 0 } doors) return null;
         var point = space.Standing!.PointOf(spawn);
         var turned = doors.Min(door => new Column(door.X, door.Z).Centre is var centre
@@ -142,7 +142,7 @@ internal static class PlacedReadings
             .Select(spawn => Walks.Between(spawn.Seat, wool.Seat, ground, MeasureWay.ShortestWalk)).OfType<WalkPath>().MinBy(path => path.Cost.Distance);
         if (way is null) return null;
         var land = space.Once("land", () => Extent.Land(world, space.Record, zones.Zone, zones.Floor));
-        var own = space.Record.WholeOf(room.Thing());
+        var own = space.Record.WholeOf(room.OnePiece());
         var stations = way.Places.Reverse().SkipWhile(place => own.ContainsKey(place.Cell)).DistinctBy(place => place.Cell).ToList();
         if (Necks.Find(Extent.Breadth(land, [.. stations.Select(place => place.Cell)], Necks.Reach)) is not { } neck
             || ((Column)stations[neck.At].Cell).NearestWithin(1, cell => zones.Zone.Contains(cell)) is not null) return [];

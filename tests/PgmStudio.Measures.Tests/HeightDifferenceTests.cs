@@ -8,11 +8,11 @@ namespace PgmStudio.Measures.Tests;
 
 public class HeightDifferenceTests
 {
-    private static WorldProvenance Field(params (PieceId Thing, int X, int Floor, int Top)[] things)
+    private static WorldProvenance Field(params (PieceId Piece, int X, int Floor, int Top)[] pieces)
     {
         var record = new WorldProvenance();
         for (var x = 0; x < 4; x++) record.Lay(x, 0, 0, 9);
-        foreach (var (thing, x, floor, top) in things) record.Lay(x, 0, floor, top, thing);
+        foreach (var (piece, x, floor, top) in pieces) record.Lay(x, 0, floor, top, piece);
         return record;
     }
 
@@ -21,7 +21,7 @@ public class HeightDifferenceTests
     {
         var tree = new PieceId("tree", "oak", 0);
         var record = Field((tree, 0, 10, 14), (tree, 1, 13, 14));
-        await Assert.That(HeightDifference.OfThings(record)[tree]).IsEqualTo(0);
+        await Assert.That(HeightDifference.OfPieces(record)[tree]).IsEqualTo(0);
     }
 
     [Test]
@@ -29,7 +29,7 @@ public class HeightDifferenceTests
     {
         var cloud = new PieceId("cloud", "puff", 0);
         var record = Field((cloud, 2, 40, 42));
-        await Assert.That(HeightDifference.OfThings(record)[cloud]).IsEqualTo(30);
+        await Assert.That(HeightDifference.OfPieces(record)[cloud]).IsEqualTo(30);
         await Assert.That(HeightDifference.Floating(record, 1)[(2, 0)]).IsEqualTo(CourseSet.Span(40, 42));
         await Assert.That(HeightDifference.TopOnGround(record, PieceKinds.Snow)(2, 0)?.Piece.OfTheGround).IsTrue();
     }
@@ -71,7 +71,7 @@ public class HeightDifferenceTests
         var line = new PieceId("outline", "build", 0);
         var record = new WorldProvenance();
         record.Lay(9, 9, 1, 1, line);
-        await Assert.That(HeightDifference.OfThings(record).ContainsKey(line)).IsFalse();
+        await Assert.That(HeightDifference.OfPieces(record).ContainsKey(line)).IsFalse();
     }
 
     [Test]
@@ -82,6 +82,6 @@ public class HeightDifferenceTests
         var local = HeightDifference.Local(record, tree);
 
         await Assert.That((local[(0, 0)], local[(1, 0)])).IsEqualTo((0, 3));
-        await Assert.That(HeightDifference.OfThings(record)[tree]).IsEqualTo(local.Values.Min());
+        await Assert.That(HeightDifference.OfPieces(record)[tree]).IsEqualTo(local.Values.Min());
     }
 }

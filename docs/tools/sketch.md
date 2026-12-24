@@ -1140,7 +1140,7 @@ object.
 
 **An enclosure is a derived structure.** It is never stated in `things`: each enclosure shape is a thing of kind
 `structure` under its own id, and its floor, fill and bedrock ring are drawn on its parts layer,
-`enclosure <id>`. `SketchRasterizer.Things` answers every thing of a sketch, stated or derived, with the layers
+`enclosure <id>`. `SketchRasterizer.DrawnPieces` answers every thing of a sketch, stated or derived, with the layers
 that draw it.
 
 **A thing is out of the stacking rules.** `SK10` reads two layers whose spans meet as a gap that is not in the

@@ -400,7 +400,7 @@ public sealed class WorldColumnsTests
         world.SetBlock(4, 0, 0, Blocks.Stone);
         var built = new BuiltWorld(world, 0, 3, 0, Standing.Stated(new MapIntent()), new WorldProvenance(), RoomShells.BuiltIn,
             Columns: [new ColumnSegment(0, 0, 0, 3, "ground"), new ColumnSegment(0, 0, 5, 6, "lamp")],
-            ThingLayers: new HashSet<string> { "lamp" });
+            PieceLayers: new HashSet<string> { "lamp" });
 
         await Assert.That(LaidColumns.Ground(built)!).IsEquivalentTo(new BlockPlace[] { (0, 0, 0), (0, 1, 0), (0, 2, 0) });
         await Assert.That(LaidColumns.Ground(built with { Columns = null })).IsNull();

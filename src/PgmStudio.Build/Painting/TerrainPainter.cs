@@ -43,16 +43,16 @@ public static class TerrainPainter
         Func<int, int, int>? teamDamageAt = null, Func<int, int, Column>? foldAt = null)
         => Paint(world, record, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, foldAt);
 
-    /// <summary>Paint each layer against its own surface and theme, lowest layer first and things' layers ahead of the ground's.</summary>
+    /// <summary>Paint each layer against its own surface and theme, lowest layer first and pieces' layers ahead of the ground's.</summary>
     public static void Paint(VoxelWorld world, WorldProvenance record,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> surfaceByLayer,
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
         Func<int, int, Column>? foldAt = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? floorByLayer = null,
-        IReadOnlySet<string>? thingLayers = null, IReadOnlyList<GroundMove>? moves = null)
+        IReadOnlySet<string>? pieceLayers = null, IReadOnlyList<GroundMove>? moves = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
-                     .OrderBy(entry => thingLayers?.Contains(entry.Key) == true ? 0 : 1)
+                     .OrderBy(entry => pieceLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, record, tops, (x, z) => paintAt(layer, x, z),
                   teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), foldAt,
@@ -231,9 +231,6 @@ public static class TerrainPainter
         var top = column.SurfaceTop;
         var spans = new List<BucketSpan>();
 
-        // Bedrock claims the bottom, and only ground has a bottom to claim: a column that starts at a
-        // thing's own floor is the thing and nothing beneath it, so its bands run over its span alone.
-        // Nothing left above ⇒ the whole column is bedrock, no rim/wall.
         var paintFloor = column.Base > 0 ? column.Base : theme.Bedrock.PaintFloor(top);
         if (column.Base == 0) spans.Add(new BucketSpan(0, paintFloor, TerrainBucket.Bedrock));
         if (paintFloor >= top) return spans;

@@ -32,9 +32,9 @@ public sealed class MeasureCatalogueTests
     [Test]
     public async Task No_way_is_named_after_a_thing_a_team_or_a_place()
     {
-        string[] things = [.. PieceKinds.All, .. PieceParts.All, .. PlayRegions.All, .. BoardRegions.All, .. MeasuredPlaces.All, .. LayoutRoles.All, "team", .. Enum.GetValues<Whose>().Select(whose => whose.Spoken())];
+        string[] pieces = [.. PieceKinds.All, .. PieceParts.All, .. PlayRegions.All, .. BoardRegions.All, .. MeasuredPlaces.All, .. LayoutRoles.All, "team", .. Enum.GetValues<Whose>().Select(whose => whose.Spoken())];
         await Assert.That(Enum.GetValues<MeasureWay>().Select(way => way.Spoken())
-            .Where(way => things.Any(thing => $" {way} ".Contains($" {thing} ", StringComparison.OrdinalIgnoreCase)))).IsEmpty();
+            .Where(way => pieces.Any(piece => $" {way} ".Contains($" {piece} ", StringComparison.OrdinalIgnoreCase)))).IsEmpty();
     }
 
     [Test]

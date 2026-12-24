@@ -60,7 +60,7 @@ internal static class DebugAsks
         WorldRenderEndpoint.LayerWord,
         new("cut", "Draws an upright cut instead of the plan: `z:N` runs along x at z N, `x:N` along z at x N, heights rising up the page. Every block is coloured by who owns it in the build record."),
         new("depth", "In a `cut`, how many blocks behind it are drawn where the cut itself is empty, dimmed. Absent draws the cut alone.", Min: 0, Max: DebugBoards.MostDepth),
-        new("thing", "In a `cut`, `x,y,z` names a block; the thing that owns it is drawn as the thing, and frames the cut where `box` is absent."),
+        new("block", "In a `cut`, `x,y,z` names a block; the piece that owns it is drawn as the piece, and frames the cut where `box` is absent."),
         new("team", "Whose walk it is; ground an `enter` rule bars that team from is not walked."),
         new("aim", "Which walk to draw: `reach` (absent) places the fewest blocks, `travel` is the shortest, `careful` charges drops and sprint jumps, "
             + "`comfort` keeps off edges. Several joined by `;` are drawn together, each in its own colour."),
@@ -88,14 +88,14 @@ internal static class DebugAsks
         if (word("cut") is { Length: > 0 } cutWord)
         {
             if (Cut(cutWord) is not { } cut) return Unreadable("`cut` is `z:N` or `x:N`", "cut");
-            BlockPlace? thing = null;
-            if (word("thing") is { Length: > 0 } thingWord)
+            BlockPlace? inside = null;
+            if (word("block") is { Length: > 0 } blockWord)
             {
-                if (Point3(thingWord) is not { } point) return Unreadable("`thing` is three whole numbers, `x,y,z`", "thing");
-                thing = point;
+                if (Point3(blockWord) is not { } point) return Unreadable("`block` is three whole numbers, `x,y,z`", "block");
+                inside = point;
             }
             if (tone is not (null or "blocks")) return Unreadable("in a `cut`, `tone` is `blocks`", "tone");
-            board = DebugBoards.Cut(read, cut.Plane, cut.At, thing, tone is not null, depth ?? 0, ref crop);
+            board = DebugBoards.Cut(read, cut.Plane, cut.At, inside, tone is not null, depth ?? 0, ref crop);
         }
         else
         {

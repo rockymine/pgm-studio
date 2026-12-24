@@ -320,10 +320,8 @@ export class SketchCanvas extends CanvasBase {
   // member as the selection so the inspector, Delete and the arrow-nudge all reach it — but the ladder stays
   // on the group rung, because the group's box and its lone member's ARE the same box and drawing both is
   // what put two anchors on every corner. Setter only — the click path fires the callback.
-  /** Whether the phase in front of the author places things of its own — marks or props. Those two own the
-   *  selection, the Delete chord and the inspector while they are up, so a shape must not be reachable
-   *  underneath them. */
-  get placesOwnThings() { return this.#reliefOn || this.#dressingOn; }
+  /** Whether the open phase selects its own marks or props in place of shapes. */
+  get placesOwnPieces() { return this.#reliefOn || this.#dressingOn; }
 
   selectGroup(id) {
     this.#selectedGroupId = id ?? null;
@@ -331,7 +329,7 @@ export class SketchCanvas extends CanvasBase {
     // every shape-level chord acts on — which is how Delete would reach the island a mask is traced over.
     // The drill to a sole member exists to put the Draw inspector's actions one click away; Theme keeps it,
     // because its inspector is about the selected shape.
-    this.#selectedId = this.placesOwnThings ? null : this.#soleMemberOf(this.#selectedGroupId);
+    this.#selectedId = this.placesOwnPieces ? null : this.#soleMemberOf(this.#selectedGroupId);
     this.#setLevel("group");
   }
 
@@ -645,7 +643,7 @@ export class SketchCanvas extends CanvasBase {
 
     // A phase that places its own things picks the group and stops there. Reaching a member would select a
     // shape the phase cannot change and the chords can.
-    if (this.placesOwnThings) {
+    if (this.placesOwnPieces) {
       this.#enterScope(null);
       this.#callbacks.onShapeSelected?.(null);
       this.#callbacks.onGroupSelected?.(group ?? null);
@@ -1491,7 +1489,7 @@ export class SketchCanvas extends CanvasBase {
   /** Whether a single point of the selected outline is picked on the points rung — the state in which a
    *  delete key takes the point rather than the shape. Relief and dressing own the key while they are up. */
   #pointPicked() {
-    return !this.placesOwnThings && !!this.#selectedId && this.#level === "points" && (this.#edit?.selectedVertex ?? -1) >= 0;
+    return !this.placesOwnPieces && !!this.#selectedId && this.#level === "points" && (this.#edit?.selectedVertex ?? -1) >= 0;
   }
 
   /** Escape, in the order a press means them: an in-progress draw, then the brush or tool in hand, then one

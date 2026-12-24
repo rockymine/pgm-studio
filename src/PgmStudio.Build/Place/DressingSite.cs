@@ -19,7 +19,7 @@ public sealed class DressingSite
     {
         (World, Log, Context) = (world, log, context);
         claims = new GroundClaims(log, layer => layer.Length > 0 ? context.SurfaceByLayer?.GetValueOrDefault(layer) : context.SurfaceTop,
-            RulePolicy.Minimal ? 0 : DressingLimits.StructureClearance, context.Things);
+            RulePolicy.Minimal ? 0 : DressingLimits.StructureClearance, context.DrawnPieces);
         ways = new(context.Ways);
         Answers.AddRange(PropAnswers.Stranded(context));
     }

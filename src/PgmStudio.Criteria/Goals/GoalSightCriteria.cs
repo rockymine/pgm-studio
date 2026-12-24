@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>How a monument or core is found: open sky near it, ground and attackers that see it, level ground round it, no thing over it.</summary>
+/// <summary>How a monument or core is found: open sky near it, ground and attackers that see it, level ground round it, no piece over it.</summary>
 public static class GoalSightCriteria
 {
     /// <summary>A player walks from the goal to open sky within <see cref="SkyWalkMost"/> blocks (OB40).</summary>
@@ -23,11 +23,11 @@ public static class GoalSightCriteria
         "A goal raised over the ground round it has as many level columns beside it as the limit.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Count), Limit.Least(nameof(PlatformLeast), PlatformLeast, MeasureUnit.Columns)) with { Alias = ObjectiveRules.GoalRaised };
 
     /// <summary>No house, object, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
-    public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goal under no thing", CriteriaGroups.Goals,
-        "No house, object, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoThing") with
+    public static readonly Criterion GoalUnderNoRoof = Criterion.Complaint("goal under no roof", CriteriaGroups.Goals,
+        "No house, object, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoRoof") with
     {
         Against = Other.AnyOf([PieceKinds.House, PieceKinds.Object, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall, .. PieceKinds.Rooms]),
-        Alias = ObjectiveRules.GoalUnderAThing,
+        Alias = ObjectiveRules.GoalUnderARoof,
     };
 
     /// <summary>The longest walk from a goal to open sky, in blocks.</summary>
@@ -43,7 +43,7 @@ public static class GoalSightCriteria
     public const int PlatformLeast = 40;
 
     /// <summary>Every goal sight criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [GoalNearOpenSky, GoalSeenAround, GoalFoundEarly, GoalStandsLow, GoalUnderNoThing];
+    public static readonly IReadOnlyList<Criterion> All = [GoalNearOpenSky, GoalSeenAround, GoalFoundEarly, GoalStandsLow, GoalUnderNoRoof];
 
     /// <summary>The same criteria asked of a wool room, its walk to open sky only outside an enclosure.</summary>
     public static readonly IReadOnlyList<Criterion> OfRooms =

@@ -57,7 +57,7 @@ public static class TerrainThemeScope
         var madeOf = MadeOfMaterial(layout);
         PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
 
-        var standing = layers.Where(layer => !layer.OfThing && layer.Shapes.Any(StandsOnGround))
+        var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
             .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
                 .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
                     new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
@@ -93,7 +93,7 @@ public static class TerrainThemeScope
                 if (madeOf.Contains((drawn.Layer, owner))) madeOf.Add((layer, owner));
             }
             foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
-                foreach (var (layer, (x, z)) in copy.ThingCells)
+                foreach (var (layer, (x, z)) in copy.PieceCells)
                     cellToShape.TryAdd((layer, x, z), (owner, image));
         }
     }

@@ -8,7 +8,7 @@ namespace PgmStudio.Measures;
 /// <param name="Where">The blocks read, or null for the subject's own.</param>
 /// <param name="Says">The reading in words.</param>
 /// <param name="Against">What the subject was measured to.</param>
-/// <param name="Subject">The thing found, where the whole map was asked.</param>
+/// <param name="Subject">The piece found, where the whole map was asked.</param>
 /// <param name="Step">The build step that laid most of the blocks.</param>
 public sealed record Reading(bool Holds = true, double? Value = null, IReadOnlyList<BlockPlace>? Where = null,
     string? Says = null, Subject? Against = null, Subject? Subject = null, string? Step = null)

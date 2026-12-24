@@ -17,7 +17,7 @@ internal static class TeamReadings
     /// <summary>Everything a team reaches only by placing more blocks than its kit holds.</summary>
     internal static TakesReading BeyondTheKit(MeasureWay walk) => Failing(walk, way => way.Cost is not null && way.Cause == WalkCauses.BeyondTheKit);
 
-    /// <summary>The blocks a team places on its way from its spawn to its own thing.</summary>
+    /// <summary>The blocks a team places on its way from its spawn to its own goal.</summary>
     internal static TakesReading PlacedOnTheWay(MeasureWay walk) => (space, subject, against, broken) =>
         PlacedReadings.At(space, subject) is not { } goal
             || TeamWays.All(space, walk).FirstOrDefault(way => way.To == goal.Subject && string.Equals(way.Team, goal.Team, StringComparison.OrdinalIgnoreCase))

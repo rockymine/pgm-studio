@@ -18,7 +18,7 @@ public sealed record MeasureRow(
 /// <param name="Reads">The measure, way and value it reads.</param>
 /// <param name="Of">The method answering it of one subject, or null.</param>
 /// <param name="Between">The method answering it between two subjects, or null.</param>
-/// <param name="Among">The method answering it against the things named, or null.</param>
+/// <param name="Among">The method answering it against the pieces named, or null.</param>
 public sealed record NamedRelation(
     string Name, MeasureAsked Reads, Func<Space, Subject, Reading?>? Of = null, Func<Space, Subject, Subject, Reading?>? Between = null,
     Func<Space, Subject, Other, Reading?>? Among = null);
@@ -59,9 +59,9 @@ public static class MeasureCatalogue
         new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Greatest, MeasuredPlaces.WayRound), MeasureUnit.Blocks, typeof(WaysPast), nameof(WaysPast.Of), PastReadings.Longer(MeasureWay.FewestBlocksWalk)),
         new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.WayRound), MeasureUnit.Count, typeof(WaysPast), nameof(WaysPast.Of), PastReadings.Placed(MeasureWay.FewestBlocksWalk), Counts: "blocks"),
         new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.PlacedBlocks), MeasureUnit.Count, typeof(Walks), nameof(Walks.Segments), TeamReadings.PlacedOnTheWay(MeasureWay.FewestBlocksWalk), Counts: "blocks"),
-        new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.Unreached), MeasureUnit.Count, typeof(TeamWays), nameof(TeamWays.All), TeamReadings.Unreached(MeasureWay.FewestBlocksWalk), Counts: "things"),
-        new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.SpareUnreached), MeasureUnit.Count, typeof(TeamWays), nameof(TeamWays.All), TeamReadings.SpareUnreached(MeasureWay.FewestBlocksWalk), Counts: "things"),
-        new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.BeyondTheKit), MeasureUnit.Count, typeof(TeamWays), nameof(TeamWays.All), TeamReadings.BeyondTheKit(MeasureWay.FewestBlocksWalk), Counts: "things"),
+        new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.Unreached), MeasureUnit.Count, typeof(TeamWays), nameof(TeamWays.All), TeamReadings.Unreached(MeasureWay.FewestBlocksWalk), Counts: "places"),
+        new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.SpareUnreached), MeasureUnit.Count, typeof(TeamWays), nameof(TeamWays.All), TeamReadings.SpareUnreached(MeasureWay.FewestBlocksWalk), Counts: "places"),
+        new(new(MeasureName.Distance, MeasureWay.FewestBlocksWalk, MeasureValue.Count, MeasuredPlaces.BeyondTheKit), MeasureUnit.Count, typeof(TeamWays), nameof(TeamWays.All), TeamReadings.BeyondTheKit(MeasureWay.FewestBlocksWalk), Counts: "places"),
         new(new(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Count, MeasuredPlaces.StandingPlaces), MeasureUnit.Count, typeof(Distance), nameof(Distance.Standing), Readings.Unwalked, Counts: "places"),
         new(new(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Greatest, MeasuredPlaces.StepUp), MeasureUnit.Blocks, typeof(Steps), nameof(Steps.OnFoot), StepReadings.AheadToAStepUp),
         new(new(MeasureName.Distance, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.Floor), MeasureUnit.Blocks, typeof(Distance), nameof(Distance.OffMiddle)),
@@ -169,7 +169,7 @@ public static class MeasureCatalogue
         new("absent", new(MeasureName.Extent, MeasureWay.Box, MeasureValue.Greatest), Of: Relations.Absent),
         new("reachableOnFoot", new(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Least), Of: Relations.ReachableOnFoot),
         new("openToTheSky", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Of: Relations.OpenToTheSky),
-        new("underNoThing", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Among: Relations.UnderNoThing),
+        new("underNoRoof", new(MeasureName.Cover, MeasureWay.Upwards, MeasureValue.Least), Among: Relations.UnderNoRoof),
         new("sharesNoFace", new(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count), Between: Relations.SharesNoFace),
         new("standsApartFrom", new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Count), Between: Relations.StandsApartFrom),
         new("keepsItsFloat", new(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Least), Of: Relations.KeepsItsFloat),

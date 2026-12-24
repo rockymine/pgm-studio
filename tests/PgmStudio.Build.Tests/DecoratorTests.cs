@@ -1531,14 +1531,14 @@ public sealed class DecoratorTests
     public async Task Ground_cover_grows_within_a_things_spacing_and_never_on_the_thing()
     {
         var (world, top) = Plateau();
-        KeepOut? kept(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Thing : x is >= 16 and <= 23 ? KeepOut.Beside : null;
+        KeepOut? kept(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Piece : x is >= 16 and <= 23 ? KeepOut.Beside : null;
         Decorator.Decorate(world, Context(top,
             [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
             keptClear: kept));
 
         bool Covered(Column cell) => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air;
         await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Beside).Count(Covered)).IsGreaterThan(20);
-        await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Thing).Any(Covered)).IsFalse();
+        await Assert.That(top.Keys.Where(cell => kept(cell.X, cell.Z) == KeepOut.Piece).Any(Covered)).IsFalse();
     }
 
     /// <summary><b>Water stays open unless the area states a lily share, and lava floats nothing.</b></summary>

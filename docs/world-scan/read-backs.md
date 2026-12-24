@@ -139,10 +139,10 @@ These tones leave the hatch over roofs off unless `roofs=1` asks for it.
 stands on it.
 
 `cut=z:N` draws an upright cut along x at z N, and `cut=x:N` one along z at x N, with the heights rising up the page
-and the ruler printing them. Every block is coloured by who owns it in the build record: the thing, the ground,
-another thing, a fluid, or nobody. `thing=x,y,z` names a block, and the thing owning it is the one drawn
-as the thing; unasked, `box` frames the cut around it, `a0,y0,a1,y1` along the cut and up. With `tone=blocks` the
-cut draws every block in its own colour, with its biome's tint, and outlines the thing. `depth=N` shows the nearest
+and the ruler printing them. Every block is coloured by who owns it in the build record: the piece, the ground,
+another piece, a fluid, or nobody. `block=x,y,z` names a block, and the piece owning it is the one drawn
+as the piece; unasked, `box` frames the cut around it, `a0,y0,a1,y1` along the cut and up. With `tone=blocks` the
+cut draws every block in its own colour, with its biome's tint, and outlines the piece. `depth=N` shows the nearest
 block up to N blocks behind the cut where the cut itself is empty, dimmed.
 
 The renderers are `DebugBoardSvg`, `DebugBoardPng` and `DebugBoardText` in `PgmStudio.Render.Debug`, over a
@@ -176,7 +176,7 @@ of the 48 tiles are eye scenes, each as wide as its tile and 16:9 unless its wor
 ```
 POST /api/render/debug/mosaic
 {"tiles": [{"map": "<slug>", "query": "box=-54,15,-30,39&tone=blocks&numbers=0&outline=-43,26,-41,28", "caption": "window"},
-           {"map": "<slug>", "query": "cut=z:10&thing=-62,30,10", "caption": "core"},
+           {"map": "<slug>", "query": "cut=z:10&block=-62,30,10", "caption": "core"},
            {"map": "<slug>", "picture": "eye", "query": "look=-62,30,10&yaw=90", "caption": "core, facing west"}],
  "columns": 3, "tileWidth": 380, "title": "three scenes"}
 ```

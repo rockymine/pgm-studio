@@ -239,10 +239,10 @@ public sealed class EnclosureTests
             var wall = columns[cell].Single(run => run.Layer == enclosure.PartsLayer);
             await Assert.That((wall.YFloor, wall.YTop)).IsEqualTo((0, enclosure.RoofY));
         }
-        await Assert.That(SketchRasterizer.ThingLayers(SketchLayout.Stated(board))).Contains(enclosure.PartsLayer);
-        var thing = SketchRasterizer.Things(SketchLayout.Stated(board)).Single(thing => thing.Id == enclosure.Id);
-        await Assert.That(thing.Kind).IsEqualTo(PieceKinds.Enclosure);
-        await Assert.That(thing.Layers).IsEquivalentTo([enclosure.PartsLayer, enclosure.LowerRoofLayer]);
+        await Assert.That(SketchRasterizer.PieceLayers(SketchLayout.Stated(board))).Contains(enclosure.PartsLayer);
+        var piece = SketchRasterizer.DrawnPieces(SketchLayout.Stated(board)).Single(piece => piece.Id == enclosure.Id);
+        await Assert.That(piece.Kind).IsEqualTo(PieceKinds.Enclosure);
+        await Assert.That(piece.Layers).IsEquivalentTo([enclosure.PartsLayer, enclosure.LowerRoofLayer]);
     }
 
     [Test]

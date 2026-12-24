@@ -31,7 +31,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null)
 {
     /// <summary>One piece, or one part of it.</summary>
-    public Subject(PieceId thing, string? part = null) : this(SubjectKind.Piece, thing.Kind, part, thing) { }
+    public Subject(PieceId piece, string? part = null) : this(SubjectKind.Piece, piece.Kind, part, piece) { }
 
     /// <summary>The whole map.</summary>
     public static Subject Map => default;
@@ -45,11 +45,11 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     /// <summary>The region called <paramref name="name"/>.</summary>
     public static Subject Region(string name) => new(SubjectKind.Region, name);
 
-    /// <summary>The whole of <paramref name="thing"/> as a subject.</summary>
-    public static implicit operator Subject(PieceId thing) => new(thing);
+    /// <summary>The whole of <paramref name="piece"/> as a subject.</summary>
+    public static implicit operator Subject(PieceId piece) => new(piece);
 
     /// <summary>The one piece measured; throws where the subject is none.</summary>
-    public PieceId Thing() => Piece ?? throw new InvalidOperationException($"'{this}' is not one piece.");
+    public PieceId OnePiece() => Piece ?? throw new InvalidOperationException($"'{this}' is not one piece.");
 
     /// <summary>The piece's id, else the word with a region's number and team, else "map".</summary>
     public override string ToString() => Piece?.ToString()
@@ -60,24 +60,24 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
         Kind == SubjectKind.Piece && (Word is null ? Only?.Contains(piece.Kind) ?? !piece.OfTheGround : piece.Kind == Word) && (Part is null || part == Part);
 
     /// <summary>The blocks the subject owns, column by column.</summary>
-    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => Part is null ? record.WholeOf(Thing()) : record.BlocksOf(Thing(), Part);
+    public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => Part is null ? record.WholeOf(OnePiece()) : record.BlocksOf(OnePiece(), Part);
 
     /// <summary>The blocks of a column owned by anything outside the subject, given the subject's own blocks.</summary>
     public static CourseSet Others(WorldProvenance record, Column cell, IReadOnlyDictionary<Column, CourseSet> own) =>
         Extent.Held(record, cell.X, cell.Z).Except(own.GetValueOrDefault(cell));
 
-    /// <summary>Every thing the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
-    public static IReadOnlyList<PieceId> Things(WorldProvenance record, string? kind = null) =>
+    /// <summary>Every piece the record holds a block of, of <paramref name="kind"/> where given, in id order.</summary>
+    public static IReadOnlyList<PieceId> Pieces(WorldProvenance record, string? kind = null) =>
     [
-        .. record.Every.Select(entry => entry.Held.Piece).Distinct().Select(record.ThingOf).Distinct()
-            .Where(thing => kind is null || thing.Kind == kind).OrderBy(thing => thing.ToString()),
+        .. record.Every.Select(entry => entry.Held.Piece).Distinct().Select(record.WholePieceOf).Distinct()
+            .Where(piece => kind is null || piece.Kind == kind).OrderBy(piece => piece.ToString()),
     ];
 
     /// <summary>Every spawn and wool room the record holds a block of, in id order.</summary>
-    public static IReadOnlyList<PieceId> Rooms(WorldProvenance record) => [.. Things(record).Where(thing => Array.IndexOf(PieceKinds.Rooms, thing.Kind) >= 0)];
+    public static IReadOnlyList<PieceId> Rooms(WorldProvenance record) => [.. Pieces(record).Where(piece => Array.IndexOf(PieceKinds.Rooms, piece.Kind) >= 0)];
 
-    /// <summary>Every column holding a block of a thing of <paramref name="kind"/>, or of a part named <paramref name="part"/>.</summary>
+    /// <summary>Every column holding a block of a piece of <paramref name="kind"/>, or of a part named <paramref name="part"/>.</summary>
     public static IReadOnlySet<Column> Columns(WorldProvenance record, string kind, string? part = null) =>
-        record.Every.Where(entry => record.ThingOf(entry.Held.Piece).Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))
+        record.Every.Where(entry => record.WholePieceOf(entry.Held.Piece).Kind == kind || (part is not null && StampParts.Within(entry.Held.Part, part)))
             .Select(entry => entry.Cell).ToHashSet();
 }

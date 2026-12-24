@@ -10,9 +10,9 @@ public static class SpawnCriteria
     public static readonly Criterion SpawnWalksOut = Criterion.Complaint("spawn walks out", CriteriaGroups.Goals,
         "From each spawn point a player walks past every spawn room placing no block.", Subject.Each(PieceKinds.Spawn), "walksOut");
 
-    /// <summary>No thing owns a block in the two courses a player spawns into.</summary>
+    /// <summary>No piece owns a block in the two courses a player spawns into.</summary>
     public static readonly Criterion SpawnPointClear = Criterion.Complaint("spawn point clear", CriteriaGroups.Goals,
-        "No thing owns a block in the two courses a player spawns into.", Subject.Each(PieceKinds.Spawn), "pointClear");
+        "No piece owns a block in the two courses a player spawns into.", Subject.Each(PieceKinds.Spawn), "pointClear");
 
     /// <summary>A player spawns facing within <see cref="Facing"/> degrees of a nearest way out of the spawn rooms.</summary>
     public static readonly Criterion SpawnFacesWayOut = Criterion.Complaint("spawn faces way out", CriteriaGroups.Goals,

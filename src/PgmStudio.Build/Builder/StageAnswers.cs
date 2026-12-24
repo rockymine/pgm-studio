@@ -34,28 +34,28 @@ public static class StageAnswers
             }
     }
 
-    /// <summary>The things of the sketch that share courses with a piece built on their columns.</summary>
-    public static IEnumerable<Finding> ThingsInStamps(BuildSite site)
+    /// <summary>The pieces of the sketch that share courses with a piece built on their columns.</summary>
+    public static IEnumerable<Finding> PiecesInStamps(BuildSite site)
     {
-        var spans = TerrainBuilder.SpansOf(site.Ground.Columns, site.Ground.ThingLayers);
+        var spans = TerrainBuilder.SpansOf(site.Ground.Columns, site.Ground.PieceLayers);
         var clear = HeightDifference.AtLeast(site.Log, 1);
-        return from layer in site.Ground.ThingLayers
-               let thing = site.Ground.Things.First(thing => thing.Layers.Contains(layer))
+        return from layer in site.Ground.PieceLayers
+               let piece = site.Ground.DrawnPieces.First(piece => piece.Layers.Contains(layer))
                where site.Terrain.SurfaceByLayer.ContainsKey(layer)
                from cell in site.Terrain.SurfaceByLayer[layer].Keys
                let stamp = StampAt(site, clear, cell)
                where stamp is not null && SharesACourse(site, cell, spans.GetValueOrDefault((layer, cell.X, cell.Z)) ?? [])
-               group (cell.X, site.Terrain.SurfaceByLayer[layer][cell], cell.Z) by (Thing: thing.Id, stamp.Value.Kind, stamp.Value.Unit) into shared
+               group (cell.X, site.Terrain.SurfaceByLayer[layer][cell], cell.Z) by (Piece: piece.Id, stamp.Value.Kind, stamp.Value.Unit) into shared
                orderby shared.Count() descending
                select new Finding(SketchRules.ThingInBuilt,
-                   $"thing '{shared.Key.Thing}' and {shared.Key.Kind} '{shared.Key.Unit}' share the courses of {shared.Count()} "
+                   $"thing '{shared.Key.Piece}' and {shared.Key.Kind} '{shared.Key.Unit}' share the courses of {shared.Count()} "
                    + $"column{(shared.Count() == 1 ? "" : "s")}, first at ({shared.First().X}, {shared.First().Z})",
-                   Severity.Complaint, Subjects: [shared.Key.Thing, shared.Key.Unit]) { Blocks = FoundBlocks.Of([.. shared]) };
+                   Severity.Complaint, Subjects: [shared.Key.Piece, shared.Key.Unit]) { Blocks = FoundBlocks.Of([.. shared]) };
     }
 
     private static PieceId? StampAt(BuildSite site, IReadOnlySet<PieceId> clear, Column cell) =>
         site.Log.StackAt(cell.X, cell.Z).Select(held => (PieceId?)held.Piece)
-            .LastOrDefault(piece => piece is { Built: true, Kind: not PieceKinds.Observer } owner && !site.Ground.ThingPieces.Contains(owner) && !clear.Contains(owner));
+            .LastOrDefault(piece => piece is { Built: true, Kind: not PieceKinds.Observer } owner && !site.Ground.DrawnPieceIds.Contains(owner) && !clear.Contains(owner));
 
     private static bool SharesACourse(BuildSite site, Column cell, IReadOnlyList<(int Floor, int Top)> spans)
     {

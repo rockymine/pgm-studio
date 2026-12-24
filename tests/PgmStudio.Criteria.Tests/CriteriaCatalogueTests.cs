@@ -98,7 +98,7 @@ public sealed class CriteriaCatalogueTests
         var among = MeasureCatalogue.Named.Where(relation => relation.Among is not null).Select(relation => relation.Name).ToHashSet();
         await Assert.That(CriteriaCatalogue.All.Where(criterion => criterion.Relation is { } relation && among.Contains(relation) && criterion.Against is null)
             .Select(criterion => criterion.Name)).IsEmpty();
-        await Assert.That(CriteriaCatalogue.All.SelectMany(criterion => (criterion.Against?.Several ?? []).Select(thing => thing.Word)
+        await Assert.That(CriteriaCatalogue.All.SelectMany(criterion => (criterion.Against?.Several ?? []).Select(piece => piece.Word)
             .Concat(criterion.Subject.Only ?? [])).Except(PieceKinds.All)).IsEmpty();
     }
 

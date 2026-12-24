@@ -28,7 +28,7 @@ public static class TeamTerritory
     /// <summary>The team colour of each layer's cell: on shared ground its team is read from
     /// <paramref name="images"/> or the nearest spawn.</summary>
     public static Func<string, int, int, int> DamageAt(IEnumerable<Column> footprint, MapIntent intent,
-        IReadOnlySet<string> thingLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
+        IReadOnlySet<string> pieceLayers, IReadOnlyDictionary<(string Layer, int X, int Z), int>? images)
     {
         var (cellToId, islandTeams, spawnTeams) = Ownership(footprint, intent);
         var damageByTeam = (intent.Teams ?? []).ToDictionary(t => t.Id, t => WoolColors.DamageOf(t.Color));
@@ -46,7 +46,7 @@ public static class TeamTerritory
             if (!cellToId.TryGetValue((x, z), out var id)) return -1;
             var owner = islandTeams.GetValueOrDefault(id.ToString(), Neutral);
             var single = owner != Neutral && spawnTeams.GetValueOrDefault(id) is not { Count: > 1 };
-            if (single || !thingLayers.Contains(layer) || spawns.Count == 0) return Damage(owner);
+            if (single || !pieceLayers.Contains(layer) || spawns.Count == 0) return Damage(owner);
             var image = images is not null && images.TryGetValue((layer, x, z), out var drawn) ? drawn : NearestImage(x, z);
             return Damage(teamOfImage.GetValueOrDefault(image));
         };

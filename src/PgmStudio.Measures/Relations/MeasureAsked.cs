@@ -14,26 +14,26 @@ public sealed record MeasureAsked(MeasureName Measure, MeasureWay Way, MeasureVa
     public override string ToString() => $"{Measure.Spoken()}, {Way.Spoken()}, {Value.Spoken()}{(Found is null ? "" : $", {Found}")}";
 }
 
-/// <summary>The other thing a subject is measured to.</summary>
+/// <summary>The other piece a subject is measured to.</summary>
 /// <param name="Word">The piece kind, part, stage or region.</param>
 /// <param name="Whose">Whose it is, or null where that makes no difference.</param>
-/// <param name="Several">The things meant where they are more than one, or null.</param>
+/// <param name="Several">The pieces meant where they are more than one, or null.</param>
 public sealed record Other(string Word, Whose? Whose = null, IReadOnlyList<Subject>? Several = null)
 {
-    /// <summary>Any one of <paramref name="things"/>, their words joined by commas.</summary>
-    public static Other AnyOf(params IReadOnlyList<Subject> things) =>
-        new(string.Join(", ", things.Select(thing => thing.Part is { } part ? $"{thing.Word} {part}" : thing.Word)), Several: things);
+    /// <summary>Any one of <paramref name="subjects"/>, their words joined by commas.</summary>
+    public static Other AnyOf(params IReadOnlyList<Subject> subjects) =>
+        new(string.Join(", ", subjects.Select(subject => subject.Part is { } part ? $"{subject.Word} {part}" : subject.Word)), Several: subjects);
 
     /// <summary>Any piece of one of <paramref name="kinds"/>.</summary>
     public static Other AnyOf(IEnumerable<string> kinds) => AnyOf([.. kinds.Select(kind => Subject.Each(kind))]);
 
-    /// <summary>Each thing meant, the word alone where it is one.</summary>
-    public IReadOnlyList<Subject> Things => Several ?? [Subject.Each(Word)];
+    /// <summary>Each piece meant, the word alone where it is one.</summary>
+    public IReadOnlyList<Subject> Subjects => Several ?? [Subject.Each(Word)];
 
-    /// <summary>Whether one of the things meant is <paramref name="piece"/>, in the part of it given.</summary>
-    public bool Names(PieceId piece, string? part = null) => Things.Any(thing => thing.Names(piece, part));
+    /// <summary>Whether one of the pieces meant is <paramref name="piece"/>, in the part of it given.</summary>
+    public bool Names(PieceId piece, string? part = null) => Subjects.Any(subject => subject.Names(piece, part));
 
-    /// <summary>The other thing called <paramref name="word"/>, whoever it belongs to.</summary>
+    /// <summary>The other piece called <paramref name="word"/>, whoever it belongs to.</summary>
     public static implicit operator Other(string word) => new(word);
 
     /// <summary>The word, with whose it is before it.</summary>

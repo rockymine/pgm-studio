@@ -95,7 +95,7 @@ public abstract record PlacedProp
     private static readonly Dictionary<string, PlacedProp> Prototypes = Declared.Values.ToDictionary(PieceOf);
 }
 
-/// <summary>A thing placed at one column: its anchor, its turn and its height, the one stored placement every point prop shares.</summary>
+/// <summary>A piece placed at one column: its anchor, its turn and its height, the one stored placement every point prop shares.</summary>
 public interface IPointPlacement
 {
     /// <summary>The turns a placement may state, in degrees clockwise.</summary>
@@ -120,7 +120,7 @@ public interface IPointPlacement
 /// <summary>What a point placement says as a frame.</summary>
 public static class PointPlacements
 {
-    /// <summary>The frame of the thing as its author placed it: its anchor column and its turn.</summary>
+    /// <summary>The frame of the piece as its author placed it: its anchor column and its turn.</summary>
     public static Frame ToFrame(this IPointPlacement point) => new((point.X, point.Z), Turns.Quarters(point.Turn / 90));
 }
 

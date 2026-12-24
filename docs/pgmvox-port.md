@@ -111,13 +111,13 @@ ran and the courses it paved (`WE183`).
 
 **The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
 top course or the course on it, and else where its claim stands over that ground; a stroke holds only as its part
-`paving`, and flora and clouds hold nothing. A thing placed later yields to what already holds its cell. `Overlaps.Share`
+`paving`, and flora and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
 names the two exceptions: a house takes the paving it stands on, and flora grows on the water of a fluid.
 `GroundClaims` is the dressing's view of that record, read at each layer's own ground, so two props on one ground meet
 whatever layer name each states.
 
 **What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
-a column a board thing owns is `KeepOut.Thing`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
+a column a drawn piece owns is `KeepOut.Piece`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
 spacing for rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
 fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its blocks.
 

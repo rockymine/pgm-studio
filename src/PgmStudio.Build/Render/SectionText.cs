@@ -79,7 +79,7 @@ public static class SectionText
                 foreach (var segment in segments)
                     if (segment.Layer != groundLayer && y >= segment.YFloor && y < segment.YTop) return Storey;
 
-            var owner = (provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece) is { } piece ? provenance.ThingOf(piece) : (PieceId?)null;
+            var owner = (provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece) is { } piece ? provenance.WholePieceOf(piece) : (PieceId?)null;
             if (owner?.Kind == PieceKinds.Spawn) return Spawn;
             if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or PieceKinds.Marker) return GoalMarker;
             if (owner?.Kind == PieceKinds.WoolRoom) return Wool;
