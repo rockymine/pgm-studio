@@ -13,10 +13,13 @@ public readonly record struct ForeignBlock(BlockPlace At, PieceId Piece);
 /// <summary>What the chests and the rooms of a map hold, and how many separate groups a part has.</summary>
 public static class Contents
 {
+    /// <summary>Every tile entity of the world, chunk by chunk.</summary>
+    public static IReadOnlyList<NbtCompound> Tiles(VoxelWorld world) => [.. world.Chunks.Values.SelectMany(chunk => chunk.TileEntities)];
+
     /// <summary>Every chest of the world with its item stacks, west to east.</summary>
     public static IReadOnlyList<(BlockPlace At, int Stacks)> Chests(VoxelWorld world) =>
     [
-        .. world.Chunks.Values.SelectMany(chunk => chunk.TileEntities).Where(tile => tile.Get<NbtString>("id")?.Value == "Chest")
+        .. Tiles(world).Where(tile => tile.Get<NbtString>("id")?.Value == "Chest")
             .Select(tile => (At: (X: tile.Get<NbtInt>("x")!.Value, Y: tile.Get<NbtInt>("y")!.Value, Z: tile.Get<NbtInt>("z")!.Value),
                 Stacks: tile.Get<NbtList>("Items")?.Count ?? 0))
             .OrderBy(chest => chest.At.X).ThenBy(chest => chest.At.Z),

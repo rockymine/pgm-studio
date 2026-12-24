@@ -305,8 +305,9 @@ public static class SketchRasterizer
     }
 
     /// <summary>The carves of a layout's stack as pieces, one an image, each followed by the dressing it asks for.</summary>
-    public static IReadOnlyList<Piece> CarvesOf(SketchLayout? state)
+    public static IReadOnlyList<Piece> CarvesOf(string layoutJson)
     {
+        var state = SketchLayout.Stated(layoutJson);
         var fold = state.Fold();
         var cut = (state?.Modifiers ?? [])
             .Select(modifier => (modifier.Id, Cut: SketchTerraform.CarveOf(modifier, fold)))

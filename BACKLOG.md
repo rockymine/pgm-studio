@@ -557,6 +557,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   kinds list each copy. The reader states it once for all kinds: copies with one origin share an id, or the second is not
   made where it is the same body. The proof is the record of the boards with a prop on the centre. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE280 — A copy in a row of stages is laid without a list of all its blocks.** `StageCopyRecipe` states a copy as one
+  list of every block of its world. On `spec-gc-hollowcrown`, four copies, that costs 350 MB at the peak (1310 MB, 964 MB
+  before) and 3.3 s. The deployed studio builds three at once on 4 GB, so three such rows need about 3.9 GB. Laying a copy
+  chunk by chunk ends it, or a stamp read from the runs of the world. Take it up when a row is refused for memory, or when
+  the limit of three is raised. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
   `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
   so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
