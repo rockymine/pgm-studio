@@ -60,8 +60,8 @@ public sealed class ComposedBoard
     }
 }
 
-/// <summary>One rectangle of the unit: its id, its role and where it lies.</summary>
-public sealed record BoardRect(string Id, string Role, ColumnRect Rect);
+/// <summary>One rectangle of the unit: its id, its role, where it lies, and the side of its back row.</summary>
+public sealed record BoardRect(string Id, string Role, ColumnRect Rect, Side? Back = null);
 
 /// <summary>A build zone over the void, in cells.</summary>
 public sealed record BoardZone(string Id, ColumnRect Rect);

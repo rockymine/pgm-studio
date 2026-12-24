@@ -53,16 +53,22 @@ public static class Composer
             }
             // place the finished unit rather than take where it was built: the allocator anchors on the hub, but
             // the face is what the mid docks, so re-anchor the unit on its face before the band is derived
-            var unit = UnitPlacement.CentreFaceOnAxis(filled, envelope.Symmetry);
+            var placed = UnitPlacement.CentreFaceOnAxis(filled, envelope.Symmetry);
             // no parallel-fronts resample is needed: under a laterally-flipping symmetry a front sitting off
             // the axis would make the band overflow past the faces it docks, but centring the unit on its face
             // leaves a residual offset of half a cell at most.
+
+            if (WoolRoomSeat.Seat(placed, new Fold(envelope.Symmetry), envelope.Cell, out var tight) is not { } unit)
+            {
+                Drop(AttemptStage.Rooms, says: "a wool room has no space for its redstone line", subjects: [tight!]);
+                continue;
+            }
 
             // the spend gate: what the unit actually built, against the band's budget. The allocator aims in box
             // footprints, which is all it has before a fill exists, and a holed compound's land is a fifth less than
             // its footprint — so the contract is read here, off the pieces, and an attempt that left land
             // unplaced or overran the band is resampled rather than shipped.
-            var built = LandCells(unit);
+            var built = LandCells(unit, envelope.Cell);
             if (built < envelope.UnitBudgetCells * ComposerNumbers.LandSpent.Low
                 || built > envelope.UnitBudgetCells * ComposerNumbers.LandSpent.High)
             {
@@ -90,8 +96,9 @@ public static class Composer
             $"(players {request.PlayersPerTeam}, teams {request.Teams}, symmetry '{request.Symmetry.Word()}', seed {request.Seed})");
     }
 
-    /// <summary>How many cells the pieces of a team cover.</summary>
-    public static int LandCells(TeamUnit unit) => Columns.Of([.. unit.Rects.Select(piece => piece.Rect)]).Count;
+    /// <summary>How many cells of <paramref name="cell"/> blocks a team's pieces cover, back rows included.</summary>
+    public static double LandCells(TeamUnit unit, int cell) =>
+        (double)Columns.Of([.. unit.Rects.Select(piece => WoolRoomSeat.Blocks(piece.Rect, piece.Back, cell))]).Count / (cell * cell);
 
     /// <summary>The intent of a composed board with the player count it is for written into its name and its
     /// <c>maxPlayers</c> — the only two places a board differs across the player counts of one size band.</summary>
@@ -117,7 +124,7 @@ public static class Composer
         };
 
         foreach (var piece in unit.Rects)
-            plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect));
+            plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect, piece.Back));
         foreach (var stone in mid.Stones)
             plan.Rects.Add(new BoardRect(stone.Id, PieceRoles.Piece, stone.Rect));
 

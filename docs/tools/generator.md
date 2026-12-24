@@ -91,10 +91,17 @@ producing typed boxes and the joints between them. Every unit carries a frontlin
 a spawn on a side edge is seated in line with the hub's hole, or with its middle on a hub without one; a unit
 with a donut moves its spawn to the back edge's end nearer the donut. **Filling** emits the hub first as the constraint source
 and each neighbour to the width its own joint was granted. The finished unit is then **re-anchored on its
-face**, so the band it will meet is the face itself rather than the hull of two offset copies. The **carve**
+face**, so the band it will meet is the face itself rather than the hull of two offset copies. **Seating** then gives
+each wool room the space its redstone line needs (below), before the land is counted. The **carve**
 lays the mid band flush against the fronts. **Walling** then gives each wool approach its defence walls (below).
 **Assembly** turns labelled pieces into a `ComposedBoard`, dropping the labels, and the board is compiled to the
 sketch it is handed over as (below). The sketch is put to `BoardGate`, read at the composer's own cell.
+
+**A wool room has space for its redstone line before the board is judged** (`WoolRoomSeat`). A room with doors on one side takes
+one more row of blocks at its back, which counts as land of its team. A room with doors on two sides takes none, and its
+house is one block shorter at each door. The same holds where another piece or another team's ground lies behind the room.
+
+A room whose house would then be under 6 blocks across drops the attempt.
 
 A dropped attempt is drawn again whole. Sixty are allowed before the compose throws, and a throw is skipped
 rather than reported (below). Over 3,600 library boards none failed and one needed 40: a nano board takes about five
@@ -231,13 +238,9 @@ Each spawn fans to one per team, with its yaw fanned from the facing; each wool 
 the room's land seams and build-zone frontages. A spawn's **`Protection`** is its whole piece, and the building raised
 on it is the default one.
 
-**A wool room is pushed back one block from the lane it opens onto** (`WoolRoomSeat`). Its `Protection` is the pushed
-piece. Its **`House`** keeps its size and stands `WoolRoomCriteria.LineRoomLeast` blocks behind the edge with the door.
-One free block and the redstone line then lie on the room's own ground, and the line parts the room from the lane.
-
-**A room that cannot be pushed back has a shorter house.** That holds for a room with doors on opposite sides, and for one
-whose push would touch another piece or another team's ground. A house stays as it is where the shorter one would be less
-than 6 blocks across, and `wool zone has room for its line` then complains.
+**A wool room's `Protection` is its piece, and its `House` stands `WoolRoomCriteria.LineRoomLeast` blocks behind each edge
+with a door.** One free block and the redstone line lie on the room's own ground, so the line parts the room from the lane.
+The composer decided that when it seated the rooms.
 
 The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
 measure. The observer sits at `(0, surface + 15, 0)`, and the intent's `meta` carries the board's name.

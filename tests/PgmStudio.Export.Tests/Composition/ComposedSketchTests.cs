@@ -105,22 +105,31 @@ public sealed class ComposedSketchTests
     }
 
     [Test]
-    public async Task A_room_on_a_corner_of_two_lanes_is_pushed_back_from_both()
+    public async Task A_room_on_a_corner_of_two_lanes_takes_no_land_and_its_house_is_smaller()
     {
         var (piece, house, _) = Seated(new(100, 40, 112, 52), new ColumnRect(92, 20, 100, 52), new ColumnRect(100, 32, 112, 40));
-        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 113, 53));
-        await Assert.That(house).IsEqualTo(new ColumnRect(102, 42, 112, 52));
+        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 112, 52));
+        await Assert.That(house).IsEqualTo(new ColumnRect(102, 42, 111, 51));
     }
 
     [Test]
-    [Arguments(8, 6)]
+    [Arguments(8, null)]
     [Arguments(12, 9)]
-    public async Task A_room_whose_push_would_touch_a_piece_stays_and_its_house_keeps_the_least_size(int depth, int across)
+    public async Task A_room_with_ground_behind_it_has_a_shorter_house_or_is_refused(int depth, int? across)
     {
-        var (piece, house, _) = Seated(new(100, 40, 100 + depth, 52),
+        var unit = Unit(new(100, 40, 100 + depth, 52),
             new ColumnRect(92, 20, 100, 60), new ColumnRect(92, 60, 100 + depth, 68), new ColumnRect(100 + depth, 52, 108 + depth, 68));
-        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 100 + depth, 52));
-        await Assert.That(house.Width).IsEqualTo(across);
+        var seated = WoolRoomSeat.Seat(unit, new Fold(FoldMode.Rot180), 1, out var refused);
+        await Assert.That(refused).IsEqualTo(across is null ? "room" : null);
+        await Assert.That(seated is null ? (int?)null : Seat(ComposedSketch.Of(Board(seated)).Intent.Wools![0]).House.Width).IsEqualTo(across);
+    }
+
+    [Test]
+    public async Task The_back_row_of_a_room_counts_as_land_of_its_team()
+    {
+        var unit = Unit(new(100, 40, 108, 52), new ColumnRect(92, 20, 100, 60));
+        var seated = WoolRoomSeat.Seat(unit, new Fold(FoldMode.Rot180), 1, out _)!;
+        await Assert.That(Composer.LandCells(seated, 1) - Composer.LandCells(unit, 1)).IsEqualTo(12);
     }
 
     [Test]
@@ -144,12 +153,24 @@ public sealed class ComposedSketchTests
         await Assert.That(SketchLayout.Stack(layout).Single().Shapes!.Count(shape => shape.Operation == ShapeOperations.Subtract)).IsEqualTo(cuts);
     }
 
-    private static ComposedBoard Board(ColumnRect room, params ColumnRect[] lanes) => new()
+    private static TeamUnit Unit(ColumnRect room, params ColumnRect[] lanes)
+    {
+        var box = new BoxRef("wool", TeamRoles.Wool);
+        var marker = new Marker("room", room.Width / 2.0, room.Depth / 2.0);
+        return new TeamUnit(
+            [new UnitRect("room", room, box, PieceRoles.WoolRoom), .. lanes.Select((lane, at) => new UnitRect($"lane-{at}", lane, box))],
+            marker, SpawnFacings.Front, [marker]);
+    }
+
+    private static ComposedBoard Board(TeamUnit unit) => new()
     {
         Cell = 1, Symmetry = FoldMode.Rot180, Surface = 9,
-        Rects = [new BoardRect("room", PieceRoles.WoolRoom, room), .. lanes.Select((lane, at) => new BoardRect($"lane-{at}", PieceRoles.Piece, lane))],
-        Wools = [new WoolMarker("room", [room.Width / 2.0, room.Depth / 2.0])],
+        Rects = [.. unit.Rects.Select(rect => new BoardRect(rect.Id, rect.Role, rect.Rect, rect.Back))],
+        Wools = [.. unit.Wools.Select(wool => new WoolMarker(wool.RectId, [wool.X, wool.Z]))],
     };
+
+    private static ComposedBoard Board(ColumnRect room, params ColumnRect[] lanes) =>
+        Board(WoolRoomSeat.Seat(Unit(room, lanes), new Fold(FoldMode.Rot180), 1, out _)!);
 
     private static (ColumnRect Piece, ColumnRect House, Pt Spawn) Seated(ColumnRect room, params ColumnRect[] lanes)
     {

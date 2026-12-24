@@ -71,9 +71,12 @@ internal static class BoardCompiler
             Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
             House = RoomHouse.Over(house).Image(board.Fold, image),
             Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Image(board.Fold, image))],
-            Spawn = Place(board.Composed(wool.RectId), wool.At, plan.Surface).Image(board.Fold, image),
+            Spawn = Place(Marked(rect), wool.At, plan.Surface).Image(board.Fold, image),
         }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
     }
+
+    private static ColumnRect Marked(BoardRect room) =>
+        room.Back is { } back ? room.Rect.Grown(back.Opposite(), -WoolRoomSeat.BackRow) : room.Rect;
 
     private static Pt Place(ColumnRect room, double[] at, int surface)
     {

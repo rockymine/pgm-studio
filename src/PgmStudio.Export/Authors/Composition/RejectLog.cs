@@ -9,6 +9,9 @@ public enum AttemptStage
     /// <summary>A box takes no form.</summary>
     Forms,
 
+    /// <summary>A wool room has no space for its redstone line.</summary>
+    Rooms,
+
     /// <summary>The land built lies outside the budget.</summary>
     Land,
 

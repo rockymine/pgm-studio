@@ -178,7 +178,7 @@ public static class ComposedBoardLibrary
             .ToList();
         return new LandSpendDto(
             stages.Envelope.Band,
-            new LandAgainstBudgetDto(Composer.LandCells(stages.Unit), stages.Envelope.UnitBudgetCells),
+            new LandAgainstBudgetDto((int)Math.Round(Composer.LandCells(stages.Unit, stages.Envelope.Cell)), stages.Envelope.UnitBudgetCells),
             new LandAgainstBudgetDto(
                 MidCarver.StoneLandCells(stages.Envelope, stages.Mid.Stones), stages.Envelope.MidLandCells),
             byKind.Sum(kind => kind.FootprintCells),
