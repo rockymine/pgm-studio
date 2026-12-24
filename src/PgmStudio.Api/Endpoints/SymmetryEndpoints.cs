@@ -5,7 +5,7 @@ using FastEndpoints;
 using PgmStudio.Api.Services;
 using LinqToDB;
 using LinqToDB.Async;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Suggest;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 

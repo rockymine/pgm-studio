@@ -5,13 +5,12 @@ using System.Text.Json.Nodes;
 using LinqToDB;
 using LinqToDB.Data;
 using Parquet.Serialization;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Suggest;
 using PgmStudio.Build.Scan;
 

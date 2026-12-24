@@ -98,21 +98,13 @@ public static class DestroyableSuggester
             var cells = world.Where(entry => entry.Value == id).Select(entry => entry.Key).ToHashSet();
             if (cells.Count == 0) continue;
 
-            // The material's own cells, bucketed by chunk column, so the isolation count reads the
-            // neighbourhood rather than every block of that material in the map.
-            var buckets = new Dictionary<Column, List<BlockPlace>>();
-            foreach (var cell in cells)
-            {
-                var key = (cell.X >> 4, cell.Z >> 4);
-                if (!buckets.TryGetValue(key, out var bucket)) buckets[key] = bucket = [];
-                bucket.Add(cell);
-            }
+            var byColumn = cells.ToLookup(cell => cell.Column);
 
             foreach (var mass in BlockPieces.Of(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ThenBy(c => c.Z)))
             {
                 var box = BoxOf(mass);
 
-                var same = SameWithin(box, mass, buckets);
+                var same = SameWithin(box, mass, byColumn);
                 if (same > MaxSameNearby) continue;
 
                 var elevation = box.MinY - RingHeight(box, surface);
@@ -148,61 +140,34 @@ public static class DestroyableSuggester
         return [.. found.Where((_, i) => !dropped.Contains(i))];
     }
 
-    private static double Apart(BlockCuboid a, BlockCuboid b)
-    {
-        double dx = (a.MinX + a.LastX) / 2.0 - (b.MinX + b.LastX) / 2.0;
-        double dy = (a.MinY + a.LastY) / 2.0 - (b.MinY + b.LastY) / 2.0;
-        double dz = (a.MinZ + a.LastZ) / 2.0 - (b.MinZ + b.LastZ) / 2.0;
-        return Math.Sqrt(dx * dx + dy * dy + dz * dz);
-    }
+    private static double Apart(BlockCuboid a, BlockCuboid b) => (a.Middle() - b.Middle()).Length;
 
     private static Dictionary<Column, int> Surface(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var top = new Dictionary<Column, int>();
         foreach (var (cell, _) in world)
         {
-            var column = (cell.X, cell.Z);
-            if (!top.TryGetValue(column, out var y) || cell.Y > y) top[column] = cell.Y;
+            if (!top.TryGetValue(cell.Column, out var y) || cell.Y > y) top[cell.Column] = cell.Y;
         }
         return top;
     }
 
-    private static BlockCuboid BoxOf(IReadOnlyList<BlockPlace> mass) => BlockCuboid.FromLast(
-        mass.Min(c => c.X), mass.Min(c => c.Y), mass.Min(c => c.Z),
-        mass.Max(c => c.X), mass.Max(c => c.Y), mass.Max(c => c.Z));
+    private static BlockCuboid BoxOf(IReadOnlyList<BlockPlace> mass) =>
+        ColumnRect.Around(mass.Select(cell => cell.Column)).Box(mass.Min(cell => cell.Y), mass.Max(cell => cell.Y));
 
-    private static int SameWithin(BlockCuboid box, IReadOnlyList<BlockPlace> mass,
-                                  Dictionary<Column, List<BlockPlace>> buckets)
+    private static int SameWithin(BlockCuboid box, IReadOnlyList<BlockPlace> mass, ILookup<Column, BlockPlace> byColumn)
     {
         var own = mass.ToHashSet();
-        int minX = box.MinX - NeighbourhoodRadius, maxX = box.LastX + NeighbourhoodRadius;
-        int minZ = box.MinZ - NeighbourhoodRadius, maxZ = box.LastZ + NeighbourhoodRadius;
-        var maxY = box.LastY + NeighbourhoodRadius;   // downward the neighbourhood runs to bedrock
-
-        var same = 0;
-        for (var bx = minX >> 4; bx <= maxX >> 4; bx++)
-            for (var bz = minZ >> 4; bz <= maxZ >> 4; bz++)
-            {
-                if (!buckets.TryGetValue((bx, bz), out var bucket)) continue;
-                foreach (var cell in bucket)
-                {
-                    if (cell.X < minX || cell.X > maxX || cell.Z < minZ || cell.Z > maxZ || cell.Y > maxY) continue;
-                    if (own.Contains(cell)) continue;
-                    if (++same >= SameNearbyCap) return same;
-                }
-            }
-        return same;
+        var around = box.Expand(NeighbourhoodRadius);
+        return around.Footprint.Cells().SelectMany(column => byColumn[column])
+            .Where(cell => cell.Y < around.MaxY && !own.Contains(cell)).Take(SameNearbyCap).Count();
     }
 
     private static int RingHeight(BlockCuboid box, Dictionary<Column, int> surface)
     {
         var heights = new List<int>();
-        for (var x = box.MinX - NeighbourhoodRadius; x <= box.LastX + NeighbourhoodRadius; x++)
-            for (var z = box.MinZ - NeighbourhoodRadius; z <= box.LastZ + NeighbourhoodRadius; z++)
-            {
-                if (box.Footprint.Contains(x, z)) continue;
-                if (surface.TryGetValue((x, z), out var y)) heights.Add(y);
-            }
+        foreach (var column in box.Footprint.Grown(NeighbourhoodRadius).Cells())
+            if (!box.Footprint.Contains(column) && surface.TryGetValue(column, out var y)) heights.Add(y);
         if (heights.Count == 0) return box.MinY;
         heights.Sort();
         return heights[heights.Count / 2];

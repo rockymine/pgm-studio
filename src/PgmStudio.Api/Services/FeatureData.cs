@@ -9,7 +9,6 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using System.Text.Json.Nodes;
 using PgmStudio.Api.Endpoints;
-using PgmStudio.Analysis.Footprint;
 using PgmStudio.Data.Features;
 using PgmStudio.Geom;
 

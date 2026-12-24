@@ -37,7 +37,7 @@ region that is a union is one objective. The same floor markers are left out of 
 **A wool monument is an air cell, and a label points at it.** PGM marks a wool placed when an objective wool
 block appears in its placement region, so 98.7% of corpus monument cells (1,701 of 1,723) are air. About two
 thirds carry a wall sign, which sits beside the cell one course below it (on the pedestal) or one course above
-it (on the cap) and faces it. `MonumentSuggester` therefore inverts the sign's facing, `monument = sign +
+it (on the cap) and faces it. `MonumentSuggester` therefore inverts the sign's facing, `monument = sign −
 facing ± up`, instead of looking near signs: proximity alone emits about twenty thousand sites for 1,723 real
 ones. A sign in the monument's own column is tried too, and only where that column has a solid block within
 two courses, because a real in-column monument has a pedestal there.

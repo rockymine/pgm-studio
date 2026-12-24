@@ -1,5 +1,5 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Intent;

@@ -3,9 +3,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Playability;
 
-using PgmStudio.Analysis.Region;
-using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
+using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
 using Dict = Dictionary<string, object?>;

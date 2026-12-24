@@ -124,24 +124,21 @@ public static class CoreSuggester
             shell++;
         }
 
-        var box = BlockCuboid.FromLast(
-            casing.Min(cell => cell.X), casing.Min(cell => cell.Y), casing.Min(cell => cell.Z),
-            casing.Max(cell => cell.X), casing.Max(cell => cell.Y), casing.Max(cell => cell.Z));
+        var box = ColumnRect.Around(casing.Select(cell => cell.Column)).Box(casing.Min(cell => cell.Y), casing.Max(cell => cell.Y));
 
         // Air directly under the casing, smallest across its footprint — a core resting on anything floats 0.
         var gap = int.MaxValue;
-        for (var x = box.MinX; x < box.MaxX; x++)
-            for (var z = box.MinZ; z < box.MaxZ; z++)
+        foreach (var (x, z) in box.Footprint.Cells())
+        {
+            if (!casing.Contains((x, box.MinY, z))) continue;
+            var air = 0;
+            for (var y = box.MinY - 1; y >= 0 && air < 32; y--)
             {
-                if (!casing.Contains((x, box.MinY, z))) continue;
-                var air = 0;
-                for (var y = box.MinY - 1; y >= 0 && air < 32; y--)
-                {
-                    if (world.ContainsKey((x, y, z))) break;
-                    air++;
-                }
-                gap = Math.Min(gap, air);
+                if (world.ContainsKey((x, y, z))) break;
+                air++;
             }
+            gap = Math.Min(gap, air);
+        }
 
         return new CoreSuggestion(box, interior.Count, shell, gap == int.MaxValue ? 0 : gap, openTop);
     }

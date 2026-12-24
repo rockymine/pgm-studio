@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Analysis.Footprint;
+namespace PgmStudio.Analysis.Scan;
 
 /// <summary>The connected landmasses of a scanned footprint, with their outlines.</summary>
 public static class IslandDetector

@@ -1,7 +1,5 @@
 # geom-trig: Sine, cosine, arc tangent, square root and pi are asked of Geom.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.GeometricPairSupport	2
-src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	1
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.WidthAt	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Bearing	1

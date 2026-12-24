@@ -4,7 +4,7 @@ using System.Text.Json;
 using FastEndpoints;
 using LinqToDB;
 using LinqToDB.Async;
-using PgmStudio.Analysis.Region;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
