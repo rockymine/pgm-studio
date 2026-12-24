@@ -56,6 +56,26 @@ public sealed class BiomeTintTests
             .IsNotEqualTo(Blocks.PackedRgb(OakLeaves, 0));
     }
 
+    /// <summary>A leaf in a biome is the biome's foliage colour, darker by one share on every channel, so a flat
+    /// picture shows the hue a picture of the game's sprites shows.</summary>
+    [Test]
+    [Arguments(18, 0), Arguments(18, 3), Arguments(161, 0), Arguments(161, 1), Arguments(106, 0)]
+    public async Task Leaves_show_the_hue_of_the_biomes_foliage(int id, int data)
+    {
+        var tint = BiomeTint.Of(Biome.Savanna, TintChannel.Foliage, 0, 0);
+        var shown = (uint)BiomeColours.PackedRgb(id, data, Biome.Savanna, 0, 0);
+        double Share(int shift) => (double)((shown >> shift) & 0xFF) / ((tint >> shift) & 0xFF);
+
+        await Assert.That(Share(16)).IsEqualTo(Share(8)).Within(0.03);
+        await Assert.That(Share(0)).IsEqualTo(Share(8)).Within(0.03);
+    }
+
+    /// <summary>The game colours a lily pad alike in every biome.</summary>
+    [Test]
+    public async Task A_lily_pad_keeps_its_colour_in_every_biome() =>
+        await Assert.That(BiomeColours.PackedRgb(Blocks.LilyPad, 0, Biome.Savanna, 0, 0))
+            .IsEqualTo(Blocks.PackedRgb(Blocks.LilyPad, 0));
+
     /// <summary>Every biome but swampland answers one grass colour over the whole board; swampland answers
     /// two, which is what makes its ground read splotchy whatever a field says about it.</summary>
     [Test]
