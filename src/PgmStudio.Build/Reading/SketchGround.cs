@@ -15,9 +15,10 @@ namespace PgmStudio.Build.Reading;
 /// </summary>
 public static class SketchGround
 {
-    /// <summary>The ground the layout and the intent's play pieces make, <paramref name="cell"/> blocks to a cell;
-    /// null where the layout builds nothing. A cell of several blocks stands where more than half its blocks do,
-    /// owned by the owner and the team most of them carry, and is buildable, or a room's, where more than half of them are.</summary>
+    /// <summary>The ground in cells, each what more than half of its blocks are, or null where the layout builds nothing.</summary>
+    /// <param name="layoutJson">The sketch layout.</param>
+    /// <param name="intent">The intent whose spawns, wool rooms and build areas are read.</param>
+    /// <param name="cell">How many blocks a cell is wide.</param>
     public static BoardGround? Of(string layoutJson, MapIntent intent, int cell)
     {
         var blocks = Of(layoutJson, intent);
