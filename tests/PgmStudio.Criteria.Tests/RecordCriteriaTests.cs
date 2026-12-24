@@ -136,8 +136,10 @@ public sealed class RecordCriteriaTests
     }
 
     [Test]
-    public async Task The_default_platform_of_an_observer_stand_is_reported_and_no_complaint() =>
-        await Assert.That(RecordCriteria.All.Single(criterion => criterion.Name == "observer decorated").Verdict).IsNull();
+    [Arguments("observer decorated")]
+    [Arguments("observer floats")]
+    public async Task A_default_platform_and_a_stand_on_played_ground_are_reports(string name) =>
+        await Assert.That(RecordCriteria.All.Single(criterion => criterion.Name == name).Verdict).IsNull();
 
     [Test]
     public async Task A_default_platform_seats_the_stand_and_is_flagged_as_default()

@@ -15,7 +15,7 @@ public static class RecordCriteria
         Of("observer holders stand", "An observer stand's sign holders rest on a block, with no air under them.",
             Subject.Each(PieceKinds.Observer, StampParts.Holders), "restsOnBlocks"),
         Of("observer floats", "No player reaches what is joined to the observer stand.",
-            Subject.Each(PieceKinds.Observer), "floatsWithWhatItTouches"),
+            Subject.Each(PieceKinds.Observer), "floatsWithWhatItTouches") with { Verdict = null },
         Of("observer decorated", "An observer stand is decorated by the map, not by the default platform.",
             Subject.Each(PieceKinds.Observer, StampParts.Platform), "absent") with
         {
