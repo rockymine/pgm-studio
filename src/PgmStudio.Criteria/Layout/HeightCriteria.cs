@@ -58,6 +58,14 @@ public static class HeightCriteria
         "The highest block of a monument or core lies no higher than the build ceiling.", Subject.Region(PlayRegions.Goal), HighestOver,
         Limit.Most("over the ceiling", 0, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling, Alias = ObjectiveRules.OverBuildCeiling };
 
+    /// <summary>The most blocks a stated build ceiling lies over the mean ground.</summary>
+    public const int CeilingMost = 30;
+
+    /// <summary>A stated build ceiling leaves room to build and stays near the ground.</summary>
+    public static readonly Criterion CeilingNearGround = Criterion.Complaint("ceiling near ground", CriteriaGroups.Zones,
+        "A stated build ceiling lies 20 to 30 blocks over the mean ground.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least),
+        new Limit(nameof(CeilingMost), BuildCeiling.OverGround, CeilingMost, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling };
+
     /// <summary>A monument or core has the air under it that it states.</summary>
     public static readonly Criterion GoalKeepsFloat = Criterion.Complaint("goal keeps float", CriteriaGroups.Goals,
         "Every column under a monument or core holds as much air as its float, plants and a chest counted as air.", Subject.Region(PlayRegions.Goal), "keepsItsFloat") with { Alias = ObjectiveRules.FloatShort };
@@ -87,7 +95,7 @@ public static class HeightCriteria
     /// <summary>Every one of them, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        GoalHangsLow, DoorHighEnough, WallOverItsPorch, RoomShellUnderCeiling, CloudOverCeiling, MarkerOverCeiling, GoalUnderCeiling,
+        GoalHangsLow, DoorHighEnough, WallOverItsPorch, RoomShellUnderCeiling, CloudOverCeiling, MarkerOverCeiling, GoalUnderCeiling, CeilingNearGround,
         GoalKeepsFloat, WallNotTooHigh, SpawnLevelWithGround, WoolRoomLevelWithGround, BankNotTooHigh,
     ];
 

@@ -46,6 +46,19 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(28, false)]
+    [Arguments(29, true)]
+    [Arguments(39, true)]
+    [Arguments(40, false)]
+    [Arguments(null, true)]
+    public async Task A_stated_build_ceiling_lies_20_to_30_blocks_over_the_mean_ground(int? stated, bool holds)
+    {
+        var standing = new Standing(new MapIntent { Build = new BuildIntent { MaxHeight = stated } }, new WorldProvenance()) { MeasuredCeiling = 9 + BuildCeiling.OverGround };
+
+        await Assert.That(Failing.Of(new Space(Field(), Standing: standing), HeightCriteria.CeilingNearGround).Count == 0).IsEqualTo(holds);
+    }
+
+    [Test]
     [Arguments(14, false)]
     [Arguments(13, true)]
     public async Task An_approach_wall_stands_at_most_four_blocks_over_the_ground_beside_it(int top, bool holds)
