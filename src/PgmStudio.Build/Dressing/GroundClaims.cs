@@ -44,13 +44,6 @@ public enum ClaimKind
     Tree,
 }
 
-/// <summary>Which kinds may stand on ground something else holds.</summary>
-public static class Overlaps
-{
-    /// <summary>Whether a piece of <paramref name="kind"/> may stand on a cell <paramref name="held"/> holds.</summary>
-    public static bool Share(string kind, ClaimKind held) => (kind, held) is (PieceKinds.Flora, ClaimKind.Fluid) or (PieceKinds.House, ClaimKind.Paving);
-}
-
 /// <summary>The dressing pass's view of who holds which cell of ground, read from the build record at each layer's ground.</summary>
 public sealed class GroundClaims
 {

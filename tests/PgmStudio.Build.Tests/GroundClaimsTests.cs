@@ -83,12 +83,4 @@ public sealed class GroundClaimsTests
         await Assert.That(book.On(null).Holds(5, 5)).IsTrue();
         await Assert.That(book.On(null).Holds(6, 5)).IsFalse();
     }
-
-    [Test]
-    public async Task Only_the_overlaps_the_table_names_are_shared()
-    {
-        foreach (var kind in new[] { PieceKinds.House, PieceKinds.Flora, PieceKinds.Tree })
-            await Assert.That(Enum.GetValues<ClaimKind>().Where(held => Overlaps.Share(kind, held)))
-                .IsEquivalentTo(kind == PieceKinds.House ? [ClaimKind.Paving] : kind == PieceKinds.Flora ? [ClaimKind.Fluid] : Array.Empty<ClaimKind>());
-    }
 }

@@ -112,5 +112,5 @@ public sealed record ClaimMask(GroundClaims.LayerClaims Claims) : Mask
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => Claims.At(position.Cell.X, position.Cell.Z) is not { } holder
-        || (Overlaps.Share(PieceKinds.Flora, holder.Kind) && Water.Holds(position.Below.Id, position.Below.Data));
+        || (holder.Kind == ClaimKind.Fluid && Water.Holds(position.Below.Id, position.Below.Data));
 }
