@@ -6,7 +6,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Change;
 
 /// <summary>
 /// Runs a layout's modifier stack (<see cref="SketchModifierJson"/>) over the ground its layers built.
@@ -44,10 +44,10 @@ internal static class SketchTerraform
         RunStack(sketch, segments, lofted, changed, moves);
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
-    internal static Dictionary<Column, int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
+    internal static Dictionary<Column, int> TopsOf(SketchImages sketch, List<ColumnSegment> segments)
     {
-        var terrain = SketchLayout.Stack(state).Where(layer => !layer.OfPiece && !layer.SeatsOnGround)
-                                  .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
+        var terrain = sketch.Layers.Where(layer => !layer.OfPiece && !layer.SeatsOnGround)
+                                   .Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
         var topOf = new Dictionary<Column, int>();
         for (var index = 0; index < segments.Count; index++)
         {
@@ -66,16 +66,13 @@ internal static class SketchTerraform
         var wet = new Dictionary<Column, WetColumn>();
         moves?.Clear();
         changed?.Clear();
-        var state = sketch.Layout;
-        changed?.AddRange(new int[state?.Modifiers?.Count ?? 0]);
-        if (state?.Modifiers is not { Count: > 0 } modifiers) return wet;
-        var steps = new List<(int At, SketchModifierJson Modifier, ModifierSpec Spec)>();
-        for (var at = 0; at < modifiers.Count; at++)
-            if (!modifiers[at].Off && SpecOf(modifiers[at], sketch.Of(modifiers[at].Mask)) is { } spec)
-                steps.Add((at, modifiers[at], spec));
+        var modifiers = sketch.Modifiers;
+        changed?.AddRange(new int[modifiers.Count]);
+        var steps = modifiers.Select((modifier, at) => (At: at, Modifier: modifier, Spec: sketch.Run(modifier)))
+                             .Where(step => step.Spec is not null).ToList();
         if (steps.Count == 0) return wet;
 
-        var topOf = TopsOf(state, segments);
+        var topOf = TopsOf(sketch, segments);
         var (holding, riders) = SketchRasterizer.StackRelations(sketch);
         holding.UnionWith(lofted);
         var moving = topOf.Where(entry => !holding.Contains(entry.Key)).ToArray();
@@ -99,7 +96,7 @@ internal static class SketchTerraform
         foreach (var step in steps)
         {
             if (beforeLast is not null) Array.Copy(previous!, beforeLast, heights.Length);
-            Apply(step.Spec, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
+            Apply(step.Spec!, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
             if (previous is null) continue;
             if (weights is not null)
                 for (var at = 0; at < heights.Length; at++)
@@ -302,93 +299,5 @@ internal static class SketchTerraform
             if (areas.Any(area => (area.E(centre[0], centre[1]) - 1) * area.Scale <= width)) near.Add(cell);
         }
         return near;
-    }
-
-    /// <summary>A modifier as the ground solve runs it over <paramref name="areas"/>, or null where it moves no ground.</summary>
-    internal static ModifierSpec? SpecOf(SketchModifierJson modifier, IReadOnlyList<MaskArea> areas)
-    {
-        ModifierOp? op = modifier.Op switch
-        {
-            ModifierOps.Mound => ModifierOp.Mound,
-            ModifierOps.Crater => ModifierOp.Crater,
-            ModifierOps.Level => ModifierOp.Level,
-            ModifierOps.Noise => ModifierOp.Noise,
-            ModifierOps.Ridge => ModifierOp.Ridge,
-            ModifierOps.Butte => ModifierOp.Butte,
-            ModifierOps.Spire => ModifierOp.Spire,
-            ModifierOps.Scarp => ModifierOp.Scarp,
-            ModifierOps.Canyon => ModifierOp.Canyon,
-            ModifierOps.River => ModifierOp.River,
-            ModifierOps.Lake => ModifierOp.Lake,
-            ModifierOps.Road => ModifierOp.Road,
-            ModifierOps.Gullies => ModifierOp.Gullies,
-            ModifierOps.Warp => ModifierOp.Warp,
-            ModifierOps.Profile => ModifierOp.Profile,
-            ModifierOps.Coast => ModifierOp.Coast,
-            ModifierOps.Lumps => ModifierOp.Lumps,
-            ModifierOps.Shatter => ModifierOp.Shatter,
-            _ => null,
-        };
-        if (op is null) return null;
-
-        return new ModifierSpec
-        {
-            Op = op.Value,
-            Mode = modifier.Mode switch
-            {
-                ModifierModes.Lift => ModifierMode.Lift,
-                ModifierModes.Cut => ModifierMode.Cut,
-                _ => ModifierMode.Unrestricted,
-            },
-            Areas = areas,
-            Rise = modifier.Rise, Power = modifier.Power, Soft = modifier.Soft, Join = modifier.Join,
-            Floor = modifier.Floor, Flat = modifier.Flat, Slope = modifier.Slope, Melt = modifier.Melt,
-            Top = modifier.Top, Inner = modifier.Inner, Outer = modifier.Outer,
-            Wander = modifier.Wander, Cliff = modifier.Cliff, Talus = modifier.Talus, Apron = modifier.Apron,
-            Jag = modifier.Jag, Taper = modifier.Taper, Height = modifier.Height, Side = modifier.Side,
-            Depth = modifier.Depth, Bed = modifier.Bed, Wall = modifier.Wall, Ledges = modifier.Ledges,
-            Water = modifier.Water, Bank = modifier.Bank, Level = modifier.Level, Shore = modifier.Shore,
-            Grade = modifier.Grade, Shoulder = modifier.Shoulder, Count = modifier.Count,
-            Sharpness = modifier.Sharpness, Amount = modifier.Amount, Cell = modifier.Cell,
-            Sizes = modifier.Sizes?.Select(size => new NoiseSize(size.Cell, size.Octaves, size.Rise)).ToList(),
-            Steps = modifier.Steps?.Select(step => new ProfileStep(step.Start, step.End, step.Rise)).ToList(),
-            Shelf = modifier.Shelf, Across = RangeOf(modifier.Across), Heights = RangeOf(modifier.Heights),
-            Stretch = RangeOf(modifier.Stretch), Angle = modifier.Angle, Tilt = modifier.Tilt, Gap = modifier.Gap,
-            Seed = modifier.Seed,
-        };
-    }
-
-    // A stated [least, most]: one number is both ends, and two are taken in order whichever way they were written.
-    private static (double Least, double Most)? RangeOf(double[]? stated) => stated switch
-    {
-        [var only] when double.IsFinite(only) => (only, only),
-        [var first, var second, ..] when double.IsFinite(first) && double.IsFinite(second) =>
-            (Math.Min(first, second), Math.Max(first, second)),
-        _ => null,
-    };
-
-    /// <summary>One outline as the operations measure it, or null where the document states too little to draw one.</summary>
-    internal static MaskArea? AreaOf(MaskAreaJson area)
-    {
-        switch (area.Kind)
-        {
-            case MaskKinds.Board:
-                return MaskArea.Board;
-            case MaskKinds.Ellipse:
-                if (area.At is not { Length: >= 2 } at) return null;
-                var (radiusX, radiusZ) = (area.Rx ?? area.Rz ?? 0, area.Rz ?? area.Rx ?? 0);
-                if (!(radiusX > 0) || !(radiusZ > 0) || !double.IsFinite(at[0]) || !double.IsFinite(at[1])) return null;
-                return MaskArea.Of(Shape.Ellipse(at[0], at[1], radiusX, radiusZ, area.Angle ?? 0));
-            case MaskKinds.Polygon:
-                if (area.Points is not { Length: >= 3 } points || points.Any(point => point is not { Length: >= 2 })) return null;
-                return MaskArea.Of(Shape.Polygon(points));
-            case MaskKinds.Line:
-                if (area.Points is not { Length: >= 2 } path || path.Any(point => point is not { Length: >= 2 })
-                    || !(area.Width > 0) || path.Any(point => !double.IsFinite(point[0]) || !double.IsFinite(point[1])))
-                    return null;
-                return MaskArea.Of(Shape.Line(path, area.Width.Value / 2));
-            default:
-                return null;
-        }
     }
 }

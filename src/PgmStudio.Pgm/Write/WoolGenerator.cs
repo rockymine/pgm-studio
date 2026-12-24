@@ -75,6 +75,8 @@ public static class WoolGenerator
 
             // wool element + monuments (one per capturing team) — emitted even before the room is drawn,
             // so a partly-authored map still generates its objectives (new-map-authoring.md §7).
+            if (w.Color.Length == 0 && !WoolColors.IsColor(colorSlug))
+                throw EditException.Unreadable($"the wool of team '{w.Owner}' states no colour, and the team's colour '{colorSlug}' is no dye", "teams[].color");
             WoolEditor.AddWool(doc, new Dict { ["color"] = colorSlug });
             var update = new Dict
             {
@@ -305,15 +307,9 @@ public static class WoolGenerator
                 && (reg == "woolrooms" || reg.EndsWith("s-woolrooms") || reg.EndsWith("-wool")));
     }
 
-    // Wool colour slug (underscore form, matching WoolEditor's ValidColors); defaults to the owner team's colour.
-    /// <summary>The colour a wool is named by in the document: the one the author stated, or the defending
-    /// team's own where they stated none, slugged. Public because a reader outside the generators has to
-    /// match the name they emit, and a second rule for it names the same wool two different things.</summary>
-    public static string ColorSlug(Dict doc, WoolIntent w)
-    {
-        var color = w.Color.Length > 0 ? w.Color : TeamColor(doc, w.Owner);
-        return color.Trim().ToLowerInvariant().Replace(' ', '_');
-    }
+    /// <summary>The dye a wool is named by: the one it states, else the one nearest its owner's colour.</summary>
+    public static string ColorSlug(Dict doc, WoolIntent w) =>
+        w.Color.Length > 0 ? WoolColors.Normalize(w.Color) : WoolColors.Nearest(TeamColor(doc, w.Owner));
 
     // The intent's team id and the document's differ by the -team suffix (IntentNaming), so the lookup is by
     // the document form — matching the raw intent id would find nothing and colour every wool white.

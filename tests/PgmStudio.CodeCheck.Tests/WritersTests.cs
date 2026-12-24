@@ -108,4 +108,16 @@ public sealed class WritersTests
 
         await Assert.That(hits).IsEquivalentTo(new[] { "Raster.Of" });
     }
+
+    [Test]
+    public async Task The_text_of_a_sketch_opened_outside_the_reader_is_a_hit()
+    {
+        const string Body = "(string text) => SketchImages.Parse(text); public static object Maybe(string text) => SketchImages.Stated(text); }\n";
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Reading/Theme.cs", "namespace PgmStudio.Build;\npublic static class Theme { public static object Of" + Body),
+            ("src/PgmStudio.Build/Sketch/Raster.cs", "namespace PgmStudio.Build;\npublic static class Raster { public static object Of" + Body));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.OpensSketch).Select(hit => hit.Member);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "Raster.Of", "Raster.Maybe" });
+    }
 }

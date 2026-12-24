@@ -24,13 +24,7 @@ src/PgmStudio.Build/Paint/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Paint/BiomeField.cs	NoiseBiome.At	1
 src/PgmStudio.Build/Paint/SmoothedGround.cs	Table.Mean	4
 src/PgmStudio.Build/Paint/SmoothedGround.cs	Table.Of	2
-src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.AddFrontages	4
-src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	4
-src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Of	2
-src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.Columns	2
-src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	3
-src/PgmStudio.Build/Reading/TeamTerritory.cs	TeamTerritory.DamageAt	4
-src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Side	10
+src/PgmStudio.Build/Reading/WoolDoors.cs	WoolDoors.Side	2
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	4
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.Diamond	4
 src/PgmStudio.Client/Features/Configure/ReviewPreflightStep.razor.cs	ReviewPreflightStep.Triangle	5

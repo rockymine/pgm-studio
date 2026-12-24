@@ -3,7 +3,8 @@ using PgmStudio.Fields.Random;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Solve;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 

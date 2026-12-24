@@ -8,7 +8,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 

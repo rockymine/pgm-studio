@@ -568,6 +568,11 @@ middle block and its low corner is rounded away from zero (`RoomFrames.IronCube`
 marker: an intent as it is played states the middle of each cube (`SymmetryExpander.Played`), on an image the middle of
 the authored cube's image.
 
+**The pad of a copy lies on the image of the authored pad.** A room's marker on a block edge along one axis and at a block
+centre along the other moves half a block toward the low side before its pad is laid (`SpawnPad.SameParity`). The step is
+taken for the authored marker, and an intent as it is played states the marker of a copy at the image of that place, for a
+spawn and for a wool room.
+
 **A goal floats by its own float, and a hill is sunk into the ground.** A destroyable floats `Height.Area` its float over its ground, or takes its anchor's course where it is grounded; a
 core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
 `Height.Area(-1)` lays it in place of the ground's top block.
@@ -661,7 +666,8 @@ house, so every image holds the same stones.
 
 **A marker, a monument's plate and its defence chest stand over the image of the authored middle.** An even side has no
 middle block, so the authored piece takes the lower of the two and every copy takes that block's image (`Middle` in
-`WorldBuilder`).
+`WorldBuilder`). Goals stated for each team instead of copied are marked the same way: the first of them that is an image of
+another holds the authored middle (`MarkerSeat.Over`).
 
 **A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
 flag's banner box are the smallest box holding every course the build laid of the piece (`WorldProvenance.LaidBox`,
@@ -669,7 +675,8 @@ asked through `Standing`), and a wool monument's location is the cell over its `
 box's lowest course, and a control point's skirt is laid under the pad's own columns after the pad.
 
 **The sky marker is a cube on every goal.** A 3×3×3 wool cube in the goal's colour, or white over a capture point,
-at the fixed course over the build ceiling.
+at the fixed course over the build ceiling. Over a goal that is its own image, such as a pad on the centre of the map, it is 4
+wide along each even side, so that it is its own image too.
 
 **The enclosure's bedrock rim is the enclosure's part `rim`, one stamp over every image; a score box is a piece `scoreBox:<index>`.** The
 rim lies under the roof's cover, and every read asks the course it means, so the cover stays ground to the dressing.

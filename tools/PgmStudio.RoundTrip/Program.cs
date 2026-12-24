@@ -726,7 +726,7 @@ static int RunIslandSketch(string mapDir, string outJson)
     foreach (var isl in islands)
     {
         var res = PgmStudio.Export.Authors.IslandSimplifier.Simplify(isl.Rings[0], [.. isl.Rings.Skip(1)]);
-        var islandShapes = PgmStudio.Build.Reading.SketchLayout.Stack(res.Layout)[0].Shapes;
+        var islandShapes = res.Shapes;
         if (islandShapes.Count == 0) continue;
         imported++;
         Console.WriteLine($"  island {isl.Id,-3} blocks={isl.BlockCount,-6} outline={res.ExteriorVertices,-3}v holes={res.Holes}");

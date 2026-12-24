@@ -167,7 +167,7 @@ public sealed record Refinement
         var edited = Edit(refinement, finished.ToJsonString(), findings);
         if (findings.Any(finding => finding.Refuses)) return new(layoutJson, intentJson, new Findings(findings));
 
-        Play(refinement, intent, SketchGeometryEdit.FoldOf(layout));
+        Play(refinement, intent, LayoutText.Symmetry(layout));
         return new(ProjectedLayout.Stored(edited), intent.ToJsonString(), new Findings(findings));
     }
 
@@ -396,7 +396,7 @@ public sealed record Refinement
     // so every point edit comes first.
     private static string Edit(JsonObject refinement, string layoutJson, List<Finding> findings)
     {
-        var board = SketchGeometryEdit.FoldOf(JsonNode.Parse(layoutJson) as JsonObject ?? []);
+        var board = LayoutText.Symmetry(JsonNode.Parse(layoutJson) as JsonObject ?? []);
         if (refinement["editShapes"] is JsonObject edits)
             foreach (var (shapeId, ops) in edits)
                 foreach (var (op, index) in (ops as JsonArray ?? []).OfType<JsonObject>().Select((op, index) => (op, index)))
