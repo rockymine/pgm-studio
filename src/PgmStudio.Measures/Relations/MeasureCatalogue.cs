@@ -91,6 +91,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest), MeasureUnit.Blocks, typeof(Extent), nameof(Extent.Length), StatedReadings.Length),
         new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Ratio, MeasuredPlaces.CrossedFront), MeasureUnit.Share, typeof(BuildZones), nameof(BuildZones.Front), ZoneReadings.Crossed),
         new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.PastTheLand), MeasureUnit.Blocks, typeof(ZoneOverhang), nameof(ZoneOverhang.Of), RegionReadings.PastTheLand),
+        new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.OpenFront), MeasureUnit.Blocks, typeof(StraightFronts), nameof(StraightFronts.Of), ZoneReadings.OpenFront),
         new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Ratio, MeasuredPlaces.TeamLand), MeasureUnit.Share, typeof(TeamLands), nameof(TeamLands.Of), PlacedReadings.Behind),
         new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.FrontLine), MeasureUnit.Blocks, typeof(RegionWidth), nameof(RegionWidth.Widest), RegionReadings.WidestFrontLine),
         new(new(MeasureName.Extent, MeasureWay.Along, MeasureValue.Least, MeasuredPlaces.FrontLine), MeasureUnit.Blocks, typeof(FrontLines), nameof(FrontLines.Of), RegionReadings.FrontLineWidth),

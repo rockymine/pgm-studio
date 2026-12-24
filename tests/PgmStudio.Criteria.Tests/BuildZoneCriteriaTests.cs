@@ -79,6 +79,70 @@ public sealed class BuildZoneCriteriaTests
     }
 
     [Test]
+    [Arguments(17, true)]
+    [Arguments(16, false)]
+    public async Task A_straight_front_lies_along_its_zone_save_three_blocks(int rows, bool met)
+    {
+        var asked = Judge(Coasts(), Zone(Box(10, 0, 23, rows - 1))).Where(judgement => judgement.Criterion == BuildZoneCriteria.StraightFrontCovered).ToList();
+
+        await Assert.That(asked.Count).IsEqualTo(2);
+        await Assert.That(asked.All(judgement => judgement.Met == met)).IsTrue();
+        if (!met) await Assert.That(asked.All(judgement => judgement.Measured == 20 - rows)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_zone_may_end_where_the_land_steps_back()
+    {
+        var world = Coasts();
+        foreach (var (x, z) in Box(8, 5, 9, 14).Concat(Box(24, 5, 25, 14))) world.SetBlock(x, 0, z, Blocks.Air);
+        var arms = Box(10, 0, 23, 4).Concat(Box(10, 15, 23, 19)).ToHashSet();
+
+        await Assert.That(Failing(world, Zone(arms)).Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.StraightFrontCovered);
+        await Assert.That(Failing(Coasts(), Zone(arms)).Select(judgement => judgement.Criterion)).Contains(BuildZoneCriteria.StraightFrontCovered);
+    }
+
+    [Test]
+    public async Task A_straight_coast_facing_only_void_needs_no_zone()
+    {
+        var world = Coasts();
+        foreach (var (x, z) in Box(24, 10, 33, 19)) world.SetBlock(x, 0, z, Blocks.Air);
+
+        await Assert.That(Failing(world, Zone(Box(10, 0, 23, 9), blueZ: 5)).Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.StraightFrontCovered);
+    }
+
+    [Test]
+    public async Task A_straight_coast_beside_the_front_needs_no_zone()
+    {
+        var world = Coasts();
+        foreach (var (x, z) in Box(0, 6, 9, 12)) world.SetBlock(x, 0, z, Blocks.Air);
+        var zone = Box(10, 0, 23, 19).Concat(Box(8, 6, 9, 12)).ToHashSet();
+
+        await Assert.That(Failing(world, Zone(zone, redZ: 2)).Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.StraightFrontCovered);
+    }
+
+    [Test]
+    public async Task Halves_joined_by_ground_need_no_zone_along_a_straight_front()
+    {
+        var world = Coasts();
+        foreach (var (x, z) in Box(10, 0, 23, 11)) world.SetBlock(x, 0, z, Blocks.Bedrock);
+
+        await Assert.That(Judge(world, Zone(Box(10, 12, 23, 14))).Select(judgement => judgement.Criterion)).DoesNotContain(BuildZoneCriteria.StraightFrontCovered);
+    }
+
+    [Test]
+    public async Task Land_stopping_short_of_a_wool_room_leaves_a_void_slit()
+    {
+        var walled = Zone(Box(10, 0, 23, 19)) with
+        {
+            Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = new Pt(5, 0, 26), Protection = [new RegionRing([[2, 23], [9, 23], [9, 30], [2, 30]])] }],
+        };
+        var slit = Failing(Coasts(), walled).Single(judgement => judgement.Criterion == BuildZoneCriteria.NoVoidSlit);
+
+        await Assert.That(At(slit)).IsEqualTo((2, 20));
+        await Assert.That(slit.Measured).IsEqualTo(3);
+    }
+
+    [Test]
     public async Task A_zone_wholly_over_ground_lies_over_no_void()
     {
         var zone = Box(10, 0, 23, 19);

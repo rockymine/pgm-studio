@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -32,12 +33,12 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Tilt(Space space, Subject subject, Other? against, int broken) =>
         Line(space, subject) is { } line
-            ? Stations(space, subject, line, HeightDifference.Across(space.Record, line, HeightDifference.SideReach), broken, "blocks higher on one side")
+            ? Stations(space, subject, line, HeightDifference.Across(space, line, HeightDifference.SideReach), broken, "blocks higher on one side")
             : null;
 
     internal static IEnumerable<Reading>? Climb(Space space, Subject subject, Other? against, int broken) =>
         Line(space, subject) is { } line
-            ? Stations(space, subject, line, HeightDifference.Along(space.Record, subject, line), broken, "blocks from one station to the next")
+            ? Stations(space, subject, line, HeightDifference.Along(space, subject, line), broken, "blocks from one station to the next", between: true)
             : null;
 
     internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, Other? against, int broken)
@@ -182,17 +183,25 @@ internal static class Readings
         Paths(space).Contains(subject.OnePiece()) ? space.Record.Listed(subject.OnePiece())?.Shape?.Centreline() : null;
 
     private static IReadOnlyList<Reading> Stations(Space space, Subject subject, IReadOnlyList<Column> line,
-        IReadOnlyList<int?> heights, int broken, string unit)
+        IReadOnlyList<int?> heights, int broken, string unit, bool between = false)
     {
         var own = subject.BlocksIn(space.Record);
-        var off = Enumerable.Range(0, line.Count).Where(index => own.ContainsKey(line[index]) && Math.Abs(heights[index] ?? 0) >= broken).ToList();
+        var off = Enumerable.Range(0, line.Count).Where(index => Math.Abs(heights[index] ?? 0) >= broken)
+            .Select(index => (Height: heights[index]!.Value, Station: Owned(index))).Where(read => read.Station is not null).ToList();
         if (off.Count == 0) return [];
-        var most = off.Max(index => Math.Abs(heights[index]!.Value));
+        var most = off.Max(read => Math.Abs(read.Height));
         return
         [
-            new(Value: most, Where: [.. off.Select(index => line[index]).Distinct().Select(cell => (cell.X, own[cell].Highest, cell.Z))],
+            new(Value: most, Where: [.. off.Select(read => read.Station!.Value).Distinct().Select(cell => (cell.X, own[cell].Highest, cell.Z))],
                 Says: $"{most} {unit}"),
         ];
+
+        Column? Owned(int index) =>
+            own.ContainsKey(line[index]) ? line[index]
+            : between && index > 0 && own.TryGetValue(line[index - 1], out var last) && RoomAt(line[index], last.Highest + heights[index]!.Value) ? line[index - 1] : null;
+
+        bool RoomAt(Column cell, int floor) =>
+            space.World is not { } world || Cover.FreeOver(world, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Walk.Headroom;
     }
 
     private static IReadOnlyDictionary<Column, int>? Ground(Space space) =>

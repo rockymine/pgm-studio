@@ -98,4 +98,16 @@ public sealed class TransectTests
 
         await Assert.That(walked.Beside.Count).IsEqualTo(0);
     }
+
+    [Test]
+    public async Task Ground_cut_open_is_read_where_it_is_left_and_the_table_says_what_a_height_is()
+    {
+        var record = new WorldProvenance();
+        for (var x = 0; x <= 2; x++) record.Lay(x, 0, 0, x == 1 ? 6 : 9);
+
+        var walked = Transect.Walk(new VoxelWorld(), record, FlatSurface(0, 2, 0, 10), null, [(0, 0), (2, 0)], every: 1, beside: 0);
+
+        await Assert.That(walked.Stations.Select(station => station.Ground)).IsEquivalentTo(new int?[] { 10, 7, 10 });
+        await Assert.That(Transect.Render(walked, [(0, 0), (2, 0)], 1, 0)).Contains(WorldReadCatalog.Heights);
+    }
 }

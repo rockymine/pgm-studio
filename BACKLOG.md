@@ -108,6 +108,12 @@ them one rather than with the contract work that shipped them.
   such step. Add a Configure step stating a count and anchors and filling the tuning the Sketch's rail already
   shares; an imported map needs it (author). `docs/pgm/control-points.md`.
 
+- [ ] **TC32 — A map read from a world asks its build zone by the criteria.** A drawn map answers *no void slit*, *front is
+  crossed* and *straight front covered*. A map read from a world has no build record, so `Preflights.BuildZoneReach` still asks
+  `BuildZoneGap` and `BuildZoneFit` in `PgmStudio.Analysis/Playability` over its scan. The two files and the three rules
+  they raise (`EZ2`, `EZ8`, `EZ9`) go once such a map gives a `Space`. That waits for the author's answer on which walk
+  rules an imported map is asked. `docs/tools/configure.md`.
+
 - [ ] **TC9 — The configure tool cannot place a shop.** The API is the way in — an agent adds `shops` to the
   intent it already posts (`docs/pgm/shops.md` §9) — and the wizard has no step for it. What the step states
   is the menu: a name, a currency, and a list of material/amount/price rows. Where the keepers stand is
@@ -652,6 +658,11 @@ server's backups.
   failure is only in the journal and `/var/lib/pgm-studio-deploy/failed`. `docs/deployment.md` *Limits*.
 
 ## The remainder: work no concept above has claimed
+
+- [ ] **WS106 — A road beside a wall that took the whole column is read two ways.** `GET /stroke` prints the height the
+  ground was shaped to under the wall, and `path walked along` judges no step there, because `HeightDifference.Standing`
+  answers nothing where no ground is left. Give the station the word `wall`, as `GET /walk` does, and leave its step out
+  of the worst one. Evidence: `opus55-rimeholt`, stroke `path-wool-a`, a wall at (-21, 74) and a step of -2 at (-22, 74).
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and

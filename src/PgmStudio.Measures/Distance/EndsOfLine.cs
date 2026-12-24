@@ -11,13 +11,13 @@ namespace PgmStudio.Measures;
 /// <param name="Place">The place in words.</param>
 public readonly record struct EndOfLine(Column End, int? Gap, Column At, string Place);
 
-/// <summary>Reads how the paving at both ends of a road meets a piece, a cave mouth, another road or the void in a build zone.</summary>
+/// <summary>Reads how the paving at both ends of a road meets a piece, a cave mouth, another road or the void in a build region.</summary>
 public static class EndsOfLine
 {
     /// <summary>What an end may lie at besides a piece, in words.</summary>
-    public const string Unnamed = "a cave mouth, another road or the void in a build zone";
+    public const string Unnamed = "a cave mouth, another road or the void in a build region";
 
-    private const string TheVoid = "the void in a build zone";
+    private const string TheVoid = "the void in a build region";
 
     /// <summary>Each end of the paving of <paramref name="road"/> with the nearest place, or null without a line or paving.</summary>
     public static IReadOnlyList<EndOfLine>? Of(Space space, Subject road, Other other)
