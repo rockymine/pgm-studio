@@ -1,4 +1,3 @@
-using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
@@ -25,7 +24,7 @@ public sealed class ShapeOutlinesTests
     [Test]
     public async Task A_mirrored_group_lists_each_shape_and_its_image()
     {
-        var outlines = SketchRasterizer.ShapeOutlines(SketchLayout.Parse(Board(mirrors: true)));
+        var outlines = SketchRasterizer.ShapeOutlines(Board(mirrors: true));
 
         await Assert.That(outlines.Count).IsEqualTo(4);
         var land = outlines.Where(outline => outline.Shape == "land").ToList();
@@ -39,7 +38,7 @@ public sealed class ShapeOutlinesTests
     [Test]
     public async Task A_group_that_does_not_mirror_lists_each_shape_once()
     {
-        var outlines = SketchRasterizer.ShapeOutlines(SketchLayout.Parse(Board(mirrors: false)));
+        var outlines = SketchRasterizer.ShapeOutlines(Board(mirrors: false));
 
         await Assert.That(outlines.Select(outline => outline.Shape)).IsEquivalentTo(["land", "pond"]);
     }

@@ -105,7 +105,7 @@ public sealed class WoolLinesTests
     {
         var none = new HashSet<Column>();
         var floor = new ColumnRect(20, 12, 30, 28).Cells().ToDictionary(cell => cell, _ => 5);
-        var hall = new Enclosure("hall", SketchLayer.GroundId, ["hall"], 1, 12, 2, floor, none, none, none, none, []);
+        var hall = new Enclosure("hall", LayoutText.GroundId, ["hall"], 1, 12, 2, floor, none, none, none, none, []);
         var under = Of(new ColumnRect(0, 0, 50, 50).Cells()) with { Enclosures = [hall] };
         var board = Board() with { Wools = [.. Board().Wools!.Select(wool => wool with { Layer = hall.PartsLayer })] };
 
@@ -118,7 +118,7 @@ public sealed class WoolLinesTests
         Wools = [new WoolIntent { Id = "w", Owner = "red", Spawn = new Pt(25, 5, 24), Protection = [new Rectangle(20, 20, 30, 28)], StampsOff = off }],
     };
 
-    private static BuildGround Of(IEnumerable<Column> land) => BuildGround.Of([.. land.Select(cell => new ColumnSegment(cell.X, cell.Z, 0, 5, SketchLayer.GroundId))]);
+    private static BuildGround Of(IEnumerable<Column> land) => BuildGround.Of([.. land.Select(cell => new ColumnSegment(cell.X, cell.Z, 0, 5, LayoutText.GroundId))]);
 
     private static List<WoolLine> Lines(MapIntent intent, BuildGround ground) => [.. WoolLines.Of(PieceReader.Read(intent, BuildOptions.OfSketch("{}"), ground))];
 }

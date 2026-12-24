@@ -497,6 +497,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       rounds that mean to a block, so of two cells side by side it names the second, where the read names the first. Let one
       member of `Columns` answer the held column nearest the mean, or let the read take the other cell, and count the
       artefacts on the stored boards whose named cell changes.
+- [ ] **RP181 — The middle of a box asks Geom.** `GridReads.Markers`, `MapReport.OfAsync` and `MapReport.Pictures` take
+      `(Min + Last) / 2` rounded toward zero, 8 places. That middle keeps mirrored boxes alike: columns -10 to -7 give -8
+      and their image 6 to 9 gives 7, which mirrors to -8. `ColumnRect.Centre` answers the lower middle, -9 and 7. Let one
+      member of `ColumnRect` answer the middle that mirrors, and let the 8 places ask it. It is another question than RP180,
+      which takes the held cell nearest the mean of a group of cells.
 - [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
       (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
       that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block

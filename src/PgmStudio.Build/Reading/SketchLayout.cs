@@ -97,6 +97,9 @@ public sealed class SketchLayout
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>The same with every member that states nothing left out.</summary>
+    internal static readonly JsonSerializerOptions Sparse = new(Json) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
     public string ToJson() => JsonSerializer.Serialize(this, Json);
     public static SketchLayout? Parse(string json) => JsonSerializer.Deserialize<SketchLayout>(json, Json);
 
@@ -170,10 +173,6 @@ public sealed class SketchRoomStyles
 /// <c>[floor, top]</c> shifted by <c>base_y</c>.</summary>
 public sealed class SketchLayer
 {
-    /// <summary>The id and name a compiled plan's single layer takes. A flat board is a stack of one, and
-    /// that one is the ground — so the words are stated here rather than spelled at each site that makes
-    /// one.</summary>
-    public const string GroundId = "ground";
     public const string GroundName = "Ground";
 
     /// <summary>The single layer a flat board is — the ground, at <c>base_y</c> 0, holding these shapes and
@@ -183,7 +182,7 @@ public sealed class SketchLayer
     public static SketchLayer Ground(List<SketchShape>? shapes = null, List<SketchGroup>? groups = null) =>
         new()
         {
-            Id = GroundId,
+            Id = LayoutText.GroundId,
             Name = GroundName,
             BaseY = 0,
             Layout = new SketchShapes { Shapes = shapes ?? [], Groups = groups ?? [] },

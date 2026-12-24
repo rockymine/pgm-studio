@@ -311,11 +311,11 @@ public sealed class PieceListTests
         }.ToJson()),
         Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 
-    private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
+    private static readonly Enclosure Hall = new("hall", LayoutText.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
         new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), []);
 
     private static readonly ColumnSegment[] Solid =
-        [.. new[] { (0, 0), (9, 0), (70, 60), (71, 60), (-71, -61), (-72, -61) }.Select(cell => new ColumnSegment(cell.Item1, cell.Item2, 0, cell.Item2 == 0 ? 5 : 9, SketchLayer.GroundId))];
+        [.. new[] { (0, 0), (9, 0), (70, 60), (71, 60), (-71, -61), (-72, -61) }.Select(cell => new ColumnSegment(cell.Item1, cell.Item2, 0, cell.Item2 == 0 ? 5 : 9, LayoutText.GroundId))];
 
     private static readonly DrawnPiece[] Drawn = [new("hulk", PieceKinds.Object, ["hulk"]), Hall.Drawn];
 

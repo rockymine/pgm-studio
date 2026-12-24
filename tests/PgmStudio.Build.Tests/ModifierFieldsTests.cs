@@ -86,7 +86,7 @@ public sealed class ModifierFieldsTests
              "modifiers":[{"id":"rough","op":"noise","sizes":[{"cell":14,"octaves":2,"rise":7}],"mask":{"areas":[{"kind":"board"}]} },
               {{stated.ToJsonString()}}]}
             """)!;
-        return string.Join(";", SketchRasterizer.RasterizeColumns(layout).Select(column => $"{column.X},{column.Z},{column.YTop}"))
+        return string.Join(";", SketchRasterizer.RasterizeColumns(layout.ToJson()).Select(column => $"{column.X},{column.Z},{column.YTop}"))
             + string.Join(";", SketchRasterizer.WaterOf(layout).Select(column => $"{column.Key} {column.Value.Surface}"));
     }
 }

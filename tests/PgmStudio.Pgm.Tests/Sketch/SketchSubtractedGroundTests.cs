@@ -63,7 +63,7 @@ public sealed class SketchSubtractedGroundTests
         await Assert.That(over.Survives).IsFalse();
         await Assert.That(over.Cells).IsEqualTo(6 * 6);   // a rectangle is max-exclusive
 
-        var finding = SketchLayoutCheck.Check(board).Single(f => f.Rule == SketchRules.DrawnOverSubtraction);
+        var finding = SketchLayoutCheck.Check(board!.ToJson()).Single(f => f.Rule == SketchRules.DrawnOverSubtraction);
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);   // the board builds without it
         await Assert.That(finding.Message).Contains("draws nothing");
         await Assert.That(finding.Subjects).IsEquivalentTo(new[] { "pool", "hole" });
@@ -80,7 +80,7 @@ public sealed class SketchSubtractedGroundTests
         var over = SketchLayoutCheck.AddsOverSubtracts(board).Single();
         await Assert.That(over.Survives).IsTrue();
 
-        var finding = SketchLayoutCheck.Check(board).Single(f => f.Rule == SketchRules.DrawnOverSubtraction);
+        var finding = SketchLayoutCheck.Check(board!.ToJson()).Single(f => f.Rule == SketchRules.DrawnOverSubtraction);
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(finding.Message).Contains("fills");
     }
@@ -141,7 +141,7 @@ public sealed class SketchSubtractedGroundTests
             Layer("cap",  Rect("ceil", "add", 12, 12, 20, 20, floor: 11, height: 19))));
 
         await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
-        await Assert.That(SketchLayoutCheck.Check(board)
+        await Assert.That(SketchLayoutCheck.Check(board!.ToJson())
                           .Where(f => f.Rule == SketchRules.DrawnOverSubtraction)).IsEmpty();
     }
 

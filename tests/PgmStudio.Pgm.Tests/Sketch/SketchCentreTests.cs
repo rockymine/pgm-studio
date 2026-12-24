@@ -20,7 +20,7 @@ public sealed class SketchCentreTests
     {
         var layout = new TestBoard(mirror, centerX: centerX, centerZ: centerZ).Land(5, 5, 25, 15, 12).Layout();
 
-        var findings = SketchLayoutCheck.Check(layout, LayoutReading.Document)
+        var findings = SketchLayoutCheck.Check(layout.ToJson(), LayoutReading.Document)
             .Where(finding => finding.Rule == SketchRules.CentreSplitsBlocks).ToList();
 
         await Assert.That(findings.Count).IsEqualTo(refused ? 1 : 0);

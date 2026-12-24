@@ -75,10 +75,11 @@ public static class StylePreview
         int columns = 32)
     {
         var (arc, turn, run, inset) = Geometry(columns);
+        var neutral = ColumnRect.FromSize(0, 0, columns / 2, columns);
         return new BlockGrid(columns, columns, (x, z) =>
         {
             var (id, data) = material.Resolve(new BucketContext(
-                x, 0, z, bucket, DepthFromTop: 0, TeamOf(x, columns),
+                x, 0, z, bucket, DepthFromTop: 0, TeamOf(neutral, (x, z)),
                 arc.GetValueOrDefault((x, z), -1), HeightFromBottom: 0,
                 turn.GetValueOrDefault((x, z), 0), run.GetValueOrDefault((x, z), 0),
                 inset.GetValueOrDefault((x, z), -1)));
@@ -118,6 +119,7 @@ public static class StylePreview
     {
         var level = new SmoothedGround(Enumerable.Range(0, columns).ToDictionary(x => new Column(x, 0), _ => courses));
         var wall = ColumnRect.FromSize(0, 0, columns, 1);
+        var neutral = ColumnRect.FromSize(0, 0, columns / 2, 1);
         return new(columns, courses, (x, depth) =>
         {
             // A section is a straight wall seen face on, so its geometry is honest by construction: walking
@@ -126,7 +128,7 @@ public static class StylePreview
             // end, the bands a ringed shape shows when it is sliced through the middle. The bottom row is
             // height zero rather than one, so a material that inks its bottom course inks the picture's.
             var (id, data) = material.Resolve(new BucketContext(
-                x, courses - 1 - depth, 0, bucket, depth, TeamOf(x, columns),
+                x, courses - 1 - depth, 0, bucket, depth, TeamOf(neutral, (x, 0)),
                 PerimeterArc: x, HeightFromBottom: courses - 1 - depth,
                 PerimeterTurn: 0, PerimeterRun: Geom.Algorithms.GridBoundary.RunAlongX,
                 Inset: Math.Min(wall.InFrom(Side.West, (x, 0)), wall.InFrom(Side.East, (x, 0)))) { Ground = level });
@@ -241,7 +243,7 @@ public static class StylePreview
         {
             if (!SampleTerrain.Profile.TryGetColumn((x, z), out var column)) continue;
             foreach (var (y, id, data) in TerrainPainter.ColumnBlocks(
-                         x, z, column, theme, TeamOf(x, SampleTerrain.Width),
+                         x, z, column, theme, TeamOf(SampleTerrain.High, (x, z)),
                          ground: SampleTerrain.Profile.Ground))
                 if (y >= 0 && y < SampleTerrain.Height) courses[x, y] = new GridBlock(id, data);
         }
@@ -289,7 +291,7 @@ public static class StylePreview
     public static readonly string[] ThemePngViews = ["section", .. ThemeBuckets.All];
 
     // The right half of any preview is team-owned land, the left neutral.
-    private static int TeamOf(int x, int columns) => new Span(0, columns / 2).Contains(x) ? -1 : SampleTeam;
+    private static int TeamOf(ColumnRect neutral, Column at) => neutral.Contains(at) ? -1 : SampleTeam;
 
     /// <summary>
     /// The terrain every theme preview is cut from: two plateaus at different heights, void on both sides, five
@@ -307,7 +309,7 @@ public static class StylePreview
         /// <summary>The tallest course drawn — the high plateau's surface top.</summary>
         public const int Height = 13;
         private const int LowTop = 8;
-        private static readonly ColumnRect High = ColumnRect.FromSize(0, 0, Width / 2, Depth);
+        public static readonly ColumnRect High = ColumnRect.FromSize(0, 0, Width / 2, Depth);
         private static readonly ColumnRect Low = High.Strip(Side.East, Width / 2);
         /// <summary>The row the section cuts along: the middle, so every neighbour it reads exists.</summary>
         public static readonly ColumnRect Section = ColumnRect.FromSize(0, Depth / 2, Width, 1);

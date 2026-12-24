@@ -26,7 +26,7 @@ public sealed class LayerUndersideWorldTests
             Layers = [island],
         };
 
-        var world = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layout)).World;
+        var world = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layout.ToJson())).World;
 
         await Assert.That(world.GetBlock(0, 37, 10)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(world.GetBlock(0, 36, 10)).IsEqualTo((Blocks.Air, 0));

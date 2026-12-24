@@ -27,7 +27,7 @@ public sealed class SketchSolidsDocumentTests
 
         await Assert.That(layout.Layers!.SelectMany(layer => layer.Shapes).Select(shape => shape.Type).Distinct())
             .IsEquivalentTo(["rectangle", "box", "sphere", "cylinder"]);
-        var findings = SketchLayoutCheck.Check(layout);
+        var findings = SketchLayoutCheck.Check(layout.ToJson());
         await Assert.That(findings.Where(finding => finding.Rule is SketchRules.NamesNothing or SketchRules.DrawsNothing
                                                     or SketchRules.DrawsNoArea or SketchRules.UnbuildableHeight)).IsEmpty();
     }
@@ -35,7 +35,7 @@ public sealed class SketchSolidsDocumentTests
     [Test]
     public async Task The_documented_board_builds_what_the_prose_says()
     {
-        var columns = SketchRasterizer.RasterizeColumns(SketchLayout.Parse(DocumentedBoard()));
+        var columns = SketchRasterizer.RasterizeColumns(DocumentedBoard());
 
         var ground = columns.Where(segment => segment.Layer == "ground").ToList();
         await Assert.That(ground.Single(segment => segment.X == 8 && segment.Z == 0).YTop).IsEqualTo(22)

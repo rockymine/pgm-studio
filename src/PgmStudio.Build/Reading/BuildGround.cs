@@ -47,7 +47,7 @@ public sealed record BuildGround(
     /// <summary>The ground a sketch layout draws, each stage of it checked.</summary>
     public static BuildGround OfSketch(string layoutJson)
     {
-        var pieces = SketchRasterizer.DrawnPieces(SketchLayout.Stated(layoutJson));
+        var pieces = SketchRasterizer.DrawnPieces(layoutJson);
         var enclosures = SketchRasterizer.Enclosures(layoutJson);
         var columns = SketchRasterizer.RasterizeColumns(layoutJson);
         return new BuildGround(columns, pieces, GroundPieces.Split(columns, SketchRasterizer.GroundHistory(layoutJson), pieces),
