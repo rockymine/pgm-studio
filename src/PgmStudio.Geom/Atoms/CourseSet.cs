@@ -114,6 +114,14 @@ public readonly record struct CourseSet
     public CourseSet Down() =>
         new((_first >> 1) | (_second << 63), (_second >> 1) | (_third << 63), (_third >> 1) | (_fourth << 63), _fourth >> 1);
 
+    /// <summary>This set moved <paramref name="by"/> courses up, or down where it is negative.</summary>
+    public CourseSet Shifted(int by)
+    {
+        var moved = this;
+        for (var step = 0; step < Math.Abs(by); step++) moved = by > 0 ? moved.Up() : moved.Down();
+        return moved;
+    }
+
     /// <summary>The fewest courses from this set to <paramref name="other"/>, 0 when sharing one, -1 when either is empty.</summary>
     public int NearestTo(CourseSet other)
     {

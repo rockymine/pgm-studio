@@ -556,13 +556,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE285 — The bench a room finding suggests can raise the high side of a step.** "Wool room level with ground" adds a
-  Level modifier at the floor of the room (`Clearing.Level`). On a synthetic board with ground at height 9 west of x -10
-  and 5 east of it, and a wool room over x -15 to -6, z 5 to 14, the bench at 9 brings the low half to 9 but lifts the
-  high half to 13 at (-16, 4) to (-11, 4). The room then stands 3 blocks over the ground beside it and the finding comes
-  back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
-  clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
-
 - [ ] **WE287 — The goal read names what laid blocks in its own words.** `GoalAnswer` writes "mostly by <step>, such as (x, y, z)"
   from `Contents.LaidMost`, while a finding names its causes through `Causes`, copies folded and with shares. Let the goal
   read answer the same causes, then `Contents.LaidMost` goes. `docs/refusals.md`.

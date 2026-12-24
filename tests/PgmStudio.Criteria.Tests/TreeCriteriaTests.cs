@@ -49,7 +49,7 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
-    public async Task Two_trees_that_meet_are_told_the_shortest_move_that_parts_them()
+    public async Task Two_trees_that_meet_are_told_what_they_meet()
     {
         var (world, record) = Meadow();
         var ash = new PieceId(PieceKinds.Tree, "ash", 0);
@@ -58,7 +58,7 @@ public sealed class TreeCriteriaTests
 
         var fault = Failing.Of(space, [TreeCriteria.TreesApart]).Single(fault => fault.Subject.OnePiece() == ash);
 
-        await Assert.That(fault.Says).IsEqualTo("it meets tree:oak there, and stands clear of every tree 1 block further east");
+        await Assert.That(fault.Says).IsEqualTo("it meets tree:oak there");
     }
 
     [Test]
@@ -109,12 +109,12 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
-    public async Task A_tree_on_bare_ground_is_told_no_move_measured_by_distance_alone()
+    public async Task A_tree_on_bare_ground_is_told_no_move_where_no_soil_is_in_reach()
     {
         var (world, record) = Meadow(Blocks.Stone);
         var judged = CriteriaCatalogue.Judge(With(world, record, null, Tree(Oak, 5, 5)), TreeCriteria.TreeOnSoil).Single();
 
-        await Assert.That((judged.Met, judged.Edit)).IsEqualTo((false, null));
+        await Assert.That((judged.Met, judged.Suggestions!.Count)).IsEqualTo((false, 0));
     }
 
     [Test]

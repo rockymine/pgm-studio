@@ -68,11 +68,11 @@ public sealed record Criterion(
 /// <param name="Says">What was read, in words, or null.</param>
 /// <param name="Against">What the subject was measured to, or null.</param>
 /// <param name="Measured">The value measured, in the unit of the criterion's limit, or null.</param>
-/// <param name="Edit">The change that meets the criterion, or null where none is known.</param>
+/// <param name="Suggestions">Changes that each meet the criterion, or null where nobody looked.</param>
 /// <param name="Causes">The pieces that caused it, or null where nobody asked.</param>
 public sealed record Judgement(
     Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says,
-    Subject? Against = null, double? Measured = null, DocumentEdit? Edit = null, IReadOnlyList<FoundCause>? Causes = null)
+    Subject? Against = null, double? Measured = null, IReadOnlyList<DocumentEdit>? Suggestions = null, IReadOnlyList<FoundCause>? Causes = null)
 {
     /// <summary>The unit of the prop judged where the criterion cites an older rule, or null.</summary>
     public string? Prop =>
@@ -94,7 +94,7 @@ public sealed record Judgement(
         var blocks = FoundBlocks.Of([.. Where], listed) is { } found ? found with { Places = places, PlaceCount = count } : null;
         return new Finding(Criterion.Alias, Sentence.Of(this, verb, blocks), verdict,
             Field: Prop is null ? null : "dressing.props",
-            Subjects: [Named], Edit: Edit,
+            Subjects: [Named], Suggestions: Suggestions is { Count: > 0 } ? Suggestions : null,
             Measured: Measured is { } value && Criterion.Limits is [var limit, ..]
                 ? new Measurement(value, limit.Low, limit.High, Criterion.Reads?.Measure, limit.Unit) : null)
         {

@@ -127,4 +127,38 @@ public sealed class MapWalkTests
         await Assert.That(laid.Except(drawn).Select(column => column.StepsTo(column.NearestWithin(3, drawn.Contains)!.Value)).Distinct()).IsEquivalentTo([1])
             .Because("only the eaves of the house reach past its drawn plan");
     }
+
+    [Test]
+    public async Task Without_a_walk_a_criterion_that_reads_one_answers_nothing_and_none_asked_of_a_placed_prop_does()
+    {
+        var intent = Intent() with
+        {
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180),
+            Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 11, 0) }],
+        };
+        var built = WorldBuilder.Build(Dressed, intent);
+        var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
+        var walked = MapWalk.Built(built, doc).Space!;
+        var unwalked = walked with { Ground = null };
+        static List<string> Answers(IEnumerable<PgmStudio.Criteria.Judgement> judged) => [.. judged.Select(judgement => $"{judgement.Criterion.Name} {judgement.Named} {judgement.Met} {judgement.Measured}")];
+
+        var silent = 0;
+        foreach (var criterion in PgmStudio.Criteria.CriteriaCatalogue.All)
+        {
+            var (with, without) = (Answers(PgmStudio.Criteria.CriteriaCatalogue.Judge(walked, criterion)), Answers(PgmStudio.Criteria.CriteriaCatalogue.Judge(unwalked, criterion)));
+            if (without.Count == 0 && with.Count > 0) silent++;
+            else await Assert.That(without).IsEquivalentTo(with).Because(criterion.Name);
+        }
+        await Assert.That(silent).IsGreaterThan(0);
+
+        foreach (var prop in walked.Record.Pieces.Where(piece => PieceKinds.AtAPoint.Contains(piece.Id.Kind)))
+        {
+            var asked = PgmStudio.Criteria.CriteriaCatalogue.All.Where(criterion => criterion.Subject is { Kind: SubjectKind.Piece } subject
+                && (subject.Word is not null || subject.Only is not null) && subject.Names(walked.Record, prop.Id, subject.Part)).ToList();
+            await Assert.That(asked).IsNotEmpty();
+            foreach (var criterion in asked)
+                await Assert.That(Answers(PgmStudio.Criteria.Judge.Ask(unwalked, criterion, prop.Id))).IsEquivalentTo(Answers(PgmStudio.Criteria.Judge.Ask(walked, criterion, prop.Id))).Because(criterion.Name);
+        }
+    }
 }

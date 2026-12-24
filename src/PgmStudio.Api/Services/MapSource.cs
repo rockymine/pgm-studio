@@ -58,9 +58,9 @@ public static class MapSource
         if (Slugs.OfFolder(slug) != slug)
             return Refuse(400, "not a slug", new Finding(RequestRules.Unreadable,
                 $"slug '{slug}' has characters other than lowercase letters, digits, '-' and '_'", Field: "slug",
-                Edit: Slugs.Of(slug) is { Length: > 0 } fixedSlug
-                    ? DocumentEdit.Of(DocumentNames.Request, "slug", DocumentEdit.Set, fixedSlug,
-                        $"set the request's `slug` to '{fixedSlug}'")
+                Suggestions: Slugs.Of(slug) is { Length: > 0 } fixedSlug
+                    ? [DocumentEdit.Of(DocumentNames.Request, "slug", DocumentEdit.Set, fixedSlug,
+                        $"set the request's `slug` to '{fixedSlug}'")]
                     : null));
 
         JsonObject stated;
@@ -339,7 +339,7 @@ public static class MapSource
             var said = Said(change, notes);
             findings.AddRange(handed.Select(edit => new Finding(SourceRules.UnseenChange,
                 $"change {change.Number} by {said} has an edit the source has not seen, {edit.Says}", Field: "after",
-                Subjects: [change.Number.ToString(CultureInfo.InvariantCulture)], Edit: edit)));
+                Subjects: [change.Number.ToString(CultureInfo.InvariantCulture)], Suggestions: [edit])));
         }
         return findings.Count > 0 ? (new Refusal(409, "changes not seen", findings), []) : (null, [.. discard]);
     }

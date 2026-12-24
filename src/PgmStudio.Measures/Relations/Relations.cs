@@ -73,8 +73,7 @@ public static class Relations
     /// <summary>Whether the first subject shares no block and no block face with another piece of the second's kind.</summary>
     public static Reading SharesNoFace(Space space, Subject first, Subject second) =>
         Distance.Touching(space, first.OnePiece(), second.Word!) is { } met
-            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece.Stated} there"
-                + (Distance.Clear(space, first.OnePiece(), second.Word!) is var (side, blocks) ? $", and stands clear of every {second} {Wording.Count(blocks, "block")} further {side.Word()}" : ""))
+            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece.Stated} there")
             : true;
 
     /// <summary>Whether no column of the first subject shares a side with a piece of the second's kind.</summary>

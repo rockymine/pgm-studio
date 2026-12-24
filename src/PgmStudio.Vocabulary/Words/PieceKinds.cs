@@ -139,6 +139,9 @@ public static class PieceKinds
     /// <summary>The kinds a dressing placement is, each its own record.</summary>
     public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Object];
 
+    /// <summary>The props whose document states one point they stand at.</summary>
+    public static readonly string[] AtAPoint = [Tree, Boulder, Chest, Cloud, Object];
+
     /// <summary>The props a player sees as placed on the ground, without water, flora, chests and clouds.</summary>
     public static readonly string[] PlacedOnGround = [Stroke, Tree, Boulder, House, Object];
 
