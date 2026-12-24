@@ -565,7 +565,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 
 - [ ] **WE289 — `house stands out` counts the roof with the walls.** The spawn of `spec-opus5c-culvergate` at (0, 57) has
   walls of brick and white under a roof as grey as its ground, and is reported at 68 percent, 65 being the most. Michael:
-  walls of another colour are enough. Read the walls alone, and count what that changes for every house.
+  walls of another colour are enough. This is likely a double: Michael says a check that reads
+  the ground beside a floor and the blocks against it exists already. Look for it first, and drop this task if it answers.
 
 - [ ] **WE290 — A house sunk behind a wall of ground is found by the wrong reading.** `house on gentle ground` takes an
   angle half the shorter side from the middle. It finds spawns that stand in a pit: on `spec-opus5-garsdale` the floor at
