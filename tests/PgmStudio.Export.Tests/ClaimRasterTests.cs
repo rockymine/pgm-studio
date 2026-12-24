@@ -33,6 +33,17 @@ public sealed class ClaimRasterTests
         (new PieceId(kind, "u", 0), cells);
 
     [Test]
+    public async Task The_tally_counts_a_report_of_a_standing_prop_as_no_decline()
+    {
+        Finding Said(Severity? severity) => new(DressingRules.RouteCrossed, "said", severity, Subjects: ["oak"]);
+        var grid = ClaimRaster.Read([], Ground(0, 0, 3, 3), (_, _) => null, (_, _) => false);
+
+        var text = ClaimRaster.Render(grid, 7, [Said(Severity.Decline), Said(Severity.Complaint), Said(null)]);
+
+        await Assert.That(text).EndsWith("placed 7, declined 1\n");
+    }
+
+    [Test]
     public async Task The_grid_spans_the_surfaces_own_bounding_box()
     {
         var surface = Ground(-5, -3, 6, 2);
