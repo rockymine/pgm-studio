@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 
 /// <summary>The cells a held room stands on are closed to the standing shapes: no mesh, lofted side or other
 /// standing shape moves one, on the drawn half or on an image, so the footprint stays as the ordinary shapes
-/// laid it.</summary>
+/// laid it, or at the height the room states.</summary>
 public sealed class HeldRoomFootprintTests
 {
     private const int Plate = 1;
@@ -26,7 +26,7 @@ public sealed class HeldRoomFootprintTests
 
     // A plate one block thick under a mesh with a peak, a road with lofted sides and a level mesa, and the rooms
     // stated after them.
-    private static string Board(string rooms, string mode = "none") => $$"""
+    private static string Board(string rooms, string mode = "none", string groups = "") => $$"""
     {
       "symmetry": { "mode": "{{mode}}", "centerX": 0, "centerZ": 0 },
       "layers": [{ "id": "ground", "base_y": 0, "layout": {
@@ -43,7 +43,7 @@ public sealed class HeldRoomFootprintTests
             "vertices": [[4, -60], [100, -60], [100, 60], [4, 60]], "points": [[70.5, 30.5, 20]] }
           {{rooms}}
         ],
-        "groups": []
+        "groups": [{{groups}}]
       } }]
     }
     """;
@@ -58,7 +58,7 @@ public sealed class HeldRoomFootprintTests
             .SelectMany(stage => stage.Courses.Keys)];
 
     private static Dictionary<Column, int> Tops(string board) =>
-        SketchRasterizer.RasterizeColumns(board).ToDictionary(run => run.Cell, run => run.YTop);
+        SketchRasterizer.RasterizeColumns(board).GroupBy(run => run.Cell).ToDictionary(runs => runs.Key, runs => runs.Max(run => run.YTop));
 
     [Test]
     public async Task Without_a_room_the_standing_shapes_move_every_footprint()
@@ -117,5 +117,33 @@ public sealed class HeldRoomFootprintTests
                 await Assert.That(tops[image]).IsEqualTo(Plate);
             }
         await Assert.That(tops.Count(top => top.Value > Plate + 1)).IsGreaterThan(4000);
+    }
+
+    // The ground in a group that mirrors, the rooms outside it, as a room is drawn into a stored layout.
+    private const string Ground = """{ "id": "ground", "mirrors": true, "shapeIds": ["plate", "road", "mesa", "land"] }""";
+
+    [Test]
+    [Arguments("mirror_x")]
+    [Arguments("rot_180")]
+    [Arguments("mirror_z")]
+    public async Task A_stated_height_stands_on_every_image_of_the_room(string mode)
+    {
+        var board = Board(Rooms(", \"height\": 15"), mode, Ground);
+        var tops = Tops(board);
+        var fold = SketchLayout.Parse(board).Fold();
+
+        foreach (var cell in Footprints.SelectMany(Cells))
+            for (var image = 0; image < fold.Order; image++)
+                await Assert.That(tops[fold.ImageCell(cell.X, cell.Z, image)]).IsEqualTo(15);
+    }
+
+    [Test]
+    public async Task A_room_on_an_image_that_states_its_own_height_stands_at_it()
+    {
+        var other = """, { "id": "other", "type": "rectangle", "operation": "add", "role": "woolRoom", "min_x": -74, "min_z": 26, "max_x": -66, "max_z": 34, "height": 18 }""";
+        var tops = Tops(Board(other + Rooms(", \"height\": 15"), "mirror_x", Ground));
+
+        await Assert.That(tops[(70, 30)]).IsEqualTo(15);
+        await Assert.That(tops[(-71, 30)]).IsEqualTo(18);
     }
 }
