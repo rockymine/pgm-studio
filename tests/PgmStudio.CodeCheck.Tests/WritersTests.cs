@@ -104,7 +104,7 @@ public sealed class WritersTests
         using var fixture = Fixture.Of(
             ("src/PgmStudio.Build/Reading/Theme.cs", "namespace PgmStudio.Build;\npublic static class Theme { public static object Of" + Body),
             ("src/PgmStudio.Build/Sketch/Raster.cs", "namespace PgmStudio.Build;\npublic static class Raster { public static object Of" + Body));
-        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.MakesImages).Select(hit => hit.Member);
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.ImagesOnce).Select(hit => hit.Member);
 
         await Assert.That(hits).IsEquivalentTo(new[] { "Raster.Of" });
     }

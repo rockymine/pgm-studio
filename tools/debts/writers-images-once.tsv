@@ -1,4 +1,4 @@
-# writers-make-images: The team images of a piece are made only by the reader and the intent.
+# writers-images-once: The images of a sketch are made once, by the reader.
 # file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ColumnsOf	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.KeepClearCells	1

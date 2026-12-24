@@ -200,7 +200,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   sketch with every team image, and seven members outside `Build/Reading` still make one for themselves: six entries of
   `SketchRasterizer`, among them `ColumnsOf`, `ShapeScopeOwners` and `KeepClearCells`, and `SketchSteps.Through`. Each works
   out the same images again. They take the images the reader made instead of the document, and the debt list
-  `writers-make-images` empties. `docs/tools/sketch.md`.
+  `writers-images-once` empties. `docs/tools/sketch.md`.
 
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
