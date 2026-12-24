@@ -684,8 +684,9 @@ reaches under the room as well — which is the shape of the thing, not a fault 
 one by the median change the modifiers made to the ground under them, so it stands level on the hill, the
 apron or the hollow it was placed in, and a Level traced round it makes the yard it opens onto. A room stating a
 height — the plan's, where it was compiled from one, or the one an author corrects in Layout's *Surface* — stands
-at that height whatever the ground under it does, and the ground around it meets it. A room stating
-`relief_scope: hold` keeps the ground it was drawn on (`SketchRasterizer.RoomRelations`).
+at that height whatever the ground under it does, and the ground around it meets it. Every image of the room stands
+at that height too, unless the room on the image states its own. A room stating `relief_scope: hold` keeps the ground it
+was drawn on (`SketchRasterizer.RoomRelations`).
 
 **A held room's footprint is closed to the standing shapes.** The cells a room stating a height or
 `relief_scope: hold` stands on, its wings' with it, and each image of one under the board's axes, are left as
