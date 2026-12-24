@@ -110,7 +110,10 @@ const answers = {
   },
   polyline: {
     lineLength: ({ points }) => polyline.lineLength(points),
-    nearestOnLine: ({ points, at }) => at.map(([x, z]) => polyline.nearestOnLine(points, x, z).distance),
+    nearestOnLine: ({ points, at }) => at.map(([x, z]) => {
+      const near = polyline.nearestOnLine(points, x, z);
+      return [near.distance, polyline.lineLength([...points.slice(0, near.edge), [near.x, near.z]])];
+    }),
     distToSegment: ({ segment: [from, to], at }) => at.map(([x, z]) => polyline.distToSegment(x, z, ...from, ...to)),
   },
   "region-convert": {

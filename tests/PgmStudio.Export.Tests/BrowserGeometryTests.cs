@@ -95,7 +95,7 @@ public class BrowserGeometryTests
         ["splitShape"] = ask => Picture(CoveredBy(ask["shape"]!)),
         // polyline.js
         ["lineLength"] = ask => Rounded(Polyline.Length(Points(ask["points"]))),
-        ["nearestOnLine"] = ask => new JsonArray([.. Points(ask["at"]).Select(at => Rounded(Polyline.Nearest(Points(ask["points"]), at[0], at[1]).Distance))]),
+        ["nearestOnLine"] = ask => Line(Points(ask["at"]).Select(at => Polyline.Nearest(Points(ask["points"]), at[0], at[1])).Select(hit => Pair((hit.Distance, hit.Arc)))),
         ["distToSegment"] = ask => new JsonArray([.. Points(ask["at"]).Select(at => Rounded(Polyline.Nearest(Points(ask["segment"]), at[0], at[1]).Distance))]),
 
         // region-convert.js

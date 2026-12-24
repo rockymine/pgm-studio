@@ -21,6 +21,12 @@
     "name": "beside a leg, at a bend and past both ends",
     "function": "nearestOnLine",
     "ask": {"points":[[0,0],[20,0],[20,10]],"at":[[10,4],[24,-3],[-3,0],[17,6],[20,15]]},
-    "answer": [4,5,3,3,5]
+    "answer": [[4,10],[5,20],[3,0],[3,26],[5,30]]
+  },
+  {
+    "name": "as near to both legs of a bend",
+    "function": "nearestOnLine",
+    "ask": {"points":[[0,10],[0,0],[10,0]],"at":[[3,3],[-2,-2]]},
+    "answer": [[3,7],[2.828427124746,10]]
   }
 ]
