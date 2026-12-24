@@ -118,6 +118,12 @@ public static class PropCriteria
         PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffSpawnGround, PropOffWoolGround, PropOffDoorApproach, PropOffKeptClear, PropOffGamePieces, PropOffSpawner, PropOffEnclosure, PropOffDrawnObject, TreeOffObject, PropOffObject, PropOffFluid, PropOutsideHouse, PropOffBoulder, PropOffChest, PropOffTree, PropOffPaving, PropBackFromRoad, PropBackFromHouse,
     ];
 
+    /// <summary>Those a house is asked by the columns of its walls before it is laid.</summary>
+    public static readonly IReadOnlyList<Criterion> OfHouseWalls = [PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffDoorApproach];
+
+    /// <summary>Those a house is asked by the columns of its walls and eaves before it is laid.</summary>
+    public static readonly IReadOnlyList<Criterion> OfHouseEaves = [PropOffFluid, PropOutsideHouse, PropOffChest, PropBackFromHouse];
+
     private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, Other against, string limit, int least, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, Subject.EachOf(kinds, StampParts.Foot), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
             [Limit.Least(limit, least, MeasureUnit.Blocks)], Against: against, Alias: alias);

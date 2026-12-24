@@ -20,9 +20,9 @@ public static class HouseOperations
         var (dressing, house) = (site.Dressing, copies.Prop);
         if (!Builds(dressing, house)) return;
         dressing.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
-        var claims = dressing.Claims(copies.Prop);
         var seats = copies.Pieces.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
-        if ((seats.Select(seat => seat.Declines(dressing.Context, site.Log, claims, dressing.Answers)).FirstOrDefault(decline => decline is not null)
+        if ((PropChecks.Declines(site, seats, dressing.Answers)
+            ?? seats.Select(seat => seat.Declines(dressing.Answers)).FirstOrDefault(decline => decline is not null)
             ?? Closes(dressing, house, seats)) is { } declined)
         {
             dressing.Answers.Add(declined);

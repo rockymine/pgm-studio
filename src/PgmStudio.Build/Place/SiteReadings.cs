@@ -127,9 +127,9 @@ public static class SiteReadings
             [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
     }
 
-    /// <summary>A room on its floor, or a building with its door cut where it fronts, or nothing without ground.</summary>
+    /// <summary>A room on its floor, or a building with its front door cut, or nothing where none is stated.</summary>
     public static SiteReading? House(BuildSite site, Piece piece) => piece.Settings is RoomSettings ? Room(site, piece)
-        : HouseSite.Of(site.Dressing.Context, piece) is { Bare: null } read ? At(piece, read.FloorY, new HouseSettings(read.Stated)) : null;
+        : HouseSite.Of(site.Dressing.Context, piece) is { } read ? At(piece, read.FloorY, new HouseSettings(read.Stated)) : null;
 
     /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
     public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)

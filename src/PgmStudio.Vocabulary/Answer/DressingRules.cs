@@ -52,16 +52,14 @@ public static class DressingRules
     /// <summary>A prop overlaps kept clear ground.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> until it no longer overlaps kept clear ground, or
     /// move the spawn, wool room or structure that keeps the ground clear.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Spawn, RuleConcern.Objective,
-        Name = "kept clear ground", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Spawn, RuleConcern.Objective)]
     public const string KeptClear = "DR-KEEP";
 
     /// <summary>A prop overlaps the claim of a fluid, a road, a building, or a boulder or chest placed before
     /// it.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> until it no longer overlaps the claim, or move the
     /// fluid, road, building, boulder or chest that holds the claim in <c>dressing.props</c>.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "ground taken", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string GroundTaken = "DR-CLAIM";
 
     /// <summary>A block of a tree overlaps a block of another tree, or the two blocks touch by a face. Two blocks
@@ -74,8 +72,7 @@ public static class DressingRules
     /// <summary>A prop has no ground under a cell it rests on, in any symmetry copy.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> until every cell it rests on has ground under it, or
     /// add a shape to <c>shapes</c> that covers the cell.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "prop with no ground", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline, KeptInMinimal = true)]
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Feature, RuleConcern.Terrain, KeptInMinimal = true)]
     public const string NoGround = "DR-SITE";
 
     /// <summary>The rise of the ground across a building's footprint is at least the height of its walls plus 2

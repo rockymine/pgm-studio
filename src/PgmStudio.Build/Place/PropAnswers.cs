@@ -38,18 +38,6 @@ public static class PropAnswers
         _ => "a cell of built ground",
     };
 
-    /// <summary>What already holds a cell, in words.</summary>
-    public static string HeldBy((ClaimKind Kind, string Owner)? claim) => claim is not { } held
-        ? "a cell another prop claims"
-        : held.Kind switch
-        {
-            ClaimKind.Fluid => $"a cell fluid '{held.Owner}' claims",
-            ClaimKind.Paving => $"a cell road '{held.Owner}' claims",
-            ClaimKind.Structure => $"a cell building '{held.Owner}' claims",
-            ClaimKind.Tree => $"a cell tree '{held.Owner}' claims",
-            _ => $"a cell prop '{held.Owner}' claims",
-        };
-
     /// <summary>A decline for each prop that names a layer without ground.</summary>
     public static IEnumerable<Finding> Stranded(DressingContext context) => context.Props.Where(context.Strands).Select(prop =>
         new Finding(DressingRules.NoSuchLayer, $"prop '{prop.Id}' names layer '{prop.Layer}', which has no ground",
