@@ -1,9 +1,15 @@
-using PgmStudio.Minecraft.Palette;
-using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
+using fNbt;
+using PgmStudio.Build.Builder;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
-namespace PgmStudio.Export.Tests;
+namespace PgmStudio.Build.Tests;
 
 /// <summary>A map built at several of its stages, the copies side by side.</summary>
 public sealed class StagedWorldTests
@@ -25,7 +31,7 @@ public sealed class StagedWorldTests
         Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-30, 11, -30), Yaw = 0 }],
     };
 
-    private static int Top(Minecraft.Anvil.VoxelWorld world, int x, int z)
+    private static int Top(VoxelWorld world, int x, int z)
     {
         for (var y = 255; y >= 0; y--)
             if (world.GetBlock(x, y, z).Id != 0) return y;
@@ -76,9 +82,9 @@ public sealed class StagedWorldTests
         var built = StagedWorld.BuildAt(Stood, Intent(), "ground", wool: true);
 
         // The mesa is a standing place, the hill a modifier and the plate round them the drawn shapes.
-        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundKinds.Place]));
-        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundKinds.Modifier]));
-        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[Vocabulary.GroundKinds.Shapes]));
+        await Assert.That(built.World.GetBlock(25, 17, 25)).IsEqualTo((Blocks.Wool, StageWool.Colours[GroundKinds.Place]));
+        await Assert.That(built.World.GetBlock(0, 29, 0)).IsEqualTo((Blocks.Wool, StageWool.Colours[GroundKinds.Modifier]));
+        await Assert.That(built.World.GetBlock(35, 9, -35)).IsEqualTo((Blocks.Wool, StageWool.Colours[GroundKinds.Shapes]));
         await Assert.That(built.World.GetBlock(35, 0, -35).Id).IsNotEqualTo(Blocks.Wool)
             .Because("bedrock under the ground is kept");
     }
@@ -113,6 +119,60 @@ public sealed class StagedWorldTests
     }
 
     [Test]
+    public async Task The_wool_is_one_paint_step_that_leaves_every_owner()
+    {
+        var (plain, wool) = (StagedWorld.BuildAt(Stood, Intent(), "game pieces"), StagedWorld.BuildAt(Stood, Intent(), "game pieces", wool: true));
+
+        var step = wool.Provenance.Steps[^1];
+        await Assert.That(wool.Provenance.Steps.Count).IsEqualTo(plain.Provenance.Steps.Count + 1);
+        await Assert.That((step.Operation, step.Laid.Count, step.Removed.Count)).IsEqualTo((BuildOperations.Paint, 0, 0));
+        await Assert.That(new[] { GroundKinds.Shapes, GroundKinds.Place, GroundKinds.Modifier }.Except(step.Coloured.Select(part => part.Name!))).IsEmpty();
+        await Assert.That(wool.Provenance.BlockAt(0, 29, 0)!.Value.Piece).IsEqualTo(plain.Provenance.BlockAt(0, 29, 0)!.Value.Piece);
+        await Assert.That(wool.Provenance.BlockAt(0, 29, 0)!.Value.Colour).IsEqualTo(GroundKinds.Modifier);
+        await Assert.That(wool.World.ColumnsDifferingFrom(plain.World).Except(step.Columns)).IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_block_of_a_row_belongs_to_the_copy_it_stands_in()
+    {
+        string[] stages = ["shapes", "game pieces", "shapes"];
+        var built = stages.Distinct().ToDictionary(stage => stage, stage => StagedWorld.BuildAt(Hill, Intent(), stage));
+        var staged = StagedWorld.SideBySide(stages, stage => StagedWorld.Stood.Of(built[stage]));
+
+        await Assert.That(staged.Record.Pieces.Select(piece => (piece.Id.Unit, piece.Placement.Frame.Origin.X)))
+            .IsEquivalentTo(staged.Copies.Select(copy => (copy.Stage, copy.OffsetX)));
+        await Assert.That(staged.Record.Pieces.Count).IsEqualTo(3);
+        foreach (var piece in staged.Record.Pieces)
+        {
+            var source = WorldColumns.Of(built[piece.Id.Unit].World).ToDictionary(column => new Column(column.X, column.Z), column => column.Runs);
+            var body = staged.Record.LaidBox(piece.Id, StampParts.Body)!.Value;
+            var copied = WorldColumns.Of(staged.World, body).ToDictionary(column => new Column(column.X - piece.Placement.Frame.Origin.X, column.Z), column => column.Runs);
+            await Assert.That(copied.Count).IsEqualTo(source.Count);
+            await Assert.That(source.All(column => copied[column.Key].SequenceEqual(column.Value))).IsTrue();
+        }
+        await Assert.That(WorldColumns.Of(staged.World).All(column => column.Runs.All(run => staged.Record.BlockAt(column.X, run.YTopCourse, column.Z) is not null))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_copy_keeps_its_tile_entities_and_its_biomes()
+    {
+        var built = StagedWorld.BuildAt(Hill, Intent(), "populate");
+        for (var x = -40; x < 40; x++) built.World.SetBiome(x, 0, (byte)(x + 50));
+        built.World.SetBlock(5, 40, 5, Blocks.Chest, 3);
+        built.World.AddTileEntity(5, 5, new NbtCompound { new NbtString("id", "Chest"), new NbtInt("x", 5), new NbtInt("y", 40), new NbtInt("z", 5) });
+        var staged = StagedWorld.SideBySide(["ground", "populate"], stage => StagedWorld.Stood.Of(built));
+
+        var (second, tiles) = (staged.Copies[1].OffsetX, Tiles(built.World).ToList());
+        await Assert.That(tiles).Contains(("Chest", 5, 40, 5));
+        await Assert.That(tiles.Select(tile => tile with { X = tile.X + second }).Except(Tiles(staged.World))).IsEmpty();
+        await Assert.That(Enumerable.Range(-40, 80).All(x => staged.World.GetBiome(x + second, 0) == x + 50)).IsTrue();
+    }
+
+    private static IEnumerable<(string Id, int X, int Y, int Z)> Tiles(VoxelWorld world) =>
+        world.Chunks.Values.SelectMany(chunk => chunk.TileEntities).Select(tile =>
+            (tile.Get<NbtString>("id")!.Value, tile.Get<NbtInt>("x")!.Value, tile.Get<NbtInt>("y")!.Value, tile.Get<NbtInt>("z")!.Value));
+
+    [Test]
     public async Task A_stage_the_map_does_not_have_is_refused()
     {
         await Assert.That(() => StagedWorld.BuildAt(Hill, Intent(), "modifier:river")).Throws<ArgumentException>();
@@ -123,13 +183,13 @@ public sealed class StagedWorldTests
     public async Task A_long_stage_name_runs_on_over_signs_side_by_side_and_is_kept_whole()
     {
         const string Stage = "7e the wool section carved: its inside, its two gates, the void gap and the voids beside the lane";
-        var signs = StagedWorld.Signs(9, Stage);
+        var signs = StageCopyRecipe.Signs(9, Stage);
 
         await Assert.That(signs.Count).IsGreaterThan(1);
         await Assert.That(signs.All(sign => sign.Count is > 0 and <= 4)).IsTrue();
         var lines = signs.SelectMany(sign => sign).ToList();
         await Assert.That(lines[0].Text).IsEqualTo("stage 9");
-        await Assert.That(lines.All(line => line.Text.Length <= StagedWorld.SignLineLength)).IsTrue();
+        await Assert.That(lines.All(line => line.Text.Length <= StageCopyRecipe.SignLineLength)).IsTrue();
         await Assert.That(string.Join(" ", lines.Skip(1).Select(line => line.Text))).IsEqualTo(Stage);
 
         var built = StagedWorld.BuildAt(Hill, Intent(), "ground");
@@ -143,7 +203,7 @@ public sealed class StagedWorldTests
     [Test]
     public async Task A_word_longer_than_a_line_is_cut_across_lines()
     {
-        var lines = StagedWorld.Signs(1, "abcdefghijklmnopqrstuvwxyz").SelectMany(sign => sign).Skip(1).ToList();
+        var lines = StageCopyRecipe.Signs(1, "abcdefghijklmnopqrstuvwxyz").SelectMany(sign => sign).Skip(1).ToList();
 
         await Assert.That(lines.Select(line => line.Text).ToList()).IsEquivalentTo(new[] { "abcdefghijklmno", "pqrstuvwxyz" });
     }

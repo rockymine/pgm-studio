@@ -9,22 +9,6 @@ namespace PgmStudio.Export;
 /// <summary>The columns a world's map document opens to bridging, as <see cref="Editability"/> answers them.</summary>
 public static class BridgeableColumns
 {
-    /// <summary>The bridgeable columns of a world, over its regions and chunks widened by <paramref name="margin"/> blocks.</summary>
-    public static HashSet<Column> Of(
-        IReadOnlyCollection<AnvilRegion.Chunk> chunks, Dictionary<string, object?> doc, int margin = 16)
-    {
-        var y0 = new HashSet<Column>();
-        var marks = new HashSet<Column>();
-        foreach (var chunk in chunks)
-        {
-            if (AnvilRegion.Sections(chunk).FirstOrDefault(section => section.SectionY == 0) is not { } floor)
-                continue;
-            for (var index = 0; index < 256; index++)
-                Read(floor.Ids[index], (chunk.ChunkX * 16 + (index & 15), chunk.ChunkZ * 16 + (index >> 4)), y0, marks);
-        }
-        return [.. Open(doc, chunks.Select(chunk => (chunk.ChunkX, chunk.ChunkZ)), y0, marks, margin).BridgeableCells()];
-    }
-
     /// <summary>The bridgeable columns of a world the studio has just built, read off its blocks.</summary>
     public static HashSet<Column> Of(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
         => [.. Zones(world, doc, margin).BridgeableCells()];
@@ -35,29 +19,19 @@ public static class BridgeableColumns
     {
         var y0 = new HashSet<Column>();
         var marks = new HashSet<Column>();
-        foreach (var (chunkX, chunkZ) in world.ChunkCoords)
-            for (var localZ = 0; localZ < 16; localZ++)
-                for (var localX = 0; localX < 16; localX++)
-                {
-                    int x = chunkX * 16 + localX, z = chunkZ * 16 + localZ;
-                    Read(BlockRead.Of(world, x, 0, z).Id, (x, z), y0, marks);
-                }
-        return Open(doc, world.ChunkCoords, y0, marks, margin);
-    }
-
-    private static void Read(int id, Column cell, HashSet<Column> y0, HashSet<Column> marks)
-    {
-        if (id == 0) return;
-        y0.Add(cell);
-        if (FeatureExtractors.IsFloorMark(id)) marks.Add(cell);
-    }
-
-    private static Editability.Result Open(Dictionary<string, object?> doc,
-        IEnumerable<(int ChunkX, int ChunkZ)> chunks, HashSet<Column> y0, HashSet<Column> marks, int margin)
-    {
         var over = Editability.RegionBbox(doc, margin);
-        foreach (var (chunkX, chunkZ) in chunks)
-            over = over.Around(ColumnRect.FromSize(chunkX * 16, chunkZ * 16, 16, 16).Grown(margin));
+        foreach (var (chunkX, chunkZ) in world.ChunkCoords)
+        {
+            var chunk = ColumnRect.FromSize(chunkX * 16, chunkZ * 16, 16, 16);
+            over = over.Around(chunk.Grown(margin));
+            foreach (var (x, z) in chunk.Cells())
+            {
+                var floor = BlockRead.Of(world, x, 0, z);
+                if (floor.IsAir) continue;
+                y0.Add((x, z));
+                if (FeatureExtractors.IsFloorMark(floor.Id)) marks.Add((x, z));
+            }
+        }
         return Editability.Compute(doc, y0, over, floorMarks: marks);
     }
 }

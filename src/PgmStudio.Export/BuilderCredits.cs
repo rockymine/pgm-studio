@@ -5,19 +5,10 @@ namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// The contributors the export adds to a map beside the people the author states: whoever built a copied tree
-/// or another recipe that stands in the world. The studio credits nobody else, itself included.
-///
-/// <para>Written into the document's <c>authors</c> list as contributors on the way to <c>map.xml</c>, and
-/// never stored: a body removed from the board takes its builder's credit with it. A person the map already
-/// credits, in either role, is not credited again. A builder the caller resolved to an account is written by
-/// uuid, which is how <c>map.xml</c> names a player; everyone else is written as the pseudonym they are.</para>
-/// </summary>
+/// <summary>Credits the builder of each stated recipe in the world as a contributor, once a person.</summary>
 public static class BuilderCredits
 {
-    /// <summary>What a tree's builder is credited with — the copied trees only, since a vanilla tree on the same
-    /// map is not theirs.</summary>
+    /// <summary>What the builder of a copied tree is credited with.</summary>
     public const string TreeContribution = "Original builder of the copied trees";
 
     /// <summary>What the builder of any other stated recipe is credited with.</summary>
@@ -28,10 +19,7 @@ public static class BuilderCredits
     /// is credited by name.</summary>
     public const int MaxResolved = 4;
 
-    /// <summary>The first <see cref="MaxResolved"/> builders the stated recipes in
-    /// <paramref name="layoutJson"/> name, placed or not — the names a caller resolves to accounts before the
-    /// build, since which trees land is the build's answer. Throws <see cref="DressingParseException"/> on a
-    /// dressing document that does not parse, the way the build itself does.</summary>
+    /// <summary>The builders to resolve to accounts, placed or not, at most <see cref="MaxResolved"/>.</summary>
     public static IReadOnlyList<string> Named(string layoutJson) =>
     [
         .. DressingScope.DocOf(layoutJson).Styles.Values
@@ -42,9 +30,11 @@ public static class BuilderCredits
             .Take(MaxResolved),
     ];
 
-    /// <summary>Add every builder in <paramref name="treeBuilders"/> and <paramref name="objectBuilders"/> to
-    /// <paramref name="doc"/>'s <c>authors</c> as contributors, a person who built both credited for the trees.
-    /// <paramref name="accounts"/> holds the builders the caller resolved, keyed by the name as stated.</summary>
+    /// <summary>Adds each builder to the document's contributors, one of both kinds for the trees.</summary>
+    /// <param name="doc">The map document.</param>
+    /// <param name="treeBuilders">Who built the copied trees that stand.</param>
+    /// <param name="objectBuilders">Who built every other stated recipe that stands.</param>
+    /// <param name="accounts">The accounts by the name stated.</param>
     public static void Apply(
         Dict doc, IReadOnlyList<string> treeBuilders, IReadOnlyList<string> objectBuilders,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null)

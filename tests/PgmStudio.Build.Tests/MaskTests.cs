@@ -2,6 +2,9 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -87,5 +90,18 @@ public sealed class MaskTests
 
         await Assert.That(open.Holds(at)).IsTrue();
         await Assert.That(open.Holds(at.At(21))).IsFalse();
+    }
+
+    [Test]
+    public async Task An_owner_mask_asks_who_laid_the_block_and_null_stands_for_nobody()
+    {
+        var record = new WorldProvenance();
+        record.Lay(3, 4, 0, 19, new PieceId(PieceKinds.Shape, "hill", 0));
+        var over = new MaskPosition((3, 4), (3, 4), 19, Around: new MaskSurroundings(new VoxelWorld(), (x, z) => (x, z), Record: record)).At(20);
+
+        await Assert.That(new OwnerMask([PieceKinds.Shape], Below: true).Holds(over)).IsTrue();
+        await Assert.That(new OwnerMask([PieceKinds.House, null], Below: true).Holds(over)).IsFalse();
+        await Assert.That(new OwnerMask([null]).Holds(over)).IsTrue();
+        await Assert.That(new OwnerMask([null]).Holds(over.At(19))).IsFalse();
     }
 }

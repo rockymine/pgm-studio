@@ -347,8 +347,6 @@ export class DressingDoc {
     return this.#props[at];
   }
 
-  // A tree is picked from species and from stated recipes alike, and the placement states the kind of the one it
-  // names.
   #kindOfRecipe(prop) {
     const kind = this.#styles[prop.style]?.kind;
     const either = ["tree", "recipe"];

@@ -150,7 +150,7 @@ public static class SiteReadings
         return OnFoot(site, piece, tree, TreeRecipe.Build(tree));
     }
 
-    /// <summary>A stated recipe at the course it states, or as high over the lowest ground under its foot as it states.</summary>
+    /// <summary>A stated recipe at its course, or its height over the lowest ground under its foot.</summary>
     public static SiteReading Stated(BuildSite site, Piece piece)
     {
         var stated = (RecipeProp)piece.Settings!;

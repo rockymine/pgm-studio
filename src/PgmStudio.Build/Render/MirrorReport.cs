@@ -23,36 +23,24 @@ public static class MirrorReport
         public required IReadOnlyCollection<Column> PairedColumns { get; init; }
     }
 
-    /// <summary>Every column sorted by whether it matches its images, or null for chunks without a block.</summary>
-    public static Result? Read(IEnumerable<AnvilRegion.Chunk> chunks, Fold fold)
+    /// <summary>Every column sorted by whether it matches its images, or null for a world without a block.</summary>
+    public static Result? Read(VoxelWorld world, Fold fold)
     {
-        var spans = new Dictionary<Column, ulong[]>();
+        var spans = new Dictionary<Column, CourseSet>();
         var made = new Dictionary<Column, ulong>();
-        foreach (var chunk in chunks)
+        foreach (var (x, z, runs) in WorldColumns.Of(world))
         {
-            int baseX = chunk.ChunkX * 16, baseZ = chunk.ChunkZ * 16;
-            foreach (var (sectionY, ids, data) in AnvilRegion.Sections(chunk))
-                for (var index = 0; index < 4096; index++)
-                {
-                    if (ids[index] == 0) continue;
-                    var cell = (baseX + (index & 15), baseZ + ((index >> 4) & 15));
-                    var y = sectionY * 16 + (index >> 8);
-                    if (!spans.TryGetValue(cell, out var bits)) spans[cell] = bits = new ulong[4];
-                    bits[y >> 6] |= 1UL << (y & 63);
-                    made[cell] = made.GetValueOrDefault(cell) ^ Fingerprint(y, ids[index], data[index]);
-                }
+            var (courses, print) = (default(CourseSet), 0UL);
+            foreach (var run in runs)
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
+                    (courses, print) = (courses.With(y), print ^ Fingerprint(y, run.BlockId, run.BlockData));
+            (spans[(x, z)], made[(x, z)]) = (courses, print);
         }
         if (spans.Count == 0) return null;
 
         // Both empty is a match and not a skip: a column with nothing in it is correctly mirrored by a column
         // with nothing in it, and calling that unpaired would paint every margin as a fault.
-        bool SameShape(Column a, Column b)
-        {
-            var hasA = spans.TryGetValue(a, out var left);
-            var hasB = spans.TryGetValue(b, out var right);
-            if (!hasA || !hasB) return hasA == hasB;
-            return left![0] == right![0] && left[1] == right[1] && left[2] == right[2] && left[3] == right[3];
-        }
+        bool SameShape(Column a, Column b) => spans.GetValueOrDefault(a) == spans.GetValueOrDefault(b);
 
         // A column with nothing in it is made of nothing, and so is its image — the same reading SameShape
         // gives an empty pair, for the same reason.

@@ -26,7 +26,7 @@ public sealed class Writers : IDebtFamily
     public static readonly IReadOnlyList<Pattern> Patterns =
     [
         new(CodeShape.SetsBlock, ["src"], [".cs"], new(@"\.SetBlock\("),
-            ["src/PgmStudio.World/Commit/Commit.cs", "src/PgmStudio.Minecraft/Anvil/VoxelWorld.cs"]),
+            ["src/PgmStudio.World/Commit/Commit.cs"]),
         new(CodeShape.AppendsStep, ["src"], [".cs"], new(@"\.AddStep\("),
             ["src/PgmStudio.World/Commit/Commit.cs", "src/PgmStudio.World/Log/WorldProvenance.cs", "src/PgmStudio.World/File/WorldProvenanceFile.cs"]),
         new(CodeShape.FloorsPoint, ["src"], [".cs", ".razor"], new(@"Math\.Floor\([A-Za-z_][A-Za-z0-9_.]*\.(X|Y|Z)\)"), []),

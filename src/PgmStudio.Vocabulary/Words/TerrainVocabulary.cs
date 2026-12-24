@@ -193,16 +193,7 @@ public static class HouseFootprints
     }
 }
 
-/// <summary>Which roof a stored style asks for — the wire words for <c>RoofForm</c>. Every one of them is a
-/// height field over the same plan, so the list grows without the stamper branching.</summary>
-/// <summary>
-/// Which distance a band stack is read along — the wire words for <c>BandAxis</c>. The stack states its bands
-/// and where they run out and never the axis, so the material doing the reading is where the choice belongs.
-/// </summary>
-/// <summary>Which of the two trees a recipe is — the words of a library row. The two are genuinely two
-/// trees rather than one with a switch: a template is a vanilla species with a drawn canopy profile, and a
-/// copied one is a hand-built tree cut out of a world block by block. Neither is a knob setting of the
-/// other.</summary>
+/// <summary>Which of the two trees a library row is: grown from a species, or cut out of a world.</summary>
 public static class TreeForms
 {
     /// <summary>The vanilla tree of a named species.</summary>

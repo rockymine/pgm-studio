@@ -305,8 +305,9 @@ public static class SketchRasterizer
     }
 
     /// <summary>The carves of a layout's stack as pieces, one an image, each followed by the dressing it asks for.</summary>
-    public static IReadOnlyList<Piece> CarvesOf(SketchLayout? state)
+    public static IReadOnlyList<Piece> CarvesOf(string layoutJson)
     {
+        var state = SketchLayout.Stated(layoutJson);
         var fold = state.Fold();
         var cut = (state?.Modifiers ?? [])
             .Select(modifier => (modifier.Id, Cut: SketchTerraform.CarveOf(modifier, fold)))
@@ -1862,10 +1863,7 @@ public static class SketchRasterizer
         [.. ResolveLayers(state).Where(layer => layer.OfThing).Select(layer => layer.Id!),
          .. DrawnEnclosures(state).SelectMany(enclosure => enclosure.Layers)];
 
-    /// <summary>Every thing on the board, each with its kind and the layers its columns are written under: the
-    /// things the layers name, in the order the sketch states them, then one structure per enclosure the build
-    /// derives. A thing a layer names and the sketch does not state (<c>SK35</c>) is read as an object, and a
-    /// stated thing no layer names has no layers.</summary>
+    /// <summary>Every stated thing with its kind and layers, then one structure for each enclosure.</summary>
     public static IReadOnlyList<BoardThing> Things(SketchLayout? state)
     {
         var layers = ResolveLayers(state);

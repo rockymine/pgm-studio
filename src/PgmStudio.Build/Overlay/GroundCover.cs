@@ -12,7 +12,11 @@ namespace PgmStudio.Build.Overlay;
 /// <param name="Entries">What it may lay, the first whose masks all hold.</param>
 /// <param name="Part">The part its blocks belong to, or null.</param>
 public sealed record GroundCover(Piece Piece, IEnumerable<Column> Cells, IReadOnlyDictionary<Column, int> Ground,
-    IReadOnlyList<CoverEntry> Entries, string? Part = null);
+    IReadOnlyList<CoverEntry> Entries, string? Part = null)
+{
+    /// <summary>Where it may lie at all, asked before its entries.</summary>
+    public IReadOnlyList<Mask> Masks { get; init; } = [];
+}
 
 /// <summary>One thing a cover lays, and where.</summary>
 /// <param name="Masks">Where it is the one laid, asked at its first course.</param>

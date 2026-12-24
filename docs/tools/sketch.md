@@ -2714,7 +2714,7 @@ the whole export rather than exporting with fewer props than it was asked for. T
 not while the sketch is merely saved.
 
 **A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
-what the ground laid, never over a course a stamp stage set (`StagedWorld.Stamps`) or a thing's layer's run
+what the ground laid, never over a course a stamp stage set or a thing's layer's run
 (`DressingContext.Held`), and `DR-CUT` names the blocks it could not write. A rock bedded in the cover over an
 enclosure's roof therefore leaves the slab bedrock.
 

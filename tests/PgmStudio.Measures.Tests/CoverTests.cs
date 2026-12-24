@@ -12,6 +12,20 @@ public sealed class CoverTests
     private static readonly PieceId Roof = new("house", "hut", 0);
 
     [Test]
+    public async Task The_lowest_standing_of_a_column_is_the_first_block_from_below_with_two_free_courses_over_it()
+    {
+        var world = new VoxelWorld();
+        foreach (var y in (int[])[3, 5, 9]) world.SetBlock(0, y, 0, Blocks.Stone);
+        world.SetBlock(0, 6, 0, Blocks.TallGrass, 1);
+        world.SetBlock(1, 4, 0, Blocks.StationaryWater);
+        world.SetBlock(1, 1, 0, Blocks.TallGrass, 1);
+
+        await Assert.That(Cover.LowestStanding(world, 0, 0)).IsEqualTo(6).Because("one course is free over 3, and grass does not stop a body");
+        await Assert.That(Cover.LowestStanding(world, 1, 0)).IsNull().Because("water and grass carry nobody");
+        await Assert.That(Cover.LowestStanding(world, 2, 0)).IsNull();
+    }
+
+    [Test]
     public async Task A_roof_three_blocks_over_one_column_covers_it_and_leaves_the_other_open()
     {
         var record = SpaceFixtures.Record();

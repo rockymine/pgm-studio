@@ -210,7 +210,6 @@ public partial class SketchDressingInspector
     /// <summary>The recipe the placement names, read out of the document's registry.</summary>
     private JsonObject? WornRecipe => StyleKey.Length > 0 ? styleRegistry?[StyleKey] as JsonObject : null;
 
-    /// <summary>Whether the tree is generated from a species. An unnamed recipe is the built-in one, which is.</summary>
     private bool IsGeneratedTree => WornRecipe?["kind"]?.GetValue<string>() is not StatedRecipes.Kind;
 
     private string TreeSpecies => WornRecipe?[TreeFields.Species]?.GetValue<string>() ?? DefaultSpecies;
@@ -328,7 +327,6 @@ public partial class SketchDressingInspector
         ("north", "North"), ("south", "South"), ("west", "West"), ("east", "East"),
     ];
 
-    /// <summary>The four turns a tree or an object may state, in degrees clockwise as the canvas draws them.</summary>
     private static readonly int[] Turns = [0, 90, 180, 270];
 
     private bool Turnable => kind is PieceKinds.Tree or PieceKinds.Object or PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Cloud;

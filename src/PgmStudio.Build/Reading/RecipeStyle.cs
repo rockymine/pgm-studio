@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>A recipe the document states itself: its label and its parts, laid in their order.</summary>
 public sealed record RecipeStyle : PropStyle
@@ -58,7 +59,7 @@ public sealed record RecipeStyle : PropStyle
 
 /// <summary>One part of a stated recipe.</summary>
 /// <param name="Name">Its name, which the build record keeps.</param>
-/// <param name="Blocks">Its blocks as <c>[x, y, z, id, data]</c> rows round the recipe's middle, <c>y</c> 0 on the ground.</param>
+/// <param name="Blocks">Rows <c>[x, y, z, id, data]</c>, <c>y</c> 0 on the ground.</param>
 public sealed record StatedPart(string Name, IReadOnlyList<int[]> Blocks)
 {
     /// <summary>The rows as blocks.</summary>

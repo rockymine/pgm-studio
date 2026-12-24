@@ -111,11 +111,9 @@ public partial class SketchDressingList
         => styles.ValueKind == JsonValueKind.Object && Field(prop, PropFields.Style, "") is { Length: > 0 } key
            && styles.TryGetProperty(key, out var recipe) && recipe.ValueKind == JsonValueKind.Object ? recipe : default;
 
-    /// <summary>A generated tree by its species and height.</summary>
     private static string TreeLabel(JsonElement recipe) => recipe.ValueKind != JsonValueKind.Object ? "Oak · 12"
         : $"{Capital(Field(recipe, TreeFields.Species, PropFields.OakSpecies))} · {Whole(Number(recipe, TreeFields.Height, 12))}";
 
-    /// <summary>A stated recipe by the key it is stated under and the courses it stands.</summary>
     private static string StatedLabel(JsonElement prop, JsonElement recipe)
     {
         var name = Words(Field(prop, PropFields.Style, PieceKinds.Object));

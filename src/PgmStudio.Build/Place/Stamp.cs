@@ -120,10 +120,16 @@ public static class Placer
     /// <summary>The blocks of a part set down that land for a piece that <paramref name="writes"/>.</summary>
     public static IEnumerable<LaidBlock> Landing(StampPart part, Writes writes, MaskSurroundings around)
     {
-        var masks = part.Masks.Count > 0 ? part.Masks : writes switch { Writes.Yield => IntoAir, Writes.Wade => IntoAirAndWater, _ => [] };
-        return masks.Count == 0 ? part.Blocks : part.Blocks.Where(block => block.Y is >= 1 and < VoxelWorld.MaxHeight
-            && Mask.AllHold(masks, new MaskPosition((block.X, block.Z), around.SampleOf(block.X, block.Z), block.Y, Around: around).At(block.Y)));
+        var masks = part.Masks.Count > 0 ? part.Masks : Into(writes);
+        return masks.Count == 0 ? part.Blocks : part.Blocks.Where(block =>
+            Lands(new MaskPosition((block.X, block.Z), around.SampleOf(block.X, block.Z), block.Y, Around: around).At(block.Y), masks));
     }
+
+    /// <summary>What a piece that <paramref name="writes"/> asks of a block it lands on.</summary>
+    public static IReadOnlyList<Mask> Into(Writes writes) => writes switch { Writes.Yield => IntoAir, Writes.Wade => IntoAirAndWater, _ => [] };
+
+    /// <summary>Whether a block lands at a position <paramref name="masks"/> are asked at.</summary>
+    public static bool Lands(in MaskPosition at, IReadOnlyList<Mask> masks) => at.Y is >= 1 and < VoxelWorld.MaxHeight && Mask.AllHold(masks, in at);
 
     /// <summary>Lays <paramref name="stamp"/> for <paramref name="piece"/> on the ground of <paramref name="ground"/>, else of <paramref name="record"/>, and lists it.</summary>
     public static void Place(VoxelWorld world, WorldProvenance record, Stamp stamp, Placement placement,
@@ -178,7 +184,7 @@ public static class Placer
         MaskSurroundings? around, IEnumerable<NbtCompound> tiles, PieceId? parent)
     {
         var laying = new Laying(world);
-        around = around is null ? new MaskSurroundings(laying, (x, z) => new Column(x, z)) : around with { World = laying };
+        around = around is null ? new MaskSurroundings(laying, (x, z) => new Column(x, z), Record: record) : around with { World = laying };
         foreach (var part in parts)
             foreach (var (x, y, z, id, data) in Landing(part, writes, around))
             {

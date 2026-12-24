@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Render;
@@ -16,7 +17,7 @@ public static class ColumnReport
         if (mcas.Length == 0) { Console.Error.WriteLine($"no region files in {regionDir}"); return 1; }
         if (columns.Count == 0) { Console.Error.WriteLine("no columns requested"); return 1; }
 
-        var byColumn = Render(mcas.SelectMany(AnvilRegion.ReadChunks), columns);
+        var byColumn = Render(VoxelWorld.Of(mcas.SelectMany(AnvilRegion.ReadChunks)), columns);
         foreach (var cell in columns)
         {
             var stack = byColumn[cell];
@@ -29,17 +30,8 @@ public static class ColumnReport
     }
 
     /// <summary>One list of blocks per requested column, highest first, empty for a column the world does not hold.</summary>
-    public static Dictionary<Column, List<ColumnBlock>> Render(
-        IEnumerable<AnvilRegion.Chunk> chunks, IReadOnlyList<Column> columns)
-    {
-        var wanted = new HashSet<Column>(columns);
-        var result = wanted.ToDictionary(cell => cell, _ => new List<ColumnBlock>());
-        foreach (var chunk in chunks)
-            foreach (var block in AnvilRegion.Blocks(chunk))
-                if (result.TryGetValue((block.X, block.Z), out var stack))
-                    stack.Add(new ColumnBlock(block.Y, block.Id, block.Data, Blocks.Name(block.Id, block.Data)));
-
-        foreach (var stack in result.Values) stack.Sort((left, right) => right.Y.CompareTo(left.Y));
-        return result;
-    }
+    public static Dictionary<Column, List<ColumnBlock>> Render(VoxelWorld world, IReadOnlyList<Column> columns) =>
+        columns.Distinct().ToDictionary(cell => cell, cell => BlockRead
+            .Among(world, Enumerable.Range(0, VoxelWorld.MaxHeight).Reverse().Select(y => new BlockPlace(cell.X, y, cell.Z)), block => !block.IsAir)
+            .Select(block => new ColumnBlock(block.At.Y, block.Id, block.Data, Blocks.Name(block.Id, block.Data))).ToList());
 }

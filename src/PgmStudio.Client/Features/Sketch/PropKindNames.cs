@@ -25,7 +25,7 @@ public static class PropKindNames
 
     private static readonly Names Unknown = new("shapes", "Decoration", "Other", "Place this on the canvas.");
 
-    /// <summary>What a placement of <paramref name="kind"/> is listed as: the label of the recipe it names where it is a stated one.</summary>
+    /// <summary>The piece a placement is listed as: its kind, or the label of the stated recipe it names.</summary>
     public static string PieceOf(string kind, string? label) => kind == StatedRecipes.Kind ? label ?? PieceKinds.Object : kind;
 
     public static Names Of(string kind) => All.FirstOrDefault(entry => entry.Kind == kind).Names ?? Unknown;

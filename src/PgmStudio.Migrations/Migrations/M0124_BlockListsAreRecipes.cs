@@ -3,14 +3,7 @@ using FluentMigrator;
 
 namespace PgmStudio.Migrations.Migrations;
 
-/// <summary>
-/// Every block list is one kind of style, the recipe. A style of kind <c>schematic</c>, and a tree of form
-/// <c>copied</c> without a <c>cut</c>, becomes a recipe labelled <c>object</c> with the one part <c>body</c>. A copied
-/// tree with a <c>cut</c> becomes one labelled <c>tree</c> with the parts <c>foot</c>, <c>trunk</c> and <c>crown</c>.
-/// Its blocks, its builder and its cut stay; the height, the species and the other settings of a grown tree, which a
-/// copied one never read, go. A grown tree no longer states its form, which was always <c>template</c>. Each placement naming such a style has the kind <c>recipe</c>. A piece and a thing of
-/// kind <c>schematic</c> have the kind <c>object</c>.
-/// </summary>
+/// <summary>Every schematic and copied tree becomes a recipe of the same blocks, and a piece of kind schematic an object.</summary>
 [Migration(124, "Block lists are recipes")]
 public sealed class M0124_BlockListsAreRecipes : Migration
 {
@@ -61,7 +54,6 @@ public sealed class M0124_BlockListsAreRecipes : Migration
     private static readonly string[] Settings =
         ["form", "species", "wood", "stems", "leader", "flow", "branchAngle", "levels", "whorled", "leafSize", "body", "cut", "builder"];
 
-    // A placement stating its blocks itself keeps where it stands and states the recipe in its place.
     private static void Inline(JsonSpan prop, JsonEdits edits)
     {
         edits.Insert(prop.Start + 1, $"{RecipeOf(prop)[1..^1]},");
@@ -81,8 +73,6 @@ public sealed class M0124_BlockListsAreRecipes : Migration
         return $"{{{string.Join(",", stated)}}}";
     }
 
-    // The parts of a copied tree in the order its rows first name them: its lowest course, the wood under its lowest leaf
-    // or stacked on that course without a gap, and everything else.
     private static List<(string Name, List<int[]> Rows)> PartsOf(List<int[]> rows)
     {
         var blocks = rows.Where(row => row.Length >= 5 && row[3] != Air).ToList();

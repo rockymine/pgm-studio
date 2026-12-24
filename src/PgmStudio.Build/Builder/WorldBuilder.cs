@@ -48,6 +48,7 @@ public static class WorldBuilder
         BuiltWorld Stopped(StageEnd? ended)
         {
             var (x, y, z) = SpawnOnGround();
+            options.MoveKinds?.Paint(site);
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
                                   built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.ThingLayers,
                                   ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
@@ -82,6 +83,7 @@ public static class WorldBuilder
         List<Finding>? complaints = built.Count > 0 || dressed.Declines.Count > 0 || colourless.Count > 0
             ? [.. built, .. dressed.Declines, .. colourless]
             : null;
+        options.MoveKinds?.Paint(site);
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
                               dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
     }
