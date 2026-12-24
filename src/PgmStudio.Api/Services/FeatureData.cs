@@ -45,9 +45,8 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     public Task<bool> HasScanAsync(long mapId, CancellationToken ct = default)
         => artifacts.HasAsync(mapId, ArtifactKind.SurfaceParquet, ct);
 
-    /// <summary>The canonical map bounding box (surface-layer extent saved at scan, islands-AABB fallback) —
-    /// the finite clip box for unbounded <c>half</c>/<c>negative</c> regions. Null when neither is available.</summary>
-    public async Task<((double, double, double, double) bounds, Dict dict)?> MapBboxAsync(long mapId, CancellationToken ct = default)
+    /// <summary>The columns of a map's scan, with the box as it is stored, which names its last column; or null.</summary>
+    public async Task<(ColumnRect Columns, Dict dict)?> MapBboxAsync(long mapId, CancellationToken ct = default)
     {
         await CurrentAsync(mapId, ct);
         return await MapBounds.ResolveAsync(artifacts, mapId, ct);
@@ -61,8 +60,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
 
     /// <summary>The columns a map's scan covers, or null where it was never scanned.</summary>
     public async Task<ColumnRect?> ScanFrameAsync(long mapId, CancellationToken ct) =>
-        (await MapBboxAsync(mapId, ct))?.bounds is var (minX, minZ, maxX, maxZ)
-            ? new ColumnRect((int)minX, (int)minZ, (int)maxX, (int)maxZ) : null;
+        (await MapBboxAsync(mapId, ct))?.Columns;
 
     public async Task<SegmentIndex?> SegmentsAsync(long mapId, CancellationToken ct = default)
     {
