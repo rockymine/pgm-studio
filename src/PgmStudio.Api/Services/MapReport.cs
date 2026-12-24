@@ -24,7 +24,7 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Render.Isometric;
 
 namespace PgmStudio.Api.Services;

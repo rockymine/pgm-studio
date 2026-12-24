@@ -1,5 +1,5 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using System.Globalization;
 using System.Text;
 using PgmStudio.Geom;
@@ -19,11 +19,11 @@ public static class ShapeEdges
     /// id.</summary>
     public static string? Text(string layoutJson, string shapeId)
     {
-        var layout = SketchLayout.Stated(layoutJson);
-        var layer = SketchLayout.Stack(layout).FirstOrDefault(drawn => drawn.Shapes.Any(shape => shape.Id == shapeId));
+        var sketch = SketchImages.Stated(layoutJson);
+        var layer = sketch.Layers.FirstOrDefault(drawn => drawn.Shapes.Any(shape => shape.Id == shapeId));
         if (layer?.Shapes.First(shape => shape.Id == shapeId) is not { } shape) return null;
 
-        var fold = layout.Fold();
+        var fold = sketch.Fold;
         var fanned = layer.Groups.Where(group => group.Mirrors).SelectMany(group => group.ShapeIds).ToHashSet();
         var group = layer.Groups.FirstOrDefault(listed => listed.ShapeIds.Contains(shapeId));
 
@@ -50,8 +50,8 @@ public static class ShapeEdges
             if (ring.Count < 3) continue;
             if (other.Id != shapeId) covers.Add((other.Id, ring));
             if (!fanned.Contains(other.Id)) continue;
-            for (var k = 1; k < fold.Order; k++)
-                covers.Add(($"{other.Id} (image)", fold.ImageRing(ring, k)));
+            foreach (var image in sketch.Further)
+                covers.Add(($"{other.Id} (image)", [.. SketchRasterizer.ShapeOf(sketch.Of(other, image)).Outline]));
         }
 
         var own = vertices.Select(point => new[] { point[0], point[1] }).ToList();

@@ -2,7 +2,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>The box, cylinder and sphere of a <see cref="SketchShape"/>: its body, runs, outline, bounds and mirror image.</summary>
 public static class SketchSolids

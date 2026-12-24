@@ -1,7 +1,6 @@
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
@@ -48,21 +47,21 @@ public static class SketchGround
     {
         var footprint = SketchRasterizer.Rasterize(layoutJson);
         if (footprint.Count == 0) return null;
+        var sketch = SketchImages.Parse(layoutJson);
         intent = intent.Played();
         var groups = SketchRasterizer.GroupOwners(layoutJson);
         var spawns = intent.Spawns.Where(spawn => spawn.Protection.Count > 0).ToList();
-        int TeamOf(double x, double z) => spawns.Count == 0 ? 0
-            : spawns.MinBy(spawn => Distance(spawn.Point.X, spawn.Point.Z, x + 0.5, z + 0.5))!.Stamp.Image;
+        int TeamOf(Column cell) => TeamTerritory.NearestSpawn(spawns, cell)?.Stamp.Image ?? 0;
 
         // A mirrored group's copies carry the image that drew them, which is the team the fan gives them; ground
         // drawn by hand on each side, unmirrored, belongs to the team whose spawn is nearest.
         var images = new Dictionary<Column, int>();
-        foreach (var ((_, x, z), image) in MirroredImages(layoutJson)) images[(x, z)] = image;
+        foreach (var ((_, x, z), image) in MirroredImages(sketch)) images[(x, z)] = image;
 
         var filled = new Dictionary<Column, (string Owner, int K)>();
         foreach (var (x, z) in footprint)
             filled[(x, z)] = (groups.GetValueOrDefault((x, z), GroundOwner),
-                images.TryGetValue((x, z), out var image) ? image : TeamOf(x, z));
+                images.TryGetValue((x, z), out var image) ? image : TeamOf((x, z)));
 
         var wools = intent.Wools ?? [];
         foreach (var spawn in spawns)
@@ -72,7 +71,7 @@ public static class SketchGround
 
         var build = (intent.Build?.Areas ?? []).SelectMany(area => area.Cells()).ToHashSet();
         var units = wools.Select(wool => wool.Stamp.Unit).Distinct().ToList();
-        var enclosures = wools.Count == 0 ? [] : SketchRasterizer.Enclosures(layoutJson);
+        var enclosures = wools.Count == 0 ? [] : SketchRasterizer.Enclosures(sketch);
         var rooms = wools.Where(wool => wool.Protection.Count > 0)
             .OrderBy(wool => units.IndexOf(wool.Stamp.Unit)).ThenBy(wool => wool.Stamp.Image)
             .Select(wool => new BoardWoolRoom(wool.Protection.SelectMany(ring => ring.Cells()).ToHashSet(), WallsRound(enclosures, wool)))
@@ -90,23 +89,18 @@ public static class SketchGround
         enclosures.FirstOrDefault(enclosure => wool.Layer == enclosure.PartsLayer && wool.Protection.Any(ring => ring.Cells().Any(enclosure.Floor.ContainsKey))) is not { } hall ? []
         : [.. hall.Void.Concat(hall.Fill).Concat(hall.Bedrock).Except(hall.Entries.SelectMany(entry => entry.Passage.Keys))];
 
-    /// <summary>Every cell a mirroring group's shape covers, keyed by the layer it covers it on, to the orbit image
-    /// that drew it. A cell no mirroring group draws is absent, which is ground drawn by hand on each side.</summary>
-    public static Dictionary<(string Layer, int X, int Z), int> MirroredImages(string layoutJson)
+    /// <summary>The image that drew each cell of a mirroring group, by layer; a cell of no such group is absent.</summary>
+    internal static Dictionary<(string Layer, int X, int Z), int> MirroredImages(SketchImages sketch)
     {
-        var state = SketchLayout.Parse(layoutJson);
-        var mirrored = SketchLayout.Stack(state)
+        var mirrored = sketch.Layers
             .SelectMany(layer => layer.Groups.Where(group => group.Mirrors).SelectMany(group => group.ShapeIds.Select(id => (layer.Id, id))))
             .ToHashSet();
         var images = new Dictionary<(string Layer, int X, int Z), int>();
-        foreach (var (cell, owners) in SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null))
+        foreach (var (cell, owners) in SketchRasterizer.ShapeScopeOwners(sketch, shape => shape.Role is null))
             if (mirrored.Contains((cell.Layer, owners[0].Shape))) images[cell] = owners[0].Image;
         return images;
     }
 
     /// <summary>Who a column standing in no group is owned by.</summary>
     public const string GroundOwner = "ground";
-
-    private static double Distance(double x1, double z1, double x2, double z2) =>
-        (x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2);
 }

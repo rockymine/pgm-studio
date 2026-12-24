@@ -3,7 +3,7 @@ using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Api.Services;
 

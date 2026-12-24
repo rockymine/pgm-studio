@@ -11,7 +11,6 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 

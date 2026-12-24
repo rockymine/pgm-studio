@@ -1,7 +1,8 @@
 using fNbt;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Solve;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
