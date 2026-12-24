@@ -1,27 +1,25 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using NetTopologySuite.Geometries;
-using Polygon = NetTopologySuite.Geometries.Polygon;
-using NetTopologySuite.Geometries.Utilities;
-using NetTopologySuite.Operation.Union;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Footprint;
 
-/// <summary>The islands of a scanned footprint: its connected landmasses, each with its size and its exact block outline.</summary>
+/// <summary>The connected landmasses of a scanned footprint, with their outlines.</summary>
 public static class IslandDetector
 {
-    private static readonly GeometryFactory Gf = new();
-
-    /// <summary>A detected island: 1-based id, block count, (min_x,min_z,max_x,max_z) extent, outline polygon.</summary>
-    public sealed record Island(int Id, int BlockCount, ColumnRect Bounds, Geometry Polygon);
+    /// <summary>One connected landmass.</summary>
+    /// <param name="Id">Its number, from 1.</param>
+    /// <param name="BlockCount">How many columns it holds.</param>
+    /// <param name="Bounds">The rectangle round all of them.</param>
+    /// <param name="Rings">The corners of its largest edge-joined part, then of each hole.</param>
+    public sealed record Island(int Id, int BlockCount, ColumnRect Bounds, IReadOnlyList<IReadOnlyList<double[]>> Rings);
 
     /// <summary>The islands of a footprint, numbered from 1 with the largest first.</summary>
     public static List<Island> Detect(IEnumerable<Column> coords, int minIslandSize = 10, Neighbours neighbours = Neighbours.Eight)
         => [.. Parts(coords, neighbours)
             .Where(cells => cells.Count >= minIslandSize)
             .OrderByDescending(cells => cells.Count)
-            .Select((cells, index) => new Island(index + 1, cells.Count, cells.Bounds, BlocksToPolygon(cells)))];
+            .Select((cells, index) => new Island(index + 1, cells.Count, cells.Bounds, Outline(cells)))];
 
     /// <summary>
     /// Height-aware island detection. Like <see cref="Detect"/>, but two adjacent base
@@ -49,7 +47,7 @@ public static class IslandDetector
             if (comp.Count < minIslandSize) continue;
             var ys = comp.Select(c => yByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) continue;   // floating build over void
-            islands.Add(new Island(0, comp.Count, comp.Bounds, BlocksToPolygon(comp)));
+            islands.Add(new Island(0, comp.Count, comp.Bounds, Outline(comp)));
         }
 
         var ordered = islands.OrderByDescending(i => i.BlockCount).ToList();
@@ -92,7 +90,7 @@ public static class IslandDetector
             if (comp.Count < minIslandSize) continue;
             var ys = comp.Select(c => baseByCell[c]).OrderBy(v => v).ToList();
             if (ys[ys.Count / 2] > terrainY + heightOutlierMargin) continue;   // floating build over void
-            islands.Add(new Island(0, comp.Count, comp.Bounds, BlocksToPolygon(comp)));
+            islands.Add(new Island(0, comp.Count, comp.Bounds, Outline(comp)));
         }
         var ordered = islands.OrderByDescending(i => i.BlockCount).ToList();
         for (var i = 0; i < ordered.Count; i++) ordered[i] = ordered[i] with { Id = i + 1 };
@@ -201,7 +199,7 @@ public static class IslandDetector
         => Parts(yByCell.Keys, neighbours,
             (a, b) => Math.Abs(yByCell[a] - yByCell[b]) <= heightTolerance);
 
-    /// <summary>Serialise islands to the <c>islands.json</c> format (GeoJSON polygons, matching Shapely's <c>mapping()</c>).</summary>
+    /// <summary>Serialise islands to the <c>islands.json</c> format (GeoJSON polygons).</summary>
     public static string SerializeJson(IReadOnlyList<Island> islands)
     {
         var arr = new JsonArray();
@@ -212,7 +210,7 @@ public static class IslandDetector
                 ["id"] = isl.Id,
                 ["block_count"] = isl.BlockCount,
                 ["bounds"] = new JsonArray(isl.Bounds.MinX, isl.Bounds.MinZ, isl.Bounds.MaxX, isl.Bounds.MaxZ),
-                ["polygon"] = PolygonToGeoJson(isl.Polygon),
+                ["polygon"] = new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray([.. isl.Rings.Select(Closed)]) },
             });
         }
         return arr.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
@@ -221,55 +219,9 @@ public static class IslandDetector
     private static IEnumerable<Columns> Parts(IEnumerable<Column> cells, Neighbours neighbours, Func<Column, Column, bool>? joins = null) =>
         Columns.Of(cells).Components(neighbours, joins).OrderBy(part => part.Min(cell => (cell.X, cell.Z)));
 
-    private static Geometry BlocksToPolygon(Columns comp)
-    {
-        // Union one rectangle per maximal horizontal run rather than one square per cell: the covered area
-        // (and therefore the union polygon) is identical, but GEOS gets ~rows-many inputs instead of cells-many
-        // — the unit-square union was the finish-step hotspot.
-        var rects = new List<Geometry>();
-        foreach (var row in comp.GroupBy(c => c.Z))
-        {
-            var xs = row.Select(c => c.X).OrderBy(x => x).ToList();
-            int start = xs[0], prev = xs[0];
-            for (var i = 1; i < xs.Count; i++)
-            {
-                if (xs[i] == prev + 1) { prev = xs[i]; continue; }
-                rects.Add(Gf.ToGeometry(new Envelope(start, prev + 1, row.Key, row.Key + 1)));
-                start = prev = xs[i];
-            }
-            rects.Add(Gf.ToGeometry(new Envelope(start, prev + 1, row.Key, row.Key + 1)));
-        }
-        var poly = UnaryUnionOp.Union((IEnumerable<Geometry>)rects);
-        if (!poly.IsValid) poly = GeometryFixer.Fix(poly);
-        // Diagonal-only touches can split into a MultiPolygon — keep the largest part.
-        if (poly is MultiPolygon mp && mp.NumGeometries > 0)
-        {
-            Geometry largest = mp.GetGeometryN(0);
-            for (var i = 1; i < mp.NumGeometries; i++)
-                if (mp.GetGeometryN(i).Area > largest.Area) largest = mp.GetGeometryN(i);
-            poly = largest;
-        }
-        return poly;
-    }
+    private static List<List<double[]>> Outline(Columns part) =>
+        RectilinearUnion.Rings(part.Components().MaxBy(joined => joined.Count)!).Single();
 
-    private static JsonObject PolygonToGeoJson(Geometry geom)
-    {
-        var rings = new JsonArray();
-        if (geom is Polygon p)
-        {
-            rings.Add(RingToJson(p.ExteriorRing));
-            foreach (var hole in p.InteriorRings) rings.Add(RingToJson(hole));
-        }
-        return new JsonObject { ["type"] = "Polygon", ["coordinates"] = rings };
-    }
-
-    private static JsonArray RingToJson(LineString ring)
-    {
-        // The footprint is built in the X/Y plane (boxes are Envelope(x, x+1, z, z+1)), so the
-        // map's z ordinate lives in Coordinate.Y — emit GeoJSON (x, z) pairs accordingly.
-        var pts = new JsonArray();
-        foreach (var c in ring.Coordinates)
-            pts.Add(new JsonArray(c.X, c.Y));
-        return pts;
-    }
+    private static JsonArray Closed(IReadOnlyList<double[]> ring) =>
+        new([.. ring.Append(ring[0]).Select(corner => new JsonArray(corner[0], corner[1]))]);
 }

@@ -103,7 +103,7 @@ public static class TerrainBuilder
         return spans;
     }
 
-    /// <summary>The surfaces of the ground <paramref name="log"/> holds, with a run cut away whole kept at its stated height.</summary>
+    /// <summary>The surfaces of the ground <paramref name="log"/> holds; a run with no block left is no ground.</summary>
     /// <param name="world">The world it is laid in.</param>
     /// <param name="log">The log of its steps.</param>
     /// <param name="columns">Which courses each layer drew.</param>
@@ -118,7 +118,9 @@ public static class TerrainBuilder
         {
             var drawn = CourseSet.Span(run.YFloor, run.YTop - 1);
             var held = log.StackAt(run.X, run.Z).Aggregate(default(CourseSet), (all, piece) => all.Union(piece.Courses.Intersect(drawn)));
-            var (floor, top) = held.IsEmpty ? (Math.Clamp(run.YFloor, 0, VoxelWorld.MaxHeight), SurfaceOver(run.YTop)) : (held.Lowest, held.Highest + 1);
+            if (held.IsEmpty) continue;
+
+            var (floor, top) = (held.Lowest, held.Highest + 1);
             Raise(surface, run.Cell, top);
 
             if (!byLayer.TryGetValue(run.Layer, out var tops)) byLayer[run.Layer] = tops = [];

@@ -176,6 +176,7 @@ Columns.Reached(IEnumerable<Column>,Neighbours,Func<Column,Column,bool>?)	A4	The
 Columns.Rim(Neighbours)	A4	The columns of the set that have a neighbours step to a column outside it: its rim, round its outside and round every hole.	
 Columns.Rings(int,Neighbours)	A4	The set and the rings round it, out to count steps: entry k holds the columns whose fewest neighbours steps to the set number exactly k, so entry 0 is the set itself.	
 Columns.RunsAlong(ColumnRect)	A4	How many unbroken runs of held columns lie along line, a rectangle one column wide or one column deep, read from its low end.	
+Columns.SharedWith(Turn,double,double)	A4	The area the set and its image both cover, as a share of what either covers, 0 when empty.	
 Columns.Shifted(Side,int)	A4	Every column moved steps blocks toward side.	
 Columns.Shifted(int,int)	A4	Every column moved by dx and dz.	
 Columns.Shrunk(int,Neighbours)	A4	The set shrunk by steps steps: a column stays while every neighbours step from it is held.	

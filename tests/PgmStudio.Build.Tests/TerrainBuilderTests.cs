@@ -101,4 +101,17 @@ public sealed class TerrainBuilderTests
         await Assert.That(read.SurfaceTop[(1, 0)]).IsEqualTo(6);
         await Assert.That(read.SurfaceByLayer.Values.Single()[(0, 0)]).IsEqualTo(4);
     }
+
+    [Test]
+    public async Task A_layer_cut_down_to_nothing_is_no_ground()
+    {
+        var columns = new[] { Seg(0, 0, 0, 6), Seg(0, 0, 9, 11) with { Layer = "deck" } };
+        var laid = TerrainBuilder.Build(columns);
+        laid.Record.AddStep(new BuildStep(BuildStages.Ground, BuildOperations.Change, new PieceId(PieceKinds.Modifier, "cut", 0))
+            { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(9, 10) })] });
+
+        var read = TerrainBuilder.Read(laid.World, laid.Record, columns, null);
+        await Assert.That(read.SurfaceTop[(0, 0)]).IsEqualTo(6);
+        await Assert.That(read.SurfaceByLayer.ContainsKey("deck")).IsFalse();
+    }
 }
