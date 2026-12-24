@@ -194,7 +194,7 @@ of the map that laid it.
 
 **The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
 intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of
-the document and the `Walk` station of the world, asks the `Document` station and writes the XML. `BuildAndCompose` is
+the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML. `BuildAndCompose` is
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
 that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
 

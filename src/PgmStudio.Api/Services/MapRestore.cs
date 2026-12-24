@@ -53,7 +53,7 @@ public static class MapRestore
 
         if (writes.TryGetValue(ArtifactKind.SketchLayoutJson, out var layout))
         {
-            var styles = SketchMaterialGate.Check(Encoding.UTF8.GetString(layout));
+            var styles = MaterialCheck.Check(Encoding.UTF8.GetString(layout));
             if (styles.Refuses) return new(new Refusal(400, "invalid style or theme", [.. styles.Refusals]));
         }
 

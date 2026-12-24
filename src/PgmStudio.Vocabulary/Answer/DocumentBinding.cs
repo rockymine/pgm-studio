@@ -1,7 +1,6 @@
 using System.Text.Json;
-using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Api.Services;
+namespace PgmStudio.Vocabulary;
 
 /// <summary>
 /// Whether a posted document binds onto the record it is stored as, asked before it is stored.
