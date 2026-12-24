@@ -46,6 +46,16 @@ public sealed class MapFileReadBackTests
     }
 
     [Test]
+    public async Task A_map_nobody_builds_on_states_an_area_the_file_leaves_out()
+    {
+        foreach (var mode in new[] { BuildModes.Never, BuildModes.Only })
+        {
+            var closed = Intent() with { Build = Intent().Build! with { Mode = mode } };
+            await Assert.That(MapFileReadBack.Fault(Written(closed), Standing.Stated(closed))).IsNull();
+        }
+    }
+
+    [Test]
     public async Task A_file_that_lost_its_regions_is_a_studio_fault_naming_them()
     {
         var fault = MapFileReadBack.Fault(Written(Bare()), Standing.Stated(Intent()));

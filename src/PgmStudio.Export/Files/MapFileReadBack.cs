@@ -36,6 +36,7 @@ public static class MapFileReadBack
             yield return "spawn protection";
         if ((intent.Wools ?? []).Any(wool => standing.ProtectionOf(wool).Count > 0) && !facets.Any(facet => facet is { Category: "wool", Subtype: "room" }))
             yield return "wool rooms";
-        if (intent.Build is { Areas.Count: > 0 } && !facets.Any(facet => facet.Category == "build")) yield return "build areas";
+        if (standing.Build is { Areas.Count: > 0 } build && build.ModeFor(intent) == BuildModes.Void && !facets.Any(facet => facet.Category == "build"))
+            yield return "build areas";
     }
 }

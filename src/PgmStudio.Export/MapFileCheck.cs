@@ -31,7 +31,7 @@ public static class MapFileCheck
     public static Findings Of(ComposedMap map) => new(
     [
         .. Gamemodes(map), .. Flags(map), .. IsAMap(map), .. WoolMonuments(map),
-        .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map),
+        .. BuildAreas(map), .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map),
     ]);
 
     /// <summary><b><c>OB20</c> — every declared <c>gamemode</c> is one PGM has.</b> An id outside PGM's closed enum
@@ -52,6 +52,11 @@ public static class MapFileCheck
     public static IEnumerable<Finding> WoolMonuments(ComposedMap map) => map.Authored
         ? [.. MapValidity.Check(map.Doc), .. map.Standing is { } standing ? WoolTeams.Monuments(standing.Intent, standing) : []]
         : Findings.None;
+
+    /// <summary>The build areas of an authored map stand in its document.</summary>
+    public static IEnumerable<Finding> BuildAreas(ComposedMap map) =>
+        map is { Authored: true, Intent.Build.Areas.Count: > 0 } && RegionCategorizer.DeriveFacets(map.Doc).Values.All(facet => facet.Category != "build")
+            ? [new Finding(ExportRules.RegionsReadBack, "not written as the game settings set them: build areas", Severity.Complaint)] : [];
 
     /// <summary>Every include the map names has a body the studio knows, asked of all but those the export wrote itself.</summary>
     public static IEnumerable<Finding> UnresolvedIncludes(ComposedMap map) =>

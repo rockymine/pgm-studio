@@ -197,7 +197,7 @@ public sealed class RulesEndpointTests
     {
         var internals = await RulesAsync("?category=INTERNAL");
 
-        await Assert.That(internals.Select(rule => rule.Rule!).Distinct()).IsEquivalentTo(new[] { "EX3", "GS2", "RQ2", "RQ6" });
+        await Assert.That(internals.Select(rule => rule.Rule!).Distinct()).IsEquivalentTo(new[] { "EX3", "EX8", "GS2", "RQ2", "RQ6" });
         await Assert.That(internals.All(rule => rule.Category == "internal")).IsTrue();
     }
 

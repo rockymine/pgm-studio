@@ -552,17 +552,18 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Flags | on a map read from a world, does every flag start where the scan stands a banner — `OB36` | yes |
 | A map | a spawn, a team where there is an objective, every stated piece carried, every shop reference defined — `EX2`–`EX4`, `SH1`; a destroy map's mode ladder and a capture point's `required` and score — `OB26`–`OB28` | `EX2`–`EX4`, `SH1` |
 | Wool monuments | does every wool have a monument, and one for each team but its defender, against the intent the document was composed from — `OB34` | no |
+| Build areas in the file | does the map file hold the build areas the phases set — `EX8`; a map nobody builds on leaves them out and is complained of | no |
 | A spawn per team | does every team the map declares have a spawn naming it — `EX9` | no |
 | Reachability | can every spawn and objective — wool, monument, core, capture point, flag post, score box — be reached on foot, across terrain and, where players build, build geometry — `EX1` | yes |
 | Kit reach | does each team's kit pay for the way to every wool it captures, and on a board the studio built to every goal — `OB39` | no |
 | Dead ground | on a map players build on, is there ground a player stands on that nobody may edit — `EZ1` | no |
-
-**Every written map file is read back** (`MapFileReadBack`). A file that changes when it is read, or lacks a spawn
-protection, a wool room or the build areas the phases set, is the studio's fault. The export answers 500 and names it.
 | Goals are found | on a board the studio built, is every wool room within a 20 block walk of open sky, a wool room whose roof an enclosure laid excepted (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`), and not raised 8 or more blocks over the ground round it with fewer than 40 columns within 4 blocks level with where a player stands at it (`OB50`); every walk these checks take is the one placing the fewest blocks; each finding names the build step whose blocks roof or hide the room. Monuments and cores are asked the same under *Criteria* | no |
 | Criteria | on a board the studio built, does every criterion of the catalogue hold (`GET /api/map/{slug}/criteria` lists them, with what each reads and its limits); a failing criterion cites the rule it stands for (`OB40`–`OB42`, `OB50`, `OB51` for monuments and cores, `WL14`, `WL21`, `WL23`, `PL13`, `PL17`) where one does, and names the blocks it fails at. *Reachability*, *Kit reach* and *Dead ground* are criteria here | `PL13`, `EX1` |
 | Solid ground | on a map built on over the void, does every spawn, wool source and monument sit over solid ground — `EZ5` | no |
 | Build areas | does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan (on a drawn map, the layout as it stands now); does the mid build region close the front between the teams — `EZ8` per offered crossing, `EZ9` for a zone short of the front at both ends; *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
+
+**Every written map file is read back** (`MapFileReadBack`). A file that changes when it is read, or lacks a spawn
+protection, a wool room or the build areas the phases set, is the studio's fault. The export answers 500 and names it.
 
 They are drawn as check rows over a single static top-down picture of the map — real island geometry, the
 orbit-filled build bridges, and the spawn and objective nodes in their team and dye colours — which is the

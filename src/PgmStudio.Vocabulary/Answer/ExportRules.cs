@@ -49,6 +49,12 @@ public static class ExportRules
         Name = "no author", Group = CriteriaGroups.Reading)]
     public const string NoAuthor = "EX6";
 
+    /// <summary>A build area of the game settings that the map file does not hold.</summary>
+    /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
+    [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio,
+        Name = "regions read back", Group = CriteriaGroups.Reading)]
+    public const string RegionsReadBack = "EX8";
+
     /// <summary>A team the map declares has no spawn.</summary>
     /// <remarks>Add a spawn for the team to the <c>spawns</c> of the game settings.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Spawn,
