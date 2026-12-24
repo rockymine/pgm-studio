@@ -81,7 +81,7 @@ public sealed class ExportGateChainTests
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
-        await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("refused by unknown gamemode");
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo(ObjectiveRules.UnknownGamemode);
     }
 
@@ -93,26 +93,22 @@ public sealed class ExportGateChainTests
         var result = MapExport.BuildAndWrite(Doc(), TwoIslands, Intent());
 
         await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("the map cannot be played");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("refused by everything reached");
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX1");
     }
 
-    /// <summary>A board refused by several gates hears all of them at once, each named in the error and each with its
+    /// <summary>A board refused by several rules hears all of them at once, each named in the error and each with its
     /// own findings.</summary>
     [Test]
-    public async Task A_board_several_gates_refuse_names_every_one()
+    public async Task A_board_several_rules_refuse_names_every_one()
     {
         var result = MapExport.BuildAndWrite(Doc("not-a-real-mode"), TwoIslands, Intent());
 
         var rules = result.Refusal!.Findings.Select(finding => finding.Rule).ToList();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode; the map cannot be played");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("refused by unknown gamemode; everything reached");
         await Assert.That(rules).Contains(ObjectiveRules.UnknownGamemode);
         await Assert.That(rules).Contains(ExportRules.NotTraversable);
         await Assert.That(result.Refusal!.Findings.All(finding => finding.Refuses)).IsTrue();
-        await Assert.That(result.Refusal!.Findings.Single(finding => finding.Rule == ObjectiveRules.UnknownGamemode).Gate)
-            .IsEqualTo("unknown gamemode");
-        await Assert.That(result.Refusal!.Findings.Select(finding => finding.Gate!).Distinct())
-            .IsEquivalentTo(result.Refusal!.Error.Split("; "));
     }
 
     /// <summary>A check that breaks after an earlier gate refused leaves the refusal incomplete, and the refusal says
@@ -125,7 +121,7 @@ public sealed class ExportGateChainTests
         await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
         var missing = result.Refusal!.Findings.Single(finding => finding.Rule == ExportRules.NotAsked);
         await Assert.That(missing.Severity).IsNull();
-        await Assert.That(missing.Message).Contains("the map file, the walk");
+        await Assert.That(missing.Message).Contains("the map file, the built map");
     }
 
     /// <summary>Asked to override its refusals, the board cut in two is exported: its world and its map file are
@@ -175,7 +171,7 @@ public sealed class ExportGateChainTests
         var result = MapExport.BuildAndWrite(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools, overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo(ExportGates.Play);
+        await Assert.That(result.Refusal!.Error).Contains(RuleNames.NameOf(ObjectiveRules.TwoTeamOnly));
         await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
     }
 
@@ -186,25 +182,25 @@ public sealed class ExportGateChainTests
         var tower = OneIsland.Replace("\"height\":1}", "\"height\":1},{\"id\":\"tower\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":0,\"min_z\":8,\"max_x\":10,\"max_z\":18,\"height\":12}", StringComparison.Ordinal);
         var built = BuiltWorlds.Of(tower, Intent()) with { Declined = [declined] };
 
-        var gates = MapExport.Ask(Doc(), built, Intent(), tower);
+        var answer = MapExport.Ask(Doc(), built, Intent(), tower);
 
-        var failed = CriteriaCatalogue.Judge(gates.Walk!.Space!).Where(judgement => !judgement.Met).Select(judgement => judgement.Raised()).ToList();
-        await Assert.That(gates.Walk!.Space!.Board).IsNotNull();
+        var failed = CriteriaCatalogue.Judge(answer.Walk!.Space!).Where(judgement => !judgement.Met).Select(judgement => judgement.Raised()).ToList();
+        await Assert.That(answer.Walk!.Space!.Board).IsNotNull();
         await Assert.That(failed.Any(finding => finding.Name == PieceCriteria.PieceTopReached.Name && finding.Severity is null)).IsTrue();
-        await Assert.That(gates.Raised).Contains(declined);
-        await Assert.That(failed.Select(finding => finding.Message).Except(gates.Raised.Select(finding => finding.Message))).IsEmpty();
-        await Assert.That(gates.Refusal).IsNull();
+        await Assert.That(answer.Raised).Contains(declined);
+        await Assert.That(failed.Select(finding => finding.Message).Except(answer.Raised.Select(finding => finding.Message))).IsEmpty();
+        await Assert.That(answer.Refusal).IsNull();
     }
 
     [Test]
     public async Task An_export_after_a_preflight_takes_the_answers_the_preflight_got()
     {
-        var built = BuiltWorlds.Of(OneIsland, Intent());
+        var built = BuiltWorlds.Of(OneIsland, Intent()) with { };
         var preflight = MapExport.Ask(Doc(), built, Intent(), OneIsland);
 
         var export = MapExport.Ask(Doc(), built, Intent(), OneIsland, decorate: doc => doc["authors"] = new List<object?> { new Dictionary<string, object?> { ["name"] = "someone" } });
 
-        await Assert.That(preflight.Each.Count(entry => entry.Findings.Count > 0)).IsGreaterThan(0);
+        await Assert.That(preflight.Raised.Count).IsGreaterThan(0);
         await Assert.That(export.Raised).IsEquivalentTo(preflight.Raised);
         await Assert.That(export.Walk!.Doc!.ContainsKey("authors")).IsTrue();
         await Assert.That(ReferenceEquals(export.Walk.Ground.Passable, preflight.Walk!.Ground.Passable)).IsTrue();
@@ -214,7 +210,7 @@ public sealed class ExportGateChainTests
     [Test]
     public async Task A_changed_document_is_judged_again()
     {
-        var built = BuiltWorlds.Of(OneIsland, Intent());
+        var built = BuiltWorlds.Of(OneIsland, Intent()) with { };
         var stored = MapExport.Ask(Doc(), built, Intent(), OneIsland);
 
         var rules = MapExport.Ask(Doc(), built, Intent(), OneIsland, decorate: doc => doc["max_build_height"] = 7);
@@ -224,6 +220,43 @@ public sealed class ExportGateChainTests
 
         foreach (var changed in new[] { rules, layout, places, intent })
             await Assert.That(ReferenceEquals(changed.Walk!.Ground, stored.Walk!.Ground)).IsFalse();
+    }
+
+    [Test]
+    public async Task What_the_drawn_board_and_the_built_map_both_fail_is_listed_once_as_built()
+    {
+        static Finding Fails(string name, string subject, string message, Severity severity = Severity.Complaint) =>
+            new(null, message, severity, Subjects: [subject]) { Name = name };
+        var answer = new ExportAnswer([],
+            List: new([Fails("ground off ways", "map", "drawn"), Fails("land in one piece", "map", "refused", Severity.Refusal), Fails("lane length", "lane 1", "drawn"), Fails("lane length", "lane 2", "drawn alone")]),
+            File: Findings.None,
+            Map: new([Fails("ground off ways", "map", "built"), Fails("lane length", "lane 1", "built"), Fails("land in one piece", "map", "built")]));
+
+        await Assert.That(answer.Raised.Select(finding => (finding.Name, finding.Message))).IsEquivalentTo([
+            ("land in one piece", "refused"), ("lane length", "drawn alone"),
+            ("ground off ways", "built"), ("lane length", "built"), ("land in one piece", "built")]);
+        await Assert.That(answer.Refusal).IsNotNull();
+    }
+
+    /// <summary>Takes out of the document what bounds building.</summary>
+    private static void LoseTheBuildAreas(Dict doc)
+    {
+        var rules = (List<object?>)doc["apply_rules"]!;
+        rules.RemoveAll(rule => rule is Dict stated && stated.Values.Any(value => value is string word && word.Contains("build")));
+        var regions = (Dict)doc["regions"]!;
+        foreach (var id in regions.Keys.Where(id => id.Contains("build")).ToList()) regions.Remove(id);
+    }
+
+    [Test]
+    public async Task A_file_written_without_the_build_area_the_settings_state_stops_the_export_as_a_studio_fault()
+    {
+        var intent = Intent() with { Build = new BuildIntent { MaxHeight = 40, Areas = [new Rectangle(-10, -10, 10, 10)] } };
+        var whole = MapExport.BuildAndWrite(Doc(), OneIsland, intent);
+        var lost = MapExport.BuildAndWrite(Doc(), OneIsland, intent, decorate: LoseTheBuildAreas);
+
+        await Assert.That(whole.Refusal).IsNull();
+        await Assert.That(lost.Refusal!.Status).IsEqualTo(500).Because(lost.Refusal.Message);
+        await Assert.That(lost.Refusal.Findings.Single().Message).Contains("build areas");
     }
 
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
@@ -304,7 +337,7 @@ public sealed class ExportGateChainTests
     {
         var cut = MapExport.BuildAndWrite(Doc(), TwoIslands, FlagIntent());
 
-        await Assert.That(cut.Refusal?.Error).IsEqualTo("the map cannot be played");
+        await Assert.That(cut.Refusal?.Error).IsEqualTo("refused by everything reached");
         await Assert.That(cut.Refusal!.Findings.Single().Subjects!).Contains("flagPost:0-0#0");
 
         var joined = MapExport.BuildAndWrite(Doc(), OneIsland, FlagIntent());

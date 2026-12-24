@@ -161,7 +161,7 @@ internal sealed class MapReport(
             .OrderByDescending(route => route.WorstStep)
             .Select(route => ((string?)route.Read.Name, route.WorstStep)).FirstOrDefault();
         var (walked, scrambled, barrier) = (slopes?.Walked ?? 0, slopes?.Scrambled ?? 0, slopes?.Barrier ?? 0);
-        var (placed, declined) = (built.Dressing.Placements.Count, built.Dressing.Declines.Count);
+        var (placed, declined) = (built.Dressing.Placements.Count, built.Dressing.Declines.Count(finding => finding.Declines));
         var headline = new MapReportHeadlineDto(walked, scrambled, barrier, placed, declined, worstStep, worstRoute,
             [.. Says(walked, scrambled, barrier, placed, declined, worstStep, worstRoute)]);
 
@@ -230,8 +230,8 @@ internal sealed class MapReport(
         text.Append(CultureInfo.InvariantCulture, $"progress {findings.Progress}\n");
         if (findings.Findings.Count == 0) text.Append("nothing wrong that the stored documents can say\n");
         foreach (var finding in findings.Findings) text.Append(finding.Line).Append('\n');
-        foreach (var gate in findings.Unasked)
-            text.Append(gate.Line).Append('\n');
+        foreach (var finding in findings.Unasked)
+            text.Append(finding.Line).Append('\n');
         return text.ToString();
     }
 

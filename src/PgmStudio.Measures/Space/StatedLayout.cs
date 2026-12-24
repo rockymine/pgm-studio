@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
@@ -41,11 +42,18 @@ public sealed record StatedLayer(string Name, IReadOnlyDictionary<Column, int> L
 public sealed record StatedEnclosure(string Id, CourseSet Hall, IReadOnlyCollection<Column> Ring, IReadOnlyCollection<Column> Fill,
     IReadOnlyDictionary<Column, int> Slab, bool Whole = true);
 
-/// <summary>What a map states before a block is laid: rectangles laid against each other, and the ground with its underground sections.</summary>
+/// <summary>A piece with every block its recipe states.</summary>
+/// <param name="Piece">The piece.</param>
+/// <param name="Blocks">Every block, landed or not.</param>
+public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks);
+
+/// <summary>What a map states before a block is laid: rectangles laid against each other, the ground with its underground sections, and pieces block by block.</summary>
 /// <param name="Rects">The rectangles, numbered in this order.</param>
 /// <param name="Layers">The ground, layer by layer, or null where it is not known.</param>
 /// <param name="Enclosures">The underground sections, or null where they are not known.</param>
-public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null)
+/// <param name="Pieces">The pieces known block by block, or null where none is.</param>
+public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null,
+    IReadOnlyList<StatedPiece>? Pieces = null)
 {
     /// <summary>The rectangles stated as <paramref name="role"/>, as subjects.</summary>
     public IEnumerable<Subject> Named(string role) => Every.Where(subject => At(subject).Role == role);

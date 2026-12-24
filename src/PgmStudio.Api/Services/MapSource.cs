@@ -18,7 +18,6 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 
@@ -159,6 +158,7 @@ public static class MapSource
         var styles = MaterialCheck.Check(layoutJson);
         if (styles.Refuses) return new(new Refusal(400, "invalid style or theme", [.. styles.Refusals]));
         Complaints.Add(http, styles);
+        Complaints.UnreadParts(http, layoutJson);
         if (StatedIntent.Read(intentJson) is { } intent
             && (StatedIntent.Refused(intent, "intent") ?? IntentWrite.Unprojectable([], PlayIds.Assign(intent))) is { } unstorable)
             return new(unstorable);

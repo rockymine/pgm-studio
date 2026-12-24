@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
@@ -72,7 +73,8 @@ public static class Relations
     /// <summary>Whether the first subject shares no block and no block face with another piece of the second's kind.</summary>
     public static Reading SharesNoFace(Space space, Subject first, Subject second) =>
         Distance.Touching(space, first.OnePiece(), second.Word!) is { } met
-            ? new Reading(false, Where: [met.At], Says: $"it meets {met.Piece} there", Against: met.Piece)
+            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece} there"
+                + (Distance.Clear(space, first.OnePiece(), second.Word!) is var (side, blocks) ? $", and stands clear of every {second} {Wording.Count(blocks, "block")} further {side.Word()}" : ""))
             : true;
 
     /// <summary>Whether no column of the first subject shares a side with a piece of the second's kind.</summary>
@@ -170,9 +172,13 @@ public static class Relations
             || Cover.Faces(world, x, y, z, beside => beside.Is(BlockTag.Liquid)).Count > 0);
 
     /// <summary>Whether a <paramref name="paint"/> of a stated theme coloured the top block of each ground column.</summary>
-    public static Reading? GroundPainted(Space space, Subject map, Other paint) => Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
-        space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
-        || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(piece)));
+    public static Reading? GroundPainted(Space space, Subject map, Other paint)
+    {
+        var read = Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
+            space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
+            || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(piece)));
+        return read is { Where: { Count: > 0 } bare } ? read with { Says = $"no theme paints it, {WayGround.Patches(Columns.Of(bare.Select(block => block.Column)))}" } : read;
+    }
 
     /// <summary>Whether bedrock stands only in one of the pieces <paramref name="allowed"/> or as the world's floor.</summary>
     public static Reading? BedrockWhereAllowed(Space space, Subject map, Other allowed) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>

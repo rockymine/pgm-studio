@@ -1,8 +1,8 @@
 # How the studio says no
 
-Every gate in the studio answers in one shape, the **finding**. A plan refused for its structure, a house style
+Every check in the studio answers in one shape, the **finding**. A plan refused for its structure, a house style
 refused for its blocks and a map refused at export for its gamemode all answer findings, so a client reads a
-refusal the same way whichever gate raised it. This document says what a finding, a refusal, a complaint and a
+refusal the same way whichever check raised it. This document says what a finding, a refusal, a complaint and a
 rule are. The rules themselves are served by the studio: `GET /api/rules` lists every one, and this document
 lists none.
 
@@ -36,7 +36,6 @@ everything I posted survive*.
 |---|---|
 | `group` | what it is about: `ground`, `zones`, `goals`, `pieces`, `layout`, `blocks`, `reading` or `request` |
 | `stage` | the stage of the build that found it: `ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`. Absent for a fault of a document or of the finished map |
-| `gate` | the gate of the export that refused with it. Absent on every other finding |
 | `blocks` | how many blocks (`count`), the box around them (`min` and `max`, both blocks of the box) and the first ten (`listed`), each x, y, z. Absent where it names none |
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 
@@ -93,7 +92,7 @@ the open task that would resolve it.
 }
 ```
 
-`Finding` lives in `PgmStudio.Vocabulary`, the leaf every gate, the HTTP surface and the client reach, so the JSON
+`Finding` lives in `PgmStudio.Vocabulary`, the leaf every check, the HTTP surface and the client reach, so the JSON
 above is the record itself. A rule's category and concerns belong to the rule, and a caller joins them from
 `GET /api/rules`.
 
@@ -110,7 +109,7 @@ above is the record itself. A rule's category and concerns belong to the rule, a
 A rule without `stops` never refuses. A wrong look or a wrong size is a complaint, and an author keeps the number of
 complaints small. The code check `words-refusal` fails a finding that refuses under a rule naming no ground.
 
-A refusal is the gate's label, one sentence, and the findings:
+A refusal is a label, one sentence, and the findings:
 
 ```json
 {
@@ -120,17 +119,20 @@ A refusal is the gate's label, one sentence, and the findings:
 }
 ```
 
-`error` names the **gate**, so a client can show something before it reads a finding. `message` is the
+`error` is a short label, so a client can show something before it reads a finding. `message` is the
 findings' sentences joined with `; `.
 
-**An export names every gate that refuses it.** All the gates are asked before one stops the export, so `error` joins
-their names with `; ` for a person to read, and each refusal in `findings` names its own in `gate`. A reader takes the
-gate from there and never splits `error`.
+**An export names every rule that refuses it.** The stored documents, the map file and the built map are all asked before
+one stops the export, so `error` is `refused by` and the names of the rules, joined with `; ` for a person to read. A
+reader takes the rules from `findings` and never splits `error`.
 
-**The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExport.Ask`, so a
-refusal of one is a refusal of the other, each naming its `gate`. Both also list what the build said while it ran and
+**The pre-flight asks the same.** `GET /map/{slug}/preflight` and the export call `MapExport.Ask`, so a refusal of one is
+a refusal of the other. Both also list what the build said while it ran and
 every criterion the map fails, which is a report where the criterion has no verdict. A report stops nothing. So
 `/criteria` and the preview name nothing the pre-flight leaves out.
+
+**What the drawn board and the built map both fail is listed once**, with the number of the built map. The drawn board
+is flat, so its walks are measured shorter or longer. A refusal of the drawn board stays.
 
 **Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each
 (`Findings.InOrder`). The findings under a refusal keep the order of the document they fault.
@@ -147,9 +149,9 @@ narrow together, through the one `FindingFilter`:
 `exportReady` and `refuses` speak of the whole map whatever is listed.
 
 **A refusal says which checks did not answer.** A build that ended early has no finished map to ask, and a check can
-break on what an earlier gate refused. One report, `EX13`, then names what was not asked.
+break on what an earlier one refused. One report, `EX13`, then names what was not asked.
 
-**A request with `format=text` is refused in text**: the gate's label on the first line, then each finding on a line of
+**A request with `format=text` is refused in text**: the label on the first line, then each finding on a line of
 its own, as `Finding.Line` writes it.
 
 **The status code says what kind of request failed.** 400 is a document wrong as posted, 404 a subject the
@@ -167,14 +169,14 @@ the verbs the path takes in `Allow`, and 415 for a content type the route does n
 
 **Complaints and declines ride a success under `warnings`.** A 2xx JSON object carries the key when something was
 complained about or declined, and no key when nothing was, so a caller reads `warnings ?? []`. Middleware writes
-it over whatever the route answered, so a route that ran a gate never drops a complaint or a decline.
+it over whatever the route answered, so a route that ran a check never drops a complaint or a decline.
 
 **A success that is not JSON carries the header `Pgm-Warnings`**, the count and then each rule id once:
 `3 DR-CLAIM DR-KEEP`. A finding without an id is named there by its name joined by hyphens. The export zip and the XML route answer it, and the zip also holds
 `region/dressing-report.json`.
 
 **An export asked to override its refusals turns them into complaints.** `GET /map/{slug}/export` and
-`…/xml` take `override=true`, and then no station's refusal stops them: each rides on the success as a complaint
+`…/xml` take `override=true`, and then no refusal of a check stops them: each rides on the success as a complaint
 under its own rule, behind one `EX10` naming the rules that refused. A refusal that leaves nothing to write,
 such as `SK2`, still stops the export, and an export that cannot be written past what a refusal found answers
 the refusals raised up to there.
@@ -263,8 +265,8 @@ documentation, so the answer and the code are one text.
    `RefusesAt` where it refuses on one of the three grounds, and `Verdict` where it raises declines or reports.
    `RulesEndpointTests` and `RuleListTests` hold the columns.
 4. Where the rule asks one field of a document, add a `FieldRow` to the `*Fields` class of that document.
-5. Otherwise raise it from a gate: a method marked `[Check(station)]`, or a `Check` returning `Findings` whose `Refuses`
-   the caller asks. Answer through `Refusals.StopAsync` from an endpoint or `Refusals.Of` from a typed body.
+5. Otherwise raise it where the thing is read, as `Findings` whose `Refuses` the caller asks: `DocumentCheck` for the
+   stored documents, `MapFileCheck` for the map file. What a built map holds is a criterion, asked by the judge. Answer through `Refusals.StopAsync` from an endpoint or `Refusals.Of` from a typed body.
 
 A rule about a map as it is played is the author's to state first, as `CLAUDE.md` says,
 and it goes in `LayoutRules`, one limit per constant.

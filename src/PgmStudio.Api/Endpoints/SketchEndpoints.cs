@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors;
 using PgmStudio.Render.Colour;
 using PgmStudio.Build.Builder;
 using PgmStudio.Measures;
@@ -148,6 +149,7 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
         // will not be built, which is what a working document owes them. It reads the board with its rooms,
         // which is the board the build makes.
         Complaints.Unread(HttpContext, layoutJson, SketchLayout.Stated(layoutJson));
+        Complaints.UnreadParts(HttpContext, layoutJson);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var document = SketchLayoutCheck.Check(SketchLayout.Stated(ProjectedLayout.Of(layoutJson, intent)));
         Complaints.Add(HttpContext, document.AsComplaints());

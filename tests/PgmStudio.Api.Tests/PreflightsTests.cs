@@ -48,6 +48,29 @@ public sealed class PreflightsTests
         await Assert.That(gaps[0].GetProperty("message").GetString()).Contains("the void between a coast and a build region");
     }
 
+    [Test]
+    public async Task The_pre_flight_counts_the_goals_the_map_xml_holds()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var stored = await client.PutAsJsonAsync("/api/map/oneside/source", new
+        {
+            layout = JsonDocument.Parse(Layout).RootElement,
+            intent = JsonDocument.Parse("""
+                {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+                 "teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
+                 "spawns":[{"team":"red","point":{"x":-26,"y":13,"z":0},"yaw":0}],
+                 "controlPoints":[{"name":"East Barrow","anchor":{"x":16,"y":0,"z":0}}]}
+                """).RootElement,
+            name = "One Side",
+        });
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/oneside/preflight");
+
+        await Assert.That(preflight.GetProperty("log").EnumerateArray().First().GetString()).StartsWith("Written: 2 teams · 2 capture points");
+    }
+
     /// <summary>Two islands with a wool on one and its capturing team, with the wool's monument, over the void.</summary>
     private const string OverVoid = """
         {"teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
@@ -56,7 +79,7 @@ public sealed class PreflightsTests
         """;
 
     [Test]
-    public async Task The_pre_flight_names_every_gate_the_export_refuses_with()
+    public async Task The_pre_flight_refuses_what_the_export_refuses()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -70,9 +93,10 @@ public sealed class PreflightsTests
         var export = await (await client.GetAsync("/api/map/overvoid/xml")).Content.ReadFromJsonAsync<JsonElement>();
 
         await Assert.That(preflight.GetProperty("exportReady").GetBoolean()).IsFalse();
-        var gates = Refusing(preflight);
-        await Assert.That(gates.Any(finding => finding.Gate == "the map cannot be played" && finding.Message!.StartsWith("wool monument over ground fails", StringComparison.Ordinal))).IsTrue();
-        await Assert.That(gates).IsEquivalentTo(Refusing(export));
+        var refusals = Refusing(preflight);
+        await Assert.That(refusals.Select(finding => finding.Name)).Contains("wool monument over ground");
+        await Assert.That(refusals).IsEquivalentTo(Refusing(export));
+        await Assert.That(export.GetProperty("error").GetString()).IsEqualTo($"refused by {string.Join("; ", refusals.Select(finding => finding.Name).Distinct())}");
     }
 
     [Test]
@@ -98,7 +122,7 @@ public sealed class PreflightsTests
     }
 
     [Test]
-    public async Task A_board_too_large_to_build_is_refused_in_the_pre_flight_by_the_gate_of_the_export()
+    public async Task A_board_too_large_to_build_is_refused_in_the_pre_flight_too()
     {
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
@@ -113,16 +137,16 @@ public sealed class PreflightsTests
 
         var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/huge/preflight");
 
-        await Assert.That(Refusing(preflight).Select(finding => finding.Gate!).Distinct()).IsEquivalentTo(["the board cannot be built as drawn"]);
-        await Assert.That(preflight.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!)).Contains("the walk");
+        await Assert.That(Refusing(preflight).Select(finding => finding.Name)).IsEquivalentTo(["board too large"]);
+        await Assert.That(preflight.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!)).Contains("the built map");
     }
 
     private static List<(string Name, string Subject, string? Severity)> Said(JsonElement answer) =>
         [.. answer.GetProperty("findings").EnumerateArray().Select(finding => (finding.GetProperty("name").GetString()!,
             finding.TryGetProperty("subjects", out var subjects) ? subjects[0].GetString()! : "", finding.TryGetProperty("severity", out var severity) ? severity.GetString() : null))];
 
-    private static List<(string? Gate, string? Message)> Refusing(JsonElement answer) =>
+    private static List<(string Name, string? Message)> Refusing(JsonElement answer) =>
         [.. answer.GetProperty("findings").EnumerateArray()
             .Where(finding => finding.TryGetProperty("severity", out var severity) && severity.GetString() == "refusal")
-            .Select(finding => (finding.GetProperty("gate").GetString(), finding.GetProperty("message").GetString()))];
+            .Select(finding => (finding.GetProperty("name").GetString()!, finding.GetProperty("message").GetString()))];
 }

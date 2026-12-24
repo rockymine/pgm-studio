@@ -69,10 +69,6 @@ public sealed record Finding(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(BuildStages))]
     public string? Stage { get; init; }
 
-    /// <summary>The gate that refused an export with it; absent on every other finding.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Gate { get; init; }
-
     /// <summary>The blocks it is about; absent where it names none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FoundBlocks? Blocks { get; init; }
@@ -99,6 +95,10 @@ public sealed record Finding(
     /// <summary>Whether this finding stops the work.</summary>
     [JsonIgnore]
     public bool Refuses => Severity == Vocabulary.Severity.Refusal;
+
+    /// <summary>Whether what it names is missing from the world.</summary>
+    [JsonIgnore]
+    public bool Declines => Severity == Vocabulary.Severity.Decline;
 
     /// <summary>The report that checks did not answer, its <paramref name="subjects"/> the checks in words.</summary>
     public static Finding NotAsked(string message, params IEnumerable<string> subjects) =>

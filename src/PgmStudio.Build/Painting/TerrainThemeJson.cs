@@ -29,27 +29,29 @@ public static class TerrainThemeJson
 
     public static string Serialize(TerrainTheme theme) => JsonSerializer.Serialize(theme, Options);
 
-    /// <summary>Read a theme, upgrading anything written before the model it names existed. See
-    /// <see cref="Upgrade"/> for what is carried forward and why.</summary>
-    public static TerrainTheme Deserialize(string json)
-        => Materialized(Read<TerrainTheme>(Upgraded(json)));
+    /// <summary>Reads a theme, carrying an older document forward.</summary>
+    public static TerrainTheme Deserialize(string json) => Deserialize(json, out _);
 
     /// <summary>Reads a theme, and the fields of its document that went unread.</summary>
     public static TerrainTheme Deserialize(string json, out IReadOnlyList<string> unread)
     {
         var node = Upgraded(json);
+        if (node is not JsonObject buckets) throw new DocumentFault("", "is not a palette");
+        foreach (var field in (string[])["wall", "fill"])
+            if (buckets[field] is JsonObject band && band["kind"] is null && band["material"] is not null)
+                throw new DocumentFault(field, "is a band with a `material`, and takes the material alone");
         var theme = Materialized(Read<TerrainTheme>(node));
         unread = DocumentShape.Unread(node, theme);
         return theme;
     }
 
-    /// <summary>Refuse a bucket that was stated and carries no material. Every bucket has a default, so an
-    /// absent key is fine; a key holding the wrong shape is not. <c>rim</c> and <c>surface</c> take a band —
-    /// <c>{"material": …, "depth": N}</c> — so a bare material written at either leaves the band's own
-    /// material null, and the painter reads it a whole raster later as a null dereference. Named here, at the
-    /// read, the fault is the document's and says which field it is.</summary>
     private static TerrainTheme Materialized(TerrainTheme theme)
     {
+        var plain = TerrainTheme.Default;
+        if (theme.Rim is { Enabled: false, Material: null } rim) theme = theme with { Rim = rim with { Material = plain.Rim.Material } };
+        if (theme.Surface is { Enabled: false, Material: null } surface)
+            theme = theme with { Surface = surface with { Material = plain.Surface.Material } };
+        if (theme is { WallEnabled: false, Wall: null }) theme = theme with { Wall = plain.Wall };
         foreach (var (field, missing) in (ReadOnlySpan<(string, bool)>)
                  [("rim", theme.Rim?.Material is null), ("surface", theme.Surface?.Material is null),
                   ("wall", theme.Wall is null), ("fill", theme.Fill is null)])
@@ -124,10 +126,18 @@ public static class TerrainThemeJson
     /// was accepted in silence, which is the wrong way round.</summary>
     public static TerrainMaterial DeserializeMaterial(string json) => Read<TerrainMaterial>(Upgraded(json));
 
-    /// <summary>Read one biome field. It is polymorphic on <c>kind</c> the way a material is, so it takes the
-    /// same translation of a missing or unknown discriminator — and deliberately not <see cref="Upgraded"/>,
-    /// whose renames are of fields a material once had and a biome field never did.</summary>
-    public static BiomeField DeserializeBiome(string json) => Read<BiomeField>(JsonNode.Parse(json)!);
+    /// <summary>Reads a biome field.</summary>
+    public static BiomeField DeserializeBiome(string json) => DeserializeBiome(json, out _);
+
+    /// <summary>Reads a biome field, and the fields of its document that went unread.</summary>
+    public static BiomeField DeserializeBiome(string json, out IReadOnlyList<string> unread)
+    {
+        if (JsonNode.Parse(json) is not JsonObject node)
+            throw new DocumentFault("", $"is not a biome field, which states a `kind` of {string.Join(", ", BiomeKinds.All)}");
+        var field = Read<BiomeField>(node);
+        unread = DocumentShape.Unread(node, field);
+        return field;
+    }
 
     /// <summary>Write one biome field — the form a library row stores and a map snapshots.</summary>
     public static string SerializeBiome(BiomeField field) => JsonSerializer.Serialize(field, Options);

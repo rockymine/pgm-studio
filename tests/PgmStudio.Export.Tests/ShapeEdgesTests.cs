@@ -1,7 +1,7 @@
+using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// <see cref="ShapeEdges"/> — a shape's outline as the edges a point edit names. What has to hold is that each

@@ -1,6 +1,5 @@
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 

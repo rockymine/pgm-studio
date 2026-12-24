@@ -145,6 +145,17 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(TerrainThemeJson.Deserialize("{}")).IsEqualTo(TerrainTheme.Default);
     }
 
+    [Test]
+    public async Task A_bucket_that_is_off_needs_no_material()
+    {
+        var bare = TerrainThemeJson.Deserialize("""{"rim":{"enabled":false},"surface":{"enabled":false},"wall":null,"wallEnabled":false}""");
+
+        await Assert.That(bare.Rim).IsEqualTo(TerrainTheme.Default.Rim with { Enabled = false });
+        await Assert.That(bare.Surface).IsEqualTo(TerrainTheme.Default.Surface with { Enabled = false });
+        await Assert.That(bare.Wall).IsEqualTo(TerrainTheme.Default.Wall);
+        await Assert.That(() => TerrainThemeJson.Deserialize("""{"wall":null}""")).Throws<JsonException>();
+    }
+
     /// <summary>A height stack that follows the ground carries <c>follow</c> and <c>reach</c> on the wire
     /// and reads them back with nothing left over; a level stack writes neither, so every stack already stored
     /// reads and writes exactly as it did.</summary>

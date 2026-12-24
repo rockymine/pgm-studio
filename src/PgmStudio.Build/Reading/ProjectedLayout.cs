@@ -5,7 +5,6 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
@@ -87,7 +86,7 @@ public static class ProjectedLayout
         MapIntent intent, IReadOnlyDictionary<string, RoomGround>? rooms, Func<WoolIntent, int>? shellClearance = null,
         IReadOnlySet<string>? halls = null)
     {
-        var expanded = PlayIds.Assign(SymmetryExpander.Expand(intent));
+        var expanded = intent.Played();
         string TeamColor(string team) => expanded.Teams?.FirstOrDefault(t => t.Id == team)?.Color ?? team;
 
         foreach (var spawn in expanded.Spawns)

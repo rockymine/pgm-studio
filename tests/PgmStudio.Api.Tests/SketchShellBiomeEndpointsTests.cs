@@ -126,7 +126,7 @@ public sealed class SketchShellBiomeEndpointsTests
         var resp = await client.PutAsync(Biome, Json("""{"kind":"solid","biome":3}"""));
 
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
-        await Assert.That(await UnreadAsync(resp)).IsEquivalentTo(new[] { "biome" });
+        await Assert.That(await UnreadAsync(resp)).IsEquivalentTo(new[] { "biome.biome" });
     }
 
     [Test]

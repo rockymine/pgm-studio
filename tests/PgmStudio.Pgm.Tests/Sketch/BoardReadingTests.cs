@@ -57,6 +57,18 @@ public sealed class BoardReadingTests
     }
 
     [Test]
+    public async Task A_board_stating_one_team_reads_as_the_board_stating_both()
+    {
+        var both = Board.Intent();
+        var one = both with
+        {
+            Spawns = [.. both.Spawns.Where(spawn => spawn.Team == "red")], Wools = [.. both.Wools!.Where(wool => wool.Owner == "red")],
+        };
+        await Assert.That(BoardReading.Of(Board.Layout().ToJson(), one)!.Select(region => (region.Word, region.Team)))
+            .IsEquivalentTo(Regions().Select(region => (region.Word, region.Team)));
+    }
+
+    [Test]
     public async Task A_front_line_and_a_crossing_are_land_beside_the_zone_and_the_teams_share_the_crossing_number()
     {
         var regions = Regions();

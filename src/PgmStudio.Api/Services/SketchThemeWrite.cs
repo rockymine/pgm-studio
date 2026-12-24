@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
+using PgmStudio.Export.Authors;
 
 namespace PgmStudio.Api.Services;
 
@@ -18,13 +19,6 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 public static class SketchThemeWrite
 {
-    /// <summary>What a body states as a theme, or null where it states none.</summary>
-    public static TerrainTheme? Stated(string json)
-    {
-        try { return TerrainThemeJson.Deserialize(json); }
-        catch (JsonException) { return null; }
-    }
-
     /// <summary>Whether the registry carries this id at all — what tells a delete from a 404, and asked of
     /// the raw registry rather than of the parsed themes so an entry too malformed to read is still one that
     /// can be removed.</summary>
@@ -33,13 +27,13 @@ public static class SketchThemeWrite
 
     /// <summary>Which theme the map defaults to, or null where it states none.</summary>
     public static string? MapThemeOf(string? layoutJson) =>
-        Root(layoutJson)["mapTheme"]?.GetValue<string>();
+        SketchGeometryEdit.Root(layoutJson)["mapTheme"]?.GetValue<string>();
 
     /// <summary>The layout with <paramref name="id"/> carrying <paramref name="theme"/>, or without that id
     /// at all where the theme is null.</summary>
     public static string With(string? layoutJson, string id, JsonNode? theme)
     {
-        var root = Root(layoutJson);
+        var root = SketchGeometryEdit.Root(layoutJson);
         if (root["themes"] is not JsonObject themes) root["themes"] = themes = [];
         themes.Remove(id);
         if (theme is not null) themes[id] = theme;
@@ -49,16 +43,11 @@ public static class SketchThemeWrite
     /// <summary>The layout with its map default set, or cleared where the theme is null or empty.</summary>
     public static string WithMapTheme(string? layoutJson, string? theme)
     {
-        var root = Root(layoutJson);
+        var root = SketchGeometryEdit.Root(layoutJson);
         if (string.IsNullOrEmpty(theme)) root.Remove("mapTheme");
         else root["mapTheme"] = theme;
         return root.ToJsonString();
     }
 
-    private static JsonObject Root(string? layoutJson) =>
-        string.IsNullOrWhiteSpace(layoutJson)
-            ? []
-            : JsonNode.Parse(layoutJson) as JsonObject ?? [];
-
-    private static JsonObject? Registry(string? layoutJson) => Root(layoutJson)["themes"] as JsonObject;
+    private static JsonObject? Registry(string? layoutJson) => SketchGeometryEdit.Root(layoutJson)["themes"] as JsonObject;
 }

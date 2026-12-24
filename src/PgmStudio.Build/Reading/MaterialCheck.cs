@@ -3,7 +3,6 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Build.Reading;
@@ -33,6 +32,8 @@ public static class MaterialCheck
         findings.AddRange(RoomStyleScope.Check(styles.Wool, "roomStyles.wool"));
         findings.AddRange(RoomStyleScope.Check(styles.Spawn, "roomStyles.spawn"));
         findings.AddRange(Themes(layoutJson));
+        if (Unreadable(SketchLayout.Parse(layoutJson)?.Biome, "biome", json => TerrainThemeJson.DeserializeBiome(json)) is { } biome)
+            findings.Add(biome);
         findings.AddRange(Materials(layoutJson));
         if (reading == LayoutReading.Ground) findings.AddRange(TerrainThemeScope.Check(layoutJson));
         return findings;
@@ -57,12 +58,11 @@ public static class MaterialCheck
         return findings;
     }
 
-    /// <summary>Every theme the layout registers, against what a theme's own materials cannot do. A registry
-    /// entry that will not parse as a theme is left alone: the painter drops it the same way, and a blob this
-    /// gate cannot read is not a theme it can judge.</summary>
     private static Findings Themes(string layoutJson)
     {
         var findings = new List<Finding>();
+        foreach (var (id, stated) in SketchLayout.Parse(layoutJson)?.Themes ?? [])
+            if (Unreadable(stated, $"themes.{id}", json => TerrainThemeJson.Deserialize(json)) is { } fault) findings.Add(fault);
         foreach (var (id, theme) in TerrainThemeScope.ThemesOf(layoutJson))
             findings.AddRange(TerrainThemeValidation.Check(theme).Under($"themes.{id}"));
         return findings;
@@ -95,10 +95,15 @@ public static class MaterialCheck
     /// drop it or trip on it, so the store is where it is said.</summary>
     private static Finding? Unreadable(JsonElement? material, string path)
     {
-        if (material is not { ValueKind: JsonValueKind.Object } json) return null;
+        return material is { ValueKind: JsonValueKind.Object } ? Unreadable(material, path, json => TerrainThemeJson.DeserializeMaterial(json)) : null;
+    }
+
+    private static Finding? Unreadable(JsonElement? stated, string path, Action<string> read)
+    {
+        if (stated is not { } json) return null;
         try
         {
-            TerrainThemeJson.DeserializeMaterial(json.GetRawText());
+            read(json.GetRawText());
             return null;
         }
         catch (JsonException fault) { return JsonFaults.Said(RequestRules.Unreadable, fault, path); }

@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
@@ -97,14 +98,14 @@ public readonly record struct DressingPlacement(
     int Chests = 0, int Clouds = 0, int Objects = 0,
     IReadOnlyList<PieceId>? Owners = null, IReadOnlyList<Finding>? Declined = null,
     IReadOnlyList<string>? Builders = null,
-    IReadOnlyList<string>? Makers = null, IReadOnlyList<PropStamp>? Stamped = null, WorldProvenance? Record = null,
+    IReadOnlyList<string>? Makers = null, IReadOnlyList<StatedPiece>? Stamped = null, WorldProvenance? Record = null,
     IReadOnlyList<PropClip>? Clipped = null)
 {
     /// <summary>Every block of a prop that did not land.</summary>
     public IReadOnlyList<PropClip> Clips => Clipped ?? [];
 
     /// <summary>Every building and boulder placed, with every block of each.</summary>
-    public IReadOnlyList<PropStamp> WholeStamps => Stamped ?? [];
+    public IReadOnlyList<StatedPiece> WholeStamps => Stamped ?? [];
 
     /// <summary>Every tree placed, with the blocks it owns.</summary>
     public IReadOnlyList<TreeOutline> TreeOutlines =>

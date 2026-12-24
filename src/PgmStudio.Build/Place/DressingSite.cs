@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -40,7 +41,7 @@ public sealed class DressingSite
     public List<(string Id, IReadOnlyList<Column> Cells)> Roads { get; } = [];
 
     /// <summary>Every block of each building and boulder placed.</summary>
-    public List<PropStamp> Stamps { get; } = [];
+    public List<StatedPiece> Stamps { get; } = [];
 
     /// <summary>Every block of a prop that did not land.</summary>
     public List<PropClip> Clips { get; } = [];

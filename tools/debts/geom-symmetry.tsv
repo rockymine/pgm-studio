@@ -5,5 +5,5 @@ src/PgmStudio.Build/Reading/PropPieces.cs	PropPieces.Copies	2
 src/PgmStudio.Build/Reading/ReadMap.cs	ReadMap.CarryTo	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1
-src/PgmStudio.Build/Sketch/ShapeEdges.cs	ShapeEdges.Text	1
 src/PgmStudio.Export/Authors/Refinement.cs	Refinement.AtEveryImage	1
+src/PgmStudio.Export/Authors/ShapeEdges.cs	ShapeEdges.Text	1

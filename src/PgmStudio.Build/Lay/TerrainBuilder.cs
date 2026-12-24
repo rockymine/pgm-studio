@@ -76,16 +76,16 @@ public sealed record BuiltTerrain(
     public bool Knows(string? layer) => layer is not { Length: > 0 } || SurfaceByLayer.ContainsKey(layer);
 }
 
-/// <summary>Lays solid runs as terrain: stone over a bedrock floor, each piece by its own step (<see cref="GroundSteps"/>).</summary>
+/// <summary>Lays solid runs as terrain: stone over a bedrock floor, each piece by its own steps (<see cref="GroundOperations"/>).</summary>
 public static class TerrainBuilder
 {
     /// <summary>The terrain <paramref name="columns"/> state, the layers of <paramref name="propLayers"/> kept out of its ground.</summary>
     public static BuiltTerrain Build(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers = null)
     {
         var runs = columns as IReadOnlyCollection<ColumnSegment> ?? [.. columns];
-        var terrain = Read(runs, propLayers);
-        GroundSteps.Lay(terrain, runs, [], []);
-        return terrain;
+        var (world, log) = (new VoxelWorld(), new WorldProvenance());
+        GroundOperations.Lay(world, log, GroundPieces.Split(runs, [], []));
+        return Read(world, log, runs, propLayers);
     }
 
     /// <summary>Per layer of <paramref name="layers"/> and cell, the floor and exclusive top of every run it drew there.</summary>
@@ -103,26 +103,32 @@ public static class TerrainBuilder
         return spans;
     }
 
-    /// <summary>An empty world for <paramref name="columns"/> to be laid into, their surfaces read already.</summary>
-    public static BuiltTerrain Read(IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
+    /// <summary>The surfaces of the ground <paramref name="log"/> holds, with a run cut away whole kept at its stated height.</summary>
+    /// <param name="world">The world it is laid in.</param>
+    /// <param name="log">The log of its steps.</param>
+    /// <param name="columns">Which courses each layer drew.</param>
+    /// <param name="propLayers">The layers kept out of the ground.</param>
+    public static BuiltTerrain Read(VoxelWorld world, WorldProvenance log, IEnumerable<ColumnSegment> columns, IReadOnlySet<string>? propLayers)
     {
         var surface = new Dictionary<Column, int>();
         var byLayer = new Dictionary<string, Dictionary<Column, int>>();
         var floorOf = new Dictionary<string, Dictionary<Column, int>>();
 
-        foreach (var (x, z, yFloor, yTop, layer) in columns)
+        foreach (var run in columns)
         {
-            AddSurface(surface, x, z, yTop);
+            var drawn = CourseSet.Span(run.YFloor, run.YTop - 1);
+            var held = log.StackAt(run.X, run.Z).Aggregate(default(CourseSet), (all, piece) => all.Union(piece.Courses.Intersect(drawn)));
+            var (floor, top) = held.IsEmpty ? (Math.Clamp(run.YFloor, 0, VoxelWorld.MaxHeight), SurfaceOver(run.YTop)) : (held.Lowest, held.Highest + 1);
+            Raise(surface, run.Cell, top);
 
-            if (!byLayer.TryGetValue(layer, out var tops)) byLayer[layer] = tops = [];
-            AddSurface(tops, x, z, yTop);
+            if (!byLayer.TryGetValue(run.Layer, out var tops)) byLayer[run.Layer] = tops = [];
+            Raise(tops, run.Cell, top);
 
-            if (!floorOf.TryGetValue(layer, out var floors)) floorOf[layer] = floors = [];
-            var start = Math.Clamp(yFloor, 0, VoxelWorld.MaxHeight);
-            if (!floors.TryGetValue((x, z), out var known) || start < known) floors[(x, z)] = start;
+            if (!floorOf.TryGetValue(run.Layer, out var floors)) floorOf[run.Layer] = floors = [];
+            if (!floors.TryGetValue(run.Cell, out var known) || floor < known) floors[run.Cell] = floor;
         }
 
-        return new BuiltTerrain(new VoxelWorld(), new WorldProvenance(), surface,
+        return new BuiltTerrain(world, log, surface,
             byLayer.ToDictionary(entry => entry.Key,
                                  entry => (IReadOnlyDictionary<Column, int>)entry.Value),
             floorOf.ToDictionary(entry => entry.Key,
@@ -134,13 +140,15 @@ public static class TerrainBuilder
     public static IReadOnlyDictionary<Column, int> SurfaceTops(IEnumerable<ColumnSegment> columns)
     {
         var surface = new Dictionary<Column, int>();
-        foreach (var segment in columns) AddSurface(surface, segment.X, segment.Z, segment.YTop);
+        foreach (var segment in columns) Raise(surface, segment.Cell, SurfaceOver(segment.YTop));
         return surface;
     }
 
-    private static void AddSurface(Dictionary<Column, int> surface, int x, int z, int yTop)
+    /// <summary>The first air course over a run ending at the exclusive top <paramref name="yTop"/>, inside the world.</summary>
+    public static int SurfaceOver(int yTop) => Math.Clamp(yTop, 1, VoxelWorld.MaxHeight);
+
+    private static void Raise(Dictionary<Column, int> surface, Column cell, int top)
     {
-        var top = Math.Clamp(yTop, 1, VoxelWorld.MaxHeight);
-        if (!surface.TryGetValue((x, z), out var cur) || top > cur) surface[(x, z)] = top;
+        if (!surface.TryGetValue(cell, out var known) || top > known) surface[cell] = top;
     }
 }

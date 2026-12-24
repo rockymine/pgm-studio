@@ -24,7 +24,7 @@ public sealed class Standing
     public Fold Fold { get; init; } = Fold.None;
 
     /// <summary>The build height the world was built to, or null for the stated one.</summary>
-    public int? BuiltHeight { get; init; }
+    public int? BuiltHeight { get; set; }
 
     /// <summary>The doors a wool room is cut with.</summary>
     public Func<WoolIntent, IReadOnlyList<StatedDoor>> DoorsOf { get; init; } = wool => wool.Doors;
@@ -94,7 +94,7 @@ public sealed class Standing
     /// <summary>The areas closed to <paramref name="team"/>, or to any team where null: enemy spawns, own wool rooms and closed zones.</summary>
     public IReadOnlyList<Columns> ClosedTo(string? team)
     {
-        var expanded = SymmetryExpander.Expand(Intent);
+        var expanded = Intent.Played();
         bool Same(string other) => team is not null && string.Equals(other, team, StringComparison.OrdinalIgnoreCase);
         return
         [

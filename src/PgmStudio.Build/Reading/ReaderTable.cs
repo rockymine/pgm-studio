@@ -40,17 +40,17 @@ public static class ReaderTable
         Drawn("modifiers", false, [PieceKinds.Modifier], map => Moved(map, PieceKinds.Modifier)),
         Drawn("fixes", false, [PieceKinds.Fix], map => Moved(map, PieceKinds.Fix)),
         Drawn("things", false, PieceKinds.All, DrawnPieces),
-        Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundSteps.Rest])),
+        Drawn("layers", false, [PieceKinds.Ground], map => Laid(map, [GroundPieces.Rest])),
         Drawn("layers", false, [PieceKinds.Enclosure], Enclosures),
         Stated("wools", true, [PieceKinds.WoolRoom], Wools),
         Stated("spawns", true, [PieceKinds.Spawn, PieceKinds.IronCube], Spawns),
-        Stated("structures.walls", false, [PieceKinds.Wall], Walls),
-        Stated("structures.ironCubes", false, [PieceKinds.IronCube], IronCubes),
+        Stated("structures.walls", true, [PieceKinds.Wall], Walls),
+        Stated("structures.ironCubes", true, [PieceKinds.IronCube], IronCubes),
         Stated("wools", true, [PieceKinds.WoolSpawn], WoolSpawns),
         Stated("spawns", true, [PieceKinds.SpawnPoint], SpawnPoints),
         Stated("wools", true, [PieceKinds.WoolMonument], WoolMonuments),
-        Stated("structures.chests", false, [PieceKinds.Chest], Chests),
-        Stated("structures.redstoneLines", false, [PieceKinds.RedstoneLine], RedstoneLines),
+        Stated("structures.chests", true, [PieceKinds.Chest], Chests),
+        Stated("structures.redstoneLines", true, [PieceKinds.RedstoneLine], RedstoneLines),
         Stated("wools", true, [PieceKinds.RedstoneLine], RoomLines),
         Stated("build.areas", true, [PieceKinds.Outline], Outline),
         Stated("destroyables", true, [PieceKinds.Destroyable], Destroyables),
@@ -96,16 +96,16 @@ public static class ReaderTable
     private static ReaderRow Prop(string word) => Drawn(Props, true, [word], map => PropPieces.Of(map, word));
 
     private static IEnumerable<Piece> Laid(ReadMap map, IEnumerable<PieceId> pieces) =>
-        pieces.Select(piece => new Piece(piece, Everywhere, Settings: map.Ground));
+        pieces.Select(piece => new Piece(piece, Everywhere, Settings: new GroundSettings(map.Ground.MovesOf(piece))));
 
     private static IEnumerable<Piece> Moved(ReadMap map, string word) =>
-        Laid(map, map.Ground.Moves.SelectMany(move => move.Pieces).Where(piece => piece.Kind == word).Distinct());
+        Laid(map, map.Ground.PieceMoves.Select(move => move.Piece).Where(piece => piece.Kind == word).Distinct().Except(map.Ground.DrawnPieceIds));
 
     private static IEnumerable<Piece> DrawnPieces(ReadMap map) =>
         Laid(map, map.Ground.DrawnPieceIds.Except(map.Ground.Enclosures.Select(enclosure => enclosure.Piece)));
 
     private static IEnumerable<Piece> Enclosures(ReadMap map) => map.Ground.Enclosures.GroupBy(enclosure => enclosure.Piece)
-        .Select(copies => new Piece(copies.Key, Everywhere, Settings: new EnclosureSettings([.. copies])));
+        .Select(copies => new Piece(copies.Key, Everywhere, Settings: new EnclosureSettings([.. copies], map.Ground.MovesOf(copies.Key))));
 
     private static IEnumerable<Piece> StackWater(ReadMap map) => map.Options.StackWater is { Columns.Count: > 0 } water
         ? [new Piece(FluidOperations.StackWaterPiece, Everywhere, Settings: water)] : [];

@@ -663,7 +663,7 @@ public sealed class DecoratorTests
 
     /// <summary><b>A boulder is placed whole.</b> Its stamp states every block it covers, so a rock flattened
     /// along a wall carries the blocks the wall kept as missing, and the clip's allowance a tree is held to says
-    /// nothing about it: what a whole prop lacks is the World check's to name.</summary>
+    /// nothing about it: what a whole prop lacks is a criterion of its own.</summary>
     [Test]
     public async Task A_boulder_flattened_against_a_wall_states_the_blocks_the_wall_kept()
     {
@@ -673,10 +673,10 @@ public sealed class DecoratorTests
         var report = Decorator.Decorate(world, Context(top, [Erratic()]));
 
         var stamp = report.WholeStamps.Single();
-        await Assert.That(stamp.Owner).IsEqualTo(new PieceId(PieceKinds.Boulder, "rock", 0));
-        await Assert.That(open.WholeStamps.Single().Missing(bare)).IsEmpty();
-        await Assert.That(stamp.Missing(world).Count()).IsGreaterThan(0);
-        await Assert.That(stamp.Missing(world).All(block => world.GetBlock(block.X, block.Y, block.Z).Id == Blocks.IronBlock))
+        await Assert.That(stamp.Piece).IsEqualTo(new PieceId(PieceKinds.Boulder, "rock", 0));
+        await Assert.That(Contents.Missing(bare, open.WholeStamps.Single())).IsEmpty();
+        await Assert.That(Contents.Missing(world, stamp).Count).IsGreaterThan(0);
+        await Assert.That(Contents.Missing(world, stamp).All(block => world.GetBlock(block.X, block.Y, block.Z).Id == Blocks.IronBlock))
             .IsTrue();
         await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsFalse();
 
@@ -693,13 +693,13 @@ public sealed class DecoratorTests
             [new HouseProp { Id = "h", Wings = [new AuthoredWing([[12, 12], [20, 20]])], Style = new HouseStyle() }]));
 
         var stamp = report.WholeStamps.Single();
-        await Assert.That(stamp.Owner).IsEqualTo(new PieceId(PieceKinds.House, "h", 0));
+        await Assert.That(stamp.Piece).IsEqualTo(new PieceId(PieceKinds.House, "h", 0));
         await Assert.That(stamp.Blocks.Count).IsGreaterThan(100);
-        await Assert.That(stamp.Missing(world)).IsEmpty();
+        await Assert.That(Contents.Missing(world, stamp)).IsEmpty();
 
         var wall = stamp.Blocks.First(block => block.Y > 8);
         world.SetBlock(wall.X, wall.Y, wall.Z, Blocks.Air);
-        await Assert.That(stamp.Missing(world).Single()).IsEqualTo(wall);
+        await Assert.That(Contents.Missing(world, stamp).Single()).IsEqualTo(new BlockPlace(wall.X, wall.Y, wall.Z));
     }
 
     /// <summary>And a small tree at the same clearance the big one is named at. A crown two or three blocks
