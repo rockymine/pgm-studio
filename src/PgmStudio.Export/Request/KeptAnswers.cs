@@ -24,23 +24,25 @@ internal static class KeptAnswers
     public static Findings Documents(BuiltWorld built, MapDocuments documents, Func<Findings> ask) =>
         Worlds.GetOrCreateValue(built).Documents.Of(JsonSerializer.SerializeToUtf8Bytes(documents), ask);
 
-    /// <summary>The walk over a built world, without the searches of its checks, and their answers; the authors make no difference.</summary>
+    /// <summary>The walk over a built world without its searches, what the map breaks and what it meets, whatever its authors.</summary>
     /// <param name="built">The world walked.</param>
     /// <param name="doc">The map document as the export writes it.</param>
     /// <param name="documents">The stored documents.</param>
-    public static (MapWalk Walk, Findings Answers) Walk(BuiltWorld built, Dict doc, MapDocuments documents)
+    public static (MapWalk Walk, Findings Answers, IReadOnlySet<(string Name, string Subject)> Met) Walk(BuiltWorld built, Dict doc, MapDocuments documents)
     {
         var rules = doc.Where(entry => entry.Key != "authors").ToDictionary();
         var kept = Worlds.GetOrCreateValue(built).Walks.Of(JsonSerializer.SerializeToUtf8Bytes(new { rules, documents }), () =>
         {
             var walk = MapWalk.Built(built, doc, documents);
-            var answers = MapCriteria.Of(walk);
-            return new Walked(walk.Ground with { }, walk.Uneditable, walk.Eyes, walk.Unbreakable, answers);
+            var judged = MapCriteria.Judged(walk);
+            return new Walked(walk.Ground with { }, walk.Uneditable, walk.Eyes, walk.Unbreakable, MapCriteria.Of(walk, judged),
+                judged.Where(judgement => judgement.Met).Select(judgement => (judgement.Criterion.Name, judgement.Named)).ToHashSet());
         });
-        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers);
+        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers, kept.Met);
     }
 
-    private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Findings Answers);
+    private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Findings Answers,
+        IReadOnlySet<(string Name, string Subject)> Met);
 
     private sealed class World
     {

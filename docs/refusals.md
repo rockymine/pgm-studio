@@ -131,8 +131,12 @@ a refusal of the other. Both also list what the build said while it ran and
 every criterion the map fails, which is a report where the criterion has no verdict. A report stops nothing. So
 `/criteria` and the preview name nothing the pre-flight leaves out.
 
-**What the drawn board and the built map both fail is listed once**, with the number of the built map. The drawn board
-is flat, so its walks are measured shorter or longer. A refusal of the drawn board stays.
+**The built map answers in place of the drawn board.** The drawn board is flat, so its walks are measured shorter or
+longer. What both fail is listed once, with the number of the built map. A complaint of the drawn board that the built map
+meets is gone. A refusal of the drawn board stays, and so does what the built map could not judge.
+
+**`GET /map/{slug}/findings` builds nothing**, so it lists every complaint of the drawn board. Hills, stairs and
+modifiers still change the walks behind them. The pre-flight says which remain.
 
 **Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each
 (`Findings.InOrder`). The findings under a refusal keep the order of the document they fault.
