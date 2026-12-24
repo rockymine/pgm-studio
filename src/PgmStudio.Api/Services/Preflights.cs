@@ -57,7 +57,7 @@ public static class Preflights
             ground = (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground;
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
             answer = new ExportAnswer([], Findings.None, MapFileCheck.Of(new ComposedMap(doc, Standing.Stated(intent), Authored: true,
-                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))), ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
+                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))), ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedVoid(),
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 

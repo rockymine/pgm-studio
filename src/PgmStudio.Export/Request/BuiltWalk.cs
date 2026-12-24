@@ -42,7 +42,7 @@ public static class BuiltWalk
         foreach (var (x, z, _, top) in props)
             if (BlockRead.Of(built.World, x, top, z).Is(Lava) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
-        return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones.SealedCells(), GoalEdits.Check(doc!, zones));
+        return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones.SealedVoid(), GoalEdits.Check(doc!, zones));
     }
 
     private static IEnumerable<BlockPlace> Monuments(BuiltWorld built)

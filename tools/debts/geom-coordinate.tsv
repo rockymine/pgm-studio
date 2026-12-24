@@ -14,12 +14,6 @@ src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	12
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.PoolShoreCells	2
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.RingCells	10
-src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Proportioned	1
-src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	2
-src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	4
-src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	6
-src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Trunk	2
-src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	4
 src/PgmStudio.Build/Paint/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Paint/BiomeField.cs	NoiseBiome.At	1
 src/PgmStudio.Build/Paint/SmoothedGround.cs	Table.Mean	4
