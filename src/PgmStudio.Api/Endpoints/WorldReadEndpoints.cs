@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Builder;
 using PgmStudio.Import;
 using PgmStudio.Minecraft.Movement;
@@ -16,7 +17,6 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Analysis.Scan;
-using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Dressing;
@@ -826,9 +826,8 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
 /// <summary>How a walk read finds its ground and its two ends, shared by the numbers and the picture.</summary>
 internal static class WalkReads
 {
-    /// <summary>The built board as ground a walk runs over (<see cref="BuiltWalk"/>), bridged where the
-    /// projected document grants building.</summary>
-    public static WalkGround Ground(BuiltRead read) => BuiltWalk.Ground(read.Built, read.Doc);
+    /// <summary>What a measure reads of the built board, its ground bridged where the document grants building.</summary>
+    public static Space Space(BuiltRead read) => MapWalk.Built(read.Built, read.Doc).Space!;
 
     /// <summary>A place a walk stands on as every walk and goal read answers one: <c>[x, y, z]</c>, the block
     /// the feet are in.</summary>
@@ -838,18 +837,12 @@ internal static class WalkReads
     public static WalkClimbDto? Climb(WalkClimb? climb) =>
         climb is { Degrees: > 0 } steepest ? new WalkClimbDto(steepest.Degrees, Spot(steepest.From), Spot(steepest.To)) : null;
 
-    /// <summary>One team's part of a built board's ground, or all of it where no team is named.</summary>
-    public static WalkGround For(WalkGround shared, BuiltRead read, string? team) =>
-        WorldWalk.For(shared, read.Doc, read.Doc is { } doc ? RegionFootprint.ReaderOf(doc) : null, team);
+    /// <summary>The ground open to one team, or all of it where no team is named.</summary>
+    public static WalkGround For(Space space, string? team) => team is null ? space.Ground! : TeamWays.Ground(space, team);
 
-    /// <summary>The team a walk is measured for, checked against the ones the map spawns so a misspelling
-    /// answers as itself rather than silently as everybody. Null where none was asked for.</summary>
-    public static string? Team(string? asked, BuiltRead read)
-        => asked is { Length: > 0 } && read.Doc is { } doc
-            && EntryDenials.Teams(doc).FirstOrDefault(
-                team => string.Equals(team, asked, StringComparison.OrdinalIgnoreCase)) is { } known
-            ? known
-            : null;
+    /// <summary>The team called <paramref name="asked"/> in the map document, or null where none spawns.</summary>
+    public static string? Team(string? asked, Space space) =>
+        space.Stated.Spawns.Select(spawn => spawn.Team).FirstOrDefault(team => string.Equals(IntentNaming.TeamId(team), asked, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A stated <c>x,z</c> or <c>x,z,y</c>, snapped onto ground a walk can reach. A marker's own
     /// coordinates are a block in a room rather than a cell of terrain, so they land inside a wall as often
@@ -928,9 +921,9 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             return;
         }
 
-        var shared = WalkReads.Ground(read);
-        var team = WalkReads.Team(Query<string?>("team", isRequired: false), read);
-        var ground = WalkReads.For(shared, read, team);
+        var space = WalkReads.Space(read);
+        var shared = space.Ground!;
+        var ground = WalkReads.For(space, WalkReads.Team(Query<string?>("team", isRequired: false), space));
         var aim = WalkReads.Aim(Query<string?>("aim", isRequired: false));
         var from = WalkReads.Seat(Query<string?>("from", isRequired: false), shared);
         var to = WalkReads.Seat(Query<string?>("to", isRequired: false), shared);
@@ -1003,7 +996,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        if (await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct) is not { Doc: { } doc } read)
+        if (await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct) is not { Doc: not null } read)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Vocabulary.SketchRules.NothingStored,
@@ -1011,75 +1004,18 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        var walk = MapWalk.Built(read.Built, doc);
-        var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
-        var ground = walk.Ground.Uncovered(eyes.Cover);
-        var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : GoalSight.Judged;
-        var reads = eyes.Goals.Concat(eyes.Rooms)
-            .Select(goal => GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, aim)).ToList();
-        var voidFrom = PgmStudio.Measures.ZoneStatements.Of(read.Built.Standing).Floor;
-        IReadOnlyList<(Side Side, double Share)>? FacesOf(GoalRead goalRead) => goalRead.Goal.Kind == "wool room"
-            ? PgmStudio.Measures.Extent.Faces(goalRead.Goal.Box.Footprint, PgmStudio.Measures.Extent.FaceReach,
-                (x, z) => PgmStudio.Measures.Extent.Void(read.Built.World, read.Built.Provenance, x, z, voidFrom))
-            : null;
-
+        var aim = Query<string?>("aim", isRequired: false) is { } asked ? WalkReads.Aim(asked) : WalkAim.Reach;
+        var answers = GoalAnswer.All(WalkReads.Space(read), aim);
         if (TextAnswer.Wanted(HttpContext))
         {
-            var lines = new List<string>();
-            if (reads.Count == 0) lines.Add("the board has no monument, core or wool room");
-            foreach (var goalRead in reads)
-            {
-                lines.AddRange(GoalSight.Describe(goalRead, ground, eyes.CauseAt));
-                lines.AddRange(Crowding.Describe(goalRead, eyes.CauseAt));
-                lines.AddRange(GoalFooting.Describe(goalRead));
-                if (FacesOf(goalRead) is { } faces)
-                    lines.Add($"  faces on the void within {PgmStudio.Measures.Extent.FaceReach} blocks: "
-                              + string.Join(", ", faces.Select(face => $"{face.Side.Word()} {Math.Round(face.Share * 100)}%")));
-            }
+            IEnumerable<string> lines = answers.Count == 0 ? ["the board has no monument, core or wool room"] : answers.SelectMany(answer => answer.Lines());
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
             return;
         }
 
         var stations = Query<string?>("stations", isRequired: false) is "1" or "true";
-        await Send.OkAsync([.. reads.Select(goalRead => Dto(goalRead, ground, eyes.CauseAt, FacesOf(goalRead), stations))], ct);
+        await Send.OkAsync([.. answers.Select(answer => answer.Dto(stations))], ct);
     }
-
-    private static GoalReadDto Dto(GoalRead read, WalkGround ground, Func<int, int, int, string?> causeAt,
-        IReadOnlyList<(Side Side, double Share)>? faces, bool stations)
-    {
-        var box = read.Goal.Box;
-        var roof = read.Roof(ground);
-        return new GoalReadDto(read.Goal.Kind, read.Goal.Name, read.Goal.Owner,
-            [box.MinX, box.MinY, box.MinZ, box.MaxX, box.MaxY, box.MaxZ],
-            read.Seat is { } seat ? WalkReads.Spot(seat) : null, read.SkyWalk,
-            roof is { } at ? [at.X, at.Y, at.Z] : null,
-            roof is { } over ? causeAt(over.X, over.Y, over.Z) : null,
-            read.Around, Math.Round(read.SeenFrom, 3), GoalSight.MostlyBy(causeAt, read.Hiders)?.Step,
-            [.. read.Journeys.Select(journey => new GoalJourneyDto(journey.Team, journey.Attacks,
-                WalkReads.Spot(journey.From), journey.Length,
-                journey.SeenAhead is { } ahead ? Math.Round(ahead, 3) : null,
-                journey.SeenAround is { } around ? Math.Round(around, 3) : null,
-                Math.Round(journey.Roofed, 3), journey.SkySwitches,
-                GoalSight.MostlyBy(causeAt, journey.Hiders)?.Step,
-                Math.Round(journey.Crowded, 3), WalkReads.Spot(journey.MostCrowded.Place),
-                WalkReads.Climb(journey.Climb),
-                journey.Narrowest is { } narrow
-                    ? new WalkNarrowDto(narrow.Breadth, WalkReads.Spot(narrow.From), WalkReads.Spot(narrow.To)) : null,
-                stations ? StationsOf(journey.Stations) : null))],
-            [.. read.Ways.Select(way => new GoalWayDto(way.Width, WalkReads.Spot(way.Middle), way.Bridged))],
-            faces?.Select(face => new RoomFaceDto(face.Side.Word(), face.Share, PgmStudio.Measures.Extent.OnTheVoid(face.Share))).ToList(),
-            stations ? StationsOf(read.SkyWay ?? []) : null,
-            read.Crowd is { } crowd ? Math.Round(crowd.Share, 3) : null,
-            read.Crowd is { } crowded ? GoalSight.MostlyBy(causeAt, crowded.Blocks)?.Step : null,
-            read.Rise?.Rise, read.Rise is { } fallen ? Math.Round(fallen.FallenShare, 3) : null,
-            read.Rise is { } empty ? Math.Round(empty.VoidShare, 3) : null, read.Rise?.Platform);
-    }
-
-    private static List<GoalStationDto> StationsOf(IReadOnlyList<JourneyStation> stations) =>
-        [.. stations.Select(station => new GoalStationDto(WalkReads.Spot(station.Place),
-            Math.Round(station.Along, 4), Math.Round(station.Facing, 1), station.SeenAhead, station.SeenAround,
-            station.Roofed, Math.Round(station.Crowded, 3), station.Grade, station.Breadth))];
 }
 
 /// <summary>GET /api/map/{slug}/transect — a polyline walked block by block, answered as numbers. A column

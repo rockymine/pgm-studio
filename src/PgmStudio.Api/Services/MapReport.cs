@@ -346,8 +346,7 @@ internal sealed class MapReport(
             goals.Add(($"point-{index}", End(point.Anchor, point.Layer)));
         if (goals.Count == 0) yield break;
 
-        var shared = WalkReads.Ground(read);
-        var ground = WalkReads.For(shared, read, null);
+        var ground = BuiltWalk.Ground(read.Built, read.Doc);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
         {
             var start = End(standing.PointOf(spawn), spawn.Layer);
@@ -355,7 +354,7 @@ internal sealed class MapReport(
             {
                 var name = $"route spawn-{index} to {goal}";
                 var route = $"walk?from={start}&to={at}&beside={Beside}&format=text";
-                if (WalkReads.Seat(start, shared) is not { } from || WalkReads.Seat(at, shared) is not { } to)
+                if (WalkReads.Seat(start, ground) is not { } from || WalkReads.Seat(at, ground) is not { } to)
                 {
                     yield return (new MapReportReadDto(name, route, null,
                         Nothing("an end lies more than 24 blocks from any ground")), null);

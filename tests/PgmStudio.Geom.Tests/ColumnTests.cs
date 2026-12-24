@@ -69,4 +69,23 @@ public sealed class ColumnTests
     {
         await Assert.That(new[] { 3.49, 3.5, 4.0, -2.5, -2.51 }.Select(Column.CourseNearest)).IsEquivalentTo([3, 4, 4, -2, -3]);
     }
+
+    [Test]
+    public async Task The_columns_square_to_a_way_stand_on_both_its_sides_within_reach()
+    {
+        var (right, left) = new Column(5, 5).SquareTo((3, 0), 2);
+        await Assert.That(right.SequenceEqual([new Column(5, 6), new Column(5, 7)])).IsTrue();
+        await Assert.That(left.SequenceEqual([new Column(5, 4), new Column(5, 3)])).IsTrue();
+
+        var slanted = new Column(5, 5).SquareTo((1, 4), 4);
+        await Assert.That(slanted.Right.SequenceEqual([new Column(4, 6), new Column(3, 7)])).IsTrue();
+        await Assert.That(slanted.Left.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task A_way_that_leads_nowhere_has_no_columns_square_to_it()
+    {
+        var (right, left) = new Column(5, 5).SquareTo((0, 0), 4);
+        await Assert.That(right.Concat(left)).IsEmpty();
+    }
 }

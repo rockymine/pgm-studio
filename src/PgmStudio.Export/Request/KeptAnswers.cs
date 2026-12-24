@@ -35,13 +35,13 @@ internal static class KeptAnswers
         {
             var walk = MapWalk.Built(built, doc, documents);
             var judged = MapCriteria.Judged(walk);
-            return new Walked(walk.Ground with { }, walk.Uneditable, walk.Eyes, walk.Unbreakable, MapCriteria.Of(walk, judged),
+            return new Walked(walk.Ground with { }, walk.Uneditable, walk.Unbreakable, MapCriteria.Of(walk, judged),
                 judged.Where(judgement => judgement.Met).Select(judgement => (judgement.Criterion.Name, judgement.Named)).ToHashSet());
         });
-        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers, kept.Met);
+        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, built, kept.Unbreakable, documents), kept.Answers, kept.Met);
     }
 
-    private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Findings Answers,
+    private sealed record Walked(WalkGround Ground, Columns? Uneditable, Findings? Unbreakable, Findings Answers,
         IReadOnlySet<(string Name, string Subject)> Met);
 
     private sealed class World

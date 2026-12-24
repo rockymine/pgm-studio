@@ -2,7 +2,6 @@ using PgmStudio.Intent;
 using PgmStudio.Build.Builder;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Api.Endpoints;
-using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Geom;
@@ -143,15 +142,15 @@ internal static class DebugBoards
     private static HashSet<Column> CoveredColumns(BuiltRead read)
     {
         var covered = new HashSet<Column>();
-        if (read.Doc is { } doc && MapWalk.Built(read.Built, doc) is { Eyes: { } eyes } walk)
+        if (read.Doc is not null)
         {
-            var ground = walk.Ground.Uncovered(eyes.Cover);
-            if (ground.Clear is { } clear)
+            var space = WalkReads.Space(read);
+            if (Lookout.Ground(space)!.Clear is { } clear)
                 foreach (var place in clear.Keys) covered.Add((place.X, place.Z));
 
             // A goal's own blocks roof the ground under them, and no check reads that as a roof.
-            foreach (var goal in eyes.Goals)
-                covered.ExceptWith(goal.Box.Footprint.Cells());
+            foreach (var (goal, _) in space.Goals)
+                covered.ExceptWith(Lookout.Box(space.Record, goal)!.Value.Footprint.Cells());
             return covered;
         }
 
@@ -179,8 +178,8 @@ internal static class DebugBoards
     public static void AddWalk(DebugBoard board, BuiltRead read, string? from, string? to, string? team, IReadOnlyList<string> aims)
     {
         if (from is null || to is null) return;
-        var shared = WalkReads.Ground(read);
-        var ground = WalkReads.For(shared, read, WalkReads.Team(team, read));
+        var space = WalkReads.Space(read);
+        var (shared, ground) = (space.Ground!, WalkReads.For(space, WalkReads.Team(team, space)));
         if (WalkReads.Seat(from, shared) is not { } start || WalkReads.Seat(to, shared) is not { } end) return;
         foreach (var (asked, color) in (aims.Count > 0 ? aims.Distinct() : [WalkReads.Aims[0]]).Zip(WalkColors))
         {
@@ -256,26 +255,13 @@ internal static class DebugBoards
     /// colour here is the number a complaint was raised on.</summary>
     public static void AddSteps(DebugBoard board, BuiltRead read, string measure)
     {
-        if (read.Doc is not { } doc) return;
-        var walk = MapWalk.Built(read.Built, doc);
-        if (walk.Eyes is not { } eyes) return;
-        var spawns = NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
-        var ground = walk.Ground.Uncovered(eyes.Cover);
-
-        foreach (var goal in eyes.Goals.Concat(eyes.Rooms))
+        if (read.Doc is null) return;
+        foreach (var goal in GoalAnswer.All(WalkReads.Space(read), WalkAim.Reach))
         {
-            var goalRead = GoalSight.Read(goal, ground, eyes.StopsSight, eyes.Stands, spawns, GoalSight.Judged);
-            var box = goal.Box.Footprint;
-            board.Region(box, "", DebugColors.Monument, filled: false, kind: goal.Kind);
-            foreach (var journey in goalRead.Journeys)
-            {
-                var stations = journey.Stations;
-                if (stations.Count < 2) continue;
-                var colors = stations.Select(station => Color(measure, station)).ToList();
-                var roofed = stations.Select(station => station.Roofed).ToList();
-                board.Path([.. stations.Select(station => (station.Place.X, station.Place.Z))],
-                    "", DebugColors.Attack, roofed: roofed, segmentColors: colors);
-            }
+            board.Region(goal.Box.Footprint, "", DebugColors.Monument, filled: false, kind: goal.Kind);
+            foreach (var way in goal.Ways.Select(way => way.Stations).Where(way => way.Each.Count >= 2))
+                board.Path([.. way.Each.Select(station => ((int, int))station.Glance.Place.Cell)], "", DebugColors.Attack,
+                    roofed: [.. way.Each.Select(station => station.Roofed)], segmentColors: [.. way.Each.Select(station => Color(measure, station))]);
         }
 
         foreach (var (color, text) in Key(measure)) board.Key(color, text);
@@ -283,9 +269,9 @@ internal static class DebugBoards
 
     private const string Good = "#2e9d4a", Bad = "#e53935", Warn = "#f0a000", Quiet = "#777777", Roof = "#7b2fa8";
 
-    private static string Color(string measure, JourneyStation station) => measure switch
+    private static string Color(string measure, WayStation station) => measure switch
     {
-        "sight" => station.SeenAhead ? Good : Bad,
+        "sight" => station.Glance.Ahead ? Good : Bad,
         "roof" => station.Roofed ? Roof : Quiet,
         "grade" => Math.Abs(station.Grade) >= 35 ? Bad : Math.Abs(station.Grade) >= 20 ? Warn : Good,
         "breadth" => station.Breadth < 3 ? Bad : station.Breadth < 5 ? Warn : Good,
