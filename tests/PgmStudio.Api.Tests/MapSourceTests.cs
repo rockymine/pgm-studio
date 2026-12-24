@@ -530,6 +530,9 @@ public sealed class MapSourceTests
         var tree = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/regions/tree");
         await Assert.That(tree.GetProperty("bounding_box").GetProperty("max_x").GetDouble()).IsEqualTo(9d);
 
+        var zones = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/editability");
+        await Assert.That(zones.GetProperty("width").GetInt32()).IsEqualTo(20).Because("x runs from -10 to 9");
+
         var state = await client.GetFromJsonAsync<JsonElement>("/api/configure/weirgate/state");
         await Assert.That(state.GetProperty("exclude_islands").EnumerateArray().Select(id => id.GetInt32()))
             .IsEquivalentTo([0]);
