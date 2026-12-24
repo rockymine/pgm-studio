@@ -61,7 +61,7 @@ public static class PropPieces
         IReadOnlyList<PlacedProp> props;
         try { props = DressingScope.PropsOf(layoutJson); }
         catch (DressingParseException) { return Columns.Empty; }
-        return Columns.Of(props.Where(prop => PieceKinds.Dressing.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
+        return Columns.Of(props.Where(prop => PieceKinds.PlacedOnGround.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
         {
             var drawn = CoveredBy(prop).ToList();
             var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold)]);
