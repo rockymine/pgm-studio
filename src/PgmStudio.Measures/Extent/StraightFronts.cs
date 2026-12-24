@@ -11,12 +11,12 @@ public sealed record StraightFront(ColumnRect Coast, Columns Open);
 /// <summary>Reads how far the build zones between two teams cover the straight coasts they meet.</summary>
 public static class StraightFronts
 {
-    /// <summary>Every straight stretch of coast a zone between two teams meets, or null where none does or ground joins the halves.</summary>
+    /// <summary>Every straight coast a middle zone meets, or null without one or where ground joins the halves.</summary>
     public static IReadOnlyList<StraightFront>? Of(Space space)
     {
         var middle = Columns.Of(BuildZones.Pieces(space).Where(piece => BuildZones.Between(space, piece)).SelectMany(piece => piece));
         if (middle.IsEmpty || BuildZones.Front(space) is not { Joined: false } front) return null;
-        var land = Extent.Land(space);
+        var land = Extent.Ground(space);
         var fronts = EdgeRun.Of(BlockEdge.Leaving(land, land.Contains)).Select(coast => (Land: coast.Inside, coast.Side))
             .Where(coast => front.Faces(coast.Side) && coast.Land.Strip(coast.Side, 1).Cells().Any(middle.Contains))
             .Select(coast => new StraightFront(coast.Land, Open(space, coast.Land, coast.Side))).ToList();

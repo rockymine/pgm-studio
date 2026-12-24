@@ -40,7 +40,7 @@ public static class BuildZoneCriteria
 
     /// <summary>No void narrower than <see cref="ZoneGaps.Reach"/> parts a coast from a zone or a wool's room.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("no void slit", CriteriaGroups.Zones,
-        "No strip of void narrower than the gap reach lies between a coast and a zone or a wool's room where nobody may build.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.Slits),
+        "No strip of void where nobody may build, narrower than the gap reach, lies between a coast and a zone or a wool's room.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.Slits),
         Limit.Least(nameof(ZoneGaps.Reach), ZoneGaps.Reach, MeasureUnit.Blocks));
 
     /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>

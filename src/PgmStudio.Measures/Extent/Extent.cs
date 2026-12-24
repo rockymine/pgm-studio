@@ -99,11 +99,14 @@ public static class Extent
     public static bool Void(Space space, Column column) => Void(space.World!, space.Record, column.X, column.Z, space.Zones.Floor);
 
     /// <summary>Every column of a built map that is no void, from its floor course or kill height up.</summary>
-    public static Columns Land(Space space) => space.Once("land of the world", () =>
+    public static Columns Ground(Space space) => space.Once(nameof(Ground), () => Ground(space.World!, space.Record, space.Zones.Floor));
+
+    /// <summary>Every column of <paramref name="world"/> that is no void from <paramref name="floor"/> up.</summary>
+    public static Columns Ground(VoxelWorld world, WorldProvenance record, int floor)
     {
-        var grid = GridOf(space.World!, space.Record, new HashSet<Column>(), space.Zones.Floor);
+        var grid = GridOf(world, record, new HashSet<Column>(), floor);
         return Matching(grid, index => !grid.Void[index]);
-    });
+    }
 
     /// <summary>Whether a column of a built map is land with void on one of its four sides.</summary>
     public static bool Rim(Space space, Column column) => !Void(space, column) && column.Beside().Any(beside => Void(space, beside));
@@ -154,11 +157,8 @@ public static class Extent
     }
 
     /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
-    public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0)
-    {
-        var grid = GridOf(world, record, new HashSet<Column>(), floor);
-        return [.. Matching(grid, index => !grid.Void[index]).Holes().Where(pit => pit.Holes().Count == 0)];
-    }
+    public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0) =>
+        [.. Ground(world, record, floor).Holes().Where(pit => pit.Holes().Count == 0)];
 
     private static Columns Matching(ZoneFront.Grid grid, Func<int, bool> counts)
     {
