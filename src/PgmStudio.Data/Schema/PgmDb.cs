@@ -13,6 +13,14 @@ public sealed class PgmDb : DataConnection
     /// owned by it; outside a request, which is where the seed runs, it is null and the rows are nobody's.</summary>
     public string? Writer { get; set; }
 
+    /// <summary>Stores a library row as made now, by <see cref="Writer"/> where it names nobody, and answers its id.</summary>
+    public Task<long> InsertMadeAsync<TRow>(TRow row, CancellationToken ct = default) where TRow : class, ILibraryRow
+    {
+        row.CreatedAt = DateTime.UtcNow;
+        row.OwnerUuid ??= Writer;
+        return this.InsertWithInt64IdentityAsync(row, token: ct);
+    }
+
     public ITable<MapRow> Maps => this.GetTable<MapRow>();
     public ITable<AuthorRow> Authors => this.GetTable<AuthorRow>();
     public ITable<StudioUserRow> StudioUsers => this.GetTable<StudioUserRow>();

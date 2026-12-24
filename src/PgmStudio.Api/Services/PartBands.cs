@@ -20,17 +20,7 @@ public readonly record struct PartBand(string Part, int Ordinal, long? StyleId, 
 /// </summary>
 public sealed class PartBands(IReadOnlyList<PartBand> bands, IReadOnlyDictionary<long, StyleRow> bound)
 {
-    public static PartBands Of(IEnumerable<RoomStyleBandRow> rows, IReadOnlyDictionary<long, StyleRow> bound)
-        => new([.. rows.Select(row => new PartBand(
-            row.Part, row.Ordinal, row.StyleId, Slots.BlockOf(row.BlockId, row.BlockData, row.BlockLaid), row.Thickness))],
-            bound);
-
-    public static PartBands Of(IEnumerable<RoofStyleBandRow> rows, IReadOnlyDictionary<long, StyleRow> bound)
-        => new([.. rows.Select(row => new PartBand(
-            row.Part, row.Ordinal, row.StyleId, Slots.BlockOf(row.BlockId, row.BlockData, row.BlockLaid), row.Thickness))],
-            bound);
-
-    public static PartBands Of(IEnumerable<StoreyStyleBandRow> rows, IReadOnlyDictionary<long, StyleRow> bound)
+    public static PartBands Of(IEnumerable<IBandRow> rows, IReadOnlyDictionary<long, StyleRow> bound)
         => new([.. rows.Select(row => new PartBand(
             row.Part, row.Ordinal, row.StyleId, Slots.BlockOf(row.BlockId, row.BlockData, row.BlockLaid), row.Thickness))],
             bound);

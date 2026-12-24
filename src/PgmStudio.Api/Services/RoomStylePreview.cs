@@ -169,10 +169,7 @@ public static class RoomStylePreview
     {
         var world = new VoxelWorld();
         var record = new WorldProvenance();
-        var tops = new Dictionary<Column, int>();
-        for (var x = sample.MinX - Margin; x < sample.MaxX + Margin; x++)
-        for (var z = sample.MinZ - Margin; z < sample.MaxZ + Margin; z++)
-            tops[(x, z)] = FloorY;
+        var tops = sample.Footprint.Grown(Margin).CellsAlongZ().ToDictionary(column => column, _ => FloorY);
         PreviewGround.Lay(world, record, tops, y => y == FloorY - 1 ? Blocks.Grass : Blocks.Dirt, floor: 1);
 
         var house = StatedHouse.OfRoom(sample, [], FloorY, style, SampleColor);
@@ -184,11 +181,8 @@ public static class RoomStylePreview
         return world;
     }
 
-    /// <summary>The box the outward views are taken over: the shell plus its margin of ground, from under the
-    /// deepest floor to over the highest course of roof.</summary>
-    private static BlockCuboid Outer(HouseStyle style, RoomFrame sample) => BlockCuboid.FromLast(
-        sample.MinX - Margin, FloorY - style.Foundation.Plate.Extent, sample.MinZ - Margin,
-        sample.MaxX + Margin - 1, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge), sample.MaxZ + Margin - 1);
+    private static BlockCuboid Outer(HouseStyle style, RoomFrame sample) => sample.Footprint.Grown(Margin).Box(
+        FloorY - style.Foundation.Plate.Extent, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge));
 
     /// <summary>The box the cutaway is drawn over — the shell itself, since a slice through the ground beside
     /// it is a slice through stone.</summary>
@@ -197,5 +191,5 @@ public static class RoomStylePreview
         sample.MaxX, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge), sample.MaxZ);
 
     private static int CutawayPlane(VoxelWorld world, BlockCuboid box, RoomFrame sample) =>
-        BlockRead.Among(world, box.Blocks(), block => block.Id == Blocks.Ladder).Select(ladder => ladder.At.Z).DefaultIfEmpty(sample.MinZ + 1).Min();
+        BlockRead.Among(world, box.Blocks(), block => block.Id == Blocks.Ladder).Select(ladder => ladder.At.Z).DefaultIfEmpty(sample.Interior.MinZ).Min();
 }

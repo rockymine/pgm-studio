@@ -62,7 +62,7 @@ public sealed class LibraryCardsTests
     {
         var found = await LibraryCards.FindAsync(Fresh(), CancellationToken.None);
         await Assert.That(found.Known).IsFalse();
-        await Assert.That(LibraryCards.IsName("not-a-card")).IsFalse();
+        await Assert.That(NotePictures.IsHash("not-a-card")).IsFalse();
     }
 
     [Test]
