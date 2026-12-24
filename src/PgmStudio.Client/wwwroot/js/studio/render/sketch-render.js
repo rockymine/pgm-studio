@@ -8,6 +8,8 @@
 
 import { paintShape } from "./shape-render.js";
 import { toRing, footprintOf } from "../geometry/shape.js";
+import { distance, nearestOnLine, stepToward } from "../geometry/polyline.js";
+import { pointInRing } from "../geometry/polygon.js";
 import { primitiveStyle, opColors, OBJECTIVE_COLORS, BUILDING_COLORS, UNKNOWN_KIND_COLOR } from "./primitive-style.js";
 
 function shapeStyle(shape, selected) {
@@ -163,29 +165,15 @@ export function paintMasks(painter, masks) {
 
 /** The last drawn place holding (wx, wz), or within `reach` blocks of its point or polyline; null for none. */
 export function placeAt(places, wx, wz, reach) {
-  const near = (ax, az, bx, bz) => {
-    const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz;
-    const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((wx - ax) * dx + (wz - az) * dz) / length));
-    return Math.hypot(wx - (ax + t * dx), wz - (az + t * dz)) <= reach;
-  };
   for (let i = (places ?? []).length - 1; i >= 0; i--) {
     const place = places[i], points = place.points ?? [];
-    if (place.shape === "point" && points.length && Math.hypot(wx - points[0][0], wz - points[0][1]) <= reach) return place;
+    if (place.shape === "point" && points.length && distance(...points[0], wx, wz) <= reach) return place;
     if (place.shape === "rectangle" && points.length === 2) {
       const [a, b] = points;
       if (wx >= Math.min(a[0], b[0]) && wx <= Math.max(a[0], b[0]) && wz >= Math.min(a[1], b[1]) && wz <= Math.max(a[1], b[1])) return place;
     }
-    if (place.shape === "polygon" && points.length >= 3) {
-      let inside = false;
-      for (let j = 0, k = points.length - 1; j < points.length; k = j++) {
-        const [xj, zj] = points[j], [xk, zk] = points[k];
-        if ((zj > wz) !== (zk > wz) && wx < (xk - xj) * (wz - zj) / (zk - zj) + xj) inside = !inside;
-      }
-      if (inside) return place;
-    }
-    if (place.shape === "polyline")
-      for (let j = 1; j < points.length; j++)
-        if (near(points[j - 1][0], points[j - 1][1], points[j][0], points[j][1])) return place;
+    if (place.shape === "polygon" && points.length >= 3 && pointInRing(wx, wz, points)) return place;
+    if (place.shape === "polyline" && nearestOnLine(points, wx, wz)?.distance <= reach) return place;
   }
   return null;
 }
@@ -195,18 +183,16 @@ export function placeAt(places, wx, wz, reach) {
 export function wallBands(points) {
   return points.slice(1).map((to, at) => {
     const from = points[at];
-    const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
-    const length = Math.hypot(dx, dz) || 1;
+    const [dx, dz] = stepToward(from, to);
     const before = at > 0 ? 1 : 0, after = at < points.length - 2 ? 1 : 0;
-    return wallBand([from[0] - dx / length * before, from[1] - dz / length * before,
-                     to[0] + dx / length * after, to[1] + dz / length * after]);
+    return wallBand([from[0] - dx * before, from[1] - dz * before, to[0] + dx * after, to[1] + dz * after]);
   });
 }
 
 /** The four corners of the band a wall from (x1, z1) to (x2, z2) stands in: two blocks across, square at the ends. */
 export function wallBand([x1, z1, x2, z2]) {
-  const length = Math.hypot(x2 - x1, z2 - z1) || 1;
-  const nx = -(z2 - z1) / length, nz = (x2 - x1) / length;
+  const [dx, dz] = stepToward([x1, z1], [x2, z2]);
+  const nx = -dz, nz = dx;
   return [[x1 + nx, z1 + nz], [x2 + nx, z2 + nz], [x2 - nx, z2 - nz], [x1 - nx, z1 - nz]];
 }
 
@@ -405,11 +391,11 @@ function labelPoint(points) {
   let best = -1, found = middle(0, LABEL_WINDOW);
   for (let i = 0; i + LABEL_WINDOW < count; i++) {
     let walked = 0;
-    for (let step = i; step < i + LABEL_WINDOW; step++)
-      walked += Math.hypot(points[(step + 1) * 2] - points[step * 2], points[(step + 1) * 2 + 1] - points[step * 2 + 1]);
+    for (let step = i * 2; step < (i + LABEL_WINDOW) * 2; step += 2)
+      walked += distance(points[step], points[step + 1], points[step + 2], points[step + 3]);
     if (walked < 1e-9) continue;
     const head = at(i), tail = at(i + LABEL_WINDOW);
-    const straightness = Math.hypot(tail.x - head.x, tail.z - head.z) / walked;
+    const straightness = distance(head.x, head.z, tail.x, tail.z) / walked;
     if (straightness > best) { best = straightness; found = middle(i, i + LABEL_WINDOW); }
   }
   return found;

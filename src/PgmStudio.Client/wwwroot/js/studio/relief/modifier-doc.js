@@ -4,7 +4,7 @@
  * so a modifier added here and one written by hand are the same modifier.
  */
 import { applySymmetry, orbitAxes } from "../geometry/symmetry.js";
-import { distToSegment } from "../geometry/shape.js";
+import { ellipseRing } from "../geometry/turn.js";
 
 /** The width a traced line starts with, in blocks: the band either side of it is half this. An operation that
  *  states its own `width` below starts there instead. */
@@ -137,20 +137,7 @@ export function areaPoints(area) {
   if (area?.kind === "polygon") return (area.points ?? []).length >= 3 ? area.points : null;
   if (area?.kind === "line") return (area.points ?? []).length >= 2 ? area.points : null;
   if (area?.kind !== "ellipse" || !area.at) return null;
-  const turn = (area.angle ?? 0) * Math.PI / 180;
-  const [cx, cz] = area.at, rx = area.rx ?? 0, rz = area.rz ?? 0;
-  return Array.from({ length: ELLIPSE_POINTS }, (_, k) => {
-    const t = k / ELLIPSE_POINTS * Math.PI * 2, u = Math.cos(t) * rx, v = Math.sin(t) * rz;
-    return [cx + u * Math.cos(turn) - v * Math.sin(turn), cz + u * Math.sin(turn) + v * Math.cos(turn)];
-  });
-}
-
-/** How far (x, z) is from the run `points`, in blocks. */
-export function distanceToLine(points, x, z) {
-  let nearest = Infinity;
-  for (let i = 1; i < points.length; i++)
-    nearest = Math.min(nearest, distToSegment(x, z, points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]));
-  return nearest;
+  return ellipseRing(...area.at, area.rx ?? 0, area.rz ?? 0, area.angle ?? 0, ELLIPSE_POINTS);
 }
 
 /** `modifier` with area `index` given `points`: a line stays a line of its width, and an ellipse reshaped

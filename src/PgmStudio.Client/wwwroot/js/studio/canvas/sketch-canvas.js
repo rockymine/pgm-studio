@@ -27,6 +27,8 @@ import { layerStack, INERT } from "../render/layer-stack.js";
 import { CanvasPainter } from "../render/canvas-painter.js";
 import { containsPoint, toBounds, translateShape, boundsOfShapes, rotateShape, scaleShape, toRing, snapShape } from "../geometry/shape.js";
 import { pointInRing } from "../geometry/polygon.js";
+import { distance } from "../geometry/polyline.js";
+import { angleAbout, radians, turnBetween } from "../geometry/turn.js";
 import * as Keys from "../shared/keys.js";
 import { resolvePick, structuralAt, wingOf } from "../shared/pick.js";
 
@@ -1303,7 +1305,7 @@ export class SketchCanvas extends CanvasBase {
     const w = this._clientToSvg(e.clientX, e.clientY);
     this.#rotateState = {
       snapshots: new Map(members.map(s => [s.id, structuredClone(s)])),
-      pivot, lastAngle: Math.atan2(w.y - pivot[1], w.x - pivot[0]), total: 0,
+      pivot, lastAngle: angleAbout(pivot, w.x, w.y), total: 0,
     };
   }
 
@@ -1312,14 +1314,11 @@ export class SketchCanvas extends CanvasBase {
   #rotateMove(wx, wz, shift) {
     const st = this.#rotateState;
     if (!st) return;
-    const cur = Math.atan2(wz - st.pivot[1], wx - st.pivot[0]);
-    let d = cur - st.lastAngle;
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
-    st.total += d;
+    const cur = angleAbout(st.pivot, wx, wz);
+    st.total += turnBetween(st.lastAngle, cur);
     st.lastAngle = cur;
     let angle = st.total;
-    if (shift) { const step = Math.PI / 12; angle = Math.round(angle / step) * step; }   // 15°
+    if (shift) { const step = radians(15); angle = Math.round(angle / step) * step; }
     for (const [, snap] of st.snapshots) this.updateShape(rotateShape(snap, angle, st.pivot));
     this.#renderTransformChrome();
     this.#edit?.refresh();
@@ -1598,7 +1597,7 @@ export class SketchCanvas extends CanvasBase {
     while (layer.firstChild) layer.removeChild(layer.firstChild);
     const m = this.#measure;
     if (!m) return;
-    const text = `${Math.round(Math.hypot(m.bx - m.ax, m.bz - m.az))} blocks`;
+    const text = `${Math.round(distance(m.ax, m.az, m.bx, m.bz))} blocks`;
     // Endpoints + midpoint in screen space (identity world→surface, then the viewport pan/scale).
     const { x: ax, y: ay } = this._toScreen(m.ax, m.az);
     const { x: bx, y: by } = this._toScreen(m.bx, m.bz);
@@ -1648,7 +1647,7 @@ export class SketchCanvas extends CanvasBase {
    */
   #grabView(svgPt) {
     const reach = 11 / this._scale;
-    const near = (x, z) => Math.hypot(x + 0.5 - svgPt.x, z + 0.5 - svgPt.y) <= reach;
+    const near = (x, z) => distance(svgPt.x, svgPt.y, x + 0.5, z + 0.5) <= reach;
     const held = this.#view;
     if (held && !held.live) {
       if (near(held.bx, held.bz)) return { ...held, live: true, grab: "look" };
@@ -1658,8 +1657,8 @@ export class SketchCanvas extends CanvasBase {
     for (const view of this.#views) {
       const stand = this.#standOf(view);
       if (!stand || (held?.id != null && held.id === view.id)) continue;
-      const distance = Math.hypot(stand.x + 0.5 - svgPt.x, stand.z + 0.5 - svgPt.y);
-      if (distance <= reach && (!best || distance < best.distance)) best = { view, stand, distance };
+      const away = distance(svgPt.x, svgPt.y, stand.x + 0.5, stand.z + 0.5);
+      if (away <= reach && (!best || away < best.away)) best = { view, stand, away };
     }
     if (!best) return null;
     return { ax: best.stand.x, az: best.stand.z, bx: best.view.lookX, bz: best.view.lookZ, live: true,

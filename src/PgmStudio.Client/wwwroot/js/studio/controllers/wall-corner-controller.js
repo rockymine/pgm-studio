@@ -10,6 +10,7 @@
  */
 
 import { svgEl, handleRectAttrs, insertGhost } from "../render/svg.js";
+import { nearestOnLine } from "../geometry/polyline.js";
 import { toScreen } from "../geometry/transform.js";
 import { edgeNear, withMidpoint, withoutPoint } from "../geometry/outline-points.js";
 
@@ -28,15 +29,8 @@ const LEG_GHOST_REACH = 10;
 export function nearestOnEdges(x, z, rings, reach) {
   let best = null;
   for (const ring of rings ?? []) {
-    for (let i = 1; i < ring.length; i++) {
-      const [ax, az] = ring[i - 1], [bx, bz] = ring[i];
-      const dx = bx - ax, dz = bz - az;
-      const lengthSq = dx * dx + dz * dz;
-      const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / lengthSq));
-      const px = ax + t * dx, pz = az + t * dz;
-      const distance = Math.hypot(x - px, z - pz);
-      if (distance <= reach && (!best || distance < best.distance)) best = { x: px, z: pz, distance, edge: i };
-    }
+    const near = nearestOnLine(ring, x, z);
+    if (near && near.distance <= reach && (!best || near.distance < best.distance)) best = near;
   }
   return best;
 }

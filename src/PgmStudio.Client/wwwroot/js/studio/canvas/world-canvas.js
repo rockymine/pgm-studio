@@ -64,6 +64,7 @@ import { SelectController } from "../controllers/select-controller.js";
 import { chatColorHex, dyeColorHex } from "../render/palette.js";
 import { blockToExtentBounds } from "../geometry/region-convert.js";
 import { pointInRing } from "../geometry/polygon.js";
+import { distance } from "../geometry/polyline.js";
 import { paintShape, paintAnchorBlock } from "../render/shape-render.js";
 import { primitiveStyle, UNKNOWN_KIND_COLOR } from "../render/primitive-style.js";
 import { paintSymmetryOverlay } from "../render/symmetry-render.js";
@@ -660,13 +661,12 @@ export class WorldCanvas extends CanvasBase {
         const area = (max_x - min_x) * (max_z - min_z);
         if (area < bestArea) { bestArea = area; best = node; }
       } else {
-        const dx = Math.max(min_x - worldX, 0, worldX - max_x);   // distance from the point to the AABB
-        const dz = Math.max(min_z - worldZ, 0, worldZ - max_z);
-        const d = dx * dx + dz * dz;
+        const nearX = Math.min(max_x, Math.max(min_x, worldX)), nearZ = Math.min(max_z, Math.max(min_z, worldZ));
+        const d = distance(nearX, nearZ, worldX, worldZ);
         if (d < nearD) { nearD = d; near = node; }
       }
     }
-    return best ?? (nearD <= MARGIN * MARGIN ? near : null);
+    return best ?? (nearD <= MARGIN ? near : null);
   }
 
   // ── layers ────────────────────────────────────────────────────────────────

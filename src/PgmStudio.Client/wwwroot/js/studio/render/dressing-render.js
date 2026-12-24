@@ -17,6 +17,7 @@
 
 import { BUILDING_COLORS, REFUSED_COLOR } from "./primitive-style.js";
 import { strokeRing, strokePath } from "../geometry/stroke.js";
+import { ellipseRing } from "../geometry/turn.js";
 import { isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
   from "../dressing/dressing-doc.js";
 import polygonClipping from "../vendor/polygon-clipping.js";
@@ -185,11 +186,4 @@ function wingRings(prop) {
   return outlines.filter(ring => ring.length >= 3);
 }
 
-function disc(cx, cz, radius) {
-  const points = [];
-  for (let i = 0; i < CIRCLE_POINTS; i++) {
-    const angle = (2 * Math.PI * i) / CIRCLE_POINTS;
-    points.push([cx + radius * Math.cos(angle), cz + radius * Math.sin(angle)]);
-  }
-  return points;
-}
+const disc = (cx, cz, radius) => ellipseRing(cx, cz, radius, radius, 0, CIRCLE_POINTS);
