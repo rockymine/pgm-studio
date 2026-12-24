@@ -28,27 +28,29 @@ public static class StaircaseCreases
     /// repeating the crease's steps.</summary>
     private const double Repeats = 0.8;
 
+    private static readonly (Side Along, Side[] Across)[] Runs =
+        [(Side.East, [Side.South, Side.North]), (Side.South, [Side.East, Side.West])];
+
     /// <summary>One crease: its columns down the slope, the side of its lower staircase, and the most rows a staircase repeats.</summary>
-    public sealed record Crease(IReadOnlyList<Column> Cells, (int X, int Z) Side, int Width);
+    public sealed record Crease(IReadOnlyList<Column> Cells, Side Side, int Width);
 
     /// <summary>Every crease of <paramref name="tops"/>, ending where the surface ends.</summary>
     public static List<Crease> Find(IReadOnlyDictionary<Column, int> tops)
     {
         var found = new List<Crease>();
-        foreach (var axis in Column.Steps(Neighbours.Four).Where(step => step.Dx + step.Dz > 0))
-            foreach (var side in Column.Steps(Neighbours.Four).Where(step => step.Dx * axis.Dx + step.Dz * axis.Dz == 0))
+        foreach (var (along, across) in Runs)
+            foreach (var side in across)
             {
                 bool Offset(Column cell) =>
-                    tops.TryGetValue(cell, out var top) && tops.TryGetValue((cell.X + side.Item1, cell.Z + side.Item2), out var beside)
+                    tops.TryGetValue(cell, out var top) && tops.TryGetValue(cell.Toward(side), out var beside)
                     && top - beside == 1;
                 foreach (var start in tops.Keys)
                 {
-                    if (!Offset(start) || Offset((start.X - axis.Item1, start.Z - axis.Item2))) continue;
+                    if (!Offset(start) || Offset(start.Toward(along.Opposite()))) continue;
                     var cells = new List<Column> { start };
-                    while (Offset((cells[^1].X + axis.Item1, cells[^1].Z + axis.Item2)))
-                        cells.Add((cells[^1].X + axis.Item1, cells[^1].Z + axis.Item2));
+                    while (cells[^1].Toward(along) is var next && Offset(next)) cells.Add(next);
                     if (cells.Count < Shortest || !Staircase(tops, cells)) continue;
-                    var high = 1 + Rows(tops, cells, (-side.Item1, -side.Item2), drop: 0);
+                    var high = 1 + Rows(tops, cells, side.Opposite(), drop: 0);
                     var low = Rows(tops, cells, side, drop: 1);
                     var downhill = tops[cells[^1]] < tops[cells[0]] ? cells : Enumerable.Reverse(cells).ToList();
                     found.Add(new Crease(downhill, side, Math.Max(high, low)));
@@ -70,7 +72,7 @@ public static class StaircaseCreases
                 for (var at = crease.Cells.Count / 2; at < crease.Cells.Count; at++)
                 {
                     var cell = crease.Cells[at];
-                    var below = (cell.X + crease.Side.X, cell.Z + crease.Side.Z);
+                    var below = cell.Toward(crease.Side);
                     if (movable(below)) moves[below] = Math.Max(moves.GetValueOrDefault(below, int.MinValue), current[cell]);
                 }
             if (moves.Count == 0) break;
@@ -98,11 +100,11 @@ public static class StaircaseCreases
         return longest <= LongestTread;
     }
 
-    private static int Rows(IReadOnlyDictionary<Column, int> tops, List<Column> cells, (int X, int Z) direction, int drop)
+    private static int Rows(IReadOnlyDictionary<Column, int> tops, List<Column> cells, Side side, int drop)
     {
         for (var row = 1; ; row++)
         {
-            var same = cells.Count(cell => tops.TryGetValue((cell.X + direction.X * row, cell.Z + direction.Z * row), out var top)
+            var same = cells.Count(cell => tops.TryGetValue(cell.Toward(side, row), out var top)
                                            && top == tops[cell] - drop);
             if (same < Repeats * cells.Count) return row - 1;
         }
