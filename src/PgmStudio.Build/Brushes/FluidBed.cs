@@ -116,9 +116,9 @@ public static class FluidBed
     public static IEnumerable<Column> BasinCells(IReadOnlyList<double[]> ring, double edge, uint seed) =>
         ring.Count < 3 ? [] : RingCells(ring, edge, seed).Select(cell => new Column(cell.X, cell.Z));
 
-    /// <summary>The beach of a basin: every dry cell within the wandering shore width of <paramref name="wet"/>.</summary>
+    /// <summary>The beach of a basin: every dry cell within the wandering shore width of <paramref name="wet"/>, read where <paramref name="sampleOf"/> says.</summary>
     public static IEnumerable<Column> BasinShoreCells(
-        IReadOnlySet<Column> wet, double shoreWidth, bool wander, uint seed)
+        IReadOnlySet<Column> wet, double shoreWidth, bool wander, uint seed, Func<int, int, Column> sampleOf)
     {
         if (wet.Count == 0 || shoreWidth <= 0) yield break;
         var reach = (int)Math.Ceiling(shoreWidth + 0.5);
@@ -130,8 +130,9 @@ public static class FluidBed
 
         foreach (var (x, z) in near)
         {
+            var sample = sampleOf(x, z);
             var width = wander
-                ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value(x, z, seed + 91, ShoreScale) - 0.25))
+                ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value(sample.X, sample.Z, seed + 91, ShoreScale) - 0.25))
                 : shoreWidth;
             // From the cell's centre to the near face of the closest wet cell, so a neighbour is half a block off.
             var closest = double.MaxValue;

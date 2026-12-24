@@ -1,5 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -82,6 +83,24 @@ public sealed class FluidRecipeTests
 
         await Assert.That(world.GetBlock(15, Top, 0)).IsEqualTo((Blocks.Log, 4));
         await Assert.That(world.GetBlock(0, Top, 15)).IsEqualTo((Blocks.Log, 8));
+    }
+
+    [Test]
+    public async Task The_bed_and_the_bank_of_the_modifier_stacks_water_are_their_own_mirror_image()
+    {
+        var (world, top) = (new VoxelWorld(), new Dictionary<Column, int>());
+        foreach (var at in Columns.Of(new ColumnRect(-20, -14, 20, 14)))
+        {
+            world.SetBlock(at.X, Top, at.Z, Blocks.Stone);
+            top[at] = Top + 1;
+        }
+        var ground = top.Keys.ToList();
+        var water = Columns.Of(new ColumnRect(-15, -9, 15, 9)).ToDictionary(at => at, _ => new WetColumn(Top + 2, "river"));
+
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, new Fold(FoldMode.MirrorX, 0, 0), StackWater: new StackedWater(water)));
+
+        await Assert.That(ground.Except(water.Keys).Select(at => world.GetBlock(at.X, Top, at.Z)).Distinct().Count()).IsGreaterThan(2);
+        await Assert.That(ground.Where(at => world.GetBlock(at.X, Top, at.Z) != world.GetBlock(-1 - at.X, Top, at.Z))).IsEmpty();
     }
 
     [Test]

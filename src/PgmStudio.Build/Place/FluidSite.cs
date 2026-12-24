@@ -42,7 +42,7 @@ public sealed class FluidSite
         var here = new FluidSite(site, piece, fluid);
         var (columns, dry) = fluid.Shape == FluidShape.Basin ? (here.Basin(), []) : here.Dug();
         if (columns.Count == 0 && dry.Count == 0) return null;
-        var shore = here.Shore(fluid.Shape == FluidShape.Basin ? here.BankOf(columns) : fluid.Shape == FluidShape.Pool
+        var shore = here.Shore(fluid.Shape == FluidShape.Basin ? here.BankOf(columns, (x, z) => (x, z)) : fluid.Shape == FluidShape.Pool
             ? FluidBed.PoolShoreCells(fluid.Points, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed)
             : FluidBed.ShoreCells(fluid.Points, fluid.Radius, fluid.Form, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed, fluid.Ends));
         var (drawn, frame) = (fluid.ToFrame(), piece.Placement.Frame);
@@ -60,11 +60,11 @@ public sealed class FluidSite
         {
             var columns = here.Flooded(body.Select(column => column.Key).Order(), at => water.Columns[at].Surface - 1);
             taken.UnionWith(columns.Select(column => column.At));
-            var shore = here.Shore(here.BankOf(columns).Where(at => !taken.Contains(at)));
+            var shore = here.Shore(here.BankOf(columns, site.Around.SampleOf).Where(at => !taken.Contains(at)));
             taken.UnionWith(shore.Select(at => at.At));
             bodies.Add(new FluidBody(columns, shore, body.Key is { } named ? water.Beds![named] : Plain.Bank));
         }
-        return new FluidSettings(bodies, Plain.FluidBlock, (x, z) => new Column(x, z), here.Falls(water, bodies), []);
+        return new FluidSettings(bodies, Plain.FluidBlock, site.Around.SampleOf, here.Falls(water, bodies), []);
     }
 
     private static IReadOnlyDictionary<Column, int> Drawn(FluidProp fluid) => fluid switch
@@ -125,8 +125,8 @@ public sealed class FluidSite
            select new FluidColumn(at, top.Value, line, context.OpenToFluid(map.X, map.Z) ? top : null),
     ];
 
-    private IEnumerable<Column> BankOf(IEnumerable<FluidColumn> flooded) =>
-        FluidBed.BasinShoreCells(flooded.Select(column => column.At).ToHashSet(), fluid.Shore, fluid.ShoreWander, fluid.Seed);
+    private IEnumerable<Column> BankOf(IEnumerable<FluidColumn> flooded, Func<int, int, Column> sampleOf) =>
+        FluidBed.BasinShoreCells(flooded.Select(column => column.At).ToHashSet(), fluid.Shore, fluid.ShoreWander, fluid.Seed, sampleOf);
 
     private IReadOnlyList<ColumnCourse> Shore(IEnumerable<Column> cells) =>
     [
