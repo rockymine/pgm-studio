@@ -127,7 +127,7 @@ public static class Relations
         return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
             Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
 
-        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record.WholePieceOf(held.Piece), held.Part));
+        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record, space.Record.WholePieceOf(held.Piece), held.Part));
         bool Mouth(Column end) => surface.TryGetValue(end, out var top)
             && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
     }
@@ -152,7 +152,7 @@ public static class Relations
         Blockwise(space, id => id == Blocks.Bedrock, (world, x, y, z) =>
         {
             var held = space.Record.BlockAt(x, y, z);
-            var allowed = held is { } block ? shown.Subjects.Where(named => named.Names(block.Piece, block.Part)).ToList() : [];
+            var allowed = held is { } block ? shown.Subjects.Where(named => named.Names(space.Record, block.Piece, block.Part)).ToList() : [];
             return !Cover.Seen(world, x, y, z).Any(face => (y > 0 || face.Y > 0) && !allowed.Any(named => named.Face is null || named.Face == face));
         });
 
@@ -176,7 +176,7 @@ public static class Relations
     {
         var read = Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
             space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
-            || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(piece)));
+            || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(space.Record, piece)));
         return read is { Where: { Count: > 0 } bare } ? read with { Says = $"no theme paints it, {WayGround.Patches(Columns.Of(bare.Select(block => block.Column)))}" } : read;
     }
 
@@ -184,7 +184,7 @@ public static class Relations
     public static Reading? BedrockWhereAllowed(Space space, Subject map, Other allowed) => Blockwise(space, id => id == Blocks.Bedrock, (_, x, y, z) =>
     {
         var held = space.Record.BlockAt(x, y, z);
-        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(space.Record.WholePieceOf(block.Piece), block.Part));
+        return (y == 0 && held is null or { Piece.OfTheGround: true }) || (held is { } block && allowed.Names(space.Record, space.Record.WholePieceOf(block.Piece), block.Part));
     });
 
     /// <summary>Whether no surfacing block of the ground lies under another, or under a full block but snow and leaves.</summary>
@@ -292,7 +292,7 @@ public static class Relations
     /// <summary>Whether nothing is built into the courses a player spawns in.</summary>
     public static Reading? PointClear(Space space, Subject spawn)
     {
-        if (space.Stated.Spawns.FirstOrDefault(stated => stated.Stamp == spawn.Piece) is not { } stated) return null;
+        if (space.SpawnOf(spawn.Piece) is not { } stated) return null;
         var (x, y, z) = Space.BlockHolding(space.Standing!.PointOf(stated));
         var built = Extent.Held(space.Record, x, z).Intersect(CourseSet.Span(y, y + Walk.Headroom - 1)).Courses()
             .Select(course => new BlockPlace(x, course, z)).ToList();
@@ -320,7 +320,7 @@ public static class Relations
     /// <summary>Whether a column of the subject holds a block of one of the pieces <paramref name="held"/>; its corners are named.</summary>
     public static Reading? HoldsAnObjective(Space space, Subject subject, Other held) =>
         Extent.Box(space.Record, subject) is { } box
-            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(space.Record.WholePieceOf(there.Piece), there.Part))),
+            ? new Reading(subject.BlocksIn(space.Record).Keys.Any(cell => space.Record.StackAt(cell.X, cell.Z).Any(there => held.Names(space.Record, space.Record.WholePieceOf(there.Piece), there.Part))),
                 Where: [(box.MinX, box.MinY, box.MinZ), (box.LastX, box.LastY, box.LastZ)])
             : null;
 
@@ -347,7 +347,7 @@ public static class Relations
     public static Reading? UnderNoRoof(Space space, Subject subject, Other roofing)
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
-        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record.WholePieceOf(roof.Piece), roof.Part)) return true;
+        if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record, space.Record.WholePieceOf(roof.Piece), roof.Part)) return true;
         return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece}", Against: roof.Piece);
     }
 

@@ -86,7 +86,7 @@ public static class PropCriteria
 
     /// <summary>A prop stands outside every house.</summary>
     public static readonly Criterion PropOutsideHouse = Off("prop outside house", "A prop's foot stands in no column of a house.",
-        Standing, PieceKinds.House, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+        Standing, Other.AnyOf(Subject.Building), nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
     /// <summary>A prop stands on no other boulder.</summary>
     public static readonly Criterion PropOffBoulder = Off("prop off boulder", "A prop's foot stands in no column of another boulder.",
@@ -110,7 +110,7 @@ public static class PropCriteria
 
     /// <summary>A prop stands back from a house.</summary>
     public static readonly Criterion PropBackFromHouse = Off("prop back from house", "A prop's foot keeps the limit from a house.",
-        Standing, PieceKinds.House, nameof(HouseLeast), HouseLeast, DressingRules.KeptClear);
+        Standing, Other.AnyOf(Subject.Building), nameof(HouseLeast), HouseLeast, DressingRules.KeptClear);
 
     /// <summary>A boulder rests on a road with the outer ring of its foot alone.</summary>
     public static readonly Criterion BoulderOverRoadEdge = Under("boulder over road edge", "A boulder rests on a road with the outer ring of its foot alone.",
@@ -122,7 +122,7 @@ public static class PropCriteria
         PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffSpawnGround, PropOffWoolGround, PropOffDoorApproach, PropOffKeptClear, PropOffGamePieces, PropOffSpawner, PropOffEnclosure, PropOffDrawnObject, TreeOffObject, PropOffObject, PropOffFluid, PropOutsideHouse, PropOffBoulder, PropOffChest, PropOffTree, PropOffPaving, PropBackFromRoad, PropBackFromHouse, BoulderOverRoadEdge,
     ];
 
-    private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, string against, string limit, int least, string alias) =>
+    private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, Other against, string limit, int least, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, Subject.EachOf(kinds, StampParts.Foot), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), Severity.Decline,
             [Limit.Least(limit, least, MeasureUnit.Blocks)], Against: against, Alias: alias);
 

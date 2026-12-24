@@ -36,7 +36,7 @@ internal static class ZoneReadings
     });
 
     private static IEnumerable<Columns> Rooms(Space space, Other named, PlayRole role) =>
-        space.Stood.Where(place => place.Role == role && named.Names(place.Subject.OnePiece())).Select(place => place.Word).Distinct()
+        space.Stood.Where(place => place.Role == role && named.Subjects.Any(room => room.Word == place.Word)).Select(place => place.Word).Distinct()
             .SelectMany(word => BuildZones.Rooms(space, word));
 
     internal static IEnumerable<Reading>? Slits(Space space, Subject subject, Other? against, int broken)

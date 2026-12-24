@@ -61,7 +61,7 @@ public sealed class RoomPlinthPaintTests
         return (world, tops);
     }
 
-    private static readonly Piece Room = new(new PieceId(PieceKinds.WoolRoom, "red", 0), new Placement(default, Height.OnGround),
+    private static readonly Piece Room = new(new PieceId(PieceKinds.House, "red", 0), new Placement(default, Height.OnGround),
         Settings: new RoomSettings([new ColumnRect(0, 0, 10, 10)], 0, Levels: true));
 
     private static void Level(VoxelWorld world, WorldProvenance record, Dictionary<Column, int> tops)
@@ -137,7 +137,7 @@ public sealed class RoomPlinthPaintTests
         };
         var built = WorldBuilder.Build(doc.ToJsonString(), framed);
         var frame = RoomFraming.WoolFrame(framed.Wools![0], HouseStyle.Wool);
-        var floor = ((Height.Absolute)built.Provenance.Listed(framed.Wools![0].Stamp with { Kind = PieceKinds.WoolRoom })!.Placement.Height).Y;
+        var floor = ((Height.Absolute)built.Provenance.Listed(framed.Wools![0].Stamp.For(PieceKinds.House))!.Placement.Height).Y;
 
         // A footprint this small carries no walls, so the plinth is the floor rather than something under it.
         await Assert.That(frame.Wall).IsEqualTo(0);

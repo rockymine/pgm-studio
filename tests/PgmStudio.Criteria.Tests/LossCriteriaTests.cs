@@ -55,6 +55,18 @@ public sealed class LossCriteriaTests
     }
 
     [Test]
+    [Arguments(PieceKinds.House, "prop keeps its blocks")]
+    [Arguments(PieceKinds.WoolRoom, "")]
+    public async Task A_house_that_lost_half_its_blocks_is_complained_about_and_a_wool_room_is_not(string stated, string broken)
+    {
+        var record = new WorldProvenance();
+        record.Lay(0, 0, 0, 9, new PieceId(stated, "mill", 0));
+        record.Lay(0, 0, 5, 9, new PieceId(PieceKinds.Boulder, "rock", 0));
+
+        await Assert.That(string.Join(",", Failing.Of(new Space(record), LossCriteria.All).Select(fault => fault.Criterion.Name))).IsEqualTo(broken);
+    }
+
+    [Test]
     [Arguments(PieceKinds.Tree, false, 1)]
     [Arguments(PieceKinds.Object, true, 0)]
     [Arguments(PieceKinds.Chest, false, 0)]

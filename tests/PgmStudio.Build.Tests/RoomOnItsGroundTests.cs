@@ -9,11 +9,11 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>A room on its ground: the stone that levels it and the house it carries.</summary>
-public sealed class RoomRecipeTests
+public sealed class RoomOnItsGroundTests
 {
     private static readonly ColumnRect Walls = new(2, 2, 6, 6);
 
-    private static readonly PieceId Room = new(PieceKinds.WoolRoom, "wool", 0);
+    private static readonly PieceId Room = new(PieceKinds.House, "woolRoom:wool", 0);
 
     private static Dictionary<Column, int> Slope() => new ColumnRect(0, 0, 20, 11).Cells().ToDictionary(cell => cell, cell => 10 + cell.Z);
 
@@ -106,9 +106,10 @@ public sealed class RoomRecipeTests
     public async Task A_pad_is_a_piece_of_its_own_and_measured_as_part_of_its_room()
     {
         var record = new WorldProvenance();
-        var pad = new PieceId(PieceKinds.WoolSpawn, "wool", 0);
-        record.LayRect(0, 0, 4, 4, 9, 9, Room);
-        record.LayPad(Room, 2, 2, 2, 2, 9);
+        var stated = new PieceId(PieceKinds.WoolRoom, "wool", 0);
+        var pad = stated with { Kind = PieceKinds.WoolSpawn };
+        record.LayRect(0, 0, 4, 4, 9, 9, stated);
+        record.LayPad(stated, 2, 2, 2, 2, 9);
 
         await Assert.That(record.BlockAt(2, 9, 2)!.Value.Piece).IsEqualTo(pad);
         await Assert.That(record.WholePieceOf(pad)).IsEqualTo(Room);

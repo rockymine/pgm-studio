@@ -27,9 +27,8 @@ public static class OperationTable
     [
         .. PieceKinds.All.Select(OfGround),
         Laid<EnclosureSettings>(PieceKinds.Enclosure, BuildStages.GamePieces),
-        Laid<RoomSettings>(PieceKinds.WoolRoom, BuildStages.GamePieces),
+        Laid<RoomSettings>(PieceKinds.House, BuildStages.GamePieces),
         Laid<WoolSpawnSettings>(PieceKinds.WoolSpawn, BuildStages.GamePieces),
-        Laid<RoomSettings>(PieceKinds.Spawn, BuildStages.GamePieces),
         Laid<PadSettings>(PieceKinds.SpawnPoint, BuildStages.GamePieces),
         Laid<WoolMonumentSettings>(PieceKinds.WoolMonument, BuildStages.GamePieces),
         Laid<Intent.WallStructure>(PieceKinds.Wall, BuildStages.GamePieces),

@@ -62,15 +62,15 @@ public static class Extent
             .Where(room => room.Cells.Count > 0).ToDictionary(room => room.Piece, room => room.Cells);
     }
 
-    /// <summary>The subject's columns that a piece of <paramref name="kind"/> holds with every column beside them.</summary>
-    public static IReadOnlyDictionary<PieceId, List<Column>> Inside(WorldProvenance record, Subject subject, string kind)
+    /// <summary>The subject's columns that a piece <paramref name="other"/> names holds with every column beside them.</summary>
+    public static IReadOnlyDictionary<PieceId, List<Column>> Inside(WorldProvenance record, Subject subject, Other other)
     {
         return subject.BlocksIn(record).Keys.Order().Select(cell => (Cell: cell, Piece: At(cell)))
             .Where(shared => shared.Piece is not null && shared.Cell.Beside().All(near => At(near) == shared.Piece))
             .GroupBy(shared => shared.Piece!.Value, shared => shared.Cell).ToDictionary(group => group.Key, group => group.ToList());
 
         PieceId? At(Column cell) =>
-            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece?.Kind == kind);
+            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece is { } held && other.Names(record, held));
     }
 
     /// <summary>How far a build zone reaches across the front between two teams' spawns and goals, or null where nothing reads.</summary>

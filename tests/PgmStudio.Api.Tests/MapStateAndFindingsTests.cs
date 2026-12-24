@@ -53,7 +53,7 @@ public sealed class MapStateAndFindingsTests
                 every.Where(finding => finding.Verdict == verdict).Select(finding => finding.Line));
         await Assert.That(await Asked("?piece=nothing-is-called-this")).IsEmpty();
         var ofSpawn = (await Asked("?piece=spawn-red")).Select(finding => finding.Line).ToList();
-        await Assert.That(ofSpawn).IsEquivalentTo(every.Where(finding => finding.SubjectIds.Any(subject => subject is "spawn-red" or "spawn:0#0")).Select(finding => finding.Line));
+        await Assert.That(ofSpawn).IsEquivalentTo(every.Where(finding => finding.SubjectIds.Any(subject => subject is "spawn-red" or "house:spawn:0#0")).Select(finding => finding.Line));
         if (read != "findings") await Assert.That(ofSpawn).IsNotEmpty();
         await Assert.That(ofSpawn.Except((await Asked("?at=-15,-15")).Select(finding => finding.Line))).IsEmpty().Because("the spawn room stands there");
         await Assert.That((await Asked("?at=300,300")).Select(finding => finding.Line).Intersect(ofSpawn)).IsEmpty();

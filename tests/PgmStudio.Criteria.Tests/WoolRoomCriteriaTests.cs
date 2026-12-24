@@ -27,7 +27,7 @@ public sealed class WoolRoomCriteriaTests
         var faults = Failing.Of(new Space(record, new VoxelWorld(), new WalkGround(strip, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -1, 32, 12)), Standing: Standing.Stated(intent)), WoolRoomCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString()))).IsEquivalentTo(
-            [(WoolRoomCriteria.WoolRoomNotWalkedRound, Corner.ToString()), (WoolRoomCriteria.WoolRoomInCorner, Inland.ToString())]);
+            [(WoolRoomCriteria.WoolRoomNotWalkedRound, Corner.For(PieceKinds.House).ToString()), (WoolRoomCriteria.WoolRoomInCorner, Inland.For(PieceKinds.House).ToString())]);
     }
 
     [Test]
@@ -56,7 +56,7 @@ public sealed class WoolRoomCriteriaTests
         var faults = Failing.Of(new Space(record, new VoxelWorld(), new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -4, 20, 10))), WoolRoomCriteria.All);
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMeetsGround).Select(fault => fault.Subject.ToString()))
-            .IsEquivalentTo([onVoid.ToString()]);
+            .IsEquivalentTo([onVoid.For(PieceKinds.House).ToString()]);
     }
 
     [Test]
@@ -86,7 +86,7 @@ public sealed class WoolRoomCriteriaTests
         var faults = Failing.Of(new Space(record, new VoxelWorld(), new WalkGround(places, new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-1, -4, 20, 10))), WoolRoomCriteria.All);
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolDoorMarked).Select(fault => fault.Subject.ToString()))
-            .IsEquivalentTo([onVoid.ToString()]);
+            .IsEquivalentTo([onVoid.For(PieceKinds.House).ToString()]);
     }
 
     [Test]
@@ -103,15 +103,17 @@ public sealed class WoolRoomCriteriaTests
 
         var faults = Failing.Of(space, [WoolRoomCriteria.WoolZoneRoomForLine]).ToDictionary(fault => fault.Subject.Piece!.Value.Unit);
 
-        await Assert.That(faults.Keys).IsEquivalentTo(["onEdge", "tight", "twoDoors"]);
-        await Assert.That(faults["onEdge"].Measured).IsEqualTo(0);
-        await Assert.That(faults["tight"].Where).IsEquivalentTo([new BlockPlace(22, 10, 0)]);
-        await Assert.That(faults["twoDoors"].Where).IsEquivalentTo([new BlockPlace(62, 10, 0), new BlockPlace(62, 10, 4)]);
-        await Assert.That(faults["tight"].Raised().Message).EndsWith(WoolRoomCriteria.WoolZoneRoomForLine.Fix!);
+        await Assert.That(faults.Keys).IsEquivalentTo([Unit("onEdge"), Unit("tight"), Unit("twoDoors")]);
+        await Assert.That(faults[Unit("onEdge")].Measured).IsEqualTo(0);
+        await Assert.That(faults[Unit("tight")].Where).IsEquivalentTo([new BlockPlace(22, 10, 0)]);
+        await Assert.That(faults[Unit("twoDoors")].Where).IsEquivalentTo([new BlockPlace(62, 10, 0), new BlockPlace(62, 10, 4)]);
+        await Assert.That(faults[Unit("tight")].Raised().Message).EndsWith(WoolRoomCriteria.WoolZoneRoomForLine.Fix!);
+
+        static string Unit(string wool) => new PieceId(PieceKinds.WoolRoom, wool, 0).For(PieceKinds.House).Unit;
 
         void Room(string unit, int x, int? north, int? south)
         {
-            var room = new PieceId(PieceKinds.WoolRoom, unit, 0);
+            var room = record.Housed(new PieceId(PieceKinds.WoolRoom, unit, 0));
             record.LayRect(x, 0, x + 4, 4, 10, 10, room);
             foreach (var z in new[] { 0, 4 })
                 if (z == 0 || south is not null)
@@ -141,7 +143,7 @@ public sealed class WoolRoomCriteriaTests
         var faults = Failing.Of(new Space(record, new VoxelWorld(), new WalkGround(new HashSet<WalkPlace>(), new HashSet<WalkPlace>(), PgmStudio.Geom.ColumnRect.FromSize(-7, -1, 18, 7))), WoolRoomCriteria.All);
 
         await Assert.That(faults.Where(fault => fault.Criterion == WoolRoomCriteria.WoolRoomApartFromSpawn).Select(fault => fault.Subject.ToString()))
-            .IsEquivalentTo([beside.ToString()]);
+            .IsEquivalentTo([beside.For(PieceKinds.House).ToString()]);
     }
 
     [Test]

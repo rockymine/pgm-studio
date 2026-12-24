@@ -64,7 +64,7 @@ public static class Distance
         [.. subject.BlocksIn(record).Keys.Where(cell => cell.Beside().Any(near => others.Contains(near))).Order()];
 
     /// <summary>The nearest column holding <paramref name="against"/>, by steps across the plan, or null beyond <paramref name="within"/>.</summary>
-    public static Nearest? Across(Space space, Subject subject, string against, int within) =>
+    public static Nearest? Across(Space space, Subject subject, Other against, int within) =>
         Over(space, subject) is { } courses ? Across([.. subject.BlocksIn(space.Record).Keys.Order()], space.Holding(against, courses, subject.Piece), within) : null;
 
     /// <summary>The courses from the ground under a subject to the top of its piece, or null without a block.</summary>
@@ -98,7 +98,7 @@ public static class Distance
     /// <summary>The first piece of <paramref name="kind"/> that <paramref name="piece"/> shares a block or a face with, and where, or null.</summary>
     /// <param name="space">What may be read.</param>
     /// <param name="piece">The piece asked.</param>
-    /// <param name="kind">The kind of the other piece.</param>
+    /// <param name="kind">The kind of the other piece, or its use.</param>
     /// <param name="moved">How far the piece is read from where it stands.</param>
     public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId piece, string kind, Column moved = default)
     {
@@ -111,7 +111,7 @@ public static class Distance
                 var reach = near == cell ? own.Union(own.Up()).Union(own.Down()) : own;
                 var standing = record.StackAt(near.X, near.Z).Concat(before == record ? [] : before.StackAt(near.X, near.Z));
                 foreach (var held in standing)
-                    if (record.WholePieceOf(held.Piece) is var other && other.Kind == kind && other != piece && held.Courses.Intersect(reach) is { IsEmpty: false } met)
+                    if (record.WholePieceOf(held.Piece) is var other && record.Is(other, kind) && other != piece && held.Courses.Intersect(reach) is { IsEmpty: false } met)
                         return (other, (near.X, met.Lowest, near.Z));
             }
         }
@@ -119,7 +119,7 @@ public static class Distance
     }
 
     /// <summary>Whether a piece carries what lies on it: ground, or one of the pieces <paramref name="carrying"/>.</summary>
-    public static bool Carries(PieceId piece, Other carrying) => piece.OfTheGround || carrying.Names(piece);
+    public static bool Carries(WorldProvenance record, PieceId piece, Other carrying) => piece.OfTheGround || carrying.Names(record, piece);
 
     /// <summary>The places to stand on each piece, on land that holds a place walked to from a spawn.</summary>
     public static IReadOnlyDictionary<PieceId, List<WalkPlace>> Standing(Space space, WalkGround ground)

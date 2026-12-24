@@ -97,6 +97,12 @@ public sealed class WorldProvenance
     /// <summary>The piece called <paramref name="id"/> as it was listed, or null.</summary>
     public Piece? Listed(PieceId id) => _pieces.GetValueOrDefault(id);
 
+    /// <summary>What <paramref name="piece"/> is called: the use of a house that has one, else its kind.</summary>
+    public string WordOf(PieceId piece) => Listed(piece)?.Use ?? piece.Kind;
+
+    /// <summary>Whether <paramref name="word"/> is the kind of <paramref name="piece"/> or the use of that house.</summary>
+    public bool Is(PieceId piece, string? word) => piece.Kind == word || (word is not null && Listed(piece)?.Use == word);
+
     /// <summary>List <paramref name="piece"/>, keeping the first placement of a piece laid in several goes.</summary>
     public void List(Piece piece) => _pieces.TryAdd(piece.Id, piece);
 
@@ -208,15 +214,15 @@ public sealed class WorldProvenance
         return blocks;
     }
 
-    /// <summary>The whole a piece is measured as: the room of a pad, or the piece itself.</summary>
+    /// <summary>The whole a piece is measured as: the house of a pad, or the piece itself.</summary>
     public PieceId WholePieceOf(PieceId piece) =>
-        Array.IndexOf(PieceKinds.Pads, piece.Kind) >= 0 && Listed(piece)?.Parent is { } room ? room : piece;
+        Array.IndexOf(PieceKinds.Pads, piece.Kind) >= 0 && Listed(piece)?.Parent is { } house ? house : piece;
 
     /// <summary>Every block <paramref name="piece"/> owns, with those of the pad in its floor, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> WholeOf(PieceId piece)
     {
         var whole = BlocksOf(piece);
-        foreach (var pad in Array.IndexOf(PieceKinds.Rooms, piece.Kind) < 0 ? [] : ChildrenOf(piece).Where(child => WholePieceOf(child.Id) == piece))
+        foreach (var pad in piece.Kind != PieceKinds.House ? [] : ChildrenOf(piece).Where(child => WholePieceOf(child.Id) == piece))
             whole = BlocksOf(pad.Id).Concat(whole).GroupBy(column => column.Key, column => column.Value)
                 .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
         return whole;

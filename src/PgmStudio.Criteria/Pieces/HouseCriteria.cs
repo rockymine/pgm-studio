@@ -19,7 +19,7 @@ public static class HouseCriteria
 
     /// <summary>A house is built of other blocks than the ground it stands on.</summary>
     public static readonly Criterion HouseStandsOut = Criterion.Complaint("house stands out", CriteriaGroups.Pieces,
-        "A house shares at most the limit of its tones with the ground round it, planks counted apart from earth.", Subject.Each(PieceKinds.House),
+        "A house that is no spawn or wool room shares at most the limit of its tones with the ground round it, planks counted apart from earth.", Subject.Building,
         new MeasureAsked(MeasureName.Cover, MeasureWay.Overlap, MeasureValue.Ratio), Limit.Most(nameof(TonesAlikeMost), TonesAlikeMost, MeasureUnit.Share));
 
     /// <summary>Every house criterion, each a complaint.</summary>

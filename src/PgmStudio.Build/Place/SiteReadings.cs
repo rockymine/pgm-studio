@@ -49,8 +49,7 @@ public static class SiteReadings
     /// <summary>A piece that stands on the ground as it was laid, whatever was built on it since.</summary>
     public static SiteReading OnLaidGround(BuildSite site, Piece piece) => new(piece.Settings!, Ground: site.LaidGround);
 
-    /// <summary>A room: its floor flush with the highest ground under it, and the stone that levels the rest.</summary>
-    public static SiteReading Room(BuildSite site, Piece piece) => RoomOn(site.Terrain.SurfaceFor(((RoomSettings)piece.Settings!).Layer), piece);
+    private static SiteReading Room(BuildSite site, Piece piece) => RoomOn(site.Terrain.SurfaceFor(((RoomSettings)piece.Settings!).Layer), piece);
 
     /// <summary>The room <paramref name="piece"/> on <paramref name="ground"/>, the first air course over each column.</summary>
     public static SiteReading RoomOn(IReadOnlyDictionary<Column, int> ground, Piece piece)
@@ -58,14 +57,9 @@ public static class SiteReadings
         var room = (RoomSettings)piece.Settings!;
         var frame = piece.Placement.Frame;
         var floor = RoomFraming.SafeFloor(LevelUnder(ground, frame.ToMap(room.Plan[0])) - 1, room.Reach);
-        return At(piece, floor, room with
-        {
-            House = room.House is { } house ? house with { FloorY = floor } : null,
-            Foundation = !room.Levels ? null :
-            [
-                .. LevelledBy(ground, piece).SelectMany(level => Courses(frame.ToLocal(level.Key), ground[level.Key] - floor, level.Value - floor)),
-            ],
-        });
+        return At(piece, floor, new HouseSettings(room.House is { } house ? house with { FloorY = floor } : null,
+            room.Levels ? [.. LevelledBy(ground, piece).SelectMany(level => Courses(frame.ToLocal(level.Key), ground[level.Key] - floor, level.Value - floor))] : null,
+            room.Layer));
     }
 
     /// <summary>The first air course over each column under a room, once its ground is level.</summary>
@@ -134,9 +128,9 @@ public static class SiteReadings
             [.. (intent.Meta?.Authors ?? []).Select(author => author.Name).Where(name => !string.IsNullOrWhiteSpace(name))], intent.Gamemodes));
     }
 
-    /// <summary>A building on the floor its site gives it, with its door cut where it fronts, or nothing without ground.</summary>
-    public static SiteReading? House(BuildSite site, Piece piece) =>
-        HouseSite.Of(site.Dressing.Context, piece) is { Bare: null } read ? At(piece, read.FloorY, read.Stated) : null;
+    /// <summary>A room on its floor, or a building with its door cut where it fronts, or nothing without ground.</summary>
+    public static SiteReading? House(BuildSite site, Piece piece) => piece.Settings is RoomSettings ? Room(site, piece)
+        : HouseSite.Of(site.Dressing.Context, piece) is { Bare: null } read ? At(piece, read.FloorY, new HouseSettings(read.Stated)) : null;
 
     /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
     public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)

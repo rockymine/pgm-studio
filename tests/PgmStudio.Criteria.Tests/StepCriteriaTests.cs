@@ -26,7 +26,7 @@ public sealed class StepCriteriaTests
             }
         var record = new WorldProvenance();
         record.AddStep(new BuildStep(BuildStages.Ground, "lay", Shape) { Laid = [new StepPart(null, shape)] });
-        record.AddStep(new BuildStep(BuildStages.GamePieces, "stamp", new PieceId(PieceKinds.Spawn, "0", 0))
+        record.AddStep(new BuildStep(BuildStages.GamePieces, "stamp", record.Housed(new PieceId(PieceKinds.Spawn, "0", 0)))
         {
             Laid = [new StepPart(null, Columns.Of(ColumnRect.FromSize(0, 0, spawnRoom, 5)).ToDictionary(cell => new Column(cell.X, cell.Z), _ => CourseSet.Span(9, 9)))],
         });
@@ -164,7 +164,7 @@ public sealed class StepCriteriaTests
     public async Task The_strip_before_a_door_is_told_with_its_door_and_its_reach()
     {
         var strip = Columns.Of([ColumnRect.FromLast(5, 0, 14, 4)]);
-        await Assert.That(RoomFloor.ApproachAt(Room(), strip, new Column(5, 0))).IsEqualTo("the strip before the east door of woolRoom:wool#0 reaches 10 blocks out");
+        await Assert.That(RoomFloor.ApproachAt(Room(), strip, new Column(5, 0))).IsEqualTo("the strip before the east door of house:woolRoom:wool#0 reaches 10 blocks out");
         await Assert.That(RoomFloor.ApproachAt(Room(), strip, new Column(15, 2))).IsNull();
     }
 }
