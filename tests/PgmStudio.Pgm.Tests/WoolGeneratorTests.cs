@@ -1,5 +1,6 @@
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Pgm.Editing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Pgm.Tests;
@@ -46,6 +47,34 @@ public sealed class WoolGeneratorTests
     private static List<object?> Wools(Dict d) => (List<object?>)d["wools"]!;
     private static List<object?> Spawners(Dict d) => (List<object?>)d["spawners"]!;
     private static List<object?> Rules(Dict d) => (List<object?>)d["apply_rules"]!;
+
+    private static Dict MapWithOwnerIn(string color)
+    {
+        var doc = Map();
+        ((Dict)((List<object?>)doc["teams"]!)[0]!)["color"] = color;
+        return doc;
+    }
+
+    /// <summary>A wool that states no colour stores for an owner in every colour a team may play in.</summary>
+    [Test]
+    public async Task A_wool_takes_the_dye_nearest_every_colour_a_team_may_play_in()
+    {
+        foreach (var color in TeamPalette.Order)
+        {
+            var doc = MapWithOwnerIn(color);
+            WoolGenerator.Apply(doc, Intent());
+            await Assert.That(Wools(doc).OfType<Dict>().Single()["color"]).IsEqualTo(WoolColors.Nearest(color)).Because(color);
+        }
+        await Assert.That(WoolColors.Nearest("dark red")).IsEqualTo("red");
+    }
+
+    [Test]
+    public async Task A_team_colour_near_no_dye_is_refused_by_team_and_field()
+    {
+        var fault = Assert.Throws<EditException>(() => WoolGenerator.Apply(MapWithOwnerIn("chartreuse"), Intent()));
+        await Assert.That(fault.Finding.Message).Contains("red-team").And.Contains("chartreuse");
+        await Assert.That(fault.Finding.Field).IsEqualTo("teams[].color");
+    }
 
     [Test]
     public async Task Builds_wool_room_spawn_monument_spawner_and_wiring()
