@@ -243,6 +243,14 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_map_without_ground_keeps_a_build_height()
+    {
+        var map = PieceReader.Read(new MapIntent(), Options(Fold.None) with { StopAfter = BuildStages.Ground }, BuildGround.Of([]));
+        await Assert.That(map.Pieces.Select(piece => piece.Id)).Contains(GroundPieces.Rest);
+        await Assert.That(WorldBuilder.BuildOn(map).Standing.BuiltHeight).IsEqualTo(BuildCeiling.OverGround);
+    }
+
+    [Test]
     public async Task A_piece_whose_parent_is_not_built_is_left_out_and_named()
     {
         var map = PieceReader.Read(new MapIntent(), Options(Fold.None), Ground);

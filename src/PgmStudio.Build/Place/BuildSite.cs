@@ -40,7 +40,7 @@ public sealed class BuildSite
     public BuildGround Ground => Map.Ground;
 
     /// <summary>The surfaces of the ground as the ground stage left it, none before it.</summary>
-    public BuiltTerrain Terrain { get; set; }
+    public BuiltTerrain Terrain { get; internal set; }
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> NoLayers = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
 
