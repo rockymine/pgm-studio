@@ -74,6 +74,21 @@ public readonly record struct Column(int X, int Z) : IComparable<Column>
         return Shifted(dx * steps, dz * steps);
     }
 
+    /// <summary>The columns on both sides of a way through this one, square to it and nearest first.</summary>
+    /// <param name="move">The way ahead, of which only the direction of each part counts.</param>
+    /// <param name="reach">How far off the last column may stand, in blocks.</param>
+    public (IReadOnlyList<Column> Right, IReadOnlyList<Column> Left) SquareTo((int Dx, int Dz) move, int reach)
+    {
+        var from = this;
+        return move == (0, 0) ? ([], []) : (Line(Turn.Clockwise), Line(Turn.Anticlockwise));
+
+        IReadOnlyList<Column> Line(Turn turn)
+        {
+            var (dx, dz) = turn.Direction(Math.Sign(move.Dx), Math.Sign(move.Dz));
+            return [.. Enumerable.Range(1, reach).Select(step => from.Shifted(dx * step, dz * step)).TakeWhile(column => from.DistanceTo(column) <= reach)];
+        }
+    }
+
     /// <summary>The fewest steps from this column to <paramref name="other"/>, diagonal steps allowed: the larger of
     /// the two axis spans, so a column beside or on a corner is one step away and the column itself none.</summary>
     public int StepsTo(Column other) => Math.Max(Math.Abs(other.X - X), Math.Abs(other.Z - Z));

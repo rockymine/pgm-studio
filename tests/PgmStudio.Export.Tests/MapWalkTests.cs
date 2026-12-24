@@ -1,3 +1,5 @@
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
@@ -64,7 +66,7 @@ public sealed class MapWalkTests
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
         var walk = MapWalk.Built(built, doc);
 
-        await Assert.That(walk.Eyes!.Goals.Single().Box).IsEqualTo(built.Standing.BoxOf(built.Intent.Destroyables!.Single())!.Value);
+        await Assert.That(Lookout.Box(walk.Space!.Record, walk.Space.Goals.Single().Goal)!.Value).IsEqualTo(built.Standing.BoxOf(built.Intent.Destroyables!.Single())!.Value);
         var found = MapCriteria.Of(walk);
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalHidden);
