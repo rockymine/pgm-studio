@@ -70,10 +70,10 @@ public static partial class Blocks
         ]),
         Kinds(Leaves, "LEAVES", Means.State, Cube | Tag.Leaves | Tag.Buildable, kindBits: 3, drops: ["sapling", "apple"], kinds:
         [
-            new(0, "Oak Leaves", 0x48782E, Tint: TintChannel.Foliage),
+            new(0, "Oak Leaves", 0x3F7C22, Tint: TintChannel.Foliage),
             new(1, "Spruce Leaves", 0x33582F),
             new(2, "Birch Leaves", 0x6E8C49),
-            new(3, "Jungle Leaves", 0x3E7B23, Tint: TintChannel.Foliage),
+            new(3, "Jungle Leaves", 0x438224, Tint: TintChannel.Foliage),
         ]),
         Kinds(Sponge, "SPONGE", Means.None, Cube | Tag.Buildable, kindBits: 1, kinds:
         [
@@ -269,12 +269,12 @@ public static partial class Blocks
         One(Melon, "Melon", "MELON_BLOCK", 0x979924, Means.None, Cube | Tag.Buildable, drops: ["melon", "melon seeds"]),
         One(PumpkinStem, "Pumpkin Stem", "PUMPKIN_STEM", 0x74923D, Means.Growth, Tag.Growing | Tag.Passed, drops: ["pumpkin seeds"]),
         One(MelonStem, "Melon Stem", "MELON_STEM", 0x74923D, Means.Growth, Tag.Growing | Tag.Passed, drops: ["melon seeds"]),
-        One(Vine, "Vines", "VINE", 0x416F26, Means.Vine, Tag.Growing | Tag.Climbable | Tag.Passed, drops: ["vine"], tint: TintChannel.Foliage),
+        One(Vine, "Vines", "VINE", 0x34661C, Means.Vine, Tag.Growing | Tag.Climbable | Tag.Passed, drops: ["vine"], tint: TintChannel.Foliage),
         One(OakFenceGate, "Oak Fence Gate", "FENCE_GATE", 0xA2814E, Means.Facing, Tag.Placed | Tag.Passed | Tag.FenceGate, drops: ["fence gate"]),
         One(BrickStairs, "Brick Stairs", "BRICK_STAIRS", 0x96604D, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "brick", drops: ["brick stairs"]),
         One(StoneBrickStairs, "Stone Brick Stairs", "SMOOTH_STAIRS", 0x7A7A7A, Means.Stair, Tag.StopsSight | Tag.Built | Tag.Buildable, cutFrom: "stone brick", drops: ["smooth stairs"]),
         One(Mycelium, "Mycelium", "MYCEL", 0x6F6265, Means.None, Cube | Tag.Soil | Tag.Surfacing | Tag.Buildable),
-        One(LilyPad, "Lily Pad", "WATER_LILY", 0x2C6B1E, Means.None, Tag.Growing | Tag.Passed, drops: ["water lily"], tint: TintChannel.Foliage),
+        One(LilyPad, "Lily Pad", "WATER_LILY", 0x2C6B1E, Means.None, Tag.Growing | Tag.Passed, drops: ["water lily"]),
         One(NetherBricks, "Nether Bricks", "NETHER_BRICK", 0x2D171B, Means.None, Cube | Tag.Built | Tag.Buildable, cutFrom: "nether brick"),
         One(NetherBrickFence, "Nether Brick Fence", "NETHER_FENCE", 0x2D171B, Means.None, Tag.Placed | Tag.Fence, drops: ["nether fence"]),
         One(NetherBrickStairs, "Nether Brick Stairs", "NETHER_BRICK_STAIRS", 0x2D171B, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "nether brick", drops: ["nether brick stairs"]),
@@ -392,8 +392,8 @@ public static partial class Blocks
         ]),
         Kinds(Leaves2, "LEAVES_2", Means.State, Cube | Tag.Leaves | Tag.Buildable, kindBits: 3, drops: ["sapling"], kinds:
         [
-            new(0, "Acacia Leaves", 0x55772C, Tint: TintChannel.Foliage),
-            new(1, "Dark Oak Leaves", 0x3E6E26, Tint: TintChannel.Foliage),
+            new(0, "Acacia Leaves", 0x3F7C22, Tint: TintChannel.Foliage),
+            new(1, "Dark Oak Leaves", 0x3F7C22, Tint: TintChannel.Foliage),
         ]),
         Kinds(Log2, "LOG_2", Means.Axis, Cube | Tag.Log | Tag.Buildable, kindBits: 3, kinds:
         [
