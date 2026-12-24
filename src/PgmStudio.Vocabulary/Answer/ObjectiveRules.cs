@@ -110,8 +110,7 @@ public static class ObjectiveRules
     /// blocks from its marker.</summary>
     /// <remarks>Either move the tree, boulder or building in <c>dressing.props</c> farther from the objective, or
     /// move the objective's marker farther from it.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Feature,
-        Name = "prop in a goal's clearance", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Feature)]
     public const string PropInClearance = "OB19";
 
     /// <summary>The float of a monument or core is more than 12 blocks.</summary>
