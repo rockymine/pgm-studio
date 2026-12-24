@@ -181,7 +181,7 @@ public static class DressingJson
     }
 
     private static string? BlockListOf(JsonObject tree) =>
-        tree["form"].Word() is { } form && form != TreeForms.Template ? "form" : tree["body"] is not null ? "body" : null;
+        tree["form"].Word() is { } form && !form.Equals(TreeForms.Template, StringComparison.OrdinalIgnoreCase) ? "form" : tree["body"] is not null ? "body" : null;
 
     private static void Check(RecipeStyle recipe, string subject)
     {

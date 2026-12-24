@@ -11,9 +11,14 @@ public sealed class M0124_BlockListsAreRecipes : Migration
 
     public override void Up() => Execute.WithConnection((conn, tx) =>
     {
-        StoredJson.Rewrite(conn, tx, "\"schematic\"", CarryRecipes);
-        StoredJson.Rewrite(conn, tx, "\"copied\"", CarryRecipes);
-        StoredJson.Rewrite(conn, tx, "\"template\"", CarryRecipes);
+        foreach (var word in (string[])["schematic", "copied", "Copied", "template", "Template"])
+            StoredJson.Rewrite(conn, tx, $"\"{word}\"", CarryRecipes);
+
+        var trees = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var select = StoredJson.Command(conn, tx, "SELECT id, name FROM tree_style WHERE form = 'copied'", []))
+        using (var reader = select.ExecuteReader())
+            while (reader.Read()) trees.UnionWith([$"{reader.GetInt64(0)}", reader.GetString(1)]);
+        StoredJson.Rewrite(conn, tx, "\"library\"", (document, edits) => CarryNames(document, edits, trees));
     });
 
     public override void Down() { }
@@ -25,7 +30,7 @@ public sealed class M0124_BlockListsAreRecipes : Migration
             if (holder.Member("unit") is not null) CarryKind(holder, edits);
             foreach (var thing in (holder.Member("things")?.Value.Items ?? []).Where(item => item.IsObject)) CarryKind(thing, edits);
             foreach (var grown in (holder.Member("styles")?.Value.Members ?? []).Select(style => style.Value).Concat(holder.Member("props")?.Value.Items ?? [])
-                .Where(tree => tree.IsObject && WordOf(tree, "kind") == "tree" && WordOf(tree, "form") == "template"))
+                .Where(tree => tree.IsObject && WordOf(tree, "kind") == "tree" && IsForm(tree, "template")))
                 edits.Remove(grown, ["form"]);
             var carried = new HashSet<string>(StringComparer.Ordinal);
             foreach (var style in (holder.Member("styles")?.Value.Members ?? []).Where(style => HoldsBlocks(style.Value)))
@@ -41,13 +46,27 @@ public sealed class M0124_BlockListsAreRecipes : Migration
         }
     }
 
+    internal static void CarryNames(JsonSpan document, JsonEdits edits, IReadOnlySet<string> copiedTrees)
+    {
+        foreach (var holder in document.Objects())
+        {
+            var named = (holder.Member("styles")?.Value.Members ?? []).Where(style => WordOf(style.Value, "kind") is null or "tree"
+                    && style.Value.Member("library")?.Value is { } library && copiedTrees.Contains(library.Text ?? $"{library.Integer}"))
+                .Select(style => style.Name).ToHashSet(StringComparer.Ordinal);
+            foreach (var prop in (holder.Member("props")?.Value.Items ?? []).Where(item => WordOf(item, "kind") == "tree" && WordOf(item, "style") is { } key && named.Contains(key)))
+                edits.Restate(prop.Member("kind")!.Value, "recipe");
+        }
+    }
+
     private static void CarryKind(JsonSpan piece, JsonEdits edits)
     {
         if (WordOf(piece, "kind") == "schematic") edits.Restate(piece.Member("kind")!.Value, "object");
     }
 
     private static bool HoldsBlocks(JsonSpan style) =>
-        WordOf(style, "kind") == "schematic" || WordOf(style, "kind") == "tree" && WordOf(style, "form") == "copied";
+        WordOf(style, "kind") == "schematic" || WordOf(style, "kind") == "tree" && IsForm(style, "copied");
+
+    private static bool IsForm(JsonSpan tree, string form) => string.Equals(WordOf(tree, "form"), form, StringComparison.OrdinalIgnoreCase);
 
     private static string? WordOf(JsonSpan holder, string name) => holder.Member(name)?.Value.Text;
 

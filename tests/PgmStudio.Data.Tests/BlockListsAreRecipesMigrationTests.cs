@@ -25,10 +25,13 @@ public sealed class BlockListsAreRecipesMigrationTests
           {"kind":"tree","id":"c","x":9,"z":9,"seed":1,"style":"cut"},
           {"kind":"tree","id":"d","x":13,"z":9,"seed":1,"style":"oak"},
           {"kind":"schematic","id":"e","x":17,"z":9,"seed":1,"body":[[0,0,0,5,0]]},
-          {"kind":"tree","id":"f","x":21,"z":9,"seed":1,"form":"template","species":"birch"}]}}
+          {"kind":"tree","id":"f","x":21,"z":9,"seed":1,"form":"Template","species":"birch"}]}}
         """;
 
     private const string Plain = """{"dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":12}},"props":[{"kind":"tree","id":"d","x":13,"z":9,"style":"oak"}]}}""";
+
+    // A source naming two trees of the library, one of them cut out of a world.
+    private const string Source = """{"dressing":{"styles":{"a":{"library":"Willow-1","kind":"tree"},"b":{"library":"oak"}},"props":[{"kind":"tree","id":"d","x":1,"z":1,"style":"a"},{"kind":"tree","id":"e","x":9,"z":1,"style":"b"}]}}""";
 
     [Test]
     public async Task Every_block_list_becomes_a_recipe_with_the_same_blocks()
@@ -37,8 +40,12 @@ public sealed class BlockListsAreRecipesMigrationTests
         SchemaMigrator.MigrateDown(TestDb.ConnectionString, 123);
         try
         {
-            long board, plain;
-            await using (var db = TestDb.Connect()) (board, plain) = (Artifact(db, "board", Layout), Artifact(db, "plain", Plain));
+            long board, plain, source;
+            await using (var db = TestDb.Connect())
+            {
+                db.Execute("INSERT INTO tree_style (name, form, height, species, body, created_at) VALUES ('willow-1', 'copied', 1, NULL, '[[0,0,0,17,0]]', NOW()), ('oak', 'template', 9, 'oak', '[]', NOW())");
+                (board, plain, source) = (Artifact(db, "board", Layout), Artifact(db, "plain", Plain), Artifact(db, "source", Source));
+            }
 
             SchemaMigrator.MigrateUp(TestDb.ConnectionString, 124);
 
@@ -61,6 +68,7 @@ public sealed class BlockListsAreRecipesMigrationTests
                 await Assert.That(props[4]!["parts"]!.ToJsonString()).IsEqualTo("""[{"name":"body","blocks":[[0,0,0,5,0]]}]""");
                 await Assert.That(layout["things"]!.AsArray().Select(piece => $"{piece!["id"]} {piece["kind"]}")).IsEquivalentTo(["hulk object", "pine tree"]);
                 await Assert.That(Read(db, plain)).IsEqualTo(Plain);
+                await Assert.That(Read(db, source)).IsEqualTo(Source.Replace("\"kind\":\"tree\",\"id\":\"d\"", "\"kind\":\"recipe\",\"id\":\"d\""));
             }
         }
         finally
