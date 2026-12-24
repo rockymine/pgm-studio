@@ -38,8 +38,6 @@ public static class TeamTerritory
         var spawns = intent.Spawns.Where(spawn => damageByTeam.ContainsKey(spawn.Team)).ToList();
 
         int Damage(string? team) => team is not null && damageByTeam.TryGetValue(team, out var dmg) ? dmg : -1;
-        int NearestImage(int x, int z) => spawns
-            .MinBy(spawn => Math.Pow(spawn.Point.X - (x + 0.5), 2) + Math.Pow(spawn.Point.Z - (z + 0.5), 2))!.Stamp.Image;
 
         return (layer, x, z) =>
         {
@@ -47,10 +45,14 @@ public static class TeamTerritory
             var owner = islandTeams.GetValueOrDefault(id.ToString(), Neutral);
             var single = owner != Neutral && spawnTeams.GetValueOrDefault(id) is not { Count: > 1 };
             if (single || !pieceLayers.Contains(layer) || spawns.Count == 0) return Damage(owner);
-            var image = images is not null && images.TryGetValue((layer, x, z), out var drawn) ? drawn : NearestImage(x, z);
+            var image = images is not null && images.TryGetValue((layer, x, z), out var drawn) ? drawn : NearestSpawn(spawns, (x, z))!.Stamp.Image;
             return Damage(teamOfImage.GetValueOrDefault(image));
         };
     }
+
+    /// <summary>The spawn whose point lies nearest a column in plan, the first on a tie, or null where none is.</summary>
+    internal static SpawnIntent? NearestSpawn(IEnumerable<SpawnIntent> spawns, Column cell) =>
+        spawns.MinBy(spawn => (cell.At(spawn.Point.Y) - spawn.Point).Length);
 
     /// <summary>The columns of every island the spawns of more than one team stand on.</summary>
     public static Columns Shared(IEnumerable<Column> footprint, MapIntent intent)

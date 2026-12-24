@@ -30,6 +30,6 @@ public static class IslandSketchArtifact
         }
         catch { return null; }
         if (islands.Count == 0) return null;
-        return Encoding.UTF8.GetBytes(IslandSimplifier.SimplifyMap(islands).ToJson());
+        return Encoding.UTF8.GetBytes(IslandSimplifier.SimplifyMap(islands));
     }
 }

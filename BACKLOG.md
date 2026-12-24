@@ -196,11 +196,10 @@ what is gathered here is the parked and dormant slices of the same surface.
   log holds each step, and `WorldProvenance.After` answers the state after one. Three callers cut: two posted ground reads
   in `SketchEndpoints` (query word `step`), which read no log today, and `StagedWorld.BuildAt`. `docs/tools/sketch.md`.
 
-- [ ] **TS272 — The reader makes the images of a sketch once and hands them to the rasterizer.** `SketchImages` holds a
-  sketch with every team image, and seven members outside `Build/Reading` still make one for themselves: six entries of
-  `SketchRasterizer`, among them `ColumnsOf`, `ShapeScopeOwners` and `KeepClearCells`, and `SketchSteps.Through`. Each works
-  out the same images again. They take the images the reader made instead of the document, and the debt list
-  `writers-images-once` empties. `docs/tools/sketch.md`.
+- [ ] **TS272 — The text of a sketch is opened by the reader alone.** `SketchImages` holds a sketch with every team image,
+  and every read makes it once. Thirteen entries of `SketchRasterizer`, `SketchSteps.Through` and `ShapeEdges.Text` still take
+  the layout's text and open it themselves. A door in `Build/Reading` that hands out the read sketch replaces them, and the
+  debt list `writers-open-sketch` empties. `docs/tools/sketch.md`.
 
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
@@ -515,6 +514,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       for every column. On `spec-gc-frostvault` it took 51 s with four boards at work at once, on `spec-fable-millrace-revamp`
       5 s, and 39 ms on the median of 226 stored boards. Let the build record answer the last paint step under a column's
       top, and hold the census to the same rows.
+- [ ] **RP183 — The last places that read a sketch ask Geom.** Four are left. `Refinement.AtEveryImage` turns a point edit by
+      `Fold.Point` and orders the inserts of one edge by the sum of both axis spans; `Polyline.Length` would order two points
+      beside the edge otherwise. `SketchLayoutCheck.TooLarge` images a box and `PropPieces.Copies` a frame and a line: both are
+      the reader, which the rule `geom-symmetry` names and its list of callers lacks. `FootprintProbe.Request` names
+      `SketchLayout` to declare the schema of its route, as 16 places in the Api do. The author decides whether the check
+      allows the reader and a declared schema. The rule on sketch types counts written names only: 21 members of
+      `SketchRasterizer` and two of `SketchTerraform` (`TopsOf`, `RunStack`) still walk the layers or modifiers of the sketch
+      they are handed. The author decides too whether the build may do that.
 - [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
       (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
       that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
