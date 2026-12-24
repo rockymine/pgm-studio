@@ -113,8 +113,6 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
     /// </summary>
     public static SpawnPad? Fit(double markerX, double markerZ, ColumnRect? allowed, PadUse use)
     {
-        // Open ground holds any square, so it never narrows; ground that holds the wider one on only a
-        // single axis narrows both, because the pad is square.
         var wider = IsGridLine(markerX) ? Straddling : Centred;
         var holdsWider = allowed is not { } ground || wider <= ground.ShortSide;
         var size = use == PadUse.Standing ? holdsWider ? wider : Narrow

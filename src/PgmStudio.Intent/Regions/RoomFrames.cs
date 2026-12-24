@@ -210,8 +210,7 @@ public static class RoomFrames
     /// <summary>Clear floor kept between the pad and every wall (WX4).</summary>
     public const int PadWallClearance = 1;
 
-    /// <summary>The least span of a room: <see cref="LeastSpan"/> with walls, which leaves a pad of one block its clearance, and
-    /// <see cref="MinFootprintSpan"/> on open ground.</summary>
+    /// <summary>The least span of a room: <see cref="LeastSpan"/> with walls, <see cref="MinFootprintSpan"/> on open ground.</summary>
     public static int MinSpan(bool walled) => walled ? LeastSpan : MinFootprintSpan;
 
     /// <summary>Whether a footprint is too small to hold a room, or its shell where <paramref name="walled"/>.</summary>
