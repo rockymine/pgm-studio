@@ -8,7 +8,6 @@ using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 using PgmStudio.World;
 

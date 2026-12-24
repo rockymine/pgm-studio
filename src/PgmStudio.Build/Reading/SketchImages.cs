@@ -1,7 +1,6 @@
 using System.Text.Json;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;

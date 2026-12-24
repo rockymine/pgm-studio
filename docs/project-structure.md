@@ -110,7 +110,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Playability/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Solve/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -148,12 +148,13 @@ the small block pictures of the library, and **`Image/`** reads and writes a PNG
 
 **`Build` is what the studio builds over it and reads back, folded by what a file is for** (`A7`). Its
 building folders come first.
-**`Sketch/`** builds the ground a sketch states: the rasterizer, the build steps, solids, lofts, modifiers, and
-the places it lays, reading values only (a shape, a material, the symmetry as a `Geom.Fold`). **`Lay/`** holds the ground
-as layers of columns, the enclosure among them, and writes it into a world (`TerrainBuilder`).
+**`Lay/`** lays the ground a sketch states as layers of columns: the rasterizer (`SketchRasterizer`), solids, lofts, the
+enclosures and the stages of the ground. `TerrainBuilder` writes it into a world. **`Change/`** moves the laid ground by the
+sketch's modifiers (`SketchTerraform`) and turns its soil. **`Solve/`** settles ground from what stands round it: the mesh
+through a shape's points (`ShapeMesh`) and the fixes that even the laid ground out (`GroundFixes`).
 **`Reading/`** turns a map's documents into its piece list (`PieceReader`, `ReaderTable`) and its
 build options: room shapes, wool doors, the dressing, the themes and styles a layout states, the sketch checks and
-their measures. `BoardDeriver` reads islands, build zones and front lines off the ground a sketch states. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
+their measures. `SketchSteps` cuts a sketch down to one step of its build. `BoardDeriver` reads islands, build zones and front lines off the ground a sketch states. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
 which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue, the recipes
 of the rooms and the game pieces (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.

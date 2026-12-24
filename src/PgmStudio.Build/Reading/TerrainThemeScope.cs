@@ -3,7 +3,8 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Change;
+using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Build.Reading;
 

@@ -8,7 +8,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 

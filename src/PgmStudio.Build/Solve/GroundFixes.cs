@@ -1,3 +1,4 @@
+using PgmStudio.Build.Change;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -5,7 +6,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Solve;
 
 /// <summary>The fixes run over a laid sketch ground, each evening one family of artefact in ground nothing holds.</summary>
 public static class GroundFixes
