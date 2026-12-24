@@ -131,4 +131,15 @@ public sealed class SidesTests
     [Arguments(-3, 3, Side.West)]
     public async Task A_point_lies_on_the_side_it_is_furthest_out_on(double x, double z, Side side)
         => await Assert.That(Sides.Toward((10, 10), (10 + x, 10 + z))).IsEqualTo(side);
+
+    [Test]
+    public async Task A_lean_counts_the_part_of_a_direction_that_runs_out_of_the_side()
+    {
+        foreach (var edge in Every)
+        {
+            var (x, z) = edge.Outward();
+            await Assert.That(edge.Lean((x * 2.5 + z * 7, z * 2.5 + x * 7))).IsEqualTo(2.5);
+            await Assert.That(edge.Opposite().Lean((x * 2.5, z * 2.5))).IsEqualTo(-2.5);
+        }
+    }
 }

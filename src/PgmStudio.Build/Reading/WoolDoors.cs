@@ -26,19 +26,12 @@ public static class WoolDoors
     /// <summary>The side of a wool's regions whose outside meets the most ground, the one facing the centre on a tie.</summary>
     public static Side Side(IReadOnlyList<RegionRing> regions, Func<Column, bool> ground, (double X, double Z) centre)
     {
-        var (minX, minZ, maxX, maxZ) = RegionSpan.Blocks(regions.Bounds()!.Value);
+        var blocks = RegionSpan.Blocks(regions.Bounds()!.Value);
+        var middle = ((Rectangle)blocks).Centre;
         var room = regions.Ground();
-        IEnumerable<Column> Outside(Side edge) => edge switch
-        {
-            PgmStudio.Geom.Side.North => Enumerable.Range(minX, maxX - minX).Select(x => new Column(x, minZ - 1)),
-            PgmStudio.Geom.Side.South => Enumerable.Range(minX, maxX - minX).Select(x => new Column(x, maxZ)),
-            PgmStudio.Geom.Side.West => Enumerable.Range(minZ, maxZ - minZ).Select(z => new Column(minX - 1, z)),
-            _ => Enumerable.Range(minZ, maxZ - minZ).Select(z => new Column(maxX, z)),
-        };
-        double towardX = centre.X - (minX + maxX) / 2.0, towardZ = centre.Z - (minZ + maxZ) / 2.0;
         return Sides.All
-            .OrderByDescending(edge => Outside(edge).Count(cell => !room.Contains(cell) && ground(cell)))
-            .ThenByDescending(edge => edge.Outward().X * towardX + edge.Outward().Z * towardZ)
+            .OrderByDescending(edge => blocks.Strip(edge, 1).Cells().Count(cell => !room.Contains(cell) && ground(cell)))
+            .ThenByDescending(edge => edge.Lean(centre) - edge.Lean(middle))
             .First();
     }
 
