@@ -437,16 +437,7 @@ public sealed record BedrockSpec(bool Relative, int Value)
         => Math.Clamp(Relative ? surfaceTop - Value : Value, 1, surfaceTop);
 }
 
-/// <summary>
-/// A terrain-paint theme: the geometry knobs plus a material — and,
-/// for the top-claiming buckets, a depth and toggle (<see cref="BucketSetting"/>) — per bucket. Every field has a base
-/// default, so <see cref="Default"/> is complete and any single knob can be overridden alone.
-/// <para><b>The material defaults are stone in every bucket</b>, which is what unpainted ground already is: the
-/// built-in states no finish, so ground nothing has themed reads as ground nothing has themed. The geometry
-/// defaults still hold — a rim runs where the ground drops, a wall covers every riser — they simply resolve to
-/// the same block until a theme says otherwise. Finishes worth starting from are the named themes the library
-/// is seeded with (<see cref="Library.SeedFolder.Themes"/>), picked by an author.</para>
-/// </summary>
+/// <summary>How ground is painted: the edges it treats and a material per part of a shape, stone wherever a theme states none.</summary>
 public sealed record TerrainTheme
 {
     // ── geometry ──
