@@ -655,13 +655,13 @@ the export where no column of a core may be broken, or fewer of a monument than 
 cannot be finished. Where only some columns refuse, it complains. A seal standing on ground is broken as any block of
 the ground is, so it is not named.
 
-**OB23 — a goal standing over the height players may build to.** The build ceiling is twenty blocks over the
+**OB23 — a goal standing over the height players may build to.** The build ceiling is the stated `build.maxHeight`, or twenty blocks over the
 *mean* top of the terrain the map builds — the ground alone, and deliberately nothing standing on it, the
 goal included, or this complaint could never fire (`BuildCeiling`). It is a number the
 plan does not have: it comes
 from the terrain the rasterizer produced, after the modifier stack. So the criterion `goal under ceiling` asks it of the built map, of the highest
 block of the goal's body. It is a **complaint**, not a refusal: blocks above the line can still be broken, so nothing is
-unwinnable; what is wrong is a goal contested from ground nobody may build up to reach. It takes both knobs to
+unwinnable; what is wrong is a goal contested from ground nobody may build up to reach. Under a measured ceiling it takes both knobs to
 get there — at the most a goal may float (OB22), only a structure taller than the clearance leaves can top out
 over the ceiling, which in practice means a tall core casing rather than a destroyable.
 

@@ -1,3 +1,4 @@
+using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures;
@@ -20,7 +21,12 @@ internal static class StatedReadings
         Of(space, subject, rect => rect.Covered, "{0} columns covered");
 
     internal static IEnumerable<Reading>? OverGround(Space space, Subject subject, Other? against, int broken) =>
-        Of(space, subject, HeightDifference.OverGround, "{0} blocks over the ground");
+        against?.Word == LayoutRoles.BuildCeiling ? CeilingOverGround(space) : Of(space, subject, HeightDifference.OverGround, "{0} blocks over the ground");
+
+    private static IEnumerable<Reading>? CeilingOverGround(Space space) =>
+        space.Standing is not { MeasuredCeiling: { } measured, Intent.Build.MaxHeight: { } stated } ? null
+            : [new(Value: stated - (measured - BuildCeiling.OverGround), Where: [],
+                Says: $"the stated build ceiling y{stated} lies {stated - (measured - BuildCeiling.OverGround)} blocks over the mean ground at y{measured - BuildCeiling.OverGround}")];
 
     internal static IEnumerable<Reading>? OfTops(Space space, Subject subject, Other? against, int broken) =>
         Between(space, subject, against, HeightDifference.OfTops, "it ends {0} blocks over the {1}");

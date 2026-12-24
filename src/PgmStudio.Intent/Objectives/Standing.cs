@@ -23,8 +23,8 @@ public sealed class Standing
     /// <summary>The symmetry the observer stand is turned by.</summary>
     public Fold Fold { get; init; } = Fold.None;
 
-    /// <summary>The build height the world was built to, or null for the stated one.</summary>
-    public int? BuiltHeight { get; set; }
+    /// <summary>The build ceiling measured over the built ground, or null where none was built.</summary>
+    public int? MeasuredCeiling { get; set; }
 
     /// <summary>The doors a wool room is cut with.</summary>
     public Func<WoolIntent, IReadOnlyList<StatedDoor>> DoorsOf { get; init; } = wool => wool.Doors;
@@ -33,10 +33,10 @@ public sealed class Standing
     public Func<DestroyableIntent, string?> MaterialOf { get; init; } = goal => goal.Materials;
 
     /// <summary>The build rules played by, the default ones where a built, scored or built-on map states none.</summary>
-    public BuildIntent? Build => Intent.Build ?? (BuiltHeight is null && !MatchEnd.Scores(Intent) && !BuildIntent.IsBuiltOn(Intent) ? null : new BuildIntent());
+    public BuildIntent? Build => Intent.Build ?? (MeasuredCeiling is null && !MatchEnd.Scores(Intent) && !BuildIntent.IsBuiltOn(Intent) ? null : new BuildIntent());
 
-    /// <summary>The highest course a player builds to, or null for no limit.</summary>
-    public int? MaxHeight => BuiltHeight ?? Intent.Build?.MaxHeight;
+    /// <summary>The highest course a player builds to: the stated one, else the measured one, or null for no limit.</summary>
+    public int? MaxHeight => Intent.Build?.MaxHeight ?? MeasuredCeiling;
 
     /// <summary>A destroyable's blocks, or null where it stands nowhere.</summary>
     public BlockCuboid? BoxOf(DestroyableIntent goal) => _log is null ? goal.Box : _log.LaidBox(goal.Stamp, StampParts.Body, StampParts.Core);

@@ -16,7 +16,7 @@ public static class StampSwitches
     /// <summary>An approach wall's own bedrock.</summary>
     public const string Wall = PieceKinds.Wall;
 
-    /// <summary>The chests of a wool room.</summary>
+    /// <summary>The chests of a wool room, and the chest under a destroyable or a core.</summary>
     public const string Loot = "loot";
 
     /// <summary>The redstone line along the edge of a wool room's region.</summary>
@@ -35,7 +35,7 @@ public static class StampSwitches
     public static string[] Of(string kind) => kind switch
     {
         PieceKinds.WoolRoom => [Marker, Loot, Line],
-        PieceKinds.Destroyable or PieceKinds.Core => [Marker, KitPairing, FloatCheck],
+        PieceKinds.Destroyable or PieceKinds.Core => [Marker, Loot, KitPairing, FloatCheck],
         PieceKinds.ControlPoint => [Marker],
         PieceKinds.BuildArea => [Outline],
         PieceKinds.Wall => [Wall],

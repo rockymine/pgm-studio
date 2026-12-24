@@ -40,13 +40,13 @@ public partial class SketchStructuralInspector
     /// <summary>Switch one of the piece's stamps on or off.</summary>
     [Parameter] public EventCallback<(string Word, bool On)> OnSwitchStamp { get; set; }
 
-    /// <summary>What each stamp is called on the rail.</summary>
-    private static string StampLabel(string word) => word switch
+    private string StampLabel(string word) => word switch
     {
         StampSwitches.Marker => "Marker over it",
         StampSwitches.Outline => "Redstone outline",
         StampSwitches.Wall => "Its bedrock",
-        StampSwitches.Loot => "Chests in it",
+        StampSwitches.Loot when Piece.Role == PieceKinds.WoolRoom => "Chests in it",
+        StampSwitches.Loot => "Chest under it",
         StampSwitches.Line => "Redstone line at its edge",
         StampSwitches.KitPairing => "Sets the kit's pickaxe",
         StampSwitches.FloatCheck => "Float checked on export",

@@ -46,6 +46,19 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(28, false)]
+    [Arguments(29, true)]
+    [Arguments(39, true)]
+    [Arguments(40, false)]
+    [Arguments(null, true)]
+    public async Task A_stated_build_ceiling_lies_20_to_30_blocks_over_the_mean_ground(int? stated, bool holds)
+    {
+        var standing = new Standing(new MapIntent { Build = new BuildIntent { MaxHeight = stated } }, new WorldProvenance()) { MeasuredCeiling = 9 + BuildCeiling.OverGround };
+
+        await Assert.That(Failing.Of(new Space(Field(), Standing: standing), HeightCriteria.CeilingNearGround).Count == 0).IsEqualTo(holds);
+    }
+
+    [Test]
     [Arguments(14, false)]
     [Arguments(13, true)]
     public async Task An_approach_wall_stands_at_most_four_blocks_over_the_ground_beside_it(int top, bool holds)
@@ -159,6 +172,26 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(Blocks.DeadBush, true)]
+    [Arguments(Blocks.SnowLayer, true)]
+    [Arguments(Blocks.Chest, true)]
+    [Arguments(Blocks.Log, false)]
+    [Arguments(Blocks.StationaryWater, false)]
+    [Arguments(Blocks.Vine, false)]
+    [Arguments(Blocks.Ladder, false)]
+    public async Task Ground_cover_and_a_chest_under_a_goal_count_as_air(int standing, bool holds)
+    {
+        var monument = new PieceId(PieceKinds.Destroyable, "m", 0);
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        world.SetBlock(0, 9, 0, Blocks.Stone);
+        world.SetBlock(0, 10, 0, standing);
+        record.LayRect(0, 0, 0, 0, 13, 15, monument, StampParts.Body);
+        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = 3 }] });
+
+        await Assert.That(Failing.Of(new Space(record, world, Standing: stated), HeightCriteria.GoalKeepsFloat).Count == 0).IsEqualTo(holds);
+    }
+
+    [Test]
     [Arguments(5, true)]
     [Arguments(6, false)]
     public async Task The_air_under_a_goal_over_the_void_counts_the_lowest_course(int wanted, bool holds)
@@ -236,7 +269,7 @@ public sealed class PlainCriteriaTests
         foreach (var (carve, cell, floor, top) in new[] { ("mouth", (0, 20), 4, 8), ("tunnel", (10, 20), 2, 4) })
             record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, carve, 0))
                 { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [cell] = CourseSet.Span(floor, top) })] });
-        record.Road(good, [(2, 2), (12, 0), (40, 5)], 8);
+        record.Road(good, [(2, 2), (12, 1), (40, 5)], 8);
         record.Road(joins, [(0, 20), (12, 0)], 8);
         record.Road(bad, [(10, 20), (-10, 0)], 8);
 
@@ -244,6 +277,95 @@ public sealed class PlainCriteriaTests
 
         await Assert.That(faults.Select(fault => fault.Subject.Piece)).IsEquivalentTo([(PieceId?)bad]);
         await Assert.That(faults[0].Where.Select(block => (block.X, block.Z))).IsEquivalentTo([(10, 20), (-10, 0)]);
+    }
+
+    /// <summary>The paving at an end touches a place side to side, and short of one the nearest is named.</summary>
+    [Test]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 3, 0, 0)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 3, 3, 1)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 4, 0, 1)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 6, 0, 3)]
+    [Arguments(PieceKinds.Object, StampParts.Door, 3, 0, 0)]
+    [Arguments(PieceKinds.Object, "wall", 3, 0, 20)]
+    public async Task The_paving_of_a_road_touches_a_pad_or_the_door_of_a_recipe(string kind, string part, int x, int z, int gap)
+    {
+        var (road, place) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(kind, "p", 0));
+        var record = Field(top: 8);
+        record.LayRect(-2, -2, 2, 2, 8, 9, place, part);
+        record.Road(road, [(40, 5), (x, z)], 8);
+
+        var faults = Failing.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace);
+
+        await Assert.That(faults.Select(fault => fault.Measured)).IsEquivalentTo(gap == 0 ? new double?[0] : [gap]);
+        if (gap > 0 && kind == PieceKinds.ControlPoint)
+            await Assert.That(faults[0].Raised().Message).Contains($"short of {place} at (2, ").And.Contains("a road ends at house, spawn");
+    }
+
+    /// <summary>A road meets another by its band, and runs short of the void one column before the edge.</summary>
+    [Test]
+    [Arguments(14, 40, true)]
+    [Arguments(15, 40, false)]
+    [Arguments(14, 39, false)]
+    public async Task A_road_meets_the_band_of_another_and_the_edge_of_the_land(int from, int to, bool holds)
+    {
+        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var record = Field(top: 8);
+        record.Stroke(other, [(12, -20), (12, 40)]);
+        record.LayRect(11, -20, 13, 40, 8, 8, other, StampParts.Paving);
+        record.Stroke(road, [(from, 5), (to, 5)]);
+        record.LayRect(from, 4, to, 6, 8, 8, road, StampParts.Paving);
+
+        await Fails(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace, holds ? [] : [road]);
+    }
+
+    [Test]
+    [Arguments(6, true)]
+    [Arguments(5, true)]
+    [Arguments(4, false)]
+    public async Task A_road_meets_another_by_half_its_width_and_not_by_a_corner(int lastRow, bool holds)
+    {
+        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var record = Field(top: 8);
+        record.Stroke(other, [(12, -40), (12, lastRow)]);
+        record.LayRect(11, -40, 13, lastRow, 8, 8, other, StampParts.Paving);
+        record.Stroke(road, [(14, 5), (40, 5)]);
+        record.LayRect(14, 4, 40, 6, 8, 8, road, StampParts.Paving);
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends[0].Gap == 0).IsEqualTo(holds);
+    }
+
+    [Test]
+    [Arguments(41, true)]
+    [Arguments(60, false)]
+    public async Task The_void_ends_a_road_where_a_build_zone_begins_and_nowhere_else(int zoneFrom, bool holds)
+    {
+        var road = new PieceId(PieceKinds.Stroke, "road", 0);
+        var record = Field(top: 8);
+        record.Stroke(road, [(20, 5), (40, 5)]);
+        record.LayRect(20, 4, 40, 6, 8, 8, road, StampParts.Paving);
+        var intent = new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [PieceArea.Rectangle(zoneFrom, 0, zoneFrom + 10, 10)] } };
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Standing: new Standing(intent, record), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends.Any(end => end.Gap == 0)).IsEqualTo(holds);
+    }
+
+    [Test]
+    public async Task A_sliver_of_a_road_at_its_end_is_held_to_the_width_of_the_whole_road()
+    {
+        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var record = Field(top: 8);
+        record.Stroke(other, [(12, -40), (12, 5)]);
+        record.LayRect(11, -40, 13, 5, 8, 8, other, StampParts.Paving);
+        record.Stroke(road, [(14, 5), (40, 5)]);
+        record.LayRect(18, 3, 40, 7, 8, 8, road, StampParts.Paving);
+        record.LayRect(14, 5, 17, 5, 8, 8, road, StampParts.Paving);
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends[0].Gap > 0).IsTrue();
     }
 
     [Test]

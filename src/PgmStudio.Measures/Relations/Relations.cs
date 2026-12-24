@@ -96,7 +96,7 @@ public static class Relations
                 Says: $"its room shares {Wording.Count(shared.EdgeLength, "block")} of edge with the room of '{room.Id}'");
     }
 
-    /// <summary>Whether a goal hangs over as much air as its float, or null where no float is asked.</summary>
+    /// <summary>Whether a goal keeps its float in air, a chest and ground cover included, or null.</summary>
     public static Reading? KeepsItsFloat(Space space, Subject goal)
     {
         if (space.World is not { } world) return null;
@@ -106,7 +106,7 @@ public static class Relations
         if (asked is not [var (_, wanted, _), ..]) return null;
         var own = goal.BlocksIn(space.Record);
         var air = own.ToDictionary(column => column.Key, column =>
-            Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.Id is Blocks.Air or Blocks.Chest).Count);
+            Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.IsAir || block.Id == Blocks.Chest || Blocks.IsGroundCover(block.Id)).Count);
         var least = air.Values.Min();
         return new Reading(least >= wanted, Where: [.. air.Where(column => column.Value == least).Select(column => (column.Key.X, own[column.Key].Lowest, column.Key.Z)).Order()],
             Says: $"{least} blocks of air under it, its float is {wanted}");
@@ -116,21 +116,6 @@ public static class Relations
     public static Reading? OffTheBareFloor(Space space, Subject subject) =>
         space.Surface is { } surface && subject.BlocksIn(space.Record) is var own && own.Values.Min(courses => courses.Lowest) == 0
             ? new Reading(own.Keys.Any(surface.ContainsKey), Says: "it stands on the bottom of the world with no ground in any of its columns") : null;
-
-    /// <summary>Whether both ends of a road lie at another piece, a cave mouth, another road or the void.</summary>
-    public static Reading? EndsAtAPlace(Space space, Subject road, Other other)
-    {
-        if (space is not { World: not null, Surface: { } surface } || Readings.Line(space, road) is not { } line) return null;
-        var carved = space.Record.Steps.Where(step => step.Stage == BuildStages.Caves).ToList();
-        var roads = Readings.Paths(space).Where(path => path != road.Piece).Select(path => Readings.Line(space, path)!.ToHashSet()).ToList();
-        var nowhere = new[] { line[0], line[^1] }.Distinct().Where(end => !(Built(end) || Mouth(end) || Extent.Rim(space, end) || roads.Any(path => path.Contains(end)))).ToList();
-        return new Reading(nowhere.Count == 0, Where: [.. nowhere.Select(end => space.OverGround(end))],
-            Says: $"it ends at {string.Join(" and ", nowhere.Select(end => $"({end.X}, {end.Z})"))}, on none of the places a road may end at");
-
-        bool Built(Column end) => space.Record.StackAt(end.X, end.Z).Any(held => other.Names(space.Record, space.Record.WholePieceOf(held.Piece), held.Part));
-        bool Mouth(Column end) => surface.TryGetValue(end, out var top)
-            && carved.Any(step => step.CoursesAt(end) is { IsEmpty: false } wrote && wrote.Highest >= top - 1);
-    }
 
     /// <summary>Whether a player gets into the house from a spawn, placing blocks where needed, or null with no room inside.</summary>
     public static Reading? EnteredFromASpawn(Space space, Subject subject) =>
