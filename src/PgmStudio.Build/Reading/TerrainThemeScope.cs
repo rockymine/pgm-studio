@@ -127,12 +127,26 @@ public static class TerrainThemeScope
             if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
             if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
             if (rule.Near is { } near
-                && SketchRasterizer.NearCells(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>()) is { } cells)
+                && CellsNear(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>()) is { } cells)
                 masks.Add(new CellsMask(cells));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
             rules.Add(new PaintRule(material, masks, rule.Id));
         }
         return rules.Count == 0 ? null : rules;
+    }
+
+    private static IReadOnlySet<Column> CellsNear(SketchLayout layout, PaintNearJson near, IReadOnlyDictionary<string, Geom.Relief.MaskArea> places)
+    {
+        var sketch = new SketchImages(layout);
+        var areas = (near.Modifier, near.Place) switch
+        {
+            ({ } id, null) when layout.Modifiers?.FirstOrDefault(entry => entry.Id == id) is { } modifier =>
+                SketchTerraform.SpecOf(modifier, sketch.Of(modifier.Mask))?.Areas ?? [],
+            (null, { } id) when places.TryGetValue(id, out var place) => sketch.Of(place),
+            _ => [],
+        };
+        if (areas.Count == 0) return new HashSet<Column>();
+        return SketchTerraform.Near(areas, SketchRasterizer.RasterizeColumns(layout).Select(segment => segment.Cell).ToHashSet(), Math.Max(0, near.Width));
     }
 
     /// <summary>PT7 — every paint rule whose <c>near</c> is held to nothing: it names a modifier the layout does not

@@ -2037,7 +2037,7 @@ areas column by column.
 
 **A carve cuts the built world, after the paint, and keeps the ground over it.** Tunnel, Chamber and Shaft move no
 column's top, so the stack passes over them — they read no step and count no changed columns — and the world build
-cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`): a cave's walls are the
+cuts them in list order once the painter has finished the ground (`CarveReader.Of`): a cave's walls are the
 theme's fill, and the relief over it stays.
 
 **A carve is one piece an image, and its dressing is another.** The carve is `carve:<id>` after the modifier's id
