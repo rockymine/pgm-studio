@@ -29,23 +29,11 @@ public static class RoomStyleScope
         return new RoomShells(Shell(bound?.Wool, HouseStyle.Wool), Shell(bound?.Spawn, HouseStyle.Spawn));
     }
 
-    /// <summary>What a bound shell's own height refuses (<see cref="RoomFrameRules.ShellOverCeiling"/>): a
-    /// style that cannot stand under the build ceiling on <b>any</b> footprint a room may take.
-    ///
-    /// <para>A goal marker hangs <see cref="BuildCeiling.MarkerOver"/> blocks over the ceiling and a wool
-    /// room's shell is authored geometry subject to no cap, so a tall stack swallows the marker standing over
-    /// it. Nothing else compares the two — the world builder clamps a shell's floor against the world's own
-    /// 255 and never against this — and a correction at stamp time would silently shorten a building the
-    /// author drew, so this refuses at the point the style is bound.</para>
-    ///
-    /// <para><b>Asked on the smallest footprint a shell can stand on</b> (<see cref="RoomFrames.MinSpan"/>
-    /// with a wall). Every sloped form climbs with the span it crosses, so a style's height is at its lowest
-    /// there and a bigger footprint only ever raises it: a style refused here is one none could have
-    /// saved.</para></summary>
+    /// <summary>The refusal of a style too tall for a house <see cref="RoomFrames.LeastSpan"/> across, or none.</summary>
     public static Findings Check(HouseStyle? style, string field)
     {
         if (style is null) return Findings.None;       // open ground carries no shell to be too tall
-        var span = RoomFrames.MinSpan(walled: true);
+        var span = RoomFrames.LeastSpan;
         var reach = style.TopCourseOver(span, span);
         return StatedCheck.Of([new StatedRect(LayoutRoles.RoomShell, ColumnRect.FromSize(0, 0, span, span), Top: reach)], field: field);
     }

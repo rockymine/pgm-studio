@@ -84,15 +84,6 @@ public sealed class RoomFramesTests
     }
 
     [Test]
-    public async Task A_house_nobody_stated_keeps_6_across_on_a_piece_8_deep()
-    {
-        var piece = new ColumnRect(0, 0, 12, 8);
-        var frame = RoomFrames.Resolve(piece, footprint: null, shellBound: true, 6, 4,
-            RoomFrames.EntryDoors([new(0, 0, 12, 0)], piece), spawn: false, out _)!;
-        await Assert.That(frame.Footprint.ShortSide).IsEqualTo(6);
-    }
-
-    [Test]
     public async Task A_footprint_reaching_past_its_piece_refuses_with_WX12()
     {
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), new ColumnRect(1, 1, 12, 9), shellBound: true,

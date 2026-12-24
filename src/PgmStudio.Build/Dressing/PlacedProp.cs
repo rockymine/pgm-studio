@@ -461,26 +461,7 @@ public sealed record FloraProp : PlacedProp
     public FloraSpec Spec { get; init; } = new();
 }
 
-/// <summary>
-/// A building standing on the terrain: one or more touching rectangles an author dragged, and the shell to
-/// raise on them.
-///
-/// <para><b>A room's building is the single-wing case of this one.</b> Both are a footprint and a shell; both
-/// reach <see cref="HouseStamper"/> through one <see cref="Houses.BuildingPlan"/>, whose single-rectangle
-/// constructor is what a room uses; and both are held to one least span
-/// (<see cref="RoomFrames.MinFootprintSpan"/>). What a room adds is what being played through asks for — a
-/// pad, monuments, chests and an entry contract — and when it is stamped: before the painter rather than
-/// after it with the rest of the dressing. A prop is that same building with none of those, standing where
-/// someone drew it.</para>
-///
-/// <para><b>A wing is stored as its two opposite corners</b> rather than as an origin and a size, so the fan
-/// mirrors it as the <em>shape</em> it is — the rule an area prop's outline already follows. A rectangle turned
-/// through ninety degrees is a rectangle whose width and depth have swapped, and taking two corners round the
-/// orbit says that without the stamp having to know it happened. <see cref="HouseProp.Wings"/> is a list of these: one
-/// entry is a plain rectangle, and more than one is an L, a T or a U —
-/// still one house under one style, the shape <see cref="HouseStamper"/> already takes as a
-/// <see cref="Houses.BuildingPlan"/> of touching <see cref="Wing"/> rectangles.</para>
-/// </summary>
+/// <summary>A house on the terrain: touching rectangles, each at least <see cref="RoomFrames.LeastWing"/> blocks across.</summary>
 public sealed record HouseProp : PlacedProp
 {
     /// <summary>The rectangles the building stands on, each with whatever it states about itself. They abut and

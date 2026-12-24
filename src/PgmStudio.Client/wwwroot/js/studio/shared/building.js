@@ -1,8 +1,5 @@
-/**
- * The least span any building footprint may be, in blocks: two blocks of something with a block on each side
- * of it — a pad and the clear floor it keeps for a room, two walls and an inside for a dressed wing.
- */
-export const MIN_FOOTPRINT_SPAN = 4;
+/** The least blocks across a room, a house and a wing: `RoomFrames.LeastSpan` of the studio. */
+export const MIN_FOOTPRINT_SPAN = 5;
 
 /** Whether a wall on `side` (an edge word: north, south, west, east) runs along x: north and south walls do. */
 export const runsAlongX = (side) => side === "north" || side === "south";

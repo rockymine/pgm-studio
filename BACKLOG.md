@@ -517,6 +517,9 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       places in Pgm ask it: `RegionBoundsDeriver` for the bounds of a mirror region and `MapParser` for the block a monument
       stands on. For a mirror at an angle they differ in the last digits, which decides a block whose centre lies on an edge.
       A board's own symmetry asks `Fold`, not these. Keep one, and list the monuments and bounds of stored maps that move.
+- [ ] **G306 — The gate asks for the size of a room as a criterion.** `BoardGate.Dropping` picks one finding of `RoomCheck` by its
+  rule beside the criteria of `Asked`. Let the space of `BoardReading` carry the stated rectangles of the rooms, ask
+  `SizeCriteria.RoomWideEnough` in `Asked`, and take the pick out.
 - [ ] **G305 — Two teams of a four-team board share ground.** The composer turns one team's ground by a quarter and never asks
   whether the images touch. On 9 of 40 four-team boards a wool room lies against another team's ground or over it: 30 players
   seed 5 lays two teams' wool rooms over each other by 8 by 8 blocks. Drop such an attempt in `BoardGate`, on a criterion

@@ -15,7 +15,7 @@ public static class BoardGate
         LayoutCriteria.CorridorWidth, LayoutCriteria.LandMeetsByEdge, LayoutCriteria.MiddleZoneOffWoolRooms, WoolRoomCriteria.WoolRoomApartFromSpawn,
     ];
 
-    /// <summary>The first finding that drops the board <paramref name="unit"/> stands on, or null where it is kept.</summary>
+    /// <summary>The first finding that drops the board, of <see cref="Asked"/> or a room's house too small, or null.</summary>
     /// <param name="plan">The board.</param>
     /// <param name="unit">The team unit it was assembled from.</param>
     /// <param name="cell">The blocks of a cell.</param>

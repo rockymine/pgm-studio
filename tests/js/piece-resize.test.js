@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { PieceResizeController, resizable, resizedRect, MIN_ROOM_SPAN }
+import { PieceResizeController, resizable, resizedRect }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/controllers/piece-resize-controller.js";
 import { TRANSFORM_CORNERS, TRANSFORM_EDGES }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/render/canvas-chrome.js";
@@ -29,7 +29,7 @@ test("an edge drags its side alone and a corner both, by whole blocks, the oppos
 });
 
 test("a side dragged past the one it faces stops the least span short of it", () => {
-  assert.deepEqual(resizedRect(rect, grip("e"), -20, 0, MIN_ROOM_SPAN), { min_x: 0, min_z: 0, max_x: 4, max_z: 10 });
+  assert.deepEqual(resizedRect(rect, grip("e"), -20, 0, 5), { min_x: 0, min_z: 0, max_x: 5, max_z: 10 });
   assert.deepEqual(resizedRect(rect, grip("w"), 30, 0), { min_x: 9, min_z: 0, max_x: 10, max_z: 10 });
 });
 

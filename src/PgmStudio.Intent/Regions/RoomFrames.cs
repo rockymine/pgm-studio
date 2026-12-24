@@ -186,20 +186,13 @@ public static class RoomFrames
     /// measured out from.</summary>
     public const int PadSpan = 2;
 
-    /// <summary>The span a room's shell and its default footprint are sized from, in blocks.</summary>
-    public const int MinFootprintSpan = 4;
-
-    /// <summary>The span a room, a house and a wing are held to across the shorter side, in blocks.</summary>
+    /// <summary>The least blocks across the shorter side of a room, a house and a wing.</summary>
     public const int LeastSpan = 5;
 
     /// <summary>The narrowest wing that has an inside: two walls and one block between them.</summary>
     public const int LeastWing = 3;
 
-    /// <summary>The largest building a role piece may raise, in blocks square (the author's number). It is a
-    /// hall a player crosses; past it the room is a field with a roof. The other end of
-    /// <see cref="MinFootprintSpan"/>, and it lives here for the same reason: the frame is resolved in this
-    /// project, and a cap stated where only the plan can reach it is a cap a hand-authored intent never
-    /// meets.</summary>
+    /// <summary>The most blocks across the building of a room.</summary>
     public const int FootprintCap = 20;
 
     /// <summary>The largest protection region a role piece may be, in blocks, across its short axis and along
@@ -210,11 +203,8 @@ public static class RoomFrames
     /// <summary>Clear floor kept between the pad and every wall (WX4).</summary>
     public const int PadWallClearance = 1;
 
-    /// <summary>The least span of a room: <see cref="LeastSpan"/> with walls, <see cref="MinFootprintSpan"/> on open ground.</summary>
-    public static int MinSpan(bool walled) => walled ? LeastSpan : MinFootprintSpan;
-
-    /// <summary>Whether a footprint is too small to hold a room, or its shell where <paramref name="walled"/>.</summary>
-    public static bool FootprintTooSmall(ColumnRect footprint, bool walled) => footprint.ShortSide < MinSpan(walled);
+    /// <summary>Whether a footprint is under <see cref="LeastSpan"/> across.</summary>
+    public static bool FootprintTooSmall(ColumnRect footprint) => footprint.ShortSide < LeastSpan;
 
     /// <summary>The clean floor a piece keeps between its edge and the room it carries, on every side but
     /// the one the door opens through (WX1).</summary>
@@ -256,7 +246,7 @@ public static class RoomFrames
         for (var gap = DefaultDoorGap; gap > DefaultGap; gap--)
         {
             var candidate = With(gap);
-            if (!FootprintTooSmall(candidate, walled)
+            if (!FootprintTooSmall(candidate)
                 && Seats(candidate, markerX, markerZ, walled)) return candidate;
         }
         return With(DefaultGap);
@@ -329,7 +319,7 @@ public static class RoomFrames
         // a refusal: its pad, chests and monuments are what a room is, and they need the same floor either
         // way — so the building is simply not there and the rest is. WX2 therefore refuses one span only, the
         // room's own, and a bound shell that could not stand is the caller's to report (it reads Wall).
-        var wall = shellBound && !FootprintTooSmall(room, walled: true) ? 1 : 0;
+        var wall = shellBound && !FootprintTooSmall(room) ? 1 : 0;
 
         if (piece.MarginRound(room) < 0)
         {
