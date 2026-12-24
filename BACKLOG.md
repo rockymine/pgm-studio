@@ -520,8 +520,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
   and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
-  places. Lay a cover through the placer, or give both one step that answers which blocks land.
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
   settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.

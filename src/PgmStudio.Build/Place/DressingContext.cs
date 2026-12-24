@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
@@ -55,6 +56,10 @@ public sealed record DressingContext(
         prop.Layer is { Length: > 0 } layer
             ? SurfaceByLayer?.GetValueOrDefault(layer) ?? Empty
             : SurfaceTop;
+
+    /// <summary>Those of <paramref name="cells"/> whose keep-out, or null for none, <paramref name="open"/> lets pass.</summary>
+    public CellsMask Where(IEnumerable<Column> cells, Func<KeepOut?, bool> open) =>
+        new(cells.Where(cell => open(KeptClearAt(cell.X, cell.Z))).ToHashSet());
 
     private static readonly IReadOnlyDictionary<Column, int> Empty =
         new Dictionary<Column, int>();

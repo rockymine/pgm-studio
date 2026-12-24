@@ -3,6 +3,7 @@ using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Overlay;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
@@ -43,7 +44,7 @@ public sealed class SnowOverlayTests
     private static void Snow(VoxelWorld world, Dictionary<Column, int> ground, Func<Column, SnowFall?> fallOn, Func<Column, bool>? bare = null) =>
         OverlayOperations.Lay(world, new WorldProvenance(), SnowOverlay.Of(
             new Piece(new PieceId(PieceKinds.Snow, "alpine", 0), new Placement(default, Height.OnGround, Writes.Yield)), ground,
-            SnowDepths.Of(ground, fallOn).Where(column => bare?.Invoke(column.Key) != false).ToDictionary()), (x, z) => (x, z));
+            SnowDepths.Of(ground, fallOn).Where(column => bare?.Invoke(column.Key) != false).ToDictionary()), new MaskSurroundings(world, (x, z) => (x, z)));
 
     [Test]
     public async Task The_snow_surface_steps_by_one_eighth_where_the_ground_does_not_and_ends_at_one_eighth()
