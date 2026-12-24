@@ -118,14 +118,10 @@ public static class BoulderShapes
     /// <summary><paramref name="parts"/> with each part's width taken by <paramref name="proportion"/>'s width, and
     /// its height and the height its centre stands at taken by its height.</summary>
     public static IReadOnlyList<BoulderPart> Proportioned(IReadOnlyList<BoulderPart> parts, (double Width, double Height) proportion) =>
-        [.. parts.Select(part =>
+        [.. parts.Select(part => part with
         {
-            var stretch = part.Stretch ?? new Geom.Vec3(1, 1, 1);
-            return part with
-            {
-                Stretch = new Geom.Vec3(stretch.X * proportion.Width, stretch.Y * proportion.Height, stretch.Z),
-                Offset = new Geom.Vec3(part.Offset.X, part.Offset.Y * proportion.Height, part.Offset.Z),
-            };
+            Stretch = (part.Stretch ?? new Vec3(1, 1, 1)).Scaled(new Vec3(proportion.Width, proportion.Height, 1)),
+            Offset = part.Offset.Scaled(new Vec3(1, proportion.Height, 1)),
         })];
 
     /// <summary>The parts of a boulder of the given form at <paramref name="size"/> blocks of reach, each set from
@@ -143,14 +139,14 @@ public static class BoulderShapes
         BoulderForm.Angular => Erratic(size, AngularLumps),
         BoulderForm.Outcrop =>
         [
-            Part(size, 1.2, 1.45, 0.55, 1.2, 0, 0, 0),
-            Part(size, 1.2, 0.8, 0.42, 0.7, Cos(seed, 3) * size * 0.7, size * 0.16, Sin(seed, 3) * size * 0.7),
+            Part(size, 1.2, new Vec3(1.45, 0.55, 1.2), default),
+            Part(size, 1.2, new Vec3(0.8, 0.42, 0.7), Thrown(seed, 3) * size * 0.7 + new Vec3(0, size * 0.16, 0)),
         ],
         BoulderForm.Cairn =>
         [
-            Part(size, CairnLumps, 0.9, 0.62, 0.9, 0, size * 0.35, 0),
-            Part(size, CairnLumps, 0.6, 0.45, 0.6, -size * 0.15, size * 1.1, size * 0.1),
-            Part(size, CairnLumps, 0.36, 0.3, 0.36, -size * 0.3, size * 1.7, size * 0.2),
+            Part(size, CairnLumps, new Vec3(0.9, 0.62, 0.9), new Vec3(0, size * 0.35, 0)),
+            Part(size, CairnLumps, new Vec3(0.6, 0.45, 0.6), new Vec3(-size * 0.15, size * 1.1, size * 0.1)),
+            Part(size, CairnLumps, new Vec3(0.36, 0.3, 0.36), new Vec3(-size * 0.3, size * 1.7, size * 0.2)),
         ],
         _ => Erratic(size, 1),
     };
@@ -171,19 +167,12 @@ public static class BoulderShapes
     private static IReadOnlyList<BoulderPart> Erratic(double size, double lumps)
     {
         const double tall = 0.95;
-        return [Part(size, lumps, 1, tall, 0.92, 0, size * tall * (1 - 2 * Bed), 0)];
+        return [Part(size, lumps, new Vec3(1, tall, 0.92), new Vec3(0, size * tall * (1 - 2 * Bed), 0))];
     }
 
-    // A bearing per part, hashed off the rock's own seed so every image of its orbit turns together.
-    private static double Cos(uint seed, int part) => Math.Cos(Bearing(seed, part));
-    private static double Sin(uint seed, int part) => Math.Sin(Bearing(seed, part));
-    private static double Bearing(uint seed, int part) => PatternNoise.Unit(part, 61, seed) * Math.PI * 2;
+    private static Vec3 Thrown(uint seed, int part) => new Vec3(1, 0, 0).Turned(PatternNoise.Unit(part, 61, seed));
 
-    /// <summary>One part of a rock of <paramref name="size"/> blocks of reach, its half-reach on each axis that
-    /// share of the size, its centre at the offset.</summary>
-    private static BoulderPart Part(double size, double lumps, double across, double up, double along,
-                                    double x, double y, double z) =>
-        new(2 * size, lumps, new Geom.Vec3(across, up, along), new Geom.Vec3(x, y, z));
+    private static BoulderPart Part(double size, double lumps, Vec3 share, Vec3 offset) => new(2 * size, lumps, share, offset);
 }
 
 /// <summary>The four cumulus puffs a <see cref="CloudProp"/> takes. Each is a list of lobes, not a code path —
@@ -218,22 +207,17 @@ public static class CloudShapes
     ];
 
     /// <summary>The lobes of a cloud whose main lobe spans <paramref name="size"/> blocks, lying one of eight ways by its seed.</summary>
-    public static IReadOnlyList<Geom.Ellipsoid> Of(CloudForm form, double size, uint seed)
+    public static IReadOnlyList<Ellipsoid> Of(CloudForm form, double size, uint seed)
     {
         var puff = Puffs[Math.Clamp((int)form, 0, Puffs.Length - 1)];
         var scale = size / puff[0].Span;
-        var turn = (int)(seed % 4);
-        var mirrored = seed / 4 % 2 == 1;
-        var lobes = new List<Geom.Ellipsoid>(puff.Length);
-        foreach (var (lobeX, lobeZ, span, rise) in puff)
-        {
-            var (x, z) = (mirrored ? -lobeX : lobeX, lobeZ);
-            for (var quarter = 0; quarter < turn; quarter++) (x, z) = (-z, x);
-            var (alongX, alongZ) = turn % 2 == 0 ? (span, span * Depth) : (span * Depth, span);
-            lobes.Add(new Geom.Ellipsoid(new Geom.Vec3(x * scale, 0, z * scale),
-                                   new Geom.Vec3(alongX * scale, rise * scale, alongZ * scale)));
-        }
-        return lobes;
+        var turn = (seed / 4 % 2 == 1 ? Turn.FlipX : Turn.None).Then(Turns.Quarters((int)(seed % 4)));
+        return
+        [
+            .. puff.Select(lobe => new Ellipsoid(
+                new Vec3(lobe.X, 0, lobe.Z).Turned(turn) * scale,
+                (turn.Transposes() ? new Vec3(lobe.Span * Depth, lobe.Rise, lobe.Span) : new Vec3(lobe.Span, lobe.Rise, lobe.Span * Depth)) * scale)),
+        ];
     }
 }
 
