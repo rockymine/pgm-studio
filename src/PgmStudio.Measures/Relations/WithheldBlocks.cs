@@ -23,7 +23,7 @@ internal static class WithheldBlocks
                 if (blocks.Count > 0)
                     yield return new Reading(Value: blocks.Count, Where: blocks, Subject: stated.Piece, Against: new Subject(by.Key),
                         Says: $"{Wording.Count(blocks.Count, "block")} not laid where {by.Key} holds the place, first at ({blocks[0].X}, {blocks[0].Y}, {blocks[0].Z})"
-                            + (ofWater ? Sides(space, by.Key, stated) : ""));
+                            + (ofWater ? $"; the road would take away {blocks.Count} of its {Wording.Count(Wide(space, by.Key), "column")}" : ""));
             }
         }
     }
@@ -45,14 +45,6 @@ internal static class WithheldBlocks
     private static bool Bridged(Space space, BlockPlace water) => space.Record.StackAt(water.X, water.Z)
         .Any(held => held.Courses.Highest > water.Y && !held.Piece.Grown);
 
-    private static string Sides(Space space, PieceId fluid, StatedPiece road)
-    {
-        var wet = Columns.Of(BlockRead.Among(space.World!, space.Record.WholeOf(fluid).Select(held => new BlockPlace(held.Key.X, held.Value.Highest, held.Key.Z)),
-            Wet).Select(block => new Column(block.At.X, block.At.Z)));
-        var band = road.Blocks.Select(block => new Column(block.X, block.Z)).ToHashSet();
-        var sides = wet.Components().Where(water => water.Any(band.Contains))
-            .SelectMany(water => Columns.Of(water.Where(cell => !band.Contains(cell))).Components()).OrderBy(side => side.Count).ToList();
-        return sides.Count == 0 ? "; the road covers all of it"
-            : $"; beside the road lie {string.Join(" and ", sides.Select(side => $"{Wording.Count(side.Count, "column")} of it at ({side.First().X}, {side.First().Z})"))}";
-    }
+    private static int Wide(Space space, PieceId fluid) =>
+        BlockRead.Among(space.World!, space.Record.WholeOf(fluid).Select(held => new BlockPlace(held.Key.X, held.Value.Highest, held.Key.Z)), Wet).Count();
 }
