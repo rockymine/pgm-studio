@@ -6,7 +6,6 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 

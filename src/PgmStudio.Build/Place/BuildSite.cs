@@ -2,7 +2,6 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;

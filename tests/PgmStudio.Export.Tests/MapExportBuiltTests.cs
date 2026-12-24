@@ -11,7 +11,6 @@ using PgmStudio.Build.Reading;
 namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
-using PgmStudio.Build.Sketch;
 
 /// <summary>The export over a world already built: the same gates and the same composition, with no layout to
 /// read.</summary>

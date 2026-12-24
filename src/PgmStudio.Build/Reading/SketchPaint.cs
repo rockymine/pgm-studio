@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// One of a board's paint rules: a material laid over a

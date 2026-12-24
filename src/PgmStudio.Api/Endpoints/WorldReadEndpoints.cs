@@ -23,7 +23,6 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Render.Isometric;
 
 namespace PgmStudio.Api.Endpoints;

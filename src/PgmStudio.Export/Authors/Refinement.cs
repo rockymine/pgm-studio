@@ -6,7 +6,6 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Authors;
 

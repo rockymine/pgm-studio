@@ -1,5 +1,4 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests;

@@ -1,3 +1,4 @@
+using PgmStudio.Build.Sketch;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -5,7 +6,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The sketch layout wire model — the authoring blob (<c>{setup, layers:[{id, name, base_y,
