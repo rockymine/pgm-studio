@@ -164,8 +164,8 @@ public sealed class DecoratorTests
         // Neither a refusal nor a remark: the world is built and this tree is not in it, which is the one
         // thing a caller reading the 2xx cannot learn any other way.
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
-        await Assert.That(drop.Message).Contains("tree off paving fails tree:t#0");
-        await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("tree off paving", (string?)BuildStages.Populate));
+        await Assert.That(drop.Message).Contains("prop off paving fails tree:t#0");
+        await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("prop off paving", (string?)BuildStages.Populate));
         await Assert.That(drop.Message).Contains("0 blocks from stroke:p#0 at (30, 20), at least 1");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);
@@ -336,7 +336,7 @@ public sealed class DecoratorTests
         var drop = dropped.Declines.Single(d => d.SubjectIds.Contains("t-off"));
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.NoGround);
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
-        await Assert.That(drop.Message).Contains("tree 't-off' has no ground at (");
+        await Assert.That(drop.Message).Contains("prop over ground fails tree:t-off#0");
     }
 
     /// <summary>A hand-built tree carried as its own blocks: three logs up, a stair laid across the top climbing
@@ -452,6 +452,37 @@ public sealed class DecoratorTests
 
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(Enumerable.Range(8, 30).Where(y => world.GetBlock(20, y, 20).Id == 5)).IsEquivalentTo([course]);
+    }
+
+    /// <summary>A stated recipe without a part named foot needs ground under its lowest course, whatever its label, and none at a stated course.</summary>
+    [Test]
+    [Arguments(PieceKinds.House)]
+    [Arguments(PieceKinds.Tree)]
+    [Arguments(PieceKinds.Boulder)]
+    [Arguments(PieceKinds.Object)]
+    public async Task A_stated_recipe_is_asked_for_ground_under_its_lowest_course(string label)
+    {
+        var (world, top) = Plateau(size: 60);
+        RecipeProp Half(Height? height) => new() { Id = "cart", X = 59, Z = 20, Height = height, Style = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) with { Label = label } };
+
+        await Assert.That(Decorator.Decorate(world, Context(top, [Half(null)])).Declines.Single().Rule).IsEqualTo(DressingRules.NoGround);
+        await Assert.That(Decorator.Decorate(world, Context(top, [Half(new Height.Absolute(20))])).Declines).IsEmpty();
+    }
+
+    /// <summary>A prop off the ground with every column is declined, one whose foot would lie under the world too.</summary>
+    [Test]
+    public async Task A_prop_with_no_ground_under_any_column_is_declined()
+    {
+        var (world, top) = Plateau(size: 60);
+        PlacedProp[] props =
+        [
+            new BoulderProp { Id = "rock", X = 200, Z = 200, Seed = 5, Style = new BoulderStyle { Form = BoulderForm.Round, Size = 4 } },
+            new TreeProp { Id = "tree", X = 240, Z = 200, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
+            new RecipeProp { Id = "cart", X = 280, Z = 200, Style = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) },
+        ];
+
+        var declines = Decorator.Decorate(world, Context(top, [.. props])).Declines;
+        await Assert.That(declines.Select(decline => $"{decline.Rule} {decline.SubjectIds[0]}")).IsEquivalentTo(props.Select(prop => $"{DressingRules.NoGround} {prop.Id}"));
     }
 
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
@@ -1592,10 +1623,10 @@ public sealed class DecoratorTests
 
         var second = tally.Declines.Single(finding => finding.SubjectIds.Contains("b2"));
         await Assert.That(second.Rule).IsEqualTo(DressingRules.GroundTaken);
-        await Assert.That(second.Message).Contains("'b1'");
+        await Assert.That(second.Message).Contains("boulder:b1#0");
         var tree = tally.Declines.Single(finding => finding.SubjectIds.Contains("t"));
         await Assert.That(tree.Rule).IsEqualTo(DressingRules.GroundTaken);
-        await Assert.That(tree.Message).Contains("tree off fluid fails tree:t#0");
+        await Assert.That(tree.Message).Contains("prop off fluid fails tree:t#0");
     }
 
     [Test]
@@ -2557,7 +2588,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(80, from: -40);
         var tally = Decorator.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3 } }],
-            keptClear: (x, z) => Math.Abs(x - 12) < 3 && Math.Abs(z - 9) < 3 ? KeepOut.Spawn : null,
+            region: (PlayRegions.KeptClear, Columns.Of([ColumnRect.FromSize(10, 7, 5, 5)])),
             symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.Boulders).IsEqualTo(0);
@@ -2837,7 +2868,7 @@ public sealed class DecoratorTests
         await Assert.That(decline.Rule).IsEqualTo(ObjectiveRules.PropInClearance);
         await Assert.That(decline.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(decline.SubjectIds).IsEquivalentTo(new[] { "t-goal" });
-        await Assert.That(decline.Message).Contains("tree off goal fails tree:t-goal#0");
+        await Assert.That(decline.Message).Contains("prop off goal fails tree:t-goal#0");
     }
 
     /// <summary>A building is judged on the whole floor it stamps, so a footprint whose corner reaches the

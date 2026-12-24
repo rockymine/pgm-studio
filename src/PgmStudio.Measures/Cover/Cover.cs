@@ -82,6 +82,18 @@ public static class Cover
     public static FreeCourses FreeUnder(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
         Free(world, x, y, z, new(0, -1, 0), free);
 
+    /// <summary>The columns of a subject that have no ground under them.</summary>
+    /// <param name="surface">Each column of ground.</param>
+    public static IReadOnlyList<Column> Unfounded(WorldProvenance record, Subject subject, IReadOnlyDictionary<Column, int> surface) =>
+        [.. subject.BlocksIn(record).Keys.Where(cell => !surface.ContainsKey(cell)).Order()];
+
+    /// <summary>The columns of a subject that lie on what <paramref name="holding"/> counts, its outer ring left out.</summary>
+    public static IReadOnlyList<Column> PastTheRing(WorldProvenance record, Subject subject, Func<Column, bool> holding)
+    {
+        var own = subject.BlocksIn(record);
+        return [.. own.Keys.Where(cell => cell.Beside().All(own.ContainsKey) && holding(cell)).Order()];
+    }
+
     /// <summary>The free blocks from a cell on along a step, itself left out.</summary>
     /// <param name="free">The blocks that count as free, or null for air alone.</param>
     /// <param name="most">How many blocks are looked at.</param>

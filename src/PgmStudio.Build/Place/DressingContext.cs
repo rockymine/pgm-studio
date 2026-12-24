@@ -44,7 +44,8 @@ public sealed record DressingContext(
     public static DressingContext Of(BuildSite site)
     {
         var (terrain, options, intent) = (site.Terrain, site.Map.Options, site.Map.Intent);
-        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys, site.Ground);
+        var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys, site.Ground,
+            DressingScope.Over(site.Log, terrain.Ground, PieceKinds.Object));
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
             DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.CliffAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
@@ -68,9 +69,6 @@ public sealed record DressingContext(
     public bool Strands(PlacedProp prop) =>
         prop.Layer is { Length: > 0 } layer && SurfaceByLayer?.ContainsKey(layer) != true;
 
-    /// <summary>Whether anything keeps the cell clear.</summary>
-    public bool IsKeptClear(int x, int z) => KeptClearAt(x, z) is not null;
-
     /// <summary>Whether a fluid may carve, fill and shore the cell.</summary>
     public bool OpenToFluid(int x, int z) => KeptClearAt(x, z) is null or KeepOut.Beside;
 
@@ -82,15 +80,6 @@ public sealed record DressingContext(
 
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
     public WayThrough? Ways() => Waypoints is { Count: > 1 } points ? WayThrough.Of(SurfaceTop, points) : null;
-
-    /// <summary>How steep the ground is at a cell and where its theme calls it a face; null without a theme.</summary>
-    public (int Degrees, int Cliff)? Incline(PlacedProp prop, int x, int z)
-    {
-        if (CliffAngleAt is null) return null;
-        var ground = GroundFor(prop);
-        return ground.Count == 0 ? null
-            : (Geom.Algorithms.SurfaceGradient.Degrees(ground, x, z), CliffAngleAt(prop.Layer, x, z));
-    }
 }
 
 /// <summary>One block of a prop that did not land, with the block the prop wanted and the block that stood there.</summary>

@@ -51,8 +51,8 @@ public sealed class RockOnAFaceTests
         var finding = Steep(placed);
         await Assert.That(finding).IsNotNull();
         await Assert.That(finding!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Message).Contains("boulder 'crag' stands at (30, 30)");
-        await Assert.That(finding.Message).Contains("inclined 45 degrees, at least the 30 degrees its palette paints as a face");
+        await Assert.That(finding.Message).Contains("boulder off the cliff fails boulder site 0 of crag");
+        await Assert.That(finding.Message).Contains("the ground at (30, 30) is inclined 45 degrees, at most 29");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "crag" });
     }
 

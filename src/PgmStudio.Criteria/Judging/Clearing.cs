@@ -27,8 +27,8 @@ internal static class Clearing
     {
         if (criterion is not { Against.Word: { } against, Limits: [{ Low: { } low }, ..] } || subject.Piece is not { Image: 0 } piece) return null;
         if (Array.IndexOf(PieceKinds.Props, piece.Kind) < 0) return null;
-        if (space.Record.Listed(piece) is not { } prop || Extent.Box(space.Record, piece) is not { } box) return null;
-        var holding = space.Holding(against, CourseSet.Span(box.MinY, box.LastY));
+        if (space.Record.Listed(piece) is not { } prop || Distance.Over(space, subject) is not { } courses) return null;
+        var holding = space.Holding(against, courses, piece);
         var least = (int)low;
         var from = Columns.Of(subject.BlocksIn(space.Record).Keys.Select(cell => (Column)cell));
         var moves = new[] { Side.South, Side.North, Side.East, Side.West }.Select(side =>

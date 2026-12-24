@@ -111,8 +111,8 @@ ran and the courses it paved (`WE183`).
 
 **The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
 top course or the course on it, and else where its claim stands over that ground; a stroke holds only as its part
-`paving`, and flora and clouds hold nothing. A thing placed later yields to what already holds its cell unless
-`Overlaps.Rows` lets it take the cell, as a house takes the paving it stands on and a rock takes the water it stands in.
+`paving`, and flora and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
+names the two exceptions: a house takes the paving it stands on, and flora grows on the water of a fluid.
 `GroundClaims` is the dressing's view of that record, read at each layer's own ground, so two props on one ground meet
 whatever layer name each states.
 
@@ -126,11 +126,16 @@ fluid also fills under and round a thing's own blocks, so a bridge keeps its riv
 `WorldProvenance.StackAt` answers both. A course belongs to one piece only, the one that laid it last. The report of what each prop placed is read off
 the record (`WorldProvenance.ColumnsOf`).
 
-**A tree is asked its criteria before a block of it is laid.** `TreeCriteria` holds 19 of them: how many columns the
-tree's foot keeps from each goal, room, door lane, house, road, fluid, rock and chest, whether it shares a block or a
-face with another tree, and whether soil lies under it. `Asking.Stops` puts the tree into a copy of the build record
-and asks them there, and the finished map answers the same criteria again. Two orbit images on one trunk column are one
-tree.
+**Every prop is asked its criteria before a block of it is laid.** `PropCriteria` holds one list for trees, boulders,
+objects, chests and stated houses: ground under every column of the foot, and how many columns the foot keeps from each
+goal, room, door lane, house, road, fluid, rock and chest. `TreeCriteria` adds the spacing of two trees and the soil
+under one, `SlopeCriteria` the angle a boulder lies on, and `LossCriteria` the blocks a prop loses to other pieces.
+`PropChecks` hands the prop to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
+finished map answers the same criteria again. Two orbit images on one trunk column are one tree.
+
+**A distance looks at the courses the prop stands in.** A block over the top of the prop counts for nothing, and neither
+does one with ground straight on top of it. A drawn object is the exception for every prop but a tree: its columns are
+the region `drawn object`, which holds the deck of a tower at any height over the ground.
 
 **A path stops short of a cave mouth because pgmvox's claim is blind to kind.** `pgmvox/scenery/finish.py`
 `path_network` closes a column to paths when anything at all holds it, widens that by one block and by two round
@@ -141,7 +146,7 @@ as an obstacle to it.
 **The studio's claims are already kind-aware.** A building takes the paving it stands on and a rock may stand in water, so
 the fault is in pgmvox's copy, not in the idea.
 
-**Which kinds may overlap is one table, `Overlaps.Rows` beside the studio's claims (`WE184`).** It
+**Which kinds may overlap is stated by the criteria of each kind.** The table
 reads as "the first, meeting the second"; "allowed at the edge" never means two owners, since the later thing takes
 the blocks it replaces and the record says so.
 

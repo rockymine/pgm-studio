@@ -50,6 +50,29 @@ internal static class BuiltReadings
         return [new(Value: degrees, Where: [(rect.Centre.X, top - 1, rect.Centre.Z)], Says: $"the ground at ({rect.Centre.X}, {rect.Centre.Z}) is inclined {degrees} degrees")];
     }
 
+    internal static IEnumerable<Reading>? Unfounded(Space space, Subject subject, Other? against, int broken) =>
+        space.Surface is not { } surface ? null : Columns(space, subject, Cover.Unfounded(space.Record, subject, surface), "without ground under it");
+
+    internal static IEnumerable<Reading>? PastTheRing(Space space, Subject subject, Other? against, int broken)
+    {
+        var own = subject.BlocksIn(space.Record);
+        var holding = space.Holding(against!.Word, CourseSet.Span(own.Values.Min(held => held.Lowest), own.Values.Max(held => held.Highest)), subject.Piece);
+        return Columns(space, subject, Cover.PastTheRing(space.Record, subject, column => holding(column).Holds), $"past its outer ring on {against.Word}");
+    }
+
+    internal static IEnumerable<Reading>? FreeUnder(Space space, Subject subject, Other? against, int broken) =>
+        space.World is not { } world ? null
+        : [.. subject.BlocksIn(space.Record).OrderBy(column => column.Key)
+            .Select(column => (At: new BlockPlace(column.Key.X, column.Value.Lowest, column.Key.Z), Free: Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z).Count))
+            .Select(under => new Reading(Value: under.Free, Where: [under.At], Says: $"{Wording.Count(under.Free, "block")} of air under it"))];
+
+    private static Reading[] Columns(Space space, Subject subject, IReadOnlyList<Column> found, string words)
+    {
+        var own = subject.BlocksIn(space.Record);
+        return found.Count == 0 ? [] : [new(Value: found.Count, Where: [.. found.Select(cell => (cell.X, own[cell].Lowest, cell.Z))],
+            Says: $"{Wording.Count(found.Count, "column")} {words}, the first at ({found[0].X}, {found[0].Z})")];
+    }
+
     internal static IEnumerable<Reading>? Alone(Space space, Subject subject, Other? against, int broken)
     {
         if (Images.Alone(space, subject) is not { } alone) return null;

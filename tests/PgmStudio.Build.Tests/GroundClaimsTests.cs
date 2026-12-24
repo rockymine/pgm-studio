@@ -62,29 +62,6 @@ public sealed class GroundClaimsTests
     }
 
     [Test]
-    public async Task A_standoff_is_kept_at_its_own_distance_and_broken_inside_it()
-    {
-        var book = Book();
-        Lay(book, PieceKinds.Stroke, "road", Top - 1, Top - 1, StampParts.Paving, (10, 10));
-        var claims = book.On(null, PieceKinds.Tree, "t");
-
-        await Assert.That(claims.NearerThan(12, 10, ClaimKind.Paving, 3)).IsEqualTo((Column?)(10, 10));
-        await Assert.That(claims.NearerThan(13, 10, ClaimKind.Paving, 3)).IsNull();
-        await Assert.That(claims.NearerThan(12, 12, ClaimKind.Paving, 3)).IsNotNull();
-        await Assert.That(claims.NearerThan(13, 13, ClaimKind.Paving, 3)).IsNull();
-    }
-
-    [Test]
-    public async Task A_standoff_only_measures_to_its_own_kind()
-    {
-        var book = Book();
-        Lay(book, PieceKinds.Fluid, "channel", Top - 3, Top - 1, null, (10, 10));
-        Lay(book, PieceKinds.Boulder, "rock", Top - 1, Top + 1, null, (11, 10));
-
-        await Assert.That(book.On(null, PieceKinds.Tree, "t").NearerThan(12, 10, ClaimKind.Paving, 3)).IsNull();
-    }
-
-    [Test]
     public async Task A_storey_holds_only_its_own_ground()
     {
         var book = Book();
@@ -92,22 +69,7 @@ public sealed class GroundClaimsTests
 
         await Assert.That(book.On("ground", PieceKinds.Tree, "t").Holds(7, 7)).IsTrue();
         await Assert.That(book.On("sky", PieceKinds.Tree, "t").Holds(7, 7)).IsFalse();
-        await Assert.That(book.On("sky", PieceKinds.Tree, "t").NearerThan(7, 7, ClaimKind.Fluid, 4)).IsNull();
         await Assert.That(book.On("cave", PieceKinds.Tree, "t").Holds(7, 7)).IsFalse();
-    }
-
-    [Test]
-    public async Task A_rock_takes_a_cell_from_the_water_and_from_nothing_else()
-    {
-        var book = Book();
-        Lay(book, PieceKinds.Fluid, "pond", Top - 3, Top - 1, null, (3, 3));
-        Lay(book, PieceKinds.Stroke, "road", Top - 1, Top - 1, StampParts.Paving, (4, 3));
-        var rock = book.On(null, PieceKinds.Boulder, "rock");
-        rock.ClaimThroughFluid(3, 3);
-        rock.ClaimThroughFluid(4, 3);
-
-        await Assert.That(rock.At(3, 3)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Scatter, "rock"));
-        await Assert.That(rock.At(4, 3)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
     }
 
     [Test]
@@ -137,11 +99,8 @@ public sealed class GroundClaimsTests
     [Test]
     public async Task Only_the_overlaps_the_table_names_are_shared()
     {
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Boulder, Wades: true), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Boulder), ClaimKind.Fluid)).IsEqualTo(Overlap.Refused);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.House), ClaimKind.Paving)).IsEqualTo(Overlap.Shares);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.House), ClaimKind.Structure)).IsEqualTo(Overlap.Refused);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Object), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Flora), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
+        foreach (var kind in new[] { PieceKinds.House, PieceKinds.Flora, PieceKinds.Tree })
+            await Assert.That(Enum.GetValues<ClaimKind>().Where(held => Overlaps.Share(kind, held)))
+                .IsEquivalentTo(kind == PieceKinds.House ? [ClaimKind.Paving] : kind == PieceKinds.Flora ? [ClaimKind.Fluid] : Array.Empty<ClaimKind>());
     }
 }

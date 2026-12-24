@@ -6,7 +6,7 @@ public static class StampParts
     /// <summary>The course of a stroke that claims its ground, which makes it a road.</summary>
     public const string Paving = "paving";
 
-    /// <summary>The lowest blocks of a tree, which it stands on.</summary>
+    /// <summary>The lowest blocks of a tree, boulder, schematic or chest, which it stands on.</summary>
     public const string Foot = "foot";
 
     /// <summary>The wood that carries a tree from its foot up.</summary>
@@ -15,7 +15,7 @@ public static class StampParts
     /// <summary>The leaves of a tree, with the wood that branches among them.</summary>
     public const string Crown = "crown";
 
-    /// <summary>The blocks of a boulder that lie in the ground under it.</summary>
+    /// <summary>The blocks of a boulder that lie in the ground, over its foot.</summary>
     public const string Bed = "bed";
 
     /// <summary>The blocks of a boulder over its bed.</summary>

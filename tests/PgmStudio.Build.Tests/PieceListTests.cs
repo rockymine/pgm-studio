@@ -59,12 +59,17 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task A_boulder_lies_with_its_bed_under_the_ground_and_its_rock_over_it()
+    [Arguments(0.0)]
+    [Arguments(0.6)]
+    public async Task A_boulder_lies_with_its_foot_and_bed_under_the_ground_and_its_rock_over_it(double rise)
     {
-        var parts = BoulderRecipe.Build(new(new BoulderStyle(), 3)).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
-        await Assert.That(parts[StampParts.Bed].All(block => block.Y < 0)).IsTrue();
-        await Assert.That(parts[StampParts.Rock].All(block => block.Y >= 0)).IsTrue();
-        await Assert.That(parts[StampParts.Bed]).IsNotEmpty();
+        var parts = BoulderRecipe.Build(new(new BoulderStyle { Size = 10 }, 3, (rise, 0))).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
+        var lowest = parts[StampParts.Foot].Select(block => block.Y).Distinct().ToList();
+        await Assert.That(lowest.Count).IsEqualTo(1);
+        await Assert.That(lowest[0]).IsLessThan(parts.Where(part => part.Key != StampParts.Foot).SelectMany(part => part.Value).Min(block => block.Y));
+        await Assert.That(parts.ContainsKey(StampParts.Bed)).IsEqualTo(rise > 0);
+        var rock = parts[StampParts.Rock].ToLookup(block => (block.X, block.Z), block => block.Y);
+        await Assert.That(parts.GetValueOrDefault(StampParts.Bed, []).All(block => rock[(block.X, block.Z)].All(over => over > block.Y))).IsTrue();
     }
 
     [Test]
