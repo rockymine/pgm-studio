@@ -619,7 +619,7 @@ of the room, beside the house's own `house/foundation`. Both belong to the room,
 stone.
 
 **The pad of a room is a piece of its own and is measured with the room.** It has the room as its parent and stands on the
-room's floor. The record answers the room a pad belongs to (`WorldProvenance.ThingOf`) and the blocks of a room with its
+room's floor. The record answers the room a pad belongs to (`WorldProvenance.WholePieceOf`) and the blocks of a room with its
 pad (`WholeOf`), and every measure of a room asks those.
 
 **A house is built once, as its author stated it, and its placement turns it.** The stamper takes the plan and the doors in

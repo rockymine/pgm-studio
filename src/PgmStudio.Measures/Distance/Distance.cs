@@ -7,21 +7,21 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>The distance between things in space, read off the blocks the build record says each owns.</summary>
+/// <summary>The distance between pieces in space, read off the blocks the build record says each owns.</summary>
 public static class Distance
 {
     /// <summary>The least columns between a rectangle and the edge of the one it lies in; negative where it reaches past.</summary>
     public static int ToEdge(StatedRect inner, StatedRect outer) => outer.Rect.MarginRound(inner.Rect);
 
-    /// <summary>How much farther from the mirror's centre a thing stands than a region's middle, along its longer side.</summary>
-    public static double Behind(StatedRect thing, StatedRect region, Fold mirror)
+    /// <summary>How much farther from the mirror's centre a piece stands than a region's middle, along its longer side.</summary>
+    public static double Behind(StatedRect piece, StatedRect region, Fold mirror)
     {
         var (at, middle, centre) = region.Rect.Depth >= region.Rect.Width
-            ? (thing.Middle.Z, region.Middle.Z, mirror.CenterZ) : (thing.Middle.X, region.Middle.X, mirror.CenterX);
+            ? (piece.Middle.Z, region.Middle.Z, mirror.CenterZ) : (piece.Middle.X, region.Middle.X, mirror.CenterX);
         return Math.Abs(at - centre) - Math.Abs(middle - centre);
     }
 
-    /// <summary>How two things lie to each other: the steps, the straight distance and the faces between their blocks.</summary>
+    /// <summary>How two pieces lie to each other: the steps, the straight distance and the faces between their blocks.</summary>
     public static BlockRelation Between(WorldProvenance record, PieceId first, PieceId second) =>
         BlockRelation.Of(record.WholeOf(first), record.WholeOf(second));
 
@@ -62,7 +62,7 @@ public static class Distance
 
     /// <summary>The nearest column holding <paramref name="against"/>, by steps across the plan, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(Space space, Subject subject, string against, int within) =>
-        Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.Thing()) is { } whole
+        Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.OnePiece()) is { } whole
             ? Across([.. subject.BlocksIn(space.Record).Keys.Order()],
                 space.Holding(against, CourseSet.Span(own.MinY, whole.LastY)), within)
             : null;
@@ -77,23 +77,23 @@ public static class Distance
         return nearest;
     }
 
-    /// <summary>The first piece of <paramref name="kind"/> that <paramref name="thing"/> shares a block or a face with, and where, or null.</summary>
-    public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId thing, string kind)
+    /// <summary>The first piece of <paramref name="kind"/> that <paramref name="piece"/> shares a block or a face with, and where, or null.</summary>
+    public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId piece, string kind)
     {
         var (record, before) = (space.Record, space.Record.Before);
-        foreach (var (cell, own) in record.WholeOf(thing).OrderBy(column => column.Key))
+        foreach (var (cell, own) in record.WholeOf(piece).OrderBy(column => column.Key))
             foreach (var near in cell.Beside().Prepend(cell))
             {
                 var reach = near == (Column)cell ? own.Union(own.Up()).Union(own.Down()) : own;
                 var standing = record.StackAt(near.X, near.Z).Concat(before == record ? [] : before.StackAt(near.X, near.Z));
                 foreach (var held in standing)
-                    if (record.ThingOf(held.Piece) is var other && other.Kind == kind && other != thing && held.Courses.Intersect(reach) is { IsEmpty: false } met)
+                    if (record.WholePieceOf(held.Piece) is var other && other.Kind == kind && other != piece && held.Courses.Intersect(reach) is { IsEmpty: false } met)
                         return (other, (near.X, met.Lowest, near.Z));
             }
         return null;
     }
 
-    /// <summary>Whether a piece carries what lies on it: ground, or one of the things <paramref name="carrying"/>.</summary>
+    /// <summary>Whether a piece carries what lies on it: ground, or one of the pieces <paramref name="carrying"/>.</summary>
     public static bool Carries(PieceId piece, Other carrying) => piece.OfTheGround || carrying.Names(piece);
 
     /// <summary>The places to stand on each piece, on land that holds a place walked to from a spawn.</summary>

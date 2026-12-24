@@ -34,7 +34,7 @@ public sealed class Writers : IDebtFamily
         new(CodeShape.SeatsPoint, [Criteria, Measures], [".cs"], new(@"\.Nearest\("), [$"{Measures}/Space/Space.cs"]),
         new(CodeShape.ReadsBlocks, [Criteria, Measures], [".cs"], new(@"Math\.Floor\(|Math\.Ceiling\(|(?<!const double \w+ = )0\.5|\.Protection|RegionSpan\."), []),
         new(CodeShape.ReadsSketch, ["src"], [".cs", ".razor"],
-            new(@"\bSketch(Layout|Setup|Layer|Thing|RoomStyles|PaintRuleJson|ModifierJson)\b|\bRoomGround\b"),
+            new(@"\bSketch(Layout|Setup|Layer|Piece|RoomStyles|PaintRuleJson|ModifierJson)\b|\bRoomGround\b"),
             ["src/PgmStudio.Build/Sketch/SketchLayout.cs", "src/PgmStudio.Build/Sketch/SketchPaint.cs",
              "src/PgmStudio.Build/Sketch/SketchModifiers.cs", "src/PgmStudio.Build/Sketch/RoomGround.cs",
              "src/PgmStudio.Export/Authors/Composition/Boards/ComposedSketch.cs",

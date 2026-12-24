@@ -253,7 +253,7 @@ because a group is a polygon the canvas holds; the rule sits below it in `shared
 rule rather than a second one to learn.
 
 **The sketch holds its selection in one place, the canvas.** `SketchCanvas` answers `selectedGroupId`, `selectedId`
-(the shape drilled to, which is a single-member group's lone member) and `placesOwnThings` (the Terraform and Decoration
+(the shape drilled to, which is a single-member group's lone member) and `placesOwnPieces` (the Terraform and Decoration
 phases, which own the selection while up and so drill to no member); `sketch-bridge` reads them and keeps no copy.
 Every selection the canvas makes reaches the bridge through `onShapeSelected` / `onGroupSelected`, which call back
 into the canvas, so there is no second field to fall out of step with the first.

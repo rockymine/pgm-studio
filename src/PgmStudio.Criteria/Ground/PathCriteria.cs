@@ -16,9 +16,9 @@ public static class PathCriteria
         "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
         Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, MeasureUnit.Blocks));
 
-    /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built thing laid.</summary>
+    /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built piece laid.</summary>
     public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("path over nothing built", CriteriaGroups.Ground,
-        "A path lays at most Overlaid blocks over blocks a built thing laid.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
+        "A path lays at most Overlaid blocks over blocks a built piece laid.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
 
     /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
     public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("stroke outside buildings", CriteriaGroups.Ground,
@@ -30,7 +30,7 @@ public static class PathCriteria
         "A road ends at an objective, a house, a cave mouth, another road or the void.", Subject.Each(PieceKinds.Stroke), null, Severity.Complaint, [],
         Against: Other.AnyOf([PieceKinds.House, .. PieceKinds.Objectives]), Relation: "endsAtAPlace", Alias: DressingRules.RoadEnd);
 
-    /// <summary>How many blocks of a built thing a path may lay over.</summary>
+    /// <summary>How many blocks of a built piece a path may lay over.</summary>
     public const int Overlaid = 0;
 
     /// <summary>The height difference across a path at which it tilts.</summary>

@@ -703,7 +703,7 @@ public sealed class TerrainPainterTests
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? meadow : TerrainTheme.OfMaterial(new SolidMaterial(made), meadow)),
-                             floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "thing" });
+                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "thing" });
 
         await Assert.That(terrain.World.GetBlock(3, 5, 3).Id).IsEqualTo(made);
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(under);
@@ -731,7 +731,7 @@ public sealed class TerrainPainterTests
         };
         TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer,
                              (layer, _, _) => new CellPaint(layer == "ground" ? desert : TerrainTheme.OfMaterial(new SolidMaterial(Blocks.Sand), desert)),
-                             floorByLayer: terrain.FloorByLayer, thingLayers: new HashSet<string> { "bed" });
+                             floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "bed" });
 
         await Assert.That(terrain.World.GetBlock(3, 4, 3).Id).IsEqualTo(Blocks.Sand);
         await Assert.That(terrain.World.GetBlock(3, 3, 3).Id).IsEqualTo(Blocks.Sandstone);

@@ -33,7 +33,7 @@ public static class PropAnswers
         KeepOut.WoolRoom => "a cell kept clear for a wool room",
         KeepOut.Structure => "a cell kept clear for a structure",
         KeepOut.Approach => "a cell kept clear in front of a door",
-        KeepOut.Thing => "a cell a thing stands on",
+        KeepOut.Piece => "a cell a piece stands on",
         KeepOut.Beside => "a cell within the spacing of built ground",
         _ => "a cell of built ground",
     };

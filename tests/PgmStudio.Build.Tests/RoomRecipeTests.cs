@@ -111,8 +111,8 @@ public sealed class RoomRecipeTests
         record.LayPad(Room, 2, 2, 2, 2, 9);
 
         await Assert.That(record.BlockAt(2, 9, 2)!.Value.Piece).IsEqualTo(pad);
-        await Assert.That(record.ThingOf(pad)).IsEqualTo(Room);
-        await Assert.That(record.ThingOf(Room)).IsEqualTo(Room);
+        await Assert.That(record.WholePieceOf(pad)).IsEqualTo(Room);
+        await Assert.That(record.WholePieceOf(Room)).IsEqualTo(Room);
         await Assert.That(record.BlocksOf(Room).ContainsKey((2, 2))).IsFalse();
         await Assert.That(record.WholeOf(Room).Count).IsEqualTo(25);
     }

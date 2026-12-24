@@ -150,9 +150,6 @@ public static class SketchLayoutCheck
                     Severity.Complaint, Subjects: [add, subtract]));
         }
 
-        // SK20 — the list order and base_y disagree about which layer is on top. Read over the plain layers
-        // only: a thing's slices are a way of holding one sculpture, not a stack, and SK18's exemption
-        // is the same one.
         foreach (var (lower, upper) in OutOfOrder(layout))
             findings.Add(new Finding(SketchRules.StackOutOfOrder,
                 $"layer '{upper}' is listed after layer '{lower}' and has a lower `base_y`",
@@ -378,12 +375,9 @@ public static class SketchLayoutCheck
 
     private static string Span(double side) => double.IsFinite(side) ? side.ToString("N0") : "∞";
 
-    /// <summary>Consecutive pairs of plain layers whose base_y falls rather than rises, each named by the one
-    /// that is out of place. A layer naming a thing is skipped rather than compared: a sculpture's slices share
-    /// one footprint and have no stacking order between them.</summary>
     private static IEnumerable<(string Lower, string Upper)> OutOfOrder(SketchLayout layout)
     {
-        var plain = SketchLayout.Stack(layout).Where(layer => !layer.OfThing).ToList();
+        var plain = SketchLayout.Stack(layout).Where(layer => !layer.OfPiece).ToList();
         for (var i = 1; i < plain.Count; i++)
             if (plain[i].BaseY < plain[i - 1].BaseY)
                 yield return (plain[i - 1].Id ?? "", plain[i].Id ?? "");

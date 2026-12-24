@@ -30,7 +30,7 @@ public static class CodeShape
     public static readonly CheckRule MakesImages = new("writers-make-images",
         "The team images of a piece are made only by the reader and the intent.");
     public static readonly CheckRule NamesKind = new("writers-name-kind",
-        "A measure names no piece kind: the criterion names the thing.");
+        "A measure names no piece kind: the criterion names the piece.");
     public static readonly CheckRule AnswerShape = new("words-answer",
         "A refusal, complaint or report is the one finding record of Vocabulary.");
     public static readonly CheckRule BlockNumber = new("words-block-id",

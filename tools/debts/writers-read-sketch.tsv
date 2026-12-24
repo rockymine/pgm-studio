@@ -35,9 +35,9 @@ src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	SectionReadEndpoint.Text	1
 src/PgmStudio.Api/Services/DebugBoards.cs	DebugBoards.AddShapes	1
 src/PgmStudio.Api/Services/IslandAssignment.cs	IslandAssignment.Assign	2
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	1
+src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pieces	2
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Routes	1
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Section	1
-src/PgmStudio.Api/Services/MapReport.cs	MapReport.Things	2
 src/PgmStudio.Api/Services/MapSource.cs	MapSource.ApplyAsync	2
 src/PgmStudio.Api/Services/SketchGeometryWrite.cs	SketchGeometryWrite.ReadAsync	2
 src/PgmStudio.Api/Services/SketchPartWrite.cs	SketchPartWrite.StoreAsync	1
@@ -60,6 +60,7 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ColumnsOf	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.CutAfter	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.DetachedMasses	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.DrawnEnclosures	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.DrawnPieces	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Enclosures	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.EnclosuresOf	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.FirstOn	1
@@ -76,6 +77,7 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.MeshCells	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ModifierChanges	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.NearCells	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.OverlappingLayerSpans	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.PieceLayers	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.PlacesCuttingShapes	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.RasterizeColumns	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ResolveLayers	3
@@ -90,8 +92,6 @@ src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.StackedInOneLaye
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.StandingStages	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.StrokesLappingThemselves	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ThemesHiddenUnderAnother	1
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ThingLayers	1
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.Things	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.TopTerrain	1
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.WaterOf	2
 src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.WithImages	1

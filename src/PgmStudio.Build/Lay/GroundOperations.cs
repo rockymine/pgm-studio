@@ -10,5 +10,5 @@ public static class GroundOperations
 {
     /// <summary>Lays the whole ground, move by move.</summary>
     public static void Ground(BuildSite site, BuildGround ground) =>
-        GroundSteps.Lay(site.Terrain, ground.Columns, ground.Moves, ground.Things);
+        GroundSteps.Lay(site.Terrain, ground.Columns, ground.Moves, ground.DrawnPieces);
 }

@@ -51,7 +51,7 @@ public sealed class GoalSightCriteriaTests
     {
         var faults = Judge(housed: true);
 
-        await Assert.That(faults).Contains(GoalSightCriteria.GoalUnderNoThing);
+        await Assert.That(faults).Contains(GoalSightCriteria.GoalUnderNoRoof);
         await Assert.That(faults).Contains(GoalSightCriteria.GoalNearOpenSky);
     }
 
@@ -60,7 +60,7 @@ public sealed class GoalSightCriteriaTests
     {
         var faults = Judge(housed: false);
 
-        await Assert.That(faults).DoesNotContain(GoalSightCriteria.GoalUnderNoThing);
+        await Assert.That(faults).DoesNotContain(GoalSightCriteria.GoalUnderNoRoof);
         await Assert.That(faults).DoesNotContain(GoalSightCriteria.GoalNearOpenSky);
     }
 

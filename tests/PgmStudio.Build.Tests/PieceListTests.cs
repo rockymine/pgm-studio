@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using System.Reflection;
 using System.Text.Json;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
@@ -170,7 +172,7 @@ public sealed class PieceListTests
             var at = row.Document == MapDocumentNames.Intent ? typeof(MapIntent) : typeof(SketchLayout);
             foreach (var name in row.Field.Split('.'))
             {
-                var member = at.GetProperties().Single(property => JsonNamingPolicy.CamelCase.ConvertName(property.Name) == name).PropertyType;
+                var member = at.GetProperties().Single(property => (property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name)) == name).PropertyType;
                 at = member.IsGenericType ? member.GetGenericArguments()[^1] : member;
                 if (at == typeof(JsonElement)) at = typeof(DressingDoc);
             }
@@ -269,7 +271,7 @@ public sealed class PieceListTests
 
     private static readonly BuildGround Ground = new(
         Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
-        Things: [new BoardThing("hulk", PieceKinds.Object, ["hulk"]), Hall.Thing],
+        DrawnPieces: [new DrawnPiece("hulk", PieceKinds.Object, ["hulk"]), Hall.Drawn],
         Moves:
         [
             new GroundMove(GroundKinds.Shapes)
@@ -284,7 +286,7 @@ public sealed class PieceListTests
             new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, "hill", 0)),
             new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)), new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)),
         ],
-        Raised: [], Enclosures: [Hall, Hall], ThingImages: new Dictionary<(string Layer, int X, int Z), int>());
+        Raised: [], Enclosures: [Hall, Hall], PieceImages: new Dictionary<(string Layer, int X, int Z), int>());
 
     private static readonly PlacedProp[] Props =
     [

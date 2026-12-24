@@ -9,7 +9,7 @@ namespace PgmStudio.Measures;
 /// <summary>What an attacker finds: the box looked for, the place beside it, and the ground a player sees it from.</summary>
 /// <param name="Box">A goal, or the lowest courses of a wool room.</param>
 /// <param name="Seat">Where a player stands at it.</param>
-/// <param name="Ground">The walked ground, with floating things left out.</param>
+/// <param name="Ground">The walked ground, with floating pieces left out.</param>
 /// <param name="Outlook">Open sky and the places that see it, walked from the seat.</param>
 public sealed record Sought(BlockCuboid Box, WalkPlace Seat, WalkGround Ground, Outlook Outlook)
 {
@@ -45,7 +45,7 @@ public static class Lookout
         }).Value;
     }
 
-    /// <summary>The walk to it from each thing called <paramref name="from"/> of another team, those that reach it.</summary>
+    /// <summary>The walk to it from each place called <paramref name="from"/> of another team, those that reach it.</summary>
     public static IReadOnlyList<Approach> Approaches(Space space, Subject subject, string from)
     {
         if (PlacedReadings.At(space, subject) is not { } placed || Of(space, subject) is not { } sought) return [];

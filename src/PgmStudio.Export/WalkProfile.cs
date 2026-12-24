@@ -75,9 +75,7 @@ public static class WalkProfile
     ];
 
 
-    /// <summary>Every distinct thing the provenance record names within <paramref name="radius"/> cells
-    /// (Chebyshev) of any cell <paramref name="path"/> passes through — the nearest such cell for each one,
-    /// and its distance. Empty at a radius of zero or less.</summary>
+    /// <summary>Every piece recorded within <paramref name="radius"/> cells of the path, with its nearest cell and distance.</summary>
     public static IReadOnlyList<Neighbour> Beside(WalkPath path, WorldProvenance provenance, int radius)
     {
         if (radius <= 0) return [];
@@ -90,7 +88,7 @@ public static class WalkProfile
         foreach (var (cell, near) in distance.OrderBy(entry => entry.Value)
                                               .ThenBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
         {
-            foreach (var piece in provenance.StackAt(cell.X, cell.Z).Select(held => provenance.ThingOf(held.Piece)))
+            foreach (var piece in provenance.StackAt(cell.X, cell.Z).Select(held => provenance.WholePieceOf(held.Piece)))
                 if (StandingKinds.Contains(piece.Kind)) found.TryAdd(piece, new Neighbour(piece, cell.X, cell.Z, near));
         }
         return [.. found.Values.OrderBy(n => n.Distance).ThenBy(n => n.Owner.Kind).ThenBy(n => n.Owner.Unit)];

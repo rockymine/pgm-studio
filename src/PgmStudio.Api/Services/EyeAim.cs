@@ -54,7 +54,7 @@ internal sealed record EyeAim(
     {
         if (Block is not { } at) return this;
         var record = built.Provenance;
-        return record.BlockAt(at.X, at.Y, at.Z) is { } laid && record.BoxOf(record.ThingOf(laid.Piece)) is { } whole
+        return record.BlockAt(at.X, at.Y, at.Z) is { } laid && record.BoxOf(record.WholePieceOf(laid.Piece)) is { } whole
             ? this with { Box = whole }
             : throw new ArgumentException($"`look` names the block {at.X},{at.Y},{at.Z}, which no piece laid");
     }

@@ -13,7 +13,7 @@ namespace PgmStudio.Build;
 /// <param name="Name">The piece's name, which the build record carries.</param>
 public abstract record StampPiece(string Name);
 
-/// <summary>One named part of a stamp: its blocks and their tile entities, in the thing's own frame.</summary>
+/// <summary>One named part of a stamp: its blocks and their tile entities, in the piece's own frame.</summary>
 /// <param name="Name">The part's name, which the build record carries.</param>
 /// <param name="Blocks">Every block the part lays, air included.</param>
 /// <param name="Tiles">Its blocks' tile entities, each naming its own x, y, z.</param>
@@ -48,7 +48,7 @@ public sealed record StampPart(string Name, IReadOnlyList<LaidBlock> Blocks, IRe
 public readonly record struct PartBlock(string Part, LaidBlock Block);
 
 /// <summary>A recipe set into another: its stamp, its frame in the outer one, how high its origin lands, and its own piece.</summary>
-/// <param name="Name">The piece's name, prefixing its parts' names under the outer thing.</param>
+/// <param name="Name">The piece's name, prefixing its parts' names under the outer piece.</param>
 /// <param name="Inner">The recipe's stamp.</param>
 /// <param name="Frame">Its frame, in the outer recipe's.</param>
 /// <param name="Y">The course its origin lands on.</param>
@@ -56,7 +56,7 @@ public readonly record struct PartBlock(string Part, LaidBlock Block);
 public sealed record StampInStamp(string Name, Stamp Inner, Frame Frame, int Y, PieceId? Piece = null)
     : StampPiece(Name);
 
-/// <summary>What a recipe builds: a thing's pieces round its footprint centre, x east, z south, y 0 on the ground.</summary>
+/// <summary>What a recipe builds: a piece's parts round its footprint centre, x east, z south, y 0 on the ground.</summary>
 /// <param name="Parts">Its pieces, laid first to last.</param>
 public sealed record Stamp(IReadOnlyList<StampPiece> Parts)
 {

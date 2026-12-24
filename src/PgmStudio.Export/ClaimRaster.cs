@@ -242,7 +242,7 @@ public static class ClaimRaster
             KeepOut.Spawn => SpawnKeepOut,
             KeepOut.Approach => DoorApproach,
             KeepOut.WoolRoom => WoolRoomKeepOut,
-            KeepOut.Structure or KeepOut.Built or KeepOut.Thing or KeepOut.Beside => StructureKeepOut,
+            KeepOut.Structure or KeepOut.Built or KeepOut.Piece or KeepOut.Beside => StructureKeepOut,
             _ => Free,
         };
     }

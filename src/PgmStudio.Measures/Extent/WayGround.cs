@@ -14,10 +14,10 @@ public static class WayGround
     public static (Columns Off, int Ground)? Off(Space space)
     {
         if (space.Ground is not { } ground || RegionCount.Land(space) is not { IsEmpty: false } all) return null;
-        var things = Seated.All(space);
-        if (things.All(thing => thing.Role != PlayRole.Goal)) return null;
+        var places = Seated.All(space);
+        if (places.All(place => place.Role != PlayRole.Goal)) return null;
 
-        var fields = things.Select(thing => thing.Seat).Distinct().Select(seat => (Seat: seat, Costs: Walk.Field(seat, ground))).ToList();
+        var fields = places.Select(place => place.Seat).Distinct().Select(seat => (Seat: seat, Costs: Walk.Field(seat, ground))).ToList();
         var used = fields.SelectMany((from, index) => fields.Skip(index + 1).SelectMany(to => Walk.Corridor(from.Costs, to.Costs, to.Seat, Walk.Detour)))
             .Select(place => (Column)place.Cell).ToHashSet();
         var reach = UsedRound / ground.BlocksPerCell;
@@ -32,10 +32,10 @@ public static class WayGround
         if (space.Board is null || space.Ground is not { } ground) return null;
         var middle = (RegionCount.Of(space, BoardRegions.MiddleZone) ?? []).SelectMany(region => region.Columns)
             .Select(column => (Column)Column.CellHolding(column.X, column.Z, ground.BlocksPerCell)).ToHashSet();
-        var starts = Seated.All(space).Where(thing => thing.Role == PlayRole.Start).ToList();
+        var starts = Seated.All(space).Where(place => place.Role == PlayRole.Start).ToList();
 
         var shared = new List<(Seated, Columns, Columns)>();
-        foreach (var goal in Seated.All(space).Where(thing => thing.Word == word && thing.Image == 0))
+        foreach (var goal in Seated.All(space).Where(place => place.Word == word && place.Image == 0))
         {
             var home = TeamWays.Ground(space, goal.Team).Narrowed(place => !middle.Contains(place.Cell));
             var doors = TeamWays.Round(space, goal.Team, goal.Seat, Neighbours.Four);

@@ -107,7 +107,7 @@ public static class SketchRasterizer
     {
         var state = SketchLayout.Parse(layoutJson);
         var built = Built(state);
-        var held = SketchLayout.Stack(state).Where(layer => layer.OfThing || layer.SeatsOnGround)
+        var held = SketchLayout.Stack(state).Where(layer => layer.OfPiece || layer.SeatsOnGround)
                                .Select(layer => layer.Id!)
                                .Concat(built.Enclosures.SelectMany(copies => copies[0].Layers)).ToHashSet(StringComparer.Ordinal);
         return GroundStage.Replayed(built.Stages, built.Segments, held);
@@ -526,7 +526,7 @@ public static class SketchRasterizer
         var on = stack.Select(_ => new Dictionary<Column, int?>()).ToList();
         var laidBy = new Dictionary<(string Layer, int X, int Z), int>();
         var index = stack.Select((layer, at) => (layer.Id!, at)).ToDictionary(entry => entry.Item1, entry => entry.at, StringComparer.Ordinal);
-        var terrain = stack.Select(layer => !layer.OfThing && !layer.SeatsOnGround).ToList();
+        var terrain = stack.Select(layer => !layer.OfPiece && !layer.SeatsOnGround).ToList();
         for (var step = 0; step < steps.Count; step++)
             foreach (var ((layer, x, z), top) in steps[step].Tops)
             {
@@ -668,70 +668,48 @@ public static class SketchRasterizer
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
          : ShapeOf(shape).Cells();
 
-    /// <summary>Every thing that seats on the ground, moved down onto it, and the terrain over its seat
-    /// taken out.
-    ///
-    /// <para>The seat is the <b>lowest</b> solid column under the columns the thing <b>rests on</b> — those
-    /// whose own span starts at its lowest course — one course down, so a sculpture settles into a slope
-    /// rather than perching on its high corner. Reading the whole shadow instead would seat a thing on
-    /// whatever its overhang happens to pass over: a crane's jib reaching out across a harbour would find the
-    /// seabed and take the crane down to it. This is the seat the dressing pass already takes for a placed
-    /// prop, which reads a prop's resting course for the same
-    /// reason. Every footprint column is then cleared from the seated course up, which is what lets a made
-    /// thing dig into a bank instead of having the bank stand through it, and the ground outside its
-    /// footprint keeps its height.</para>
-    ///
-    /// <para><b>One seat per thing, never one per layer.</b> A sculpture's column runs are split across
-    /// as many layers as its busiest column is deep, and seating each of those on its own footprint would
-    /// move them by different amounts and take the thing apart. Layers naming the same <c>prop</c> are seated
-    /// together, over the union of what they cover; a layer naming none is its own thing.</para></summary>
     private static List<ColumnSegment> Seat(SketchLayout? state, List<ColumnSegment> segments)
     {
         var layers = ResolveLayers(state);
         var seated = layers.Where(layer => layer.SeatsOnGround).ToList();
         if (seated.Count == 0) return segments;
 
-        var thingOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
+        var pieceOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
 
-        // The ground every seat is measured against is what the thing is not: terrain, and any thing
-        // that states its own absolute height.
         var groundTop = new Dictionary<Column, int>();
         foreach (var segment in segments)
-            if (!thingOf.ContainsKey(segment.Layer))
+            if (!pieceOf.ContainsKey(segment.Layer))
                 groundTop[segment.Cell] = Math.Max(groundTop.GetValueOrDefault(segment.Cell, int.MinValue),
                                                    segment.YTop);
 
-        // Per thing: the columns it covers, the lowest floor it states over them, and the floor each
-        // column's own span starts at — the last is what separates the feet from the overhang.
         var footprint = new Dictionary<string, HashSet<Column>>(StringComparer.Ordinal);
         var lowest = new Dictionary<string, int>(StringComparer.Ordinal);
-        var startsAt = new Dictionary<(string Thing, int X, int Z), int>();
+        var startsAt = new Dictionary<(string Piece, int X, int Z), int>();
         foreach (var segment in segments)
         {
-            if (!thingOf.TryGetValue(segment.Layer, out var thing)) continue;
-            if (!footprint.TryGetValue(thing, out var cells)) footprint[thing] = cells = [];
+            if (!pieceOf.TryGetValue(segment.Layer, out var piece)) continue;
+            if (!footprint.TryGetValue(piece, out var cells)) footprint[piece] = cells = [];
             cells.Add(segment.Cell);
-            lowest[thing] = Math.Min(lowest.GetValueOrDefault(thing, int.MaxValue), segment.YFloor);
-            var key = (thing, segment.Cell.X, segment.Cell.Z);
+            lowest[piece] = Math.Min(lowest.GetValueOrDefault(piece, int.MaxValue), segment.YFloor);
+            var key = (piece, segment.Cell.X, segment.Cell.Z);
             startsAt[key] = Math.Min(startsAt.GetValueOrDefault(key, int.MaxValue), segment.YFloor);
         }
 
         var drop = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (thing, cells) in footprint)
+        foreach (var (piece, cells) in footprint)
         {
-            var rests = cells.Where(cell => startsAt[(thing, cell.X, cell.Z)] == lowest[thing]).ToList();
+            var rests = cells.Where(cell => startsAt[(piece, cell.X, cell.Z)] == lowest[piece]).ToList();
             var under = rests.Where(groundTop.ContainsKey).Select(cell => groundTop[cell]).ToList();
             if (under.Count == 0) continue;                       // nothing to seat on — SK16 says so
-            drop[thing] = under.Min() - 1 - lowest[thing];
+            drop[piece] = under.Min() - 1 - lowest[piece];
         }
         if (drop.Count == 0) return segments;
 
-        // The course each thing's footprint is cleared from, so the bank it digs into stops there.
         var cutTo = new Dictionary<Column, int>();
-        foreach (var (thing, cells) in footprint)
+        foreach (var (piece, cells) in footprint)
         {
-            if (!drop.TryGetValue(thing, out var moved)) continue;
-            var floor = lowest[thing] + moved;
+            if (!drop.TryGetValue(piece, out var moved)) continue;
+            var floor = lowest[piece] + moved;
             foreach (var cell in cells)
                 cutTo[cell] = Math.Min(cutTo.GetValueOrDefault(cell, int.MaxValue), floor);
         }
@@ -739,9 +717,9 @@ public static class SketchRasterizer
         var settled = new List<ColumnSegment>(segments.Count);
         foreach (var segment in segments)
         {
-            if (thingOf.TryGetValue(segment.Layer, out var thing))
+            if (pieceOf.TryGetValue(segment.Layer, out var piece))
             {
-                var moved = drop.GetValueOrDefault(thing, 0);
+                var moved = drop.GetValueOrDefault(piece, 0);
                 settled.Add(segment with { YFloor = segment.YFloor + moved, YTop = segment.YTop + moved });
                 continue;
             }
@@ -761,8 +739,8 @@ public static class SketchRasterizer
         var hung = layers.Where(layer => layer.Underside is not null).ToList();
         if (hung.Count == 0) return segments;
 
-        var things = layers.Where(layer => layer.OfThing).Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
-        var ground = segments.Where(segment => !things.Contains(segment.Layer))
+        var pieces = layers.Where(layer => layer.OfPiece).Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
+        var ground = segments.Where(segment => !pieces.Contains(segment.Layer))
                              .ToLookup(segment => segment.Cell);
         var lowered = new Dictionary<(string Layer, int X, int Z), int>();
         foreach (var layer in hung)
@@ -894,7 +872,7 @@ public static class SketchRasterizer
         var images = TerrainOwners(layoutJson).ToDictionary(owned => owned.Key, owned => owned.Value.Image);
         foreach (var copies in Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
             foreach (var (image, copy) in copies.Index())
-                foreach (var (layer, (x, z)) in copy.ThingCells)
+                foreach (var (layer, (x, z)) in copy.PieceCells)
                     images.TryAdd((layer, x, z), image);
         return images;
     }
@@ -1769,14 +1747,11 @@ public static class SketchRasterizer
     /// Anything deeper is a slab driven through another.</para></summary>
     public static List<OverlappingLayers> OverlappingLayerSpans(SketchLayout? state)
     {
-        // A thing is not a deck. It stands on the ground and sinks into whatever it stands on, so the
-        // courses it shares with the terrain are the seat rather than a lost gap, and a pair holding one is
-        // not two layers driven into each other.
-        var things = ThingLayers(state);
+        var pieces = PieceLayers(state);
         var byCell = new Dictionary<Column, List<ColumnSegment>>();
         foreach (var segment in RasterizeColumns(state))
         {
-            if (things.Contains(segment.Layer)) continue;
+            if (pieces.Contains(segment.Layer)) continue;
             if (!byCell.TryGetValue(segment.Cell, out var here)) byCell[segment.Cell] = here = [];
             here.Add(segment);
         }
@@ -1825,9 +1800,9 @@ public static class SketchRasterizer
         // The walk is over terrain alone: a dome on columns, a raised arm and an antenna are all standable
         // ground under open sky that nothing reaches, all true, and none of them a way onto a deck somebody
         // forgot to draw.
-        var things = ThingLayers(state);
+        var pieces = PieceLayers(state);
         var ground = WalkGround.OfSpans(
-            RasterizeColumns(state).Where(segment => !things.Contains(segment.Layer))
+            RasterizeColumns(state).Where(segment => !pieces.Contains(segment.Layer))
                                    .Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop)), []);
         if (ground.Ground.Count == 0) return [];
 
@@ -1857,24 +1832,23 @@ public static class SketchRasterizer
         return [.. found.OrderByDescending(mass => mass.Places)];
     }
 
-    /// <summary>The layers that belong to a thing rather than being terrain, what the stacking rules skip: every
-    /// layer naming a stated thing, and the layers each enclosure's thing is written under. A layer naming no thing is ground.</summary>
-    public static HashSet<string> ThingLayers(SketchLayout? state) =>
-        [.. ResolveLayers(state).Where(layer => layer.OfThing).Select(layer => layer.Id!),
+    /// <summary>Every layer naming a stated piece, and the layers of each enclosure; every other layer is ground.</summary>
+    public static HashSet<string> PieceLayers(SketchLayout? state) =>
+        [.. ResolveLayers(state).Where(layer => layer.OfPiece).Select(layer => layer.Id!),
          .. DrawnEnclosures(state).SelectMany(enclosure => enclosure.Layers)];
 
-    /// <summary>Every stated thing with its kind and layers, then one structure for each enclosure.</summary>
-    public static IReadOnlyList<BoardThing> Things(SketchLayout? state)
+    /// <summary>Every stated piece with its kind and layers, then one structure for each enclosure.</summary>
+    public static IReadOnlyList<DrawnPiece> DrawnPieces(SketchLayout? state)
     {
         var layers = ResolveLayers(state);
         var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var thing in state?.Things ?? [])
-            if (thing.Id is { Length: > 0 } id) kinds.TryAdd(id, thing.Kind ?? PieceKinds.Object);
-        var named = layers.Where(layer => layer.OfThing).Select(layer => layer.Thing!);
+        foreach (var piece in state?.DrawnPieces ?? [])
+            if (piece.Id is { Length: > 0 } id) kinds.TryAdd(id, piece.Kind ?? PieceKinds.Object);
+        var named = layers.Where(layer => layer.OfPiece).Select(layer => layer.Piece!);
         return [.. kinds.Keys.Concat(named).Distinct(StringComparer.Ordinal)
-                    .Select(id => new BoardThing(id, kinds.GetValueOrDefault(id, PieceKinds.Object),
-                        [.. layers.Where(layer => layer.Thing == id).Select(layer => layer.Id!)])),
-                .. DrawnEnclosures(state).Select(enclosure => enclosure.Thing)];
+                    .Select(id => new DrawnPiece(id, kinds.GetValueOrDefault(id, PieceKinds.Object),
+                        [.. layers.Where(layer => layer.Piece == id).Select(layer => layer.Id!)])),
+                .. DrawnEnclosures(state).Select(enclosure => enclosure.Drawn)];
     }
 
     // ── 4-step set algebra over a shape group, carrying each cell's column ─────────────────────────

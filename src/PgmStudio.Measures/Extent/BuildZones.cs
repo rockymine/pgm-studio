@@ -62,12 +62,12 @@ public static class BuildZones
     /// <summary>The columns of each room of <paramref name="kind"/>.</summary>
     public static IReadOnlyList<Columns> Rooms(Space space, string kind) =>
         space.Once($"{nameof(Rooms)} {kind}", () => (IReadOnlyList<Columns>)
-            [.. Subject.Things(space.Record, kind).Select(room => Columns.Of(space.Record.WholeOf(room).Keys.Select(cell => (Column)cell)))]);
+            [.. Subject.Pieces(space.Record, kind).Select(room => Columns.Of(space.Record.WholeOf(room).Keys.Select(cell => (Column)cell)))]);
 
     internal static ZoneStatements? Judged(Space space) => space is { World: not null, Zones: { OverVoid: true } zones } ? zones : null;
 
-    private static double Nearest(IReadOnlyList<(double X, double Z)> things, Column cell) =>
-        things.Min(thing => Polyline.Length([cell.Centre, [thing.X, thing.Z]]));
+    private static double Nearest(IReadOnlyList<(double X, double Z)> points, Column cell) =>
+        points.Min(point => Polyline.Length([cell.Centre, [point.X, point.Z]]));
 
     private sealed record Known(ZoneFront.Reading? Front);
 }

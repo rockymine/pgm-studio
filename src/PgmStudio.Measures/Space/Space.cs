@@ -25,7 +25,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 {
     private MapIntent? stated;
     private ZoneStatements? zones;
-    private IReadOnlyList<PieceId>? things;
+    private IReadOnlyList<PieceId>? pieces;
     private readonly Dictionary<string, object> taken = [];
     private IReadOnlyDictionary<WalkPlace, int>? reached;
 
@@ -51,7 +51,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     public BlockPlace OverGroundOfCell(Column cell) => OverGround(cell.FirstBlock(Ground?.BlocksPerCell ?? 1));
 
     /// <summary>Every piece the record holds a block of, in id order.</summary>
-    public IReadOnlyList<PieceId> Things => things ??= Subject.Things(Record);
+    public IReadOnlyList<PieceId> Pieces => pieces ??= Subject.Pieces(Record);
 
     /// <summary>The blocks each piece laid and lost to another.</summary>
     public IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> Lost => Once(nameof(Lost), () => By(loss => loss.Piece));
@@ -87,9 +87,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             ? (Board ?? []).Where(region => region.Word == asked.Word).Select(region => region.Subject)
         : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
-        : Drawn ? Stood.Where(thing => asked.Piece is { } one ? thing.Subject.Piece == one : thing.Word == asked.Word).Select(thing => thing.Subject)
-        : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
-            .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
+        : Drawn ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
+        : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Word is { } kind ? piece.Kind == kind : !piece.OfTheGround))
+            .Select(piece => new Subject(piece, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
     /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
     public IReadOnlyList<(Subject Goal, string Team)> Goals => Once(nameof(Goals), () => (IReadOnlyList<(Subject, string)>)
@@ -101,7 +101,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     /// <summary>Every goal, spawn, wool and score box a player can stand at.</summary>
     public IReadOnlyList<Placed> Placed => Once(nameof(Placed), () => (IReadOnlyList<Placed>)
-        [.. Stood.Where(thing => thing.Seat is not null).Select(thing => new Placed(thing.Subject, thing.Word, thing.Team, thing.Seat!.Value, thing.Blocks))]);
+        [.. Stood.Where(place => place.Seat is not null).Select(place => new Placed(place.Subject, place.Word, place.Team, place.Seat!.Value, place.Blocks))]);
 
     /// <summary>Every goal, spawn, wool and score box, with the place a player stands at it or null.</summary>
     public IReadOnlyList<Stood> Stood => Once(nameof(Stood), () => (IReadOnlyList<Stood>)
@@ -122,8 +122,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         .. from wool in Stated.Wools ?? []
            from monument in Standing!.MonumentsOf(wool)
            let block = BlockHolding(monument.Location)
-           let laid = Things.Where(thing => thing.Kind == PieceKinds.WoolMonument && Extent.Box(Record, thing) is { } built && built.Footprint.Contains(block.X, block.Z))
-               .Select(thing => (PieceId?)thing).FirstOrDefault()
+           let laid = Pieces.Where(piece => piece.Kind == PieceKinds.WoolMonument && Extent.Box(Record, piece) is { } built && built.Footprint.Contains(block.X, block.Z))
+               .Select(piece => (PieceId?)piece).FirstOrDefault()
            select new Stood(new Subject(laid ?? wool.Stamp with { Kind = PieceKinds.WoolMonument }), PieceKinds.WoolMonument, monument.Team, PlayRole.Deliver,
                Ground is { } ground ? Walk.SeatBy(BlockCuboid.FromLast(block.X, block.Y, block.Z, block.X, block.Y, block.Z), ground) : null, [block]),
     ]);
@@ -180,10 +180,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             var stack = before.StackAt(column.X, column.Z);
             foreach (var held in stack)
             {
-                if (Record.ThingOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
+                if (Record.WholePieceOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
                 var over = CourseSet.Span(courses.Highest + 1, seen.Lowest);
-                if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.ThingOf(held.Piece));
+                if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.WholePieceOf(held.Piece));
             }
             return default;
         };
