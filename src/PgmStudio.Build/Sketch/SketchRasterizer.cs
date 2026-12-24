@@ -530,6 +530,7 @@ public static class SketchRasterizer
 
     internal static IEnumerable<Column> CellsOf(SketchShape shape)
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
+         : shape.DrawnOnceOn is { } fold ? SketchImages.DrawnOnce(ShapeOf(shape), fold)
          : ShapeOf(shape).Cells();
 
     private static (List<ColumnSegment> Segments, Dictionary<Column, string> CutBy) Seat(SketchImages sketch, List<ColumnSegment> segments)

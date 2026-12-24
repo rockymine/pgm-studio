@@ -101,7 +101,12 @@ public sealed class SketchLayout
     internal static readonly JsonSerializerOptions Sparse = new(Json) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
-    public static SketchLayout? Parse(string json) => JsonSerializer.Deserialize<SketchLayout>(json, Json);
+    public static SketchLayout? Parse(string json)
+    {
+        var layout = JsonSerializer.Deserialize<SketchLayout>(json, Json);
+        SketchImages.MarkDrawnOnce(layout);
+        return layout;
+    }
 
     /// <summary>What a body states as a layout, or null where it states none. A body that will not read as
     /// one is the request's own fault (<c>RQ1</c>), answered where the body is read — so a reader only
@@ -533,6 +538,9 @@ public sealed class SketchShape
 
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }
+
+    /// <summary>The fold of the board, on a shape that is drawn once only; never stored.</summary>
+    internal Fold? DrawnOnceOn { get; set; }
 
     /// <summary>The play room a reader's shape stands for; such a shape is locked and lays no terrain.</summary>
     [WordSet(typeof(StructuralRoles))]

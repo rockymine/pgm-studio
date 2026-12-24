@@ -54,6 +54,23 @@ public sealed class SketchImages(SketchLayout? layout)
     public static bool Mirrors(SketchLayer layer, string shape) =>
         layer.Groups.Count == 0 || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape));
 
+    /// <summary>Gives every shape without copies the fold of its board.</summary>
+    internal static void MarkDrawnOnce(SketchLayout? layout)
+    {
+        if (layout.Fold() is not { Order: > 1 } fold) return;
+        foreach (var layer in layout?.Layers ?? [])
+            foreach (var shape in layer.Shapes)
+                shape.DrawnOnceOn = Mirrors(layer, shape.Id) ? null : fold;
+    }
+
+    /// <summary>The columns of a shape without copies; one that is its own image takes every image of its columns.</summary>
+    internal static IEnumerable<Column> DrawnOnce(Shape shape, Fold fold)
+    {
+        if (shape.Kind != ShapeKind.Area || fold.SelfImage(shape.Outline) is null) return shape.Cells();
+        var cells = shape.Cells().ToList();
+        return cells.Concat(fold.Copies.SelectMany(image => cells.Select(cell => (Column)image.ToMap(cell)))).Distinct();
+    }
+
     /// <summary>What <paramref name="shape"/> is on <paramref name="image"/>, itself on image zero; a line is carried as its band.</summary>
     public SketchShape Of(SketchShape shape, int image)
     {
