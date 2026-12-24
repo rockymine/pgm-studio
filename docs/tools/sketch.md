@@ -493,7 +493,7 @@ roof lifts the surface between it and that ground, and the rim still holds the s
 A stated point past the mesh's outline states its edge: once one is stated, no point is derived on the columns
 beside no ground, and the edge stands where the points stated past it put it rather than at the course it held.
 A stated point over ground that stays is not read. A crest is a polyline standing `level` with a height at each
-of its points: it is laid before the mesh, as every standing shape is, and the mesh reads its rim.
+of its points: it is laid before the mesh, as every `level` shape is, and the mesh reads its rim.
 
 **The held ground is laid in the first steps, before any standing shape, mesh or modifier.** `rooms` lays every
 cell a held room stands on at the room's stated top, on the top layer of ground under it, and each enclosure's
@@ -517,11 +517,15 @@ triangles' edges do not show in the open.
 `Delaunay` takes the diagonal whose ends are nearest in height, then the higher one, then the shorter one. The surface
 is the same wherever the lattice starts, in any order of the points, and on every side of a symmetric map.
 
-**A mesh is laid last in its layer, whatever its place in the document.** Every other standing shape of the layer
-settles first, so the mesh reads a road's sides and a flat that are stated after it, and its stage,
+**A mesh is laid after the ground it meets, whatever its place in the document.** Every other standing shape of the layer
+settles first, except one measured from the mesh (below), so the mesh reads a road's sides and a flat that are stated after it, and its stage,
 `shape:<id>`, follows theirs. It closes the sheer outer wall a lofted side leaves where it ends over the floor:
 on a board of a road with two sides and the land round it, no column of the mesh stands more than 2 courses
 from a neighbour where 100 and more did before it.
+
+**A `raise`, `sink` or `drape` shape that lies over a mesh is laid after it.** It measures from the ground the mesh
+made, and the mesh runs on under it and does not ease down to it. The same holds where it lies over an image of the
+mesh. A `level` shape states its own height, so the mesh meets it.
 
 **The mesh is computed on the drawn half, and an image holds its columns.** Each image of a mirroring group
 takes the drawn columns copied through `Fold.ImageCell`, and where the drawn columns and an image's lie
@@ -1330,8 +1334,9 @@ the order they are laid, each with the blocks it set and removed per column. `sh
 shapes make it, where a shape stating a `height_mode`, `frames`, `sides` or `points` has laid only its outline,
 one course thick at its `floor`. Then come the first steps: `room:rooms`, where a play room stating a height raised or
 cut the ground it stands on, and each enclosure's `shape:<id> treads` and `shape:<id> plates`.
-Then comes one stage per standing shape, `shape:<id>`, layer by layer and within a layer in document order with
-every mesh after every other shape, each
+Then comes one stage per standing shape, `shape:<id>`, layer by layer and within a layer in document order. Every
+mesh comes after the other shapes, and after the meshes come the `raise`, `sink` and `drape` shapes that lie over one,
+which measure from the ground the mesh made. Each stage is the shape
 settling on the ground the stages before it left and holding the courses it raised or cut, its images' columns
 among them. Then one stage per modifier that ran, `modifier:<id>`, the last of them holding what the stack
 settled after it: the banks raised to their water and the shapes that ride. Then comes one stage per fix,

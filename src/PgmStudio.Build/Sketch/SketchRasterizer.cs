@@ -308,18 +308,27 @@ public static class SketchRasterizer
 
     private readonly record struct Move(string Layer, Column Cell, (int Floor, int Top) Was, (int Floor, int Top) Now);
 
-    /// <summary>The places, among a layer's shapes, of its standing shapes in the order they settle: document
-    /// order, with every mesh after every other.</summary>
-    internal static List<int> SettleOrder(IReadOnlyList<SketchShape> shapes)
+    /// <summary>The places of a layer's standing shapes in the order they settle: the meshes last but for <see cref="OnMeshes"/>.</summary>
+    internal static List<int> SettleOrder(IReadOnlyList<SketchShape> shapes, Fold fold)
     {
         var standing = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order])).ToList();
-        return [.. standing.Where(order => !ShapeMesh.Is(shapes[order])), .. standing.Where(order => ShapeMesh.Is(shapes[order]))];
+        var onMeshes = OnMeshes(shapes, fold);
+        return [.. standing.OrderBy(order => onMeshes.Contains(order) ? 2 : ShapeMesh.Is(shapes[order]) ? 1 : 0)];
+    }
+
+    private static HashSet<int> OnMeshes(IReadOnlyList<SketchShape> shapes, Fold fold)
+    {
+        var measured = Enumerable.Range(0, shapes.Count).Where(order => StandingMode(shapes[order]) is { } mode && mode != HeightModes.Level).ToList();
+        var meshes = shapes.Where(shape => IsErected(shape) && ShapeMesh.Is(shape)).ToList();
+        if (measured.Count == 0 || meshes.Count == 0) return [];
+        var under = meshes.SelectMany(CellsOf).Select(cell => fold.Canonical(cell.X, cell.Z)).ToHashSet();
+        return [.. measured.Where(order => CellsOf(shapes[order]).Any(cell => under.Contains(fold.Canonical(cell.X, cell.Z))))];
     }
 
     /// <summary>The name of the move that lays each standing shape, in the order they settle.</summary>
     internal static IReadOnlyList<string> StandingStages(SketchLayout? state) =>
         GroundMove.Counted(SketchLayout.Stack(state).SelectMany(layer =>
-            SettleOrder(layer.Layout?.Shapes ?? []).Select(order => GroundMove.NameOf(PieceKinds.Shape, layer.Layout!.Shapes![order].Id!))));
+            SettleOrder(layer.Layout?.Shapes ?? [], state.Fold()).Select(order => GroundMove.NameOf(PieceKinds.Shape, layer.Layout!.Shapes![order].Id!))));
 
     /// <summary>How each play room meets the modifiers: held at its ground, at a stated height, or riding with the change.</summary>
     internal static (HashSet<Column> Held, List<HashSet<Column>> Riding)
@@ -942,7 +951,10 @@ public static class SketchRasterizer
         var sides = new Dictionary<int, List<SideColumn>>();
         var images = new List<(int Order, int Half)>();
         var closed = first.Keys.ToHashSet();
-        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, closed, settled, half: 0, sketch.Fold, sides);
+        var onMeshes = OnMeshes(shapes, sketch.Fold);
+        var copiesOnMeshes = new List<(SketchShape Shape, int Order, int Half)>();
+        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order)).Where(one => !onMeshes.Contains(one.order))],
+              claimed, closed, settled, half: 0, sketch.Fold, sides);
 
         if (metas.Count == 0)
         {
@@ -983,15 +995,21 @@ public static class SketchRasterizer
                     LayFirst(copy, halves.Count);
                     // The image gets the same pass over it the primary got, and in the same order: an erected
                     // shape is settled against the ground under its own footprint.
-                    Erect(copy, mirrored, mirroredClaims, closed, settled, half: halves.Count, sketch.Fold);
+                    Erect(copy, [.. mirrored.Where(one => !onMeshes.Contains(one.order))], mirroredClaims, closed, settled, half: halves.Count, sketch.Fold);
+                    copiesOnMeshes.AddRange(mirrored.Where(one => onMeshes.Contains(one.order)).Select(one => (one.Shape, one.order, halves.Count)));
                     images.AddRange(groupShapes.Select(order => (order, halves.Count)));
                     halves.Add(new LayerHalf(copy, mirroredClaims, copyOwners, image));
                 }
             }
 
-            // A lofted side is derived once, on the drawn half, and an image holds its columns copied: each
-            // moves the ground standing at the cell it lands on, whichever half holds that ground.
-            foreach (var (order, half) in images.Where(one => sides.ContainsKey(one.Order)).OrderBy(one => one.Order))
+            CopySides(order => !onMeshes.Contains(order));
+        }
+        LayMeshes(shapes, halves, images, closed, settled, metas.Count == 0, solved, onMeshes);
+        foreach (var order in onMeshes.Order()) ErectOnMeshes(order);
+
+        void CopySides(Func<int, bool> of)
+        {
+            foreach (var (order, half) in images.Where(one => of(one.Order) && sides.ContainsKey(one.Order)).OrderBy(one => one.Order))
                 foreach (var seated in sides[order])
                 {
                     var image = halves[half];
@@ -1003,7 +1021,29 @@ public static class SketchRasterizer
                     image.Cells[cell] = (seated.Top, column.Floor);
                 }
         }
-        LayMeshes(shapes, halves, images, closed, settled, metas.Count == 0, solved);
+
+        void ErectOnMeshes(int order)
+        {
+            var copies = copiesOnMeshes.Where(one => one.Order == order).Prepend((Shape: shapes[order], Order: order, Half: 0)).ToList();
+            var under = copies.SelectMany(one => CellsOf(one.Shape)).Distinct().ToDictionary(cell => cell, cell => Met(halves, cell).Top);
+            var kept = settled.Where(found => found.Shape > order && !ShapeMesh.Is(shapes[found.Shape])).Select(found => found.Cell).Concat(closed).ToHashSet();
+            var before = settled.Count;
+            foreach (var (shape, _, half) in copies)
+                Erect(halves[half].Cells, [(shape, order)], halves[half].Claimed!, kept, settled, half, sketch.Fold, half == 0 ? sides : null, under);
+            if (metas.Count > 0)
+            {
+                CopySides(one => one == order);
+                return;
+            }
+            foreach (var found in settled.Skip(before).ToList())
+                foreach (var half in Enumerable.Range(1, halves.Count - 1))
+                {
+                    var cell = solved.On(found.Cell, half);
+                    if (!halves[half].Cells.TryGetValue(cell, out var column)) continue;
+                    settled.Add(found with { Half = half, Cell = cell, Was = column.Top, Claims = false });
+                    halves[half].Cells[cell] = (found.Now, column.Floor);
+                }
+        }
 
         var cells = new Dictionary<Column, (int Top, int Floor)>();
         foreach (var half in halves)
@@ -1038,7 +1078,7 @@ public static class SketchRasterizer
 
         var stood = new List<(SketchShape Shape, List<(Column Cell, (int Floor, int Top) Was, (int Floor, int Top) Now)> Moved, HashSet<Column> Sides)>();
         var settledBy = settled.ToLookup(found => found.Shape);
-        foreach (var order in SettleOrder(shapes))
+        foreach (var order in SettleOrder(shapes, sketch.Fold))
         {
             var moved = new List<(Column Cell, (int Floor, int Top) Was, (int Floor, int Top) Now)>();
             foreach (var found in settledBy[order])
@@ -1062,22 +1102,24 @@ public static class SketchRasterizer
 
     private static void LayMeshes(IReadOnlyList<SketchShape> shapes, List<LayerHalf> halves,
                                   List<(int Order, int Half)> images, HashSet<Column> closed,
-                                  List<Settling> settled, bool copied, SolvedHalf solved)
+                                  List<Settling> settled, bool copied, SolvedHalf solved, HashSet<int> onMeshes)
     {
         var meshes = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order]) && ShapeMesh.Is(shapes[order])).ToList();
         if (meshes.Count == 0) return;
 
         var drawn = halves[0];
+        var above = onMeshes.Select(order => shapes[order].Id).ToHashSet(StringComparer.Ordinal);
         var laid = new HashSet<Column>(settled.Select(found => found.Cell));
         laid.UnionWith(closed);
         for (var at = 0; at < halves.Count; at++)
-            if (halves[at].Claimed is { } claims) laid.UnionWith(claims);
+            if (halves[at].Claimed is not null) laid.UnionWith(ClaimedBelow(halves[at]));
             else if (copied)
-                laid.UnionWith(drawn.Claimed!.Select(cell => solved.On(cell, at)));
+                laid.UnionWith(ClaimedBelow(drawn).Select(cell => solved.On(cell, at)));
 
-        // An enclosing shape stands as its floor until the enclosure is laid under the roof, so the land over it
-        // is the mesh's.
-        var enclosed = shapes.Where(EnclosureReader.Is).SelectMany(CellsOf).ToHashSet();
+        IEnumerable<Column> ClaimedBelow(LayerHalf half) =>
+            half.Claimed!.Where(cell => !(half.Owners.TryGetValue(cell, out var owner) && above.Contains(owner)));
+
+        var overMesh = shapes.Where(EnclosureReader.Is).Concat(onMeshes.Select(order => shapes[order])).SelectMany(CellsOf).ToHashSet();
         foreach (var order in meshes)
         {
             var shape = shapes[order];
@@ -1085,7 +1127,7 @@ public static class SketchRasterizer
             var own = new Dictionary<Column, int>();
             foreach (var cell in CellsOf(shape))
                 if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell)
-                    && (Met(halves, cell).Top <= floor + 1 || enclosed.Contains(cell)))
+                    && (Met(halves, cell).Top <= floor + 1 || overMesh.Contains(cell)))
                     own[cell] = Math.Min(Met(halves, cell).Top, floor + 1) - 1;
             var mine = images.Where(image => image.Order == order).Select(image => (image.Half, halves[image.Half].Image)).ToList();
             var beyond = new HashSet<Column>();
@@ -1196,7 +1238,7 @@ public static class SketchRasterizer
     private static void Erect(Dictionary<Column, (int Top, int Floor)> cells, List<(SketchShape Shape, int Order)> shapes,
                               HashSet<Column> claimed, HashSet<Column> closed, List<Settling> settled, int half,
                               Fold fold,
-                              Dictionary<int, List<SideColumn>>? sides = null)
+                              Dictionary<int, List<SideColumn>>? sides = null, IReadOnlyDictionary<Column, int>? standing = null)
     {
         foreach (var (shape, order) in shapes)
         {
@@ -1216,8 +1258,8 @@ public static class SketchRasterizer
             // What a relative mode measures from, read BEFORE any of it is moved: the middle of the ground the
             // shape covers for raise and sink, which makes a monolith one thing standing proud, and the ground
             // at the cell itself for drape, which lays a wall over the hillside.
-            var under = covered.ToDictionary(cell => cell, cell => cells[cell].Top);
-            var ground = under.Values.OrderBy(height => height).ToList();
+            var under = standing ?? covered.ToDictionary(cell => cell, cell => cells[cell].Top);
+            var ground = covered.Select(cell => under[cell]).OrderBy(height => height).ToList();
             var median = mode == HeightModes.Level || ground.Count == 0 ? floor : ground[ground.Count / 2];
             int Datum(Column cell) => mode == HeightModes.Drape ? under[cell] : median;
             var rise = mode == HeightModes.Sink ? -1 : 1;
