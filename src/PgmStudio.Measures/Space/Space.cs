@@ -88,8 +88,14 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
         : Drawn ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
-        : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Names(piece, asked.Part)))
-            .Select(piece => new Subject(piece, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
+        : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Names(Record, piece, asked.Part)))
+            .Select(piece => Whole(piece) with { Part = asked.Part }).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
+
+    /// <summary>One piece as a subject, a house with a use called by it.</summary>
+    public Subject Whole(PieceId piece) => new Subject(piece) with { Word = Record.WordOf(piece) };
+
+    /// <summary>The spawn that <paramref name="piece"/> is the house of, or null.</summary>
+    public SpawnIntent? SpawnOf(PieceId? piece) => Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp.For(PieceKinds.House) == piece);
 
     /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
     public IReadOnlyList<(Subject Goal, string Team)> Goals => Once(nameof(Goals), () => (IReadOnlyList<(Subject, string)>)
@@ -107,8 +113,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     public IReadOnlyList<Stood> Stood => Once(nameof(Stood), () => (IReadOnlyList<Stood>)
         [
             .. Goals.Select(goal => Drawn ? At(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, AnchorOf(goal.Goal)) : new Stood(goal.Goal, PlayRegions.Goal, goal.Team, PlayRole.Goal, SeatOf(goal.Goal), [.. Extent.Box(Record, goal.Goal)!.Value.Blocks()])),
-            .. Stated.Spawns.Select(spawn => At(spawn.Stamp, PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
-            .. (Stated.Wools ?? []).Select(wool => At(wool.Stamp, PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
+            .. Stated.Spawns.Select(spawn => At(Room(spawn.Stamp), PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
+            .. (Stated.Wools ?? []).Select(wool => At(Room(wool.Stamp), PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
             .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "", PlayRole.Goal,
                 Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : point.Anchor)),
             .. (Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => At(post.Stamp, PieceKinds.FlagPost, flag.Team, PlayRole.Goal, post.At))),
@@ -130,6 +136,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     private Pt AnchorOf(Subject goal) => (Stated.Destroyables ?? []).Select(stated => (stated.Stamp, stated.Anchor)).Concat((Stated.Cores ?? []).Select(stated => (stated.Stamp, stated.Anchor)))
         .First(stated => stated.Stamp == goal.Piece).Anchor;
+
+    private Subject Room(PieceId stated) => new Subject(stated.For(PieceKinds.House)) with { Word = stated.Kind };
 
     private Stood At(Subject piece, string word, string team, PlayRole role, Pt point)
     {
@@ -165,16 +173,16 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         Ground is { } ground && Extent.Box(Record, subject) is { } box ? Walk.SeatBy(box, ground) : null;
 
     /// <summary>Which columns hold <paramref name="against"/>, and the piece there where it is no region.</summary>
-    /// <param name="against">A region, stage, piece kind or part word.</param>
+    /// <param name="against">A region, a stage, or a piece or part.</param>
     /// <param name="seen">The courses asked, blind to anything over them or covered by ground.</param>
     /// <param name="but">The piece left out with all its images, or null.</param>
-    public Func<Column, (bool Holds, PieceId? Piece)> Holding(string against, CourseSet seen, PieceId? but = null)
+    public Func<Column, (bool Holds, PieceId? Piece)> Holding(Other against, CourseSet seen, PieceId? but = null)
     {
-        if (Array.IndexOf(PlayRegions.All, against) >= 0)
-            return Regions?.GetValueOrDefault(against) is { } region ? column => (region.Contains(column), null) : _ => default;
+        if (Array.IndexOf(PlayRegions.All, against.Word) >= 0)
+            return Regions?.GetValueOrDefault(against.Word) is { } region ? column => (region.Contains(column), null) : _ => default;
         var before = Record.Before;
-        var staged = Array.IndexOf(BuildStages.All, against) < 0 ? []
-            : before.Steps.Where(step => step.Stage == against).Select(step => step.Piece).ToHashSet();
+        var staged = Array.IndexOf(BuildStages.All, against.Word) < 0 ? []
+            : before.Steps.Where(step => step.Stage == against.Word).Select(step => step.Piece).ToHashSet();
         var under = CourseSet.Span(0, seen.Highest);
         return column =>
         {
@@ -182,7 +190,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             foreach (var held in stack)
             {
                 if (but is { } own && Record.WholePieceOf(held.Piece) is var other && (other.Kind, other.Unit) == (own.Kind, own.Unit)) continue;
-                if (Record.WholePieceOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
+                if (!against.Names(Record, Record.WholePieceOf(held.Piece)) && !StampParts.Within(held.Part, against.Word) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
                 var over = CourseSet.Span(courses.Highest + 1, seen.Lowest).Union(CourseSet.Span(held.Courses.Highest + 1, held.Courses.Highest + 1));
                 if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.WholePieceOf(held.Piece));

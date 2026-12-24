@@ -62,7 +62,7 @@ public sealed class PieceIdTests
     public async Task A_claim_answers_the_id_that_made_it()
     {
         var provenance = new WorldProvenance();
-        var stamp = new PieceId("spawn", "s1", 1);
+        var stamp = new PieceId(PieceKinds.House, "h1", 1);
         provenance.LayRect(0, 0, 2, 2, 0, 5, stamp);
 
         await Assert.That(provenance.StackAt(1, 1).LastOrDefault().Piece).IsEqualTo(stamp);

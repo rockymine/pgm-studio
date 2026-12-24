@@ -5,7 +5,9 @@ using System.Text;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Build.Render;
+using PgmStudio.Measures;
 using PgmStudio.Render.Eye;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
 
@@ -82,6 +84,7 @@ internal static class EyeRenders
     private static EyeScene SceneOf(Held held, BuiltWorld world, bool flat)
     {
         var slot = flat ? 1 : 0;
-        return held.Scenes[slot] ??= EyeScene.Of(world.World, held.Textures, flat);
+        return held.Scenes[slot] ??= EyeScene.Of(world.World, held.Textures, flat,
+            HeightDifference.Floating(world.Provenance, blocks: 1, without: PieceKinds.Objectives));
     }
 }

@@ -15,6 +15,9 @@ public readonly record struct EdgeRun(int FromX, int FromZ, int ToX, int ToZ, in
         ? ColumnRect.FromSize(Inward > 0 ? FromX : FromX - 1, FromZ, 1, ToZ - FromZ)
         : ColumnRect.FromSize(FromX, Inward > 0 ? FromZ : FromZ - 1, ToX - FromX, 1);
 
+    /// <summary>The side of its inner row it runs along.</summary>
+    public Side Side => FromX == ToX ? Inward > 0 ? Side.West : Side.East : Inward > 0 ? Side.North : Side.South;
+
     /// <summary>The straight runs a set of block edges joins into, those along z first.</summary>
     public static IEnumerable<EdgeRun> Of(IEnumerable<BlockEdge> edges)
     {

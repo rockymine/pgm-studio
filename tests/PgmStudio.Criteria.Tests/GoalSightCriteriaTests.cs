@@ -67,6 +67,7 @@ public sealed class GoalSightCriteriaTests
     private const int Length = 60;
 
     private static readonly PieceId Red = new(PieceKinds.Spawn, "red", 0);
+    private static readonly Subject RedHouse = new Subject(Red.For(PieceKinds.House)) with { Word = PieceKinds.Spawn };
     private static readonly PieceId Room = new(PieceKinds.WoolRoom, "wool", 0);
 
     private static Space Strip(PieceId goal, int half = 0, int rise = 0, bool walled = false, int roofedFrom = int.MaxValue, bool enclosed = false, int secondFrom = 5)
@@ -119,14 +120,14 @@ public sealed class GoalSightCriteriaTests
         await Assert.That(Failed(judged)).Contains(GoalSightCriteria.GoalSeenAround.Name);
         await Assert.That(Failed(judged)).Contains(GoalSightCriteria.GoalFoundEarly.Name);
         await Assert.That(judged.Where(judgement => judgement.Criterion.Name == GoalSightCriteria.GoalFoundEarly.Name).Select(judgement => judgement.Against))
-            .IsEquivalentTo(new Subject?[] { new Subject(Red), new Subject(Red.At(1)) });
+            .IsEquivalentTo(new Subject?[] { RedHouse, RedHouse with { Piece = Red.At(1).For(PieceKinds.House) } });
     }
 
     [Test]
     public async Task A_goal_found_late_by_one_walk_alone_fails_for_that_walk_and_is_not_met_beside_it()
     {
         var judged = Asked(Strip(Monument, walled: true, secondFrom: Length - 2)).Where(judgement => judgement.Criterion == GoalSightCriteria.GoalFoundEarly).ToList();
-        await Assert.That(judged.Select(judgement => (judgement.Met, judgement.Against))).IsEquivalentTo(new (bool, Subject?)[] { (false, new Subject(Red)) });
+        await Assert.That(judged.Select(judgement => (judgement.Met, judgement.Against))).IsEquivalentTo(new (bool, Subject?)[] { (false, RedHouse) });
     }
 
     [Test]

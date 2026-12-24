@@ -30,6 +30,6 @@ internal static class PastReadings
 
     private static Columns? Taken(Space space, Subject subject) =>
         space.Ground is null || space.Stated.Spawns.Count == 0 || subject.Piece is not { } piece ? null
-        : space.Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp == piece) is { } spawn && space.Standing!.RoomOf(spawn) is { IsEmpty: false } room ? room
+        : space.SpawnOf(piece) is { } spawn && space.Standing!.RoomOf(spawn) is { IsEmpty: false } room ? room
         : Columns.Of(subject.BlocksIn(space.Record).Keys.Select(cell => (Column)cell));
 }

@@ -130,7 +130,7 @@ public sealed class BuiltWalkTests
     {
         var built = BuiltWorlds.Of(Plate, Intent());
 
-        var doors = built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
+        var doors = built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Use == PieceKinds.WoolRoom)
             .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id))).ToList();
         await Assert.That(doors.Count).IsGreaterThan(0);
         await Assert.That(doors.All(block => block.Id == Blocks.StainedGlassPane))
@@ -142,8 +142,8 @@ public sealed class BuiltWalkTests
     public async Task Each_doorway_is_read_as_the_house_was_cut_and_opens_outward()
     {
         var built = BuiltWorlds.Of(Plate, Intent());
-        var rooms = built.Provenance.PiecesLaying("house/wall").Where(piece => piece.Id.Kind is PieceKinds.Spawn or PieceKinds.WoolRoom).ToList();
-        await Assert.That(rooms.Select(room => room.Id.Kind).Distinct().Count()).IsEqualTo(2);
+        var rooms = built.Provenance.PiecesLaying("house/wall").Where(piece => piece.Use is not null).ToList();
+        await Assert.That(rooms.Select(room => room.Use).Distinct().Count()).IsEqualTo(2);
 
         foreach (var room in rooms)
         {
@@ -175,7 +175,7 @@ public sealed class BuiltWalkTests
                 world.SetBlock(x, 13, z, Blocks.Bedrock);
             }
         var record = new WorldProvenance();
-        var room = new Piece(new PieceId(PieceKinds.WoolRoom, "blue", 0), new Placement(new Frame((8, 0)), new Height.Absolute(8)));
+        var room = new Piece(new PieceId(PieceKinds.House, "blue", 0), new Placement(new Frame((8, 0)), new Height.Absolute(8)), Use: PieceKinds.WoolRoom);
         record.List(room);
         record.LayRect(5, -1, 5, 1, 8, 10, room.Id, StampParts.HouseDoor);
         for (var z = -1; z <= 1; z++)

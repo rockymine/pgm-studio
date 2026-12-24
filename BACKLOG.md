@@ -108,6 +108,12 @@ them one rather than with the contract work that shipped them.
   such step. Add a Configure step stating a count and anchors and filling the tuning the Sketch's rail already
   shares; an imported map needs it (author). `docs/pgm/control-points.md`.
 
+- [ ] **TC32 — A map read from a world asks its build zone by the criteria.** A drawn map answers *no void slit*, *front is
+  crossed* and *straight front covered*. A map read from a world has no build record, so `Preflights.BuildZoneReach` still asks
+  `BuildZoneGap` and `BuildZoneFit` in `PgmStudio.Analysis/Playability` over its scan. The two files and the three rules
+  they raise (`EZ2`, `EZ8`, `EZ9`) go once such a map gives a `Space`. That waits for the author's answer on which walk
+  rules an imported map is asked. `docs/tools/configure.md`.
+
 - [ ] **TC9 — The configure tool cannot place a shop.** The API is the way in — an agent adds `shops` to the
   intent it already posts (`docs/pgm/shops.md` §9) — and the wizard has no step for it. What the step states
   is the menu: a name, a currency, and a list of material/amount/price rows. Where the keepers stand is
@@ -542,12 +548,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
-  that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
-  room as the piece and the house as a part in it, so a check about houses names the kinds of rooms beside them, as
-  `GoalSightCriteria` does. Make the house the piece, with the wool or the spawn it serves as its use and the pad as its
-  child. A room without a building is the pad alone. Which ground a house may refuse and which a room levels stays as it is.
-  `docs/world-export/sketch-world-export.md`.
+- [ ] **WE285 — The bench a room finding suggests can raise the high side of a step.** "Wool room level with ground" adds a
+  Level modifier at the floor of the room (`Clearing.Level`). On a synthetic board with ground at height 9 west of x -10
+  and 5 east of it, and a wool room over x -15 to -6, z 5 to 14, the bench at 9 brings the low half to 9 but lifts the
+  high half to 13 at (-16, 4) to (-11, 4). The room then stands 3 blocks over the ground beside it and the finding comes
+  back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
+  clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
@@ -658,6 +664,11 @@ server's backups.
   failure is only in the journal and `/var/lib/pgm-studio-deploy/failed`. `docs/deployment.md` *Limits*.
 
 ## The remainder: work no concept above has claimed
+
+- [ ] **WS106 — A road beside a wall that took the whole column is read two ways.** `GET /stroke` prints the height the
+  ground was shaped to under the wall, and `path walked along` judges no step there, because `HeightDifference.Standing`
+  answers nothing where no ground is left. Give the station the word `wall`, as `GET /walk` does, and leave its step out
+  of the worst one. Evidence: `opus55-rimeholt`, stroke `path-wool-a`, a wall at (-21, 74) and a step of -2 at (-22, 74).
 
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and

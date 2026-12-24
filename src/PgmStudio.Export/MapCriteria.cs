@@ -41,7 +41,7 @@ public static class MapCriteria
         [
             .. from wool in wools
                from criterion in GoalSightCriteria.OfRooms
-               from judgement in Judge.Ask(space, criterion, wool.Stamp)
+               from judgement in Judge.Ask(space, criterion, wool.Stamp.For(PieceKinds.House))
                where !judgement.Met
                select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
         ];

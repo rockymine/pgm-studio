@@ -18,9 +18,7 @@ public static class RecipeCatalogue
     private static readonly IReadOnlyList<Recipe> Built =
     [
         new(PieceKinds.Enclosure, [typeof(EnclosureSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RimSettings>(RimRecipe.Build), Reads: SiteReadings.Rim),
-        new(PieceKinds.WoolRoom, [typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RoomSettings>(RoomRecipe.Build), Reads: SiteReadings.Room),
         new(PieceKinds.WoolSpawn, [typeof(WoolSpawnSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WoolSpawnSettings>(ChestRecipes.WoolSpawn), Reads: SiteReadings.OnRoomFloor),
-        new(PieceKinds.Spawn, [typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<RoomSettings>(RoomRecipe.Build), Reads: SiteReadings.Room),
         new(PieceKinds.SpawnPoint, [typeof(PadSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<PadSettings>(StructureRecipes.Pad), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.WoolMonument, [typeof(WoolMonumentSettings)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<WoolMonumentSettings>(StructureRecipes.WoolMonument), Reads: SiteReadings.OnRoomFloor),
         new(PieceKinds.Wall, [typeof(WallStructure)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<WallSettings>(StructureRecipes.Wall), Reads: SiteReadings.Wall),
@@ -40,7 +38,7 @@ public static class RecipeCatalogue
         new(PieceKinds.CaveDressing, [typeof(CaveDressing)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<CaveDressingSettings>(CaveRecipes.Dressing), Reads: SiteReadings.CaveDressing),
         new(PieceKinds.Fluid, [typeof(FluidProp), typeof(StackedWater)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
         new(PieceKinds.Stroke, [typeof(StrokeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true),
-        new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<StatedHouse>(HouseRecipe.Build), Reads: SiteReadings.House),
+        new(PieceKinds.House, [typeof(HouseProp), typeof(RecipeProp), typeof(RoomSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<HouseSettings>(HouseRecipe.Build), Reads: SiteReadings.House),
         new(PieceKinds.Boulder, [typeof(BoulderProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<BoulderSettings>(BoulderRecipe.Build), Reads: SiteReadings.Boulder),
         new(PieceKinds.Tree, [typeof(TreeProp), typeof(RecipeProp)], RecipeSize.Scalable, RecipeForm.SeededFunction, Seeded: true, Build: RecipeBuild.By<TreeSettings>(TreeRecipe.Build), Reads: SiteReadings.Tree),
         new(PieceKinds.Object, [typeof(RecipeProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<RecipeStyle>(StatedRecipe.Build), Reads: SiteReadings.Stated),

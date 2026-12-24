@@ -65,6 +65,7 @@ public sealed class EyeScene
     private readonly ushort[] _cells;
     private readonly Material[] _materials;
     private readonly int _minX, _minZ, _width, _height, _depth;
+    private readonly IReadOnlyDictionary<Column, CourseSet> _floating;
 
     /// <summary>How one block is drawn. <paramref name="Solid"/> is whether it stands in the way — a cube or a
     /// shape with body to it, not a plant or a sheet — and <paramref name="Ground"/> whether it is solid ground
@@ -73,18 +74,21 @@ public sealed class EyeScene
                                    bool Untextured, bool Solid, bool Ground, CellBox[]? Boxes, Grain Grain,
                                    BlockSprite? Front = null, Side Facing = Side.North);
 
-    private EyeScene(ushort[] cells, Material[] materials, int minX, int minZ, int width, int height, int depth)
+    private EyeScene(ushort[] cells, Material[] materials, int minX, int minZ, int width, int height, int depth,
+                     IReadOnlyDictionary<Column, CourseSet>? floating)
     {
+        _floating = floating ?? new Dictionary<Column, CourseSet>();
         _cells = cells; _materials = materials;
         _minX = minX; _minZ = minZ; _width = width; _height = height; _depth = depth;
     }
 
-    /// <summary>The world, ready to be looked at. <paramref name="flat"/> swaps every sprite for its own mean
-    /// colour and changes nothing else.</summary>
-    public static EyeScene Of(VoxelWorld world, BlockTextureSet textures, bool flat = false)
+    /// <summary>The world ready to be looked at, <paramref name="flat"/> in each sprite's mean colour.</summary>
+    /// <param name="floating">Courses that are drawn and are no ground.</param>
+    public static EyeScene Of(VoxelWorld world, BlockTextureSet textures, bool flat = false,
+                              IReadOnlyDictionary<Column, CourseSet>? floating = null)
     {
         var chunks = world.Chunks;
-        if (chunks.Count == 0) return new EyeScene([], [null!], 0, 0, 0, 0, 0);
+        if (chunks.Count == 0) return new EyeScene([], [null!], 0, 0, 0, 0, 0, floating);
         int minCx = chunks.Keys.Min(key => key.Cx), maxCx = chunks.Keys.Max(key => key.Cx);
         int minCz = chunks.Keys.Min(key => key.Cz), maxCz = chunks.Keys.Max(key => key.Cz);
         var topSection = chunks.Values.Max(chunk => Array.FindLastIndex(chunk.Ids, section => section is not null));
@@ -130,7 +134,7 @@ public sealed class EyeScene
                 }
             }
         Join(cells, materials, index, joining, width, height, depth);
-        return new EyeScene(cells, [.. materials], minX, minZ, width, height, depth);
+        return new EyeScene(cells, [.. materials], minX, minZ, width, height, depth, floating);
     }
 
     private static void Join(ushort[] cells, List<Material> materials,
@@ -326,17 +330,15 @@ public sealed class EyeScene
         return new EyeCamera(eye.X, eye.Y, eye.Z, yaw, pitch, fov);
     }
 
-    /// <summary>The ground a thing stands on, its top, and the height of its middle, over a column.</summary>
     private (int Base, int Top, double Middle) Extent(int gx, int gz)
     {
-        var ring = new List<int>();
-        for (var i = -4; i <= 4; i++)
-            for (var j = -4; j <= 4; j++)
-                if (StandingTop(gx + i, gz + j) is { } top) ring.Add(top);
-        var near = new List<int>();
-        for (var i = -1; i <= 1; i++)
-            for (var j = -1; j <= 1; j++)
-                if (StandingTop(gx + i, gz + j) is { } top) near.Add(top);
+        List<int> Tops(int reach, bool hanging) =>
+            [.. ColumnRect.FromSize(gx, gz, 1, 1).Grown(reach).Cells()
+                    .Select(at => StandingTop(at.X, at.Z, hanging)).OfType<int>()];
+
+        var hanging = Tops(1, hanging: false).Count == 0;
+        var ring = Tops(4, hanging);
+        var near = Tops(1, hanging);
         ring.Sort();
         var baseY = ring.Count > 0 ? ring[ring.Count / 4] : 0;
         var topY = near.Count > 0 ? near.Max() : baseY + 2;
@@ -351,16 +353,17 @@ public sealed class EyeScene
 
     private bool Solid(int gx, int y, int gz) => At(gx, y, gz) is { Solid: true };
 
-    /// <summary>The highest block a player could stand on in a column: ground rather than a tree's crown, with
-    /// two cells clear above it.</summary>
-    private int? StandingTop(int gx, int gz)
+    private int? StandingTop(int gx, int gz, bool hanging = false)
     {
         if (gx < 0 || gx >= _width || gz < 0 || gz >= _depth) return null;
         for (var y = _height - 3; y >= 0; y--)
-            if (At(gx, y, gz) is { Ground: true })
+            if (At(gx, y, gz) is { Ground: true } && (hanging || !Hangs(gx, y, gz)))
                 return !Solid(gx, y + 1, gz) && !Solid(gx, y + 2, gz) ? y : null;
         return null;
     }
+
+    private bool Hangs(int gx, int y, int gz) =>
+        _floating.TryGetValue(new Column(gx + _minX, gz + _minZ), out var courses) && courses.Contains(y);
 
     private bool Blocked((double X, double Y, double Z) from, (double X, double Y, double Z) to, double reach)
     {
@@ -491,7 +494,7 @@ public sealed class EyeScene
         if (slot == 0) return null;
         BlockPlace? ground = null;
         for (var y = cell.Y; y >= 0; y--)
-            if (At(cell.X, y, cell.Z) is { Ground: true })
+            if (At(cell.X, y, cell.Z) is { Ground: true } && !Hangs(cell.X, y, cell.Z))
             {
                 ground = (cell.X + _minX, y, cell.Z + _minZ);
                 break;

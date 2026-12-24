@@ -79,13 +79,16 @@ public static class SectionText
                 foreach (var segment in segments)
                     if (segment.Layer != groundLayer && y >= segment.YFloor && y < segment.YTop) return Storey;
 
-            var owner = (provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece) is { } piece ? provenance.WholePieceOf(piece) : (PieceId?)null;
-            if (owner?.Kind == PieceKinds.Spawn) return Spawn;
-            if (owner?.Kind is PieceKinds.Destroyable or PieceKinds.Core or PieceKinds.Marker) return GoalMarker;
-            if (owner?.Kind == PieceKinds.WoolRoom) return Wool;
-            if (owner?.Kind == PieceKinds.Object) return Object;
-            if (owner?.Built == true) return House;
-            return Prop;
+            if ((provenance.BlockAt(cell.X, y, cell.Z)?.Piece ?? topOnGround(cell.X, cell.Z)?.Piece) is not { } owner) return Prop;
+            var whole = provenance.WholePieceOf(owner);
+            return provenance.WordOf(whole) switch
+            {
+                PieceKinds.Spawn => Spawn,
+                PieceKinds.Destroyable or PieceKinds.Core or PieceKinds.Marker => GoalMarker,
+                PieceKinds.WoolRoom => Wool,
+                PieceKinds.Object => Object,
+                _ => whole.Built ? House : Prop,
+            };
         }
 
         var along = axis == SectionAxis.AlongX ? "x" : "z";

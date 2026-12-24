@@ -62,15 +62,15 @@ public static class Extent
             .Where(room => room.Cells.Count > 0).ToDictionary(room => room.Piece, room => room.Cells);
     }
 
-    /// <summary>The subject's columns that a piece of <paramref name="kind"/> holds with every column beside them.</summary>
-    public static IReadOnlyDictionary<PieceId, List<Column>> Inside(WorldProvenance record, Subject subject, string kind)
+    /// <summary>The subject's columns that a piece <paramref name="other"/> names holds with every column beside them.</summary>
+    public static IReadOnlyDictionary<PieceId, List<Column>> Inside(WorldProvenance record, Subject subject, Other other)
     {
         return subject.BlocksIn(record).Keys.Order().Select(cell => (Cell: cell, Piece: At(cell)))
             .Where(shared => shared.Piece is not null && shared.Cell.Beside().All(near => At(near) == shared.Piece))
             .GroupBy(shared => shared.Piece!.Value, shared => shared.Cell).ToDictionary(group => group.Key, group => group.ToList());
 
         PieceId? At(Column cell) =>
-            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece?.Kind == kind);
+            record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece is { } held && other.Names(record, held));
     }
 
     /// <summary>How far a build zone reaches across the front between two teams' spawns and goals, or null where nothing reads.</summary>
@@ -97,6 +97,16 @@ public static class Extent
 
     /// <summary>Whether a column of a built map is void from its floor course or kill height up.</summary>
     public static bool Void(Space space, Column column) => Void(space.World!, space.Record, column.X, column.Z, space.Zones.Floor);
+
+    /// <summary>Every column of a built map that is no void, from its floor course or kill height up.</summary>
+    public static Columns Ground(Space space) => space.Once(nameof(Ground), () => Ground(space.World!, space.Record, space.Zones.Floor));
+
+    /// <summary>Every column of <paramref name="world"/> that is no void from <paramref name="floor"/> up.</summary>
+    public static Columns Ground(VoxelWorld world, WorldProvenance record, int floor)
+    {
+        var grid = GridOf(world, record, new HashSet<Column>(), floor);
+        return Matching(grid, index => !grid.Void[index]);
+    }
 
     /// <summary>Whether a column of a built map is land with void on one of its four sides.</summary>
     public static bool Rim(Space space, Column column) => !Void(space, column) && column.Beside().Any(beside => Void(space, beside));
@@ -147,11 +157,8 @@ public static class Extent
     }
 
     /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
-    public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0)
-    {
-        var grid = GridOf(world, record, new HashSet<Column>(), floor);
-        return [.. Matching(grid, index => !grid.Void[index]).Holes().Where(pit => pit.Holes().Count == 0)];
-    }
+    public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0) =>
+        [.. Ground(world, record, floor).Holes().Where(pit => pit.Holes().Count == 0)];
 
     private static Columns Matching(ZoneFront.Grid grid, Func<int, bool> counts)
     {

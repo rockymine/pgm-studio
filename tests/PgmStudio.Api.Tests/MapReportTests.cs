@@ -85,8 +85,15 @@ public sealed partial class MapReportTests
         var names = reads.Select(read => read.GetProperty("name").GetString()!).ToList();
         await Assert.That(names.Count(name => name.StartsWith("transect spawn-", StringComparison.Ordinal)))
             .IsEqualTo(2 * spawns);
-        await Assert.That(names.Count(name => name.StartsWith("route spawn-", StringComparison.Ordinal)))
-            .IsEqualTo(spawns * wools);
+        var walks = names.Where(name => name.StartsWith("route spawn-", StringComparison.Ordinal)).ToList();
+        await Assert.That(walks.Count(name => !name.EndsWith(Fewest, StringComparison.Ordinal))).IsEqualTo(spawns * wools);
+
+        // A second walk of one pair is there only where it places fewer blocks than the shortest.
+        foreach (var name in walks.Where(name => name.EndsWith(Fewest, StringComparison.Ordinal)))
+            await Assert.That(PlacedBlocks(name)).IsLessThan(PlacedBlocks(name[..^Fewest.Length]));
+
+        int PlacedBlocks(string name) => int.Parse(PlacedOnWalk().Match(
+            reads.Single(read => read.GetProperty("name").GetString() == name).GetProperty("text").GetString()!).Groups[1].Value);
     }
 
     [Test]
@@ -113,6 +120,7 @@ public sealed partial class MapReportTests
             .Select(read => (Name: read.GetProperty("name").GetString()!,
                              Step: int.Parse(WorstStep().Match(read.GetProperty("text").GetString()!).Groups[1].Value)))
             .ToList();
+        steps.RemoveAll(route => steps.Any(other => other.Name == route.Name + Fewest));
         var worst = steps.Max(route => route.Step);
         await Assert.That(headline.GetProperty("worstStep").GetInt32()).IsEqualTo(worst);
         await Assert.That(steps.First(route => route.Step == worst).Name)
@@ -162,7 +170,7 @@ public sealed partial class MapReportTests
         await Assert.That(lines[0]).IsEqualTo($"REPORT  {slug}  change 1");
         await Assert.That(lines[2]).StartsWith("  ground   ");
         await Assert.That(lines[3]).StartsWith("  props    ");
-        await Assert.That(lines[4]).StartsWith("  routes   worst step ");
+        await Assert.That(lines[4]).Matches(@"^  routes   worst step \d+ on the walk placing the fewest blocks, route ");
         await Assert.That(lines).Contains("== slopes   (slopes?format=text)");
     }
 
@@ -199,6 +207,11 @@ public sealed partial class MapReportTests
             .IsEqualTo("SK6");
         await client.DeleteAsync($"/api/map/{slug}");
     }
+
+    private const string Fewest = ", fewest blocks";
+
+    [GeneratedRegex(@"(\d+) placed, ")]
+    private static partial Regex PlacedOnWalk();
 
     [GeneratedRegex(@"placed (\d+), declined (\d+)")]
     private static partial Regex Claimed();

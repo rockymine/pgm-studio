@@ -37,7 +37,9 @@ public static class Preflights
 
         ExportAnswer answer;
         WalkGround? ground;
-        if (await artifacts.LoadLayoutAsync(map.Id, ct) is { } layout)
+        MapWalk? walk = null;
+        var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
+        if (layout is not null)
         {
             var layoutJson = Encoding.UTF8.GetString(layout);
             if (MapExport.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
@@ -47,7 +49,8 @@ public static class Preflights
 
             answer = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
-            ground = (answer.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc)))?.Ground;
+            walk = answer.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc));
+            ground = walk?.Ground;
         }
         else
         {
@@ -64,7 +67,11 @@ public static class Preflights
         var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
         var unasked = answer.NotAsked is { } missing ? new List<Finding> { missing } : [];
         var overVoid = OverTheVoid(zones, played, log, unasked);
-        var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
+        var (reach, buildZone) = layout is not null
+            ? ([], walk?.Space is { } space ? BuildZones.Front(space) : null)
+            : BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
+        if (buildZone is { Pieces: 0 }) buildZone = null;
+        if (buildZone is not null) log.Add(Line(buildZone));
         IReadOnlyList<Finding> found = [.. answer.Raised, .. overVoid, .. reach];
         found = (filter ?? new FindingFilter()).Of(found);
 
@@ -146,9 +153,6 @@ public static class Preflights
         static string WoolName(WoolIntent w) => string.IsNullOrWhiteSpace(w.Color) ? w.Owner : w.Color;
     }
 
-    // Every coast must reach the build zone beside it: void between the two that nobody may build across is a
-    // crossing in sight and out of reach (EZ2). The ground is the scan the zones were read from, which on a drawn
-    // map is its layout rasterized. A complaint, so the check fails without closing the export gate.
     private static (IReadOnlyList<Finding> Findings, ZoneFront.Reading? Reading) BuildZoneReach(
         Editability.Result zones, IReadOnlySet<Column> occupied, MapIntent intent, List<string> log, List<Finding> unasked)
     {
@@ -162,7 +166,6 @@ public static class Preflights
         if (gaps.Count == 0) log.Add("Build areas: every build area reaches the coast beside it.");
         var (fit, reading) = BuildZoneFitOf(zones, intent);
         if (fit.Count == 0) log.Add("Build areas: the middle build area closes the front between the teams.");
-        if (reading is not null) log.Add(Line(reading));
         return ([.. gaps, .. fit], reading);
     }
 
@@ -195,9 +198,6 @@ public static class Preflights
             reading.Halves is { } halves ? Ends(halves) : null, reading.Diagonal, reading.Joined);
     }
 
-    // The middle build zone against the front the two teams' coasts offer (EZ8, EZ9). Each team stands where its
-    // own things stand: its spawns, the wools it defends and the destroyables and cores it owns, read over the
-    // expanded intent so a symmetric map's copies count on the side they land.
     private static (Findings Findings, ZoneFront.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
     {
         var (first, second) = ZoneStatements.Teams(Standing.Stated(intent));

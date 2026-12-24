@@ -88,9 +88,13 @@ public sealed record MarkerSettings(string Color);
 /// <param name="House">The house round it, or null on open ground.</param>
 /// <param name="Levels">Whether stone levels the ground under it.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
-/// <param name="Foundation">The stone that levels the ground, once read.</param>
-public sealed record RoomSettings(IReadOnlyList<ColumnRect> Plan, int Reach, StatedHouse? House = null, bool Levels = false, string? Layer = null,
-    IReadOnlyList<BlockPlace>? Foundation = null) : IOnLayer;
+public sealed record RoomSettings(IReadOnlyList<ColumnRect> Plan, int Reach, StatedHouse? House = null, bool Levels = false, string? Layer = null) : IOnLayer;
+
+/// <summary>What a house is built from, for a room and for a building.</summary>
+/// <param name="House">The house, or null for a room on open ground.</param>
+/// <param name="Foundation">The stone that levels the ground under it, in its own frame.</param>
+/// <param name="Layer">The layer it stands on, or null for the ground.</param>
+public sealed record HouseSettings(StatedHouse? House, IReadOnlyList<BlockPlace>? Foundation = null, string? Layer = null) : IOnLayer;
 
 /// <summary>What a pad states.</summary>
 /// <param name="Size">Its edge in blocks.</param>

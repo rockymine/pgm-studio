@@ -41,7 +41,7 @@ public sealed class WalkCriteriaTests
         await Assert.That(fault.Criterion).IsEqualTo(WalkCriteria.EverythingReached);
         await Assert.That(fault.Raised().Severity).IsEqualTo(Severity.Refusal);
         await Assert.That(fault.Raised().Rule).IsEqualTo(ExportRules.NotTraversable);
-        await Assert.That(fault.Subject.ToString()).IsEqualTo("woolRoom:0#0");
+        await Assert.That(fault.Subject.ToString()).IsEqualTo("house:woolRoom:0#0");
         await Assert.That(fault.Says).IsEqualTo($"red: {WalkCauses.NoGround}");
     }
 

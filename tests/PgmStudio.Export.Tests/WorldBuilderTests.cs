@@ -140,7 +140,7 @@ public sealed class WorldBuilderTests
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
         var ground = steps[0].CoursesAt((-10, 10));
-        var room = steps.First(step => step.Piece.Kind == PieceKinds.WoolRoom && step.Columns.Contains((-10, 10))).CoursesAt((-10, 10));
+        var room = steps.First(step => built.Provenance.Is(step.Piece, PieceKinds.WoolRoom) && step.Columns.Contains((-10, 10))).CoursesAt((-10, 10));
         await Assert.That(ground.Courses().ToList()).IsEquivalentTo([0]);
         await Assert.That(room.Highest).IsGreaterThan(ground.Highest);
 
@@ -714,14 +714,14 @@ public sealed class WorldBuilderTests
     /// <summary>A plateau carrying one wool room on a known 12×12 piece, so the only Structure claim on the
     /// board is that room's own and its bounds are arithmetic rather than a guess: the shell is the piece
     /// inset one block per side (WX1), so <c>[-15,-5) × [5,15)</c>.</summary>
-    private static BuiltWorld WoolRoomOnly()
+    private static BuiltWorld WoolRoomOnly(string? on = null)
     {
         const string plateau =
             """
             {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
         var piece = new Rectangle(-16, 4, -4, 16);
-        return WorldBuilder.Build(plateau, new MapIntent
+        return WorldBuilder.Build(on ?? plateau, new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
@@ -801,6 +801,23 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
+    public async Task The_bench_a_finding_adds_for_a_wool_room_is_built_under_the_id_it_states()
+    {
+        static string Stepped(string modifiers) =>
+            """{"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":["""
+            + """{"id":"high","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":-10,"max_z":40,"height":9},"""
+            + """{"id":"low","type":"rectangle","operation":"add","min_x":-10,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }], "modifiers": ["""
+            + modifiers + "]}";
+
+        var bench = MapCriteria.OfRooms(WoolRoomOnly(Stepped(""))).Single().Edit!.Value;
+        var layout = Stepped(bench.GetRawText());
+        var built = WoolRoomOnly(layout);
+
+        await Assert.That(SketchLayoutCheck.Check(layout).Where(finding => finding.Refuses)).IsEmpty();
+        await Assert.That(built.Provenance.Steps.Select(step => step.Piece)).Contains(new PieceId(PieceKinds.Modifier, bench.GetProperty("id").GetString()!, 0));
+    }
+
+    [Test]
     public async Task A_room_claims_exactly_the_columns_its_frame_covers()
     {
         // The stamp's footprint is max-EXCLUSIVE — FoundationCells walks [minX, maxX) — and ClaimRect's is
@@ -812,13 +829,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.StackAt(x, z).Any(held => built.Provenance.WholePieceOf(held.Piece).Kind == PieceKinds.WoolRoom)) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(held => built.Provenance.Is(built.Provenance.WholePieceOf(held.Piece), PieceKinds.WoolRoom))) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(held => held.Piece.Kind == PieceKinds.WoolRoom))).IsEqualTo((x, z, false));
+            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(held => built.Provenance.Is(held.Piece, PieceKinds.WoolRoom)))).IsEqualTo((x, z, false));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────

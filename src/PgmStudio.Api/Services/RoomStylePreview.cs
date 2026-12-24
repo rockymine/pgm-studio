@@ -176,8 +176,8 @@ public static class RoomStylePreview
         PreviewGround.Lay(world, record, tops, y => y == FloorY - 1 ? Blocks.Grass : Blocks.Dirt, floor: 1);
 
         var house = StatedHouse.OfRoom(sample, [], FloorY, style, SampleColor);
-        var room = new Piece(new PieceId(PieceKinds.WoolRoom, "preview", 0), house.PlacedBy(),
-            Settings: new RoomSettings([house.Middle.ToLocal(sample.Footprint)], RoomFraming.ReachOf(sample, style), house));
+        var room = new Piece(new PieceId(PieceKinds.House, "preview", 0), house.PlacedBy(),
+            Settings: new HouseSettings(house));
         var pad = new Piece(new PieceId(PieceKinds.WoolSpawn, "preview", 0), new Placement(new Frame(sample.Pad.Footprint.Centre), new Height.Absolute(FloorY)), room.Id,
             Settings: new WoolSpawnSettings(new PadSettings(sample.Pad.Size, WoolColors.AtDamage(SampleColor)), [], [], []));
         foreach (var piece in new[] { room, pad }) Placer.Place(world, record, RecipeCatalogue.Build(piece), piece);

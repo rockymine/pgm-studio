@@ -22,6 +22,9 @@ public sealed record WorldRead(string Route, string? Flag, string Answers, strin
 /// </summary>
 public static class WorldReadCatalog
 {
+    /// <summary>The line a table of heights opens with.</summary>
+    public const string Heights = "heights are where a player's feet are, one over the block `column` names";
+
     public static readonly IReadOnlyList<WorldRead> All =
     [
         new("section", null,
@@ -147,7 +150,8 @@ public static class WorldReadCatalog
             + "its column, and the step from the station before it, classed walked / scrambled / a barrier / "
             + "a drop. The read for a claim about a SHAPE — a bank, a wall, a stair, a basin — which a single "
             + "column cannot answer because a shape is a profile and never a point. `?format=text` answers "
-            + "the same walk as a table, one row a station.",
+            + "the same walk as a table, one row a station. Its heights are where a player's feet are, one over the "
+            + "block `column` names.",
             "A transect answers exactly the line asked for and nothing either side of it — a barrier two "
             + "cells off the stated points is invisible to it, which is what `beside` is for."),
 
@@ -156,7 +160,8 @@ public static class WorldReadCatalog
             + "block the ground, whether the paving reaches it, what it is made of and the step from the "
             + "block before, then the worst step, the material runs and every stretch the paving does not "
             + "reach. The read for a road a player has to cross, which `walk` cannot answer because that "
-            + "walks the way a player would choose.",
+            + "walks the way a player would choose. The ground is where a player's feet are, one over the block "
+            + "`column` names.",
             "It walks one image of the symmetry orbit. The mirrored road stands on mirrored ground, so its "
             + "steps are its own — read each image that matters."),
 

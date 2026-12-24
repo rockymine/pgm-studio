@@ -138,7 +138,7 @@ public sealed class GroundClaims
             for (var index = stack.Count - 1; index >= 0; index--)
             {
                 var (owner, courses, part) = stack[index];
-                if (Book.DrawnPieces.Contains(owner) || KindOf(owner.Kind, part) is not { } kind) continue;
+                if (Book.DrawnPieces.Contains(owner) || KindOf(Book.Record.WordOf(owner), part) is not { } kind) continue;
                 if (courses.Contains(top - 1) || courses.Contains(top)) return (kind, owner.Unit);
                 if (courses.Highest > top) over ??= (kind, owner.Unit);
             }
