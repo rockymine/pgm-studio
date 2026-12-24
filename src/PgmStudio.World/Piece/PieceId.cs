@@ -28,9 +28,9 @@ public readonly record struct PieceId(string Kind, string Unit, int Image)
     [JsonIgnore]
     public bool OfTheGround => Array.IndexOf(PieceKinds.OfTheGround, Kind) >= 0;
 
-    /// <summary>Whether the piece builds a body: neither ground, grown dressing nor a schematic.</summary>
+    /// <summary>Whether the piece builds a body: neither ground, grown dressing nor an object.</summary>
     [JsonIgnore]
-    public bool Built => !OfTheGround && Array.IndexOf(PieceKinds.Grown, Kind) < 0 && Kind != PieceKinds.Schematic;
+    public bool Built => !OfTheGround && Array.IndexOf(PieceKinds.Grown, Kind) < 0 && Kind != PieceKinds.Object;
 
     /// <summary>The same unit at its <paramref name="image"/>-th image.</summary>
     public PieceId At(int image) => this with { Image = image };

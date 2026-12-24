@@ -65,9 +65,9 @@ public static class TreeCriteria
     public static readonly Criterion TreeOffEnclosure = Off("tree off enclosure", "A tree's foot keeps the limit from an enclosure's open blocks.",
         PieceKinds.Enclosure, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
 
-    /// <summary>A tree stands clear of a schematic.</summary>
-    public static readonly Criterion TreeOffSchematic = Off("tree off schematic", "A tree's foot keeps the limit from a schematic.",
-        PieceKinds.Schematic, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
+    /// <summary>A tree stands clear of an object.</summary>
+    public static readonly Criterion TreeOffObject = Off("tree off object", "A tree's foot keeps the limit from an object.",
+        PieceKinds.Object, nameof(KeptClearLeast), KeptClearLeast, DressingRules.KeptClear);
 
     /// <summary>A tree stands in no water or lava.</summary>
     public static readonly Criterion TreeOffFluid = Off("tree off fluid", "A tree's foot stands in no column of a fluid.",
@@ -110,7 +110,7 @@ public static class TreeCriteria
     private static readonly IReadOnlyList<Criterion> Distances =
     [
         TreeOffGoal, TreeOffGoalMarker, TreeOffSpawnGround, TreeOffWoolGround, TreeOffDoorApproach, TreeOffKeptClear, TreeOffGamePieces,
-        TreeOffSpawner, TreeOffEnclosure, TreeOffSchematic, TreeOffFluid, TreeOutsideHouse, TreeOffBoulder, TreeOffChest, TreeOffPaving,
+        TreeOffSpawner, TreeOffEnclosure, TreeOffObject, TreeOffFluid, TreeOutsideHouse, TreeOffBoulder, TreeOffChest, TreeOffPaving,
         TreeBackFromRoad, TreeBackFromHouse,
     ];
 

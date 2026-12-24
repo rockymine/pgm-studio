@@ -12,9 +12,9 @@ public static class LossCriteria
     /// <summary>The share of its crown a tree may lose without a complaint.</summary>
     public const double CrownLoss = 0.5;
 
-    /// <summary>A boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
+    /// <summary>A boulder, house, object or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
     public static readonly Criterion PropKeepsItsBlocks = new("prop keeps its blocks", CriteriaGroups.Pieces,
-        "A boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud] },
+        "A boulder, house, object or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Object, PieceKinds.Cloud] },
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Severity.Decline, [Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share)]);
 
@@ -36,9 +36,9 @@ public static class LossCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most(nameof(CrownLoss), CrownLoss, MeasureUnit.Share)) with { Against = StampParts.Crown };
 
-    /// <summary>A tree, boulder or schematic keeps a block of its foot.</summary>
+    /// <summary>A tree, boulder or object keeps a block of its foot.</summary>
     public static readonly Criterion TreeKeepsItsFoot = Criterion.Complaint("tree keeps its foot", CriteriaGroups.Pieces,
-        "Other pieces leave a tree, boulder or schematic at least one block of its foot.", Subject.Map with { Only = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Schematic] },
+        "Other pieces leave a tree, boulder or object at least one block of its foot.", Subject.Map with { Only = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object] },
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Limit.Most("foot lost", 0.99, MeasureUnit.Share)) with { Against = StampParts.Foot };
 

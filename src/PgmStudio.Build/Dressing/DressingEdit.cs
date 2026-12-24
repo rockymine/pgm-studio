@@ -54,7 +54,7 @@ public static class DressingEdit
     /// says what each id is, the same shape a plan's markers take.</summary>
     private static string Mint(PlacedProp prop, IReadOnlySet<string> taken)
     {
-        var kind = PlacedProp.KindOf(prop) ?? "prop";
+        var kind = PlacedProp.PieceOf(prop);
         var next = 1;
         while (taken.Contains($"{kind}-{next}")) next++;
         return $"{kind}-{next}";

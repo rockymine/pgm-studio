@@ -116,7 +116,7 @@ public static class DressingJson
             TreeProp tree => (tree.Style, "tree", key => tree with { StyleKey = key }),
             BoulderProp boulder => (boulder.Style, "boulder", key => boulder with { StyleKey = key }),
             HouseProp house => (new HouseStyleRef { Shell = house.Style }, "house", key => house with { StyleKey = key }),
-            SchematicProp schematic => (schematic.Style, Vocabulary.PieceKinds.Schematic, key => schematic with { StyleKey = key }),
+            RecipeProp stated => (stated.Style, StatedRecipes.Kind, key => stated with { StyleKey = key }),
             _ => (null, "", _ => prop),
         };
 
@@ -164,6 +164,9 @@ public static class DressingJson
                 if (HouseStyleJson.Unreadable(shell, "shell") is { } unreadable)
                     throw new DressingParseException($"recipe '{key}'", unreadable.Field, unreadable.Detail);
             }
+            if (value is JsonObject tree && tree["kind"].Word() == PieceKinds.Tree && BlockListOf(tree) is { } field)
+                throw new DressingParseException($"recipe '{key}'", field,
+                    $"states a tree block by block, and one is stated with the kind {StatedRecipes.Kind}, a label and parts");
             try
             {
                 if (value.Deserialize<PropStyle>(Options) is { } style) styles[key] = style;
@@ -172,17 +175,25 @@ public static class DressingJson
             {
                 throw Fault($"recipe '{key}'", ex);
             }
-            var body = styles.GetValueOrDefault(key) switch
-            {
-                TreeStyle tree => tree.Body,
-                SchematicStyle schematic => schematic.Body,
-                _ => null,
-            };
-            if (PropBody.Twice(body) is { } twice)
-                throw new DressingParseException($"recipe '{key}'", "body",
-                    $"states the block at ({twice.X}, {twice.Y}, {twice.Z}) twice");
+            if (styles.GetValueOrDefault(key) is RecipeStyle stated) Check(stated, $"recipe '{key}'");
         }
         return styles;
+    }
+
+    private static string? BlockListOf(JsonObject tree) =>
+        tree["form"].Word() is { } form && !form.Equals(TreeForms.Template, StringComparison.OrdinalIgnoreCase) ? "form" : tree["body"] is not null ? "body" : null;
+
+    private static void Check(RecipeStyle recipe, string subject)
+    {
+        if (!StatedRecipes.Labels.Contains(recipe.Label))
+            throw new DressingParseException(subject, "label", $"is '{recipe.Label}', not one of {string.Join(", ", StatedRecipes.Labels)}");
+        for (var index = 0; index < recipe.Parts.Count; index++)
+            if (recipe.Parts[index] is not { Name.Length: > 0, Blocks: not null })
+                throw new DressingParseException(subject, $"parts[{index}]", "states no name or no blocks");
+        if (recipe.Parts.CountBy(part => part.Name).FirstOrDefault(part => part.Value > 1).Key is { } name)
+            throw new DressingParseException(subject, "parts", $"states the part '{name}' twice");
+        if (recipe.Twice() is { } twice)
+            throw new DressingParseException(subject, "parts", $"states the block at {twice} twice");
     }
 
     /// <summary>A placement carrying the recipe its key names. A key that names nothing is a refusal rather
@@ -192,18 +203,18 @@ public static class DressingJson
         PlacedProp prop, Dictionary<string, PropStyle> styles, string subject) => prop switch
     {
         IPointPlacement { Turn: var turn } when !IPointPlacement.Turns.Contains(turn) => throw Unturnable(subject, turn),
-        IPointPlacement { Height: Height.Area { Difference: not 0 } over } =>
+        IPointPlacement { Height: Height.Area { Difference: not 0 } over } and not RecipeProp =>
             throw new DressingParseException(subject, "height", $"is {over.Difference} over the ground, and only 0 is built"),
         IPointPlacement { Height: Height.Local } => throw new DressingParseException(subject, "height", "follows each column, and only a height over the ground or a course is built"),
         CloudProp { Course: null } => throw new DressingParseException(subject, "height", "states no course for the cloud to float at"),
-        CloudProp { Course: < 1 or >= Minecraft.Anvil.VoxelWorld.MaxHeight } cloud =>
-            throw new DressingParseException(subject, "height", $"is y{cloud.Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
-        TreeProp or BoulderProp or SchematicProp when ((IPointPlacement)prop).Course is { } course =>
-            throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedProp.KindOf(prop)} is built on the ground only"),
+        CloudProp or RecipeProp when ((IPointPlacement)prop).Course is < 1 or >= Minecraft.Anvil.VoxelWorld.MaxHeight =>
+            throw new DressingParseException(subject, "height", $"is y{((IPointPlacement)prop).Course}, not between y1 and y{Minecraft.Anvil.VoxelWorld.MaxHeight - 1}"),
+        TreeProp or BoulderProp when ((IPointPlacement)prop).Course is { } course =>
+            throw new DressingParseException(subject, "height", $"is y{course}, and a {PlacedProp.PieceOf(prop)} is built on the ground only"),
         TreeProp tree => tree with { Style = Recipe<TreeStyle>(styles, tree.StyleKey, subject) },
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
         HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
-        SchematicProp schematic => schematic with { Style = Recipe<SchematicStyle>(styles, schematic.StyleKey, subject) },
+        RecipeProp stated => stated with { Style = Recipe<RecipeStyle>(styles, stated.StyleKey, subject) },
         ChestProp chest => Checked(chest, subject),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
         _ => prop,
@@ -275,7 +286,7 @@ public static class DressingJson
     private static string StyleWord(PropStyle style) => style switch
     {
         TreeStyle => "tree", BoulderStyle => "boulder", HouseStyleRef => "house",
-        SchematicStyle => Vocabulary.PieceKinds.Schematic, _ => "different",
+        RecipeStyle => "stated", _ => "different",
     };
 
     public static string SerializeProp(PlacedProp prop) => JsonSerializer.Serialize(prop, Options);
@@ -393,40 +404,8 @@ public static class DressingJson
         foreach (var prop in props) UpgradeProp(prop as JsonObject);
         TerrainThemeJson.Upgrade(node);
         if (node is JsonObject document)
-        {
             Registered(document);
-            Schematics(document);
-        }
         return node;
-    }
-
-    /// <summary>
-    /// Read every copied tree recipe that names no cut as the schematic it is, and every tree placement wearing
-    /// one as a schematic placement. <c>copied</c> means cut out of a world; a body written into a document by
-    /// hand names no world, so it is a body the map states rather than a tree the library cut. The
-    /// body and its builder carry over, and the tree's other fields, which a copy never reads, are dropped.
-    /// </summary>
-    private static void Schematics(JsonObject document)
-    {
-        if (document["styles"] is not JsonObject styles) return;
-        var made = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (key, node) in styles.ToList())
-        {
-            if (node is not JsonObject recipe || recipe["kind"].Word() != "tree" || recipe["form"].Word() != "copied"
-                || recipe["cut"] is not null) continue;
-            var schematic = new JsonObject { ["kind"] = Vocabulary.PieceKinds.Schematic };
-            if (recipe["body"] is { } body) schematic["body"] = body.DeepClone();
-            if (recipe["builder"] is { } builder) schematic["builder"] = builder.DeepClone();
-            styles[key] = schematic;
-            made.Add(key);
-        }
-        if (made.Count == 0) return;
-
-        IEnumerable<JsonObject> props = document["props"] is JsonArray list ? list.OfType<JsonObject>()
-            : document["kind"] is not null ? [document] : [];
-        foreach (var prop in props)
-            if (prop["kind"].Word() == "tree" && prop["style"].Word() is { } key && made.Contains(key))
-                prop["kind"] = Vocabulary.PieceKinds.Schematic;
     }
 
     /// <summary>
@@ -453,7 +432,7 @@ public static class DressingJson
         {
             if (node is not JsonObject prop) continue;
             var kind = prop["kind"] is JsonValue k && k.TryGetValue<string>(out var name) ? name : null;
-            if (kind is not ("tree" or "boulder" or "house" or Vocabulary.PieceKinds.Schematic)) continue;
+            if (kind is not ("tree" or "boulder" or "house" or StatedRecipes.Kind)) continue;
             // A prop already naming its recipe is one this has read before: the key is a string where an
             // unlifted recipe is an object (a house's shell) or a spread of fields (a tree's, a boulder's).
             if (prop["style"] is JsonValue) continue;
@@ -487,7 +466,7 @@ public static class DressingJson
         {
             "tree" => ["form", "species", "wood", "height", "stems", "leader", "flow", "branchAngle", "levels", "whorled",
                        "leafSize", "body", "cut", "builder"],
-            Vocabulary.PieceKinds.Schematic => ["body", "builder"],
+            StatedRecipes.Kind => ["label", "parts", "cut", "builder"],
             _ => ["form", "size", "rock"],
         };
 
@@ -512,10 +491,8 @@ public static class DressingJson
                 ? Slug(shell) : "building";
         if (kind == "boulder") return $"{Text("form", "round")}-{Number("size", 4)}";
 
-        var blocks = recipe["body"] is JsonArray body ? body.Count : 0;
-        if (kind == Vocabulary.PieceKinds.Schematic || (Text("form", "template") == "copied" && recipe["cut"] is null))
-            return $"schematic-{blocks}";
-        if (Text("form", "template") == "copied") return $"copied-{blocks}";
+        if (kind == StatedRecipes.Kind)
+            return $"{Text("label", PieceKinds.Object)}-{(recipe["parts"] as JsonArray ?? []).Sum(part => (part?["blocks"] as JsonArray)?.Count ?? 0)}";
         return $"{Slug(Text("species", "oak"))}-{Number("height", 12)}";
     }
 

@@ -138,16 +138,16 @@ public sealed class MirrorCentreWorldTests
         { "surface": { "material": { "kind": "solid", "id": 170, "data": 4 } } }
         """;
 
-    /// <summary>A copied body holding a door with its hinge right, a vine on one side, a lever, a rail and a bed's head.</summary>
+    /// <summary>An object holding a door with its hinge right, a vine on one side, a lever, a rail and a bed's head.</summary>
     private const string Furniture = """
-        { "id": "furniture", "kind": "schematic", "x": 30, "z": 26, "style": "furniture" }
+        { "id": "furniture", "kind": "recipe", "x": 30, "z": 26, "style": "furniture" }
         """;
 
     private const string FurnitureStyle = """
-        { "kind": "schematic", "body": [
+        { "kind": "recipe", "label": "object", "parts": [{ "name": "body", "blocks": [
             [-4, 0, 0, 1, 0], [-4, 1, 0, 64, 1], [-4, 2, 0, 64, 9],
             [-2, 0, 0, 1, 0], [-2, 1, 0, 1, 0], [-1, 1, 0, 106, 2],
-            [1, 0, 0, 1, 0], [1, 1, 0, 69, 5], [3, 0, 0, 1, 0], [3, 1, 0, 66, 6], [5, 0, 0, 1, 0], [5, 1, 0, 26, 9] ] }
+            [1, 0, 0, 1, 0], [1, 1, 0, 69, 5], [3, 0, 0, 1, 0], [3, 1, 0, 66, 6], [5, 0, 0, 1, 0], [5, 1, 0, 26, 9] ] }] }
         """;
 
     private const string QuartzRoad = """

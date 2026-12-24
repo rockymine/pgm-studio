@@ -1,4 +1,4 @@
-#:project ../src/PgmStudio.Api/PgmStudio.Api.csproj
+#:project ../src/PgmStudio.Build/PgmStudio.Build.csproj
 // A file-based app turns reflection-based JSON off by default, and a recipe's body is serialized that way.
 #:property JsonSerializerIsReflectionEnabledByDefault=true
 // It runs under `dotnet run` and is never published ahead-of-time, so the AOT analysers have nothing to guard.
@@ -29,19 +29,15 @@
 // A row opens for a wool tree as well, whether or not --wool files it, so the rows are the world's rather than
 // the run's and one flag does not move every row behind it.
 // The cut is written to --json=<file>, the seed folder's src/PgmStudio.Build/Library/trees.json where none is
-// named: every tree under its name, with the foot it stands on in the world and the recipe the library answers for
-// it, one body row to a line so a re-cut diffs by the block. The library seed matches a stored tree by its cut — the
+// named: every tree under its name, with the foot it stands on in the world, its builder and its blocks, one row
+// to a line so a re-cut diffs by the block. The library seed matches a stored tree by its cut — the
 // world it came from and the foot it stood on — so a re-cut updates the same rows, a relabelled row renames them,
 // and nothing is duplicated. A board reads a tree from the studio it is driven against, whose seeded rows are this
 // file's.
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using PgmStudio.Geom;
-using PgmStudio.Api.Services;
-using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
 
 var positional = args.Where(arg => !arg.StartsWith("--")).ToList();
@@ -217,36 +213,18 @@ foreach (var (treeName, foot, blocks) in named)
 }
 if (dry) return 0;
 
-var cutFrom = Path.GetFullPath(worldDir).TrimEnd('/');
-var cutAt = DateTime.UtcNow;
-TreeStyleRow RowOf(string treeName, BlockPlace foot, int[][] blocks) => new()
-{
-    Name = treeName,
-    Form = "copied",
-    Height = blocks.Max(cell => cell[1]) - blocks.Min(cell => cell[1]) + 1,
-    Body = JsonSerializer.Serialize(blocks),
-    CutWorld = cutFrom,
-    CutX = foot.X,
-    CutY = foot.Y,
-    CutZ = foot.Z,
-    CutAt = cutAt,
-    CutBuilder = builder,
-};
-
 // ── into the seed folder, the cut as the library seed and a board read it ─────────────────────────────
 var text = new StringBuilder();
 text.Append($"{{\n  \"world\": {JsonSerializer.Serialize(worldName)},\n  \"trees\": {{");
 var first = true;
 foreach (var (treeName, foot, blocks) in named)
 {
-    var style = JsonNode.Parse(DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(RowOf(treeName, foot, blocks))))!.AsObject();
-    var rows = style["body"]!.AsArray().Select(cell => cell!.ToJsonString());
-    style.Remove("body");
+    var rows = blocks.Select(cell => JsonSerializer.Serialize(cell));
+    var built = builder is null ? "" : $"\"builder\": {JsonSerializer.Serialize(builder)}, ";
     text.Append(first ? "\n" : ",\n");
     first = false;
-    text.Append($"    {JsonSerializer.Serialize(treeName)}: {{\"foot\": [{foot.X}, {foot.Y}, {foot.Z}], \"style\": ")
-        .Append(style.ToJsonString()[..^1]).Append(",\"body\":[\n      ")
-        .Append(string.Join(",\n      ", rows)).Append("\n    ]}}");
+    text.Append($"    {JsonSerializer.Serialize(treeName)}: {{\"foot\": [{foot.X}, {foot.Y}, {foot.Z}], {built}\"body\": [\n      ")
+        .Append(string.Join(",\n      ", rows)).Append("\n    ]}");
 }
 text.Append("\n  }\n}\n");
 File.WriteAllText(snapshot, text.ToString());

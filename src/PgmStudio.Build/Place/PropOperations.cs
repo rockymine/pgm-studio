@@ -1,10 +1,11 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build;
 
-/// <summary>Places the props that stand at one point: trees, boulders, chests, schematics and clouds.</summary>
+/// <summary>Places the props that stand at one point: trees, boulders, chests, clouds and every stated recipe.</summary>
 public static class PropOperations
 {
     /// <summary>Lays a prop and its copies, or none and an answer.</summary>
@@ -21,12 +22,13 @@ public static class PropOperations
 
         var laid = seats.Select(seat => Laid(site, seat)).ToList();
         dressing.Count(copies.Id.Kind, seats.Count);
-        if (prop is not BoulderProp && PropLanding.Cut(copies.Id, laid) is { } cut) dressing.Answers.Add(cut);
-        if (prop is SchematicProp schematic) Credit(dressing.SchematicBuilders, schematic.Style.Builder);
-        if (prop is TreeProp { Style: { Form: TreeForm.Copied } copied }) Credit(dressing.TreeBuilders, copied.Builder);
+        if (!StandsWhole(copies.Id) && PropLanding.Cut(copies.Id, laid) is { } cut) dressing.Answers.Add(cut);
+        if (prop is RecipeProp { Style: var stated }) Credit(stated.Label == PieceKinds.Tree ? dressing.TreeBuilders : dressing.ObjectBuilders, stated.Builder);
     }
 
-    private static ReadyPiece Owned<T>(PropCopies<T> copies, ReadyPiece ready) where T : PlacedProp => copies.Prop is not TreeProp ? ready
+    private static bool StandsWhole(PieceId piece) => piece.Kind is PieceKinds.Boulder or PieceKinds.House;
+
+    private static ReadyPiece Owned<T>(PropCopies<T> copies, ReadyPiece ready) where T : PlacedProp => copies.Id.Kind != PieceKinds.Tree ? ready
         : ready with { Piece = ready.Piece with { Id = copies.Pieces.First(first => first.Placement.Frame.Origin == ready.Piece.Placement.Frame.Origin).Id } };
 
     private static PropLanding Laid(BuildSite site, PropSite seat)
@@ -37,7 +39,7 @@ public static class PropOperations
         var landing = new PropLanding(site.World, [.. seat.Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z))],
             lands.Where(at => site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece == piece.Id).ToHashSet());
         if (landing.Landed.Count > 0) dressing.Raise(piece);
-        if (seat.Prop is BoulderProp) dressing.Stamps.Add(new PropStamp(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
+        if (StandsWhole(piece.Id)) dressing.Stamps.Add(new PropStamp(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
         else dressing.Clips.AddRange(seat.Wanted.Zip(stood).Where(at => !landing.Landed.Contains(at.Second.At))
             .Select(at => new PropClip(piece.Id, at.Second.At.X, at.Second.At.Y, at.Second.At.Z, at.First.Block.Id, at.Second.Id)));
         return landing;

@@ -111,13 +111,13 @@ public sealed class WorldLayerTests
     public async Task A_storey_reads_the_record_for_the_courses_it_shows()
     {
         var record = new WorldProvenance();
-        record.Lay(0, 0, 20, 25, new PieceId(PieceKinds.Schematic, "m1", 0));   // the world's top, y25
+        record.Lay(0, 0, 20, 25, new PieceId(PieceKinds.Object, "m1", 0));   // the world's top, y25
 
         var deck = WorldLayer.Of(Board(), Spans(), "deck", record)!;
         var yard = WorldLayer.Of(Board(), Spans(), "yard", record)!;
 
         // The deck storey shows the column's own top, so the claim is what it was recorded as.
-        await Assert.That(deck.Provenance.TopAt(0, 0)?.Piece).IsEqualTo(new PieceId(PieceKinds.Schematic, "m1", 0));
+        await Assert.That(deck.Provenance.TopAt(0, 0)?.Piece).IsEqualTo(new PieceId(PieceKinds.Object, "m1", 0));
         // The yard storey tops out at the hut on y8, which the mast's claim never described. The hut stands
         // over the layer's drawn span, so nothing is attributed to it rather than the mast being.
         await Assert.That(yard.Provenance.TopAt(0, 0)?.Piece).IsNull();
@@ -131,7 +131,7 @@ public sealed class WorldLayerTests
         for (var y = 5; y <= 8; y++) world.SetBlock(0, y, 0, 0, 0);   // no hut: the yard's own top is y4
         var record = new WorldProvenance();
         record.Lay(0, 0, 0, 4);
-        record.Lay(0, 0, 20, 25, new PieceId(PieceKinds.Schematic, "m1", 0));
+        record.Lay(0, 0, 20, 25, new PieceId(PieceKinds.Object, "m1", 0));
 
         var yard = WorldLayer.Of(world, Spans(), "yard", record)!;
 

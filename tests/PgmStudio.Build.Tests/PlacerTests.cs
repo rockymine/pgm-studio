@@ -36,7 +36,7 @@ public sealed class PlacerTests
         {
             Masks = [new PgmStudio.Build.Paint.BlockMask([(Blocks.Air, null)])],
         };
-        Placer.Place(world, record, new Stamp([part]), new Piece(new PieceId(PieceKinds.Schematic, "s", 0), new Placement(default, new Height.Absolute(4)), house));
+        Placer.Place(world, record, new Stamp([part]), new Piece(new PieceId(PieceKinds.Object, "s", 0), new Placement(default, new Height.Absolute(4)), house));
 
         await Assert.That(world.GetBlock(0, 4, 0).Id).IsEqualTo(Blocks.Chest);
         await Assert.That(world.GetBlock(1, 4, 0).Id).IsEqualTo(Blocks.Stone);

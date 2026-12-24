@@ -1129,14 +1129,14 @@ ground.
 | Field | On | Takes | Says |
 |---|---|---|---|
 | `id` | a thing | any name, unique in the sketch | what the layers, the provenance and the stages call it |
-| `kind` | a thing | a `PieceKinds` word, `schematic` for a hand-built body | what the thing is; the build record names the thing's columns by this kind and its id |
+| `kind` | a thing | a `PieceKinds` word, `object` for one built by hand | what the thing is; the build record names the thing's columns by this kind and its id |
 | `name` | a thing | any text | what an author reads it as |
 | `thing` | a layer | a thing's id | that the layer is one slice of that thing |
 | `seat` | a layer | `ground` | that the layer's floors are taken from the ground beneath it rather than stated absolutely |
 
 The document refuses a thing with no id or an id stated twice (`SK36`) and a kind outside the three (`SK37`), and
-complains of a layer naming a thing `things` does not state (`SK35`); such a layer still draws a thing, read as a
-schematic.
+complains of a layer naming a thing `things` does not state (`SK35`); such a layer still draws a thing, read as an
+object.
 
 **An enclosure is a derived structure.** It is never stated in `things`: each enclosure shape is a thing of kind
 `structure` under its own id, and its floor, fill and bedrock ring are drawn on its parts layer,
@@ -2576,13 +2576,17 @@ it the recipes a tree, a boulder or a building names by key. One of each:
   { "id": "d4", "kind": "house", "seed": 4, "wings": [ { "corners": [[-22, -16], [-14, -8]] } ],
     "front": "north", "style": "croft" },
   { "id": "d5", "kind": "tree", "seed": 5, "x": -32, "z": 2, "layer": "ground", "style": "birch-12" },
-  { "id": "d6", "kind": "boulder", "seed": 6, "x": -8, "z": 14, "style": "cairn-3" }
+  { "id": "d6", "kind": "boulder", "seed": 6, "x": -8, "z": 14, "style": "cairn-3" },
+  { "id": "d7", "kind": "recipe", "seed": 7, "x": 14, "z": 2, "turn": 90, "style": "crate" }
   ],
   "styles": {
     "croft": { "kind": "house", "shell": { "roof": { "form": "gable", "pitch": 1 } } },
-    "birch-12": { "kind": "tree", "form": "template", "species": "birch", "height": 12 },
+    "birch-12": { "kind": "tree", "species": "birch", "height": 12 },
     "cairn-3": { "kind": "boulder", "form": "cairn", "size": 3,
-                 "rock": { "kind": "solid", "id": 1, "data": 0 } }
+                 "rock": { "kind": "solid", "id": 1, "data": 0 } },
+    "crate": { "kind": "recipe", "label": "object", "builder": "rockymine",
+               "parts": [ { "name": "box", "blocks": [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0]] },
+                          { "name": "lid", "blocks": [[0, 1, 0, 126, 0], [1, 1, 0, 126, 0]] } ] }
   } } }
 ```
 
@@ -2591,14 +2595,28 @@ The three geometries are visible in the shape of the entries: a marker carries `
 wings, each the two opposite corners of a rectangle. `pave` and `bank` are full terrain materials, so any of the fourteen kinds
 in `library.md` may stand there.
 
-**What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a schematic each carry
+**What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a stated recipe each carry
 a `style` key into the document's own `styles` registry, and the registry states each recipe once — a board
 carrying hundreds of trees over a few dozen recipes stores the recipes and not the repetition, and changing one
 changes every placement wearing it. A recipe names its kind the way a placement does, so one registry holds all
-four; the key is read off the recipe (`oak-10`, `copied-716`, `schematic-40`, `angular-6`), so it says what
-it is rather than counting, and two recipes that read the same way are numbered rather than collapsed. A
-copied tree's key and a schematic's count their blocks, which is the one thing about a body that reads at a
-glance. A hand-built body is a schematic: a copied tree recipe stating no `cut` is read as one.
+four; the key is read off the recipe (`oak-10`, `tree-716`, `object-40`, `angular-6`), so it says what
+it is rather than counting, and two recipes that read the same way are numbered rather than collapsed. The key of
+a stated recipe is its label and its number of blocks.
+
+**A stated recipe is a list of parts under a label.** A style of kind `recipe` is an object the document describes
+block by block, and a placement of kind `recipe` stands it on the board, one piece of the build record per symmetry image.
+
+| Field | Takes | Says |
+|---|---|---|
+| `label` | `house`, `tree`, `boulder` or `object`, absent `object` | what it is; the build record lists its pieces under this kind, and the criteria of the kind are asked of it |
+| `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name |
+| `blocks` | rows of `[x, y, z, id, data]` | the blocks in the recipe's own frame: 0, 0 is the anchor, `y` 0 stands on the ground, facing north |
+| `builder` | a Minecraft name | who built it, credited in `map.xml` |
+| `cut` | `{world, x, y, z, at}` | where in a world it was taken from |
+
+The document is refused (`DR-DOC`) for a label outside the four, a part with no name or no blocks, two parts of one name
+and two rows for one block. A leaf block stands without decaying. A copied tree is a recipe labelled `tree` with the parts
+`foot`, `trunk` and `crown`; a tree of kind `tree` is always grown from its species, and one stating a block list is refused.
 
 A key naming no recipe is a **refusal**, not a fallback: a tree built as a stock oak because its recipe went
 missing is a map that differs from the one the author drew, and nothing downstream could tell. A document
@@ -2620,7 +2638,7 @@ placement already on the board is made of is never rewritten by a later pick. Th
 the key: a map holds a snapshot and never a foreign key into the library, and a number that looks resolvable
 and is not would read as one.
 
-**Every thing placed at a point states one placement.** A tree, a boulder, a schematic, a chest and a cloud each
+**Every thing placed at a point states one placement.** A tree, a boulder, a stated recipe, a chest and a cloud each
 store `x` and `z` for the anchor column, `turn`, and `height` (`IPointPlacement`). `turn` is 0, 90, 180 or 270 degrees
 clockwise as the canvas draws it, absent 0, and any other value refuses the document (`DR-DOC`). The body's cells
 swing about the anchor and every block with a direction turns with them (`BlockGeometry.Turned`). A symmetry image
@@ -2629,10 +2647,12 @@ north before its turn. The inspector offers the four turns as chips.
 
 **A missing height stands the thing on the ground.** `height` is `{"over": n}`, a height difference over the
 ground, or `{"at": y}`, an absolute course. A chest at a course stands exactly there on whatever holds it up, and a
-cloud states the course its base floats at. A height difference other than 0, a tree, boulder or schematic at a
-course, and a cloud with no course each refuse the document (`DR-DOC`).
+cloud states the course its base floats at. A stated recipe takes either: `over` counts from
+the lowest ground under its lowest course. At a course nothing under it is asked, and it keeps clear of rooms and of what is
+kept free as any prop does. A height difference other than 0 on anything else, a grown tree or boulder at a course, and a
+cloud with no course each refuse the document (`DR-DOC`).
 
-**A clipped tree or schematic names every block it did not land.** A body is written wherever it meets air, so
+**A clipped tree or object names every block it did not land.** A body is written wherever it meets air, so
 a block meeting terrain, a boulder or another prop is skipped. The dressing reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
@@ -2640,8 +2660,8 @@ or more inside something standing, is a `DR-CUT` report. A building and a boulde
 to their stamps instead.
 
 **A tree is judged by its parts.** The record names three: `foot`, the lowest course; `trunk`, the wood from there up; and
-`crown`, the leaves with the wood that branches among them. On a copied tree the trunk is the wood under the lowest leaf and
-the wood stacked on the foot. A cloud names each lobe, `lobe/1` the main one.
+`crown`, the leaves with the wood that branches among them. A stated recipe names its own parts. On a copied tree the trunk is
+the wood under the lowest leaf and the wood stacked on the foot. A cloud names each lobe, `lobe/1` the main one.
 
 **A cloud is a closed body.** Its lobes are filled whole over the flat base, and the fix `single blocks` of the ground
 (`SingleBlocks.Even`) runs over its top once, which takes the lone block off each dome. The outer layer is clear glass, the

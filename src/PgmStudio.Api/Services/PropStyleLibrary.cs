@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using System.Text.Json;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
@@ -32,19 +33,12 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         PictureSprites sprites, CancellationToken ct = default)
         => [.. (await store.ListTreesAsync(ct)).Select(row => (row, ListedCard(TreeProp(row), TreeOf(row), sprites)))];
 
-    public static TreeStyle TreeOf(TreeStyleRow row) => new()
-    {
-        Form = TreeForms.Canonical(row.Form) == TreeForms.Copied ? TreeForm.Copied : TreeForm.Template,
-        Species = TreeForms.Canonical(row.Form) == TreeForms.Copied ? null : TreeSpeciesNames.Canonical(row.Species),
-        Height = row.Height,
-        Body = BodyOf(row.Body),
-        Builder = TreeForms.Canonical(row.Form) == TreeForms.Copied && row.CutBuilder is { Length: > 0 } builder
-            ? builder : null,
-        Cut = TreeForms.Canonical(row.Form) == TreeForms.Copied
-              && row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }
-            ? new WorldCut(row.CutWorld, x, y, z, row.CutAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null)
-            : null,
-    };
+    /// <summary>A row as the dressing document states it: a species, or the blocks of a copied tree as a recipe.</summary>
+    public static PropStyle TreeOf(TreeStyleRow row) => TreeForms.Canonical(row.Form) != TreeForms.Copied
+        ? new TreeStyle { Species = TreeSpeciesNames.Canonical(row.Species), Height = row.Height }
+        : RecipeStyle.TreeOf(BodyOf(row.Body), row.CutBuilder is { Length: > 0 } builder ? builder : null,
+            row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }
+                ? new WorldCut(row.CutWorld, x, y, z, row.CutAt is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null) : null);
 
     /// <summary>The tree gate a save passes: a <c>copied</c> recipe states where it was cut
     /// (<see cref="DressingRules.UncutCopy"/>), and a template the species it grows as (<c>RQ1</c>).</summary>
@@ -69,7 +63,7 @@ public sealed class PropStyleLibrary(PropStyleStore store)
             Form = TreeForms.Canonical(req.Form),
             Species = copied ? null : TreeSpeciesNames.Canonical(req.Species),
             Height = copied
-                ? new TreeStyle { Form = TreeForm.Copied, Body = req.Body }.BodyHeight
+                ? BlockRow.Courses(BlockRow.Of(req.Body))
                 : Math.Clamp(req.Height, 5, 40),
             Body = copied && req.Body is { Length: > 0 } ? JsonSerializer.Serialize(req.Body) : "",
             CutWorld = cut?.World,
@@ -81,18 +75,18 @@ public sealed class PropStyleLibrary(PropStyleStore store)
         };
     }
 
-    /// <summary>A tree cut out of a world as its library row: its recipe, its world and its foot.</summary>
-    public static TreeStyleRow RowOf(string name, string world, BlockPlace foot, TreeStyle tree) => new()
+    /// <summary>A tree cut out of a world as its library row.</summary>
+    public static TreeStyleRow RowOf(string world, CutTree tree) => new()
     {
-        Name = name,
+        Name = tree.Name,
         Form = TreeForms.Copied,
         Species = null,
-        Height = tree.BodyHeight,
-        Body = tree.Body is { Count: > 0 } body ? JsonSerializer.Serialize(body) : "",
+        Height = BlockRow.Courses(BlockRow.Of(tree.Body)),
+        Body = tree.Body.Length > 0 ? JsonSerializer.Serialize(tree.Body) : "",
         CutWorld = world,
-        CutX = foot.X,
-        CutY = foot.Y,
-        CutZ = foot.Z,
+        CutX = tree.Foot.X,
+        CutY = tree.Foot.Y,
+        CutZ = tree.Foot.Z,
         CutBuilder = tree.Builder is { } builder && builder.Trim() is { Length: > 0 } named ? named : null,
     };
 
@@ -120,8 +114,11 @@ public sealed class PropStyleLibrary(PropStyleStore store)
     public static string CardOf(TreeStyleSaveRequest draft, PictureSprites sprites)
         => StageCard(TreeProp(RowOf(draft)), TreeOf(RowOf(draft)), sprites);
 
-    private static TreeProp TreeProp(TreeStyleRow row)
-        => new() { Id = "sample", X = 0, Z = 0, Seed = 7, Style = TreeOf(row) };
+    private static PlacedProp TreeProp(TreeStyleRow row) => TreeOf(row) switch
+    {
+        RecipeStyle copied => new RecipeProp { Id = "sample", Seed = 7, Style = copied },
+        var species => new TreeProp { Id = "sample", Seed = 7, Style = (TreeStyle)species },
+    };
 
     // ── boulders ──────────────────────────────────────────────────────────────────────────────────────
     public async Task<IReadOnlyList<(BoulderStyleRow Row, LibraryCard Card)>> ListBouldersAsync(
