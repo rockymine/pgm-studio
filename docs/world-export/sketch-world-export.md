@@ -201,7 +201,8 @@ of the map that laid it.
 
 **The export runs one leg after the build, whatever the ground.** `MapExport.WriteBuilt(doc, built,
 intent, layoutJson?)` projects the intent with every piece where the build log has it, asks `MapFileCheck` of
-the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML, which it reads back (`MapFileReadBack`). `BuildAndWrite` is
+the document and the judge of the built map (`MapCriteria`), asks the reader what it finds in the stored documents
+(`DocumentCheck`) and writes the XML, which it reads back (`MapFileReadBack`). `BuildAndWrite` is
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `WriteBuilt`; a board script
 that built its own world with `BuildOn` calls `WriteBuilt` directly, with no layout.
 

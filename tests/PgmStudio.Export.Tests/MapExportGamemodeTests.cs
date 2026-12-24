@@ -25,7 +25,7 @@ public sealed class MapExportGamemodeTests
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
-        await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("refused by unknown gamemode");
 
         // Every gate answers in the one finding shape: the rule, the sentence, and what it indicts.
         var finding = result.Refusal!.Findings.Single();
