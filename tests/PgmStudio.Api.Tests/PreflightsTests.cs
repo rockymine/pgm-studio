@@ -48,6 +48,29 @@ public sealed class PreflightsTests
         await Assert.That(gaps[0].GetProperty("message").GetString()).Contains("the void between a coast and a build region");
     }
 
+    [Test]
+    public async Task The_pre_flight_counts_the_goals_the_map_xml_holds()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var stored = await client.PutAsJsonAsync("/api/map/oneside/source", new
+        {
+            layout = JsonDocument.Parse(Layout).RootElement,
+            intent = JsonDocument.Parse("""
+                {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+                 "teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],
+                 "spawns":[{"team":"red","point":{"x":-26,"y":13,"z":0},"yaw":0}],
+                 "controlPoints":[{"name":"East Barrow","anchor":{"x":16,"y":0,"z":0}}]}
+                """).RootElement,
+            name = "One Side",
+        });
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/oneside/preflight");
+
+        await Assert.That(preflight.GetProperty("log").EnumerateArray().First().GetString()).StartsWith("Written: 2 teams · 2 capture points");
+    }
+
     /// <summary>Two islands with a wool on one and its capturing team, with the wool's monument, over the void.</summary>
     private const string OverVoid = """
         {"teams":[{"id":"red","name":"Red","color":"red"},{"id":"blue","name":"Blue","color":"blue"}],

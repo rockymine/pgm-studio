@@ -74,6 +74,21 @@ public static class Images
         };
     }
 
+    /// <summary>The iron cube on the <paramref name="k"/>-th image.</summary>
+    public static IronCube Image(this IronCube cube, Fold fold, int k)
+    {
+        var image = fold.Image(ColumnRect.FromSize(cube.MinX, cube.MinZ, RoomFrames.IronSpan, RoomFrames.IronSpan), k);
+        return cube with { MinX = image.MinX, MinZ = image.MinZ, Stamp = cube.Stamp.At(k) };
+    }
+
+    /// <summary>The redstone line on the <paramref name="k"/>-th image.</summary>
+    public static RedstoneLine Image(this RedstoneLine line, Fold fold, int k)
+    {
+        var (x1, z1) = fold.ImageCell(line.X1, line.Z1, k);
+        var (x2, z2) = fold.ImageCell(line.X2, line.Z2, k);
+        return line with { X1 = x1, Z1 = z1, X2 = x2, Z2 = z2, Stamp = line.Stamp.At(k) };
+    }
+
     /// <summary>The wall on the <paramref name="k"/>-th image, each corner on the block corner it lands on.</summary>
     public static WallStructure Image(this WallStructure wall, Fold fold, int k) => wall with
     {

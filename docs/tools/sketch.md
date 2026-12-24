@@ -252,6 +252,9 @@ over. The two are independent: a stair tread states a material and no thing, a t
 own height is not read — a one-block-tall subtract carves exactly as deep as a hundred-block one. That is the
 difference from a terraform modifier, and it is the whole of it: a modifier moves a surface, a subtract removes it.
 
+**A subtract drawn across the symmetry's seam is a hole in both halves.** Its cut and every image of its cut are taken
+from the ground of every image, so the other half of an island does not fill it.
+
 **A subtract with a lid over it is a roofed void, and it is the shortest way to state underground space.**
 A subtract has no `y` at all — it is a set of `(x, z)` cells, which is why its own height is not read — so it
 cannot hollow a column out from the middle. What it can do is state that a column is empty and let something

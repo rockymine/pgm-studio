@@ -9,7 +9,7 @@ public static class ScoringCheck
     /// <summary>Every fault of the pieces a match is scored with, each named once, on the piece its author stated.</summary>
     public static IEnumerable<Finding> Check(MapIntent intent)
     {
-        var played = SymmetryExpander.Expand(intent);
+        var played = intent.Played();
         var hills = played.ControlPoints ?? [];
         var stated = hills.Where(hill => hill.Stamp.Image == 0).ToList();
         return [.. Boxes(intent, hills), .. Hills(stated), .. Ending(played, hills)];

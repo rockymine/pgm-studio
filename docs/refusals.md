@@ -132,6 +132,9 @@ refusal of one is a refusal of the other, each naming its `gate`. Both also list
 every criterion the map fails, which is a report where the criterion has no verdict. A report stops nothing. So
 `/criteria` and the preview name nothing the pre-flight leaves out.
 
+**What the drawn board and the built map both fail is listed once**, with the number of the built map. The drawn board
+is flat, so its walks are measured shorter or longer. A refusal of the drawn board stays.
+
 **Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each
 (`Findings.InOrder`). The findings under a refusal keep the order of the document they fault.
 

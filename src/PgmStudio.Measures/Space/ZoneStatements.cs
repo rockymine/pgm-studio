@@ -19,7 +19,7 @@ public sealed record ZoneStatements(
     public static ZoneStatements Of(Standing standing)
     {
         var intent = standing.Intent;
-        var expanded = SymmetryExpander.Expand(intent);
+        var expanded = intent.Played();
         var holes = (expanded.Build?.Holes ?? []).SelectMany(hole => hole.Cells()).ToHashSet();
         var zone = (expanded.Build?.Areas ?? []).SelectMany(area => area.Cells()).Where(cell => !holes.Contains(cell)).ToHashSet();
         var (first, second) = Teams(standing);
@@ -31,7 +31,7 @@ public sealed record ZoneStatements(
     /// <summary>Where each of the two teams stands, symmetry copies included; both empty without exactly two teams.</summary>
     public static (IReadOnlyList<(double X, double Z)> First, IReadOnlyList<(double X, double Z)> Second) Teams(Standing standing)
     {
-        var expanded = SymmetryExpander.Expand(standing.Intent);
+        var expanded = standing.Intent.Played();
         var teams = (expanded.Teams ?? []).Select(team => team.Id).ToList();
         if (teams.Count != 2) return ([], []);
         return (PlacesOf(standing, expanded, teams[0]), PlacesOf(standing, expanded, teams[1]));

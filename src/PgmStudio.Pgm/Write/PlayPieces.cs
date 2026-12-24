@@ -35,7 +35,7 @@ public static class PlayPieces
     public static IEnumerable<PlayPiece> Of(MapIntent intent)
     {
         var stored = new HashSet<string>(PlayIds.Stated(PlayIds.Assign(intent)), StringComparer.Ordinal);
-        var expanded = PlayIds.Assign(SymmetryExpander.Expand(intent));
+        var expanded = intent.Played();
         string TeamColor(string team) => expanded.Teams?.FirstOrDefault(t => t.Id == team)?.Color ?? team;
         bool Carried(string id, PieceId stamp) => !stored.Contains(id) || stamp.Image > 0;
         PlayPiece Piece(string id, string kind, string color, Rectangle rect, PieceId stamp = default) =>
