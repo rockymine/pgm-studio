@@ -202,11 +202,7 @@ public sealed class SketchLayer
     /// <summary><c>ground</c> takes every layer of its piece down onto the ground; absent, floors are absolute heights.</summary>
     [JsonPropertyName("seat")]   public string? Seat { get; set; }
 
-    /// <summary>The rock hanging under this layer's ground: absent, every column is the flat slab its shapes
-    /// state; stated, each column's floor is lowered to an underside that tapers in from the rim
-    /// (<see cref="UndersideSpec"/>), and rests on the terrain below where less than
-    /// <see cref="Lay.Underside.Clear"/> blocks would stand clear of it. One layer is one landmass, so the underside
-    /// is the layer's and not a shape's: two shapes of a layer that touch hang as one island.</summary>
+    /// <summary>The rock hanging under this layer's ground; absent, every column is the slab its shapes state.</summary>
     [JsonPropertyName("underside")] public UndersideSpec? Underside { get; set; }
 
     /// <summary>Whether this layer draws a slice of a piece.</summary>

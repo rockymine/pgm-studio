@@ -5,12 +5,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Lay;
 
-/// <summary>
-/// Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows
-/// with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at
-/// <see cref="SheerEdge"/> and grows at <see cref="SheerTaper"/>. The shallower of the two applies, so a cell
-/// near both reads the nearer.
-/// </summary>
+/// <summary>Where the rock of a floating layer ends under each of its columns, deeper the farther the column lies from the rim.</summary>
 public static class Underside
 {
     /// <summary>Blocks of rock under the top at a sheer side's rim.</summary>
@@ -19,11 +14,9 @@ public static class Underside
     /// <summary>Extra blocks of depth per block inward from a sheer side.</summary>
     public const double SheerTaper = 1.2;
 
-    /// <summary>Blocks of air an underside may leave over the ground below before it rests on that ground
-    /// instead.</summary>
+    /// <summary>The least blocks of air an underside keeps over the ground below.</summary>
     public const int Clear = 4;
 
-    /// <summary>The width of the noise's features, in blocks.</summary>
     private const double NoiseCell = 12;
 
     private const int NoiseOctaves = 2;
@@ -36,33 +29,21 @@ public static class Underside
         var floors = new Dictionary<Column, int>(tops.Count);
         if (tops.Count == 0) return floors;
 
-        // The sources are the air cells that touch the footprint, which is where the nearest air always is;
-        // the one-cell margin holds the ones off the bounding box.
-        var grid = ColumnRect.Around(tops.Keys).Grown(1);
-        int minX = grid.MinX, minZ = grid.MinZ, width = grid.Width, depth = grid.Depth;
-        var openAir = new bool[width * depth];
-        var sheerAir = new bool[width * depth];
-        for (var cell = 0; cell < openAir.Length; cell++)
-        {
-            var at = (X: minX + cell % width, Z: minZ + cell / width);
-            if (tops.ContainsKey(at)) continue;
-            var touches = tops.ContainsKey((at.X + 1, at.Z)) || tops.ContainsKey((at.X - 1, at.Z))
-                          || tops.ContainsKey((at.X, at.Z + 1)) || tops.ContainsKey((at.X, at.Z - 1));
-            if (!touches) continue;
-            if (sheerSide.Contains(at)) sheerAir[cell] = true;
-            else openAir[cell] = true;
-        }
-        var fromOpen = DistanceTransform.ToNearest(openAir, width, depth);
-        var fromSheer = DistanceTransform.ToNearest(sheerAir, width, depth);
+        var held = Columns.Of(tops.Keys);
+        var air = held.Grown(1).Except(held);
+        var grid = held.Bounds.Grown(1);
+        var fromOpen = DistanceTransform.ToNearest(grid, cell => air.Contains(cell) && !sheerSide.Contains(cell));
+        var fromSheer = DistanceTransform.ToNearest(grid, cell => air.Contains(cell) && sheerSide.Contains(cell));
 
         foreach (var (cell, top) in tops)
         {
-            var index = (cell.Z - minZ) * width + (cell.X - minX);
+            var index = grid.IndexOf(cell);
             var plain = Math.Max(0, spec.Edge) + Math.Max(0, spec.Taper) * (fromOpen[index] - 1);
             var thickness = Math.Min(plain, SheerEdge + SheerTaper * (fromSheer[index] - 1));
             if (spec.Rough > 0)
             {
-                var (noiseX, noiseZ) = fold.Canonical(cell.X + 0.5, cell.Z + 0.5);
+                var centre = cell.Centre;
+                var (noiseX, noiseZ) = fold.Canonical(centre[0], centre[1]);
                 thickness += spec.Rough * ValueNoise.Fractal(noiseX, noiseZ, NoiseCell, NoiseOctaves, spec.Seed);
             }
             var hang = Math.Max(1, (int)Math.Round(thickness, MidpointRounding.AwayFromZero));
@@ -71,7 +52,6 @@ public static class Underside
         return floors;
     }
 
-    /// <summary>Whether an underside whose lowest course is <paramref name="floor"/> comes within
-    /// <see cref="Clear"/> blocks of ground whose top is <paramref name="groundTop"/>, and so rests on it.</summary>
+    /// <summary>Whether an underside lies less than <see cref="Clear"/> blocks over ground, and so rests on it.</summary>
     public static bool Rests(int floor, int groundTop) => floor - groundTop < Clear;
 }

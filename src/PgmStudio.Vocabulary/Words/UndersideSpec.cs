@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace PgmStudio.Vocabulary;
 
 /// <summary>How far the rock under a floating layer hangs below its top: <see cref="Edge"/> blocks at the rim and
-/// <see cref="Taper"/> more per block inward, so an island narrows to a keel instead of ending in a flat slab.</summary>
+/// <see cref="Taper"/> more per block inward.</summary>
 public sealed record UndersideSpec
 {
     /// <summary>Blocks of rock under the top at the rim: a cell on the footprint's edge hangs this far.</summary>
@@ -18,8 +18,6 @@ public sealed record UndersideSpec
     /// <summary>The noise row, so the underside is the same on every build.</summary>
     [JsonPropertyName("seed")]  public int Seed { get; init; }
 
-    /// <summary>Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it
-    /// hang 26 blocks and 1.2 more per block inward, a face that drops far before it narrows. Absent, no side
-    /// is sheer.</summary>
+    /// <summary>Ids of the layer's shapes that drop sheer beside open air: 26 blocks and 1.2 more per block inward.</summary>
     [JsonPropertyName("sheer")] public List<string>? Sheer { get; init; }
 }
