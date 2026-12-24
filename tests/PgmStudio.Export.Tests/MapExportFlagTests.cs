@@ -52,7 +52,7 @@ public sealed class MapExportFlagTests
                                                banners: [(0, 9, 0)]);
 
         await Assert.That(result.Refusal?.Error).IsNotEqualTo("flag without a banner");
-        await Assert.That(XmlChecks.BannerlessFlags(Doc(Mid, East), [(0, 9, 0)])).IsEmpty();
+        await Assert.That(MapFileCheck.BannerlessFlags(Doc(Mid, East), [(0, 9, 0)])).IsEmpty();
     }
 
     [Test]
@@ -64,8 +64,8 @@ public sealed class MapExportFlagTests
         ((Dict)children[1]!)["id"] = "east";
         post["fallback"] = "east";
 
-        var east = XmlChecks.BannerlessFlags(doc, [(-12, 12, 3)]);
-        var mid = XmlChecks.BannerlessFlags(doc, [(0, 9, 0)]);
+        var east = MapFileCheck.BannerlessFlags(doc, [(-12, 12, 3)]);
+        var mid = MapFileCheck.BannerlessFlags(doc, [(0, 9, 0)]);
 
         await Assert.That(east).IsEmpty();
         await Assert.That(mid.Single().Rule).IsEqualTo(ObjectiveRules.FlagWithoutBanner);

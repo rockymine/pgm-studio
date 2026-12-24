@@ -43,6 +43,10 @@ public sealed class ExportGates(params CheckStation[] stations)
         open.Remove(station);
     }
 
+    /// <summary>Takes what <paramref name="station"/> answered, each refusing rule its own gate.</summary>
+    public void Asked(CheckStation station, Findings answered) =>
+        Asked(station, [.. answered.GroupBy(finding => finding.Name).Select(rule => (rule.Key, new Findings([.. rule])))]);
+
     /// <summary>Takes what the walk answered, and drops what the documents said of the same subject by the same rule.</summary>
     public void Walked(IReadOnlyList<(string Gate, Findings Findings)> answered)
     {

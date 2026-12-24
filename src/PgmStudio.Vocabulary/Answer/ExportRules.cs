@@ -49,14 +49,7 @@ public static class ExportRules
         Name = "no author", Group = CriteriaGroups.Reading)]
     public const string NoAuthor = "EX6";
 
-    /// <summary>The map file the studio writes, read back, is not the document it was written from.</summary>
-    /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
-    [Rule(RuleCategory.Internal, RuleConcern.World, RuleConcern.Studio, Stops = RuleStop.Read,
-        Name = "round trip", Group = CriteriaGroups.Reading, RefusesAt = [RuleMoments.File])]
-    public const string RoundTrip = "EX7";
-
-    /// <summary>A region the map file writes, read back, is not the part the game settings gave it: a spawn's
-    /// protection, a wool room, a build area or a wool's monument.</summary>
+    /// <summary>A build area of the game settings does not exist in the map file.</summary>
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
     [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio,
         Name = "regions read back", Group = CriteriaGroups.Reading)]

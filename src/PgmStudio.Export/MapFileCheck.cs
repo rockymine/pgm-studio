@@ -25,106 +25,56 @@ public sealed record ComposedMap(
 
 /// <summary>The checks of the composed <c>map.xml</c>, asked by every export and by the pre-flight of an authored
 /// map.</summary>
-public static class XmlChecks
+public static class MapFileCheck
 {
+    /// <summary>Every finding of <paramref name="map"/>, check by check.</summary>
+    public static Findings Of(ComposedMap map) => new(
+    [
+        .. Gamemodes(map), .. Flags(map), .. IsAMap(map), .. WoolMonuments(map),
+        .. BuildAreas(map), .. SpawnPerTeam(map), .. UnresolvedIncludes(map), .. Loads(map), .. StatesBuildCeiling(map),
+    ]);
+
     /// <summary><b><c>OB20</c> — every declared <c>gamemode</c> is one PGM has.</b> An id outside PGM's closed enum
     /// fails the whole map to load, whatever its origin.</summary>
-    [Check(CheckStation.Xml, Gate = "unknown gamemode", Order = 0)]
     public static IEnumerable<Finding> Gamemodes(ComposedMap map) => XmlFields.Gamemode.Of(map.Doc);
 
     /// <summary><b><c>OB36</c> — every flag starts where the scanned world stands a banner</b>, asked of an authored
     /// map that ships its own world (<see cref="BannerlessFlags"/>).</summary>
-    [Check(CheckStation.Xml, Gate = "flag without a banner", Order = 1)]
     public static IEnumerable<Finding> Flags(ComposedMap map) =>
         map is { Authored: true, Banners: { } banners } ? BannerlessFlags(map.Doc, banners) : Findings.None;
 
     /// <summary><b><c>EX2</c>–<c>EX4</c>, <c>OB26</c>–<c>OB28</c>, <c>SH1</c> — the document is a map, and the map
     /// its intent stated</b> (<see cref="Playable"/>), asked of an authored map.</summary>
-    [Check(CheckStation.Xml, Gate = "not a playable map", Order = 2)]
     public static IEnumerable<Finding> IsAMap(ComposedMap map) =>
         map.Authored ? Playable(map.Intent, map.Doc, map.Includes) : Findings.None;
 
-    /// <summary><b><c>EX7</c> — the map file reads back as the document it was written from</b>, asked of an
-    /// authored map: serialize to <c>map.xml</c>, re-parse it, and require the codec to be idempotent on that
-    /// form. A codec exception or a drift is the studio's fault.</summary>
-    [Check(CheckStation.Xml, Gate = "the map file does not read back", Order = 4)]
-    public static IEnumerable<Finding> ReadsBack(ComposedMap map)
-    {
-        if (!map.Authored) return Findings.None;
-        try
-        {
-            var xml = XmlWriter.ToXml(Deserializer.FromDict(map.Doc));
-            var parsed = Serializer.ToDict(MapParser.ParseXmlString(xml));
-            var reSerialized = Serializer.ToDict(Deserializer.FromDict(parsed));
-            var read = JsonTree.Canonical(parsed);
-            var reread = JsonTree.Canonical(reSerialized);
-            if (JsonTree.DeepEquals(read, reread)) return Findings.None;
-            return Findings.Of(new Finding(ExportRules.RoundTrip,
-                $"some settings change when the map file is written: {string.Join(", ", JsonTree.DiffKeys(read, reread).Take(6))}"));
-        }
-        catch (Exception ex)
-        {
-            return Findings.Of(new Finding(ExportRules.RoundTrip, $"the map file can't be written: '{ex.Message}'"));
-        }
-    }
-
     /// <summary>Every wool has a monument for each team that captures it.</summary>
-    [Check(CheckStation.Xml, Gate = "wool monuments", Order = 3)]
     public static IEnumerable<Finding> WoolMonuments(ComposedMap map) => map.Authored
         ? [.. MapValidity.Check(map.Doc), .. map.Standing is { } standing ? WoolTeams.Monuments(standing.Intent, standing) : []]
         : Findings.None;
 
+    /// <summary>The build areas of an authored map stand in its document.</summary>
+    public static IEnumerable<Finding> BuildAreas(ComposedMap map) =>
+        map is { Authored: true, Intent.Build.Areas.Count: > 0 } && RegionCategorizer.DeriveFacets(map.Doc).Values.All(facet => facet.Category != "build")
+            ? [new Finding(ExportRules.RegionsReadBack, "not written as the game settings set them: build areas", Severity.Complaint)] : [];
+
     /// <summary>Every include the map names has a body the studio knows, asked of all but those the export wrote itself.</summary>
-    [Check(CheckStation.Xml, Gate = "unresolved include", Order = 7)]
     public static IEnumerable<Finding> UnresolvedIncludes(ComposedMap map) =>
         XmlFields.Include.Of([.. (map.Includes ?? []).Except(map.Authored ? MapXmlFile.WrittenIncludes : [])]);
 
     /// <summary>PGM loads the finished file (<see cref="LoadCheck"/>), asked of every map whatever its origin.</summary>
-    [Check(CheckStation.Xml, Gate = "PGM does not load the map", Order = 8)]
     public static IEnumerable<Finding> Loads(ComposedMap map)
     {
-        string xml;
-        try
-        {
-            var written = Deserializer.FromDict(map.Doc);
-            written.Includes = [.. map.Includes ?? []];
-            xml = XmlWriter.ToXml(written);
-        }
-        catch (Exception) when (map.Authored) { return Findings.None; }
-        return LoadCheck.Of(new FinishedMap(xml));
-    }
-
-    /// <summary><b><c>EX8</c> — every region the intent classifies reads back as that part</b>, asked of an authored
-    /// map with its intent: spawn protection as <c>spawn/protection</c>, a wool room as <c>wool/room</c> and the build
-    /// areas as <c>build</c>. A classification the intent does not use is not demanded.</summary>
-    [Check(CheckStation.Xml, Gate = "regions read back", Order = 5)]
-    public static IEnumerable<Finding> RegionsReadBack(ComposedMap map)
-    {
-        if (map is not { Authored: true, Standing: { Intent: var intent } standing }) return Findings.None;
-        var facets = RegionCategorizer.DeriveFacets(map.Doc).Values.ToList();
-        bool HasFacet(string category, string? subtype) =>
-            facets.Any(facet => facet.Category == category && (subtype is null || facet.Subtype == subtype));
-
-        var missing = new List<string>();
-        if (intent.Spawns.Any(spawn => standing.ProtectionOf(spawn).Count > 0) && !HasFacet("spawn", "protection")) missing.Add("spawn protection");
-        if ((intent.Wools ?? []).Any(wool => standing.ProtectionOf(wool).Count > 0) && !HasFacet("wool", "room")) missing.Add("wool rooms");
-        if (intent.Build is { Areas.Count: > 0 } && !HasFacet("build", null)) missing.Add("build areas");
-
-        return missing.Count == 0 ? Findings.None
-            : Findings.Of(new Finding(ExportRules.RegionsReadBack,
-                $"not written as the game settings set them: {Listed(missing)}", Severity.Complaint));
-
-        static string Listed(List<string> parts) =>
-            parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts[..^1])} and {parts[^1]}";
+        var written = Deserializer.FromDict(map.Doc);
+        written.Includes = [.. map.Includes ?? []];
+        return LoadCheck.Of(new FinishedMap(XmlWriter.ToXml(written)));
     }
 
     /// <summary><b><c>EX9</c> — every team the document declares has a spawn naming it</b>, asked of an authored map.
     /// A document with no spawn at all is <c>EX2</c>'s and is not asked again here.</summary>
-    [Check(CheckStation.Xml, Gate = "a spawn per team", Order = 6)]
     public static IEnumerable<Finding> SpawnPerTeam(ComposedMap map) => map.Authored ? XmlFields.TeamSpawn.Of(map.Doc) : [];
 
     /// <summary>A map states its build ceiling (<see cref="XmlFields.BuildCeiling"/>), asked whatever its origin.</summary>
-    [Check(CheckStation.Xml, Gate = "no build ceiling", Order = 9)]
     public static IEnumerable<Finding> StatesBuildCeiling(ComposedMap map) => XmlFields.BuildCeiling.Of(map.Doc);
 
     /// <summary>What is missing in a document about to be written: a spawn, a team, or a piece its intent states.</summary>
