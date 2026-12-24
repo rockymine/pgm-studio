@@ -49,7 +49,7 @@ public static class StagedWorld
             var offset = last is { } before ? new Span(bounds.MinX, before.Strip(Side.East, Gap).MaxX).Length : 0;
             var frame = new Frame((offset, 0));
             Placer.Place(world, record, StageCopyRecipe.Build(new(built.World, copies.Count + 1, stage)),
-                new Placement(frame, new Height.Absolute(0)), new PieceId(PieceKinds.Schematic, stage, copies.Count));
+                new Placement(frame, new Height.Absolute(0)), new PieceId(PieceKinds.Object, stage, copies.Count));
             foreach (var cell in bounds.Cells())
             {
                 var (x, z) = frame.ToMap(cell);

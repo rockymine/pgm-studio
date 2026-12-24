@@ -7,7 +7,7 @@ namespace PgmStudio.Measures.Tests;
 public sealed class RelationsTests
 {
     private static readonly PieceId Marker = new("marker", "red", 0);
-    private static readonly PieceId Pad = new("schematic", "lily-pads", 0);
+    private static readonly PieceId Pad = new("object", "lily-pads", 0);
 
     // Flat ground 0..9 over a 21 by 21 board.
     private static WorldProvenance Board()
@@ -53,7 +53,7 @@ public sealed class RelationsTests
     [Test]
     public async Task A_pad_inlaid_in_an_island_lies_level_and_floats_with_it()
     {
-        var island = new PieceId("schematic", "island", 0);
+        var island = new PieceId("object", "island", 0);
         var record = Board();
         record.LayRect(-3, -3, 3, 3, 30, 32, island);
         record.LayRect(0, 0, 1, 1, 32, 32, Marker);
@@ -76,7 +76,7 @@ public sealed class RelationsTests
     [Test]
     public async Task A_pad_inlaid_in_an_island_on_the_ground_does_not_float_with_it()
     {
-        var island = new PieceId("schematic", "island", 0);
+        var island = new PieceId("object", "island", 0);
         var record = Board();
         record.LayRect(-3, -3, 3, 3, 10, 12, island);
         record.LayRect(0, 0, 1, 1, 12, 12, Marker);
@@ -87,7 +87,7 @@ public sealed class RelationsTests
 
     [Test]
     [Arguments(PieceKinds.Marker, true)]
-    [Arguments(PieceKinds.Schematic, false)]
+    [Arguments(PieceKinds.Object, false)]
     public async Task A_relation_counts_the_things_it_is_given_and_no_other(string kind, bool held)
     {
         var record = Board();

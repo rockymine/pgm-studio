@@ -87,11 +87,11 @@ public sealed class MapWalkTests
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":10}],
          "groups":[]} }],
-         "dressing":{"styles":{"cut":{"kind":"tree","form":"copied","cut":{"world":"w","x":0,"y":0,"z":0},"body":
-             [[0,0,0,17,0],[0,1,0,17,0],[0,2,0,17,0],[0,3,0,18,0],
-              [8,3,0,18,0],[9,3,0,18,0],[10,3,0,18,0],[11,3,0,18,0],[12,3,0,18,0],[13,3,0,18,0],[14,3,0,18,0]]}},
+         "dressing":{"styles":{"cut":{"kind":"recipe","label":"tree","parts":[{"name":"foot","blocks":[[0,0,0,17,0]]},
+             {"name":"trunk","blocks":[[0,1,0,17,0],[0,2,0,17,0]]},{"name":"crown","blocks":[[0,3,0,18,0],
+              [8,3,0,18,0],[9,3,0,18,0],[10,3,0,18,0],[11,3,0,18,0],[12,3,0,18,0],[13,3,0,18,0],[14,3,0,18,0]]}]}},
            "props":[{"kind":"house","id":"h","wings":[{"corners":[[0,-6],[10,6]]}]},
-                    {"kind":"tree","id":"t","x":-6,"z":0,"seed":3,"style":"cut"}]}}
+                    {"kind":"recipe","id":"t","x":-6,"z":0,"seed":3,"style":"cut"}]}}
         """;
 
     [Test]

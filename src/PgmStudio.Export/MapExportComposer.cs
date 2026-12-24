@@ -167,7 +167,7 @@ public static class MapExportComposer
     {
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
         decorate?.Invoke(doc);
-        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
+        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.ObjectBuilders, accounts);
 
         gates.Asked(CheckStation.Document, [Played(documents),
             (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]);

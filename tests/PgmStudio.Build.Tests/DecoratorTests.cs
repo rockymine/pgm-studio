@@ -343,19 +343,18 @@ public sealed class DecoratorTests
     /// east, and two leaves — one saved with the game's check bit on. It stands where it was clicked with its
     /// foot on the ground, every leaf comes out no-decay, and its <c>rot_90</c> image turns the stair with the
     /// body rather than leaving it climbing east.</summary>
-    private static TreeStyle Copied() => new()
-    {
-        Form = TreeForm.Copied,
-        Body = [[0, 0, 0, Blocks.Log, 12], [0, 1, 0, Blocks.Log, 12], [0, 2, 0, Blocks.Log, 12],
-                [1, 3, 0, 164, Blocks.StairEast], [0, 3, 0, Blocks.Leaves, 8], [-1, 3, 0, Blocks.Leaves, 0]],
-    };
+    private static RecipeStyle Copied() => RecipeStyle.TreeOf(
+        [[0, 0, 0, Blocks.Log, 12], [0, 1, 0, Blocks.Log, 12], [0, 2, 0, Blocks.Log, 12],
+                [1, 3, 0, 164, Blocks.StairEast], [0, 3, 0, Blocks.Leaves, 8], [-1, 3, 0, Blocks.Leaves, 0]]);
+
+    private static RecipeStyle Cart(params int[][] blocks) => new() { Parts = [new StatedPart("body", blocks)] };
 
     [Test]
     public async Task A_copied_tree_stands_block_for_block_with_its_leaves_kept_and_its_stairs_turned()
     {
         var (world, top) = Plateau(size: 60);
         var placed = Decorator.Decorate(world, Context(top,
-            [new TreeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() }],
+            [new RecipeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() }],
             symmetry: FoldMode.Rot90, centerX: 30, centerZ: 30));
         await Assert.That(placed.Trees).IsEqualTo(4);
         await Assert.That(placed.Declines).IsEmpty();
@@ -383,15 +382,15 @@ public sealed class DecoratorTests
         }
     }
 
-    /// <summary>A schematic's own turn swings its body clockwise about its anchor, the stair inside it facing the
+    /// <summary>An object's own turn swings its blocks clockwise about its anchor, the stair inside it facing the
     /// turned way, before any image's turn is applied.</summary>
     [Test]
-    public async Task A_schematic_turned_a_quarter_stands_turned_clockwise_with_its_blocks()
+    public async Task An_object_turned_a_quarter_stands_turned_clockwise_with_its_blocks()
     {
         var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
-        var cart = new SchematicStyle { Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast]] };
+        var cart = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast]);
         var placed = Decorator.Decorate(world, Context(top,
-            [new SchematicProp { Id = "cart", X = 20, Z = 20, StyleKey = "cart", Style = cart, Turn = 90 }]));
+            [new RecipeProp { Id = "cart", X = 20, Z = 20, StyleKey = "cart", Style = cart, Turn = 90 }]));
 
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(world.GetBlock(20, 8, 21)).IsEqualTo((5, 0));
@@ -399,30 +398,60 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(20, 9, 21)).IsEqualTo((164, Blocks.StairSouth));
     }
 
-    /// <summary>A schematic is stamped block for block, turned with its image, on any ground — stone asks no
-    /// rooting of it — and its builder is reported for the schematics, never for the trees.</summary>
+    /// <summary>An object is stamped block for block, turned with its image, on any ground — stone asks no
+    /// rooting of it — and its builder is reported for the objects, never for the trees.</summary>
     [Test]
-    public async Task A_schematic_stands_block_for_block_on_any_ground_and_credits_its_builder()
+    public async Task An_object_stands_block_for_block_on_any_ground_and_credits_its_builder()
     {
         var (world, top) = Plateau(size: 60, surfaceBlock: Blocks.Stone);
-        var cart = new SchematicStyle
+        var cart = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast], [0, 1, 0, Blocks.Leaves, 8]) with
         {
-            Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [1, 1, 0, 164, Blocks.StairEast], [0, 1, 0, Blocks.Leaves, 8]],
             Builder = "rockymine",
         };
         var placed = Decorator.Decorate(world, Context(top,
-            [new SchematicProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
+            [new RecipeProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
             symmetry: FoldMode.Rot90, centerX: 30, centerZ: 30));
 
-        await Assert.That(placed.Schematics).IsEqualTo(4);
+        await Assert.That(placed.Objects).IsEqualTo(4);
         await Assert.That(placed.Trees).IsEqualTo(0);
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(world.GetBlock(20, 8, 20)).IsEqualTo((5, 0));
         await Assert.That(world.GetBlock(21, 9, 20)).IsEqualTo((164, Blocks.StairEast));
         await Assert.That(world.GetBlock(20, 9, 20)).IsEqualTo((Blocks.Leaves, DressingPalette.LeafNoDecay));
-        await Assert.That(placed.SchematicBuilders).IsEquivalentTo(["rockymine"]);
+        await Assert.That(placed.ObjectBuilders).IsEquivalentTo(["rockymine"]);
         await Assert.That(placed.TreeBuilders).IsEmpty();
-        await Assert.That(placed.Placements.Count(claim => claim.Piece.Kind == PieceKinds.Schematic)).IsEqualTo(4);
+        await Assert.That(placed.Placements.Count(claim => claim.Piece.Kind == PieceKinds.Object)).IsEqualTo(4);
+    }
+
+    /// <summary>A stated recipe is listed under its label, one piece per image, and its blocks under its parts.</summary>
+    [Test]
+    [Arguments(PieceKinds.House)]
+    [Arguments(PieceKinds.Tree)]
+    [Arguments(PieceKinds.Boulder)]
+    [Arguments(PieceKinds.Object)]
+    public async Task A_stated_recipe_is_recorded_under_its_label(string label)
+    {
+        var (world, top) = Plateau(size: 60);
+        var cart = Cart([0, 0, 0, 5, 0]) with { Label = label };
+        var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Style = cart }],
+            symmetry: FoldMode.Rot180, centerX: 30, centerZ: 30));
+
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(placed.Placements.Select(claim => claim.Piece.Kind)).IsEquivalentTo([label, label]);
+    }
+
+    /// <summary>A stated recipe stands so many courses over the ground, or at the course it states.</summary>
+    [Test]
+    [Arguments(true, 11)]
+    [Arguments(false, 20)]
+    public async Task A_stated_recipe_stands_at_the_height_its_placement_states(bool over, int course)
+    {
+        var (world, top) = Plateau(size: 60);
+        Height height = over ? new Height.Area(3) : new Height.Absolute(20);
+        var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Height = height, Style = Cart([0, 0, 0, 5, 0]) }]));
+
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(Enumerable.Range(8, 30).Where(y => world.GetBlock(20, y, 20).Id == 5)).IsEquivalentTo([course]);
     }
 
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
@@ -433,17 +462,17 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var placed = Decorator.Decorate(world, Context(top,
         [
-            new TreeProp { Id = "a", X = 10, Z = 10, Seed = 5, Style = Copied() with { Builder = "rockymine" } },
-            new TreeProp { Id = "b", X = 30, Z = 30, Seed = 5, Style = Copied() with { Builder = "Rockymine" } },
-            new TreeProp { Id = "off", X = 200, Z = 200, Seed = 5, Style = Copied() with { Builder = "elsewhere" } },
-            new TreeProp { Id = "c", X = 10, Z = 30, Seed = 5, Style = Copied() },
+            new RecipeProp { Id = "a", X = 10, Z = 10, Seed = 5, Style = Copied() with { Builder = "rockymine" } },
+            new RecipeProp { Id = "b", X = 30, Z = 30, Seed = 5, Style = Copied() with { Builder = "Rockymine" } },
+            new RecipeProp { Id = "off", X = 200, Z = 200, Seed = 5, Style = Copied() with { Builder = "elsewhere" } },
+            new RecipeProp { Id = "c", X = 10, Z = 30, Seed = 5, Style = Copied() },
             new TreeProp { Id = "t", X = 30, Z = 10, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
         ]));
         await Assert.That(placed.Trees).IsEqualTo(4);
         await Assert.That(placed.TreeBuilders).IsEquivalentTo(["rockymine"]);
 
         var (bare, bareTop) = Plateau();
-        var none = Decorator.Decorate(bare, Context(bareTop, [new TreeProp { Id = "c", X = 10, Z = 10, Seed = 5, Style = Copied() }]));
+        var none = Decorator.Decorate(bare, Context(bareTop, [new RecipeProp { Id = "c", X = 10, Z = 10, Seed = 5, Style = Copied() }]));
         await Assert.That(none.Builders).IsNull();
     }
 
@@ -482,7 +511,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [tree]));
 
-        var radius = TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed));
+        var radius = TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(tree.Style, tree.Seed)));
         var leaves = Placed(world, top.Keys, 8, 40).Where(b => b.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
 
         await Assert.That(leaves).IsNotEmpty();
@@ -495,21 +524,6 @@ public sealed class DecoratorTests
     }
 
     [Test]
-    public async Task Canopy_radius_covers_a_copied_trees_own_leaves()
-    {
-        // The other arm of the same switch: a copied tree's reach is read off the blocks it carries rather
-        // than off a species' proportions, and the render placing a point and a radius has only this number.
-        var tree = new TreeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() };
-        var radius = TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed));
-
-        var leaves = tree.Style.BodyCells.Where(cell => cell.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
-        await Assert.That(leaves).IsNotEmpty();
-        foreach (var leaf in leaves)
-            await Assert.That(Math.Sqrt((double)leaf.X * leaf.X + (double)leaf.Z * leaf.Z))
-                .IsLessThanOrEqualTo(radius);
-    }
-
-    [Test]
     public async Task A_taller_tree_of_the_same_species_reads_a_larger_canopy_radius()
     {
         // The measured figure tracks what the tree is actually asked to be, which a species-nominal constant
@@ -517,7 +531,7 @@ public sealed class DecoratorTests
         var small = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 8 } };
         var large = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 30 } };
 
-        await Assert.That(TreeRecipe.CanopyRadius(new(large.Style, large.Seed))).IsGreaterThan(TreeRecipe.CanopyRadius(new(small.Style, small.Seed)));
+        await Assert.That(TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(large.Style, large.Seed)))).IsGreaterThan(TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(small.Style, small.Seed))));
     }
 
     [Test]
@@ -2928,7 +2942,7 @@ public sealed class DecoratorTests
 public sealed class PropRecipeTests
 {
     private static string Tree(string species, int height, int x)
-        => $$"""{"kind":"tree","id":"t{{x}}","x":{{x}},"z":0,"form":"template","species":"{{species}}","height":{{height}}}""";
+        => $$"""{"kind":"tree","id":"t{{x}}","x":{{x}},"z":0,"species":"{{species}}","height":{{height}}}""";
 
     [Test]
     public async Task A_stored_board_of_repeated_trees_reads_as_the_few_recipes_it_always_was()
@@ -2997,15 +3011,15 @@ public sealed class PropRecipeTests
     [Test]
     public async Task Two_recipes_that_read_the_same_way_are_still_two_recipes()
     {
-        // A copied recipe is named for how many blocks it carries, so two different trees of the same size
+        // A recipe is named for how many blocks it carries, so two different trees of the same size
         // collide: the second is numbered rather than quietly becoming the first.
         var doc = DressingJson.Deserialize("""
             {"props":[
-              {"kind":"tree","id":"a","x":0,"z":0,"form":"copied","body":[[0,0,0,17,0],[0,1,0,18,0]],"cut":{"world":"w","x":0,"y":1,"z":0}},
-              {"kind":"tree","id":"b","x":9,"z":0,"form":"copied","body":[[0,0,0,17,1],[0,1,0,18,1]],"cut":{"world":"w","x":9,"y":1,"z":0}}]}
+              {"kind":"recipe","id":"a","x":0,"z":0,"label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,18,0]]}]},
+              {"kind":"recipe","id":"b","x":9,"z":0,"label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,1],[0,1,0,18,1]]}]}]}
             """);
         await Assert.That(doc.Styles.Count).IsEqualTo(2);
-        await Assert.That(doc.Props.OfType<TreeProp>().Select(tree => tree.Style.BodyCells.First().Data))
+        await Assert.That(doc.Props.OfType<RecipeProp>().Select(tree => tree.Style.Blocks.First().Data))
             .IsEquivalentTo(new[] { 0, 1 });
     }
 }

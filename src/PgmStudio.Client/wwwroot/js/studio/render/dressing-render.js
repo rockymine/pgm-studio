@@ -17,7 +17,7 @@
 
 import { BUILDING_COLORS, REFUSED_COLOR } from "./primitive-style.js";
 import { strokeRing, strokePath } from "../geometry/stroke.js";
-import { isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
+import { isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
   from "../dressing/dressing-doc.js";
 import polygonClipping from "../vendor/polygon-clipping.js";
 
@@ -58,7 +58,7 @@ export function paintDressing(painter, props, {
     for (let k = order - 1; k >= 0; k--) {          // images first, so the real prop draws over them
       for (const ring of footprints(prop, k, mirrorPoint, styles)) {
         if (ring.length < 3) continue;
-        const kind = KIND_STYLE[prop.kind] ?? KIND_STYLE.boulder;
+        const kind = KIND_STYLE[pieceOf(prop, styles)] ?? KIND_STYLE.boulder;
         const selected = k === 0 && prop.id === selectedId;
         painter.ring(ring, {
           fill: kind.fill,

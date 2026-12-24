@@ -16,12 +16,14 @@ public static class PropChecks
     /// <summary>Why the copies may not stand, or null where they may; what only complains is added to the answers.</summary>
     public static Finding? Declines(BuildSite site, PlacedProp prop, IReadOnlyList<PropSite> seats) => prop switch
     {
-        TreeProp => Tree(site, seats),
+        _ when PlacedProp.PieceOf(prop) == PieceKinds.Tree => Tree(site, seats),
         CloudProp => Cloud(site, prop, seats),
         ChestProp { Course: not null } => seats.Select(seat => Stated(site, seat)).FirstOrDefault(said => said is not null),
-        BoulderProp boulder => Lies(site.Dressing, boulder) ?? Seated(site, prop, seats),
+        _ when PlacedProp.PieceOf(prop) == PieceKinds.Boulder => (Aloft(prop) ? null : Lies(site.Dressing, prop, ((IPointPlacement)prop).ToFrame().Origin)) ?? Seated(site, prop, seats),
         _ => Seated(site, prop, seats),
     };
+
+    private static bool Aloft(PlacedProp prop) => prop is IPointPlacement { Course: not null };
 
     private static Finding? Seated(BuildSite site, PlacedProp prop, IReadOnlyList<PropSite> seats) =>
         seats.Select(seat => Rests(site.Dressing, prop, seat)).FirstOrDefault(said => said is not null)
@@ -36,7 +38,7 @@ public static class PropChecks
     private static Finding? Tree(BuildSite site, IReadOnlyList<PropSite> seats)
     {
         var (dressing, ground) = (site.Dressing, site.Dressing.Context.GroundFor(seats[0].Prop));
-        if (seats.SelectMany(seat => seat.Foot).Where(column => !ground.ContainsKey(column)).Select(column => (Column?)column).FirstOrDefault() is { } bare)
+        if (!Aloft(seats[0].Prop) && seats.SelectMany(seat => seat.Foot).Where(column => !ground.ContainsKey(column)).Select(column => (Column?)column).FirstOrDefault() is { } bare)
             return Declined(DressingRules.NoGround, seats[0].Prop.Id, PieceKinds.Tree, $"has no ground at ({bare.X}, {bare.Z})");
         var standing = seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World))).Where(at => !at.Second.IsAir).Select(at => at.First.Block).ToHashSet();
         var remarks = new List<Finding>();
@@ -63,15 +65,15 @@ public static class PropChecks
         return rule.Length == 0 ? null : Declined(rule, chest.Prop.Id, PieceKinds.Chest, $"is stated at ({at.X}, {course}, {at.Z}){why}") with { Blocks = FoundBlocks.Of([(at.X, course, at.Z)]) };
     }
 
-    private static Finding? Lies(DressingSite site, BoulderProp boulder)
+    private static Finding? Lies(DressingSite site, PlacedProp boulder, Column drawn)
     {
-        var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{boulder.X},{boulder.Z}";
-        var at = ColumnRect.FromSize(boulder.X, boulder.Z, 1, 1);
+        var named = boulder.Id.Length > 0 ? boulder.Id : $"boulder@{drawn.X},{drawn.Z}";
+        var at = ColumnRect.FromSize(drawn.X, drawn.Z, 1, 1);
         if (StatedCheck.Declines(SlopeCriteria.BoulderOffTheFace, new StatedRect(LayoutRoles.BoulderSite, at, Name: named), site.Context.GroundFor(boulder)) is { } steep)
             return TurnsAway(steep, site.Answers, out var decline) ? decline : null;
-        if (site.Context.Incline(boulder, boulder.X, boulder.Z) is { } incline && incline.Degrees >= incline.Cliff)
+        if (site.Context.Incline(boulder, drawn.X, drawn.Z) is { } incline && incline.Degrees >= incline.Cliff)
             site.Answers.Add(new Finding(DressingRules.BoulderOnAFace,
-                $"boulder '{named}' stands at ({boulder.X}, {boulder.Z}) on ground inclined "
+                $"boulder '{named}' stands at ({drawn.X}, {drawn.Z}) on ground inclined "
                 + $"{incline.Degrees} degrees, at least the {incline.Cliff} degrees its palette paints as a face",
                 Severity.Complaint, Field: "dressing.props", Subjects: [named]));
         return null;
@@ -94,6 +96,7 @@ public static class PropChecks
                 && TurnsAway(Declined(DressingRules.KeptClear, id, kind,
                     $"rests on ({ground.X}, {ground.Z}), {KeptFor(keptFor)}"), site.Answers, out decline))
                 return decline;
+            if (Aloft(prop)) continue;
             if (prop.RestsItsEdgeOnRoutes && held is { Kind: ClaimKind.Paving }
                 && ground.Beside().All(footprint.Contains)
                 && TurnsAway(Declined(DressingRules.RoadStandoff, id, kind,

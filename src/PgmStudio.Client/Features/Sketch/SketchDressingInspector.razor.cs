@@ -112,7 +112,7 @@ public partial class SketchDressingInspector
         if (state["selected"] is JsonObject selected)
         {
             prop = (JsonObject)selected.DeepClone();
-            kind = prop["kind"]?.GetValue<string>() ?? "";
+            kind = PropKindNames.PieceOf(prop["kind"]?.GetValue<string>() ?? "", WornRecipe?[RecipeFields.Label]?.GetValue<string>());
             editingSelection = true;
         }
     }
@@ -210,8 +210,7 @@ public partial class SketchDressingInspector
     /// <summary>The recipe the placement names, read out of the document's registry.</summary>
     private JsonObject? WornRecipe => StyleKey.Length > 0 ? styleRegistry?[StyleKey] as JsonObject : null;
 
-    /// <summary>Whether the tree is generated from a species. An unnamed recipe is the built-in one, which is.</summary>
-    private bool IsGeneratedTree => WornRecipe?[TreeFields.Form]?.GetValue<string>() is null or TreeForms.Template;
+    private bool IsGeneratedTree => WornRecipe?["kind"]?.GetValue<string>() is not StatedRecipes.Kind;
 
     private string TreeSpecies => WornRecipe?[TreeFields.Species]?.GetValue<string>() ?? DefaultSpecies;
 
@@ -240,8 +239,7 @@ public partial class SketchDressingInspector
         if (Handle is null) return;
         var recipe = new JsonObject
         {
-            ["kind"] = PieceKinds.Tree, [TreeFields.Form] = TreeForms.Template,
-            [TreeFields.Species] = TreeSpecies, [TreeFields.Height] = height,
+            ["kind"] = PieceKinds.Tree, [TreeFields.Species] = TreeSpecies, [TreeFields.Height] = height,
         };
         if (await Handle.InvokeAsync<string?>("pullRecipe", TreeSpecies, recipe.ToJsonString()) is not { } key) return;
         await Set(PropFields.Style, JsonValue.Create(key));
@@ -329,10 +327,9 @@ public partial class SketchDressingInspector
         ("north", "North"), ("south", "South"), ("west", "West"), ("east", "East"),
     ];
 
-    /// <summary>The four turns a tree or a schematic may state, in degrees clockwise as the canvas draws them.</summary>
     private static readonly int[] Turns = [0, 90, 180, 270];
 
-    private bool Turnable => kind is PieceKinds.Tree or PieceKinds.Schematic or PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Cloud;
+    private bool Turnable => kind is PieceKinds.Tree or PieceKinds.Object or PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Cloud;
 
     /// <summary>One of the prop's materials as a query parameter, so a shape card is drawn in the material the
     /// author actually chose rather than a stock one.</summary>
@@ -582,9 +579,16 @@ public partial class SketchDressingInspector
 /// <summary>A tree recipe's fields, as the registry states them.</summary>
 public static class TreeFields
 {
-    public const string Form = "form";
     public const string Species = "species";
     public const string Height = "height";
+}
+
+/// <summary>A stated recipe's fields, as the registry states them.</summary>
+public static class RecipeFields
+{
+    public const string Label = "label";
+    public const string Parts = "parts";
+    public const string Blocks = "blocks";
 }
 
 /// <summary>A boulder recipe's fields, as the registry states them.</summary>
@@ -634,8 +638,7 @@ public static class PropFields
     public const string Bank = "bank";
     public const string Species = "species";
     public const string Height = "height";
-    /// <summary>Which shape a prop takes — a boulder's rock family, a tree's vanilla-or-copied. One wire name
-    /// because the two never share an object; the distinction lives in their C# types.</summary>
+    /// <summary>A boulder's rock family, or a fluid's form.</summary>
     public const string Form = "form";
     public const string Size = "size";
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
@@ -649,7 +652,6 @@ public static class PropFields
     public const string SolidStyle = "solid";
     public const string RoundForm = "round";
     public const string OakSpecies = "oak";
-    public const string TemplateForm = "template";
     public const string WornStyle = "worn";
     public const string CanalForm = "canal";
 }

@@ -22,11 +22,11 @@ public static class GoalSightCriteria
     public static readonly Criterion GoalStandsLow = Criterion.Complaint("goal stands low", CriteriaGroups.Goals,
         "A goal raised over the ground round it has as many level columns beside it as the limit.", Subject.Region(PlayRegions.Goal), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Area, MeasureValue.Count), Limit.Least(nameof(PlatformLeast), PlatformLeast, MeasureUnit.Columns)) with { Alias = ObjectiveRules.GoalRaised };
 
-    /// <summary>No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
+    /// <summary>No house, object, tree, boulder, cloud, wall or room shell roofs the goal (OB51).</summary>
     public static readonly Criterion GoalUnderNoThing = Criterion.Complaint("goal under no thing", CriteriaGroups.Goals,
-        "No house, schematic, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoThing") with
+        "No house, object, tree, boulder, cloud, wall or room shell roofs the goal.", Subject.Region(PlayRegions.Goal), "underNoThing") with
     {
-        Against = Other.AnyOf([PieceKinds.House, PieceKinds.Schematic, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall, .. PieceKinds.Rooms]),
+        Against = Other.AnyOf([PieceKinds.House, PieceKinds.Object, PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Cloud, PieceKinds.Wall, .. PieceKinds.Rooms]),
         Alias = ObjectiveRules.GoalUnderAThing,
     };
 
