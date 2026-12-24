@@ -14,7 +14,6 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Library;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
 

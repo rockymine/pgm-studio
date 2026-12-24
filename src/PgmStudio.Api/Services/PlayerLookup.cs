@@ -30,7 +30,7 @@ public sealed class PlayerLookup(MojangClient mojang, PlayerNameStore kept, Play
     {
         var asked = nameOrUuid.Trim();
         if (asked.Length == 0) return null;
-        if (!AuthorNames.IsAccountName(asked) && !LooksLikeUuid(asked)) return null;
+        if (!AuthorNames.IsAccountName(asked) && !AuthorNames.IsAccountUuid(asked)) return null;
 
         if (await kept.LookAsync(asked, ct) is { } known) return known;
         if (misses.Recently(asked, DateTime.UtcNow)) return null;
@@ -67,14 +67,6 @@ public sealed class PlayerLookup(MojangClient mojang, PlayerNameStore kept, Play
         {
             return null;
         }
-    }
-
-    /// <summary>A dashed or undashed 32-hex uuid. Asked apart from the account-name shape because a uuid is
-    /// neither 3–16 characters nor made only of letters and digits, and it is a legal thing to look up.</summary>
-    private static bool LooksLikeUuid(string value)
-    {
-        var bare = value.Replace("-", "");
-        return bare.Length == 32 && bare.All(Uri.IsHexDigit);
     }
 }
 

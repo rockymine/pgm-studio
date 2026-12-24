@@ -4,7 +4,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Library;
+using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;

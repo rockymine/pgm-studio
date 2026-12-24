@@ -14,12 +14,13 @@
  */
 
 import { simplifyRing, douglasPeucker } from "../geometry/simplify.js";
-import { distToSegment } from "../geometry/shape.js";
+import { lineLength, nearestOnLine } from "../geometry/polyline.js";
 import { edgeNear, withMidpoint, withoutPoint } from "../geometry/outline-points.js";
 import { pointInRing } from "../geometry/polygon.js";
+import { polygonArea } from "../geometry/decompose-cut.js";
 import { svgEl, handleRectAttrs, insertGhost } from "../render/svg.js";
 import { toScreen } from "../geometry/transform.js";
-import { areaPoints, withAreaPoints, translateModifier, isLineOp, isLineArea, distanceToLine, LINE_WIDTH }
+import { areaPoints, withAreaPoints, translateModifier, isLineOp, isLineArea, LINE_WIDTH }
   from "../relief/modifier-doc.js";
 
 /** The dock tool that traces a modifier of an operation is `modifier:<op>`. */
@@ -163,7 +164,7 @@ export class ModifierController {
       this.#trace = null;
       // An outline has to enclose something and a run has to go somewhere; below that the drag was a misfire.
       const kept = line ? douglasPeucker(points, TRACE_SIMPLIFY_TOLERANCE) : simplifyRing(points, TRACE_SIMPLIFY_TOLERANCE);
-      if (line ? kept.length < 2 || runLength(kept) < MIN_LINE_LENGTH : kept.length < 3) {
+      if (line ? kept.length < 2 || lineLength(kept) < MIN_LINE_LENGTH : kept.length < 3) {
         this.#callbacks.onPreviewChanged?.();
         return true;
       }
@@ -321,7 +322,7 @@ export class ModifierController {
         if (isLineArea(area)) {
           // A run is picked within its band, and a thin one still within the slack, so it is never unreachable.
           const reach = Math.max((area.width ?? LINE_WIDTH) / 2, PICK_SLACK);
-          if (points && bestFit > 0 && distanceToLine(points, bx + 0.5, bz + 0.5) <= reach) {
+          if (points && bestFit > 0 && nearestOnLine(points, bx + 0.5, bz + 0.5).distance <= reach) {
             best = { id: modifier.id, area: index };
             bestFit = 0;
           }
@@ -329,34 +330,10 @@ export class ModifierController {
         }
         if (!points || points.length < 3) return;
         const inside = pointInRing(bx + 0.5, bz + 0.5, points);
-        const fit = inside ? ringArea(points) : nearestEdge(points, bx + 0.5, bz + 0.5) <= PICK_SLACK ? 0 : null;
+        const fit = inside ? polygonArea(points) : nearestOnLine([...points, points[0]], bx + 0.5, bz + 0.5).distance <= PICK_SLACK ? 0 : null;
         if (fit !== null && fit < bestFit) { best = { id: modifier.id, area: index }; bestFit = fit; }
       });
     }
     return best;
   }
-}
-
-function runLength(points) {
-  let length = 0;
-  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-  return length;
-}
-
-function ringArea(points) {
-  let twice = 0;
-  for (let i = 0; i < points.length; i++) {
-    const [ax, az] = points[i], [bx, bz] = points[(i + 1) % points.length];
-    twice += ax * bz - bx * az;
-  }
-  return Math.abs(twice) / 2;
-}
-
-function nearestEdge(points, x, z) {
-  let nearest = Infinity;
-  for (let i = 0; i < points.length; i++) {
-    const [ax, az] = points[i], [bx, bz] = points[(i + 1) % points.length];
-    nearest = Math.min(nearest, distToSegment(x, z, ax, az, bx, bz));
-  }
-  return nearest;
 }

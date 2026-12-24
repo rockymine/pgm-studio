@@ -1,6 +1,6 @@
 using PgmStudio.Api.Services;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Library;
+using PgmStudio.Build;
 
 namespace PgmStudio.Api.Tests;
 

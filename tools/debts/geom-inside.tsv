@@ -4,5 +4,3 @@ src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.WoolSeat	1
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.SameWithin	1
 src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	1
 src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	1
-src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	1
-src/PgmStudio.Minecraft/Anvil/WorldColumns.cs	WorldColumns.Of	2

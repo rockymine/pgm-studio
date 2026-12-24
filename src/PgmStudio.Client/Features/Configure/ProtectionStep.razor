@@ -1,4 +1,5 @@
 @namespace PgmStudio.Client.Features.Configure
+@inherits DrawnZoneStep
 
 @* Teams · protection: draw the rectangle(s) around a spawn — a zone is a union of rectangles, listed flat
    (one row per rectangle, authored or orbit) and edited one at a time. The right panel shows coordinates. *@
@@ -14,7 +15,7 @@
           {
             <ListRow Compact Selected="selectedRegionId == row.RegionId"
                  @key="row.RegionId" OnClick="() => SelectRow(row.RegionId)">
-              <span class="list-swatch" style="--swatch: @Hex(row.Team)"></span>
+              <span class="list-swatch" style="--swatch: @ColorOf(row.Owner)"></span>
               <span class="geo-type-icon"><i data-lucide="rectangle-horizontal"></i></span>
               <span class="list-label">@row.Name</span>
               <Badge Class="@(row.Authored ? "badge--success" : "badge--dim")">@(row.Authored ? "Main" : "Copy")</Badge>
@@ -39,7 +40,7 @@
         <div class="panel-stack" @key="sel.RegionId">
           <Section Description="@(sel.Authored ? "Drag the handles on the canvas to resize it." : null)">
             <Header>
-              <DetailHeader Icon="rectangle-horizontal" IconTint="@Hex(sel.Team)" Label="@sel.Name">
+              <DetailHeader Icon="rectangle-horizontal" IconTint="@ColorOf(sel.Owner)" Label="@sel.Name">
                 <Badge Class="@(sel.Authored ? "badge--success" : "badge--dim")">@(sel.Authored ? "Main" : "Copy")</Badge>
               </DetailHeader>
             </Header>
@@ -47,23 +48,23 @@
             <div class="section-body">
               <Field Label="Min">
                 <div class="ctrl-row">
-                  <CoordField Prefix="X" Value="@sel.MinX" ReadOnly tabindex="-1" />
-                  <CoordField Prefix="Z" Value="@sel.MinZ" ReadOnly tabindex="-1" />
+                  <CoordField Prefix="X" Value="@sel.Bounds.MinX" ReadOnly tabindex="-1" />
+                  <CoordField Prefix="Z" Value="@sel.Bounds.MinZ" ReadOnly tabindex="-1" />
                 </div>
               </Field>
               <Field Label="Max">
                 <div class="ctrl-row">
-                  <CoordField Prefix="X" Value="@sel.MaxX" ReadOnly tabindex="-1" />
-                  <CoordField Prefix="Z" Value="@sel.MaxZ" ReadOnly tabindex="-1" />
+                  <CoordField Prefix="X" Value="@sel.Bounds.MaxX" ReadOnly tabindex="-1" />
+                  <CoordField Prefix="Z" Value="@sel.Bounds.MaxZ" ReadOnly tabindex="-1" />
                 </div>
               </Field>
               @if (sel.Authored)
               {
-                <Readout>Owned by @TeamName(sel.Team).</Readout>
+                <Readout>Owned by @TeamName(TeamOfSpawn(sel.Owner)).</Readout>
               }
               else
               {
-                <Readout>@(AuthoringContext.CopyOf(ZoneName(authoredSpawn, 0, 1)))</Readout>
+                <Readout>@(AuthoringContext.CopyOf(NameOf(AuthoredSpawn ?? "", 0, 1)))</Readout>
               }
             </div>
             </ChildContent>
@@ -73,7 +74,7 @@
             <Actions><Badge Kind="dim">Automatic</Badge></Actions>
             <ChildContent>
             <div class="panel-list">
-              <ListRow Compact Class="list-row--muted"><span class="geo-type-icon"><i data-lucide="link"></i></span><span class="list-label">Only @TeamName(sel.Team) may enter</span></ListRow>
+              <ListRow Compact Class="list-row--muted"><span class="geo-type-icon"><i data-lucide="link"></i></span><span class="list-label">Only @TeamName(TeamOfSpawn(sel.Owner)) may enter</span></ListRow>
               <ListRow Compact Class="list-row--muted"><span class="geo-type-icon"><i data-lucide="link"></i></span><span class="list-label">Nobody may place or break blocks</span></ListRow>
             </div>
             </ChildContent>

@@ -54,8 +54,8 @@ public partial class ImportPhase : IAsyncDisposable
     private int chestCount;   // distinct chests (chestItems is the per-slot item total)
 
     // The findings listed in the left panel; selecting one explains it on the right.
-    private sealed record Finding(string Key, string Icon, string Label, string Group);
-    private static readonly Finding[] Findings =
+    private sealed record FoundItem(string Key, string Icon, string Label, string Group);
+    private static readonly FoundItem[] Findings =
     [
         new("islands",   "layers",  "Islands",         "detected"),
         new("wool",      "palette", "Wool blocks",     "built"),
@@ -100,7 +100,7 @@ public partial class ImportPhase : IAsyncDisposable
         : $"Symmetry: {PgmStudio.Client.Models.SymmetryInfo.Label(symType)}, suggesting {SuggestedTeams} teams.";
 
     private void SelectFinding(string key) => selectedFinding = key;
-    private Finding? Find(string key) => Findings.FirstOrDefault(f => f.Key == key);
+    private FoundItem? Find(string key) => Findings.FirstOrDefault(f => f.Key == key);
     private string FindingIcon(string key) => Find(key)?.Icon ?? "info";
     private string FindingLabel(string key) => Find(key)?.Label ?? "";
 

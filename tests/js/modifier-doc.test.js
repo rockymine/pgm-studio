@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mountSketchBridge } from "./_sketch-bridge-stub.js";
 import { newModifier, addArea, patchModifier, moveModifier, freshModifierId, areaPoints, withAreaPoints,
-         translateModifier, maskRings, isLineOp, distanceToLine, LINE_WIDTH, MODIFIER_OPS }
+         translateModifier, maskRings, isLineOp, LINE_WIDTH, MODIFIER_OPS }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/relief/modifier-doc.js";
 import { ModifierController, opOfTool }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/controllers/modifier-controller.js";
@@ -169,12 +169,6 @@ test("a line is outlined open, with its band, and each image under the symmetry"
   assert.equal(image.image, true);
   assert.equal(image.points.length, 3, "an open run is not closed by its image");
   assert.equal(maskRings(newModifier([], "butte", SQUARE), "none")[0].line, false);
-});
-
-test("distance to a line is to its nearest segment, not to its ends", () => {
-  assert.equal(distanceToLine(RUN, 10, 4), 4);
-  assert.equal(distanceToLine(RUN, 24, 10), 4);
-  assert.equal(distanceToLine(RUN, -3, 0), 3);
 });
 
 function controllerOver(stack) {

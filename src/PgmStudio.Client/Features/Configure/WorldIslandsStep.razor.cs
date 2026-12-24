@@ -37,18 +37,8 @@ public partial class WorldIslandsStep
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadIslands();
+        islands = await AuthoringContext.LargestIslandsAsync(Http, Slug);
         await LoadExcluded();
-    }
-
-    private async Task LoadIslands()
-    {
-        try
-        {
-            islands = (await AuthoringContext.LoadIslandsAsync(Http, Slug))
-                .OrderByDescending(i => i.BlockCount).ToList();
-        }
-        catch { islands = new(); }
     }
 
     private async Task LoadExcluded()

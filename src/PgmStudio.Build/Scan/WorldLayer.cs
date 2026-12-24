@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -64,15 +65,7 @@ public static class WorldLayer
             }
         }
 
-        var cut = new VoxelWorld();
-        foreach (var (x, z, runs) in WorldColumns.Of(world))
-        {
-            if (!window.TryGetValue((x, z), out var keep)) continue;
-            foreach (var run in runs)
-                for (var y = Math.Max(run.YBottom, keep.Floor); y <= Math.Min(run.YTopCourse, keep.Ceiling); y++)
-                    cut.SetBlock(x, y, z, run.BlockId, run.BlockData);
-            cut.SetBiome(x, z, world.GetBiome(x, z));
-        }
+        var cut = world.Cut(window.Select(column => (column.Key, CourseSet.Span(column.Value.Floor, column.Value.Ceiling))));
         var tops = WorldColumns.Tops(cut);
         var ground = window.Where(entry => tops.ContainsKey(entry.Key))
             .ToDictionary(entry => entry.Key, entry => Math.Min(entry.Value.Drawn, tops[entry.Key]) + 1);

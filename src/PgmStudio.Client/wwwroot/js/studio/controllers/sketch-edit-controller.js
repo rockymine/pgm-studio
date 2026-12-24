@@ -22,7 +22,8 @@
 import { svgEl, insertGhost } from "../render/svg.js";
 import { renderTransformBox, gripSideX, gripSideZ } from "../render/canvas-chrome.js";
 import { toScreen } from "../geometry/transform.js";
-import { toBounds, distToSegment, footprintOf, isAxisRect } from "../geometry/shape.js";
+import { distance, distToSegment } from "../geometry/polyline.js";
+import { toBounds, footprintOf, isAxisRect } from "../geometry/shape.js";
 import { ringSelfIntersects } from "../geometry/polygon.js";
 
 const VERTEX_R           = 4;   // a point of an outline, drawn as a disc the size of the insert ghost
@@ -151,7 +152,7 @@ export class SketchEditController {
       if (shape?.type === "polygon" || shape?.type === "lasso") {
         const [vx, vz] = shape.vertices[vertexIdx];
         const { scale } = this.#getViewport();
-        const screenDist = Math.hypot(wx - vx, wz - vz) * scale;
+        const screenDist = distance(vx, vz, wx, wz) * scale;
         if (!shape.controls) shape.controls = {};
         const key = String(vertexIdx);
         if (screenDist < BEZIER_COLLAPSE_PX) {
@@ -171,7 +172,7 @@ export class SketchEditController {
     }
     if (this.#vertexDragState) {
       const st = this.#vertexDragState;
-      if (!st.moved && Math.hypot(wx - st.sx, wz - st.sz) < 0.5) return true;   // jitter — keep it a click
+      if (!st.moved && distance(st.sx, st.sz, wx, wz) < 0.5) return true;
       st.moved = true;
       const { shapeId, vertexIdx } = st;
       const shape = this.#getShape(shapeId);

@@ -29,7 +29,8 @@ public static class StructurePicture
     /// <paramref name="pixelsHigh"/> frame, as a PNG. A box with no block in it draws as sky.</summary>
     public static byte[] Png(VoxelWorld world, BlockCuboid box, BlockTextureSet textures, int pixelsWide, int pixelsHigh)
     {
-        var scene = EyeScene.Of(Clipped(world, box), textures);
+        var courses = CourseSet.Span(box.MinY, box.LastY);
+        var scene = EyeScene.Of(world.Cut(box.Footprint.Cells().Select(column => (column, courses))), textures);
         return scene.Draw(Camera(box, pixelsWide, pixelsHigh), pixelsWide, pixelsHigh).Png();
     }
 
@@ -42,23 +43,5 @@ public static class StructurePicture
         var distance = EyeScene.Lens.Of(camera, pixelsWide, Math.Min(pixelsWide, pixelsHigh)).DistanceToHold(radius);
         var (x, y, z) = box.Middle() - Heading.Direction(Yaw, Pitch) * distance;
         return camera with { X = x, Y = y, Z = z };
-    }
-
-    /// <summary>A copy holding only what stands inside <paramref name="box"/>, so the scene's own extent is the
-    /// box and a cut part is drawn without the rest of the building around it.</summary>
-    private static VoxelWorld Clipped(VoxelWorld world, BlockCuboid box)
-    {
-        var clipped = new VoxelWorld();
-        foreach (var (x, z) in box.Footprint.Cells())
-            for (var y = Math.Max(0, box.MinY); y <= Math.Min(VoxelWorld.MaxHeight - 1, box.LastY); y++)
-            {
-                var (id, data) = world.GetBlock(x, y, z);
-                if (id != Blocks.Air) clipped.SetBlock(x, y, z, id, data);
-            }
-
-        // A biome is only kept for a chunk that holds a block, so the columns are tinted once every block is down.
-        foreach (var (x, z) in box.Footprint.Cells())
-            clipped.SetBiome(x, z, world.GetBiome(x, z));
-        return clipped;
     }
 }

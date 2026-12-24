@@ -40,10 +40,6 @@ public partial class ThemeEditor
     private string? note;
     private ThemePreviewDto? preview;
 
-    private IEnumerable<IGrouping<string, StyleDto>> StylesByKind => styles.GroupBy(style => style.Kind);
-
-    private StyleDto? StyleOf(long id) => styles.FirstOrDefault(style => style.Id == id);
-
     private ThemeBucketDto Binding(string bucket) =>
         draft!.Buckets.First(binding => binding.Bucket == bucket);
 
@@ -87,12 +83,7 @@ public partial class ThemeEditor
     /// <summary>What fills the bucket, as the outline names it: the block, or the pattern.</summary>
     private string? FilledWith(ThemeBucketDto binding) => new SlotFill(binding.StyleId, binding.Block).Name(styles, blocks);
 
-    protected override async Task OnInitializedAsync()
-    {
-        var blocksAsked = Library.BlocksAsync();
-        styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
-        blocks = await blocksAsked;
-    }
+    protected override async Task OnInitializedAsync() => (blocks, styles) = await Library.BlocksAndStylesAsync();
 
     /// <summary>What the draft was loaded for. A parameter set that does not move the route is the host
     /// re-rendering — reloading there would re-read the row, report the name back up, and re-render the host
@@ -215,17 +206,12 @@ public partial class ThemeEditor
     private Task SetWallFaces(bool towardGround)
         => Knob(theme => theme with { WallOnTerrainFaces = towardGround });
 
-    private Task Knob(Func<ThemeSaveRequest, ThemeSaveRequest> edit)
-    {
-        if (draft is null) return Task.CompletedTask;
-        draft = edit(draft);
-        return Preview();
-    }
+    private Task Knob(Func<ThemeSaveRequest, ThemeSaveRequest> edit) => Edit(ref draft, edit);
 
 
     // ── preview + save ─────────────────────────────────────────────────────────────────────────────
     // Both go through the same request value: the preview is what the save would compose to.
-    private async Task Preview()
+    protected override async Task Preview()
     {
         preview = draft is null
             ? null

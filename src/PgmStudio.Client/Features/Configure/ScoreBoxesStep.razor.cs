@@ -37,6 +37,7 @@ public partial class ScoreBoxesStep
         public Box? Source;   // the drawn box a symmetry copy is made from; null for a drawn box
 
         public bool Authored => Source is null;
+        public ColumnRect Footprint => ColumnRect.FromLast(MinX, MinZ, MaxX, MaxZ);
     }
 
     private readonly List<Box> boxes = new();
@@ -54,7 +55,7 @@ public partial class ScoreBoxesStep
     private IEnumerable<Box> Rows => boxes.Concat(copies);
     private int RowCount => boxes.Count + copies.Count;
     private Box? Selected => Rows.FirstOrDefault(box => box.Id == selectedId);
-    private string TeamName(string id) => teams.FirstOrDefault(team => team.Id == id)?.Name is { Length: > 0 } name ? name : id;
+    private string TeamName(string id) => Ctx.TeamName(teams, id);
     private string Hex(string id) => GameColors.ChatHex(teams.FirstOrDefault(team => team.Id == id)?.Color ?? "");
 
     protected override void OnInitialized()
@@ -98,7 +99,7 @@ public partial class ScoreBoxesStep
             {
                 var team = teams[(index + k) % teams.Count].Id;
                 if (!have.Add(team)) continue;
-                var image = fold.Image(ColumnRect.FromLast(source.MinX, source.MinZ, source.MaxX, source.MaxZ), k);
+                var image = fold.Image(source.Footprint, k);
                 copies.Add(new Box
                 {
                     Id = -(copies.Count + 1), Team = team, Source = source,
@@ -195,15 +196,8 @@ public partial class ScoreBoxesStep
     private async Task Paint()
     {
         if (canvas is null) return;
-        await canvas.SetAuthorRegionsAsync(Rows.Select(box => (object)new
-        {
-            id = RegionId(box.Id),
-            type = "rectangle",
-            ghost = !box.Authored,
-            label = $"{TeamName(box.Team)}'s score box",
-            color = Hex(box.Team),
-            bounds = new { min_x = (double)box.MinX, min_z = (double)box.MinZ, max_x = box.MaxX + 1.0, max_z = box.MaxZ + 1.0 },
-        }));
+        await canvas.SetAuthorRegionsAsync(Rows.Select(box =>
+            CanvasShapes.Zone(RegionId(box.Id), box.Footprint, Hex(box.Team), $"{TeamName(box.Team)}'s score box", ghost: !box.Authored)));
     }
 
     private static string RegionId(int id) => id > 0 ? $"scorebox-{id}" : $"scorebox-copy-{-id}";

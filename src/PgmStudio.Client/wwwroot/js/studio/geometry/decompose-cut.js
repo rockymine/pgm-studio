@@ -6,6 +6,7 @@
  */
 
 import { pointInRing } from "./polygon.js";
+import { distToSegment } from "./polyline.js";
 
 export function centroid(ring) {
   let x = 0, z = 0;
@@ -62,14 +63,6 @@ export function edgeMarkers(ring, lasso, keyPrefix = "m") {
  */
 // ── auto-label a cut lane from the objective anchors + build region (the lane-decomposition rubric) ──────────
 
-// Distance from point (px,pz) to segment a→b.
-function distPointSeg(px, pz, ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
-  let t = len2 ? ((px - ax) * dx + (pz - az) * dz) / len2 : 0;
-  t = t < 0 ? 0 : t > 1 ? 1 : t;
-  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
-}
-
 /** GeoJSON Polygon/MultiPolygon → [{exterior:[[x,z]], holes:[[[x,z]]]}] for the build-region adjacency test. */
 export function geoPolys(geo) {
   if (!geo) return [];
@@ -86,7 +79,7 @@ function touchesBuild(laneRing, buildPolys, tol) {
       for (const ring of [poly.exterior, ...poly.holes])
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i], b = ring[(i + 1) % ring.length];
-          if (distPointSeg(px, pz, a[0], a[1], b[0], b[1]) <= tol) return true;
+          if (distToSegment(px, pz, a[0], a[1], b[0], b[1]) <= tol) return true;
         }
     }
   return false;

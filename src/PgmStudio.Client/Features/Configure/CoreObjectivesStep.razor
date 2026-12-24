@@ -1,5 +1,5 @@
 @namespace PgmStudio.Client.Features.Configure
-@using C = PgmStudio.Client.Features.Configure.CoreAuthoring
+@inherits ScannedGoalStep<CoreAuthoring.Core>
 
 @* Cores · objectives: the ingest scan proposed this map's cores from their lava-in-obsidian signature.
    Confirm a proposal to make it an objective, or box a casing on the canvas to author one the scan missed. *@
@@ -8,7 +8,7 @@
 
   <Sidebar>
       <Section Title="Cores" Term="core" Description="Confirm a suggestion below, or drag a rectangle around a casing on the canvas to add a core.">
-        <Actions><Badge Class="@(cores.Count > 0 ? "badge--success" : "badge--dim")">@cores.Count core@(cores.Count == 1 ? "" : "s")</Badge></Actions>
+        <Actions><Badge Class="@(goals.Count > 0 ? "badge--success" : "badge--dim")">@goals.Count core@(goals.Count == 1 ? "" : "s")</Badge></Actions>
         <ChildContent>
         @if (loading)
         {
@@ -17,11 +17,11 @@
         else
         {
           <div class="panel-list">
-            @if (cores.Count == 0) { <EmptyState>No cores yet.</EmptyState> }
-            @for (var i = 0; i < cores.Count; i++)
+            @if (goals.Count == 0) { <EmptyState>No cores yet.</EmptyState> }
+            @for (var i = 0; i < goals.Count; i++)
             {
               var index = i;
-              var core = cores[index];
+              var core = goals[index];
               <ListRow Compact Selected="selected == index" @key="index" OnClick="() => Select(index)">
                 <span class="geo-type-icon" style="--icon-tint: @TeamHex(core.Owner)"><i data-lucide="flame"></i></span>
                 <span class="list-label">@(string.IsNullOrEmpty(core.Name) ? "Core" : core.Name)</span>
@@ -124,8 +124,3 @@
   </Inspector>
 
 </Workspace>
-
-@code {
-    private static string Where(C.Core core) =>
-        core.Volume is { } v ? $"{v.MinX}, {v.MinY}, {v.MinZ}" : "Not placed";
-}

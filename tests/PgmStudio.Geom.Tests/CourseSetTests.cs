@@ -3,6 +3,19 @@ namespace PgmStudio.Geom.Tests;
 public sealed class CourseSetTests
 {
     [Test]
+    public async Task A_span_holds_every_course_between_its_ends_and_drops_what_lies_outside_the_column()
+    {
+        int[] ends = [-5, 0, 1, 62, 63, 64, 65, 127, 128, 191, 192, 254, 255, 300];
+        foreach (var floor in ends)
+            foreach (var top in ends)
+            {
+                var stated = Enumerable.Range(0, CourseSet.Height).Where(course => course >= floor && course <= top)
+                    .Aggregate(default(CourseSet), (set, course) => set.With(course));
+                await Assert.That(CourseSet.Span(floor, top)).IsEqualTo(stated);
+            }
+    }
+
+    [Test]
     public async Task A_set_with_a_gap_answers_its_runs_and_its_hull()
     {
         var set = CourseSet.Span(3, 5).With(9).With(255);

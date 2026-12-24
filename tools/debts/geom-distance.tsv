@@ -8,10 +8,4 @@ src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
 src/PgmStudio.Build/Reading/SketchGround.cs	SketchGround.Distance	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	1
-src/PgmStudio.Client/Features/Configure/WoolSpawnStep.razor.cs	WoolSpawnStep.Partners	1
-src/PgmStudio.Client/Features/Configure/WoolSpawnStep.razor.cs	WoolSpawnStep.ReDerivePartners	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1
-src/PgmStudio.Client/wwwroot/js/studio/canvas/world-canvas.js	for	1
-src/PgmStudio.Client/wwwroot/js/studio/controllers/wall-corner-controller.js	for	1
-src/PgmStudio.Client/wwwroot/js/studio/controllers/world-draw-controller.js	if	1
-src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	near	1

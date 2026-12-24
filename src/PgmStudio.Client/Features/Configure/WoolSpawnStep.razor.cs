@@ -7,6 +7,7 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
 
@@ -80,18 +81,8 @@ public partial class WoolSpawnStep
     /// which the objectives step seeds on the wool found in the world.</summary>
     private async Task<WoolSourceDto?> ChestForAsync(W.Wool w)
     {
-        var room = w.HasRoom ? Rectangle.Around(w.Rooms) : default;
-        var bounds = w.HasRoom
-            ? new JsonObject
-            {
-                ["min_x"] = room.MinX, ["min_z"] = room.MinZ,
-                ["max_x"] = room.MaxX, ["max_z"] = room.MaxZ,
-            }
-            : new JsonObject
-            {
-                ["min_x"] = w.SpawnX - ChestReach, ["min_z"] = w.SpawnZ - ChestReach,
-                ["max_x"] = w.SpawnX + ChestReach, ["max_z"] = w.SpawnZ + ChestReach,
-            };
+        var asked = w.HasRoom ? Rectangle.Around(w.Rooms) : new Rectangle(w.SpawnX, w.SpawnZ, w.SpawnX, w.SpawnZ).Grown(ChestReach);
+        var bounds = new JsonObject { ["min_x"] = asked.MinX, ["min_z"] = asked.MinZ, ["max_x"] = asked.MaxX, ["max_z"] = asked.MaxZ };
         try
         {
             using var body = new StringContent(new JsonObject { ["bounds"] = bounds }.ToJsonString(), Encoding.UTF8, "application/json");
@@ -108,8 +99,7 @@ public partial class WoolSpawnStep
             return w.HasRoom
                 ? held.Where(source => w.Rooms.Any(r => RegionSpan.HoldsBlock(r, source.X, source.Z)))
                       .OrderByDescending(source => source.Count).FirstOrDefault()
-                : held.OrderBy(source => Math.Pow(source.X + 0.5 - w.SpawnX, 2) + Math.Pow(source.Z + 0.5 - w.SpawnZ, 2))
-                      .FirstOrDefault();
+                : held.OrderBy(source => Away(w, new Column(source.X, source.Z).Centre)).FirstOrDefault();
         }
         catch (HttpRequestException) { return null; }
     }
@@ -122,14 +112,15 @@ public partial class WoolSpawnStep
     private static void UseChest(W.Wool w, WoolSourceDto chest)
     {
         w.Supply = WoolSupplies.Chest;
-        (w.SpawnX, w.SpawnY, w.SpawnZ) = (chest.X + 0.5, chest.Y, chest.Z + 0.5);
+        var stands = new Column(chest.X, chest.Z).At(chest.Y);
+        (w.SpawnX, w.SpawnY, w.SpawnZ) = (stands.X, stands.Y, stands.Z);
     }
 
     /// <summary>Switch a wool's supply. An authored wool takes its copies with it, each to the chest in its own
     /// room where it has one.</summary>
     private async Task SetSupply(W.Wool w, string supply)
     {
-        foreach (var target in IsAuthored(w) ? [w, .. Partners(w)] : new[] { w })
+        foreach (var target in IsAuthored(w) ? [w, .. Partners(w).Select(partner => partner.Wool)] : new[] { w })
         {
             if (supply == WoolSupplies.Chest && ChestOf(target) is { } chest) UseChest(target, chest);
             else if (supply == WoolSupplies.Spawner) target.Supply = WoolSupplies.Spawner;
@@ -186,7 +177,7 @@ public partial class WoolSpawnStep
         if (IsAuthored(w))
         {
             if (axis is "x" or "z") ReDerivePartners(w);
-            if (axis == "y") foreach (var p in Partners(w)) p.SpawnY = v;
+            if (axis == "y") foreach (var (p, _, _) in Partners(w)) p.SpawnY = v;
         }
         Write();
         await Paint();
@@ -195,34 +186,25 @@ public partial class WoolSpawnStep
     private void SetY(W.Wool w, int y)
     {
         w.SpawnY = y;
-        if (IsAuthored(w)) foreach (var p in Partners(w)) p.SpawnY = y;
+        if (IsAuthored(w)) foreach (var (p, _, _) in Partners(w)) p.SpawnY = y;
         Write();
     }
 
-    // The orbit partners of an authored wool: for each symmetry step the wool of another owner nearest the
-    // mirrored point. Position-only — colour/owner are untouched (green's mirror stays yellow, never "blue").
-    private IEnumerable<W.Wool> Partners(W.Wool authored)
+    private static double Away(W.Wool wool, double[] point) => Polyline.Length([[wool.SpawnX, wool.SpawnZ], point]);
+
+    private IEnumerable<(W.Wool Wool, double X, double Z)> Partners(W.Wool authored)
     {
         for (var k = 1; k < fold.Order; k++)
         {
-            var (mx, mz) = fold.Point(authored.SpawnX, authored.SpawnZ, k);
-            var partner = wools.Where(o => o != authored && o.Owner != anchorTeam)
-                .OrderBy(o => (o.SpawnX - mx) * (o.SpawnX - mx) + (o.SpawnZ - mz) * (o.SpawnZ - mz))
-                .FirstOrDefault();
-            if (partner is not null) yield return partner;
+            var (x, z) = fold.Point(authored.SpawnX, authored.SpawnZ, k);
+            var partner = wools.Where(o => o != authored && o.Owner != anchorTeam).MinBy(o => Away(o, [x, z]));
+            if (partner is not null) yield return (partner, x, z);
         }
     }
 
     private void ReDerivePartners(W.Wool authored)
     {
-        for (var k = 1; k < fold.Order; k++)
-        {
-            var (mx, mz) = fold.Point(authored.SpawnX, authored.SpawnZ, k);
-            var partner = wools.Where(o => o != authored && o.Owner != anchorTeam)
-                .OrderBy(o => (o.SpawnX - mx) * (o.SpawnX - mx) + (o.SpawnZ - mz) * (o.SpawnZ - mz))
-                .FirstOrDefault();
-            if (partner is not null) { partner.SpawnX = mx; partner.SpawnZ = mz; partner.SpawnY = authored.SpawnY; }
-        }
+        foreach (var (partner, x, z) in Partners(authored)) (partner.SpawnX, partner.SpawnY, partner.SpawnZ) = (x, authored.SpawnY, z);
     }
 
     private RegionNode SpawnNode(W.Wool w) => new()
@@ -236,15 +218,7 @@ public partial class WoolSpawnStep
     private async Task Paint()
     {
         if (canvas is null) return;
-        await canvas.SetAuthorRegionsAsync(wools.Select(w => (object)new
-        {
-            id = $"wool-spawn-{w.Color}",
-            type = "point",
-            marker = true,
-            primary = w.Color == selectedColor,
-            color = W.Hex(w.Color),
-            label = FromChest(w) ? $"{W.Name(w.Color)} wool chest" : $"{W.Name(w.Color)} wool",
-            bounds = new { min_x = w.SpawnX - 0.5, min_z = w.SpawnZ - 0.5, max_x = w.SpawnX + 0.5, max_z = w.SpawnZ + 0.5 },
-        }));
+        await canvas.SetAuthorRegionsAsync(wools.Select(w => CanvasShapes.Marker($"wool-spawn-{w.Color}", w.SpawnX, w.SpawnZ, W.Hex(w.Color),
+            FromChest(w) ? $"{W.Name(w.Color)} wool chest" : $"{W.Name(w.Color)} wool", primary: w.Color == selectedColor)));
     }
 }

@@ -42,6 +42,10 @@ public static class AuthoringContext
         return teams;
     }
 
+    /// <summary>A team's name, or its id where it has no name.</summary>
+    public static string TeamName(IEnumerable<Team> teams, string id) =>
+        teams.FirstOrDefault(team => team.Id == id)?.Name is { Length: > 0 } name ? name : id;
+
     /// <summary>The teams as a team picker offers them: the id it writes, under the team's name.</summary>
     public static IReadOnlyList<SelectOption> TeamOptions(IEnumerable<Team> teams)
         => [.. teams.Select(team => new SelectOption(team.Id, team.Name))];
@@ -129,6 +133,10 @@ public static class AuthoringContext
         try { return await http.GetFromJsonAsync<List<IslandDto>>($"api/map/{slug}/islands") ?? []; }
         catch { return []; }
     }
+
+    /// <summary>The map's landmasses, the one with the most ground first.</summary>
+    public static async Task<List<IslandDto>> LargestIslandsAsync(HttpClient http, string slug) =>
+        [.. (await LoadIslandsAsync(http, slug)).OrderByDescending(island => island.BlockCount)];
 
     /// <summary>The blocks a rectangle drawn on the canvas covers, at least one on each axis.</summary>
     public static ColumnRect DrawnBlocks(double minX, double minZ, double maxX, double maxZ)

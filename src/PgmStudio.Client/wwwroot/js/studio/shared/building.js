@@ -1,3 +1,5 @@
+import { distToSegment } from "../geometry/polyline.js";
+
 /** The least blocks across a room, a house and a wing: `RoomFrames.LeastSpan` of the studio. */
 export const MIN_FOOTPRINT_SPAN = 5;
 
@@ -55,11 +57,9 @@ export function wallNear(rects, x, z, reach) {
   for (const wall of freeWalls(rects)) {
     const alongX = runsAlongX(wall.facing);
     const [edgeX, edgeZ] = wall.mid;
-    const across = alongX ? Math.abs(z - edgeZ) : Math.abs(x - edgeX);
-    const along = alongX ? x : z;
-    const off = along < wall.lo ? wall.lo - along : along > wall.hi + 1 ? along - wall.hi - 1 : 0;
-    const distance = Math.hypot(across, off);
-    if (distance <= bestDistance) { best = wall; bestDistance = distance; }
+    const ends = alongX ? [wall.lo, edgeZ, wall.hi + 1, edgeZ] : [edgeX, wall.lo, edgeX, wall.hi + 1];
+    const away = distToSegment(x, z, ...ends);
+    if (away <= bestDistance) { best = wall; bestDistance = away; }
   }
   return best;
 }

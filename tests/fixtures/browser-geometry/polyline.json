@@ -1,0 +1,32 @@
+[
+  {
+    "name": "beside, past the ends and on it",
+    "function": "distToSegment",
+    "ask": {"segment":[[0,0],[10,4]],"at":[[5,0],[-3,1],[14,9],[5,2]]},
+    "answer": [1.856953381771,3.162277660168,6.403124237433,0]
+  },
+  {
+    "name": "a segment of no length",
+    "function": "distToSegment",
+    "ask": {"segment":[[3,3],[3,3]],"at":[[0,-1]]},
+    "answer": [5]
+  },
+  {
+    "name": "a bent line that ends where it starts",
+    "function": "lineLength",
+    "ask": {"points":[[0,0],[3,4],[3,10],[0,0]]},
+    "answer": 21.440306508911
+  },
+  {
+    "name": "beside a leg, at a bend and past both ends",
+    "function": "nearestOnLine",
+    "ask": {"points":[[0,0],[20,0],[20,10]],"at":[[10,4],[24,-3],[-3,0],[17,6],[20,15]]},
+    "answer": [[4,10],[5,20],[3,0],[3,26],[5,30]]
+  },
+  {
+    "name": "as near to both legs of a bend",
+    "function": "nearestOnLine",
+    "ask": {"points":[[0,10],[0,0],[10,0]],"at":[[3,3],[-2,-2]]},
+    "answer": [[3,7],[2.828427124746,10]]
+  }
+]

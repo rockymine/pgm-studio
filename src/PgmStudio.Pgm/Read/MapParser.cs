@@ -1489,7 +1489,7 @@ public sealed partial class MapParser
     {
         if (raw is null) return null;
         var text = raw.Replace("%", "").Trim();
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v / 100.0 : null;
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var percent) ? percent / 100.0 : null;
     }
 
     private static string Slug(string value)

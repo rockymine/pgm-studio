@@ -547,6 +547,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
 
+- [ ] **RP182 — Saving the intents of two maps at once can answer 500.** `MapWriter.ClaimAsync` rewrites all entity
+  rows of a map, `DeleteEntitiesAsync` first and `WriteEntitiesAsync` after it, inside one transaction. Two maps saved at
+  the same moment can lock each other's index ranges, MariaDB ends one of them as a deadlock, and nothing tries again.
+  Run the claim again when MariaDB answers with a deadlock, and test it with two maps saved in parallel. Evidence: met
+  three times on main while a script saved several maps at once over `PUT /api/map/{slug}/intent`.
 - [ ] **RP173 — Where a player stands in a column is answered twice.** `Cover.LowestStanding` in Measures reads
   the blocks that are in the way, and `Walk.Standing` reads solid runs and never stands on what a prop laid. The
   reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that

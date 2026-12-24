@@ -99,7 +99,7 @@ public static class WorldProvenanceFile
         [.. (parts ?? []).Select(part => new StepPart(part.Part, Columns(part.Blocks)))];
 
     private static Dictionary<Column, CourseSet> Columns(IEnumerable<Run> runs) =>
-        runs.SelectMany(run => Enumerable.Range(run.MinX, run.MaxX - run.MinX + 1).Select(x => (Cell: new Column(x, run.Z), Courses: CoursesOf(run))))
+        runs.SelectMany(run => ColumnRect.FromLast(run.MinX, run.Z, run.MaxX, run.Z).Cells().Select(cell => (Cell: cell, Courses: CoursesOf(run))))
             .ToDictionary(entry => entry.Cell, entry => entry.Courses);
 
     private static Sidecar Encode(WorldProvenance provenance)

@@ -49,7 +49,7 @@ public static class WorldBuilder
         BlockPlace SpawnOnGround()
         {
             var (x, z) = site.Terrain.Ground.Count > 0
-                ? site.Terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
+                ? site.Terrain.Ground.Keys.OrderBy(column => column.DistanceTo((0, 0))).ThenBy(column => column).First()
                 : new Column(0, 0);
             return (x, site.Terrain.Ground.GetValueOrDefault((x, z), 1) + 1, z);
         }
