@@ -535,6 +535,9 @@ public sealed class SketchShape
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }
 
+    /// <summary>The fold of the board, on a shape that is drawn once only; never stored.</summary>
+    internal Fold? DrawnOnceOn { get; set; }
+
     /// <summary>The play room a reader's shape stands for; such a shape is locked and lays no terrain.</summary>
     [WordSet(typeof(StructuralRoles))]
     [JsonPropertyName("role")]       public string? Role { get; set; }

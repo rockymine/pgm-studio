@@ -27,7 +27,7 @@ public sealed class SketchImages(SketchLayout? layout)
     public Fold Fold { get; } = layout.Fold();
 
     /// <summary>The layers, in draw order.</summary>
-    public IReadOnlyList<SketchLayer> Layers { get; } = SketchLayout.Stack(layout);
+    public IReadOnlyList<SketchLayer> Layers { get; } = OnFold(SketchLayout.Stack(layout), layout.Fold());
 
     /// <summary>The modifiers of the stack, in the order they run, the ones switched off among them.</summary>
     public IReadOnlyList<SketchModifierJson> Modifiers => layout?.Modifiers ?? [];
@@ -52,6 +52,14 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>Whether <paramref name="layer"/> sets <paramref name="shape"/> on every image.</summary>
     public static bool Mirrors(SketchLayer layer, string shape) =>
         layer.Groups.Count == 0 || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape));
+
+    /// <summary>The columns of a shape without copies; one that is its own image takes every image of its columns.</summary>
+    internal static IEnumerable<Column> DrawnOnce(Shape shape, Fold fold)
+    {
+        if (shape.Kind != ShapeKind.Area || fold.SelfImage(shape.Outline) is null) return shape.Cells();
+        var cells = shape.Cells().ToList();
+        return cells.Concat(fold.Copies.SelectMany(image => cells.Select(cell => (Column)image.ToMap(cell)))).Distinct();
+    }
 
     /// <summary>What <paramref name="shape"/> is on <paramref name="image"/>, itself on image zero; a line is carried as its band.</summary>
     public SketchShape Of(SketchShape shape, int image)
@@ -84,6 +92,14 @@ public sealed class SketchImages(SketchLayout? layout)
         [.. AreasOf(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];
 
     private static List<MaskArea> AreasOf(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).Select(ModifierReader.AreaOf).OfType<MaskArea>()];
+
+    private static IReadOnlyList<SketchLayer> OnFold(IReadOnlyList<SketchLayer> layers, Fold fold)
+    {
+        foreach (var layer in layers)
+            foreach (var shape in layer.Shapes)
+                shape.DrawnOnceOn = fold.Order > 1 && !Mirrors(layer, shape.Id) ? fold : null;
+        return layers;
+    }
 
     private SketchShape Carried(SketchShape shape, Frame image)
     {
