@@ -52,8 +52,9 @@ public sealed class M0124_BlockListsAreRecipes : Migration
         {
             var named = (holder.Member("styles")?.Value.Members ?? []).Where(style => WordOf(style.Value, "kind") is null or "tree"
                     && style.Value.Member("library")?.Value is { } library && copiedTrees.Contains(library.Text ?? $"{library.Integer}"))
-                .Select(style => style.Name).ToHashSet(StringComparer.Ordinal);
-            foreach (var prop in (holder.Member("props")?.Value.Items ?? []).Where(item => WordOf(item, "kind") == "tree" && WordOf(item, "style") is { } key && named.Contains(key)))
+                .ToDictionary(style => style.Name, style => style.Value, StringComparer.Ordinal);
+            foreach (var style in named.Values.Where(style => style.Member("form") is not null)) edits.Remove(style, ["form"]);
+            foreach (var prop in (holder.Member("props")?.Value.Items ?? []).Where(item => WordOf(item, "kind") == "tree" && WordOf(item, "style") is { } key && named.ContainsKey(key)))
                 edits.Restate(prop.Member("kind")!.Value, "recipe");
         }
     }
@@ -64,7 +65,7 @@ public sealed class M0124_BlockListsAreRecipes : Migration
     }
 
     private static bool HoldsBlocks(JsonSpan style) =>
-        WordOf(style, "kind") == "schematic" || WordOf(style, "kind") == "tree" && IsForm(style, "copied");
+        WordOf(style, "kind") == "schematic" || WordOf(style, "kind") == "tree" && IsForm(style, "copied") && style.Member("library") is null;
 
     private static bool IsForm(JsonSpan tree, string form) => string.Equals(WordOf(tree, "form"), form, StringComparison.OrdinalIgnoreCase);
 

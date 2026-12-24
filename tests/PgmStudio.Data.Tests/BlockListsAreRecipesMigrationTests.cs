@@ -31,7 +31,7 @@ public sealed class BlockListsAreRecipesMigrationTests
     private const string Plain = """{"dressing":{"styles":{"oak":{"kind":"tree","species":"oak","height":12}},"props":[{"kind":"tree","id":"d","x":13,"z":9,"style":"oak"}]}}""";
 
     // A source naming two trees of the library, one of them cut out of a world.
-    private const string Source = """{"dressing":{"styles":{"a":{"library":"Willow-1","kind":"tree"},"b":{"library":"oak"}},"props":[{"kind":"tree","id":"d","x":1,"z":1,"style":"a"},{"kind":"tree","id":"e","x":9,"z":1,"style":"b"}]}}""";
+    private const string Source = """{"dressing":{"styles":{"a":{"library":"Willow-1","kind":"tree","form":"copied"},"b":{"library":"oak"}},"props":[{"kind":"tree","id":"d","x":1,"z":1,"style":"a"},{"kind":"tree","id":"e","x":9,"z":1,"style":"b"}]}}""";
 
     [Test]
     public async Task Every_block_list_becomes_a_recipe_with_the_same_blocks()
@@ -68,7 +68,7 @@ public sealed class BlockListsAreRecipesMigrationTests
                 await Assert.That(props[4]!["parts"]!.ToJsonString()).IsEqualTo("""[{"name":"body","blocks":[[0,0,0,5,0]]}]""");
                 await Assert.That(layout["things"]!.AsArray().Select(piece => $"{piece!["id"]} {piece["kind"]}")).IsEquivalentTo(["hulk object", "pine tree"]);
                 await Assert.That(Read(db, plain)).IsEqualTo(Plain);
-                await Assert.That(Read(db, source)).IsEqualTo(Source.Replace("\"kind\":\"tree\",\"id\":\"d\"", "\"kind\":\"recipe\",\"id\":\"d\""));
+                await Assert.That(Read(db, source)).IsEqualTo(Source.Replace(",\"form\":\"copied\"", "").Replace("\"kind\":\"tree\",\"id\":\"d\"", "\"kind\":\"recipe\",\"id\":\"d\""));
             }
         }
         finally
