@@ -118,8 +118,10 @@ material, and `Removed` the blocks each part turned to air. A door of a house is
 
 **Every solid block has one owner, the piece that laid it last.** A later step that lays a block takes it, a step that
 removes one leaves it to nobody, and paint keeps the owner. A ground block belongs to the shape, modifier, fix or
-enclosure part that laid it, and snow and falling water are pieces as well. A block of the laid ground that no move
-names belongs to the piece `ground`.
+enclosure part that laid it, and snow and falling water are pieces as well. Ground cut away for a seated layer is removed
+by the piece seated there.
+
+**The piece `ground` owns the laid ground no move names.** That is the bedrock course put under a shape whose floor is 1.
 
 **A read asks a place in space.** `WorldProvenance.BlockAt` answers a block's piece and part, the step that laid it and
 the step that coloured it last. `StackAt` answers a column's pieces with their courses, `TopAt` the piece owning its

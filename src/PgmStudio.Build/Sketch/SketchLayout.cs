@@ -32,6 +32,9 @@ public sealed class SketchLayout
     [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SketchPiece>? DrawnPieces { get; set; }
 
+    /// <summary>The kind stated for the piece <paramref name="id"/>, an object where none is stated.</summary>
+    public string KindOf(string id) => DrawnPieces?.Find(piece => piece.Id == id)?.Kind ?? PieceKinds.Object;
+
     /// <summary>The terrain themes this map paints with, id → the theme JSON the painter deserializes. Held
     /// as snapshots rather than library ids, so editing a library row never repaints a shipped map. Absent on
     /// a sketch that never picked one, which paints unthemed stone.</summary>
