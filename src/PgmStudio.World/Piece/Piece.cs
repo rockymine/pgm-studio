@@ -17,7 +17,7 @@ public enum Writes
     /// <summary>Leaves it and lays only into air.</summary>
     Yield,
 
-    /// <summary>Lays into air and into water, and leaves any other block.</summary>
+    /// <summary>Lays into air, water and lava, and leaves any other block.</summary>
     Wade,
 }
 

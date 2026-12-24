@@ -26,7 +26,7 @@ public static class PropCriteria
 
     private static readonly string[] Standing = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
     private static readonly string[] NoTree = [.. Standing.Except([PieceKinds.Tree])];
-    private static readonly string[] Dry = [.. Standing.Except([PieceKinds.Boulder])];
+    private static readonly string[] Dry = [.. Standing.Except([PieceKinds.Boulder, PieceKinds.Object])];
 
     /// <summary>A prop stands on ground with every column of its foot.</summary>
     public static readonly Criterion PropOverGround = Under("prop over ground", "Every column of a prop's foot has ground under it.",
@@ -80,8 +80,8 @@ public static class PropCriteria
     public static readonly Criterion PropOffObject = Off("prop off object", "The foot of every prop but a tree stands in no column of another object.",
         NoTree, PieceKinds.Object, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
-    /// <summary>A prop that is no boulder stands in no water or lava.</summary>
-    public static readonly Criterion PropOffFluid = Off("prop off fluid", "The foot of a prop that is no boulder stands in no column of a fluid.",
+    /// <summary>A tree, house or chest stands in no water or lava.</summary>
+    public static readonly Criterion PropOffFluid = Off("prop off fluid", "The foot of a tree, house or chest stands in no column of a fluid.",
         Dry, PieceKinds.Fluid, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
     /// <summary>A prop stands outside every house.</summary>
