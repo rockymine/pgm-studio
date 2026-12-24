@@ -49,7 +49,7 @@ public static class ExportRules
         Name = "no author", Group = CriteriaGroups.Reading)]
     public const string NoAuthor = "EX6";
 
-    /// <summary>A build area of the game settings that the map file does not hold.</summary>
+    /// <summary>A build area of the game settings does not exist in the map file.</summary>
     /// <remarks>Report the error with the <c>error</c> and <c>message</c> of the response.</remarks>
     [Rule(RuleCategory.Internal, RuleConcern.Intent, RuleConcern.World, RuleConcern.Studio,
         Name = "regions read back", Group = CriteriaGroups.Reading)]
