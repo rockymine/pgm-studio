@@ -85,6 +85,20 @@ public sealed class MaskAreaTests
     }
 
     [Test]
+    public async Task The_image_of_a_turned_circle_holds_the_images_of_its_columns()
+    {
+        foreach (var degrees in Enumerable.Range(1, 89))
+        {
+            var circle = MaskArea.Of(Shape.Ellipse(28.5, -28.5, 5, 5, turnDegrees: degrees));
+            foreach (var turn in new[] { Turn.HalfTurn, Turn.Clockwise, Turn.FlipX, Turn.Transpose })
+            {
+                var images = circle.Cells().Select(cell => turn.CellAbout(cell.Column.X, cell.Column.Z, 0, 0)).ToHashSet();
+                await Assert.That(images.SetEquals(circle.Image(turn, 0, 0).Cells().Select(cell => cell.Column))).IsTrue();
+            }
+        }
+    }
+
+    [Test]
     public async Task Fanning_adds_each_image_once()
     {
         var fanned = MaskArea.Fanned([MaskArea.Of(Shape.Ellipse(4, 6, 3, 3))], new Fold(FoldMode.Rot180, 10, 10));

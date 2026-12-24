@@ -13,13 +13,14 @@ namespace PgmStudio.Build.Reading;
 public sealed class MaskArea
 {
     private const double SameTolerance = 1e-6;
+    private static readonly Vec3[] Reads = [new(1, 0, 0), new(0, 0, 1), new(1, 0, 1)];
 
-    private readonly double _centreX, _centreZ, _radiusX, _radiusZ;
-    private readonly double _alongXx, _alongXz, _alongZx, _alongZz;
+    private readonly EllipseAxes _axes;
     private readonly (double X, double Z)[] _points = [];
+    private readonly IReadOnlyList<double[]> _ring = [];
     private readonly bool _flipped;
     private Turn _turn;
-    private IReadOnlyList<Turn> _folding = [];
+    private Fold _folded = Fold.None;
     private double _aboutX, _aboutZ;
 
     private enum Field { Ellipse, Polygon, Board, Line }
@@ -48,22 +49,23 @@ public sealed class MaskArea
 
     private MaskArea(Field field, double scale) { _field = field; Scale = scale; Drawn = this; }
 
-    private MaskArea(double centreX, double centreZ, double radiusX, double radiusZ,
-                     (double X, double Z) alongX, (double X, double Z) alongZ)
+    private MaskArea(EllipseAxes axes)
     {
         _field = Field.Ellipse;
         Drawn = this;
-        (_centreX, _centreZ, _radiusX, _radiusZ) = (centreX, centreZ, radiusX, radiusZ);
-        (_alongXx, _alongXz, _alongZx, _alongZz) = (alongX.X, alongX.Z, alongZ.X, alongZ.Z);
-        Scale = Math.Max(radiusX, radiusZ);
+        _axes = axes;
+        Scale = Math.Max(axes.RadiusX, axes.RadiusZ);
     }
 
-    private MaskArea((double X, double Z)[] points, double scale)
+    private MaskArea((double X, double Z)[] points, double? scale = null)
     {
         _field = Field.Polygon;
         Drawn = this;
         _points = points;
-        Scale = scale;
+        _ring = [.. points.Append(points[0]).Select(point => new[] { point.X, point.Z })];
+        Scale = scale ?? RegionSpan.Cells(Rectangle.Around(points)).Select(column => column.Centre)
+            .Where(centre => Polygon.PointInRing(centre[0], centre[1], _ring)).Select(centre => Polyline.Nearest(_ring, centre[0], centre[1]).Distance)
+            .Append(1).Max();
     }
 
     private MaskArea(Shape line, bool flipped)
@@ -83,34 +85,17 @@ public sealed class MaskArea
     public static MaskArea Of(Shape shape) => shape switch
     {
         { Kind: ShapeKind.Line } => LineOf(shape),
-        { Kind: ShapeKind.Area, Axes: { } axes } =>
-            EllipseOf(axes.CentreX, axes.CentreZ, axes.RadiusX, axes.RadiusZ, axes.TurnDegrees),
+        { Kind: ShapeKind.Area, Axes: { } axes } => axes is { RadiusX: > 0, RadiusZ: > 0 } ? new MaskArea(axes)
+            : throw new ArgumentOutOfRangeException(nameof(shape), "An ellipse needs positive radii."),
         { Kind: ShapeKind.Area } => PolygonOf(shape.Outline.Select(point => (point[0], point[1]))),
         _ => throw new ArgumentException("A mask is a line or an area.", nameof(shape)),
     };
-
-    private static MaskArea EllipseOf(double centreX, double centreZ, double radiusX, double radiusZ, double angleDegrees)
-    {
-        if (!(radiusX > 0) || !(radiusZ > 0))
-            throw new ArgumentOutOfRangeException(nameof(radiusX), "An ellipse needs positive radii.");
-        var turn = angleDegrees * Math.PI / 180;
-        double cos = Math.Cos(turn), sin = Math.Sin(turn);
-        return new MaskArea(centreX, centreZ, radiusX, radiusZ, (cos, sin), (-sin, cos));
-    }
 
     private static MaskArea PolygonOf(IEnumerable<(double X, double Z)> points)
     {
         var outline = points.ToArray();
         if (outline.Length < 3) throw new ArgumentException("A polygon needs three points.", nameof(points));
-        double deepest = 1;
-        var (minX, minZ, maxX, maxZ) = Rectangle.Around(outline);
-        for (var x = Math.Floor(minX) + 0.5; x <= maxX; x += 1)
-            for (var z = Math.Floor(minZ) + 0.5; z <= maxZ; z += 1)
-            {
-                var (inside, edge) = Measure(outline, x, z);
-                if (inside && edge > deepest) deepest = edge;
-            }
-        return new MaskArea(outline, deepest);
+        return new MaskArea(outline);
     }
 
     private static MaskArea LineOf(Shape line)
@@ -135,7 +120,7 @@ public sealed class MaskArea
             switch (_field)
             {
                 case Field.Ellipse:
-                    return (_centreX, _centreZ);
+                    return (_axes.CentreX, _axes.CentreZ);
                 case Field.Polygon:
                     double twiceArea = 0, sumX = 0, sumZ = 0;
                     for (int i = 0, j = _points.Length - 1; i < _points.Length; j = i++)
@@ -176,7 +161,7 @@ public sealed class MaskArea
         for (var i = 1; i < padded.Count - 2; i++)
         {
             var (p0, p1, p2, p3) = (padded[i - 1], padded[i], padded[i + 1], padded[i + 2]);
-            var samples = Math.Max(2, (int)(double.Hypot(p2.X - p1.X, p2.Z - p1.Z) / step));
+            var samples = Math.Max(2, (int)(Polyline.Length([[p1.X, p1.Z], [p2.X, p2.Z]]) / step));
             for (var k = 0; k < samples; k++)
             {
                 double t = (double)k / samples, t2 = t * t, t3 = t2 * t;
@@ -198,12 +183,10 @@ public sealed class MaskArea
             case Field.Line:
                 return Fix(x, z).Distance / Scale;
             case Field.Ellipse:
-                var (dx, dz) = (x - _centreX, z - _centreZ);
-                return double.Hypot((dx * _alongXx + dz * _alongXz) / _radiusX,
-                                    (dx * _alongZx + dz * _alongZz) / _radiusZ);
+                return _axes.Out(x, z);
             case Field.Polygon:
-                var (inside, edge) = Measure(_points, x, z);
-                return inside ? Math.Max(0, 1 - edge / Scale) : 1 + edge / Scale;
+                var edge = Polyline.Nearest(_ring, x, z).Distance / Scale;
+                return Polygon.PointInRing(x, z, _ring) ? Math.Max(0, 1 - edge) : 1 + edge;
             default:
                 return 0;
         }
@@ -218,12 +201,7 @@ public sealed class MaskArea
         switch (_field)
         {
             case Field.Ellipse:
-                var middle = turn.About(_centreX, _centreZ, centreX, centreZ);
-                var alongX = turn.About(_centreX + _alongXx, _centreZ + _alongXz, centreX, centreZ);
-                var alongZ = turn.About(_centreX + _alongZx, _centreZ + _alongZz, centreX, centreZ);
-                return new MaskArea(middle.X, middle.Z, _radiusX, _radiusZ,
-                                    (alongX.X - middle.X, alongX.Z - middle.Z),
-                                    (alongZ.X - middle.X, alongZ.Z - middle.Z));
+                return new MaskArea(_axes.Turned(turn, centreX, centreZ));
             case Field.Polygon:
                 return new MaskArea([.. _points.Select(p => turn.About(p.X, p.Z, centreX, centreZ))], Scale);
             case Field.Line:
@@ -252,26 +230,24 @@ public sealed class MaskArea
             var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
             return (drawnX, drawnZ, _turn);
         }
-        var best = (X: x, Z: z, Turn: Turn.None);
-        foreach (var turn in _folding)
-        {
-            var (imageX, imageZ) = turn.About(x, z, _aboutX, _aboutZ);
-            if (imageZ < best.Z - SameTolerance || (Math.Abs(imageZ - best.Z) <= SameTolerance && imageX < best.X - SameTolerance))
-                best = (imageX, imageZ, turn.Inverse());
-        }
-        return best;
+        if (_folded.Order == 1) return (x, z, Turn.None);
+        var stands = _folded.Canonical(x, z);
+        if (Fold.SamePlace((x, z), stands)) return (x, z, Turn.None);
+        foreach (var turn in _folded.Mode.Turns())
+            if (turn.About(x, z, _aboutX, _aboutZ) is var image && Fold.SamePlace(image, stands)) return (image.X, image.Z, turn.Inverse());
+        throw new InvalidOperationException("An image of the point stands for it.");
     }
 
     /// <summary>Where a point of <see cref="Drawn"/> stands here.</summary>
     public (double X, double Z) FromDrawn(double x, double z, Turn turn) => turn.About(x, z, _aboutX, _aboutZ);
 
     private static MaskArea FoldedBoard(Fold fold) =>
-        new(Field.Board, 1) { _folding = fold.Mode.Turns(), _aboutX = fold.CenterX, _aboutZ = fold.CenterZ };
+        new(Field.Board, 1) { _folded = fold, _aboutX = fold.CenterX, _aboutZ = fold.CenterZ };
 
     /// <summary>The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.</summary>
     public Rectangle? Bounds => _field switch
     {
-        Field.Ellipse => new Rectangle(_centreX, _centreZ, _centreX, _centreZ).Grown(Scale),
+        Field.Ellipse => new Rectangle(_axes.CentreX, _axes.CentreZ, _axes.CentreX, _axes.CentreZ).Grown(Scale),
         Field.Polygon => Rectangle.Around(_points),
         Field.Line => Rectangle.Around(_points).Grown(Scale),
         _ => null,
@@ -281,9 +257,8 @@ public sealed class MaskArea
     public IEnumerable<(Column Column, double E)> Cells()
     {
         if (Bounds is not { } bounds) yield break;
-        for (var x = (int)Math.Floor(bounds.MinX); x <= (int)Math.Ceiling(bounds.MaxX); x++)
-            for (var z = (int)Math.Floor(bounds.MinZ); z <= (int)Math.Ceiling(bounds.MaxZ); z++)
-                if (E(x + 0.5, z + 0.5) is var e and < 1) yield return (new Column(x, z), e);
+        foreach (var column in RegionSpan.Cells(bounds))
+            if (column.Centre is var centre && E(centre[0], centre[1]) is var e and < 1) yield return (column, e);
     }
 
     /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>
@@ -312,7 +287,7 @@ public sealed class MaskArea
 
     /// <summary>The images of <paramref name="fold"/> this area stands on, the drawn one first and no outline twice.</summary>
     public IReadOnlyList<int> OwnImages(Fold fold) =>
-        IsBoard ? [0] : [.. Fanned([this], fold).Select(area => Enumerable.Range(0, fold.Order).First(image => fold.ImageTurn(image) == area._turn))];
+        IsBoard ? [0] : [.. Fanned([this], fold).Select(area => fold.Frames.Index().First(image => image.Item.Turn == area._turn).Index)];
 
     // This line marked as running both ways, standing where it stands and an image of what this one is an image of.
     private MaskArea BothWays()
@@ -321,63 +296,34 @@ public sealed class MaskArea
         return _turn == Turn.None ? copy : copy.ImageOf(Drawn, _turn, _aboutX, _aboutZ);
     }
 
-    /// <summary>Whether two areas measure every point the same way. An ellipse is its centre and the quadratic
-    /// form of its radii, which a half turn, a swap of the two radii or any turn of a circle leaves alone.</summary>
     private bool SameOutline(MaskArea other)
     {
         if (_field != other._field) return false;
         switch (_field)
         {
             case Field.Ellipse:
-                if (Math.Abs(_centreX - other._centreX) > SameTolerance || Math.Abs(_centreZ - other._centreZ) > SameTolerance)
-                    return false;
-                var (form, otherForm) = (Form(), other.Form());
-                var shortest = Math.Min(Math.Min(_radiusX, _radiusZ), Math.Min(other._radiusX, other._radiusZ));
+                if (!Same(Centre, other.Centre)) return false;
+                var shortest = Math.Min(Math.Min(_axes.RadiusX, _axes.RadiusZ), Math.Min(other._axes.RadiusX, other._axes.RadiusZ));
                 var tolerance = 1e-9 / (shortest * shortest);
-                return Math.Abs(form.Xx - otherForm.Xx) <= tolerance
-                       && Math.Abs(form.Xz - otherForm.Xz) <= tolerance
-                       && Math.Abs(form.Zz - otherForm.Zz) <= tolerance;
+                return Array.TrueForAll(Reads, step => Math.Abs(Quadric(step) - other.Quadric(step)) <= tolerance);
             case Field.Polygon:
                 return _points.Length == other._points.Length
-                       && _points.All(p => other._points.Any(q => Math.Abs(p.X - q.X) <= SameTolerance
-                                                                  && Math.Abs(p.Z - q.Z) <= SameTolerance));
+                       && _points.All(point => other._points.Any(corner => Same(point, corner)));
             case Field.Line:
                 if (_points.Length != other._points.Length || Math.Abs(Scale - other.Scale) > SameTolerance) return false;
                 var reversed = _flipped != other._flipped;
-                return _points.Select((p, i) => (p, q: other._points[reversed ? _points.Length - 1 - i : i]))
-                              .All(pair => Math.Abs(pair.p.X - pair.q.X) <= SameTolerance
-                                           && Math.Abs(pair.p.Z - pair.q.Z) <= SameTolerance);
+                return _points.Zip(reversed ? other._points.Reverse() : other._points).All(pair => Same(pair.First, pair.Second));
             default:
                 return true;
         }
     }
 
-    private (double Xx, double Xz, double Zz) Form()
-    {
-        double inverseX = 1 / (_radiusX * _radiusX), inverseZ = 1 / (_radiusZ * _radiusZ);
-        return (_alongXx * _alongXx * inverseX + _alongZx * _alongZx * inverseZ,
-                _alongXx * _alongXz * inverseX + _alongZx * _alongZz * inverseZ,
-                _alongXz * _alongXz * inverseX + _alongZz * _alongZz * inverseZ);
-    }
+    private static bool Same((double X, double Z) one, (double X, double Z) other) =>
+        new Vec3(one.X, 0, one.Z).Beside(new Vec3(other.X, 0, other.Z), SameTolerance);
 
-    private static (bool Inside, double Edge) Measure((double X, double Z)[] outline, double x, double z)
+    private double Quadric(Vec3 step)
     {
-        var inside = false;
-        var edge = double.PositiveInfinity;
-        for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
-        {
-            var (ax, az) = outline[j];
-            var (bx, bz) = outline[i];
-            edge = Math.Min(edge, SegmentDistance(x, z, ax, az, bx, bz));
-            if ((bz > z) != (az > z) && x < (ax - bx) * (z - bz) / (az - bz) + bx) inside = !inside;
-        }
-        return (inside, edge);
-    }
-
-    private static double SegmentDistance(double px, double pz, double ax, double az, double bx, double bz)
-    {
-        double dx = bx - ax, dz = bz - az, lengthSquared = dx * dx + dz * dz;
-        var along = lengthSquared > 0 ? Math.Clamp(((px - ax) * dx + (pz - az) * dz) / lengthSquared, 0, 1) : 0;
-        return double.Hypot(px - (ax + along * dx), pz - (az + along * dz));
+        var (x, z) = step.Moves(_axes.CentreX, _axes.CentreZ);
+        return Math.Pow(_axes.Out(x, z), 2);
     }
 }
