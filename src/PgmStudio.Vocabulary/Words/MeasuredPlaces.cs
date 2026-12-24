@@ -75,6 +75,9 @@ public static class MeasuredPlaces
     /// <summary>The edge of a region.</summary>
     public const string Edge = "edge";
 
+    /// <summary>The sides of a drawn floor a player steps over onto the ground.</summary>
+    public const string FloorSide = "side of a floor";
+
     /// <summary>A harsh join of shaped to natural ground.</summary>
     public const string Lip = "lip";
 
@@ -221,7 +224,7 @@ public static class MeasuredPlaces
     [
         PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, PastTheCrossing, OffEveryWay, EnemyWay, Line,
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
-        ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
+        ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge, FloorSide,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,

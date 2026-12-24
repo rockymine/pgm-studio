@@ -13,19 +13,21 @@ public sealed class StepCriteriaTests
 {
     private static readonly PieceId Shape = new(PieceKinds.Shape, "ramp", 0);
 
-    private static List<Judgement> Judge(Criterion criterion, Func<int, int, int?> height, bool lift = false, Func<int, bool>? bridged = null, int spawnRoom = 1)
+    private static List<Judgement> Judge(Criterion criterion, Func<int, int, int?> height, bool lift = false, Func<int, bool>? bridged = null, int spawnRoom = 1,
+        PieceId? shape = null, Func<int, bool>? covers = null)
     {
         var (places, bridges) = (new HashSet<WalkPlace>(), new HashSet<WalkPlace>());
-        var shape = new Dictionary<Column, CourseSet>();
+        var (laid, land) = (new Dictionary<Column, CourseSet>(), new Dictionary<Column, CourseSet>());
         for (var x = 0; x <= 40; x++)
             for (var z = 0; z <= 4; z++)
             {
                 if (height(x, z) is not { } y) continue;
                 (bridged?.Invoke(x) == true ? bridges : places).Add(new WalkPlace(x, z, y));
-                if (x is >= 10 and < 20) shape[(x, z)] = CourseSet.Span(0, y - 1);
+                (x is >= 10 and < 20 && covers?.Invoke(z) != false ? laid : land)[(x, z)] = CourseSet.Span(0, y - 1);
             }
         var record = new WorldProvenance();
-        record.AddStep(new BuildStep(BuildStages.Ground, "lay", Shape) { Laid = [new StepPart(null, shape)] });
+        record.AddStep(new BuildStep(BuildStages.Ground, "lay", shape ?? Shape) { Laid = [new StepPart(null, laid)] });
+        if (shape is not null) record.AddStep(new BuildStep(BuildStages.Ground, "lay", Shape) { Laid = [new StepPart(null, land)] });
         record.AddStep(new BuildStep(BuildStages.GamePieces, "stamp", record.Housed(new PieceId(PieceKinds.Spawn, "0", 0)))
         {
             Laid = [new StepPart(null, Columns.Of(ColumnRect.FromSize(0, 0, spawnRoom, 5)).ToDictionary(cell => new Column(cell.X, cell.Z), _ => CourseSet.Span(9, 9)))],
@@ -87,6 +89,29 @@ public sealed class StepCriteriaTests
         await Assert.That(Judge(StepCriteria.EntryPlateLevel, (x, _) => x < 10 ? 12 : x < 20 ? 10 : 15).Single().Measured).IsEqualTo(5);
         await Assert.That(Judge(StepCriteria.EntryPlateLevel, (x, _) => x is >= 10 and < 20 ? null : 10).Single().Says).IsEqualTo("no ground");
     }
+
+    /// <summary>The share of higher sides each complaint measures for an object's floor over x 10 to 19, z 1 to 3, in ground at y 10.</summary>
+    private static List<double?> Sunk(int floor, Func<int, int, int>? ground = null) =>
+        [.. Judge(StepCriteria.FloorNotSunk, (x, z) => x is >= 10 and < 20 && z is > 0 and < 4 ? floor : ground?.Invoke(x, z) ?? 10,
+            shape: new PieceId(PieceKinds.Object, "keep", 0), covers: z => z is > 0 and < 4).Select(fault => fault.Measured)];
+
+    [Test]
+    [Arguments(9, 1)]
+    [Arguments(10, 0)]
+    [Arguments(11, 0)]
+    public async Task A_floor_with_higher_ground_all_round_is_named_and_a_level_or_raised_one_is_not(int floor, int faults) =>
+        await Assert.That(Sunk(floor).Count).IsEqualTo(faults);
+
+    [Test]
+    [Arguments(15, 0)]
+    [Arguments(17, 1)]
+    public async Task A_floor_on_a_slope_is_named_where_more_than_half_of_its_sides_are_higher(int level, int faults) =>
+        await Assert.That(Sunk(10, (x, _) => x < level && x > 0 ? 11 : 10).Count).IsEqualTo(faults);
+
+    [Test]
+    public async Task A_sunk_floor_no_way_crosses_is_not_named() =>
+        await Assert.That(Judge(StepCriteria.FloorNotSunk, (x, z) => x is >= 10 and < 20 && z == 0 ? 9 : 10,
+            shape: new PieceId(PieceKinds.Object, "keep", 0), covers: z => z == 0)).IsEmpty();
 
     [Test]
     [Arguments(11, 0)]
