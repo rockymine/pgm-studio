@@ -5,7 +5,7 @@ using FastEndpoints;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;

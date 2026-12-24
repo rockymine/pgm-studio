@@ -2,11 +2,6 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.WidthAt	1
-src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Bearing	1
-src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Cos	1
-src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Sin	1
-src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
-src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/sketch-canvas.js	if	6
 src/PgmStudio.Client/wwwroot/js/studio/render/canvas-painter.js	circle	1

@@ -13,7 +13,7 @@ using PgmStudio.World;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// One thing an author placed on the map. Dressing is authored, not sprinkled: a tree is cover and a boulder

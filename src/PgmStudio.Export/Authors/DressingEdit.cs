@@ -1,4 +1,6 @@
-namespace PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
+
+namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// The three edits a dressing document takes one placement at a time: add one, replace one, remove one.

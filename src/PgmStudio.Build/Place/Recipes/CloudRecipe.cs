@@ -1,4 +1,3 @@
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;

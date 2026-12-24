@@ -1,6 +1,5 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Render;
 using PgmStudio.Geom;
 

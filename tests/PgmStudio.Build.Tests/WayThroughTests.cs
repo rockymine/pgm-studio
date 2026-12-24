@@ -1,6 +1,5 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Build.Tests;
 
