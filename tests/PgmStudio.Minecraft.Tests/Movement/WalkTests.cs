@@ -704,4 +704,42 @@ public sealed class WalkTests
         await Assert.That(round.Cost.Distance).IsGreaterThan(8);
         await Assert.That(Walk.Between(from, to, ground)!.Cost.Distance).IsEqualTo(8);
     }
+
+    /// <summary>A floor at feet height 10 on x 0 to 3, and ten blocks higher on x 4 to 8 either solid down to
+    /// bedrock or a deck with air under it.</summary>
+    private static WalkGround Rise(bool solid) => WalkGround.OfSpans(
+        [.. Enumerable.Range(0, 9).Select(x => (x, 0, x < 4 || solid ? 0 : 19, x < 4 ? 9 : 19))], []);
+
+    [Test]
+    [Arguments(true, null, true)]
+    [Arguments(false, null, true)]
+    [Arguments(true, 12, true)]
+    [Arguments(false, 12, false)]
+    [Arguments(false, 19, true)]
+    public async Task Over_the_build_ceiling_a_rise_is_climbed_only_where_stairs_can_be_broken_into_it(bool solid, int? ceiling, bool reached)
+    {
+        var board = Rise(solid) with { Ceiling = ceiling };
+
+        await Assert.That(Walk.Between(At(board, (0, 0)), At(board, (8, 0)), board) is not null).IsEqualTo(reached);
+    }
+
+    [Test]
+    public async Task A_rise_over_the_ceiling_stays_unreached_where_its_blocks_may_not_be_broken()
+    {
+        var board = Rise(solid: true) with { Ceiling = 12, Breakable = (_, _, _) => false };
+
+        await Assert.That(Walk.Between(At(board, (0, 0)), At(board, (8, 0)), board)).IsNull();
+    }
+
+    [Test]
+    [Arguments(null, true)]
+    [Arguments(20, true)]
+    [Arguments(19, false)]
+    public async Task No_bridge_is_built_over_the_ceiling(int? ceiling, bool reached)
+    {
+        var shores = Enumerable.Range(0, 15).Where(x => x is < 3 or > 11).Select(x => (x, 0, 0, 19));
+        var board = WalkGround.OfBuilt(shores, [], [.. Enumerable.Range(3, 9).Select(x => (Column)(x, 0))], ceiling: ceiling);
+
+        await Assert.That(Walk.Between(At(board, (0, 0)), At(board, (14, 0)), board) is not null).IsEqualTo(reached);
+    }
 }

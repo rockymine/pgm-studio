@@ -72,6 +72,21 @@ public sealed record WalkGround(
     /// <summary>Every solid span of each cell, or null on ground stated without its blocks.</summary>
     public IReadOnlyDictionary<Column, (int Floor, int TopCourse)[]>? Solid { get; init; }
 
+    /// <summary>The course at and over which nobody places a block, or null without a build ceiling.</summary>
+    public int? Ceiling { get; init; }
+
+    /// <summary>Whether a player may break the block at a place, or null where every block may be broken.</summary>
+    public Func<int, int, int, bool>? Breakable { get; init; }
+
+    /// <summary>Whether a player gets from height <paramref name="leave"/> up to <paramref name="arrive"/> in a cell:
+    /// on blocks placed under the ceiling, else on stairs broken into what stands there.</summary>
+    public bool Climbs(int leave, int arrive, Column cell) =>
+        Ceiling is not { } ceiling || arrive - leave <= Step.MaxWalk || arrive <= ceiling + Step.MaxWalk
+        || Enumerable.Range(leave, arrive - leave).All(course => Stands(cell, course) && Breakable?.Invoke(cell.X, course, cell.Z) != false);
+
+    private bool Stands(Column cell, int course) =>
+        Solid?.GetValueOrDefault(cell)?.Any(span => span.Floor <= course && course <= span.TopCourse) == true;
+
     private HashSet<WalkPlace>? _rims;
 
     /// <summary>The places a jump is taken from: those beside a cell with nowhere to stand at their own height
@@ -187,7 +202,7 @@ public sealed record WalkGround(
             new HashSet<WalkPlace>(Ground.Where(keep)),
             new HashSet<WalkPlace>(Bridgeable.Where(keep)),
             Bounds, BlocksPerCell, Water, Clear, Lifts)
-        { Jumps = Jumps, Floors = Floors, Solid = Solid, KnownStacks = stacks };
+        { Jumps = Jumps, Floors = Floors, Solid = Solid, Ceiling = Ceiling, Breakable = Breakable, KnownStacks = stacks };
     }
 
     /// <summary>The board a set of solid spans makes: every place a player can stand in them, with the room
@@ -243,12 +258,14 @@ public sealed record WalkGround(
     /// <param name="granted">Every column a player may build across.</param>
     /// <param name="water">Cells a player swims, or null on a board with none.</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
+    /// <param name="ceiling">The course at and over which nobody places a block, or null without a build ceiling.</param>
     public static WalkGround OfBuilt(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
         IEnumerable<Column> granted,
         IReadOnlySet<Column>? water = null,
-        IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null)
+        IEnumerable<(int X, int Z, WalkLift Lift)>? lifts = null,
+        int? ceiling = null)
     {
         var solid = OfSpans(columns, props, lifts);
         var floor = new Dictionary<Column, int>();
@@ -257,10 +274,11 @@ public sealed record WalkGround(
 
         var open = granted.Where(cell => !floor.ContainsKey(cell)).ToHashSet();
         var bridgeable = Levelled(open, floor);
+        if (ceiling is { } top) bridgeable.RemoveWhere(place => place.Y > top);
         var all = floor.Keys.Concat(open).ToHashSet();
         return new WalkGround(solid.Ground, bridgeable,
             all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(all), 1, water, solid.Clear, solid.Lifts)
-        { Jumps = true, Solid = solid.Solid };
+        { Jumps = true, Solid = solid.Solid, Ceiling = ceiling };
     }
 
     /// <summary>Every open cell a bridge can reach, at the height of the ground nearest it.</summary>
@@ -304,7 +322,8 @@ public sealed record WalkGround(
 /// <param name="Distance">How far it is, in <b>blocks</b> — the octile measure rounded, so a diagonal run
 /// costs the 1.41 a player actually walks rather than the 2 an axis-aligned staircase reports.</param>
 /// <param name="Blocks">How many blocks the player must <b>place</b> to make the journey: one per block of
-/// climb over the free rise, and one per cell of void bridged. This is the number a kit budget is compared
+/// climb over the free rise, and one per cell of void bridged. A climb over the build ceiling counts the same
+/// though its blocks are broken out instead. This is the number a kit budget is compared
 /// against.</param>
 /// <param name="Drops">How many times the route falls further than <see cref="Step.MaxSafeFall"/>. A fall is
 /// not a wall — every kit carries a water bucket — so it costs no block and refuses no route; it is counted
@@ -587,7 +606,7 @@ public static class Walk
         var leave = ground.LiftAt(from);
         var enter = ground.LiftAt(to);
         if (leave is null && enter is null)
-            return ground.Steps(from, to)
+            return ground.Steps(from, to) && ground.Climbs(from.Y, to.Y, to.Cell)
                 ? new WalkStep(to, diagonal, flat, Math.Max(0, to.Y - from.Y), Math.Max(0, from.Y - to.Y))
                 : null;
 
@@ -601,7 +620,7 @@ public static class Walk
             var arrive = enterHigh < height - Step.MaxSafeFall ? enterHigh
                 : enterLow > height + Step.MaxWalk ? enterLow
                 : Math.Clamp(to.Y, Math.Max(enterLow, height - Step.MaxSafeFall), Math.Min(enterHigh, height + Step.MaxWalk));
-            if (!ground.Fits(height, arrive, from, to)) continue;
+            if (!ground.Fits(height, arrive, from, to) || !ground.Climbs(height, arrive, to.Cell)) continue;
 
             var climbed = Math.Abs(height - from.Y) + Math.Abs(arrive - to.Y);
             var step = new WalkStep(to, diagonal, flat + climbed * Straight,
