@@ -1,4 +1,5 @@
 using System.Globalization;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -61,6 +62,7 @@ internal static class BoardCompiler
     {
         var rect = board[wool.RectId];
         var openings = board.Openings(rect);
+        var house = House(rect.Rect, openings.Select(opening => opening.Side));
         return (new WoolIntent
         {
             Owner = Teams[image].Id,
@@ -68,9 +70,21 @@ internal static class BoardCompiler
             Reflected = board.Fold.Reflects(image),
             Color = color,
             Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
+            House = RoomHouse.Over(house).Image(board.Fold, image),
             Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Image(board.Fold, image))],
-            Spawn = Place(rect.Rect, wool.At, plan.Surface).Image(board.Fold, image),
+            Spawn = Middle(house, plan.Surface).Image(board.Fold, image),
         }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
+    }
+
+    private static ColumnRect House(ColumnRect piece, IEnumerable<Side> doors) =>
+        doors.Distinct().Aggregate(piece.Grown(-RoomFrames.DefaultGap), (house, door) => house.Grown(door, RoomFrames.DefaultGap - WoolRoomCriteria.LineRoomLeast));
+
+    private static Pt Middle(ColumnRect house, int surface)
+    {
+        var (x, z) = SpawnPad.IsGridLine(house.CenterX) && SpawnPad.IsGridLine(house.CenterZ)
+            ? (house.CenterX, house.CenterZ)
+            : (Column.Holding(house.CenterX, house.CenterZ).Centre[0], Column.Holding(house.CenterX, house.CenterZ).Centre[1]);
+        return new Pt(x, surface, z);
     }
 
     private static Pt Place(ColumnRect room, double[] at, int surface)

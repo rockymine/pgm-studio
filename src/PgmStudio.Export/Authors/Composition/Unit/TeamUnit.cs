@@ -51,7 +51,7 @@ public static class UnitRects
         foreach (var piece in pieces)
             plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect));
         if (marker is not null)
-            plan.Wools.Add(new WoolMarker(marker.RectId, Composer.MarkerOffset(marker, plan.Cell)));
+            plan.Wools.Add(new WoolMarker(marker.RectId));
         return plan;
     }
 }

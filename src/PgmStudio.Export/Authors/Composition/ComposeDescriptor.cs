@@ -14,7 +14,7 @@ namespace PgmStudio.Export.Authors.Composition;
 /// 2 rather than as cell offsets under version 1.</summary>
 public static class ComposerVersion
 {
-    public const string Current = "lane-from-the-walk-1";
+    public const string Current = "line-before-the-door-1";
 }
 
 /// <summary>

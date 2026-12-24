@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { freeWalls, MIN_FOOTPRINT_SPAN, NEW_WING_DEPTH, wallNear, wingOffWall }
+import { freeWalls, NEW_WING_DEPTH, wallNear, wingOffWall }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/shared/building.js";
 
 const room = { minX: 0, minZ: 0, maxX: 9, maxZ: 11 };
@@ -15,13 +15,13 @@ test("a lone wing has a free wall on every side, each marked at the middle of it
   assert.deepEqual(walls.find(w => w.facing === "north").mid, [5, 0]);
 });
 
-test("a wall another wing stands against is free only where it is not, and only a run of four or more", () => {
-  const east = { minX: 10, minZ: 0, maxX: 14, maxZ: 7 };
+test("a wall another wing stands against is free only where it is not, and only a run of five or more", () => {
+  const east = { minX: 10, minZ: 0, maxX: 14, maxZ: 6 };
   const runs = freeWalls([room, east]).filter(w => w.wing === 0 && w.facing === "east");
-  assert.deepEqual(runs.map(w => [w.lo, w.hi]), [[8, 11]]);
-  const shorter = { minX: 10, minZ: 0, maxX: 14, maxZ: 9 };
+  assert.deepEqual(runs.map(w => [w.lo, w.hi]), [[7, 11]]);
+  const shorter = { minX: 10, minZ: 0, maxX: 14, maxZ: 7 };
   assert.equal(freeWalls([room, shorter]).some(w => w.wing === 0 && w.facing === "east"), false,
-    "two free cells are not a wall a wing can stand on");
+    "four free cells are not a wall a wing can stand on");
 });
 
 test("the wall a pointer is near is found, and none where it is far", () => {
@@ -34,13 +34,12 @@ test("a click adds a wing the wall's length and five deep", () => {
   assert.deepEqual(wingOffWall([room], wall), { minX: 10, maxX: 9 + NEW_WING_DEPTH, minZ: 0, maxZ: 11 });
 });
 
-test("a wing is shrunk to fit its bound and the wings beside it, and refused where less than four fits", () => {
+test("a wing is shrunk to fit its bound and the wings beside it, and refused where less than five fits", () => {
   const wall = freeWalls([room]).find(w => w.facing === "east");
-  assert.deepEqual(wingOffWall([room], wall, { minX: -2, minZ: -2, maxX: 13, maxZ: 9 }),
-                   { minX: 10, maxX: 13, minZ: 0, maxZ: 9 });
-  assert.equal(wingOffWall([room], wall, { minX: -2, minZ: -2, maxX: 12, maxZ: 13 }), null,
-    "three blocks of room past the wall is less than a wing");
-  const beyond = { minX: 14, minZ: 0, maxX: 20, maxZ: 11 };
-  assert.equal(wingOffWall([room, beyond], wall).maxX, 13, "short of the wing it would run into");
-  assert.ok(MIN_FOOTPRINT_SPAN === 4);
+  assert.deepEqual(wingOffWall([room], wall, { minX: -2, minZ: -2, maxX: 14, maxZ: 9 }),
+                   { minX: 10, maxX: 14, minZ: 0, maxZ: 9 });
+  assert.equal(wingOffWall([room], wall, { minX: -2, minZ: -2, maxX: 13, maxZ: 13 }), null,
+    "four blocks of room past the wall is less than a wing");
+  const beyond = { minX: 16, minZ: 0, maxX: 20, maxZ: 11 };
+  assert.equal(wingOffWall([room, beyond], wall, null, 8).maxX, 15, "short of the wing it would run into");
 });

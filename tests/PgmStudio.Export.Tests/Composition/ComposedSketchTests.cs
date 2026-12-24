@@ -1,5 +1,9 @@
 using PgmStudio.Export.Authors.Composition;
+using PgmStudio.Build.Houses;
 using PgmStudio.Build.Reading;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests.Composition;
 
@@ -55,6 +59,56 @@ public sealed class ComposedSketchTests
             }
         }
         await Assert.That(copies).IsGreaterThan(0);
+    }
+
+    [Test]
+    public async Task A_wool_house_leaves_a_free_block_and_the_redstone_line_on_its_own_piece()
+    {
+        var doors = 0;
+        foreach (var (players, seed) in Sweep())
+        {
+            var plan = ComposedBoards.Of(new ComposeRequest(players, seed: seed)).Plan;
+            var intent = ComposedSketch.Of(plan).Intent;
+            foreach (var wool in intent.Wools!.Where(wool => wool.Stamp.Image == 0))
+            {
+                var because = $"{wool.Stamp} @ {players}p seed {seed}";
+                var frame = RoomFraming.WoolFrame(wool, HouseStyle.Wool);
+                var piece = wool.Protection.Ground().Bounds;
+                await Assert.That(plan.Rects.Any(rect => rect.Rect.Scaled(plan.Cell) == piece)).IsTrue().Because($"the piece stays on the cells, {because}");
+                await Assert.That(frame.Wall).IsEqualTo(1).Because(because);
+                await Assert.That((frame.Pad.CenterX, frame.Pad.CenterZ)).IsEqualTo((wool.Spawn.X, wool.Spawn.Z)).Because(because);
+                foreach (var side in frame.Doors.Select(door => door.Edge))
+                {
+                    doors++;
+                    var line = intent.Structures!.RedstoneLines.Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]))
+                        .Single(line => piece.Strip(side, -1).Intersect(line) == line);
+                    await Assert.That(frame.Footprint.Between(line)!.Value.Across(side).Length).IsEqualTo(1).Because($"{side}, {because}");
+                }
+            }
+        }
+        await Assert.That(doors).IsGreaterThan(0);
+    }
+
+    [Test]
+    [Arguments(8, 5)]
+    [Arguments(16, 13)]
+    public async Task A_wool_house_gives_up_a_block_at_each_door_and_nowhere_else(int depth, int across)
+    {
+        var one = House(new(100, 40, 100 + depth, 52), new ColumnRect(92, 20, 100, 60));
+        await Assert.That((one.Width, one.Depth)).IsEqualTo((across, 10));
+        var two = House(new(100, 40, 100 + depth, 52), new ColumnRect(92, 20, 100, 52), new ColumnRect(100, 32, 100 + depth, 40));
+        await Assert.That((two.Width, two.Depth)).IsEqualTo((across, 9));
+    }
+
+    private static ColumnRect House(ColumnRect room, params ColumnRect[] lanes)
+    {
+        var plan = new ComposedBoard
+        {
+            Cell = 1, Symmetry = FoldMode.Rot180, Surface = 9,
+            Rects = [new BoardRect("room", PieceRoles.WoolRoom, room), .. lanes.Select((lane, at) => new BoardRect($"lane-{at}", PieceRoles.Piece, lane))],
+            Wools = [new WoolMarker("room")],
+        };
+        return RoomFraming.WoolFrame(ComposedSketch.Of(plan).Intent.Wools![0], HouseStyle.Wool).Footprint;
     }
 
     /// <summary>What a composed board compiles to is a stack of one, so the composer and a hand-drawn flat
