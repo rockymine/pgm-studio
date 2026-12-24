@@ -145,3 +145,6 @@ src/PgmStudio.Build/Reading/DocumentCheck.cs	PgmStudio.Export	PgmStudio.Build	wh
 src/PgmStudio.Build/Reading/PlacesCheck.cs	PgmStudio.Api	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
 src/PgmStudio.Build/Reading/StatedIntent.cs	PgmStudio.Api	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
 src/PgmStudio.Vocabulary/Answer/DocumentBinding.cs	PgmStudio.Api	PgmStudio.Vocabulary	whether a document binds needs only the finding it answers, and every reader of one asks it
+StagedWorld.SideBySide(string,MapIntent,IReadOnlyList<string>,string?,bool)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
+StagedWorld.StagesOf(string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
+StageCopyRecipe.Signs(int,string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder

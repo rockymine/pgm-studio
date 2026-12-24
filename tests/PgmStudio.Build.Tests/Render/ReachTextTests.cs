@@ -27,7 +27,7 @@ public sealed class ReachTextTests
 
     private static GroundReach.Result Read(VoxelWorld world, int? ceiling = null,
                                                     IReadOnlyList<GroundReach.Marker>? markers = null)
-        => GroundReach.Read(AnvilRegion.FromWorld(world), markers ?? [], null, ceiling)!;
+        => GroundReach.Read(world, markers ?? [], null, ceiling)!;
 
     [Test]
     public async Task A_second_island_nothing_reaches_is_reported_with_its_box()

@@ -45,7 +45,7 @@ src/PgmStudio.Api/Services/SketchPreviews.cs	SketchPreviews.Of	1
 src/PgmStudio.Build/Paint/MapPaint.cs	MapPaint.Over	1
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.FieldOf	1
 src/PgmStudio.Build/Reading/BuildGround.cs	BuildGround.OfSketch	1
-src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	2
+src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.DocOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.StackWaterOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.SymmetryOf	1
@@ -141,4 +141,3 @@ src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1
-src/PgmStudio.Export/StagedWorld.cs	StagedWorld.BuildStagesOf	1

@@ -15,16 +15,18 @@ public static class SnowOverlay
     private static readonly BlockMask OnDryGround = new(
         [.. BlockGroups.Named(BlockGroups.Water)!.Blocks, .. BlockGroups.Named(BlockGroups.Lava)!.Blocks, (Blocks.Air, null)], Below: true, Not: true);
 
+    private static readonly IReadOnlyList<Mask> OnBareGround =
+        [new OwnerMask([.. PieceKinds.OfTheGround, PieceKinds.Enclosure], Below: true), new OwnerMask([null])];
+
     /// <summary>The snow of each theme on the ground nothing stands on.</summary>
     /// <param name="site">The site, its props placed.</param>
     /// <param name="pieces">The snow of each theme.</param>
     public static IEnumerable<GroundCover> Of(BuildSite site, IReadOnlyList<Piece> pieces)
     {
-        var (log, ground, paint) = (site.Log, OpenGround(site), (MapPaint)pieces[0].Settings!);
+        var (ground, paint) = (OpenGround(site), (MapPaint)pieces[0].Settings!);
         var painted = ground.ToDictionary(column => column.Key, column => paint.Over(LayerAt(site, column.Key, column.Value), column.Key.X, column.Key.Z));
-        var bare = SnowDepths.Of(ground, cell => painted[cell].Theme.Snow).Where(column => IsBare(log, column.Key, ground[column.Key]))
-            .ToLookup(column => painted[column.Key].Name);
-        return pieces.Select(piece => Of(piece, ground, bare[piece.Id.Unit].ToDictionary()));
+        var depths = SnowDepths.Of(ground, cell => painted[cell].Theme.Snow).ToLookup(column => painted[column.Key].Name);
+        return pieces.Select(piece => Of(piece, ground, depths[piece.Id.Unit].ToDictionary()) with { Masks = OnBareGround });
     }
 
     /// <summary>Snow of the given eighths of a block on each column of <paramref name="depths"/>.</summary>
@@ -36,9 +38,6 @@ public static class SnowOverlay
         .. Enumerable.Repeat(new BlockState(Blocks.SnowBlock, 0), eighths / WholeBlock),
         .. eighths % WholeBlock is var part and > 0 ? new[] { new BlockState(Blocks.SnowLayer, part - 1) } : [],
     ];
-
-    private static bool IsBare(WorldProvenance log, Column cell, int top) => log.BlockAt(cell.X, top, cell.Z) is null
-        && log.BlockAt(cell.X, top - 1, cell.Z) is { Piece: { OfTheGround: true } or { Kind: PieceKinds.Enclosure } };
 
     private static string? LayerAt(BuildSite site, Column cell, int top)
     {

@@ -56,6 +56,19 @@ public sealed class VoxelWorld : IBlockSource
         return biomes;
     }
 
+    /// <summary>The blocks of decoded chunks as a world, without their tile entities, entities and biomes.</summary>
+    public static VoxelWorld Of(IEnumerable<AnvilRegion.Chunk> chunks)
+    {
+        var world = new VoxelWorld();
+        foreach (var chunk in chunks)
+        {
+            var held = world._chunks[(chunk.ChunkX, chunk.ChunkZ)] = new ChunkData();
+            foreach (var (section, ids, data) in AnvilRegion.Sections(chunk))
+                if (section is >= 0 and < 16) (held.Ids[section], held.Data[section]) = (ids, data);
+        }
+        return world;
+    }
+
     private readonly Stack<Dictionary<Column, CourseSet>> _recordings = new();
 
     /// <summary>Start noting, per column, every course set, inside any recording already running.</summary>
@@ -161,38 +174,6 @@ public sealed class VoxelWorld : IBlockSource
     /// <summary>The smallest rect round every chunk the world holds, or null for an empty world.</summary>
     public ColumnRect? ChunkBounds => _chunks.Count == 0 ? null
         : ColumnRect.Around(_chunks.Keys.Select(key => new Column(key.Cx, key.Cz))).Scaled(16);
-
-    /// <summary>Write every block, biome and tile entity of this world into <paramref name="target"/>, moved
-    /// <paramref name="dx"/> and <paramref name="dz"/> blocks. Air is not written, so what the target already
-    /// holds where this world is empty stays.</summary>
-    public void CopyInto(VoxelWorld target, int dx, int dz)
-    {
-        foreach (var ((cx, cz), chunk) in _chunks)
-        {
-            for (var section = 0; section < 16; section++)
-            {
-                if (chunk.Ids[section] is not { } ids) continue;
-                var data = chunk.Data[section];
-                for (var index = 0; index < 4096; index++)
-                {
-                    if (ids[index] == 0) continue;
-                    var (x, y, z) = ((cx << 4) | (index & 15), (section << 4) | (index >> 8), (cz << 4) | ((index >> 4) & 15));
-                    target.SetBlock(x + dx, y, z + dz, ids[index], data?[index] ?? 0);
-                }
-            }
-            if (chunk.Biomes is { } biomes)
-                for (var column = 0; column < 256; column++)
-                    target.SetBiome((cx << 4) + (column & 15) + dx, (cz << 4) + (column >> 4) + dz, biomes[column]);
-            foreach (var tile in chunk.TileEntities)
-            {
-                var moved = (NbtCompound)tile.Clone();
-                var (x, z) = (moved.Get<NbtInt>("x")!.Value + dx, moved.Get<NbtInt>("z")!.Value + dz);
-                moved["x"] = new NbtInt("x", x);
-                moved["z"] = new NbtInt("z", z);
-                target.AddTileEntity(x, z, moved);
-            }
-        }
-    }
 
     /// <summary>A new world holding copies of the blocks of every chunk over the inclusive column window, without tiles or biomes.</summary>
     public VoxelWorld Window(int minX, int minZ, int maxX, int maxZ)

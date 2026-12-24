@@ -18,9 +18,12 @@ public static class StrokeOverlay
         var (context, path) = (site.Context, copies.Prop);
         var ground = context.GroundFor(path);
         var brushed = StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed, path.Wander, path.WanderLength, path.Ends).ToList();
-        return copies.Pieces.Zip(copies.Carries, (piece, carry) => new GroundCover(piece,
-            brushed.Select(carry.ToMap).Where(cell => context.KeptClearAt(cell.X, cell.Z) != KeepOut.Structure), ground,
-            [new([OnTerrain], position => [Paved(path, position, carry.Turn)])], path.ClaimsGround ? StampParts.Paving : null));
+        return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
+        {
+            var cells = brushed.Select(carry.ToMap).ToList();
+            return new GroundCover(piece, cells, ground, [new([OnTerrain], position => [Paved(path, position, carry.Turn)])],
+                path.ClaimsGround ? StampParts.Paving : null) { Masks = [context.Where(cells, kept => kept != KeepOut.Structure)] };
+        });
     }
 
     private static BlockState Paved(StrokeProp path, in MaskPosition position, Geom.Turn turn)

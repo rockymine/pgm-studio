@@ -513,15 +513,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
-- [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Several reads take
-  `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
-  arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
-  call: `SectionText`, `SurfaceReport`, `MirrorReport` and `GroundReach`. Give the reads one section reader both sources answer — the file's decoded
-  sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
-  and after. `docs/world-scan/read-backs.md`.
 
-- [ ] **WE268 — One step asks the masks.** `OverlayOperations.Covers` and `Placer.LayMasked` walk the same masks in two
-  places. Lay a cover through the placer, or give both one step that answers which blocks land.
+- [ ] **RP173 — Where a player stands in a column is answered twice.** `Cover.LowestStanding` in Measures reads
+  the blocks that are in the way, and `Walk.Standing` reads solid runs and never stands on what a prop laid. The
+  reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
+  change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
+
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
   settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.
@@ -558,6 +555,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   that stand at one place the id of the first, so that both turns of its crown are recorded under one tree. The other
   kinds list each copy. The reader states it once for all kinds: copies with one origin share an id, or the second is not
   made where it is the same body. The proof is the record of the boards with a prop on the centre. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE280 — A copy in a row of stages is laid without a list of all its blocks.** `StageCopyRecipe` states a copy as one
+  list of every block of its world. On `spec-gc-hollowcrown`, four copies, that costs 350 MB at the peak (1310 MB, 964 MB
+  before) and 3.3 s. The deployed studio builds three at once on 4 GB, so three such rows need about 3.9 GB. Laying a copy
+  chunk by chunk ends it, or a stamp read from the runs of the world. Take it up when a row is refused for memory, or when
+  the limit of three is raised. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
   `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
