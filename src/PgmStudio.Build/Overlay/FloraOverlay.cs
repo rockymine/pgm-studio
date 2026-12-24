@@ -26,7 +26,7 @@ public static class FloraOverlay
     public static IEnumerable<GroundCover> Of(DressingSite site, PropCopies<FloraProp> copies)
     {
         var (context, area) = (site.Context, copies.Prop);
-        var (ground, claims) = (context.GroundFor(area), site.Claims(copies));
+        var (ground, claims) = (context.GroundFor(area), site.Claims(copies.Prop));
         return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
             var ring = area.Points.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z }).ToList();
@@ -104,13 +104,13 @@ public sealed record ClumpMask(double Coverage, int Scale, int Octaves, uint See
     }
 }
 
-/// <summary>Ground no other prop claims, and water a fluid shares with the claimant.</summary>
-/// <param name="Claims">Who holds the ground, as the claimant sees it.</param>
+/// <summary>Ground no other prop claims, and water a fluid shares with flora.</summary>
+/// <param name="Claims">Who holds the ground.</param>
 public sealed record ClaimMask(GroundClaims.LayerClaims Claims) : Mask
 {
     private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
 
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => Claims.At(position.Cell.X, position.Cell.Z) is not { } holder
-        || (Overlaps.Share(Claims.Kind, holder.Kind) && Water.Holds(position.Below.Id, position.Below.Data));
+        || (Overlaps.Share(PieceKinds.Flora, holder.Kind) && Water.Holds(position.Below.Id, position.Below.Data));
 }

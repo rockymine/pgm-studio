@@ -15,7 +15,7 @@ public static class StampParts
     /// <summary>The leaves of a tree, with the wood that branches among them.</summary>
     public const string Crown = "crown";
 
-    /// <summary>The blocks of a boulder that lie in the ground, over its foot.</summary>
+    /// <summary>The blocks of a boulder that lie in the ground, over its foot, or what a fluid lies on.</summary>
     public const string Bed = "bed";
 
     /// <summary>The blocks of a boulder over its bed.</summary>
@@ -150,8 +150,17 @@ public static class StampParts
     /// <summary>The air inside a house, from its floor to its roof.</summary>
     public const string Inside = "inside";
 
-    /// <summary>The ground a tunnel, a chamber or a shaft opens.</summary>
+    /// <summary>The ground a tunnel, a chamber, a shaft or a fluid opens.</summary>
     public const string Opened = "opened";
+
+    /// <summary>The water or lava of a fluid.</summary>
+    public const string Fluid = "fluid";
+
+    /// <summary>The ground a fluid is banked with along its edge.</summary>
+    public const string Bank = "bank";
+
+    /// <summary>The water that falls past the edge of the ground.</summary>
+    public const string Fall = "fall";
 
     /// <summary>The ladder up a shaft.</summary>
     public const string Ladder = "ladder";
