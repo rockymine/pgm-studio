@@ -22,8 +22,8 @@ public static class PaintOperations
     /// <param name="pieces">The one biome piece of the map.</param>
     public static void Biome(BuildSite site, IReadOnlyList<Piece> pieces)
     {
-        var (piece, field) = (pieces[0].Id, (BiomeField)pieces[0].Settings!);
-        Commit.Tint(site.World, site.Log, piece, site.World.Columns, column => field.At(site.Around.SampleOf(column.X, column.Z)));
+        var (field, sampleOf) = ((BiomeField)pieces[0].Settings!, site.Around.SampleOf);
+        Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
     }
 
     private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)
