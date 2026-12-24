@@ -66,4 +66,15 @@ public sealed class PathCriteriaTests
         await Assert.That(faults.Select(fault => (fault.Subject.ToString(), $"{fault.Against}"))).IsEquivalentTo([(inside.ToString(), house.ToString())]);
         await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (11, 9, 12), (12, 9, 12) });
     }
+
+    [Test]
+    public async Task A_stroke_inside_a_spawn_room_is_not_inside_a_building()
+    {
+        var record = new WorldProvenance();
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(10, 10, 14, 14, 10, 14, new PieceId(PieceKinds.Spawn, "red", 0));
+        record.Lay([(11, 12), (12, 12)], 9, 9, new PieceId(PieceKinds.Stroke, "inside", 0), StampParts.Paving);
+
+        await Assert.That(Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings)).IsEmpty();
+    }
 }

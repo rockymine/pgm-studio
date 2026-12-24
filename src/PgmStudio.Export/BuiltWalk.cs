@@ -30,7 +30,7 @@ public static class BuiltWalk
         var zones = doc is null ? null : BridgeableColumns.Zones(built.World, doc);
         var doors = zones is null
             ? null
-            : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Id.Kind == PieceKinds.WoolRoom)
+            : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Use == PieceKinds.WoolRoom)
                 .SelectMany(room => RoomFloor.DoorFill(built.World, built.Provenance, new Subject(room.Id)))
                 .Select(block => block.At).Where(at => zones.BreakableAt(at.Column)).Concat(Monuments(built)).ToHashSet();
         var (ground, props, swum, lifts) =

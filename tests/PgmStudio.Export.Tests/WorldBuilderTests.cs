@@ -140,7 +140,7 @@ public sealed class WorldBuilderTests
 
         // The ground under the red wool room spans the board's one course; the room stands on and over it.
         var ground = steps[0].CoursesAt((-10, 10));
-        var room = steps.First(step => step.Piece.Kind == PieceKinds.WoolRoom && step.Columns.Contains((-10, 10))).CoursesAt((-10, 10));
+        var room = steps.First(step => built.Provenance.Is(step.Piece, PieceKinds.WoolRoom) && step.Columns.Contains((-10, 10))).CoursesAt((-10, 10));
         await Assert.That(ground.Courses().ToList()).IsEquivalentTo([0]);
         await Assert.That(room.Highest).IsGreaterThan(ground.Highest);
 
@@ -812,13 +812,13 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.StackAt(x, z).Any(held => built.Provenance.WholePieceOf(held.Piece).Kind == PieceKinds.WoolRoom)) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(held => built.Provenance.Is(built.Provenance.WholePieceOf(held.Piece), PieceKinds.WoolRoom))) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 
         // One column past the max-exclusive bound on either axis belongs to nothing the room stamped.
         foreach (var (x, z) in new[] { (-5, 14), (-6, 15), (-5, 15) })
-            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(held => held.Piece.Kind == PieceKinds.WoolRoom))).IsEqualTo((x, z, false));
+            await Assert.That((x, z, built.Provenance.StackAt(x, z).Any(held => built.Provenance.Is(held.Piece, PieceKinds.WoolRoom)))).IsEqualTo((x, z, false));
     }
 
     // ── a stamp switched off is not stamped ─────────────────────────────────────────────────────────────

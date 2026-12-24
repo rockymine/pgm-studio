@@ -72,7 +72,7 @@ public static class DebugTones
             {
                 Piece => ($"{Words(top.Piece.Kind)} {top.Piece.Unit}".TrimEnd(), Hashed($"{top.Piece.Kind}:{top.Piece.Unit}")),
                 Stage => StageOf(record.BlockAt(x, top.Courses.Highest, z)?.Laid.Stage ?? BuildStages.Ground),
-                _ => FamilyOf(top.Piece),
+                _ => FamilyOf(top.Piece, record.WordOf(top.Piece)),
             };
             if (!groups.TryGetValue(name, out var columns)) groups[name] = columns = [];
             columns.Add((x, z));
@@ -84,9 +84,9 @@ public static class DebugTones
         [.. groups.Select(group => new DebugTone(group.Key.Label, group.Key.Color, group.Value))
             .OrderByDescending(tone => tone.Columns.Count).ThenBy(tone => tone.Label, StringComparer.Ordinal)];
 
-    private static (string Label, string Color) FamilyOf(PieceId piece) =>
+    private static (string Label, string Color) FamilyOf(PieceId piece, string word) =>
         piece.OfTheGround ? ("ground", GroundColor)
-        : Families.TryGetValue(piece.Kind, out var family) ? family
+        : Families.TryGetValue(word, out var family) ? family
         : ("game piece", GamePieceColor);
 
     private static (string Label, string Color) StageOf(string stage) => (stage, Stages.GetValueOrDefault(stage, GroundColor));

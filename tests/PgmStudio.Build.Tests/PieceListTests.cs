@@ -225,11 +225,24 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_spawn_and_a_wool_room_are_listed_as_houses_that_state_their_use()
+    {
+        var board = PieceNames.Assign(Board(Fold.None));
+        var pieces = PieceReader.Read(board, Options(Fold.None), Ground).Pieces;
+        var stated = board.Spawns.Select(spawn => spawn.Stamp).Concat(board.Wools!.Select(wool => wool.Stamp)).ToList();
+
+        await Assert.That(stated).IsNotEmpty();
+        await Assert.That(pieces.Where(piece => piece.Use is not null).Select(piece => (piece.Id, piece.Use)))
+            .IsEquivalentTo(stated.Select(id => (id.For(PieceKinds.House), (string?)id.Kind)));
+        await Assert.That(pieces.Where(piece => PieceKinds.HouseUses.Contains(piece.Id.Kind))).IsEmpty();
+    }
+
+    [Test]
     public async Task What_is_played_in_a_room_is_a_piece_of_the_room()
     {
         var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces;
         var pad = pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolSpawn);
-        await Assert.That(pad.Parent).IsEqualTo(pieces.Single(piece => piece.Id.Kind == PieceKinds.WoolRoom).Id);
+        await Assert.That(pad.Parent).IsEqualTo(pieces.Single(piece => piece.Use == PieceKinds.WoolRoom).Id);
     }
 
     [Test]
@@ -237,9 +250,9 @@ public sealed class PieceListTests
     {
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
         var markers = pieces.Where(piece => piece.Id.Kind == PieceKinds.Marker).ToList();
-        await Assert.That(markers.Select(marker => marker.Id.Unit)).IsEquivalentTo(markers.Select(marker => $"{marker.Parent!.Value.Kind}:{marker.Parent.Value.Unit}"));
+        await Assert.That(markers.Select(marker => marker.Id.Unit)).IsEquivalentTo(markers.Select(marker => marker.Parent!.Value is { Kind: PieceKinds.House } room ? room.Unit : $"{marker.Parent.Value.Kind}:{marker.Parent.Value.Unit}"));
         await Assert.That(markers.Select(marker => marker.Parent!.Value.Kind).Distinct())
-            .IsEquivalentTo(new[] { PieceKinds.WoolRoom, PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint });
+            .IsEquivalentTo(new[] { PieceKinds.House, PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint });
     }
 
     [Test]

@@ -15,7 +15,7 @@ public sealed record MeasureAsked(MeasureName Measure, MeasureWay Way, MeasureVa
 }
 
 /// <summary>The other piece a subject is measured to.</summary>
-/// <param name="Word">The piece kind, part, stage or region.</param>
+/// <param name="Word">The piece kind, use of a house, part, stage or region.</param>
 /// <param name="Whose">Whose it is, or null where that makes no difference.</param>
 /// <param name="Several">The pieces meant where they are more than one, or null.</param>
 public sealed record Other(string Word, Whose? Whose = null, IReadOnlyList<Subject>? Several = null)
@@ -30,8 +30,8 @@ public sealed record Other(string Word, Whose? Whose = null, IReadOnlyList<Subje
     /// <summary>Each piece meant, the word alone where it is one.</summary>
     public IReadOnlyList<Subject> Subjects => Several ?? [Subject.Each(Word)];
 
-    /// <summary>Whether one of the pieces meant is <paramref name="piece"/>, in the part of it given.</summary>
-    public bool Names(PieceId piece, string? part = null) => Subjects.Any(subject => subject.Names(piece, part));
+    /// <summary>Whether one of the pieces meant is <paramref name="piece"/> of <paramref name="record"/>, in the part of it given.</summary>
+    public bool Names(WorldProvenance record, PieceId piece, string? part = null) => Subjects.Any(subject => subject.Names(record, piece, part));
 
     /// <summary>The other piece called <paramref name="word"/>, whoever it belongs to.</summary>
     public static implicit operator Other(string word) => new(word);

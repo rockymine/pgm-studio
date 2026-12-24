@@ -536,13 +536,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
-  that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
-  room as the piece and the house as a part in it, so a check about houses names the kinds of rooms beside them, as
-  `GoalSightCriteria` does. Make the house the piece, with the wool or the spawn it serves as its use and the pad as its
-  child. A room without a building is the pad alone. Which ground a house may refuse and which a room levels stays as it is.
-  `docs/world-export/sketch-world-export.md`.
-
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
   has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.

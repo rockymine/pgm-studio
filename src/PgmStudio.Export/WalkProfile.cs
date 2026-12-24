@@ -69,7 +69,7 @@ public static class WalkProfile
     /// chest and a fluid.</summary>
     private static readonly HashSet<string> StandingKinds =
     [
-        PieceKinds.Wall, PieceKinds.RedstoneLine, PieceKinds.IronCube, PieceKinds.Spawn, PieceKinds.WoolRoom,
+        PieceKinds.Wall, PieceKinds.RedstoneLine, PieceKinds.IronCube,
         PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.House, PieceKinds.Tree,
         PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Fluid,
     ];

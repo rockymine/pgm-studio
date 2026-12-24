@@ -76,16 +76,16 @@ the open task that would resolve it.
   "name": "wool room level with ground",
   "rule": "WX11",
   "group": "goals",
-  "message": "wool room level with ground fails woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
+  "message": "wool room level with ground fails house:woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
   "severity": "complaint",
-  "subjects": ["woolRoom:red-blue#0"],
+  "subjects": ["house:woolRoom:red-blue#0"],
   "blocks": {"count": 6, "min": [6, 21, 0], "max": [6, 21, 5], "listed": [[6, 21, 0], [6, 21, 1]]},
   "measured": {"value": 8, "high": 1, "measure": "heightDifference", "unit": "blocks"},
   "edit": {
     "document": "layout",
     "path": "modifiers",
     "op": "add",
-    "value": {"id": "bench-red-blue-0", "op": "level", "top": 30,
+    "value": {"id": "bench-woolRoom:red-blue-0", "op": "level", "top": 30,
               "mask": {"areas": [{"kind": "polygon", "points": [[-2, -2], [7, -2], [7, 7], [-2, 7]]}], "mirror": false}},
     "says": "add a Level modifier at 30 over x between -2 and 7, z between -2 and 7 to `modifiers`"
   }

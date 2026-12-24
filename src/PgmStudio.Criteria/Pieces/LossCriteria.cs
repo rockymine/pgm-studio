@@ -14,7 +14,8 @@ public static class LossCriteria
 
     /// <summary>A boulder, house or object loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
     public static readonly Criterion PropKeepsItsBlocks = new("prop keeps its blocks", CriteriaGroups.Pieces,
-        "A boulder, house or object loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Object] },
+        "A boulder, object or house that is no spawn or wool room loses at most the share PropLoss of its blocks to other pieces.",
+        Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Object], Without = PieceKinds.HouseUses },
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Severity.Decline, [Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share)]);
 

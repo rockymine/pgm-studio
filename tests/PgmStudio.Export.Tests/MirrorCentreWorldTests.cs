@@ -206,7 +206,7 @@ public sealed class MirrorCentreWorldTests
         })));
         furnish?.Invoke(layout);
         var built = WorldBuilder.Build(layout.ToJson(), board.Intent());
-        await Assert.That(built.Provenance.Pieces.Count(piece => piece.Id.Kind == PieceKinds.House)).IsEqualTo(FoldModes.Asked(mirror).Order());
+        await Assert.That(built.Provenance.Pieces.Count(piece => piece is { Id.Kind: PieceKinds.House, Use: null })).IsEqualTo(FoldModes.Asked(mirror).Order());
         var world = built.World;
         var fold = layout.Fold();
 

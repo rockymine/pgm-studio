@@ -7,7 +7,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>Reads the wool rooms and the spawns of a map into pieces, each image where it stands.</summary>
+/// <summary>Reads the wool rooms and the spawns of a map into houses, each image where it stands.</summary>
 public static class RoomPieces
 {
     /// <summary>The room of a wool.</summary>
@@ -44,7 +44,7 @@ public static class RoomPieces
         IReadOnlyList<ColumnRect> plan = [frame.Footprint, .. wings.Skip(1).Select(wing => wing.Rect)];
         var carry = map.CarryTo(room.Image);
         var placed = new Frame(map.Fold.Middle(plan.Aggregate((all, rect) => all.Around(rect)), room.Image), carry.Turn);
-        return new Piece(room, new Placement(placed, new Height.Area(-1)), Settings: new RoomSettings([.. plan.Select(placed.ToLocal)], RoomFraming.ReachOf(frame, shell),
-            shell is not null && frame.Wall > 0 ? StatedHouse.OfRoom(frame, wings, 0, shell, color, carry) : null, levels, layer));
+        return new Piece(room.For(PieceKinds.House), new Placement(placed, new Height.Area(-1)), Settings: new RoomSettings([.. plan.Select(placed.ToLocal)], RoomFraming.ReachOf(frame, shell),
+            shell is not null && frame.Wall > 0 ? StatedHouse.OfRoom(frame, wings, 0, shell, color, carry) : null, levels, layer), Use: room.Kind);
     }
 }

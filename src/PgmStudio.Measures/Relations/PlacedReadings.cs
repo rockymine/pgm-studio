@@ -122,8 +122,8 @@ internal static class PlacedReadings
 
     internal static IEnumerable<Reading>? Turned(Space space, Subject subject, Other? against, int broken)
     {
-        if (At(space, subject) is not { Seat: var seat } || space.Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp == subject.Piece) is not { } spawn
-            || subject.BlocksIn(space.Record).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => space.Record.WholePieceOf(held.Piece).Kind == subject.Word)
+        if (At(space, subject) is not { Seat: var seat } || space.SpawnOf(subject.Piece) is not { } spawn
+            || subject.BlocksIn(space.Record).Count == 0 || !space.Record.StackAt(seat.X, seat.Z).Any(held => space.Record.Is(space.Record.WholePieceOf(held.Piece), subject.Word))
             || Ways.Out(space, seat, subject.Word!) is not { Count: > 0 } doors) return null;
         var point = space.Standing!.PointOf(spawn);
         var turned = doors.Min(door => new Column(door.X, door.Z).Centre is var centre
