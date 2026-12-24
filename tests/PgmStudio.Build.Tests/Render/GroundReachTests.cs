@@ -1,166 +1,144 @@
 using PgmStudio.Build.Render;
-using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests.Render;
 
-/// <summary>The traversability stage image: navigable columns (ground + two blocks headroom, or a void column
-/// the map's own buildable-region wiring makes bridgeable) split into connected components.</summary>
+/// <summary>What the walk from a spawn says of each patch of ground: on foot, with blocks, or not at all.</summary>
 public sealed class GroundReachTests
 {
-    /// <summary><b>A building is not walked over.</b> A roof carries two clear blocks of headroom like any
-    /// other surface, so before the rise bound the flood climbed the wall and the route ran across the
-    /// building — a road blocked by a house read as one whole component, which is the direction that looks
-    /// like an improvement. Past <see cref="Step.MaxSlope"/> a face is something a player goes round.</summary>
-    [Test]
-    public async Task A_building_standing_across_a_road_splits_the_walk()
+    private static Space Board(VoxelWorld world, IEnumerable<Column>? granted = null, bool spawn = true)
     {
-        var world = new VoxelWorld();
-        // A road nine cells long, one cell wide.
-        for (var x = 0; x <= 8; x++) world.SetBlock(x, 5, 0, Blocks.Stone);
-
-        // A solid block of building standing on the middle of it, seven courses tall — a rise of seven over
-        // the road on each side, past the bound.
-        for (var y = 6; y <= 12; y++)
-            for (var x = 3; x <= 5; x++)
-                world.SetBlock(x, y, 0, Blocks.Stone);
-
-        var result = GroundReach.Read(world, markers: []);
-
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.ComponentCount).IsEqualTo(3)
-            .Because("the road either side of the building, and the roof, are three separate places");
+        var spans = WorldColumns.Of(world).SelectMany(column => column.Runs.Select(run => (column.X, column.Z, run.YBottom, run.YTopCourse)));
+        var intent = new MapIntent { Spawns = spawn ? [new SpawnIntent { Id = "red", Team = "red", Point = new Pt(0.5, 6, 0.5) }] : [] };
+        return new Space(new WorldProvenance(), world, WalkGround.OfBuilt(spans, [], granted ?? []), Standing: Standing.Stated(intent));
     }
 
-    /// <summary>A rise inside the bound is ground: a bank, a ramp or a flight of steps still joins what it
-    /// climbs between, so the bound separates a wall from a slope rather than flattening every step.</summary>
-    [Test]
-    public async Task A_bank_within_the_bound_still_joins_what_it_climbs_between()
+    private static VoxelWorld Floors(params (ColumnRect Cells, int Y)[] floors)
     {
         var world = new VoxelWorld();
-        for (var x = 0; x <= 3; x++) world.SetBlock(x, 5, 0, Blocks.Stone);
-        for (var x = 4; x <= 8; x++) world.SetBlock(x, 10, 0, Blocks.Stone);   // a rise of five, at the bound
-
-        var result = GroundReach.Read(world, markers: []);
-
-        await Assert.That(result!.ComponentCount).IsEqualTo(1)
-            .Because("five blocks is the tallest rise that is still ground");
-    }
-
-    [Test]
-    public async Task Two_platforms_with_no_ground_between_them_are_separate_components()
-    {
-        var world = new VoxelWorld();
-        for (var x = 0; x <= 1; x++)
-            for (var z = 0; z <= 1; z++)
-                world.SetBlock(x, 5, z, Blocks.Stone);
-        for (var x = 5; x <= 6; x++)
-            for (var z = 0; z <= 1; z++)
-                world.SetBlock(x, 5, z, Blocks.Stone);
-        // x = 2..4 stays void: nothing joins the two platforms.
-
-        var result = GroundReach.Read(world, markers: []);
-
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.ComponentCount).IsEqualTo(2);
-        await Assert.That(result.NavigableCount).IsEqualTo(8);
-    }
-
-    /// <summary>The columns are named by the stretch they stand on, and a goal off the largest stretch is cut off.</summary>
-    [Test]
-    public async Task A_goal_on_the_smaller_platform_is_cut_off()
-    {
-        var world = TwoPlatforms();
-        world.SetBlock(0, 5, 2, Blocks.Stone);                // the west platform is the larger one
-        GroundReach.Marker near = new(new BlockCuboid(0, 6, 0, 1, 7, 1), "spawn"), far = new(new BlockCuboid(6, 6, 1, 7, 7, 2), "goal");
-
-        var result = GroundReach.Read(world, [near, far])!;
-
-        await Assert.That(result.CutOff).IsEquivalentTo([far]);
-        await Assert.That(result.Stretches.Select(stretch => stretch.Count)).IsEquivalentTo([5, 4, 0]);
-        await Assert.That(result.Stretches[1]).Contains((6, 1));
-    }
-
-    [Test]
-    public async Task A_bridge_of_ground_joins_two_platforms_into_one_component()
-    {
-        var world = new VoxelWorld();
-        for (var x = 0; x <= 6; x++)
-            world.SetBlock(x, 5, 0, Blocks.Stone);   // one continuous run
-
-        var result = GroundReach.Read(world, markers: []);
-
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.ComponentCount).IsEqualTo(1);
-    }
-
-    [Test]
-    public async Task Ground_with_something_standing_directly_on_it_is_not_navigable()
-    {
-        var world = new VoxelWorld();
-        world.SetBlock(0, 5, 0, Blocks.Stone);
-        world.SetBlock(0, 6, 0, Blocks.Log);   // a trunk stood right on the ground blocks the headroom above it
-
-        var result = GroundReach.Read(world, markers: []);
-
-        // Ground is found (the stone the trunk stands on), but the headroom check reads the trunk itself —
-        // stepped past to find the ground, not stepped past again to clear the two cells above it — so the
-        // column reads as blocked rather than navigable.
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.NavigableCount).IsEqualTo(0);
-    }
-
-    // The two platforms from the tests above (x=0..1 and x=5..6, z=0..1), with the same x=2..4 void gap.
-    private static VoxelWorld TwoPlatforms()
-    {
-        var world = new VoxelWorld();
-        for (var x = 0; x <= 1; x++)
-            for (var z = 0; z <= 1; z++)
-                world.SetBlock(x, 5, z, Blocks.Stone);
-        for (var x = 5; x <= 6; x++)
-            for (var z = 0; z <= 1; z++)
-                world.SetBlock(x, 5, z, Blocks.Stone);
+        foreach (var (cells, y) in floors)
+            foreach (var cell in cells.Cells()) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
         return world;
     }
 
-    /// <summary>The columns x 2..4, z <paramref name="minZ"/>..<paramref name="maxZ"/> — the gap between the
-    /// two platforms, or part of it.</summary>
-    private static HashSet<Column> Gap(int minZ = 0, int maxZ = 1)
-    {
-        var cells = new HashSet<Column>();
-        for (var x = 2; x <= 4; x++)
-            for (var z = minZ; z <= maxZ; z++)
-                cells.Add((x, z));
-        return cells;
-    }
+    private static readonly ColumnRect Main = new(0, 0, 21, 5), Island = new(40, 0, 45, 3), Gap = new(21, 0, 40, 3);
 
-    /// <summary><b>Exactly the void columns handed in are bridged.</b> Which columns a board opens to
-    /// bridging is the caller's answer, so the read bridges the handed gap and nothing past it, and a
-    /// handed column that already has ground keeps its own reading.</summary>
     [Test]
-    public async Task The_read_bridges_exactly_the_void_columns_it_is_handed()
+    public async Task An_island_nothing_reaches_is_not_reached_at_all()
     {
-        var handed = Gap();
-        handed.Add((0, 0));                                   // ground: stays ground
+        var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 5))), markers: [])!;
 
-        var result = GroundReach.Read(TwoPlatforms(), markers: [], handed);
-
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.BridgeableCount).IsEqualTo(6);
-        await Assert.That(result.ComponentCount).IsEqualTo(1);
+        await Assert.That((read.OnFoot, read.WithBlocks, read.NotAtAll)).IsEqualTo((105, 0, 15));
+        await Assert.That(read.Unreached).IsEquivalentTo([new GroundReach.Patch(15, Island, 6, null, "no-build-zone")]);
+        await Assert.That(read.Built).IsEmpty();
+        await Assert.That((read.Columns[(0, 0)], read.Columns[(40, 0)])).IsEqualTo(((int?)0, (int?)null));
     }
 
-    /// <summary>A handed set covering only one row of the gap still joins the platforms, and bridges only
-    /// that row.</summary>
     [Test]
-    public async Task A_partial_bridge_is_read_as_the_part_handed()
+    public async Task Void_open_to_bridging_makes_the_island_reached_with_blocks()
     {
-        var result = GroundReach.Read(
-            TwoPlatforms(), markers: [], Gap(minZ: 0, maxZ: 0));
+        var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 5)), Gap.Cells()), markers: [])!;
 
-        await Assert.That(result).IsNotNull();
-        await Assert.That(result!.BridgeableCount).IsEqualTo(3);
-        await Assert.That(result.ComponentCount).IsEqualTo(1);
+        await Assert.That(read.Unreached).IsEmpty();
+        await Assert.That(read.Built.Single().Bounds).IsEqualTo(Island);
+        await Assert.That(read.Built.Single().Blocks).IsEqualTo(Gap.Width);
+        await Assert.That(read.Bridged.Count).IsEqualTo(Gap.Area);
     }
+
+    [Test]
+    public async Task A_roof_is_reached_with_blocks_and_not_on_foot()
+    {
+        var roof = new ColumnRect(8, 1, 11, 4);
+        var world = Floors((Main, 5), (roof, 12));
+        for (var y = 6; y < 12; y++) foreach (var cell in roof.Cells()) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
+
+        var read = GroundReach.Read(Board(world), markers: [])!;
+
+        await Assert.That(read.Built.Single().Bounds).IsEqualTo(roof);
+        await Assert.That(read.Built.Single().Blocks!.Value).IsGreaterThan(0);
+        await Assert.That(read.NotAtAll).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task A_deck_walked_onto_over_a_passage_is_ground_on_foot()
+    {
+        var deck = new ColumnRect(8, 0, 14, 5);
+        var ramp = Enumerable.Range(0, 7).Select(step => (new ColumnRect(1 + step, 4, 2 + step, 5), 5 + step));
+        var read = GroundReach.Read(Board(Floors([(Main, 5), (deck, 12), .. ramp])), markers: [])!;
+
+        await Assert.That(read.Built).IsEmpty();
+        await Assert.That(read.Unreached).IsEmpty();
+        await Assert.That(read.OnFoot).IsGreaterThan(Main.Area).Because("the deck and the passage under it are two places of one column");
+    }
+
+    [Test]
+    public async Task Ground_over_the_ceiling_is_named_for_it()
+    {
+        var space = Board(Floors((Main, 5), (Island, 90)));
+
+        await Assert.That(GroundReach.Read(space, [], maxBuildHeight: 64)!.Unreached.Single().Reason).IsEqualTo("above-ceiling");
+        await Assert.That(GroundReach.Read(space, [])!.Unreached.Single().Reason).IsEqualTo("no-build-zone");
+    }
+
+    [Test]
+    public async Task A_goal_no_walk_reaches_is_cut_off_and_its_patch_is_left_to_the_criterion()
+    {
+        GroundReach.Marker near = new(BlockCuboid.FromLast(3, 6, 2, 3, 7, 2), "spawn"), far = new(BlockCuboid.FromLast(42, 6, 1, 42, 7, 1), "goal");
+        var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 5))), [near, far])!;
+
+        await Assert.That(read.CutOff).IsEquivalentTo([far]);
+        await Assert.That(read.Unreached).IsEmpty();
+        await Assert.That(read.NotAtAll).IsEqualTo(15);
+        await Assert.That(read.Held.Single().Patch.Cells).IsEqualTo(15);
+        await Assert.That(read.Held.Single().Labels).IsEquivalentTo(["goal"]);
+        await Assert.That(ReachText.Render(read, null)).Contains("15 places on 1 patch(es)");
+    }
+
+    [Test]
+    public async Task Blocks_counted_over_the_ceiling_are_said_to_ignore_it()
+    {
+        var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 12)), Gap.Cells()), markers: [], maxBuildHeight: 10)!;
+
+        await Assert.That(read.Built.Single().Reason).IsEqualTo("above-ceiling");
+        await Assert.That(ReachText.Render(read, 10)).Contains("counted without the ceiling");
+    }
+
+    [Test]
+    public async Task Ground_with_no_room_over_it_is_told_apart()
+    {
+        var world = Floors((Main, 5));
+        world.SetBlock(20, 6, 0, Blocks.Log);
+        world.SetBlock(20, 7, 0, Blocks.Log);
+        var ground = WalkGround.OfBuilt(Main.Cells().Select(cell => (cell.X, cell.Z, 5, 5)), [(20, 0, 6, 7)], []);
+
+        var read = GroundReach.Read(Board(world) with { Ground = ground }, markers: [])!;
+
+        await Assert.That(read.NoRoom).IsEquivalentTo([new Column(20, 0)]);
+    }
+
+    [Test]
+    public async Task A_board_without_a_spawn_on_ground_has_no_answer()
+        => await Assert.That(GroundReach.Read(Board(Floors((Main, 5)), spawn: false), markers: [])).IsNull();
+
+    [Test]
+    public async Task The_text_says_each_answer_and_names_no_fault()
+    {
+        var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 5), (new ColumnRect(0, 10, 3, 13), 5)), new ColumnRect(0, 5, 3, 10).Cells()), markers: [])!;
+        var text = ReachText.Render(read, maxBuildHeight: null);
+
+        await Assert.That(text).Contains("105 on foot · 9 with blocks · 15 not at all");
+        await Assert.That(text).Contains("x 40..44, z 0..2");
+        await Assert.That(text).Contains("x 0..2, z 10..12");
+        await Assert.That(text).Contains("None of this is a fault");
+    }
+
+    [Test]
+    public async Task A_board_walked_everywhere_says_so()
+        => await Assert.That(ReachText.Render(GroundReach.Read(Board(Floors((Main, 5))), markers: [])!, null)).Contains("not at all: no patch");
 }

@@ -69,15 +69,14 @@ public static class WorldReadCatalog
             + "and the step column is how to tell. A symmetric board lists every artefact once per image."),
 
         new("reach", null,
-            "Which standing ground no player can get to, and why — the patches, their sizes, their lowest "
-            + "course and the box to stand in. It is what `render/debug?tone=reach` draws, read as "
-            + "numbers: the navigable components, minus the one the board is played on, minus every component "
-            + "a spawn or an objective sits on, minus every component the map opens to bridging. What is left "
-            + "is ground outside all three, plus ground above the map's `maxbuildheight`, which cannot be "
-            + "built up to.",
+            "Which standing ground no player can get to, and which is reached only by placing blocks. The walk from "
+            + "every spawn says it of each place to stand, storeys apart: on foot, with blocks, or not at all. The text "
+            + "lists the patches never reached, with why, then the largest reached with blocks, with the fewest a player "
+            + "places on the way. `render/debug?tone=reach` draws the easiest place of each column.",
             "It names nothing as wrong. Scenery, a side observer island and a shelf over the ceiling all read "
-            + "exactly like a shape stranded by accident, and only the author can tell them apart — a spawn "
-            + "or a goal actually cut off from the board is the connectivity rule's to report, not this."),
+            + "exactly like a shape stranded by accident, and only the author can tell them apart. A spawn "
+            + "or a goal no walk reaches is the connectivity rule's to report, not this. Without a spawn on ground "
+            + "it answers 422."),
 
         new("render/isometric", null,
             "The board from above at 2:1, every block a cube in the colour the 3-D preview gives it, the faces "
