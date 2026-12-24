@@ -37,9 +37,15 @@ public static class WaysPast
         from ways in space.Once($"{nameof(WaysPast)} {walk}", () => TeamWays.All(space, walk)
             .Select(way => (Way: way, Path: TeamWays.Path(space, way, walk))).Where(way => way.Path is not null).ToList())
             .Where(way => Leads(way.Path!, taken)).GroupBy(way => way.Way.Team)
-        let left = Without(TeamWays.Ground(space, ways.Key), taken)
+        let left = new Lazy<WalkGround>(() => Without(TeamWays.Ground(space, ways.Key), taken))
         from way in ways
-        select (way.Way, Again(way.Path!, left, walk));
+        select (way.Way, Kept(space, (taken, ways.Key, way.Path!.Places[0], way.Path.Places[^1], walk), () => Again(way.Path, left.Value, walk)));
+
+    private static WayPast Kept(Space space, (Columns, string, WalkPlace, WalkPlace, MeasureWay) asked, Func<WayPast> search)
+    {
+        var known = space.Once($"{nameof(WaysPast)} {nameof(Kept)}", () => new Dictionary<(Columns, string, WalkPlace, WalkPlace, MeasureWay), WayPast>());
+        return known.TryGetValue(asked, out var past) ? past : known[asked] = search();
+    }
 
     /// <summary>How wide the way past <paramref name="piece"/> is, or null where wider than <paramref name="most"/>.</summary>
     /// <param name="space">What may be read.</param>

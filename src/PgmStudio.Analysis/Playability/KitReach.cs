@@ -63,7 +63,7 @@ public static class KitReach
     /// <param name="Teams">One reading per team.</param>
     public sealed record Result(bool HaveLayers, Findings Findings, List<TeamReach> Teams);
 
-    private static Dictionary<WalkPlace, WalkCost> FieldFrom(object? region, IRegionReader regions, WalkGround ground)
+    private static IReadOnlyDictionary<WalkPlace, WalkCost> FieldFrom(object? region, IRegionReader regions, WalkGround ground)
     {
         var start = regions.Middle(region, ground.Bounds) is { } seat
             ? seat.NearestWithin(SnapRadius, near => ground.Footprint.Contains(near))
@@ -72,7 +72,7 @@ public static class KitReach
         var from = start is { } cell
             ? storey is { } height ? ground.Nearest(cell, height) : ground.Stand(cell)
             : null;
-        return from is { } origin ? Walk.Field(origin, ground, WalkAim.Reach) : [];
+        return from is { } origin ? Walk.Field(origin, ground, WalkAim.Reach) : new Dictionary<WalkPlace, WalkCost>();
     }
 
     /// <summary>What each team's kit reaches over <paramref name="shared"/>.</summary>
