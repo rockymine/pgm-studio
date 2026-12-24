@@ -1,8 +1,10 @@
+using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Render.Image;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Render.Eye;
 
@@ -46,7 +48,7 @@ public sealed record EyePicture(int Width, int Height, byte[] Rgb, IReadOnlyList
 /// stair, a fence, a pane, a wall or a chest fills only the boxes <see cref="BlockShape"/> names for it, a
 /// fence, a pane or a wall reaching out to the neighbours it meets, and a chest wearing its front on the side
 /// it looks toward. A torch is crossed quads like a plant; a carpet, a wire, a ladder, a vine, a lily pad, a
-/// rail and a pressure plate are sheets, and a door, a trapdoor, a sign, a button, a lever and a flower pot are
+/// rail and a pressure plate are sheets, and a door, a trapdoor, a sign, a banner, a button, a lever and a flower pot are
 /// boards and boxes of their own, all drawn but neither stood on nor in the way of a line of sight. A hopper,
 /// a cauldron, an anvil, a bed, a cake, a snow layer and the like are boxes with body to them. Far ground fades into the sky,
 /// and a block no sprite is named for is drawn in its palette colour and counted as such.</para>
@@ -121,7 +123,9 @@ public sealed class EyeScene
                     }
                     var faces = id == 175 && (nibble & 8) != 0
                         ? BlockFaces.UpperHalf(world.GetBlock(x, y - 1, z).Data)
-                        : BlockFaces.Of(id, nibble);
+                        : id is Blocks.StandingBanner or Blocks.WallBanner && BannerColor(chunk, (x, y, z)) is { } dye
+                            ? BlockFaces.Banner(dye)
+                            : BlockFaces.Of(id, nibble);
                     if (faces is { Form: FaceForm.Hidden }) continue;
                     var tint = Tint(faces, id, nibble, world.GetBiome(x, z), x, z);
                     if (!index.TryGetValue((id, nibble, tint, Joins.None), out var slot))
@@ -175,6 +179,11 @@ public sealed class EyeScene
         }
         foreach (var (cell, slot) in updates) cells[cell] = slot;
     }
+
+    private static string? BannerColor(VoxelWorld.ChunkData chunk, BlockPlace at) =>
+        chunk.TileEntities.FirstOrDefault(tile => tile.Get<NbtInt>("x")?.Value == at.X
+            && tile.Get<NbtInt>("y")?.Value == at.Y && tile.Get<NbtInt>("z")?.Value == at.Z)?.Get<NbtInt>("Base") is { } dye
+            ? WoolColors.AtDyeDamage(dye.Value) : null;
 
     private static uint Tint(BlockFaces? faces, int id, int data, byte biome, int x, int z) =>
         BlockSprites.Tint(faces, id, data, biome, x, z);

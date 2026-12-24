@@ -51,6 +51,8 @@ public static class BlockShape
             [new(ChestInset, 0, ChestInset, 1 - ChestInset, ChestTop, 1 - ChestInset)],
         Blocks.StandingSign => StandingSign(data),
         Blocks.WallSign => [Flat(WallSignSide(data), 2.0 / 16, 0.25, 0.75)],
+        Blocks.StandingBanner => StandingBanner(data),
+        Blocks.WallBanner => [Flat(WallSignSide(data), 2.0 / 16)],
         Blocks.Lever => [Lever(data)],
         _ when Blocks.Is(id, BlockTag.Button) => [OnFace(data & 7, 6.0 / 16, 4.0 / 16, (data & 8) != 0 ? SheetThickness : 2.0 / 16)],
         _ when Blocks.Is(id, BlockTag.Plate) => [Plate(data != 0)],
@@ -84,7 +86,8 @@ public static class BlockShape
             Math.Min(box.MaxY - box.MinY, box.MaxZ - box.MinZ)) <= SheetThickness + 1e-9);
 
     /// <summary>Whether a block is drawn and is neither ground nor in the way of sight.</summary>
-    public static bool Detail(int id) => id is Blocks.StandingSign or Blocks.WallSign or Blocks.Lever or Blocks.FlowerPot
+    public static bool Detail(int id) => id is Blocks.StandingSign or Blocks.WallSign or Blocks.StandingBanner or Blocks.WallBanner
+        or Blocks.Lever or Blocks.FlowerPot
         || Blocks.Is(id, BlockTag.Rail | BlockTag.Plate | BlockTag.Button | BlockTag.Trapdoor | BlockTag.Door);
 
     /// <summary>
@@ -238,11 +241,16 @@ public static class BlockShape
 
     /// <summary>A standing sign: a post under a board, the board turned to the nearest of the four axes its
     /// sixteen rotations point along — 0 south, 4 west, 8 north, 12 east.</summary>
-    private static CellBox[] StandingSign(int data)
+    private static CellBox[] StandingSign(int data) => OnPost(data, 8);
+
+    /// <summary>A standing banner, its cloth hanging over its post as far as its cell reaches.</summary>
+    private static CellBox[] StandingBanner(int data) => OnPost(data, 3);
+
+    private static CellBox[] OnPost(int data, double boardLow)
     {
         var acrossX = (((data & 15) + 2) / 4 & 1) == 0;
-        var board = acrossX ? Sixteenths(0, 8, 7, 16, 16, 9) : Sixteenths(7, 8, 0, 9, 16, 16);
-        return [Sixteenths(7, 0, 7, 9, 8, 9), board];
+        var board = acrossX ? Sixteenths(0, boardLow, 7, 16, 16, 9) : Sixteenths(7, boardLow, 0, 9, 16, 16);
+        return [Sixteenths(7, 0, 7, 9, boardLow, 9), board];
     }
 
     /// <summary>A trapdoor: closed, a three-texel slab at the bottom of its cell or the top for an upper one,
