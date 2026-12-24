@@ -1,0 +1,97 @@
+using PgmStudio.Build.Brushes;
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Sketch;
+using PgmStudio.Geom;
+using PgmStudio.Geom.Relief;
+using PgmStudio.Vocabulary;
+
+namespace PgmStudio.Build.Reading;
+
+/// <summary>A sketch with every team image of what it draws, each made once, when it is first asked for.</summary>
+/// <param name="layout">The sketch as it is stated.</param>
+public sealed class SketchImages(SketchLayout? layout)
+{
+    private readonly Dictionary<SketchShape, SketchShape[]> shapes = new(ReferenceEqualityComparer.Instance);
+    private readonly IReadOnlyList<Frame> frames = layout.Fold().Copies;
+
+    /// <summary>The sketch as it is stated.</summary>
+    public SketchLayout? Layout { get; } = layout;
+
+    /// <summary>The symmetry the images are made by, for comparing a column with its image.</summary>
+    public Fold Fold { get; } = layout.Fold();
+
+    /// <summary>The layers, in draw order.</summary>
+    public IReadOnlyList<SketchLayer> Layers { get; } = SketchLayout.Stack(layout);
+
+    /// <summary>The number of each image beyond the drawn one.</summary>
+    public IEnumerable<int> Further => Enumerable.Range(1, frames.Count);
+
+    /// <summary>Whether <paramref name="layer"/> sets <paramref name="shape"/> on every image.</summary>
+    public static bool Mirrors(SketchLayer layer, string shape) =>
+        layer.Groups.Count == 0 || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape));
+
+    /// <summary>What <paramref name="shape"/> is on <paramref name="image"/>, itself on image zero; a line is carried as its band.</summary>
+    public SketchShape Of(SketchShape shape, int image)
+    {
+        if (image == 0) return shape;
+        if (!shapes.TryGetValue(shape, out var made)) shapes[shape] = made = new SketchShape[frames.Count];
+        return made[image - 1] ??= Carried(shape, frames[image - 1]);
+    }
+
+    /// <summary>Each of <paramref name="drawn"/> with every image <paramref name="layer"/> sets it on, the drawn one first.</summary>
+    public IEnumerable<(SketchShape Shape, SketchShape Copy)> Of(SketchLayer layer, IEnumerable<SketchShape> drawn) =>
+        drawn.SelectMany(shape => (Mirrors(layer, shape.Id) ? Further.Prepend(0) : [0]).Select(image => (shape, Of(shape, image))));
+
+    /// <summary>An enclosure with every image <paramref name="layer"/> sets it on, the drawn one first.</summary>
+    public IReadOnlyList<Enclosure> Of(SketchLayer layer, Enclosure enclosure) =>
+        [enclosure, .. Mirrors(layer, enclosure.Id) ? frames.Select(enclosure.Image) : []];
+
+    /// <summary>The areas of <paramref name="mask"/> on every image it is set on.</summary>
+    public IReadOnlyList<MaskArea> Of(ModifierMaskJson? mask)
+    {
+        var areas = Stated(mask);
+        return mask?.Mirror == true ? MaskArea.Fanned(areas, Fold) : areas;
+    }
+
+    /// <summary>A place on every image.</summary>
+    public IReadOnlyList<MaskArea> Of(MaskArea place) => MaskArea.Fanned([place], Fold);
+
+    /// <summary>The areas of <paramref name="mask"/> as they are drawn, each with the images it is set on.</summary>
+    public IReadOnlyList<CarveArea> CarvedBy(ModifierMaskJson? mask) =>
+        [.. Stated(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];
+
+    private static List<MaskArea> Stated(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).Select(SketchTerraform.AreaOf).OfType<MaskArea>()];
+
+    private SketchShape Carried(SketchShape shape, Frame image)
+    {
+        if (SketchSolids.Is(shape)) return SketchSolids.Mirror(shape, image);
+        var thickness = new Lazy<Func<double, double, double>>(() => SketchRasterizer.HeightFn(shape, Fold));
+        double[] At(double[] point)
+        {
+            var (x, z) = image.ToMap(point[0], point[1]);
+            return [x, z];
+        }
+        SketchControl Handle(SketchControl drawn) => new() { In = drawn.In is { } into ? At(into) : null, Out = drawn.Out is { } away ? At(away) : null };
+        var carried = new ShapeImage(
+            () => SketchRasterizer.CellsOf(shape).Select(cell => (Column)image.ToMap(cell)),
+            (x, z) => { var (fromX, fromZ) = image.ToLocal(x, z); return thickness.Value(fromX, fromZ); });
+        if (shape.Type is ShapeKinds.Polygon or ShapeKinds.Lasso && shape.Vertices is { } vertices)
+            return new SketchShape
+            {
+                Image = carried,
+                Id = shape.Id, Type = shape.Type, Operation = shape.Operation, Override = shape.Override,
+                Vertices = [.. vertices.Select(At)], Controls = shape.Controls?.ToDictionary(control => control.Key, control => Handle(control.Value)),
+                AnchorHeights = shape.AnchorHeights, Height = shape.Height, Floor = shape.Floor,
+                HeightMode = shape.HeightMode, Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
+                Material = shape.Material, Points = shape.Points,
+            };
+        return new SketchShape
+        {
+            Image = carried,
+            Id = shape.Id, Type = ShapeKinds.Polygon, Operation = shape.Operation, Override = shape.Override,
+            Vertices = [.. SketchRasterizer.ShapeOf(shape).Outline.Select(At)], Height = shape.Height, Floor = shape.Floor,
+            HeightMode = shape.HeightMode, Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
+            Material = shape.Material,
+        };
+    }
+}

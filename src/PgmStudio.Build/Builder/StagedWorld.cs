@@ -83,5 +83,5 @@ public static class StagedWorld
     /// <see cref="BuildStages.All"/>, each carve its stack states ahead of the caves.</summary>
     public static IReadOnlyList<string> BuildStagesOf(string layoutJson) =>
         [.. BuildStages.All.SelectMany(stage => stage == BuildStages.Caves
-            ? SketchRasterizer.CarvesOf(layoutJson).Select(carve => GroundMove.NameOf(carve.Id.Kind, carve.Id.Unit)).Distinct().Append(stage) : [stage])];
+            ? CarveReader.Of(layoutJson).Select(carve => GroundMove.NameOf(carve.Id.Kind, carve.Id.Unit)).Distinct().Append(stage) : [stage])];
 }

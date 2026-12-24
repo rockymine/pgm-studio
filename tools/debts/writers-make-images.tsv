@@ -1,4 +1,0 @@
-# writers-make-images: The team images of a piece are made only by the reader and the intent.
-# file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
-src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.NearCells	1
-src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.SpecOf	1

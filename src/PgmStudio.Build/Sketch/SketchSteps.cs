@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -30,7 +31,7 @@ public static class SketchSteps
                     return document["layers"]?[at]?["layout"]?["shapes"]?[order] as JsonObject;
             return null;
         }
-        var entries = SketchRasterizer.FirstSteps(state).Where(step => step.Step.Part is not null).Take(cut.Entries)
+        var entries = SketchRasterizer.FirstSteps(new SketchImages(state)).Where(step => step.Step.Part is not null).Take(cut.Entries)
                                       .Select(step => (Shape: step.Step.Maker?.Unit, step.Step.Part)).ToList();
         var parts = cut.Enclosed;
         foreach (var enclosure in SketchRasterizer.DrawnEnclosures(state))

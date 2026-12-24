@@ -1,0 +1,9 @@
+# writers-images-once: The images of a sketch are made once, by the reader.
+# file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ColumnsOf	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.KeepClearCells	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ModifierChanges	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ShapeOutlines	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ShapeScopeOwners	1
+src/PgmStudio.Build/Sketch/SketchRasterizer.cs	SketchRasterizer.ThemesHiddenUnderAnother	1
+src/PgmStudio.Build/Sketch/SketchSteps.cs	SketchSteps.Through	1

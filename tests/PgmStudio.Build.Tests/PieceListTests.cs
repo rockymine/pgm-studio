@@ -277,7 +277,7 @@ public sealed class PieceListTests
 
     private static BuildOptions Options(Fold fold) => new(
         RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
-        SketchRasterizer.CarvesOf(new SketchLayout
+        CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,
             Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = MaskKinds.Ellipse, At = [9, 9], Rx = 2 }] } }],

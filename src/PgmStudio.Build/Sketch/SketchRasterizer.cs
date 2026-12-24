@@ -127,11 +127,11 @@ public static class SketchRasterizer
 
     private static BuiltColumns ColumnsOf(SketchLayout? state)
     {
-        var fold = state.Fold();
-        var (output, drawn, first, stood, lofted, drawnBy, shapes) = LaidLayers(state, fold);
+        var sketch = new SketchImages(state);
+        var (output, drawn, first, stood, lofted, drawnBy, shapes) = LaidLayers(sketch);
         var history = new List<GroundMove> { new(GroundKinds.Shapes) { Courses = Courses(drawn), Owned = Stacked(drawn, drawnBy), Drawn = shapes } };
         var moves = new List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>();
-        var water = SketchTerraform.Run(state, output, fold, lofted, moves: moves);
+        var water = SketchTerraform.Run(sketch, output, lofted, moves: moves);
         var cuts = new List<(int Stood, int Modifiers, int Fixed, int Entries, int Enclosed)> { (0, 0, 0, 0, 0) };
         var entries = 0;
         foreach (var stage in first)
@@ -152,7 +152,7 @@ public static class SketchRasterizer
         }
         var modifiers = state?.Modifiers?.Count ?? 0;
         var fixedCount = 0;
-        foreach (var fixedStage in GroundFixes.Run(state, output, history, water.Keys.ToHashSet(),
+        foreach (var fixedStage in GroundFixes.Run(sketch, output, history, water.Keys.ToHashSet(),
                                                    moves.SelectMany(move => move.Columns.Select(column => column.Cell)).ToHashSet()))
         {
             history.Add(fixedStage);
@@ -160,7 +160,7 @@ public static class SketchRasterizer
         }
         var unseated = Courses(output);
         var (settled, cutBy) = Seat(state, output);
-        var segments = Hang(state, settled, fold);
+        var segments = Hang(sketch, settled);
         var seated = Courses(segments);
         var seat = new GroundMove(GroundKinds.Seat).Between(unseated.Keys.Union(seated.Keys)
             .Select(cell => (cell, unseated.GetValueOrDefault(cell), seated.GetValueOrDefault(cell))));
@@ -179,7 +179,7 @@ public static class SketchRasterizer
             });
             cuts.Add(cuts[^1]);
         }
-        var enclosures = EnclosuresOf(state);
+        var enclosures = EnclosuresOf(sketch);
         foreach (var stage in Enclosure.Lay(segments, enclosures))
         {
             history.Add(stage);
@@ -188,15 +188,14 @@ public static class SketchRasterizer
         return new BuiltColumns(segments, water, history, cuts, enclosures);
     }
 
-    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchLayout? state)
+    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch)
     {
-        var images = state.Fold().Copies;
         var all = new List<IReadOnlyList<Enclosure>>();
-        foreach (var layer in ResolveLayers(state))
+        foreach (var layer in sketch.Layers)
         {
             // A floor is the shape's ground as the layer's algebra leaves it, so a hole a subtract cuts in it lies
             // outside the outline and the surround stands in it.
-            var cuts = Subtractions(layer.Layout, state.Fold());
+            var cuts = Subtractions(layer.Layout, sketch);
             var stated = layer.Shapes.Where(EnclosureReader.Is)
                 .Select(shape => (shape, (IReadOnlyDictionary<Column, int>)RasterShape(shape)
                     .Where(cell => !Subtracted(cuts, shape, (cell.X, cell.Z)))
@@ -206,13 +205,7 @@ public static class SketchRasterizer
             var rooms = layer.Shapes.Where(shape => shape.Role == StructuralRoles.WoolRoom && shape.Clearance is not null)
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
             foreach (var enclosure in EnclosureReader.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
-            {
-                var mirrors = layer.Groups.Count == 0
-                              || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(enclosure.Id));
-                all.Add([enclosure, .. mirrors
-                    ? images.Select(enclosure.Image)
-                    : []]);
-            }
+                all.Add(sketch.Of(layer, enclosure));
         }
         return all;
     }
@@ -307,86 +300,43 @@ public static class SketchRasterizer
         return courses;
     }
 
-    /// <summary>The carves of a layout's stack as pieces, one an image, each followed by the dressing it asks for.</summary>
-    public static IReadOnlyList<Piece> CarvesOf(string layoutJson)
-    {
-        var state = SketchLayout.Stated(layoutJson);
-        var fold = state.Fold();
-        var cut = (state?.Modifiers ?? [])
-            .Select(modifier => (modifier.Id, Cut: SketchTerraform.CarveOf(modifier, fold)))
-            .Where(carve => carve.Cut is not null)
-            .ToList();
-        var names = GroundMove.Counted(cut.Select((carve, at) => string.IsNullOrWhiteSpace(carve.Id) ? $"{at + 1}" : carve.Id));
-        return [.. cut.SelectMany((carve, at) => Caves(names[at], carve.Cut!, fold))];
-    }
-
-    private static IEnumerable<Piece> Caves(string name, CarveSpec carve, Fold fold)
-    {
-        var frames = fold.Frames;
-        List<Piece> carves = [.. carve.Areas.SelectMany(area => area.Images).Distinct().Order().Select(image =>
-            new Piece(new PieceId(PieceKinds.Carve, name, image), new Placement(frames[image], new Height.Absolute(0)), Settings: carve))];
-        if (!carve.Dress) return carves;
-        var dressing = new CaveDressing(carve.Seed);
-        return carves.Concat(carves.Select(cut => new Piece(new PieceId(PieceKinds.CaveDressing, name, cut.Id.Image), cut.Placement, cut.Id, Settings: dressing)));
-    }
-
-    /// <summary>The cells within the width of a paint rule's <c>near</c> holder on every image, or none for an unknown holder.</summary>
-    public static IReadOnlySet<Column> NearCells(SketchLayout? state, PaintNearJson near,
-                                                         IReadOnlyDictionary<string, MaskArea> places)
-    {
-        var fold = state.Fold();
-        IReadOnlyList<MaskArea> areas = (near.Modifier, near.Place) switch
-        {
-            ({ } modifierId, null) when state?.Modifiers?.FirstOrDefault(entry => entry.Id == modifierId) is { } modifier =>
-                SketchTerraform.AreasOf(modifier, fold),
-            (null, { } placeId) when places.TryGetValue(placeId, out var place) => MaskArea.Fanned([place], fold),
-            _ => [],
-        };
-        if (areas.Count == 0) return new HashSet<Column>();
-        var cells = Built(state).Segments.Select(segment => new Column(segment.X, segment.Z)).ToHashSet();
-        return SketchTerraform.Near(areas, cells, Math.Max(0, near.Width));
-    }
-
     /// <summary>How many columns each modifier of <paramref name="state"/> moved, one entry per modifier in list
     /// order: the columns whose rounded top its own run changed, over the ground the modifiers before it left.
     /// A modifier switched off, or one this build does not know, answers zero. One pass over the stack, so the
     /// counts cost a single build of the ground however many modifiers there are.</summary>
     public static IReadOnlyList<(string Id, int Columns)> ModifierChanges(SketchLayout? state)
     {
-        var fold = state.Fold();
+        var sketch = new SketchImages(state);
         var changed = new List<int>();
-        var laid = LaidLayers(state, fold);
-        SketchTerraform.Run(state, laid.Segments, fold, laid.Lofted, changed);
+        var laid = LaidLayers(sketch);
+        SketchTerraform.Run(sketch, laid.Segments, laid.Lofted, changed);
         return [.. (state?.Modifiers ?? []).Select((modifier, at) => (modifier.Id, changed[at]))];
     }
 
-    private static List<ColumnSegment> LayerSegments(SketchLayout? state, Fold fold) =>
-        LaidLayers(state, fold).Segments;
-
     private static (List<ColumnSegment> Segments, List<ColumnSegment> Drawn, List<GroundMove> First, List<GroundMove> Stood,
                     HashSet<Column> Lofted, Dictionary<(string Layer, int X, int Z), PieceId> DrawnBy, List<DrawnShape> Shapes)
-        LaidLayers(SketchLayout? state, Fold fold)
+        LaidLayers(SketchImages sketch)
     {
         var layers = new List<(SketchLayer Layer, LayerGround Ground)>();
-        var firstSteps = FirstSteps(state);
-        var stack = ResolveLayers(state);
+        var firstSteps = FirstSteps(sketch);
+        var stack = sketch.Layers;
         var rastered = new List<Rastering?>();
         var shapes = new List<DrawnShape>();
         foreach (var layer in stack)
         {
             var read = new List<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)>();
-            rastered.Add(Rastered(layer.Layout, fold, read));
+            rastered.Add(Rastered(layer.Layout, sketch, read));
             shapes.AddRange(Drawn(layer.Id!, (int)Math.Round(layer.BaseY), shapes.Select(shape => shape.Half).DefaultIfEmpty(-1).Max() + 1, read));
         }
         var (firstOn, laidBy) = FirstOn(firstSteps, stack, rastered);
         for (var at = 0; at < stack.Count; at++)
-            layers.Add((stack[at], RasterizeLayout(stack[at].Layout ?? new SketchShapes(), fold, firstOn[at], rastered[at])));
+            layers.Add((stack[at], RasterizeLayout(stack[at].Layout ?? new SketchShapes(), sketch, firstOn[at], rastered[at])));
         var firstMoves = firstSteps.Select(_ => new List<Move>()).ToList();
         var stoodMoves = new List<(string Name, SketchShape Shape, List<Move> Moves, HashSet<Column> Sides)>();
         var output = new List<ColumnSegment>();
         var drawn = layers.Any(layer => layer.Ground.Drawn is not null) ? new List<ColumnSegment>() : output;
         var stood = new List<GroundMove>();
-        var names = StandingStages(state);
+        var names = StandingStages(sketch.Layout);
         var lofted = new HashSet<Column>();
         var drawnBy = new Dictionary<(string Layer, int X, int Z), PieceId>();
         foreach (var (layer, ground) in layers)
@@ -489,30 +439,29 @@ public static class SketchRasterizer
     private static bool RoomHolds(SketchShape region) => region.Height is not null || region.ReliefScope == ReliefScopes.Hold;
 
     /// <summary>The steps laid on the drawn ground before any standing shape: held rooms, then each enclosure's treads and plates.</summary>
-    internal static IReadOnlyList<FirstStep> FirstSteps(SketchLayout? state)
+    internal static IReadOnlyList<FirstStep> FirstSteps(SketchImages sketch)
     {
-        var fold = state.Fold();
         var baseOf = new Dictionary<string, int>(StringComparer.Ordinal);
         var rooms = new Dictionary<(string Layer, int X, int Z), int?>();
-        var stated = RoomRelations(state).Stated;
-        foreach (var layer in ResolveLayers(state))
+        var stated = RoomRelations(sketch.Layout).Stated;
+        foreach (var layer in sketch.Layers)
         {
             var by = (int)Math.Round(layer.BaseY);
             baseOf[layer.Id!] = by;
             foreach (var (shape, region) in Rooms(layer.Shapes))
                 if (RoomHolds(region))
+                {
+                    foreach (var cell in sketch.Further.SelectMany(image => CellsOf(sketch.Of(shape, image))))
+                        rooms.TryAdd((layer.Id!, cell.X, cell.Z), null);
                     foreach (var cell in CellsOf(shape))
-                    {
-                        foreach (var image in fold.Copies)
-                            rooms.TryAdd((layer.Id!, image.ToMap(cell).X, image.ToMap(cell).Z), null);
                         rooms[(layer.Id!, cell.X, cell.Z)] = stated.TryGetValue(cell, out var top) ? top - by : null;
-                    }
+                }
         }
         var steps = new List<FirstStep>();
         if (rooms.Count > 0)
             steps.Add(new FirstStep(new GroundMove(GroundKinds.Room, new PieceId(PieceKinds.Room, RoomsStage, 0)) { Hold = GroundHold.Place }, rooms));
         var placed = rooms.Keys.ToHashSet();
-        foreach (var copies in EnclosuresOf(state))
+        foreach (var copies in EnclosuresOf(sketch))
         {
             var drawn = copies[0];
             var by = baseOf.GetValueOrDefault(drawn.Layer);
@@ -582,16 +531,15 @@ public static class SketchRasterizer
 
     /// <summary>The columns the modifier stack never moves, and the riders that keep their form over the ground with their columns.</summary>
     internal static (HashSet<Column> Held, List<(string Mode, HashSet<Column> Cells)> Riders)
-        StackRelations(SketchLayout? state)
+        StackRelations(SketchImages sketch)
     {
-        var (held, riding, _) = RoomRelations(state);
-        foreach (var step in FirstSteps(state)) held.UnionWith(step.Tops.Keys.Select(cell => new Column(cell.X, cell.Z)));
+        var (held, riding, _) = RoomRelations(sketch.Layout);
+        foreach (var step in FirstSteps(sketch)) held.UnionWith(step.Tops.Keys.Select(cell => new Column(cell.X, cell.Z)));
         var riders = riding.Select(cells => (ReliefScopes.Ride, cells)).ToList();
-        var fold = state.Fold();
-        foreach (var layer in ResolveLayers(state))
+        foreach (var layer in sketch.Layers)
         {
-            var stated = layer.Shapes.Where(shape => Holds(shape) || RideMode(shape) is not null).ToList();
-            foreach (var (shape, copy) in WithImages(layer, stated, fold))
+            var stated = layer.Shapes.Where(shape => Holds(shape) || RideMode(shape) is not null);
+            foreach (var (shape, copy) in sketch.Of(layer, stated))
             {
                 if (RideMode(shape) is { } mode) riders.Add((mode, [.. CellsOf(copy)]));
                 else held.UnionWith(CellsOf(copy));
@@ -602,20 +550,19 @@ public static class SketchRasterizer
 
     /// <summary>The columns of every mesh's outline, its symmetry images included as <see cref="StackRelations"/>
     /// counts them.</summary>
-    internal static HashSet<Column> MeshCells(SketchLayout? state)
+    internal static HashSet<Column> MeshCells(SketchImages sketch)
     {
-        var ids = ResolveLayers(state).SelectMany(layer => layer.Shapes).Where(shape => IsErected(shape) && ShapeMesh.Is(shape))
+        var ids = sketch.Layers.SelectMany(layer => layer.Shapes).Where(shape => IsErected(shape) && ShapeMesh.Is(shape))
                                       .Select(shape => shape.Id).ToHashSet(StringComparer.Ordinal);
-        return ids.Count == 0 ? [] : [.. ShapeCells(state, ids).Values.SelectMany(cells => cells)];
+        return ids.Count == 0 ? [] : [.. ShapeCells(sketch, ids).Values.SelectMany(cells => cells)];
     }
 
     /// <summary>The columns of each named shape and its symmetry images, with no entry for an unknown id.</summary>
-    internal static Dictionary<string, HashSet<Column>> ShapeCells(SketchLayout? state, IReadOnlySet<string> ids)
+    internal static Dictionary<string, HashSet<Column>> ShapeCells(SketchImages sketch, IReadOnlySet<string> ids)
     {
         var cells = new Dictionary<string, HashSet<Column>>(StringComparer.Ordinal);
-        var fold = state.Fold();
-        foreach (var layer in ResolveLayers(state))
-            foreach (var (shape, copy) in WithImages(layer, layer.Shapes.Where(shape => ids.Contains(shape.Id)).ToList(), fold))
+        foreach (var layer in sketch.Layers)
+            foreach (var (shape, copy) in sketch.Of(layer, layer.Shapes.Where(shape => ids.Contains(shape.Id))))
             {
                 if (!cells.TryGetValue(shape.Id, out var own)) cells[shape.Id] = own = [];
                 own.UnionWith(CellsOf(copy));
@@ -629,28 +576,12 @@ public static class SketchRasterizer
     public static IReadOnlyList<(string Layer, string Shape, string Operation, Geom.Columns Columns)> ShapeOutlines(SketchLayout? state)
     {
         var outlines = new List<(string, string, string, Geom.Columns)>();
-        var fold = state.Fold();
-        foreach (var layer in ResolveLayers(state))
-            foreach (var (shape, copy) in WithImages(layer, layer.Shapes, fold))
+        var sketch = new SketchImages(state);
+        foreach (var layer in sketch.Layers)
+            foreach (var (shape, copy) in sketch.Of(layer, layer.Shapes))
                 if (Geom.Columns.Of(CellsOf(copy)) is { IsEmpty: false } covered)
                     outlines.Add((layer.Id!, shape.Id, shape.Operation, covered));
         return outlines;
-    }
-
-    /// <summary>Each shape of <paramref name="shapes"/> paired with itself and then, where its group mirrors or
-    /// its layer has no groups, with each of its images under the axes.</summary>
-    private static IEnumerable<(SketchShape Shape, SketchShape Copy)> WithImages(
-        SketchLayer layer, List<SketchShape> shapes, Fold fold)
-    {
-        var mirroring = layer.Groups.Count == 0
-            ? shapes
-            : shapes.Where(shape => layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape.Id))).ToList();
-        foreach (var shape in shapes)
-        {
-            yield return (shape, shape);
-            if (!mirroring.Contains(shape)) continue;
-            foreach (var image in fold.Copies) yield return (shape, MirrorShape(shape, fold, image));
-        }
     }
 
     private static bool Holds(SketchShape shape)
@@ -677,7 +608,7 @@ public static class SketchRasterizer
     /// <summary>The columns one shape covers as drawn, without its symmetry images.</summary>
     public static Geom.Columns CoveredBy(SketchShape shape) => Geom.Columns.Of(CellsOf(shape));
 
-    private static IEnumerable<Column> CellsOf(SketchShape shape)
+    internal static IEnumerable<Column> CellsOf(SketchShape shape)
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
          : ShapeOf(shape).Cells();
 
@@ -747,9 +678,9 @@ public static class SketchRasterizer
         return (settled, cutBy);
     }
 
-    private static List<ColumnSegment> Hang(SketchLayout? state, List<ColumnSegment> segments, Fold fold)
+    private static List<ColumnSegment> Hang(SketchImages sketch, List<ColumnSegment> segments)
     {
-        var layers = ResolveLayers(state);
+        var layers = sketch.Layers;
         var hung = layers.Where(layer => layer.Underside is not null).ToList();
         if (hung.Count == 0) return segments;
 
@@ -764,7 +695,7 @@ public static class SketchRasterizer
             foreach (var segment in segments.Where(segment => segment.Layer == layer.Id))
                 tops[segment.Cell] = Math.Max(tops.GetValueOrDefault(segment.Cell, int.MinValue), segment.YTop);
 
-            var floors = Underside.Floors(tops, SheerSide(layer, spec, tops, fold), spec, fold);
+            var floors = Underside.Floors(tops, SheerSide(layer, spec, tops, sketch), spec, sketch.Fold);
             foreach (var segment in segments.Where(segment => segment.Layer == layer.Id))
             {
                 var floor = Math.Min(segment.YFloor, floors[segment.Cell]);
@@ -780,12 +711,12 @@ public static class SketchRasterizer
 
     private static HashSet<Column> SheerSide(SketchLayer layer, UndersideSpec spec,
                                                      Dictionary<Column, int> footprint,
-                                                     Fold fold)
+                                                     SketchImages sketch)
     {
         var air = new HashSet<Column>();
         if (spec.Sheer is not { Count: > 0 } named) return air;
-        var shapes = layer.Shapes.Where(shape => named.Contains(shape.Id)).ToList();
-        foreach (var (_, copy) in WithImages(layer, shapes, fold))
+        var shapes = layer.Shapes.Where(shape => named.Contains(shape.Id));
+        foreach (var (_, copy) in sketch.Of(layer, shapes))
             foreach (var cell in CellsOf(copy).Where(footprint.ContainsKey))
                 air.UnionWith(cell.Beside().Where(beside => !footprint.ContainsKey(beside)));
         return air;
@@ -794,16 +725,15 @@ public static class SketchRasterizer
     /// <summary>The columns of every shape marked <see cref="SketchShape.KeepClear"/>, over all layers and symmetry images.</summary>
     public static HashSet<Column> KeepClearCells(SketchLayout? state)
     {
-        var fold = state.Fold();
-
+        var sketch = new SketchImages(state);
         var kept = new HashSet<Column>();
-        foreach (var layer in ResolveLayers(state))
+        foreach (var layer in sketch.Layers)
         {
             if (layer.Layout is not { } layout) continue;
             var marked = layout.Shapes.Where(shape => shape.KeepClear).ToList();
             if (marked.Count == 0) continue;
             var only = new SketchShapes { Shapes = marked, Groups = layout.Groups };
-            foreach (var cell in RasterizeLayout(only, fold).Cells.Keys)
+            foreach (var cell in RasterizeLayout(only, sketch).Cells.Keys)
                 kept.Add(cell);
         }
         return kept;
@@ -906,9 +836,8 @@ public static class SketchRasterizer
     public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeScopeOwners(
         string layoutJson, Func<SketchShape, bool> isScope, bool sharesCrossings = false, Func<SketchShape, bool>? without = null)
     {
-        var state = SketchLayout.Parse(layoutJson);
-        var fold = state.Fold();
-
+        var sketch = new SketchImages(SketchLayout.Parse(layoutJson));
+        var fold = sketch.Fold;
         var claimed = new Dictionary<(string Layer, int X, int Z),
                                      (int Ground, string? Owner, int Image, long Area, bool Standing, int Top)>();
         var layerId = "";
@@ -957,7 +886,7 @@ public static class SketchRasterizer
             }
         }
 
-        foreach (var layer in ResolveLayers(state))
+        foreach (var layer in sketch.Layers)
         {
             // A cell contested on one layer goes to the shape that forms its surface, and among those to the
             // smallest area; a cell covered on two layers is not contested at all, because each layer shows
@@ -969,16 +898,16 @@ public static class SketchRasterizer
             var metas = layer.Groups;
             if (metas.Count == 0)
             {
-                foreach (var (at, image) in fold.Copies.Index())
-                    foreach (var s in shapes) Claim(MirrorShape(s, fold, image), at + 1);
+                foreach (var image in sketch.Further)
+                    foreach (var s in shapes) Claim(sketch.Of(s, image), image);
             }
             else
             {
                 var byId = shapes.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.First());
                 foreach (var meta in metas.Where(m => m.Mirrors))
                     foreach (var id in meta.ShapeIds.Where(byId.ContainsKey))
-                        foreach (var (at, image) in fold.Copies.Index())
-                            Claim(MirrorShape(byId[id], fold, image), at + 1);
+                        foreach (var image in sketch.Further)
+                            Claim(sketch.Of(byId[id], image), image);
             }
         }
         return claimed.Where(entry => entry.Value.Owner is not null)
@@ -1016,7 +945,7 @@ public static class SketchRasterizer
             one.Shape.Operation == ShapeOperations.Subtract,
             Courses(one.Runs.Select(run => new ColumnSegment(run.X, run.Z, run.Floor + by, run.Top + by, layer)))));
 
-    private static Rastering? Rastered(SketchShapes? layout, Fold fold,
+    private static Rastering? Rastered(SketchShapes? layout, SketchImages sketch,
         List<(SketchShape Shape, int Group, int Image, List<(int X, int Z, int Floor, int Top)> Runs)>? drawn = null)
     {
         if (layout?.Shapes is not { Count: > 0 } shapes) return null;
@@ -1024,7 +953,7 @@ public static class SketchRasterizer
         var owners = new Dictionary<Column, string>();
         void Keep(IEnumerable<SketchShape> group, int at, int image) =>
             drawn?.AddRange(AsRead(group).Select(shape => (shape, at, image, RunsOf(shape))));
-        var cuts = Subtractions(layout, fold);
+        var cuts = Subtractions(layout, sketch);
         var cells = RasterGroup(shapes, cuts, out var claimed, spare, owners);
         Keep(shapes, 0, 0);
         var copies = new List<(Dictionary<Column, (int Top, int Floor)> Cells, HashSet<Column> Claimed,
@@ -1032,16 +961,17 @@ public static class SketchRasterizer
         var metas = layout.Groups ?? [];
         if (metas.Count == 0)
         {
+            var solved = new SolvedHalf(sketch.Fold);
             var own = drawn?.ToList() ?? [];
-            foreach (var (at, image) in fold.Copies.Index())
-                drawn?.AddRange(own.Select(one => (one.Shape, at + 1, at + 1, one.Runs.ConvertAll(run =>
+            foreach (var image in solved.Further)
+                drawn?.AddRange(own.Select(one => (one.Shape, image, image, one.Runs.ConvertAll(run =>
                 {
-                    var (x, z) = image.ToMap(new Column(run.X, run.Z));
+                    var (x, z) = solved.On((run.X, run.Z), image);
                     return (x, z, run.Floor, run.Top);
                 }))));
             return new Rastering(cells, claimed, spare, copies, owners)
             {
-                Images = fold.Copies.Select(image => cells.ToDictionary(cell => (Column)image.ToMap(new Column(cell.Key.X, cell.Key.Z)), cell => cell.Value))
+                Images = solved.Further.Select(image => cells.ToDictionary(cell => solved.On(cell.Key, image), cell => cell.Value))
                              .ToList(),
             };
         }
@@ -1050,12 +980,12 @@ public static class SketchRasterizer
         foreach (var meta in metas.Where(m => m.Mirrors))
         {
             var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
-            foreach (var (at, image) in fold.Copies.Index())
+            foreach (var image in sketch.Further)
             {
                 var mirroredOwners = new Dictionary<Column, string>();
-                var mirrored = groupShapes.Select(order => MirrorShape(shapes[order], fold, image)).ToList();
+                var mirrored = groupShapes.Select(order => sketch.Of(shapes[order], image)).ToList();
                 copies.Add((RasterGroup(mirrored, cuts, out var mirroredClaims, spare, mirroredOwners), mirroredClaims, mirroredOwners));
-                Keep(mirrored, copies.Count, at + 1);
+                Keep(mirrored, copies.Count, image);
             }
         }
         return new Rastering(cells, claimed, spare, copies, owners) { Images = copies.Select(copy => copy.Cells).ToList() };
@@ -1063,14 +993,15 @@ public static class SketchRasterizer
 
     // One layer → its solid (x,z) cells with layer-local columns (primary + opted-in group mirror copies).
     private static LayerGround RasterizeLayout(
-        SketchShapes layout, Fold fold,
+        SketchShapes layout, SketchImages sketch,
         IReadOnlyDictionary<Column, int?>? first = null, Rastering? rastered = null)
     {
         first ??= new Dictionary<Column, int?>();
         var shapes = layout?.Shapes ?? [];
         if (shapes.Count == 0) return new LayerGround([], []);
 
-        rastered ??= Rastered(layout, fold)!;
+        rastered ??= Rastered(layout, sketch)!;
+        var solved = new SolvedHalf(sketch.Fold);
         var copyAt = 0;
         var (spare, claimed) = (rastered.Spare, rastered.Claimed);
         var drawn = new LayerHalf(rastered.Cells, claimed, rastered.Owners, 0);
@@ -1094,28 +1025,28 @@ public static class SketchRasterizer
         var sides = new Dictionary<int, List<SideColumn>>();
         var images = new List<(int Order, int Half)>();
         var closed = first.Keys.ToHashSet();
-        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, closed, settled, half: 0, fold, sides);
+        Erect(drawn.Cells, [.. shapes.Select((shape, order) => (shape, order))], claimed, closed, settled, half: 0, sketch.Fold, sides);
 
         if (metas.Count == 0)
         {
             // No group metadata (hand-authored): mirror the whole primary footprint (height is invariant).
             var primarySpare = spare.ToList();
             var primarySettled = settled.ToList();
-            foreach (var image in fold.Copies)
+            foreach (var image in solved.Further)
             {
                 var mirrored = new Dictionary<Column, (int Top, int Floor)>();
                 var mirroredOwners = new Dictionary<Column, string>();
-                foreach (var (k, v) in drawn.Cells) mirrored[image.ToMap(new Column(k.X, k.Z))] = v;
-                foreach (var (k, owner) in drawn.Owners) mirroredOwners[image.ToMap(new Column(k.X, k.Z))] = owner;
+                foreach (var (k, v) in drawn.Cells) mirrored[solved.On(k, image)] = v;
+                foreach (var (k, owner) in drawn.Owners) mirroredOwners[solved.On(k, image)] = owner;
                 foreach (var run in primarySpare)
                 {
-                    var (x, z) = image.ToMap(new Column(run.X, run.Z));
+                    var (x, z) = solved.On((run.X, run.Z), image);
                     spare.Add((x, z, run.Floor, run.Top));
                 }
                 settled.AddRange(primarySettled.Select(found => found with
                 {
                     Half = halves.Count, Claims = false,
-                    Cell = image.ToMap(new Column(found.Cell.X, found.Cell.Z)),
+                    Cell = solved.On(found.Cell, image),
                 }));
                 images.AddRange(Enumerable.Range(0, shapes.Count).Select(order => (order, halves.Count)));
                 halves.Add(new LayerHalf(mirrored, null, mirroredOwners, halves.Count));
@@ -1128,16 +1059,16 @@ public static class SketchRasterizer
             foreach (var meta in metas.Where(m => m.Mirrors))
             {
                 var groupShapes = meta.ShapeIds.Where(orderOf.ContainsKey).Select(id => orderOf[id]).ToList();
-                foreach (var (at, image) in fold.Copies.Index())
+                foreach (var image in sketch.Further)
                 {
-                    var mirrored = groupShapes.Select(order => (Shape: MirrorShape(shapes[order], fold, image), order)).ToList();
+                    var mirrored = groupShapes.Select(order => (Shape: sketch.Of(shapes[order], image), order)).ToList();
                     var (copy, mirroredClaims, copyOwners) = rastered.Copies[copyAt++];
                     LayFirst(copy, halves.Count);
                     // The image gets the same pass over it the primary got, and in the same order: an erected
                     // shape is settled against the ground under its own footprint.
-                    Erect(copy, mirrored, mirroredClaims, closed, settled, half: halves.Count, fold);
+                    Erect(copy, mirrored, mirroredClaims, closed, settled, half: halves.Count, sketch.Fold);
                     images.AddRange(groupShapes.Select(order => (order, halves.Count)));
-                    halves.Add(new LayerHalf(copy, mirroredClaims, copyOwners, at + 1));
+                    halves.Add(new LayerHalf(copy, mirroredClaims, copyOwners, image));
                 }
             }
 
@@ -1147,7 +1078,7 @@ public static class SketchRasterizer
                 foreach (var seated in sides[order])
                 {
                     var image = halves[half];
-                    Column cell = fold.Copies[image.Image - 1].ToMap(seated.Cell);
+                    var cell = solved.On(seated.Cell, image.Image);
                     if (image.Claimed!.Contains(cell) || closed.Contains(cell) || !halves.Any(other => other.Cells.ContainsKey(cell))) continue;
                     if (!image.Cells.TryGetValue(cell, out var column)) image.Cells[cell] = column = Met(halves, cell);
                     if (seated.Top == column.Top) continue;
@@ -1155,7 +1086,7 @@ public static class SketchRasterizer
                     image.Cells[cell] = (seated.Top, column.Floor);
                 }
         }
-        LayMeshes(shapes, halves, images, closed, settled, metas.Count == 0, fold);
+        LayMeshes(shapes, halves, images, closed, settled, metas.Count == 0, solved);
 
         var cells = new Dictionary<Column, (int Top, int Floor)>();
         foreach (var half in halves)
@@ -1214,7 +1145,7 @@ public static class SketchRasterizer
 
     private static void LayMeshes(IReadOnlyList<SketchShape> shapes, List<LayerHalf> halves,
                                   List<(int Order, int Half)> images, HashSet<Column> closed,
-                                  List<Settling> settled, bool copied, Fold fold)
+                                  List<Settling> settled, bool copied, SolvedHalf solved)
     {
         var meshes = Enumerable.Range(0, shapes.Count).Where(order => IsErected(shapes[order]) && ShapeMesh.Is(shapes[order])).ToList();
         if (meshes.Count == 0) return;
@@ -1225,7 +1156,7 @@ public static class SketchRasterizer
         for (var at = 0; at < halves.Count; at++)
             if (halves[at].Claimed is { } claims) laid.UnionWith(claims);
             else if (copied)
-                laid.UnionWith(drawn.Claimed!.Select(fold.Copies[at - 1].ToMap));
+                laid.UnionWith(drawn.Claimed!.Select(cell => solved.On(cell, at)));
 
         // An enclosing shape stands as its floor until the enclosure is laid under the roof, so the land over it
         // is the mesh's.
@@ -1239,10 +1170,10 @@ public static class SketchRasterizer
                 if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell)
                     && (Met(halves, cell).Top <= floor + 1 || enclosed.Contains(cell)))
                     own[cell] = Math.Min(Met(halves, cell).Top, floor + 1) - 1;
-            var mine = images.Where(image => image.Order == order).Select(image => (image.Half, fold.Copies[halves[image.Half].Image - 1])).ToList();
+            var mine = images.Where(image => image.Order == order).Select(image => (image.Half, halves[image.Half].Image)).ToList();
             var beyond = new HashSet<Column>();
             foreach (var (_, image) in mine)
-                foreach (var cell in own.Keys) beyond.Add(image.ToMap(cell));
+                foreach (var cell in own.Keys) beyond.Add(solved.On(cell, image));
 
             int? Staying(Column cell) =>
                 own.ContainsKey(cell) || beyond.Contains(cell) ? null
@@ -1252,7 +1183,7 @@ public static class SketchRasterizer
                 own, Staying, beyond,
                 [.. shape.Points!.Select(point => (point[0], point[1], floor + point[2] - 1))],
                 [.. mine.Select(one => one.Item2).Distinct()
-                        .Select(image => (Func<double, double, (double X, double Z)>)((x, z) => image.ToMap(x, z)))]);
+                        .Select(image => (Func<double, double, (double X, double Z)>)((x, z) => solved.On(x, z, image)))]);
 
             foreach (var (cell, course) in courses.OrderBy(column => column.Key.X).ThenBy(column => column.Key.Z))
             {
@@ -1262,7 +1193,7 @@ public static class SketchRasterizer
                 drawn.Cells[cell] = (course + 1, column.Floor);
                 foreach (var (half, image) in mine)
                 {
-                    var copy = image.ToMap(cell);
+                    var copy = solved.On(cell, image);
                     if (!halves[half].Cells.TryGetValue(copy, out var standing) || standing.Top >= course + 1) continue;
                     settled.Add(new Settling(order, half, copy, standing.Top, course + 1, Claims: false));
                     halves[half].Cells[copy] = (course + 1, standing.Floor);
@@ -1533,9 +1464,8 @@ public static class SketchRasterizer
     public static List<ThemeHidden> ThemesHiddenUnderAnother(SketchLayout? state)
     {
         var found = new List<ThemeHidden>();
-        var fold = state.Fold();
-
-        foreach (var layer in ResolveLayers(state))
+        var sketch = new SketchImages(state);
+        foreach (var layer in sketch.Layers)
         {
             var fanned = new HashSet<string>(layer.Groups.Where(group => group.Mirrors)
                                                           .SelectMany(group => group.ShapeIds),
@@ -1550,18 +1480,8 @@ public static class SketchRasterizer
                 .Where(entry => entry.Cells.Count > 0)
                 .ToList();
 
-            HashSet<Column> Placed(SketchShape shape, bool mirrors)
-            {
-                var cells = RasterShape(shape).Select(cell => new Column(cell.X, cell.Z)).ToHashSet();
-                if (!mirrors) return cells;
-                foreach (var image in fold.Copies)
-                    foreach (var (x, z) in cells.ToList())
-                    {
-                        var (imageX, imageZ) = image.ToMap(new Column(x, z));
-                        cells.Add((imageX, imageZ));
-                    }
-                return cells;
-            }
+            HashSet<Column> Placed(SketchShape shape, bool mirrors) =>
+                [.. (mirrors ? sketch.Further.Prepend(0) : [0]).SelectMany(image => RasterShape(sketch.Of(shape, image))).Select(cell => new Column(cell.X, cell.Z))];
 
             for (var i = 0; i < adds.Count; i++)
             for (var j = i + 1; j < adds.Count; j++)
@@ -1926,22 +1846,22 @@ public static class SketchRasterizer
             ? [.. SketchSolids.Runs(shape)]
             : [.. RasterShape(shape).Select(cell => (cell.X, cell.Z, cell.Floor, cell.Top))];
 
-    private static (HashSet<Column> Plain, HashSet<Column> Overriding) Subtractions(SketchShapes? layout, Fold fold)
+    private static (HashSet<Column> Plain, HashSet<Column> Overriding) Subtractions(SketchShapes? layout, SketchImages sketch)
     {
         HashSet<Column> plain = [], overriding = [];
+        var solved = new SolvedHalf(sketch.Fold);
         var ids = (layout?.Groups ?? []).Where(group => group.Mirrors).SelectMany(group => group.ShapeIds).ToHashSet(StringComparer.Ordinal);
         foreach (var shape in (layout?.Shapes ?? []).Where(shape => shape.Role is null && shape.Operation == ShapeOperations.Subtract))
         {
             var set = shape.Override ? overriding : plain;
-            foreach (var cell in RasterShape(shape)) set.Add((cell.X, cell.Z));
-            if (layout!.Groups is not { Count: > 0 })
-                foreach (var image in fold.Copies)
-                    foreach (var cell in RasterShape(shape)) set.Add(image.ToMap(new Column(cell.X, cell.Z)));
-            else if (ids.Contains(shape.Id))
-                foreach (var image in fold.Copies)
-                    foreach (var cell in RasterShape(MirrorShape(shape, fold, image))) set.Add((cell.X, cell.Z));
+            var drawn = Cells(shape);
+            set.UnionWith(drawn);
+            if (layout!.Groups is not { Count: > 0 }) set.UnionWith(solved.Further.SelectMany(image => drawn.Select(cell => solved.On(cell, image))));
+            else if (ids.Contains(shape.Id)) set.UnionWith(sketch.Further.SelectMany(image => Cells(sketch.Of(shape, image))));
         }
         return (plain, overriding);
+
+        static List<Column> Cells(SketchShape shape) => [.. RasterShape(shape).Select(cell => new Column(cell.X, cell.Z))];
     }
 
     private static bool Subtracted((HashSet<Column> Plain, HashSet<Column> Overriding) cuts, SketchShape shape, (int, int) cell) =>
@@ -2037,7 +1957,7 @@ public static class SketchRasterizer
     // of it — points in a Bézier fringe fall back to the nearest vertex inside Interpolate. A polyline's
     // vertices are its centreline and enclose nothing, so every cell of the band around it is somewhere
     // ALONG the line and the heights interpolate over the arc instead.
-    private static Func<double, double, double> HeightFn(SketchShape s, Fold fold)
+    internal static Func<double, double, double> HeightFn(SketchShape s, Fold fold)
     {
         if (s.Image is { } image) return image.Thickness;
         if (ShapeLoft.Is(s)) return ShapeLoft.Thickness(s, fold);
@@ -2075,52 +1995,4 @@ public static class SketchRasterizer
         "tapered" => StrokeEdge.Tapered,
         _         => StrokeEdge.Solid,
     };
-
-    // ── symmetry ──────────────────────────────────────────────────────────────────────────────────
-    private static SketchShape MirrorShape(SketchShape s, Fold fold, Frame image)
-    {
-        if (SketchSolids.Is(s)) return SketchSolids.Mirror(s, image);
-        var thickness = new Lazy<Func<double, double, double>>(() => HeightFn(s, fold));
-        var carried = new ShapeImage(
-            () => CellsOf(s).Select(cell => (Column)image.ToMap(cell)),
-            (x, z) => { var (fromX, fromZ) = image.ToLocal(x, z); return thickness.Value(fromX, fromZ); });
-        // Polygon/lasso: transform vertices + Bézier handles in place, keeping anchor_heights index-aligned
-        // (height is invariant) so a per-vertex surface mirrors correctly.
-        if ((s.Type == "polygon" || s.Type == "lasso") && s.Vertices is { } verts)
-        {
-            var nv = verts.Select(v => { var (x, z) = image.ToMap(v[0], v[1]); return new[] { x, z }; }).ToArray();
-            Dictionary<string, SketchControl>? nc = null;
-            if (s.Controls is { } ctrls)
-            {
-                nc = [];
-                foreach (var (k, c) in ctrls)
-                {
-                    var nco = new SketchControl();
-                    if (c.In  is { } i) { var (x, z) = image.ToMap(i[0], i[1]); nco.In  = [x, z]; }
-                    if (c.Out is { } o) { var (x, z) = image.ToMap(o[0], o[1]); nco.Out = [x, z]; }
-                    nc[k] = nco;
-                }
-            }
-            return new SketchShape
-            {
-                Image = carried,
-                Id = s.Id, Type = s.Type, Operation = s.Operation, Override = s.Override,
-                Vertices = nv, Controls = nc, AnchorHeights = s.AnchorHeights, Height = s.Height, Floor = s.Floor,
-                HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
-                Material = s.Material, Points = s.Points,
-            };
-        }
-        // Rectangle/circle/path: flatten the transformed footprint to a polygon (uniform height carried). A
-        // path mirrors as its band rather than as its centerline: a reflection reverses handedness, so
-        // re-deriving the band on the far side would swap which edge a rough or tapered width was drawn on.
-        var ring = ShapeOf(s).Outline.Select(p => { var (x, z) = image.ToMap(p[0], p[1]); return new[] { x, z }; }).ToArray();
-        return new SketchShape
-        {
-            Image = carried,
-            Id = s.Id, Type = "polygon", Operation = s.Operation, Override = s.Override,
-            Vertices = ring, Height = s.Height, Floor = s.Floor,
-            HeightMode = s.HeightMode, Skirt = s.Skirt, ReliefScope = s.ReliefScope, Theme = s.Theme,
-            Material = s.Material,
-        };
-    }
 }
