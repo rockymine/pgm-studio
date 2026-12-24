@@ -1,7 +1,10 @@
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Api.Services;
+using PgmStudio.Build.Reading;
 using PgmStudio.Export;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
+using System.Text.Json;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Pgm;
 
@@ -23,6 +26,20 @@ public sealed class CoverageReadsTests
         """;
 
     [Test]
+    public async Task The_dead_ground_of_the_coverage_is_the_ground_the_criterion_counts()
+    {
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
+        var layout = compiled.GetProperty("layout").GetRawText();
+        var intent = JsonSerializer.Deserialize<MapIntent>(compiled.GetProperty("intent"), JsonSerializerOptions.Web)!;
+        var space = MapWalk.Built(BuiltWorlds.Of(layout, intent), new Dict { ["name"] = "m", ["version"] = "1.0.0" }, new MapDocuments(intent, layout, null)).Space!;
+        var (off, ground) = WayGround.Off(space)!.Value;
+
+        var read = CoverageReads.OfBuilt(space);
+        await Assert.That((read.DeadCells, read.GroundCells)).IsEqualTo((off.Count, ground));
+        await Assert.That(read.ReachedCells + read.DecoratedCells + read.DeadCells).IsEqualTo(ground);
+    }
+
+    [Test]
     public async Task A_world_and_its_document_are_walked_once_and_a_changed_document_again()
     {
         var world = BuiltWorlds.Of(Plate, new MapIntent());
@@ -31,7 +48,7 @@ public sealed class CoverageReadsTests
         GroundCoverage.Result Walk(Dict judged)
         {
             walks++;
-            return GroundCoverage.Read(judged, RegionFootprint.ReaderOf(judged), BuiltWalk.Ground(world, judged), [], []);
+            return GroundCoverage.Read(judged, RegionFootprint.ReaderOf(judged), BuiltWalk.Ground(world, judged), []);
         }
 
         var first = CoverageReads.Of(world, doc, () => Walk(doc));

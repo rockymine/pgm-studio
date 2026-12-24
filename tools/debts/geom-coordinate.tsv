@@ -2,7 +2,7 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.Detect	6
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.DistanceToReached	4
-src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	24
+src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	4
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	8
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.WoolSeat	4
 src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Describe	2

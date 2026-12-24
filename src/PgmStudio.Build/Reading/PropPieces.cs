@@ -1,4 +1,5 @@
 using System.Globalization;
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -53,4 +54,29 @@ public static class PropPieces
     };
 
     private static string? Named(string key) => key.Length > 0 ? key : null;
+
+    /// <summary>The columns the props of a layout cover, copies included; none where they cannot be read.</summary>
+    public static Columns Covered(string layoutJson, Fold fold)
+    {
+        IReadOnlyList<PlacedProp> props;
+        try { props = DressingScope.PropsOf(layoutJson); }
+        catch (DressingParseException) { return Columns.Empty; }
+        return Columns.Of(props.Where(prop => PieceKinds.PlacedOnGround.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
+        {
+            var drawn = CoveredBy(prop).ToList();
+            var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, new PieceId(PlacedProp.PieceOf(prop), "0", 0), fold)]);
+            return copies.Carries.SelectMany(carry => drawn.Select(cell => (Column)carry.ToMap(cell)));
+        }));
+    }
+
+    private static IEnumerable<Column> CoveredBy(PlacedProp prop) => prop switch
+    {
+        StrokeProp path => StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed, path.Wander, path.WanderLength, path.Ends).Select(cell => (Column)cell),
+        HouseProp house => house.Plan()?.Cells.Select(cell => (Column)cell) ?? [],
+        TreeProp or RecipeProp => Standing(prop, DressingScope.BuiltOf(prop)),
+        BoulderProp boulder => Standing(prop, BoulderRecipe.Build(new BoulderSettings(boulder.Style, boulder.Seed, default))),
+        _ => [],
+    };
+
+    private static IEnumerable<Column> Standing(PlacedProp prop, Stamp built) => built.Footprint.Select(cell => (Column)((IPointPlacement)prop).ToFrame().ToMap(cell));
 }

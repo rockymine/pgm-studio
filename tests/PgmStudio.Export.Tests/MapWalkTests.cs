@@ -1,6 +1,7 @@
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Builder;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -98,5 +99,32 @@ public sealed class MapWalkTests
             .Because(string.Join(" | ", built.Dressing.Declines.Select(finding => finding.Message)));
         await Assert.That(MapCriteria.Failing(MapWalk.Built(built, doc)).Any(finding => finding.Name == crown)).IsFalse();
         await Assert.That(PgmStudio.Criteria.Judge.Ask(MapWalk.Built(built, doc).Space!, PgmStudio.Criteria.LossCriteria.TreeKeepsItsCrown).Count(judgement => !judgement.Met)).IsEqualTo(1);
+    }
+
+    /// <summary>A house, a boulder, a tree and a path apart from each other on one plate turned half round.</summary>
+    private const string Dressed =
+        """
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-40,"max_x":60,"max_z":40,"height":10}],
+         "groups":[]} }],
+         "dressing":{"props":[{"kind":"house","id":"h","wings":[{"corners":[[10,-30],[20,-20]]}]},
+           {"kind":"boulder","id":"b","x":0,"z":31,"form":"round","size":5,"seed":3},
+           {"kind":"tree","id":"t","x":45,"z":20,"species":"oak","height":9,"seed":4},
+           {"kind":"stroke","id":"s","points":[[10,10],[30,10]],"radius":2}]}}
+        """;
+
+    [Test]
+    public async Task The_ground_props_cover_is_the_same_on_the_drawn_board_and_on_the_built_map()
+    {
+        var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
+        var built = WorldBuilder.Build(Dressed, intent);
+        var drawn = PropPieces.Covered(Dressed, intent.Symmetry!);
+
+        var laid = Subject.Dressed(built.Provenance)
+            .Except(Columns.Of(Subject.Columns(built.Provenance, PieceKinds.Spawn)));
+        await Assert.That(laid.Contains(0, 31)).IsTrue().Because("the boulder stands");
+        await Assert.That(drawn.Except(laid)).IsEmpty();
+        await Assert.That(laid.Except(drawn).Select(column => column.StepsTo(column.NearestWithin(3, drawn.Contains)!.Value)).Distinct()).IsEquivalentTo([1])
+            .Because("only the eaves of the house reach past its drawn plan");
     }
 }

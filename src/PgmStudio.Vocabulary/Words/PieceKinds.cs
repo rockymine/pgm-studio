@@ -139,6 +139,9 @@ public static class PieceKinds
     /// <summary>The kinds a dressing placement is, each its own record.</summary>
     public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Object];
 
+    /// <summary>The props a player sees as placed on the ground, without water, flora, chests and clouds.</summary>
+    public static readonly string[] PlacedOnGround = [Stroke, Tree, Boulder, House, Object];
+
     /// <summary>The kinds that lay a sketch's ground.</summary>
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground];
 
