@@ -149,9 +149,9 @@ internal static class Landforms
             if (view.E[i] >= 1) continue;
             var (x, z, _) = view.Drawn(i);
             var distance = view.Blocks(i);
-            var turns = Math.Atan2(z - middleZ, x - middleX) * count / (2 * Math.PI);
+            var turns = (Heading.YawTo(middleX, middleZ, x, z) + 90) / 360 * count;
             if (wander != 0) turns += wander * ValueNoise.Fractal(x, z, 50, 3, spec.Seed);
-            var groove = Math.Pow(1 - Math.Abs(Math.Sin(Math.PI * turns)), sharpness);
+            var groove = Math.Pow(1 - Math.Abs(Wave.Arch(turns, 1)), sharpness);
             var each = Math.Max(0, 0.55 + 0.45 * ValueNoise.Fractal(x, z, 25, 2, spec.Seed + 1));
             var along = Modifiers.SmoothStep(inner, inner + 0.25 * (outer - inner), distance)
                         * Modifiers.SmoothStep(outer, outer - 0.3 * (outer - inner), distance);
@@ -174,7 +174,8 @@ internal static class Landforms
                                    + 0.25 * ValueNoise.Fractal(x, z, cell / 4, 2, spec.Seed + 2));
             var shiftZ = amount * (0.75 * ValueNoise.Fractal(x, z, cell, 3, spec.Seed + 1)
                                    + 0.25 * ValueNoise.Fractal(x, z, cell / 4, 2, spec.Seed + 3));
-            var (sampleX, sampleZ) = view.Area.FromDrawn(x + shiftX, z + shiftZ, turn);
+            var (warpedX, warpedZ) = new Vec3(shiftX, 0, shiftZ).Moves(x, z);
+            var (sampleX, sampleZ) = view.Area.FromDrawn(warpedX, warpedZ, turn);
             change[i] = ground.Sample(sampleX, sampleZ, ground.Heights[i]) - ground.Heights[i];
         }
         return change;
