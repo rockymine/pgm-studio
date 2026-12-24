@@ -171,6 +171,9 @@ public sealed class VoxelWorld : IBlockSource
     public void AddTileEntity(int x, int z, NbtCompound tile)
         => ChunkAt(x, z, create: true)!.TileEntities.Add(tile);
 
+    /// <summary>Every column of every chunk the world holds.</summary>
+    public IEnumerable<Column> Columns => _chunks.Keys.SelectMany(key => ColumnRect.FromSize(key.Cx, key.Cz, 1, 1).Scaled(16).Cells());
+
     /// <summary>The smallest rect round every chunk the world holds, or null for an empty world.</summary>
     public ColumnRect? ChunkBounds => _chunks.Count == 0 ? null
         : ColumnRect.Around(_chunks.Keys.Select(key => new Column(key.Cx, key.Cz))).Scaled(16);

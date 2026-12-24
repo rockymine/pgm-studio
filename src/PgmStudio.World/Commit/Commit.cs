@@ -41,6 +41,13 @@ public static class Commit
         return true;
     }
 
+    /// <summary>Gives <paramref name="columns"/> their biomes for <paramref name="piece"/> and appends its step, which holds no block.</summary>
+    public static void Tint(VoxelWorld world, WorldProvenance record, PieceId piece, IEnumerable<Column> columns, Func<Column, byte> biomeAt)
+    {
+        foreach (var column in columns) world.SetBiome(column.X, column.Z, biomeAt(column));
+        record.AddStep(new BuildStep(record.Stage, BuildOperations.Paint, piece));
+    }
+
     private static bool Spares(WorldProvenance record, PieceId piece, PieceId? parent, string? part, LaidBlock block) =>
         StampParts.KeepsClear(part) ? block.Id == Blocks.Air && record.BlockAt(block.X, block.Y, block.Z)?.Laid.MayStandInside == true
         : !StampParts.StandsInside(record.Stage, piece.Kind) && record.HeldInside(piece, parent, block.X, block.Y, block.Z);

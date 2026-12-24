@@ -18,7 +18,13 @@ public static class PaintOperations
             [.. pieces.DistinctBy(piece => piece.Id.Image).OrderBy(piece => piece.Id.Image).Select(piece => piece.Placement.Frame)]);
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
-    public static void Biome(BuildSite site, BiomeField field) => BiomeScope.Paint(site.World, field, site.Map.Fold.Canonical);
+    /// <param name="site">The site.</param>
+    /// <param name="pieces">The one biome piece of the map.</param>
+    public static void Biome(BuildSite site, IReadOnlyList<Piece> pieces)
+    {
+        var (field, sampleOf) = ((BiomeField)pieces[0].Settings!, site.Around.SampleOf);
+        Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
+    }
 
     private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)
     {

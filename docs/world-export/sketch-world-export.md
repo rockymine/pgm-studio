@@ -150,6 +150,9 @@ drawn, since the thing is still seated on the ground.
 layout names, the map default's id or `default`, or `material:<shape>` for a shape stating what it is made of. Its parts
 are the bands and paint rules, such as `surface rule scree`. A course the paint left stone is coloured by it too.
 
+**The biome is a step that holds no block.** `biome:biome#0` says that the map states a biome field and that it was laid.
+The biomes themselves are in the region files, one for each column.
+
 **The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
 order it was laid (`WorldProvenance.Pieces`): its kind, unit and image, the column, turn and height it stands at, the
 library recipe it was built from, what a house is used for as `use`, and the piece it belongs to as `parent`. A wool

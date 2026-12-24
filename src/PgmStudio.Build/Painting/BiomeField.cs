@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Noise;
@@ -38,6 +39,9 @@ public abstract record BiomeField
 {
     /// <summary>The biome the column at these <b>block</b> coordinates carries.</summary>
     public abstract byte At(int x, int z);
+
+    /// <summary>The biome of a column.</summary>
+    public byte At(Column column) => At(column.X, column.Z);
 }
 
 /// <summary>One biome over the whole map — what an unstated field is, and the plainest thing to say.</summary>
