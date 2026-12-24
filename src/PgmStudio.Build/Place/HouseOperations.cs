@@ -23,7 +23,7 @@ public static class HouseOperations
         dressing.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
         var claims = dressing.Claims(copies);
         var seats = copies.Pieces.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
-        if ((seats.Select(seat => seat.Declines(dressing.Context, claims, dressing.Answers)).FirstOrDefault(decline => decline is not null)
+        if ((seats.Select(seat => seat.Declines(dressing.Context, site.Log, claims, dressing.Answers)).FirstOrDefault(decline => decline is not null)
             ?? Closes(dressing, house, seats)) is { } declined)
         {
             dressing.Answers.Add(declined);
