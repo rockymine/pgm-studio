@@ -69,8 +69,7 @@ public sealed class VoxelWorld : IBlockSource
         return world;
     }
 
-    /// <summary>This world with <paramref name="blocks"/> set in turn, every untouched section shared with it.
-    /// The copy is for reading: a block or biome set on it can change this world too.</summary>
+    /// <summary>A copy for reading with <paramref name="blocks"/> set in turn, its untouched chunks shared with this world.</summary>
     public VoxelWorld With(IEnumerable<(BlockPlace At, int Id, int Data)> blocks)
     {
         var world = new VoxelWorld();
