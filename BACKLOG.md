@@ -513,12 +513,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
   what holds.
-- [ ] **RP129 — A read of a world in memory does not encode it as NBT first.** Several reads take
-  `IEnumerable<AnvilRegion.Chunk>` so one path reads both a `.mca` file and a built world, and the built one
-  arrives through `AnvilRegion.FromWorld`, which runs `AnvilRegionWriter.BuildLevel` over every chunk on every
-  call: `SectionText`, `SurfaceReport`, `MirrorReport` and `GroundReach`. Give the reads one section reader both sources answer — the file's decoded
-  sections, or `VoxelWorld`'s own — so a built world is read where it stands; measure a board's `report` before
-  and after. `docs/world-scan/read-backs.md`.
+
+- [ ] **RP173 — Where a player stands in a column is answered twice.** `Cover.LowestStanding` in Measures reads
+  the blocks that are in the way, and `Walk.Standing` reads solid runs and never stands on what a prop laid. The
+  reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
+  change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
 
 - [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
   settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with

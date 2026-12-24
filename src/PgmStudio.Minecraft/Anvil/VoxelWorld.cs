@@ -56,6 +56,19 @@ public sealed class VoxelWorld : IBlockSource
         return biomes;
     }
 
+    /// <summary>The blocks of decoded chunks as a world, without their tile entities, entities and biomes.</summary>
+    public static VoxelWorld Of(IEnumerable<AnvilRegion.Chunk> chunks)
+    {
+        var world = new VoxelWorld();
+        foreach (var chunk in chunks)
+        {
+            var held = world._chunks[(chunk.ChunkX, chunk.ChunkZ)] = new ChunkData();
+            foreach (var (section, ids, data) in AnvilRegion.Sections(chunk))
+                if (section is >= 0 and < 16) (held.Ids[section], held.Data[section]) = (ids, data);
+        }
+        return world;
+    }
+
     private readonly Stack<Dictionary<Column, CourseSet>> _recordings = new();
 
     /// <summary>Start noting, per column, every course set, inside any recording already running.</summary>
