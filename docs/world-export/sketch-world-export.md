@@ -230,7 +230,7 @@ Flat materials for now — a later task may add a surface palette. Handle stacke
 footprint, never embedded in or floating above it.
 
 **The surfaces of the ground are read from the log**, layer by layer, once the ground stage has laid it
-(`TerrainBuilder.Read`). A layer cut down to nothing in a column keeps the height it was solved at there.
+(`TerrainBuilder.Read`). A layer cut down to nothing in a column is no ground there.
 
 ---
 
