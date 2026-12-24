@@ -75,6 +75,7 @@ public sealed class SketchImages(SketchLayout? layout)
         var carried = new ShapeImage(
             () => SketchRasterizer.CellsOf(shape).Select(cell => (Column)image.ToMap(cell)),
             (x, z) => { var (fromX, fromZ) = image.ToLocal(x, z); return thickness.Value(fromX, fromZ); });
+        var mode = SketchRasterizer.StandingMode(shape) ?? shape.HeightMode;
         if (shape.Type is ShapeKinds.Polygon or ShapeKinds.Lasso && shape.Vertices is { } vertices)
             return new SketchShape
             {
@@ -82,7 +83,7 @@ public sealed class SketchImages(SketchLayout? layout)
                 Id = shape.Id, Type = shape.Type, Operation = shape.Operation, Override = shape.Override,
                 Vertices = [.. vertices.Select(At)], Controls = shape.Controls?.ToDictionary(control => control.Key, control => Handle(control.Value)),
                 AnchorHeights = shape.AnchorHeights, Height = shape.Height, Floor = shape.Floor,
-                HeightMode = SketchRasterizer.StandingMode(shape), Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
+                HeightMode = mode, Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
                 Material = shape.Material, Points = shape.Points,
             };
         return new SketchShape
@@ -90,7 +91,7 @@ public sealed class SketchImages(SketchLayout? layout)
             Image = carried,
             Id = shape.Id, Type = ShapeKinds.Polygon, Operation = shape.Operation, Override = shape.Override,
             Vertices = [.. SketchRasterizer.ShapeOf(shape).Outline.Select(At)], Height = shape.Height, Floor = shape.Floor,
-            HeightMode = SketchRasterizer.StandingMode(shape), Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
+            HeightMode = mode, Skirt = shape.Skirt, ReliefScope = shape.ReliefScope, Theme = shape.Theme,
             Material = shape.Material,
         };
     }
