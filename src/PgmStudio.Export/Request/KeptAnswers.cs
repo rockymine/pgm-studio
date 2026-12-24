@@ -10,7 +10,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
-using Asked = IReadOnlyList<(string Gate, Findings Findings)>;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>What the checks of the documents and of the walk answered about a built world, kept as long as that world.</summary>
@@ -22,7 +21,7 @@ internal static class KeptAnswers
     private static readonly ConditionalWeakTable<BuiltWorld, World> Worlds = new();
 
     /// <summary>What <paramref name="ask"/> answers of the documents <paramref name="built"/> was built from.</summary>
-    public static Asked Documents(BuiltWorld built, MapDocuments documents, Func<Asked> ask) =>
+    public static Findings Documents(BuiltWorld built, MapDocuments documents, Func<Findings> ask) =>
         Worlds.GetOrCreateValue(built).Documents.Of(JsonSerializer.SerializeToUtf8Bytes(documents), ask);
 
     /// <summary>The walk over a built world, without the searches of its checks, and their answers; the authors make no difference.</summary>
@@ -45,7 +44,7 @@ internal static class KeptAnswers
 
     private sealed class World
     {
-        public Remembered<Asked> Documents { get; } = new(DocumentsPerWorld);
+        public Remembered<Findings> Documents { get; } = new(DocumentsPerWorld);
 
         public Remembered<Walked> Walks { get; } = new(DocumentsPerWorld);
     }

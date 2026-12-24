@@ -129,7 +129,7 @@ public sealed class MapExportPlayabilityTests
         var spawnless = MapExport.Write(Doc(), null, isIntent: false, null, null, null, []);
 
         await Assert.That(teamless.Refusal).IsNull();
-        await Assert.That(spawnless.Refusal!.Error).IsEqualTo("part missing");
+        await Assert.That(spawnless.Refusal!.Error).IsEqualTo("refused by part missing");
         await Assert.That(spawnless.Refusal!.Findings.Single().Message).Contains("map must have a single default spawn");
     }
 
@@ -141,7 +141,7 @@ public sealed class MapExportPlayabilityTests
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
-        await Assert.That(result.Refusal!.Error).IsEqualTo("no spawn");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("refused by no spawn");
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX2");
     }
 

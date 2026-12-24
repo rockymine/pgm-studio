@@ -90,7 +90,6 @@ src/PgmStudio.Export/BridgeableColumns.cs	-	1
 src/PgmStudio.Export/BuilderCredits.cs	-	1
 src/PgmStudio.Export/BuiltWalk.cs	-	1
 src/PgmStudio.Export/BuiltWorlds.cs	-	1
-src/PgmStudio.Export/Checks.cs	-	1
 src/PgmStudio.Export/ClaimRaster.cs	-	1
 src/PgmStudio.Export/MapCriteria.cs	-	1
 src/PgmStudio.Export/MapFileCheck.cs	-	1

@@ -9,7 +9,7 @@ namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>What the checks at <see cref="CheckStation.Walk"/> read of a map.</summary>
+/// <summary>What a finished map is judged from.</summary>
 /// <param name="Doc">The map document, or null.</param>
 /// <param name="Ground">The ground the walk runs over.</param>
 /// <param name="Uneditable">The columns no player may edit, or null where not read.</param>

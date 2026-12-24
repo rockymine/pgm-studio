@@ -230,8 +230,8 @@ internal sealed class MapReport(
         text.Append(CultureInfo.InvariantCulture, $"progress {findings.Progress}\n");
         if (findings.Findings.Count == 0) text.Append("nothing wrong that the stored documents can say\n");
         foreach (var finding in findings.Findings) text.Append(finding.Line).Append('\n');
-        foreach (var gate in findings.Unasked)
-            text.Append(gate.Line).Append('\n');
+        foreach (var finding in findings.Unasked)
+            text.Append(finding.Line).Append('\n');
         return text.ToString();
     }
 

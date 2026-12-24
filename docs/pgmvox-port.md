@@ -173,21 +173,20 @@ spawn's protection holds its whole column (`WE209`).
 `DocumentCheck.Statements` what is not built as stated, and `StatedIntent`, `MaterialCheck` and `PlacesCheck` refuse a
 document before it is stored.
 
-**A check of anything built attaches to a station and runs for every caller of it.** A station is named by what it reads —
-`Xml`, `Walk` — and a check is a static method marked with its station, found by
-`Checks.Run` the way the rule catalogue finds rule ids (`RP134`). The two stations are two input types, not one
-interface. What a finished world holds is judged by criteria. Every check answers `Findings` (`RP135`).
+**What a build made is asked in two places.** `MapFileCheck` reads the composed map file, and the criteria judge the built
+map and the walk over it. `ExportAnswer` holds what each said, one part per moment. Every check answers `Findings`
+(`RP135`).
 
 **The rules come from the code alone.** `GET /api/rules` is the live list and the only one, families
 included, and the old rule argument is frozen as `docs/generator/rules-history.md` (`RP136`).
 The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`).
 
-**Every station is asked.** `GET /findings` asks `Document`. The export asks `Xml` and `Walk` once the document is
-composed, and `Document` with them, and the pre-flight asks the same stations through the same call (`MapExport.Ask`). `BuildGround.OfSketch` asks `GroundChecks` once for every stage of the ground's
+**Every part is asked.** `GET /findings` asks the stored documents. The export and the pre-flight ask the documents, the
+map file and the built map through one call (`MapExport.Ask`). `BuildGround.OfSketch` asks `GroundChecks` once for every stage of the ground's
 history, the family `GS` (`WE197`).
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;
-a static check takes the station's input and returns `Findings`; a test raises it by name. No caller changes, so
+a check beside its like returns it among its `Findings`; a test raises it by name. No caller changes, so
 a rule added once runs on sketch boards and stepwise boards alike.
 
 **A walked fault becomes a complaint, not a refusal.** It is listed and never blocks an export.
@@ -294,7 +293,7 @@ and `map-hybrid-r5` is restated the same way, its underground section six polygo
 |---|---|---|---|---|
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
 | 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, the criterion `stroke outside buildings` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
-| 3. One check runner | `Checks.Run` and the stations; every check answering `Findings`; the rules from code only | the runner with `Xml` and `Walk`, and the reader for the documents, asked by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the ground checks asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
+| 3. One check runner | one call that asks every check; every check answering `Findings`; the rules from code only | `MapExport.Ask` for the documents, the map file and the built map, called by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the ground checks asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`, `WE188` | nothing |
 | 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Fold.ImageCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the ground checks (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second objectives world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |
 | 6. The finish in C# | the port list's finish: the boulder brush, the jettied storey and the chimney | the boulder laid at the slope's angle (`WE191`); timber bays (`WE175`) | `WE177`, `WE178`, `WE180` | `scenery`, `surface`, `built`, `ground/landform.py` |

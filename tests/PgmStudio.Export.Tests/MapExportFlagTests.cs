@@ -38,7 +38,7 @@ public sealed class MapExportFlagTests
         var result = MapExport.Write(Doc(Mid, East), null, isIntent: true, null, null, null, [],
                                                banners: [(-12, 12, 3)]);
 
-        await Assert.That(result.Refusal?.Error).IsEqualTo("flag without a banner");
+        await Assert.That(result.Refusal?.Error).IsEqualTo("refused by flag without a banner");
         var finding = result.Refusal!.Findings.Single();
         await Assert.That(finding.Rule).IsEqualTo(ObjectiveRules.FlagWithoutBanner);
         await Assert.That(finding.Message).Contains("0, 9, 0").Because("the first post is where the flag starts");

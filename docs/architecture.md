@@ -279,8 +279,8 @@ scale: where a goal may stand is asked at the preview that already paid for the 
 
 **Two reads finish it.** `GET /map/{slug}/findings` asks the reader (`DocumentCheck`) everything the stored
 documents can answer, at once — so a fault authored at one step is heard where it was authored rather than three
-calls later. It does not build: the `Xml` and `Walk` stations read what a build makes, and every gate
-registered at them is named in `unasked`, a report per station with the route that asks it, because a list silent about what it
+calls later. It does not build: the checks of the map file and of the built map read what a build
+makes, and each is named in `unasked`, a report with the route that asks it, because a list silent about what it
 skipped reads as *nothing is wrong*. `GET /map/{slug}/state` answers the other half — where the map has got to and what may be
 done to it from here, each move with its route. A driver's loop is *act, then ask*.
 
