@@ -5,12 +5,12 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors.Composition;
 
-/// <summary>Seats a wool room so that the free block and the redstone line before each door lie on the room's own ground.</summary>
+/// <summary>Seats a wool room with the redstone line before each door on the room's own ground.</summary>
 internal static class WoolRoomSeat
 {
     private const int LineRoom = WoolRoomCriteria.LineRoomLeast - RoomFrames.DefaultGap;
 
-    /// <summary>The rectangles with every wool room pushed back from its lanes, and by its id where each room stands with its size as composed.</summary>
+    /// <summary>The rectangles with every wool room pushed back, and each room by id at its composed size.</summary>
     /// <param name="rects">The board's rectangles in blocks.</param>
     /// <param name="fold">The board's symmetry.</param>
     public static (IReadOnlyList<BoardRect> Rects, IReadOnlyDictionary<string, ColumnRect> Composed) Seated(IReadOnlyList<BoardRect> rects, Fold fold)
@@ -36,7 +36,7 @@ internal static class WoolRoomSeat
         return (seated, composed);
     }
 
-    /// <summary>The house on a seated room's piece, clear of the line before each door where the least walled house still fits.</summary>
+    /// <summary>The house on a seated piece, clear of each door's line where a walled house still fits.</summary>
     public static ColumnRect House(ColumnRect piece, IReadOnlyList<EdgeSpan> openings) =>
         openings.Select(opening => opening.Side).Distinct().Aggregate(piece.Grown(-RoomFrames.DefaultGap), (house, side) =>
             house.Grown(side, -LineRoom) is var shorter && shorter.ShortSide < RoomFrames.MinSpan(walled: true) ? house : shorter);
