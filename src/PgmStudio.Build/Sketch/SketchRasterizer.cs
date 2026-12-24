@@ -1039,7 +1039,7 @@ public static class SketchRasterizer
                 foreach (var half in Enumerable.Range(1, halves.Count - 1))
                 {
                     var cell = solved.On(found.Cell, half);
-                    var column = halves[half].Cells[cell];
+                    if (!halves[half].Cells.TryGetValue(cell, out var column)) continue;
                     settled.Add(found with { Half = half, Cell = cell, Was = column.Top, Claims = false });
                     halves[half].Cells[cell] = (found.Now, column.Floor);
                 }
@@ -1119,7 +1119,7 @@ public static class SketchRasterizer
         IEnumerable<Column> ClaimedBelow(LayerHalf half) =>
             half.Claimed!.Where(cell => !(half.Owners.TryGetValue(cell, out var owner) && above.Contains(owner)));
 
-        var enclosed = shapes.Where(EnclosureReader.Is).Concat(onMeshes.Select(order => shapes[order])).SelectMany(CellsOf).ToHashSet();
+        var overMesh = shapes.Where(EnclosureReader.Is).Concat(onMeshes.Select(order => shapes[order])).SelectMany(CellsOf).ToHashSet();
         foreach (var order in meshes)
         {
             var shape = shapes[order];
@@ -1127,7 +1127,7 @@ public static class SketchRasterizer
             var own = new Dictionary<Column, int>();
             foreach (var cell in CellsOf(shape))
                 if (drawn.Cells.ContainsKey(cell) && !laid.Contains(cell)
-                    && (Met(halves, cell).Top <= floor + 1 || enclosed.Contains(cell)))
+                    && (Met(halves, cell).Top <= floor + 1 || overMesh.Contains(cell)))
                     own[cell] = Math.Min(Met(halves, cell).Top, floor + 1) - 1;
             var mine = images.Where(image => image.Order == order).Select(image => (image.Half, halves[image.Half].Image)).ToList();
             var beyond = new HashSet<Column>();
