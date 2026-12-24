@@ -206,12 +206,12 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var names = new SideNames(authored.Select(goal => goal.Name), teams, fold);
+        var names = TeamNames(authored, goal => goal.Owner, goal => goal.Name, teams, fold);
         return Carried(authored, goal => goal.Owner, teams, fold, (src, owner, k) => src with
         {
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
-            Name = names.Monument(src.Name, owner, k),
+            Name = names[owner.Id].Monument(src.Name, owner, k),
             Anchor = src.Anchor.AnchorImage((src.Extent.Width, src.Extent.Depth), fold, k),
             Size = src.Size?.Image(fold, k),
             Core = src.Core?.Image(fold, k),
@@ -220,14 +220,24 @@ public static class SymmetryExpander
     }
 
     // PGM names an unnamed core for its team.
-    private static List<CoreIntent>? FillCores(List<CoreIntent>? authored, List<TeamDef> teams, Fold fold) =>
-        authored is null ? null : Carried(authored, core => core.Owner, teams, fold, (src, owner, k) => src with
+    private static List<CoreIntent>? FillCores(List<CoreIntent>? authored, List<TeamDef> teams, Fold fold)
+    {
+        if (authored is null) return null;
+        var names = TeamNames(authored, core => core.Owner, core => core.Name, teams, fold);
+        return Carried(authored, core => core.Owner, teams, fold, (src, owner, k) => src with
         {
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
+            Name = names[owner.Id].Kept(src.Name, k),
             Anchor = src.Anchor.AnchorImage(ObjectiveFootprint.Core(src.Size), fold, k),
             Box = src.Box?.Image(fold, k),
         });
+    }
+
+    // The names each team's own goals hold: two teams may each have a goal of one name.
+    private static Dictionary<string, SideNames> TeamNames<T>(
+        List<T> goals, Func<T, string> owner, Func<T, string> name, List<TeamDef> teams, Fold fold) =>
+        teams.ToDictionary(team => team.Id, team => new SideNames(goals.Where(goal => owner(goal) == team.Id).Select(name), teams, fold));
 
     private static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, Fold fold) =>
         authored is null ? null : Carried(authored, box => box.Team, teams, fold, (src, team, k) => src with

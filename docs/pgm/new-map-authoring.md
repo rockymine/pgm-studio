@@ -95,8 +95,11 @@ stands on every side, unless a stated one is within a block of the image already
 stored with its images, so an image deleted there stays deleted.
 
 **An image is named for its side.** A team or a side of the compass in the name turns with it: "East Barrow" gives
-"West Barrow" under a half turn, "Red Monument" gives "Blue Monument". A monument or flag naming neither has its team
-put in front, and a capture point or flag post is numbered.
+"West Barrow" under a half turn, "Red Monument" gives "Blue Monument".
+
+**Two teams' monuments and cores may share a name.** An image keeps "Front Monument" as it stands, and is numbered only
+where its own team already has that name. A flag naming no side has its team put in front, and a capture point or flag
+post is numbered.
 
 **A fanned room records whether its image is a reflection.** Both fans — the plan's and the expander's — set
 `reflected` on every spawn and wool they produce, from `Fold.Reflects(image)`: true on the far image
