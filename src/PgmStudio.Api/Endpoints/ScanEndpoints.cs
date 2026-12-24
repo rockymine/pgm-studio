@@ -91,7 +91,7 @@ internal static class BlockPixels
                 colorCache[hex] = index = palette.Count;
                 palette.Add(hex);
             }
-            slot[(c.Z - extent.MinZ) * width + (c.X - extent.MinX)] = index;
+            slot[extent.IndexOf((c.X, c.Z))] = index;
         }
 
         var runs = new List<int>();

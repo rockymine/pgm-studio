@@ -1,4 +1,3 @@
 # geom-turn: A direction is turned or reflected by Geom, never by swapping or negating its parts.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Api/Services/StylePreview.cs	StylePreview.SectionGrid	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	CloudShapes.Of	1

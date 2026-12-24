@@ -7,6 +7,7 @@ using LinqToDB.Async;
 using PgmStudio.Api.Access;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
+using PgmStudio.Geom;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Vocabulary;
@@ -72,9 +73,9 @@ internal static class NoteWire
     public static string? PlaceOf(NoteAnchorDto mark, IReadOnlyList<Place> places)
     {
         if (places.Count == 0) return null;
-        if ((mark.Ground ?? mark.Hit) is { } block) return PlaceLookup.At(places, block.X, block.Z);
+        if ((mark.Ground ?? mark.Hit) is { } block) return PlaceLookup.At(places, (block.X, block.Z));
         return mark.Columns is { Count: > 0 } columns
-            ? PlaceLookup.Of(places, columns.Select(column => ((double)column[0], (double)column[2])))
+            ? PlaceLookup.Of(places, columns.Select(column => new Column(column[0], column[2])))
             : null;
     }
 
@@ -134,7 +135,7 @@ internal static class NoteWire
             return ("anchor.kind",
                 $"the request's `anchor.kind` '{anchor.Kind}' is not one of {string.Join(", ", NoteAnchors.All)}");
         if (!NoteAnchors.OnPicture(anchor.Kind)) return null;
-        if (anchor.Camera is not { } camera || !double.IsFinite(camera.X + camera.Y + camera.Z + camera.Yaw + camera.Pitch + camera.Fov))
+        if (anchor.Camera is not { } camera || !new[] { camera.X, camera.Y, camera.Z, camera.Yaw, camera.Pitch, camera.Fov }.All(double.IsFinite))
             return ("anchor.camera",
                 $"the request's `anchor` of kind '{anchor.Kind}' states no `camera` or a `camera` that is not a number");
         if (anchor.Width is not (> 0 and <= WidestPicture) || anchor.Height is not (> 0 and <= HighestPicture))

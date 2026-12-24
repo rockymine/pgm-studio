@@ -54,8 +54,8 @@ public static class DressingPreview
     /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
-    /// <summary>The first and last column of ground in a sample <paramref name="span"/> blocks across.</summary>
-    private static (int From, int To) Inside(int span) => (Edge, span - 1 - Edge);
+    /// <summary>The band across the middle of the sample a picker's card shows from above.</summary>
+    private static readonly ColumnRect CardBand = ColumnRect.FromSize(Edge, Edge + CardSpan / 4, CardSpan - 2 * Edge, CardSpan / 2);
 
     /// <summary>Both views of <paramref name="prop"/> over a sample patch finished with <paramref name="theme"/>.
     /// The prop is re-centred on the sample first, so a card shows the prop rather than wherever on the map it
@@ -85,23 +85,19 @@ public static class DressingPreview
     public static (VoxelWorld World, BlockCuboid Box) Standing(PlacedProp prop, TerrainTheme theme)
     {
         var span = SpanFor(prop);
-        var (world, _) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
-        var (from, to) = Inside(span);
+        var (world, _, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
 
         var maxY = GroundTop;
         var stood = new HashSet<Column>();
-        for (var z = from; z <= to; z++)
-        for (var x = from; x <= to; x++)
+        foreach (var column in ground.Cells())
         {
-            if (BlockRead.Top(world, x, z, GroundTop + SkyCourses - 1) is not { At.Y: >= GroundTop and var top }) continue;
-            stood.Add((x, z));
+            if (BlockRead.Top(world, column.X, column.Z, GroundTop + SkyCourses - 1) is not { At.Y: >= GroundTop and var top }) continue;
+            stood.Add(column);
             maxY = Math.Max(maxY, top);
         }
 
-        var extent = stood.Count == 0 ? new ColumnRect(span / 2, span / 2, span / 2 + 1, span / 2 + 1) : ColumnRect.Around(stood);
-        return (world, BlockCuboid.FromLast(
-            Math.Max(from, extent.MinX - StandingRing), GroundFrom, Math.Max(from, extent.MinZ - StandingRing),
-            Math.Min(to, extent.LastX + StandingRing), maxY, Math.Min(to, extent.LastZ + StandingRing)));
+        var extent = ColumnRect.Around(stood.Count == 0 ? [(span / 2, span / 2)] : stood);
+        return (world, extent.Grown(StandingRing).Intersect(ground)!.Value.Box(GroundFrom, maxY));
     }
 
     /// <summary>The ground a textured card stands a prop on: one course of grass over dirt, with nothing the
@@ -131,15 +127,12 @@ public static class DressingPreview
         // A marker is a few blocks across and an area is dozens, so one sample size would draw either a rock
         // as four pixels or a meadow cropped to a corner. The patch is sized to the prop.
         var span = SpanFor(prop);
-        var (world, placed) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
-        var (from, to) = Inside(span);
-
-        // From above: each cell's highest block, so paving, plants, rock and canopy all show where they fall.
-        var plan = new CellRaster(to - from + 1, to - from + 1, cell, (x, z) => Highest(world, from + x, from + z));
+        var (world, placed, ground) = Dressed([Centred(prop, span / 2, span / 2)], theme, span);
+        var plan = Above(world, ground, cell);
 
         // Seen from the side, cropped to what is actually there — a fixed sky would draw a path as one grey
         // line under forty courses of nothing, and the point of the view is the prop's proportions.
-        var view = BlockSideView.Project(world, from, to, from, to, GroundFrom, GroundTop + SkyCourses);
+        var view = FromTheSide(world, ground);
         var section = SectionRaster(view, TopCourse(view), cell);
 
         return (plan, section,
@@ -219,8 +212,15 @@ public static class DressingPreview
         _ => Span,
     };
 
-    private static string? Highest(VoxelWorld world, int x, int z) =>
-        BlockRead.Top(world, x, z, GroundTop + SkyCourses) is { At.Y: >= 1 } top ? Blocks.Hex(top.Id, top.Data) : null;
+    private static SideViewProjection FromTheSide(VoxelWorld world, ColumnRect ground) =>
+        BlockSideView.Project(world, ground.MinX, ground.LastX, ground.MinZ, ground.LastZ, GroundFrom, GroundTop + SkyCourses);
+
+    /// <summary>The highest block over every column of <paramref name="shown"/>, so paving, plants, rock and canopy show where they fall.</summary>
+    private static CellRaster Above(VoxelWorld world, ColumnRect shown, int cell) => new(shown.Width, shown.Depth, cell, (across, down) =>
+    {
+        var (x, z) = new Column(across, down).Shifted(shown.MinX, shown.MinZ);
+        return BlockRead.Top(world, x, z, GroundTop + SkyCourses) is { At.Y: >= 1 } top ? Blocks.Hex(top.Id, top.Data) : null;
+    });
 
     /// <summary>A set of options drawn from above — half as deep as they are wide, since a stroke runs across
     /// a card rather than filling it.</summary>
@@ -228,11 +228,8 @@ public static class DressingPreview
         TerrainTheme theme, int cell, IReadOnlyList<(string Key, string Label, PlacedProp Prop, string? Defaults)> options)
         => [.. options.Select(option =>
         {
-            var (world, _) = Dressed([option.Prop], theme, CardSpan);
-            var (from, to) = Inside(CardSpan);
-            var svg = SvgRaster.Raster(to - from + 1, CardSpan / 2, cell,
-                (x, z) => Highest(world, from + x, from + z + CardSpan / 4));
-            return new PropOptionDto(option.Key, option.Label, svg, option.Defaults);
+            var (world, _, _) = Dressed([option.Prop], theme, CardSpan);
+            return new PropOptionDto(option.Key, option.Label, Above(world, CardBand, cell).Svg(), option.Defaults);
         })];
 
     /// <summary>A set of options drawn from the side — the view a rock's burial and a tree's silhouette need.
@@ -247,10 +244,9 @@ public static class DressingPreview
         TerrainTheme theme, int cell, IReadOnlyList<(string Key, string Label, PlacedProp Prop, string? Defaults)> options)
     {
         var span = options.Max(option => SpanFor(option.Prop));
-        var (from, to) = Inside(span);
         var views = options
-            .Select(option => Dressed([Centred(option.Prop, span / 2, span / 2)], theme, span).World)
-            .Select(world => BlockSideView.Project(world, from, to, from, to, GroundFrom, GroundTop + SkyCourses))
+            .Select(option => Dressed([Centred(option.Prop, span / 2, span / 2)], theme, span))
+            .Select(sample => FromTheSide(sample.World, sample.Ground))
             .ToList();
 
         var top = views.Max(TopCourse);
@@ -290,9 +286,21 @@ public static class DressingPreview
     private static List<double[]> Recentre(IReadOnlyList<double[]> points, int x, int z)
     {
         if (points.Count == 0) return [];
-        var (minX, minZ, maxX, maxZ) = Rectangle.Around(points.Select(point => (point[0], point[1])));
-        double dx = x - (minX + maxX) / 2, dz = z - (minZ + maxZ) / 2;
-        return [.. points.Select(point => new[] { point[0] + dx, point[1] + dz })];
+        var move = Centring(points, x, z);
+        return [.. points.Select(point => Moved(point, move))];
+    }
+
+    /// <summary>The move that brings the middle of the bounds of <paramref name="points"/> to a point.</summary>
+    private static Vec3 Centring(IEnumerable<double[]> points, int x, int z)
+    {
+        var middle = Rectangle.Around(points.Select(point => (point[0], point[1]))).Centre;
+        return new Vec3(x, 0, z) - new Vec3(middle.X, 0, middle.Z);
+    }
+
+    private static double[] Moved(double[] point, Vec3 move)
+    {
+        var (x, z) = move.Moves(point[0], point[1]);
+        return [x, z];
     }
 
     /// <summary>The same recentring, over every wing at once: the delta is measured across all of them so a
@@ -301,30 +309,26 @@ public static class DressingPreview
     private static List<AuthoredWing> RecentreWings(IReadOnlyList<AuthoredWing> wings, int x, int z)
     {
         if (wings.Count == 0) return [];
-        var corners = wings.SelectMany(wing => wing.Corners).ToList();
-        var (minX, minZ, maxX, maxZ) = Rectangle.Around(corners.Select(point => (point[0], point[1])));
-        double dx = x - (minX + maxX) / 2, dz = z - (minZ + maxZ) / 2;
+        var move = Centring(wings.SelectMany(wing => wing.Corners), x, z);
         return [.. wings.Select(wing => wing with
         {
-            Corners = [.. wing.Corners.Select(point => new[] { point[0] + dx, point[1] + dz })],
+            Corners = [.. wing.Corners.Select(point => Moved(point, move))],
         })];
     }
 
     /// <summary>A flat sample patch, painted and then dressed by the real passes. Flat on purpose: a preview is
     /// asking what a prop looks like, and terrain of its own would only confuse that with what the terrain
-    /// does.</summary>
-    private static (VoxelWorld World, DressingPlacement Placed) Dressed(
+    /// does. Its ground is answered without the border the views leave out.</summary>
+    private static (VoxelWorld World, DressingPlacement Placed, ColumnRect Ground) Dressed(
         IReadOnlyList<PlacedProp> props, TerrainTheme theme, int span = Span)
     {
         var world = new VoxelWorld();
-        var surface = new Dictionary<Column, int>(span * span);
-        for (var z = 0; z < span; z++)
-        for (var x = 0; x < span; x++)
-            surface[(x, z)] = GroundTop;
+        var patch = ColumnRect.FromSize(0, 0, span, span);
+        var surface = patch.Cells().ToDictionary(column => column, _ => GroundTop);
 
         var record = new WorldProvenance();
         PreviewGround.Lay(world, record, surface, _ => Blocks.Stone);
         TerrainPainter.Paint(world, record, surface, theme);
-        return (world, Decorator.Decorate(world, new DressingContext(surface, props), record));
+        return (world, Decorator.Decorate(world, new DressingContext(surface, props), record), patch.Grown(-Edge));
     }
 }

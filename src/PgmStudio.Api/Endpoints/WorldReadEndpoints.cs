@@ -1080,9 +1080,10 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
 
         var xSpan = SectionText.Span(read.Built.World, SectionAxis.AlongZ);
         var zSpan = SectionText.Span(read.Built.World, SectionAxis.AlongX);
+        ColumnRect? held = xSpan is { } xRange && zSpan is { } zRange
+            ? ColumnRect.FromLast(xRange.Min, zRange.Min, xRange.Max, zRange.Max) : null;
         foreach (var point in points)
-            if (xSpan is not { } xRange || zSpan is not { } zRange
-                || point.X < xRange.Min || point.X > xRange.Max || point.Z < zRange.Min || point.Z > zRange.Max)
+            if (held?.Contains(point) != true)
             {
                 await Refusals.WriteAsync(HttpContext, 422, "point outside the world",
                     [new Vocabulary.Finding(RequestRules.NothingToRead,
