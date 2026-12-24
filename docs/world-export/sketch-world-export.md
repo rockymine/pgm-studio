@@ -338,7 +338,8 @@ Stated, only the pad and the listed holders are laid, so the default platform is
 **The floor round a stated stand is any piece of the map.** It is an object built out of parts (`recipe`) at a stated
 height, or an island drawn on a layer. A placement or a layer group states `mirrors: false` so that it stands once. The
 criterion `observer floats` complains where a player reaches it. As long as no player does, `symmetry held` asks no
-image of it and `piece held` lets it hang in the air.
+image of it and `piece held` lets it hang in the air. Where the floor holds blocks at the pad's four columns and course, the
+pad takes their place.
 
 **The default stand is placed at the observer's authored, floating Y**, *not* terrain-snapped,
 §5 — and lifted above the highest block in its own footprint where the board builds something there, since the
