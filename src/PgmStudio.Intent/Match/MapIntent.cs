@@ -357,7 +357,7 @@ public sealed record MetaIntent
 /// <summary>Where players may build over the void, how high, and what they may place.</summary>
 public sealed record BuildIntent
 {
-    /// <summary>Y cap above which no block placement is allowed (null = no ceiling).</summary>
+    /// <summary>The highest course a block may be placed at; null takes the measured ceiling of a drawn map.</summary>
     public int? MaxHeight { get; init; }
 
     /// <summary>The buildable rectangles (over-void footprints/bridges), unioned by the generator.</summary>

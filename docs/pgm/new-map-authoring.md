@@ -253,7 +253,7 @@ its play is then on the land, and no block is placed over the void. A document t
 keeps that rule alone.
 
 **Such a map also states a build ceiling (`EZ10`).** Without one its players build to the top of the world, which is a
-complaint. A map the studio builds takes twenty blocks over its mean ground, so the complaint reaches a map that ships
+complaint. A map the studio builds takes the stated `build.maxHeight`, or twenty blocks over its mean ground where none is stated, so the complaint reaches a map that ships
 its own world.
 
 **Nothing wider may ride beside a build area's rule, because PGM stops at the first apply rule that decides.** A second rule

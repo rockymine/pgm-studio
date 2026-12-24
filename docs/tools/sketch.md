@@ -2672,7 +2672,7 @@ trunk`). A trunk block in the ground is a complaint (`trunk over the ground`), a
 other pieces (`tree keeps its crown`). The foot may stand in the ground.
 
 **A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
-`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. Both are pieces of the build record like any thing. Their height
+`BuildCeiling.MarkerOver` (5) blocks over the build ceiling, the stated or the measured one, whichever is higher. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
 the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. The
 criteria `cloud over ceiling` and `marker over ceiling` (`DR-SKY`) complain where the lowest block lies at the map's max build height or under it.

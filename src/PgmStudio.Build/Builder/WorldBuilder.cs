@@ -33,15 +33,15 @@ public static class WorldBuilder
         var terrain = TerrainBuilder.Read(ground.Columns, ground.PieceLayers);
         var (world, provenance) = (terrain.World, terrain.Record);
 
-        var maxBuildHeight = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
-                                      VoxelWorld.MaxHeight - 1);
+        var measuredCeiling = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
+                                       VoxelWorld.MaxHeight - 1);
         var standing = new Standing(intent, provenance)
         {
-            Fold = map.Fold, BuiltHeight = maxBuildHeight, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
+            Fold = map.Fold, MeasuredCeiling = measuredCeiling, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
         };
         var site = new BuildSite(map, terrain, standing)
         {
-            MarkerFloor = Math.Clamp(maxBuildHeight + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize),
+            MarkerFloor = Math.Clamp(Math.Max(standing.MaxHeight!.Value, measuredCeiling) + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize),
         };
         var built = site.Answers;
 

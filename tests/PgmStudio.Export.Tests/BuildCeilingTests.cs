@@ -177,6 +177,31 @@ public sealed class BuildCeilingTests
         await Assert.That(built.World.GetBlock(-10, floor - 1, 10).Id).IsEqualTo(Blocks.Air);
     }
 
+    /// <summary>A ceiling the author states is the one the map plays and writes, above or below the measured one.</summary>
+    [Test]
+    [Arguments(18)]
+    [Arguments(34)]
+    public async Task A_stated_ceiling_is_the_one_written(int stated)
+    {
+        var written = MapExport.BuildAndWrite([], Flat, Intent() with { Build = new BuildIntent { MaxHeight = stated } }, overrideRefusals: true);
+
+        await Assert.That(written.World!.Standing.MeasuredCeiling).IsNotEqualTo(stated);
+        await Assert.That(written.Xml).Contains($"<maxbuildheight>{stated}</maxbuildheight>");
+    }
+
+    /// <summary>A goal marker hangs over the higher of the stated and the measured ceiling.</summary>
+    [Test]
+    [Arguments(5)]
+    [Arguments(34)]
+    public async Task A_marker_hangs_over_the_higher_ceiling(int stated)
+    {
+        var built = WorldBuilder.Build(Flat, Intent() with { Build = new BuildIntent { MaxHeight = stated } });
+        var floor = Math.Max(stated, built.Standing.MeasuredCeiling!.Value) + BuildCeiling.MarkerOver;
+
+        await Assert.That(built.World.GetBlock(-10, floor + 1, 10).Id).IsEqualTo(Blocks.Wool);
+        await Assert.That(built.World.GetBlock(-10, floor - 1, 10).Id).IsEqualTo(Blocks.Air);
+    }
+
     /// <summary><b>No goal the studio can state reaches the ceiling.</b> <c>OB23</c> complains when
     /// a goal's own structure tops out over the line players may build to; a core that stated its casing
     /// freely could reach it, since twenty courses of obsidian at the most a goal may float clear the cap by
