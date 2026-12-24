@@ -33,6 +33,9 @@ public readonly record struct BlockRead(int Id, int Data, BlockPlace At)
     public static IReadOnlyList<BlockRead> Among(IBlockSource world, IEnumerable<BlockPlace> places, Func<BlockRead, bool> matches) =>
         [.. places.Select(place => Of(world, place.X, place.Y, place.Z)).Where(matches)];
 
+    /// <summary>Its id and data as one value.</summary>
+    public (int Id, int Data) Block => (Id, Data);
+
     /// <summary>Whether nothing stands there.</summary>
     public bool IsAir => Id == Blocks.Air;
 

@@ -648,9 +648,9 @@ public static class SketchLayoutCheck
                 foreach (var cuts in entry.Place.Keys
                              .Where(cell => removed.ContainsKey(cell)
                                             && owners.TryGetValue((enclosure.Layer, cell.X, cell.Z), out var owner)
-                                            && owner.Image == 0)
+                                            && owner[0].Image == 0)
                              .Select(cell => (Cell: cell, Removed: removed[cell].Count,
-                                              Owner: owners[(enclosure.Layer, cell.X, cell.Z)].Shape))
+                                              Owner: owners[(enclosure.Layer, cell.X, cell.Z)][0].Shape))
                              .GroupBy(cut => cut.Owner))
                 {
                     var most = cuts.OrderByDescending(cut => cut.Removed).ThenBy(cut => cut.Cell.X).ThenBy(cut => cut.Cell.Z).First();

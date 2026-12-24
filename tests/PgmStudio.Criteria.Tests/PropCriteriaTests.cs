@@ -89,10 +89,10 @@ public sealed class PropCriteriaTests
 
     [Test]
     [Arguments(PieceKinds.Boulder, -1, new string[0])]
-    [Arguments(PieceKinds.Boulder, 0, new[] { "boulder over road edge" })]
+    [Arguments(PieceKinds.Boulder, 0, new string[0])]
     [Arguments(PieceKinds.Tree, -1, new[] { "prop off paving", "prop back from road" })]
     [Arguments(PieceKinds.Chest, -2, new string[0])]
-    public async Task A_boulder_rests_its_outer_ring_on_a_road_and_no_other_prop_does(string kind, int row, string[] failing) =>
+    public async Task A_boulder_may_be_placed_on_a_road_and_no_other_prop_may(string kind, int row, string[] failing) =>
         await Assert.That(Failed(Standing(kind, record => record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, row))], 9)))).IsEquivalentTo(failing);
 
     [Test]

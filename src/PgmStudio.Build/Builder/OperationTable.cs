@@ -43,7 +43,7 @@ public static class OperationTable
         Laid<MarkerSettings>(PieceKinds.Marker, BuildStages.GamePieces),
         Laid<PadSettings>(PieceKinds.Spawner, BuildStages.GamePieces),
         Laid<Intent.ScoreBoxIntent>(PieceKinds.ScoreBox, BuildStages.GamePieces),
-        Whole<MapPaint>(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, PaintOperations.Themes),
+        new(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, typeof(MapPaint), PaintOperations.Themes),
         Laid<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change),
         Laid<CaveDressing>(PieceKinds.CaveDressing, BuildStages.Caves, BuildOperations.Change),
         Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),

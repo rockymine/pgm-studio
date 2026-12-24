@@ -191,12 +191,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   it only on the largest boards. Evidence, `TerrainPreview.SketchPaintCells` over the stored layouts that read
   on this branch: 35,782 painted cells at 0.4 to 0.6 s, 27,588 at 0.21 s, 12,000 to 16,500 at 0.09 to 0.15 s.
 
-- [ ] **TS267 — The owners of a cell are an ordered list.** `SketchRasterizer.ShapeThemeOwners` keeps one owner per cell,
-  so `TerrainThemeScope.PaintOf` rasters the layout a second time, `without` the standing shapes, to learn what paints
-  under one. Return the owners smallest first: what lies under a shape is its next entry, and the parameter `without`
-  goes. It belongs to the nesting of materials in the paint task. *Evidence: 18 stored boards have such a shape, for
-  example `tour-composer`, `hub-dais` at (5, 9, -57).*
-
 - [ ] **TS271 — A stage of the ground is read from the log, not from a cut document.** `SketchSteps.Through` removes
   modifiers, fixes and height words from the layout and solves the ground again to show how it stood after a step. The
   log holds each step, and `WorldProvenance.After` answers the state after one. Three callers cut: two posted ground reads

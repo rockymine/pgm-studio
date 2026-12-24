@@ -3,11 +3,8 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The rule ids a placed prop, a fluid and a stroke are held to.</summary>
 public static class DressingRules
 {
-    /// <summary>A tree stands less than 3 blocks from a road, or a boulder rests on a road deeper than the outer
-    /// ring of its footprint.</summary>
-    /// <remarks>Move the tree in <c>dressing.props</c> until it is at least 3 blocks from the road. Move the
-    /// boulder in <c>dressing.props</c> until no more than the outer ring of its footprint is on the
-    /// road.</remarks>
+    /// <summary>A tree or an object stands less than 3 blocks from a road.</summary>
+    /// <remarks>Move the tree or object in <c>dressing.props</c> until it is at least 3 blocks from the road.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string RoadStandoff = "DR-ROAD";
 
