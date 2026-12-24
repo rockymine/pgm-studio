@@ -76,6 +76,28 @@ public sealed class PreflightsTests
     }
 
     [Test]
+    public async Task The_pre_flight_lists_what_the_criteria_read_and_the_build_name()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var stored = await client.PutAsJsonAsync("/api/map/named/source", new
+        {
+            layout = JsonDocument.Parse(Layout.Replace("\"floor\":0,\"height\":12}]", """
+                "floor":0,"height":12},{"id":"tower","type":"rectangle","operation":"add",
+                "min_x":-30,"max_x":-20,"min_z":-12,"max_z":-4,"floor":0,"height":24}]
+                """, StringComparison.Ordinal)).RootElement, name = "Named",
+            intent = JsonDocument.Parse(OverVoid.Replace("\"z\":60", "\"z\":0", StringComparison.Ordinal)).RootElement,
+        });
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var preflight = Said(await client.GetFromJsonAsync<JsonElement>("/api/map/named/preflight"));
+        var criteria = Said(await client.GetFromJsonAsync<JsonElement>("/api/map/named/criteria"));
+
+        await Assert.That(criteria.Any(finding => finding.Severity is null)).IsTrue();
+        await Assert.That(criteria.Except(preflight)).IsEmpty();
+    }
+
+    [Test]
     public async Task A_board_too_large_to_build_is_refused_in_the_pre_flight_by_the_gate_of_the_export()
     {
         await ApiTestFactory.ResetSchemaAsync();
@@ -94,6 +116,10 @@ public sealed class PreflightsTests
         await Assert.That(Refusing(preflight).Select(finding => finding.Gate!).Distinct()).IsEquivalentTo(["the board cannot be built as drawn"]);
         await Assert.That(preflight.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!)).Contains("the walk");
     }
+
+    private static List<(string Name, string Subject, string? Severity)> Said(JsonElement answer) =>
+        [.. answer.GetProperty("findings").EnumerateArray().Select(finding => (finding.GetProperty("name").GetString()!,
+            finding.TryGetProperty("subjects", out var subjects) ? subjects[0].GetString()! : "", finding.TryGetProperty("severity", out var severity) ? severity.GetString() : null))];
 
     private static List<(string? Gate, string? Message)> Refusing(JsonElement answer) =>
         [.. answer.GetProperty("findings").EnumerateArray()

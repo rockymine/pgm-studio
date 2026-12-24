@@ -19,8 +19,11 @@ public sealed class ExportGates(params CheckStation[] stations)
     /// <summary>Every gate asked and what it raised, in the order they were asked.</summary>
     public IReadOnlyList<(string Gate, Findings Findings)> Each => each;
 
-    /// <summary>Every finding the gates raised, in the order they were asked.</summary>
-    public IReadOnlyList<Finding> Raised => [.. each.SelectMany(entry => entry.Findings)];
+    /// <summary>What the build said while it ran; it refuses no export.</summary>
+    public IReadOnlyList<Finding> Build { get; internal set; } = [];
+
+    /// <summary>What the build said, then every finding the gates raised in the order they were asked.</summary>
+    public IReadOnlyList<Finding> Raised => [.. Build, .. each.SelectMany(entry => entry.Findings)];
 
     /// <summary>The walk over the built world, or null where the gates ended before it.</summary>
     public MapWalk? Walk { get; internal set; }

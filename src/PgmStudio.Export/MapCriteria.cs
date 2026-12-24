@@ -17,9 +17,6 @@ public static class MapCriteria
     /// <summary>The gate every refusing criterion answers under.</summary>
     public const string CannotBePlayed = "the map cannot be played";
 
-    /// <summary>The criteria without a verdict whose failing judgements an export still raises, as reports.</summary>
-    public static readonly IReadOnlyList<Criterion> Reported = [GoalGroundCriteria.MonumentOverPlate, GoalGroundCriteria.MonumentOnSolidGround];
-
     /// <summary>Every failing judgement that refuses the map, or the refusal that ended its build.</summary>
     [Check(CheckStation.Walk, Gate = CannotBePlayed, Order = 0)]
     public static IEnumerable<Finding> Refusing(MapWalk walk) =>
@@ -38,9 +35,9 @@ public static class MapCriteria
                select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
         ];
 
-    /// <summary>Every other failing judgement with a verdict or of <see cref="Reported"/> that the build did not already report.</summary>
+    /// <summary>Every other failing judgement the build did not already name, as a report where its criterion has no verdict.</summary>
     [Check(CheckStation.Walk, Gate = "criteria", Order = 2)]
-    public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, criterion => criterion.Verdict is not (null or Severity.Refusal) || Reported.Contains(criterion));
+    public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, criterion => criterion.Verdict != Severity.Refusal);
 
     /// <summary>The block rules let every goal be broken where it stands.</summary>
     [Check(CheckStation.Walk, Gate = "a goal cannot be broken", Order = 3)]
@@ -62,5 +59,5 @@ public static class MapCriteria
         : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(asked)])
             .Where(judgement => !judgement.Met)
             .Select(judgement => judgement.Raised())
-            .Where(finding => !built.Dressing.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
+            .Where(finding => !built.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
 }

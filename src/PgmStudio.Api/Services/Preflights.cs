@@ -68,7 +68,7 @@ public static class Preflights
         var unasked = gates.NotAsked is { } stations ? new List<Finding> { stations } : [];
         var overVoid = OverTheVoid(zones, intent, log, unasked);
         var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
-        IReadOnlyList<Finding> found = [.. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
+        IReadOnlyList<Finding> found = [.. gates.Build, .. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
             finding.Refuses ? finding with { Gate = entry.Gate } : finding)), .. overVoid, .. reach];
         found = (filter ?? new FindingFilter()).Of(found);
 

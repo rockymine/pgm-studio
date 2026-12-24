@@ -81,11 +81,6 @@ its commit names the id. The skill `backlog` files and closes tasks.
   asked of each enclosure. It can join them once the record holds the fill and the slab, which `StatedLayout.Enclosures`
   states today. `docs/tools/sketch.md`.
 
-- [ ] **WE278 — Decide which reports an export raises.** A criterion without a verdict is a report, and an export raises only
-  those `MapCriteria.Reported` lists: `monument over plate` and `monument on solid ground`. Every other report is heard
-  from the criteria read alone. Waits for the author, once the table of which reports fire now is there.
-  `docs/world-export/sketch-world-export.md`.
-
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative

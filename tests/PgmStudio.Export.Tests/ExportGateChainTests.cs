@@ -1,7 +1,9 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -175,6 +177,23 @@ public sealed class ExportGateChainTests
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Error).IsEqualTo(ExportGates.Play);
         await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
+    }
+
+    [Test]
+    public async Task An_export_lists_what_the_build_said_and_every_criterion_the_map_fails()
+    {
+        var declined = new Finding(DressingRules.RoadStandoff, "tree 't1' stands on the road", Severity.Decline, Subjects: ["t1"]);
+        var tower = OneIsland.Replace("\"height\":1}", "\"height\":1},{\"id\":\"tower\",\"type\":\"rectangle\",\"operation\":\"add\",\"min_x\":0,\"min_z\":8,\"max_x\":10,\"max_z\":18,\"height\":12}", StringComparison.Ordinal);
+        var built = BuiltWorlds.Of(tower, Intent()) with { Declined = [declined] };
+
+        var gates = MapExport.Ask(Doc(), built, Intent(), tower);
+
+        var failed = CriteriaCatalogue.Judge(gates.Walk!.Space!).Where(judgement => !judgement.Met).Select(judgement => judgement.Raised()).ToList();
+        await Assert.That(gates.Walk!.Space!.Board).IsNotNull();
+        await Assert.That(failed.Any(finding => finding.Name == PieceCriteria.PieceTopReached.Name && finding.Severity is null)).IsTrue();
+        await Assert.That(gates.Raised).Contains(declined);
+        await Assert.That(failed.Select(finding => finding.Message).Except(gates.Raised.Select(finding => finding.Message))).IsEmpty();
+        await Assert.That(gates.Refusal).IsNull();
     }
 
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
