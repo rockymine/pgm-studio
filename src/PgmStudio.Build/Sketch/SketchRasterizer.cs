@@ -518,7 +518,7 @@ public static class SketchRasterizer
         => shape.Role is null && shape.Operation != ShapeOperations.Subtract
            && (shape.ReliefScope == ReliefScopes.Hold
                || SketchSolids.Is(shape) && shape.ReliefScope is not (ReliefScopes.Ride or ReliefScopes.Follow)
-               || IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) == HeightModes.Level);
+               || StandingMode(shape) == HeightModes.Level);
 
     /// <summary>What holds a standing shape's ground: a line where it is an erected polyline that holds, a structure
     /// where it is a solid, a place where it is any other holding shape, and nothing where it does not hold.</summary>
@@ -532,7 +532,7 @@ public static class SketchRasterizer
     {
         if (shape.Role is not null || shape.Operation == ShapeOperations.Subtract || shape.ReliefScope == ReliefScopes.Hold) return null;
         if (shape.ReliefScope == ReliefScopes.Ride) return ReliefScopes.Ride;
-        return IsErected(shape) && !ShapeMesh.Is(shape) && ModeOf(shape) is var mode && mode != HeightModes.Level ? mode : null;
+        return StandingMode(shape) is { } mode && mode != HeightModes.Level ? mode : null;
     }
 
     /// <summary>The columns one shape covers as drawn, without its symmetry images.</summary>
@@ -1204,10 +1204,10 @@ public static class SketchRasterizer
            && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape) || SideLoft.Is(shape)
                || ShapeMesh.Is(shape));
 
-    /// <summary>The word a standing shape's top is measured by: the one it states, and <c>level</c> for a
-    /// shape that stands by its <c>frames</c> alone.</summary>
-    private static string ModeOf(SketchShape shape)
-        => shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : HeightModes.Level;
+    /// <summary>The word a standing shape's top is measured by, or null for a mesh and for ordinary ground.</summary>
+    internal static string? StandingMode(SketchShape shape)
+        => !IsErected(shape) || ShapeMesh.Is(shape) ? null
+         : shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : HeightModes.Level;
 
     private static void Erect(Dictionary<Column, (int Top, int Floor)> cells, List<(SketchShape Shape, int Order)> shapes,
                               HashSet<Column> claimed, HashSet<Column> closed, List<Settling> settled, int half,
@@ -1216,8 +1216,7 @@ public static class SketchRasterizer
     {
         foreach (var (shape, order) in shapes)
         {
-            if (!IsErected(shape) || ShapeMesh.Is(shape)) continue;
-            var mode = ModeOf(shape);
+            if (StandingMode(shape) is not { } mode) continue;
 
             var covered = RasterShape(shape).Select(cell => new Column(cell.X, cell.Z))
                                             .Where(cell => cells.ContainsKey(cell) && !closed.Contains(cell)).ToList();
