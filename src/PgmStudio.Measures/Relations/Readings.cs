@@ -216,7 +216,7 @@ internal static class Readings
             .Select(run => new Reading(Value: run.Count, Where: [.. run.Select(cell => (cell.X, surface[cell] - 1, cell.Z))],
                 Says: $"{run.Count} columns in one run, up to {run.Max(cell => joins[cell])} blocks high",
                 Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece)),
-                Step: Most(run.Select(cell => shapedBy(cell)?.Name))));
+                Step: Contents.MostOf(run.Select(cell => (shapedBy(cell)?.Name, new BlockPlace(cell.X, surface[cell] - 1, cell.Z))))?.Step));
     }
 
     private static IEnumerable<Reading>? Loose(Space space, Other carrying, bool touching)
@@ -226,11 +226,8 @@ internal static class Readings
             .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
                 Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)),
-                Step: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name))));
+                Step: Contents.LaidMost(record, group.Blocks)?.Step));
     }
-
-    private static string? Most(IEnumerable<string?> names) =>
-        names.OfType<string>().GroupBy(name => name).OrderByDescending(group => group.Count()).FirstOrDefault()?.Key;
 
     private static Subject? Most(IEnumerable<PieceId?> pieces) =>
         pieces.OfType<PieceId>().GroupBy(piece => piece).OrderByDescending(group => group.Count()).FirstOrDefault() is { } most ? most.Key : null;

@@ -207,7 +207,7 @@ public sealed class SketchLayer
     [JsonPropertyName("thing"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Piece { get; set; }
 
-    /// <summary><c>ground</c> takes the layer down onto the ground under it; absent, its floors are absolute heights.</summary>
+    /// <summary><c>ground</c> takes every layer of its piece down onto the ground; absent, floors are absolute heights.</summary>
     [JsonPropertyName("seat")]   public string? Seat { get; set; }
 
     /// <summary>The rock hanging under this layer's ground: absent, every column is the flat slab its shapes

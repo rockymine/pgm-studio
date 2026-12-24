@@ -103,6 +103,7 @@ Column.OnHalves(double,double)	A4	The nearest point on the half block grid of ed
 Column.PassedTo(Column)	A4	The columns a straight line to the middle of other passes, read three times a step, both ends left out.	
 Column.Shifted(int,int)	A4	This column moved by dx and dz.	
 Column.SideStepsTo(Column)	A4	The fewest steps from this column to other from side to side, without a diagonal step.	
+Column.SquareTo((intDx,intDz),int)	A4	The columns on both sides of a way through this one, square to it and nearest first.	
 Column.Steps(Neighbours)	A4	The offsets a step to a neighbour takes: edges first, then corners.	
 Column.StepsTo(Column)	A4	The fewest steps from this column to other, diagonal steps allowed: the larger of the two axis spans, so a column beside or on a corner is one step away and the column itself none.	
 Column.Toward(Side,int)	A4	The column that many steps from this one the way side faces.	

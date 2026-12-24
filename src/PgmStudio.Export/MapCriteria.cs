@@ -14,12 +14,21 @@ namespace PgmStudio.Export;
 public static class MapCriteria
 {
     /// <summary>What a finished map breaks: every failing criterion, and every goal the block rules keep from being broken.</summary>
-    public static Findings Of(MapWalk walk) => new([.. Failing(walk), .. WoolRooms(walk), .. walk.Unbreakable ?? Findings.None]);
+    public static Findings Of(MapWalk walk) => Of(walk, Judged(walk));
+
+    /// <summary>What a finished map breaks, read from <paramref name="judged"/>, every judgement on it.</summary>
+    public static Findings Of(MapWalk walk, IReadOnlyList<Judgement> judged) => new([.. Failing(walk, judged), .. WoolRooms(walk), .. walk.Unbreakable ?? Findings.None]);
+
+    /// <summary>Every judgement of the catalogue on a finished map, met or not; none where the build ended early.</summary>
+    public static IReadOnlyList<Judgement> Judged(MapWalk walk) =>
+        walk is { Space: { } space, BuiltWorld.Ended: null } ? CriteriaCatalogue.Judge(space) : [];
 
     /// <summary>Every failing judgement the build did not already name, as a report where its criterion has no verdict.</summary>
-    public static IEnumerable<Finding> Failing(MapWalk walk) =>
-        walk is not { Space: { } space, BuiltWorld: { Ended: null } built } ? Findings.None
-        : CriteriaCatalogue.Judge(space, CriteriaCatalogue.All)
+    public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, Judged(walk));
+
+    private static IEnumerable<Finding> Failing(MapWalk walk, IReadOnlyList<Judgement> judged) =>
+        walk.BuiltWorld is not { } built ? []
+        : judged
             .Where(judgement => !judgement.Met)
             .Select(judgement => judgement.Raised())
             .Where(finding => !built.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));

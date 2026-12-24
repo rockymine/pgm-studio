@@ -78,6 +78,9 @@ public sealed record Judgement(
     public string? Prop =>
         Criterion.Alias is not null && Subject.Piece is { } piece && Array.IndexOf(PieceKinds.Props, Subject.Word) >= 0 ? piece.Unit : null;
 
+    /// <summary>The id a finding of it names.</summary>
+    public string Named => Prop ?? Subject.ToString();
+
     /// <summary>The finding of a failed judgement, listing <paramref name="listed"/> blocks; a decline complains where the subject <paramref name="stands"/>.</summary>
     public Finding Raised(bool stands = true, int listed = FoundBlocks.Most) =>
         Said("fails", stands && Criterion.Verdict == Severity.Decline ? Severity.Complaint : Criterion.Verdict, listed);
@@ -93,7 +96,7 @@ public sealed record Judgement(
             + (Says is { } says ? $": {says}" : "") + (!Met && Criterion.Fix is { } fix ? $". {fix}" : ""),
             verdict,
             Field: Prop is null ? null : "dressing.props",
-            Subjects: [Prop ?? Subject.ToString()], Edit: Edit,
+            Subjects: [Named], Edit: Edit,
             Measured: Measured is { } value && Criterion.Limits is [var limit, ..]
                 ? new Measurement(value, limit.Low, limit.High, Criterion.Reads?.Measure, limit.Unit) : null)
         {

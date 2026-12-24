@@ -1135,7 +1135,7 @@ ground.
 | `kind` | a thing | a `PieceKinds` word, `object` for one built by hand | what the thing is; the build record names the thing's columns by this kind and its id |
 | `name` | a thing | any text | what an author reads it as |
 | `thing` | a layer | a thing's id | that the layer is one slice of that thing |
-| `seat` | a layer | `ground` | that the layer's floors are taken from the ground beneath it rather than stated absolutely |
+| `seat` | a layer | `ground` | that the floors of the layer, and of every layer of its thing, are taken from the ground beneath it rather than stated absolutely |
 
 The document refuses a thing with no id or an id stated twice (`SK36`) and a kind outside the three (`SK37`), and
 complains of a layer naming a thing `things` does not state (`SK35`); such a layer still draws a thing, read as an
@@ -1188,15 +1188,22 @@ footprint one course down, carves the terrain standing over that floor out of ev
 declines rather than half lands. A seated layer does the same with the same three moves, over the whole thing: the
 lowest solid column under the columns the thing **rests on** decides one drop, every layer of the thing is
 shifted by it together, and the ground standing above the settled floor is cut out of the whole footprint so a
-bank the thing digs into stops at its own hull. **The drop is one number for the whole thing**, so the layers
-naming one thing seat as a unit, and a ground layer stating a seat seats on its own.
+bank the thing digs into stops at its own hull.
 
-**What it rests on is the columns whose own span starts at its lowest course.** A crane standing on a quay with
-its jib over the harbour covers water it never touches, so the feet are what the seat is measured from; the cut
-still runs over the whole footprint, so a hull driven into a bank clears the bank. This is the seat a placed prop
-takes (`SiteReadings` reads a prop's resting course).
+**The drop is one number for the whole thing, and a seat on one of its layers is enough.** The layers naming one
+thing seat as a unit and keep the distances they were drawn at, whichever of them states the seat. A ground layer
+stating a seat seats on its own.
 
-**The seat measures against terrain and any thing that states its own absolute height.** So a balloon over a
+**What it rests on is the columns where a layer stating the seat starts at that layer's lowest course.** A crane
+standing on a quay with its jib over the harbour covers water it never touches, so the feet are what the seat is
+measured from. A keep whose wall states the seat stands on its wall, and a tower drawn deeper than the wall digs
+into the ground. This is the seat a placed prop takes (`SiteReadings` reads a prop's resting course).
+
+**A seat cuts ground only.** The cut runs over the whole footprint, so a hull driven into a bank clears the bank.
+It stops at the seat, or at the lowest block of the thing where a column starts deeper. No layer of the thing itself
+is cut, and no layer of another thing.
+
+**The seat measures against terrain and any other thing that states its own absolute height.** So a balloon over a
 ship does not settle onto the ship's deck unless it says it should: it states no `seat` and hangs where it was
 drawn, or seats and finds the water beneath.
 
@@ -2354,8 +2361,8 @@ are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did
 `path over nothing built` asks the built map the same.
 
 **A road does not cross water or lava.** It paves the bank and stops at the first column of water. The complaint `road stays dry`
-gives the blocks not laid and how much of the water lies on each side of the road. A few columns on one side mean the road can go
-round them. Many on both sides ask for a bridge, stated as an object over the water, and the complaint goes once it stands there.
+names the water, the blocks not laid and how many of the water's columns the road would take away. Lead the road round a pond, or
+state a bridge over a river as an object. The complaint goes once the bridge stands there.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points

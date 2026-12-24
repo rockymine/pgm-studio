@@ -24,9 +24,9 @@ internal static class SightReadings
 
     internal static IEnumerable<Reading>? Ahead(Space space, Subject subject, Other? against, int broken) =>
         Lookout.Of(space, subject) is { } sought && Lookout.Approaches(space, subject, against!.Word) is { Count: > 0 } approaches
-            ? approaches.Select(approach => new Reading(approach.Seen is not null, approach.Seen, [.. sought.Box.Blocks()],
+            ? approaches.Select(approach => new Reading(approach.SeenAhead is not null, approach.SeenAhead, [.. sought.Box.Blocks()],
                 Against: approach.From.Subject, Step: Laying(space, approach.Hiders),
-                Says: approach.Seen is { } seen
+                Says: approach.SeenAhead is { } seen
                     ? $"{approach.From.Team} first sees it ahead {seen:P0} of the way along its {approach.Length} block walk"
                     : $"{approach.From.Team} never sees it ahead on its {approach.Length} block walk"))
             : null;
@@ -43,7 +43,5 @@ internal static class SightReadings
         ];
     }
 
-    private static string? Laying(Space space, IEnumerable<BlockPlace> blocks) =>
-        blocks.Select(block => space.Record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name).OfType<string>()
-            .GroupBy(step => step).OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal).FirstOrDefault()?.Key;
+    private static string? Laying(Space space, IEnumerable<BlockPlace> blocks) => Contents.LaidMost(space.Record, blocks)?.Step;
 }

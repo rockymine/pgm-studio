@@ -20,19 +20,6 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class EntryDenials
 {
-    /// <summary>The teams a map spawns, in declaration order and without the observer.</summary>
-    public static List<string> Teams(Dict data)
-    {
-        var teams = new List<string>();
-        foreach (var spawn in MapDoc.AsList(data.GetValueOrDefault("spawns")).OfType<Dict>())
-        {
-            if (MapDoc.Truthy(spawn.GetValueOrDefault("observer"))) continue;
-            if (spawn.GetValueOrDefault("team") is not string team || team.Length == 0) continue;
-            if (!teams.Contains(team)) teams.Add(team);
-        }
-        return teams;
-    }
-
     /// <summary>Where one team may not stand: each barred cell with the heights the rule's region covers there.</summary>
     public sealed class Barred
     {

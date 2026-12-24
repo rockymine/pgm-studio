@@ -411,6 +411,21 @@ public sealed class WorldReadEndpointTests
     }
 
     [Test]
+    public async Task The_goals_read_answers_every_wool_room()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
+        var slug = $"goals-{Guid.NewGuid():N}";
+        var put = await client.PutAsJsonAsync($"/api/map/{slug}/source", new { layout = compiled.GetProperty("layout"), intent = compiled.GetProperty("intent") });
+        await Assert.That(put.IsSuccessStatusCode).IsTrue().Because(await put.Content.ReadAsStringAsync());
+
+        var goals = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/goals");
+        var rooms = goals.EnumerateArray().Where(goal => goal.GetProperty("kind").GetString() == "wool room").Select(goal => goal.GetProperty("owner").GetString()!);
+
+        await Assert.That(rooms).IsEquivalentTo(["red-team", "red-team", "blue-team", "blue-team"]);
+    }
+
+    [Test]
     public async Task The_criteria_read_lists_the_catalogue_judges_every_block_criterion_and_lists_what_is_met_only_when_asked()
     {
         using var client = ApiTestFactory.Shared.CreateClient();

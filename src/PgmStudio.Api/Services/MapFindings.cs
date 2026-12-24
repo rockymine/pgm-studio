@@ -30,6 +30,6 @@ public static class MapFindings
     [
         Finding.NotAsked("the map file: it is written from the built map; ask GET /api/map/{slug}/preflight", ExportAnswer.OfFile),
         Finding.NotAsked("the build: which props it cannot seat, and what its ground cuts, is known once the layout is built; ask GET /api/map/{slug}/preflight", ExportAnswer.OfBuild),
-        Finding.NotAsked("the built map: it is judged once the layout is built, its criteria and the walk with it; ask GET /api/map/{slug}/preflight", ExportAnswer.OfMap),
+        Finding.NotAsked("the built map: a walk listed here was measured on the drawing, where all ground is flat, and hills, stairs and modifiers change it; GET /api/map/{slug}/preflight builds the map and lists what it still fails", ExportAnswer.OfMap),
     ];
 }

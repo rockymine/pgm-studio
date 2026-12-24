@@ -137,8 +137,8 @@ public static class MapExport
 
             answer = answer with { List = KeptAnswers.Documents(built, documents, () => new([.. Played(documents), .. DocumentCheck.Statements(documents).AsComplaints()])) };
             answer = answer with { File = MapFileCheck.Of(new ComposedMap(doc, built.Standing, Authored: true, Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))) };
-            var (walk, judged) = KeptAnswers.Walk(built, doc, documents);
-            return answer with { Map = judged, Walk = walk };
+            var (walk, judged, met) = KeptAnswers.Walk(built, doc, documents);
+            return answer with { Map = judged, Walk = walk, Met = met };
         }
         catch (Exception fault) when (answer.Refusal is not null && fault is not DressingParseException) { return answer; }
     }
