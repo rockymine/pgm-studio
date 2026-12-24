@@ -380,8 +380,8 @@ public sealed class SketchRasterizerTests
     public async Task A_layer_that_states_no_seat_stands_at_the_height_it_was_drawn()
     {
         var spans = SketchRasterizer.RasterizeColumns(Hillside(seat: ""));
-        var thing = spans.Where(span => span.Layer == "thing").ToList();
-        await Assert.That(thing.Min(span => span.YFloor)).IsEqualTo(40);
+        var piece = spans.Where(span => span.Layer == "thing").ToList();
+        await Assert.That(piece.Min(span => span.YFloor)).IsEqualTo(40);
     }
 
     /// <summary>
@@ -394,9 +394,9 @@ public sealed class SketchRasterizerTests
     public async Task A_seated_thing_settles_on_the_low_side_and_the_bank_is_cut_out_of_its_footprint()
     {
         var spans = SketchRasterizer.RasterizeColumns(Hillside(seat: SeatOnGround));
-        var thing = spans.Where(span => span.Layer == "thing").ToList();
-        await Assert.That(thing.Min(span => span.YFloor)).IsEqualTo(8);      // ground tops at 9, one course down
-        await Assert.That(thing.Min(span => span.YTop)).IsEqualTo(12);       // its own four courses came with it
+        var piece = spans.Where(span => span.Layer == "thing").ToList();
+        await Assert.That(piece.Min(span => span.YFloor)).IsEqualTo(8);      // ground tops at 9, one course down
+        await Assert.That(piece.Min(span => span.YTop)).IsEqualTo(12);       // its own four courses came with it
 
         // Inside the footprint the high ground is cut back to the seat; outside it keeps its own top.
         var inside = spans.Single(span => span.Layer == "ground" && span.Cell == (7, 5));
@@ -439,7 +439,7 @@ public sealed class SketchRasterizerTests
     public async Task The_storey_rules_read_a_ground_layer_and_skip_a_thing()
     {
         // A slab drawn INSIDE the ground's own span, and a second one hanging over it with nothing beneath.
-        string Board(string thing) =>
+        string Board(string piece) =>
             """
             {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
              "layers":[
@@ -452,7 +452,7 @@ public sealed class SketchRasterizerTests
                {"id":"canopy",THING"base_y":0,"layout":{"shapes":[
                   {"id":"t1","type":"rectangle","operation":"add","min_x":2,"max_x":12,"min_z":2,"max_z":12,"floor":30,"height":2}],
                 "groups":[{"id":"b","mirrors":false,"shapeIds":["t1"]}]}}]}
-            """.Replace("THING", thing);
+            """.Replace("THING", piece);
 
         var storeys = SketchLayout.Parse(Board(""));
         var made = SketchLayout.Parse(Board("\"thing\":\"thing\","));

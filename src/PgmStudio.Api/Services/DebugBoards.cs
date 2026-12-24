@@ -64,18 +64,18 @@ internal static class DebugBoards
     }
 
     /// <summary>An upright cut, an empty place showing the nearest block up to <paramref name="depth"/> behind it.</summary>
-    public static DebugBoard Cut(BuiltRead read, DebugPlane plane, int at, BlockPlace? thing, bool blocks,
+    public static DebugBoard Cut(BuiltRead read, DebugPlane plane, int at, BlockPlace? inside, bool blocks,
         int depth, ref ColumnRect? crop)
     {
         var world = read.Built.World;
         var record = read.Built.Provenance;
         depth = Math.Min(depth, MostDepth);
         var behind = plane == DebugPlane.CutAlongX ? new BlockStep(0, 0, 1) : new BlockStep(1, 0, 0);
-        var owner = thing is { } named ? record.BlockAt(named.X, named.Y, named.Z)?.Piece : null;
+        var owner = inside is { } named ? record.BlockAt(named.X, named.Y, named.Z)?.Piece : null;
 
         if (crop is null)
         {
-            if (thing is { } centre)
+            if (inside is { } centre)
             {
                 var across = plane == DebugPlane.CutAlongX ? centre.X : centre.Z;
                 crop = new ColumnRect(across - 10, centre.Y - 10, across + 11, centre.Y + 9);
@@ -110,12 +110,12 @@ internal static class DebugBoards
                     continue;
                 }
                 var piece = record.BlockAt(x, y, z)?.Piece;
-                var label = owner is not null && piece == owner ? TheThing
+                var label = owner is not null && piece == owner ? ThePiece
                     : block.Is(BlockTag.Liquid) ? "fluid"
                     : piece is null ? "unowned block"
                     : piece.Value.OfTheGround ? "ground"
-                    : "another thing";
-                if (label == TheThing) owned.Add(new Column(across, y));
+                    : "another piece";
+                if (label == ThePiece) owned.Add(new Column(across, y));
                 if (tones is not null) tones[(across, y)] = DebugTones.BlockColor(read.Built, x, y, z);
                 else classes[label].Add((across, y));
             }
@@ -126,17 +126,17 @@ internal static class DebugBoards
             if (classes[label].Count > 0) board.Columns(classes[label], label, color, 1);
         if (tones is not null && owned.Count > 0)
         {
-            var inside = owned.ToHashSet();
-            board.Edges(BlockEdge.Leaving(owned, inside.Contains), TheThing, CutClasses[0].Color);
+            var held = owned.ToHashSet();
+            board.Edges(BlockEdge.Leaving(owned, held.Contains), ThePiece, CutClasses[0].Color);
         }
         return board;
     }
 
-    private const string TheThing = "the thing", Behind = "behind the cut";
+    private const string ThePiece = "the piece", Behind = "behind the cut";
 
     private static readonly (string Label, string Color)[] CutClasses =
     [
-        (TheThing, "#d93636"), ("ground", "#c4a57a"), ("another thing", "#3465a4"),
+        (ThePiece, "#d93636"), ("ground", "#c4a57a"), ("another piece", "#3465a4"),
         ("fluid", "#74b9ff"), ("unowned block", "#8a8a8a"), (Behind, "#c9ced8"),
     ];
 

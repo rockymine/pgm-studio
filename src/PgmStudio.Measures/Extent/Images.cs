@@ -43,7 +43,7 @@ public static class Images
     public static IReadOnlyList<Column>? Alone(Space space, Subject subject)
     {
         if (space.Mirror is not { Order: > 1 } fold) return null;
-        var unit = (subject.Thing().Kind, subject.Thing().Unit);
+        var unit = (subject.OnePiece().Kind, subject.OnePiece().Unit);
         return [.. subject.BlocksIn(space.Record).Where(column => fold.Copies.Any(copy => !Alike(copy.ToMap(column.Key), column.Value))).Select(column => column.Key).Order()];
 
         bool Alike(Column image, CourseSet courses)

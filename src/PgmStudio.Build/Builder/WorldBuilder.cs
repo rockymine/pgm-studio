@@ -30,7 +30,7 @@ public static class WorldBuilder
     public static BuiltWorld BuildOn(ReadMap map)
     {
         var (intent, options, ground) = (map.Intent, map.Options, map.Ground);
-        var terrain = TerrainBuilder.Read(ground.Columns, ground.ThingLayers);
+        var terrain = TerrainBuilder.Read(ground.Columns, ground.PieceLayers);
         var (world, provenance) = (terrain.World, terrain.Record);
 
         var maxBuildHeight = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
@@ -50,7 +50,7 @@ public static class WorldBuilder
             var (x, y, z) = SpawnOnGround();
             options.MoveKinds?.Paint(site);
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
-                                  built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.ThingLayers,
+                                  built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.PieceLayers,
                                   ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
         }
 
@@ -74,7 +74,7 @@ public static class WorldBuilder
             judged = provenance.Steps.Count;
         }
 
-        built.AddRange(StageAnswers.ThingsInStamps(site));
+        built.AddRange(StageAnswers.PiecesInStamps(site));
         var dressed = site.Dressing.Placement;
         var (spawnX, spawnY, spawnZ) = standing.Observer is { } observer
             ? new BlockPlace((int)observer.Point.X, (int)observer.Point.Y, (int)observer.Point.Z)
@@ -85,6 +85,6 @@ public static class WorldBuilder
             : null;
         options.MoveKinds?.Paint(site);
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
-                              dressed, terrain.Ground, ground.ThingLayers, ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
+                              dressed, terrain.Ground, ground.PieceLayers, ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
     }
 }

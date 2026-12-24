@@ -11,9 +11,9 @@ public static class BlockCriteria
     public static readonly Criterion GroundPainted = Block("ground painted",
         "The top block of the ground was laid by paint of a theme the map states.", "groundPainted") with { Against = PieceKinds.Paint };
 
-    /// <summary>Bedrock stands only where a thing's kind and part allow it, or as the world's floor.</summary>
+    /// <summary>Bedrock stands only where a piece's kind and part allow it, or as the world's floor.</summary>
     public static readonly Criterion BedrockWhereAllowed = Block("bedrock where allowed",
-        "Bedrock stands only where a thing's kind and part allow it, or as the world's floor.", "bedrockWhereAllowed") with
+        "Bedrock stands only where a piece's kind and part allow it, or as the world's floor.", "bedrockWhereAllowed") with
     {
         Against = Other.AnyOf(Subject.Each(PieceKinds.Enclosure), Subject.Each(PieceKinds.Wall, StampParts.Wall),
             Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal), Subject.Each(PieceKinds.WoolMonument, StampParts.Plate),

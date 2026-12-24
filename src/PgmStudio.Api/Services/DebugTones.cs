@@ -18,7 +18,7 @@ namespace PgmStudio.Api.Services;
 /// <summary>Columns of a built world that share a name and a colour in a debug picture.</summary>
 public sealed record DebugTone(string Label, string Color, IReadOnlyCollection<Column> Columns);
 
-/// <summary>The ways a debug board colours a built world by the thing seen from above in each column.</summary>
+/// <summary>The ways a debug board colours a built world by the piece seen from above in each column.</summary>
 public static class DebugTones
 {
     /// <summary>By family of pieces: all ground one colour, all trees another.</summary>

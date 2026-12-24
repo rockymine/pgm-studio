@@ -5,7 +5,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>The height difference of a thing to the ground: from its lowest block down to the highest block another piece owns under it.</summary>
+/// <summary>The height difference of a piece to the ground: from its lowest block down to the highest block another piece owns under it.</summary>
 public static class HeightDifference
 {
     /// <summary>How far a stated rectangle starts over the ground, in blocks.</summary>
@@ -22,7 +22,7 @@ public static class HeightDifference
     {
         var own = subject.BlocksIn(space.Record);
         var cut = new Dictionary<Column, int>();
-        foreach (var loss in space.Taking.GetValueOrDefault(subject.Thing(), []))
+        foreach (var loss in space.Taking.GetValueOrDefault(subject.OnePiece(), []))
             if (loss.How == Taken.Removed && loss.Piece.OfTheGround && own.TryGetValue(loss.Cell, out var courses) && loss.Courses.Highest > courses.Highest)
                 cut[loss.Cell] = Math.Max(cut.GetValueOrDefault(loss.Cell), loss.Courses.Highest - courses.Highest);
         return cut;
@@ -32,16 +32,16 @@ public static class HeightDifference
     public static int Slope(IReadOnlyDictionary<Column, int> surface, ColumnRect footprint) =>
         SurfaceGradient.Degrees(surface, footprint.Centre.X, footprint.Centre.Z, Math.Max(SurfaceGradient.Window, footprint.ShortSide / 2));
 
-    /// <summary>Every thing's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
-    public static IReadOnlyDictionary<PieceId, int> OfThings(WorldProvenance record)
+    /// <summary>Every piece's height difference to the ground under its footprint, the smallest over columns with ground below.</summary>
+    public static IReadOnlyDictionary<PieceId, int> OfPieces(WorldProvenance record)
     {
         var heights = new Dictionary<PieceId, int>();
         foreach (var group in record.Every.GroupBy(entry => entry.Cell))
         {
             var (x, z) = group.Key;
-            foreach (var thing in group.Select(entry => entry.Held.Piece).Where(piece => !piece.OfTheGround).Distinct())
-                if (OverOthers(Extent.Held(record, x, z, held => held.Piece == thing), Extent.Held(record, x, z, held => held.Piece != thing)) is { } height)
-                    heights[thing] = heights.TryGetValue(thing, out var known) ? Math.Min(known, height) : height;
+            foreach (var piece in group.Select(entry => entry.Held.Piece).Where(piece => !piece.OfTheGround).Distinct())
+                if (OverOthers(Extent.Held(record, x, z, held => held.Piece == piece), Extent.Held(record, x, z, held => held.Piece != piece)) is { } height)
+                    heights[piece] = heights.TryGetValue(piece, out var known) ? Math.Min(known, height) : height;
         }
         return heights;
     }
@@ -130,9 +130,9 @@ public static class HeightDifference
         : record.StackAt(x, z).Where(held => held.Piece.OfTheGround).Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses))
             .Runs().First(run => run.Floor <= ground.Top && ground.Top <= run.TopCourse).Floor;
 
-    /// <summary>Every thing whose height difference to the ground is at least <paramref name="blocks"/>.</summary>
+    /// <summary>Every piece whose height difference to the ground is at least <paramref name="blocks"/>.</summary>
     public static IReadOnlySet<PieceId> AtLeast(WorldProvenance record, int blocks) =>
-        OfThings(record).Where(entry => entry.Value >= blocks).Select(entry => entry.Key).ToHashSet();
+        OfPieces(record).Where(entry => entry.Value >= blocks).Select(entry => entry.Key).ToHashSet();
 
     /// <summary>The piece owning a column's highest course among those standing on the ground in <paramref name="record"/>.</summary>
     /// <param name="without">The piece kind looked past.</param>
@@ -142,7 +142,7 @@ public static class HeightDifference
         return (x, z) => record.TopAt(x, z, held => held.Piece.OfTheGround || (held.Piece.Kind != without && !clear.Contains(held.Piece)));
     }
 
-    /// <summary>Each column's courses owned by things at least <paramref name="blocks"/> over the ground.</summary>
+    /// <summary>Each column's courses owned by pieces at least <paramref name="blocks"/> over the ground.</summary>
     public static IReadOnlyDictionary<Column, CourseSet> Floating(WorldProvenance record, int blocks)
     {
         var clear = AtLeast(record, blocks);

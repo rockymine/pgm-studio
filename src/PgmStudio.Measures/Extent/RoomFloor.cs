@@ -46,9 +46,9 @@ public static class RoomFloor
     /// <summary>Each door column of a room: the place on its sill, and the column a player steps to.</summary>
     public static IReadOnlyList<(WalkPlace Door, Column Out)> Doors(WorldProvenance record, Subject room)
     {
-        var doors = record.PlacesOf(room.Thing(), StampParts.HouseDoor);
+        var doors = record.PlacesOf(room.OnePiece(), StampParts.HouseDoor);
         if (doors.Count == 0) return [];
-        var ring = record.PlacesOf(room.Thing(), StampParts.HouseRing);
+        var ring = record.PlacesOf(room.OnePiece(), StampParts.HouseRing);
         var around = ColumnRect.Around(ring.Keys).Grown(1);
         var outside = Columns.Where(around, column => !ring.ContainsKey(column)).Reached([new Column(around.MinX, around.MinZ)]);
         return
@@ -72,7 +72,7 @@ public static class RoomFloor
     /// <summary>The blocks that fill the doorways of a room, which a player breaks or opens to enter.</summary>
     public static IReadOnlyList<BlockRead> DoorFill(IBlockSource world, WorldProvenance record, Subject room) =>
     [
-        .. record.BlocksOf(room.Thing(), StampParts.HouseDoor)
+        .. record.BlocksOf(room.OnePiece(), StampParts.HouseDoor)
             .SelectMany(column => column.Value.Courses(), (column, y) => BlockRead.Of(world, column.Key.X, y, column.Key.Z))
             .Where(block => DoorFills.Contains(block.Id)),
     ];

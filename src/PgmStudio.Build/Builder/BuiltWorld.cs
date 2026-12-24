@@ -23,7 +23,7 @@ namespace PgmStudio.Build.Builder;
 /// <param name="Columns">The solid runs the ground was laid from.</param>
 /// <param name="Dressing">What the dressing placed and what it declined.</param>
 /// <param name="Ground">The first air course over each ground column.</param>
-/// <param name="ThingLayers">The layers of <paramref name="Columns"/> that belong to a thing.</param>
+/// <param name="PieceLayers">The layers of <paramref name="Columns"/> that belong to a piece.</param>
 /// <param name="Enclosures">The underground sections, each image apart.</param>
 /// <param name="SurfaceByLayer">The first air course over each layer's own span.</param>
 /// <param name="Moves">Every move that made the ground, in order.</param>
@@ -36,7 +36,7 @@ public sealed record BuiltWorld(
     IReadOnlyList<ColumnSegment>? Columns = null,
     DressingPlacement Dressing = default,
     IReadOnlyDictionary<Column, int>? Ground = null,
-    IReadOnlySet<string>? ThingLayers = null,
+    IReadOnlySet<string>? PieceLayers = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
     IReadOnlyList<GroundMove>? Moves = null,
@@ -50,7 +50,7 @@ public sealed record BuiltWorld(
     public IReadOnlyDictionary<Column, int> SurfaceFor(string? layer) =>
         layer is { Length: > 0 } named && SurfaceByLayer?.TryGetValue(named, out var tops) == true ? tops! : Surface;
 
-    /// <summary>The first air course over the ground of each column, things left out.</summary>
+    /// <summary>The first air course over the ground of each column, pieces left out.</summary>
     public IReadOnlyDictionary<Column, int> Surface => Ground ?? Empty;
 
     private static readonly IReadOnlyDictionary<Column, int> Empty =
@@ -59,7 +59,7 @@ public sealed record BuiltWorld(
     /// <summary>The ground it was laid from, layer by layer, and its underground sections, as a measure reads them.</summary>
     public StatedLayout Stated => new([],
         Columns?.GroupBy(run => run.Layer).Select(layer => new StatedLayer(layer.Key,
-            layer.GroupBy(run => run.Cell).ToDictionary(cell => cell.Key, cell => cell.Min(run => run.YFloor)), ThingLayers?.Contains(layer.Key) == true)).ToList(),
+            layer.GroupBy(run => run.Cell).ToDictionary(cell => cell.Key, cell => cell.Min(run => run.YFloor)), PieceLayers?.Contains(layer.Key) == true)).ToList(),
         [
             .. (Enclosures ?? []).Select(enclosure => new StatedEnclosure(enclosure.Id,
                 CourseSet.Span(enclosure.Floor.Values.DefaultIfEmpty(enclosure.RoofY).Min(), enclosure.RoofY - 1),

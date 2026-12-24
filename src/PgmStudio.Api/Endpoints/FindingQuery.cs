@@ -46,7 +46,7 @@ internal static class FindingQuery
 
     private static IReadOnlyList<PieceWord> Standing(BuiltWorld built, Column column) => PieceNames.Called(built.Intent,
     [
-        .. built.Provenance.StackAt(column.X, column.Z).SelectMany(held => new[] { held.Piece, built.Provenance.ThingOf(held.Piece) }).Distinct()
+        .. built.Provenance.StackAt(column.X, column.Z).SelectMany(held => new[] { held.Piece, built.Provenance.WholePieceOf(held.Piece) }).Distinct()
             .Select(held => PieceWord.Of(held.ToString())),
         .. PlayPieces.Of(built.Intent).Where(piece => piece.Holds(column)).Select(piece => new PieceWord(piece.Kind, piece.Id, null)),
     ]);

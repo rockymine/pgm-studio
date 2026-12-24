@@ -20,7 +20,7 @@ namespace PgmStudio.Build;
 /// <param name="CliffAngleAt">The angle a cell's theme calls a face, by layer and cell.</param>
 /// <param name="StackWater">The modifier stack's water, laid ahead of every prop.</param>
 /// <param name="Held">Whether a block at a course is one no prop writes over.</param>
-/// <param name="Things">The sketch's things, whose claims hold no ground for spacing.</param>
+/// <param name="DrawnPieces">The sketch's pieces, whose claims hold no ground for spacing.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, read by the criteria.</param>
 public sealed record DressingContext(
     IReadOnlyDictionary<Column, int> SurfaceTop,
@@ -34,7 +34,7 @@ public sealed record DressingContext(
     Func<string?, int, int, int>? CliffAngleAt = null,
     StackedWater? StackWater = null,
     Func<int, int, int, bool>? Held = null,
-    IReadOnlySet<PieceId>? Things = null,
+    IReadOnlySet<PieceId>? DrawnPieces = null,
     IReadOnlyDictionary<string, Columns>? Regions = null)
 {
     public DressingContext(IReadOnlyDictionary<Column, int> surfaceTop, IReadOnlyList<PlacedProp> props)
@@ -48,7 +48,7 @@ public sealed record DressingContext(
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
             DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.CliffAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
-            options.StackWater, site.Held, site.Ground.ThingPieces, regions);
+            options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions);
     }
 
     /// <summary>The surface a prop rests on: its layer's, or the whole board's where it names none.</summary>

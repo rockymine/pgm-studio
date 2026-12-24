@@ -9,21 +9,12 @@ using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Scan;
 
-/// <summary>A built world's columns read against what the studio laid: the layer of each run, and the runs a
-/// walk stands on once the props, the floating things and the passed blocks are taken out.</summary>
+/// <summary>A built world's columns with the layer that laid each run, and the runs a walk stands on.</summary>
 public static class LaidColumns
 {
     private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!, Lava = BlockGroups.Named(BlockGroups.Lava)!;
 
-    /// <summary>Every column holding a solid block, each run with the layer that drew it: the layer of the
-    /// segment whose <c>[YFloor, YTop)</c> holds the run's lowest block, or null for a run beginning outside
-    /// every segment — a structure or a prop standing on the terrain rather than being it.
-    ///
-    /// <para>A run is attributed by where it <b>starts</b>: the painter writes several runs inside one segment —
-    /// a stone core and the bands over it — and every one of them begins inside the segment that made the
-    /// ground. A segment is half-open in Y, so a run starting exactly at one's top starts above it: a
-    /// sculpture's lowest course sits at the top of the ground it was seated on, and an inclusive bound hands
-    /// every thing's feet to the terrain under them.</para></summary>
+    /// <summary>Every column holding a solid block, each run with the layer whose segment holds its lowest block, or null.</summary>
     public static IEnumerable<(int X, int Z, IReadOnlyList<(ColumnRun Run, string? Layer)> Runs)> Attributed(
         VoxelWorld world, IReadOnlyList<ColumnSegment>? segments, BlockCuboid? within = null)
     {
@@ -50,7 +41,7 @@ public static class LaidColumns
         }
     }
 
-    /// <summary>Every block that a sketch layer laid and no thing, or null where the layers are not known.</summary>
+    /// <summary>Every block that a sketch layer laid and no piece, or null where the layers are not known.</summary>
     public static IReadOnlySet<BlockPlace>? Ground(BuiltWorld built)
     {
         if (built.Columns is null) return null;
@@ -58,7 +49,7 @@ public static class LaidColumns
         foreach (var (x, z, runs) in Attributed(built.World, built.Columns))
             foreach (var (run, layer) in runs)
             {
-                if (layer is null || built.ThingLayers?.Contains(layer) == true) continue;
+                if (layer is null || built.PieceLayers?.Contains(layer) == true) continue;
                 for (var y = run.YBottom; y <= run.YTopCourse; y++) ground.Add((x, y, z));
             }
         return ground;

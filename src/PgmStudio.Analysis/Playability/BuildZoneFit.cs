@@ -9,7 +9,7 @@ namespace PgmStudio.Analysis.Playability;
 /// <see cref="EditZoneRules.ZoneShortOfFront"/>).</summary>
 public static class BuildZoneFit
 {
-    /// <summary>Where the middle zone fails the front between two teams' things, as complaints.</summary>
+    /// <summary>Where the middle zone fails the front between two teams' spawns and goals, as complaints.</summary>
     public static Findings Check(ZoneFront.Grid zones, IReadOnlyList<(double X, double Z)> first,
                                  IReadOnlyList<(double X, double Z)> second) =>
         Read(zones, first, second) is { } reading ? Judge(reading) : Findings.None;

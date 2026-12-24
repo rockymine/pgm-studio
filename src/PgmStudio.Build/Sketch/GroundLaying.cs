@@ -2,7 +2,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Sketch;
 
-/// <summary>The kind of thing a standing shape is, as a <see cref="GroundKinds"/> word.</summary>
+/// <summary>The kind of piece a standing shape is, as a <see cref="GroundKinds"/> word.</summary>
 public static class GroundLaying
 {
     /// <summary>The kind of a standing shape that is not a mesh: an override, a loft, a polyline as its sides make

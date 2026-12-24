@@ -125,11 +125,11 @@ public static class DressingScope
         foreach (var (cell, top) in surfaceTop)
             if (top <= 1 || record.BlockAt(cell.X, top - 1, cell.Z) is { } block && Stamps(block.Laid))
                 built.Add(cell);
-        var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
+        var pieces = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
                 held.Piece.Kind is PieceKinds.Object or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
-        Keep(Columns.Of(built.Concat(things)), KeepOut.Beside);
-        foreach (var cell in things) blocked[cell] = KeepOut.Thing;
+        Keep(Columns.Of(built.Concat(pieces)), KeepOut.Beside);
+        foreach (var cell in pieces) blocked[cell] = KeepOut.Piece;
         foreach (var cell in built) blocked[cell] = KeepOut.Built;
 
         var approach = regions[PlayRegions.DoorApproach];

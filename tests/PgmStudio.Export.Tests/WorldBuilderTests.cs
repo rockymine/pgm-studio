@@ -812,7 +812,7 @@ public sealed class WorldBuilderTests
         var claimed = 0;
         for (var x = -25; x <= 5; x++)
         for (var z = -5; z <= 25; z++)
-            if (built.Provenance.StackAt(x, z).Any(held => built.Provenance.ThingOf(held.Piece).Kind == PieceKinds.WoolRoom)) claimed++;
+            if (built.Provenance.StackAt(x, z).Any(held => built.Provenance.WholePieceOf(held.Piece).Kind == PieceKinds.WoolRoom)) claimed++;
 
         await Assert.That(claimed).IsEqualTo(10 * 10);   // [-15,-5) x [5,15), the piece inset one per side
 

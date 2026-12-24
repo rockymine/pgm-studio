@@ -17,10 +17,10 @@ public enum Grain
 
 /// <summary>A second reading, by which the first is divided.</summary>
 /// <param name="Reads">The measure, way and value read.</param>
-/// <param name="Against">The other thing it is measured to, or null.</param>
+/// <param name="Against">The other piece it is measured to, or null.</param>
 public sealed record Divisor(MeasureAsked Reads, Other? Against = null)
 {
-    /// <summary>What is read, with the other thing after it.</summary>
+    /// <summary>What is read, with the other piece after it.</summary>
     public override string ToString() => $"{Reads}{(Against is null ? "" : $", to {Against}")}";
 }
 
@@ -32,7 +32,7 @@ public sealed record Divisor(MeasureAsked Reads, Other? Against = null)
 /// <param name="Reads">The measure, way and value read, or null.</param>
 /// <param name="Verdict">The verdict where unmet, or null for a report.</param>
 /// <param name="Limits">The ranges it holds the reading to.</param>
-/// <param name="Against">The other thing measured to, or null.</param>
+/// <param name="Against">The other piece measured to, or null.</param>
 /// <param name="Grain">What a failed judgement keeps out.</param>
 /// <param name="Alias">The older rule id a failing judgement cites, or null.</param>
 /// <param name="Over">The reading it is divided by, or null.</param>

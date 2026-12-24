@@ -4,26 +4,26 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Lay;
 
-/// <summary>The terrain as it was laid, with the surface a thing stands on.</summary>
+/// <summary>The terrain as it was laid, with the surface a piece stands on.</summary>
 /// <param name="World">The world holding it, which every later stage writes into.</param>
 /// <param name="Record">The record holding the steps it was laid by.</param>
 /// <param name="SurfaceTop">The first air course over each column.</param>
 /// <param name="SurfaceByLayer">The first air course over each layer's own span, by layer id.</param>
 /// <param name="FloorByLayer">The lowest course of each layer's own span, by layer id.</param>
-/// <param name="ThingLayers">The layers that belong to a thing, which are no ground.</param>
+/// <param name="PieceLayers">The layers that belong to a piece, which are no ground.</param>
 public sealed record BuiltTerrain(
     VoxelWorld World,
     WorldProvenance Record,
     IReadOnlyDictionary<Column, int> SurfaceTop,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> SurfaceByLayer,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> FloorByLayer,
-    IReadOnlySet<string>? ThingLayers = null)
+    IReadOnlySet<string>? PieceLayers = null)
 {
     private IReadOnlyDictionary<Column, int>? ground;
 
-    /// <summary>The ground a room, a goal, a wall or a spawn rests on: <see cref="SurfaceTop"/> with the things taken out.</summary>
+    /// <summary>The ground a room, a goal, a wall or a spawn rests on: <see cref="SurfaceTop"/> with the pieces taken out.</summary>
     public IReadOnlyDictionary<Column, int> Ground =>
-        ground ??= ThingLayers is { Count: > 0 } things ? SurfaceExcept(things) : SurfaceTop;
+        ground ??= PieceLayers is { Count: > 0 } pieces ? SurfaceExcept(pieces) : SurfaceTop;
 
     /// <summary>The ground of <paramref name="layer"/>, or <see cref="Ground"/> where it is null or unknown.</summary>
     public IReadOnlyDictionary<Column, int> SurfaceFor(string? layer) =>
@@ -48,7 +48,7 @@ public sealed record BuiltTerrain(
         var floor = new Dictionary<Column, int>(Ground.Count);
         foreach (var (layer, tops) in SurfaceByLayer)
         {
-            if (ThingLayers?.Contains(layer) == true || !FloorByLayer.TryGetValue(layer, out var floors)) continue;
+            if (PieceLayers?.Contains(layer) == true || !FloorByLayer.TryGetValue(layer, out var floors)) continue;
             foreach (var (cell, top) in tops)
                 if (Ground.TryGetValue(cell, out var ground) && top == ground && floors.TryGetValue(cell, out var from)
                     && (!floor.TryGetValue(cell, out var known) || from < known))

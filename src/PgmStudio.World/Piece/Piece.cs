@@ -21,7 +21,7 @@ public enum Writes
     Wade,
 }
 
-/// <summary>One entry of the build list: a thing that was built, whose id its blocks name as their owner.</summary>
+/// <summary>One entry of the build list: a piece that was built, whose id its blocks name as their owner.</summary>
 /// <param name="Id">The piece's own id.</param>
 /// <param name="Placement">Where it stands.</param>
 /// <param name="Parent">The piece it belongs to, or null.</param>

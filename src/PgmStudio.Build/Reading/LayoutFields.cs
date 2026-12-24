@@ -29,14 +29,14 @@ public static class LayoutFields
                 new FieldPlace<string?>($"{entry.Where}.id", entry.Group.Id, $"a group on layer '{entry.Layer}'", Subject(entry.Group.Id))),
             Ids: layout => [.. Groups(layout).Select(entry => entry.Group.Id).OfType<string>()]),
         new FieldRow<SketchLayout, string?>(Layout, "things[].id", "id", SketchRules.ThingIdTwice, Severity.Refusal,
-            new OwnId(), layout => Things(layout, "id", thing => thing.Id), MustState: true,
-            Ids: layout => [.. ThingIds(layout)]),
+            new OwnId(), layout => Pieces(layout, "id", piece => piece.Id), MustState: true,
+            Ids: layout => [.. PieceIds(layout)]),
         new FieldRow<SketchLayout, string?>(Layout, "things[].kind", "kind", SketchRules.ThingKindUnknown, Severity.Refusal,
-            new WordOf(PieceKinds.All), layout => Things(layout, "kind", thing => thing.Kind), MustState: true),
+            new WordOf(PieceKinds.All), layout => Pieces(layout, "kind", piece => piece.Kind), MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, "layers[].thing", "thing", SketchRules.ThingNotStated, Severity.Refusal,
             new StatedId(), layout => SketchLayout.Stack(layout).Select((layer, index) =>
-                new FieldPlace<string?>($"layers[{index}].thing", layer.Thing, $"layer '{layer.Id}'", Subject(layer.Id))),
-            Ids: layout => ThingIds(layout).ToHashSet(StringComparer.Ordinal)),
+                new FieldPlace<string?>($"layers[{index}].thing", layer.Piece, $"layer '{layer.Id}'", Subject(layer.Id))),
+            Ids: layout => PieceIds(layout).ToHashSet(StringComparer.Ordinal)),
         new FieldRow<SketchLayout, string?>(Layout, "layers[].layout.shapes[].theme", "palette", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => Shapes(layout).Select(drawn =>
                 new FieldPlace<string?>("themes", drawn.Shape.Theme, drawn.Named, drawn.Subjects)), Ids: Palettes),
@@ -84,12 +84,12 @@ public static class LayoutFields
     public static IReadOnlyList<string> ShapeIds(string layoutJson) =>
         [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)];
 
-    private static IEnumerable<FieldPlace<string?>> Things(SketchLayout layout, string field, Func<SketchThing, string?> read) =>
-        (layout.Things ?? []).Select((thing, index) => new FieldPlace<string?>($"things[{index}].{field}", read(thing),
-            thing.Id is { Length: > 0 } id ? $"thing '{id}'" : $"`things[{index}]`", Subject(thing.Id)));
+    private static IEnumerable<FieldPlace<string?>> Pieces(SketchLayout layout, string field, Func<SketchPiece, string?> read) =>
+        (layout.DrawnPieces ?? []).Select((piece, index) => new FieldPlace<string?>($"things[{index}].{field}", read(piece),
+            piece.Id is { Length: > 0 } id ? $"thing '{id}'" : $"`things[{index}]`", Subject(piece.Id)));
 
-    private static IEnumerable<string> ThingIds(SketchLayout layout) =>
-        (layout.Things ?? []).Select(thing => thing.Id).OfType<string>();
+    private static IEnumerable<string> PieceIds(SketchLayout layout) =>
+        (layout.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>();
 
     private static IReadOnlyCollection<string> Palettes(SketchLayout layout) =>
         (IReadOnlyCollection<string>?)layout.Themes?.Keys ?? [];

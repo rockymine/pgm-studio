@@ -3,7 +3,7 @@ using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Measures;
 
-/// <summary>One thing a team plays for or spawns at.</summary>
+/// <summary>One place a team plays for or spawns at.</summary>
 /// <param name="Subject">The piece, or the part of it a player breaks.</param>
 /// <param name="Word">The region or piece kind it counts as.</param>
 /// <param name="Team">The team it belongs to, or empty for none.</param>

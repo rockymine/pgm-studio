@@ -96,7 +96,7 @@ public sealed class TreeCriteriaTests
 
         var faults = Failing.Of(space, TreeCriteria.All);
 
-        await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Subject.Thing().Unit, fault.Where[0])))
+        await Assert.That(faults.Select(fault => (fault.Criterion.Name, fault.Subject.OnePiece().Unit, fault.Where[0])))
             .IsEquivalentTo(new (string, string, BlockPlace)[] { ("trees apart", "oak", (1, 10, 0)), ("trees apart", "ash", (0, 10, 0)) });
     }
 

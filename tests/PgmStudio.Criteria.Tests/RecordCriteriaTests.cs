@@ -24,9 +24,9 @@ public sealed class RecordCriteriaTests
     private static void Part(WorldProvenance record, PieceId owner, string part, int floor, int top) =>
         record.Lay([(0, 0)], floor, top, owner, part);
 
-    private static bool Met(WorldProvenance record, string criterion, PieceId? thing = null) =>
+    private static bool Met(WorldProvenance record, string criterion, PieceId? piece = null) =>
         CriteriaCatalogue.Judge(new Space(record), RecordCriteria.All).Single(judgement => judgement.Criterion.Name == criterion
-            && (thing is null || judgement.Subject.Piece == thing)).Met;
+            && (piece is null || judgement.Subject.Piece == piece)).Met;
 
     [Test]
     public async Task Every_criterion_names_a_catalogued_relation_and_a_thing_kind_once()

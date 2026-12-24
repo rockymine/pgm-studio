@@ -8,7 +8,7 @@ namespace PgmStudio.Criteria;
 /// <param name="Low">Its lower edge, itself allowed, or null where open.</param>
 /// <param name="High">Its upper edge, itself allowed, or null where open.</param>
 /// <param name="Unit">The unit of its numbers.</param>
-/// <param name="Counts">The things a count adds up, or null.</param>
+/// <param name="Counts">What a count adds up, or null.</param>
 public sealed record Limit(string Name, double? Low, double? High, MeasureUnit Unit, string? Counts = null)
 {
     /// <summary>A limit met from <paramref name="low"/> up.</summary>

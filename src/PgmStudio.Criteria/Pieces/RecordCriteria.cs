@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria judged over the build record alone, each a named relation of one thing or part.</summary>
+/// <summary>The criteria judged over the build record alone, each a named relation of one piece or part.</summary>
 public static class RecordCriteria
 {
     /// <summary>Every record criterion, each naming one relation of the measure catalogue.</summary>
@@ -22,7 +22,7 @@ public static class RecordCriteria
             Subject.Each(PieceKinds.WoolMonument, StampParts.Pedestal), "restsOnBlocks"),
         Of("chest stands", "A chest rests on a block, with no air under it.", Subject.Each(PieceKinds.Chest), "restsOnBlocks"),
         Of("iron cube stands", "An iron cube rests on a block, with no air under it.", Subject.Each(PieceKinds.IronCube), "restsOnBlocks"),
-        Of("no corner touch", "A thing meets other blocks along a face, never at edges or corners alone.",
+        Of("no corner touch", "A piece meets other blocks along a face, never at edges or corners alone.",
             Subject.Each(null), "meetsNothingAtCornersAlone"),
     ];
 
