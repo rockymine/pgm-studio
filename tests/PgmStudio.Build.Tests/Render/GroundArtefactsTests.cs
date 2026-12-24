@@ -165,6 +165,27 @@ public sealed class GroundArtefactsTests
     }
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task An_arm_that_changes_height_is_found_whole_and_the_block_it_leaves_is_not(bool raised)
+    {
+        static int Rise(int x, int z) => (x, z) switch
+        {
+            ( >= 4 and <= 6, >= 10 and <= 12) => 4,
+            ( >= 4 and <= 6, 13) or ( >= 4 and <= 5, >= 14 and <= 17) => 3,
+            ( >= 4 and <= 5, >= 18 and <= 21) => 2,
+            _ => 0,
+        };
+        var found = GroundArtefacts.Find(Ground(26, 26, (x, z) => 20 + (raised ? Rise(x, z) : -Rise(x, z))));
+
+        var arm = Of(found, raised ? GroundArtefactKind.Finger : GroundArtefactKind.Gully);
+        await Assert.That(arm.SelectMany(artefact => artefact.Cells).Order())
+            .IsEquivalentTo(new ColumnRect(4, 14, 6, 22).Cells().Order());
+        await Assert.That(arm.Max(artefact => artefact.Measure)).IsEqualTo(3);
+        await Assert.That(Of(found, raised ? GroundArtefactKind.Gully : GroundArtefactKind.Finger)).IsEmpty();
+    }
+
+    [Test]
     public async Task Touching_cells_of_one_kind_are_one_artefact()
     {
         var found = GroundArtefacts.Find(Ground(12, 12, (x, z) => (x, z) is (4, 4) or (5, 5) ? 7 : 10));

@@ -5,9 +5,6 @@ src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Same
 src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Points	1
 src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	1
 src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	TransectReadEndpoint.HandleAsync	1
-src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.At	1
-src/PgmStudio.Build/Render/GroundArtefacts.cs	Grid.Holds	1
-src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Runs	1
 src/PgmStudio.Client/Models/OrbitAssignment.cs	OrbitAssignment.ByCoveredAnchorSet	1
 src/PgmStudio.Export/ClaimRaster.cs	ClaimRaster.NearRoute	1
 src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
