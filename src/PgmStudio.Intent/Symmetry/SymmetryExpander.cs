@@ -7,8 +7,7 @@ using PgmStudio.World;
 /// <summary>Lays every piece an author stated on the sides they left out.</summary>
 public static class SymmetryExpander
 {
-    /// <summary>The intent as every side plays it. A team stating none of a kind has the image of every piece of the
-    /// team that does; a team stating any keeps its own.</summary>
+    /// <summary>The intent with the images of a whole kind of piece for each team that states none of it.</summary>
     public static MapIntent Expand(MapIntent intent)
     {
         if (intent.Symmetry is not { Order: > 1 } fold) return intent;
@@ -117,9 +116,6 @@ public static class SymmetryExpander
         return held;
     }
 
-    // ── what a team owns ────────────────────────────────────────────────────────────────
-
-    // Every piece of a team, laid on each team that states none of the kind.
     private static List<T> Carried<T>(List<T> stated, Func<T, string> ownerOf, List<TeamDef> teams, Fold fold, Func<T, TeamDef, int, T> image)
     {
         var result = new List<T>(stated);
@@ -165,7 +161,6 @@ public static class SymmetryExpander
             Spawn = src.Spawn.Image(fold, k),
             Monuments = [.. src.Monuments.Select(m => m with
             {
-                // shift the capturing team by the same orbit step; transform its capture block
                 Team = RemapTeam(teams, m.Team, k),
                 Location = m.Location.BlockImage(fold, k),
             })],
@@ -173,8 +168,7 @@ public static class SymmetryExpander
         return [.. authored, .. Coloured(authored, [.. carried.Skip(authored.Count)], teams)];
     }
 
-    /// <summary>The wools <paramref name="added"/> to <paramref name="standing"/>, each in a colour of its own: a
-    /// team's first takes the team's, stated as none, and every other the next dye no wool has.</summary>
+    /// <summary>The wools <paramref name="added"/> to <paramref name="standing"/>, each in a colour no other wool has.</summary>
     public static IEnumerable<WoolIntent> Coloured(List<WoolIntent> standing, List<WoolIntent> added, List<TeamDef> teams)
     {
         string TeamColor(string owner) => WoolColors.Nearest(teams.FirstOrDefault(team => team.Id == owner)?.Color ?? "");
@@ -189,10 +183,6 @@ public static class SymmetryExpander
             yield return wool with { Color = dye };
         }
     }
-
-    // The resolved box orbits with the anchor. It is the region the goal is scoped by (OB8), and on a
-    // symmetric world the mirrored structure stands in the mirrored volume; leaving it unmapped would scope
-    // one team's goal to the other team's blocks.
 
     private static List<DestroyableIntent>? FillDestroyables(
         List<DestroyableIntent>? authored, List<TeamDef> teams, Fold fold)
@@ -211,8 +201,7 @@ public static class SymmetryExpander
         });
     }
 
-    // The name rides through as authored: PGM names a core per team itself, so an empty one is correct and a
-    // chosen one is the author's word for the pair.
+    // PGM names an unnamed core for its team.
     private static List<CoreIntent>? FillCores(List<CoreIntent>? authored, List<TeamDef> teams, Fold fold) =>
         authored is null ? null : Carried(authored, core => core.Owner, teams, fold, (src, owner, k) => src with
         {
@@ -229,9 +218,6 @@ public static class SymmetryExpander
             Door = src.Door is { } edge ? new StatedDoor(edge).Image(fold, k).Edge : null,
         });
 
-    // ── structures ──────────────────────────────────────────────────────────────────────
-
-    // A stamped structure was placed with its images, so one missing was taken out by hand.
     private static StructureIntent? FillStructures(StructureIntent? stated, StructureIntent? named, Fold fold)
     {
         if (stated is null || named is null) return named;
@@ -247,13 +233,13 @@ public static class SymmetryExpander
                 chest => [new(chest.X, chest.Z)]),
         };
 
-        // An image within a block of a stated piece, or of its own piece's earlier image, is that piece.
         List<T> Laid<T>(List<T> written, List<T> pieces, Func<T, PieceId> stampOf, Func<T, int, T> image, Func<T, Column[]> corners)
         {
             var result = new List<T>(pieces);
             for (var at = 0; at < pieces.Count; at++)
             {
-                if (!string.IsNullOrEmpty(stampOf(written[at]).Kind)) continue;
+                var placedWithItsImages = !string.IsNullOrEmpty(stampOf(written[at]).Kind);
+                if (placedWithItsImages) continue;
                 var standing = pieces.Select(corners).ToList();
                 for (var k = 1; k < fold.Order; k++)
                 {

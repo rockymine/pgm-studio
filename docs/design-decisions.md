@@ -32,20 +32,18 @@ PGM itself floors `BlockRegion` but keeps wool locations as raw vectors. Already
 The Configure wizard *stores* the full orbit: `SpawnStep.PlaceAndOrbit` orbit-fills spawns for
 every team, `ProtectionStep` writes every team's rects, and the wool sub-steps write one wool
 per owner. `SymmetryExpander.Expand` at build and export time is a **fill-in for missing entries only**
-(it seeds a `have` set from what's authored and skips existing teams), so for wizard-authored
-intents it is a no-op.
+(a team stating any piece of a kind keeps its own), so for wizard-authored intents it is a no-op.
 
 - *Looks wrong:* a consumer that iterates only `intent.Spawns`/`intent.Wools` appears to miss the mirrored teams, and
   those teams are already present in the stored intent. `WorldBuilder` expands before it places anything, so an
   intent stating one side and a symmetry gets its other sides in the world and in the XML.
 - *Enforced:* `SpawnStep.razor.cs` (`PlaceAndOrbit` + `WriteIntent`),
-  `SymmetryExpander.FillSpawns`/`FillWools` dedup guards, and `OrbitAssignment`, which computes the copies in C# for the phases
+  the guard in `SymmetryExpander.Carried`, and `OrbitAssignment`, which computes the copies in C# for the phases
   that store them.
 
 ### At most one `SpawnIntent` per team
 Every producer of `intent.Spawns` dedupes by team: `SpawnStep.PlaceAndOrbit` guards with
-`spawns.All(s => s.Team != tk)`, `SymmetryExpander.FillSpawns` skips teams already in its
-`have` set, and `LaneMapGenerator` emits exactly one spawn per team slot.
+`spawns.All(s => s.Team != tk)`, `SymmetryExpander` skips teams that state one, and `LaneMapGenerator` emits exactly one spawn per team slot.
 
 - *Looks wrong:* code keyed on team id alone (e.g. `Standing.MonumentsOf`) appears to lose data if a team had two spawns — the
   overwrite is real but the state is unreachable.

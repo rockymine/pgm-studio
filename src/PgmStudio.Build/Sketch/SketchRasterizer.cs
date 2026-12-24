@@ -1914,8 +1914,6 @@ public static class SketchRasterizer
             ? [.. SketchSolids.Runs(shape)]
             : [.. RasterShape(shape).Select(cell => (cell.X, cell.Z, cell.Floor, cell.Top))];
 
-    // The columns the subtracts of a layer take away on every image, each image's ground included: a hole across the
-    // seam is a hole in both halves.
     private static (HashSet<Column> Plain, HashSet<Column> Overriding) Subtractions(SketchShapes? layout, Fold fold)
     {
         HashSet<Column> plain = [], overriding = [];

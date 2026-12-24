@@ -23,11 +23,8 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 public static class DeclaredGoals
 {
-    /// <summary>Every wool, destroyable, core and control point the intent states on any side, named and owned the way
-    /// the document would name and own them — through the generators' own naming, so a goal the document also
-    /// carries is recognised as the same goal rather than counted twice. Spawns are not here: a spawn is in
-    /// the document from the start.</summary>
-    /// <param name="doc">The map document, read only for the naming a wool's colour falls back to.</param>
+    /// <summary>Every wool, destroyable, core and control point of every side, named and owned as in the document.</summary>
+    /// <param name="doc">The map document, which a team's colour is read from.</param>
     /// <param name="intent">What the author stated, or null on a map that has none.</param>
     public static List<NavPoint> Of(Dictionary<string, object?> doc, MapIntent? intent)
     {

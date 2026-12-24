@@ -44,7 +44,6 @@ internal sealed class SideNames(IEnumerable<string> stated, List<TeamDef> teams,
         return $"{name} {number}";
     }
 
-    // Every team and every side of the compass the name holds, as the image has it.
     private string Turned(string name, int k)
     {
         var words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
