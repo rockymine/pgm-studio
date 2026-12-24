@@ -68,13 +68,11 @@ internal static class Paths
         for (var i = 0; i < count; i++)
         {
             if (double.IsNaN(surface[i])) continue;
-            int cellX = (int)Math.Floor(ground.Xs[i]), cellZ = (int)Math.Floor(ground.Zs[i]);
-            for (var dx = -1; dx <= 1; dx++)
-                for (var dz = -1; dz <= 1; dz++)
-                {
-                    var neighbour = ground.IndexAt(cellX + dx, cellZ + dz);
-                    if (neighbour >= 0 && double.IsNaN(surface[neighbour])) held[neighbour] = Math.Max(held[neighbour], surface[i]);
-                }
+            foreach (var beside in Column.Holding(ground.Xs[i], ground.Zs[i]).Beside(Neighbours.Eight))
+            {
+                var neighbour = ground.IndexAt(beside);
+                if (neighbour >= 0 && double.IsNaN(surface[neighbour])) held[neighbour] = Math.Max(held[neighbour], surface[i]);
+            }
         }
         for (var i = 0; i < count; i++)
         {
