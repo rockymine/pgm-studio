@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 
 namespace PgmStudio.Minecraft.Tests;
@@ -34,5 +35,25 @@ public sealed class VoxelWorldTests
 
         await Assert.That(before.HighestDiffering(after, 0, 0)).IsEqualTo(5);
         await Assert.That(before.HighestDiffering(after, 1, 0)).IsNull();
+    }
+
+    [Test]
+    public async Task A_cut_holds_the_blocks_at_the_courses_asked_with_their_biome_and_nothing_else()
+    {
+        var world = new VoxelWorld();
+        for (var y = 0; y < 40; y++) world.SetBlock(-1, y, 20, 35, 14);
+        world.SetBlock(0, 10, 20, 1);
+        world.SetBiome(-1, 20, 35);
+        world.AddTileEntity(-1, 20, new fNbt.NbtCompound());
+
+        var cut = world.Cut([((-1, 20), CourseSet.Span(10, 17)), ((90, 90), CourseSet.Span(0, 255))]);
+
+        var courses = Enumerable.Range(0, 64).Where(y => cut.GetBlock(-1, y, 20) == (35, 14));
+        await Assert.That(courses).IsEquivalentTo(Enumerable.Range(10, 8));
+        await Assert.That(cut.GetBlock(0, 10, 20).Id).IsEqualTo(0);
+        await Assert.That(cut.GetBiome(-1, 20)).IsEqualTo((byte)35);
+        await Assert.That(cut.ChunkCoords).IsEquivalentTo(new[] { (-1, 1) });
+        await Assert.That(cut.Chunks.Values.SelectMany(chunk => chunk.TileEntities)).IsEmpty();
+        await Assert.That(world.GetBlock(-1, 0, 20).Id).IsEqualTo(35);
     }
 }
