@@ -1,5 +1,5 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
@@ -53,6 +53,17 @@ public sealed class ShapeOverTheCentreTests
     [Arguments("mirror_d2", "6, 6, 12, 12")]
     public async Task A_shape_with_a_height_at_each_corner_stands_alike(string mode, string heights) =>
         await StandsAlike(Board(mode, Diamond, $", \"anchor_heights\": [{heights}]"));
+
+    [Test]
+    public async Task A_shape_that_cuts_cuts_the_same_columns_on_every_image()
+    {
+        const string ground = """{ "id": "ground", "type": "rectangle", "operation": "add", "floor": 0, "height": 10, "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30 },""";
+        var board = Board("mirror_d2", Diamond).Replace("\"shapes\": [", $"\"shapes\": [ {ground}").Replace("\"polygon\", \"operation\": \"add\"", "\"polygon\", \"operation\": \"subtract\"")
+            .Replace("[\"middle\"]", "[\"ground\", \"middle\"]");
+
+        await StandsAlike(board);
+        await Assert.That(Tops(board).ContainsKey((15, 0))).IsFalse();
+    }
 
     [Test]
     public async Task No_column_is_lost_and_only_those_on_the_outline_come_in()

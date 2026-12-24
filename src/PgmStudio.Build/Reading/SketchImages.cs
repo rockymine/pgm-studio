@@ -27,7 +27,7 @@ public sealed class SketchImages(SketchLayout? layout)
     public Fold Fold { get; } = layout.Fold();
 
     /// <summary>The layers, in draw order.</summary>
-    public IReadOnlyList<SketchLayer> Layers { get; } = SketchLayout.Stack(layout);
+    public IReadOnlyList<SketchLayer> Layers { get; } = OnFold(SketchLayout.Stack(layout), layout.Fold());
 
     /// <summary>The modifiers of the stack, in the order they run, the ones switched off among them.</summary>
     public IReadOnlyList<SketchModifierJson> Modifiers => layout?.Modifiers ?? [];
@@ -52,15 +52,6 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>Whether <paramref name="layer"/> sets <paramref name="shape"/> on every image.</summary>
     public static bool Mirrors(SketchLayer layer, string shape) =>
         layer.Groups.Count == 0 || layer.Groups.Any(group => group.Mirrors && group.ShapeIds.Contains(shape));
-
-    /// <summary>Gives every shape without copies the fold of its board.</summary>
-    internal static void MarkDrawnOnce(SketchLayout? layout)
-    {
-        if (layout.Fold() is not { Order: > 1 } fold) return;
-        foreach (var layer in layout?.Layers ?? [])
-            foreach (var shape in layer.Shapes)
-                shape.DrawnOnceOn = Mirrors(layer, shape.Id) ? null : fold;
-    }
 
     /// <summary>The columns of a shape without copies; one that is its own image takes every image of its columns.</summary>
     internal static IEnumerable<Column> DrawnOnce(Shape shape, Fold fold)
@@ -101,6 +92,14 @@ public sealed class SketchImages(SketchLayout? layout)
         [.. AreasOf(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];
 
     private static List<MaskArea> AreasOf(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).Select(ModifierReader.AreaOf).OfType<MaskArea>()];
+
+    private static IReadOnlyList<SketchLayer> OnFold(IReadOnlyList<SketchLayer> layers, Fold fold)
+    {
+        foreach (var layer in layers)
+            foreach (var shape in layer.Shapes)
+                shape.DrawnOnceOn = fold.Order > 1 && !Mirrors(layer, shape.Id) ? fold : null;
+        return layers;
+    }
 
     private SketchShape Carried(SketchShape shape, Frame image)
     {

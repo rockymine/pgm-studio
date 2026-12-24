@@ -1312,7 +1312,8 @@ therefore stands the same on every image under every mode.
 **A shape drawn once that is its own image covers a column where any image of it does.** A centre exactly on the
 outline counts on the low side of a shape and not on the high side, so a diamond over the centre would hold a column on
 one half and miss its image on the other. `Fold.SelfImage` says whether the outline is its own image, and the columns
-that come in are the images of columns the shape holds (`SketchImages.DrawnOnce`). None is lost.
+that come in are the images of columns the shape holds (`SketchImages.DrawnOnce`). None is lost. A shape
+that cuts follows the same rule, so it cuts such a column on every image.
 
 **Two rasterizers have to agree, and five constants are what make them.** The live group preview runs the
 boolean in the browser (`boolean.js`, over the vendored `polygon-clipping`) because it is the hot path; the
