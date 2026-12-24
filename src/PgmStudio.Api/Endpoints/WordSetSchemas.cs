@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using NJsonSchema;
 using NJsonSchema.Generation;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
@@ -29,16 +30,24 @@ internal sealed class WordSetSchemas : ISchemaProcessor
             foreach (var member in Enum.GetValues(set))
                 context.Schema.Enumeration.Add(JsonSerializer.SerializeToElement(member, set, WireJson.Options).GetString());
         }
+        var fields = context.Schema.ActualTypeSchema.Properties;
         foreach (var property in context.ContextualType.Type
                      .GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (Declared(property) is not { } declared) continue;
-            if (!context.Schema.Properties.TryGetValue(SchemaFields.OnTheWire(property), out var schema)) continue;
+            if (!fields.TryGetValue(SchemaFields.OnTheWire(property), out var schema)) continue;
 
             // A list of words takes them on its items: the list itself is never one of them.
             var takes = schema.Type.HasFlag(JsonObjectType.Array) && schema.Item is { } item ? item : schema;
             takes.Enumeration.Clear();
             foreach (var word in declared.Words) takes.Enumeration.Add(word);
+        }
+        if (typeof(IPointPlacement).IsAssignableFrom(context.ContextualType.Type)
+            && context.ContextualType.Type.GetProperty(nameof(IPointPlacement.Turn)) is { } turned
+            && fields.TryGetValue(SchemaFields.OnTheWire(turned), out var turn))
+        {
+            turn.Enumeration.Clear();
+            foreach (var degrees in IPointPlacement.Turns) turn.Enumeration.Add(degrees);
         }
     }
 
