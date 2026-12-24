@@ -307,7 +307,7 @@ public static class WoolGenerator
                 && (reg == "woolrooms" || reg.EndsWith("s-woolrooms") || reg.EndsWith("-wool")));
     }
 
-    /// <summary>The dye a wool is named by in the document: the one it states, else the one nearest its owner's colour.</summary>
+    /// <summary>The dye a wool is named by: the one it states, else the one nearest its owner's colour.</summary>
     public static string ColorSlug(Dict doc, WoolIntent w) =>
         w.Color.Length > 0 ? WoolColors.Normalize(w.Color) : WoolColors.Nearest(TeamColor(doc, w.Owner));
 
