@@ -28,7 +28,6 @@ src/PgmStudio.Build/Dressing/DressingReportFile.cs	-	1
 src/PgmStudio.Build/Dressing/FluidBed.cs	-	1
 src/PgmStudio.Build/Dressing/GroundClaims.cs	-	1
 src/PgmStudio.Build/Dressing/PlacedProp.cs	-	1
-src/PgmStudio.Build/Dressing/PropStamp.cs	-	1
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	-	1
 src/PgmStudio.Build/Dressing/SiteLevel.cs	-	1
 src/PgmStudio.Build/Dressing/StackedWater.cs	-	1
@@ -108,7 +107,6 @@ src/PgmStudio.Export/MapCriteria.cs	-	1
 src/PgmStudio.Export/StrokeRead.cs	-	1
 src/PgmStudio.Export/ThemeCensus.cs	-	1
 src/PgmStudio.Export/WalkProfile.cs	-	1
-src/PgmStudio.Export/WorldChecks.cs	-	1
 src/PgmStudio.Export/WorldDiff.cs	-	1
 src/PgmStudio.Export/WorldFolder.cs	-	1
 src/PgmStudio.Export/WorldViews.cs	-	1

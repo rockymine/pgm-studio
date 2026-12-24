@@ -229,9 +229,9 @@ what is gathered here is the parked and dormant slices of the same surface.
   A spawn on an open platform has doors in its frame and none in the record, so its lane goes. Trees and boulders
   move: show pictures of the changed boards before the merge.
 
-- [ ] **WE220 — `DR-CUT` reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
+- [ ] **WE220 — *prop stands whole* reads a boulder on a slope as cut.** A boulder's stamp lists every block of its body,
   and on sloping ground the fan skips the cells below the uphill surface that are not flagged buried
-  (`Placer.Lands`), so `WorldChecks.PropsStandWhole` counts the ground there as missing rock. The
+  (`Placer.Lands`), so the measure (`Contents.Missing`) counts the ground there as missing rock. The
   comparison takes the stamp's blocks that stand above the ground it was placed on. Evidence, reproduced on
   this branch: a size-6 boulder at (30, 30) on a grass-over-dirt plane rising toward +x stands whole on the
   level and has 16 to 349 blocks missing on 15° and 30°, for every form and seeds 3 to 5; every missing

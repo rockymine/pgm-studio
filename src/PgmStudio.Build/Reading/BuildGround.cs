@@ -10,7 +10,7 @@ namespace PgmStudio.Build.Reading;
 /// <param name="Columns">The solid runs it is laid as.</param>
 /// <param name="DrawnPieces">The pieces whose layers are no ground.</param>
 /// <param name="PieceMoves">What each piece lays in each move, in order.</param>
-/// <param name="Raised">What the <see cref="CheckStation.Ground"/> station found.</param>
+/// <param name="Raised">What the checks of its stages found.</param>
 /// <param name="Enclosures">The underground sections, each image apart.</param>
 /// <param name="PieceImages">The orbit image that drew each cell of a piece.</param>
 public sealed record BuildGround(
@@ -44,7 +44,7 @@ public sealed record BuildGround(
     /// <summary>The piece of every one of <see cref="DrawnPieces"/>.</summary>
     public IReadOnlySet<PieceId> DrawnPieceIds { get; } = DrawnPieces.Select(piece => new PieceId(piece.Kind, piece.Id, 0)).ToHashSet();
 
-    /// <summary>The ground a sketch layout draws, each stage of it judged at the <see cref="CheckStation.Ground"/> station.</summary>
+    /// <summary>The ground a sketch layout draws, each stage of it checked.</summary>
     public static BuildGround OfSketch(string layoutJson)
     {
         var pieces = SketchRasterizer.DrawnPieces(SketchLayout.Stated(layoutJson));

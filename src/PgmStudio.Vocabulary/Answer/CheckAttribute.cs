@@ -6,11 +6,6 @@ public enum CheckStation
 {
     /// <summary>The stored documents, which the reader answers for: no check is registered here.</summary>
     Document,
-    /// <summary>The ground after a step of its making, before anything stands on it.</summary>
-    Ground,
-    /// <summary>The built world with its record and claims: the blocks, which stage wrote which courses, who
-    /// claimed each column, and the intent the build resolved.</summary>
-    World,
     /// <summary>The composed <c>map.xml</c> document.</summary>
     Xml,
     /// <summary>The walk over the built world: who reaches what, at which cost.</summary>

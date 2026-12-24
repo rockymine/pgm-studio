@@ -343,8 +343,7 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
         await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.PropsStandWhole(built).Where(finding => finding.Message.StartsWith("boulder"))
-                .Select(finding => finding.Message)).IsEmpty()
+        await Assert.That(Of(built, LossCriteria.PropStandsWhole).Select(finding => finding.Message)).IsEmpty()
             .Because("every form beds one course, which the cover holds");
     }
 
