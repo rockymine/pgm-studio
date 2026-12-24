@@ -578,7 +578,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **WE291 — The distance of a house to a goal is asked per kind of goal.** One limit holds for monuments, cores, control
   points and flags, and a seal is left out by two region words of its own (`PlayRegions.GoalNoSeal`, `GoalMarkerNoSeal`).
   Michael expects other numbers per objective. Ask each kind with its own limit, a seal being a kind without one, and
-  take the two words away. Until then no third word joins them. `docs/world-export/sketch-world-export.md`.
+  take the two words away. Until then no third word joins them. `prop off goal` asks an
+  ordinary house too and refuses to place it beside a seal, so the limit per kind covers the prop rules as well. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
