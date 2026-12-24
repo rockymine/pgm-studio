@@ -8,9 +8,9 @@ namespace PgmStudio.Export;
 /// <summary>Reads a written <c>map.xml</c> again and compares it with what it was written from.</summary>
 public static class MapFileReadBack
 {
-    /// <summary>The studio fault naming what the file changes or lacks, or null.</summary>
+    /// <summary>What the file changes or lacks, or null.</summary>
     /// <param name="xml">The file as written.</param>
-    /// <param name="standing">The intent it was written from with its places, or null where none is known.</param>
+    /// <param name="standing">The intent it was written from, or null where none is known.</param>
     public static Refusal? Fault(string xml, Standing? standing)
     {
         try
