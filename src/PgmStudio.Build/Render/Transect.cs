@@ -21,20 +21,7 @@ namespace PgmStudio.Build.Render;
 /// </summary>
 public static class Transect
 {
-    /// <summary>One station along the walked line. Every height is stated in one count, the one
-    /// <c>BuiltWorld.Surface</c> keeps: the first free course above a block, where a walker's feet are, so two
-    /// of them subtract to a number of blocks. <see cref="Ground"/> is the terrain's own recorded height, null
-    /// over void. <see cref="Surface"/> is the top of the highest rasterized span at the cell, whatever layer
-    /// drew it — the storey a walker actually stands on, equal to <see cref="Ground"/> on a flat board.
-    /// <see cref="Fluid"/> is the course above the highest water or lava in the world's column, or null where
-    /// it holds none. <see cref="Top"/> is the course above the highest block of any kind in the column — what stands
-    /// there reaches up to it.
-    /// <see cref="Standing"/> names the claim a walker stands on as <c>"&lt;kind&gt; &lt;unit&gt;"</c>, or
-    /// <c>"storey"</c> where the board stacks above the terrain with no claim of its own, else null.
-    /// <see cref="Step"/> is the rise from the previous station's <see cref="Surface"/> — null at the first
-    /// station and wherever either side is void; <see cref="Word"/> is <see cref="PgmStudio.Minecraft.Movement.Step.Word"/>'s
-    /// reading of it, <c>"walk"</c> where there is ground but no step to read, and <c>"void"</c> where there
-    /// is no ground at all.</summary>
+    /// <summary>One station of the line, every height one course over a block, <paramref name="Surface"/> being the storey stood on.</summary>
     public readonly record struct Station(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
         string? Standing, int? Step, string Word);
 
@@ -68,8 +55,8 @@ public static class Transect
         int? previousSurface = null;
         foreach (var cell in cells)
         {
-            var ground = surface.TryGetValue(cell, out var groundTop) ? groundTop : (int?)null;
-            var stationSurface = storeys.TryGetValue(cell, out var storeyTop) ? storeyTop : ground;
+            var ground = surface.TryGetValue(cell, out var groundTop) ? Left(cell, groundTop) : null;
+            var stationSurface = storeys.TryGetValue(cell, out var storeyTop) ? Left(cell, storeyTop) : ground;
             var (top, fluid) = TopAndFluid(world, cell.X, cell.Z);
             var owner = topOnGround(cell.X, cell.Z)?.Piece;
             var standing = owner is { } id ? Named(id.Kind, id.Unit, id.Image)
@@ -98,6 +85,8 @@ public static class Transect
         var near = Beside(provenance, cells, beside);
 
         return new Walked(stations, rises, falls, worst, barriers, scrambles, drops, events, near);
+
+        int? Left(Column cell, int shaped) => provenance.StackAt(cell.X, cell.Z).Any() ? HeightDifference.LeftOf(provenance, cell, shaped) : shaped;
     }
 
     /// <summary>The walk as text: a title, a row per station, the totals, and the claims within <paramref name="beside"/> blocks.</summary>
@@ -109,6 +98,7 @@ public static class Transect
             : "";
         written.AppendLine($"TRANSECT {walked.Stations.Count} stations from ({points[0].X}, {points[0].Z}) to "
             + $"({points[^1].X}, {points[^1].Z}){via}, every {every}");
+        written.AppendLine($"  {WorldReadCatalog.Heights}");
         written.AppendLine("  station        ground  surface  fluid  top  standing            step");
 
         foreach (var station in walked.Stations)

@@ -3,26 +3,16 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>One station along a walked line (<c>GET /api/map/{slug}/transect</c>) — what stands at one cell of
-/// the polyline, and how the ground stepped from the station before it. Every height is stated in one count,
-/// the first free course above a block — where a walker's feet are — so two of them subtract to a number of
-/// blocks.</summary>
+/// <summary>One station of <c>GET /api/map/{slug}/transect</c>, every height one course over the block it stands on, where a player's feet are.</summary>
 /// <param name="X">The cell's x.</param>
 /// <param name="Z">The cell's z.</param>
-/// <param name="Ground">The terrain's own recorded height, null over void.</param>
-/// <param name="Surface">The top of the highest rasterized span at the cell, whatever layer drew it — the
-/// storey a walker actually stands on, equal to <see cref="Ground"/> on a flat board.</param>
-/// <param name="Fluid">The course above the highest water or lava in the column, or null where it holds none.</param>
-/// <param name="Top">The course above the highest block of any kind in the column — what stands there reaches
-/// up to it.</param>
-/// <param name="Standing">The claim a walker stands on, as <c>"&lt;kind&gt; &lt;unit&gt;"</c>
-/// (<c>"tree tree-2"</c>, <c>"house barn"</c>), or <c>"storey"</c> where the board stacks above the terrain
-/// with no claim of its own, else null.</param>
-/// <param name="Step">The rise from the previous station's <see cref="Surface"/> — null at the first station
-/// and wherever either side is void.</param>
-/// <param name="Word">What <see cref="Step"/> reads as: <c>walk</c>, <c>scramble</c>, <c>barrier</c> or
-/// <c>drop</c> the way <c>PgmStudio.Minecraft.Movement.Step.Word</c> classes every step in the studio, or <c>void</c>
-/// where there is no ground.</param>
+/// <param name="Ground">The height over what is left of the ground, null over void.</param>
+/// <param name="Surface">The height over the storey a player stands on.</param>
+/// <param name="Fluid">The height over the highest water or lava, null for none.</param>
+/// <param name="Top">The height over the column's highest block of any kind.</param>
+/// <param name="Standing">The piece stood on, or <c>storey</c>, or null.</param>
+/// <param name="Step">The rise in <see cref="Surface"/>, or null.</param>
+/// <param name="Word">One of <c>walk</c>, <c>scramble</c>, <c>barrier</c>, <c>drop</c>, <c>void</c>.</param>
 public sealed record TransectStationDto(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
     string? Standing, int? Step, string Word);
 
@@ -52,17 +42,14 @@ public sealed record TransectDto(IReadOnlyList<TransectStationDto> Stations, int
     int WorstStep, int Barriers, int Scrambles, int Drops, IReadOnlyList<string> Events,
     IReadOnlyList<TransectNeighbourDto> Beside);
 
-/// <summary>One block of a drawn route, walked down its own centreline
-/// (<c>GET /api/map/{slug}/stroke</c>).</summary>
+/// <summary>One station of a drawn stroke's centreline (<c>GET /api/map/{slug}/stroke</c>).</summary>
 /// <param name="X">The cell's x.</param>
 /// <param name="Z">The cell's z.</param>
-/// <param name="Ground">The terrain's own recorded height, null over void.</param>
-/// <param name="Paved">Whether the pass's own claim reaches this cell — the style, the coverage and the seed
-/// decide which cells of a band take surface, so this is read off the claim rather than the document.</param>
-/// <param name="Material">The surface block under the station as <c>id:data name</c>, null over void.</param>
-/// <param name="Step">The rise from the station before — null at the first and across void.</param>
-/// <param name="Word">What that step reads as: <c>walk</c>, <c>scramble</c>, <c>barrier</c>, <c>drop</c>, or
-/// <c>void</c> where there is no ground.</param>
+/// <param name="Ground">Where a player's feet are, one over the block, null over void.</param>
+/// <param name="Paved">Whether the paving was laid on this cell.</param>
+/// <param name="Material">The block stood on, as <c>id:data name</c>, null over void.</param>
+/// <param name="Step">The rise since the station before, or null.</param>
+/// <param name="Word">The step's word, as a transect's station says it.</param>
 public sealed record StrokeStationDto(
     int X, int Z, int? Ground, bool Paved, string? Material, int? Step, string Word);
 
@@ -321,19 +308,15 @@ public sealed record MapReportReadDto(string Name, string Route, string? Text, V
 /// <param name="Missing">Why it was not drawn, or null.</param>
 public sealed record MapReportPictureDto(string Name, string Route, string? Png, Vocabulary.Finding? Missing);
 
-/// <summary>The three numbers a board is wrong or right by: how much of its ground steps further than a player
-/// walks, whether every prop its document names is in the world, and the worst step between a spawn and a
-/// goal.</summary>
-/// <param name="Walked">Cells of ground whose worst step to a neighbour is a walk.</param>
+/// <summary>The numbers a report opens on: the ground's steps, the props that were placed, and the worst step on a way to a goal.</summary>
+/// <param name="Walked">Ground cells whose worst step to a neighbour is a walk.</param>
 /// <param name="Scrambled">Cells whose worst step wants a placed block.</param>
 /// <param name="Barrier">Cells whose worst step is a face.</param>
-/// <param name="Placed">Props the dressing pass placed.</param>
-/// <param name="Declined">Props it declined: each one named by the document and not in the world.</param>
-/// <param name="WorstStep">The worst step on any route walked from a spawn to a goal, or null where none
-/// was.</param>
-/// <param name="WorstRoute">The route that step is on, as the report names it.</param>
-/// <param name="Says">The three numbers as the three lines a reader takes first — the words the text report
-/// opens on and the Sketch tool shows.</param>
+/// <param name="Placed">Props the dressing placed.</param>
+/// <param name="Declined">Props the document names and the world lacks.</param>
+/// <param name="WorstStep">The worst step on any spawn's fewest blocks walk to a goal.</param>
+/// <param name="WorstRoute">The route with that step, as the report names it.</param>
+/// <param name="Says">The lines the text report opens on.</param>
 public sealed record MapReportHeadlineDto(int Walked, int Scrambled, int Barrier, int Placed, int Declined,
     int? WorstStep, string? WorstRoute, IReadOnlyList<string> Says);
 

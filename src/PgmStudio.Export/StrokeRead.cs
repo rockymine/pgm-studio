@@ -1,3 +1,4 @@
+using PgmStudio.Build.Render;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Movement;
@@ -14,11 +15,7 @@ namespace PgmStudio.Export;
 /// <summary>A drawn stroke walked down its centreline, with the courses the record says its image owns, its steps, materials and gaps.</summary>
 public static class StrokeRead
 {
-    /// <summary>One block of the walk down the centreline. <see cref="Ground"/> is the terrain's own recorded
-    /// height, null over void; <see cref="Material"/> is the surface block under the station, named, or null
-    /// where there is no ground; <see cref="Step"/> is the rise from the station before, and
-    /// <see cref="Word"/> is <see cref="Step.Word"/>'s reading of it — <c>void</c> where there is no
-    /// ground to step onto.</summary>
+    /// <summary>One block of the centreline: where a player's feet are, whether it is paved and with what, and the step from the station before.</summary>
     public readonly record struct Station(
         int X, int Z, int? Ground, bool Paved, string? Material, int? Step, string Word);
 
@@ -49,9 +46,10 @@ public static class StrokeRead
         var paved = built.Provenance.BlocksOf(route.Id).Keys.ToHashSet();
         var stations = new List<Station>();
         int? before = null;
-        foreach (var cell in route.Shape!.Centreline())
+        var line = route.Shape!.Centreline();
+        foreach (var (cell, standing) in line.Zip(HeightDifference.StandingAlong(new Space(built.Provenance, built.World, Surface: built.Surface), route.Id, line)))
         {
-            var ground = built.Surface.TryGetValue(cell, out var top) ? top : (int?)null;
+            var ground = standing ?? (built.Surface.TryGetValue(cell, out var shaped) ? HeightDifference.LeftOf(built.Provenance, cell, shaped) : null);
             int? step = before is { } prior && ground is { } here ? here - prior : null;
             stations.Add(new Station(cell.X, cell.Z, ground, paved.Contains(cell),
                 ground is null ? null : Material(built, cell, ground.Value),
@@ -130,6 +128,7 @@ public static class StrokeRead
             .Append($": {walked.Stations.Count} stations from ({first.X}, {first.Z}) to ({last.X}, {last.Z}), ")
             .Append($"{walked.Paved} paved\n");
 
+        text.Append($"  {WorldReadCatalog.Heights}\n");
         text.Append("  station        ground  paved  material                       step\n");
         foreach (var station in walked.Stations)
             text.Append($"  ({station.X,5}, {station.Z,5})  {station.Ground?.ToString() ?? "",6}  ")
