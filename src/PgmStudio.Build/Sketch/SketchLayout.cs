@@ -28,9 +28,7 @@ public sealed class SketchLayout
     /// ground is a layer like any other, which is what <see cref="Stack"/> reads.</summary>
     [JsonPropertyName("layers")] public List<SketchLayer>? Layers { get; set; }
 
-    /// <summary>The things the drawing holds that are not ground: each a structure, a prop or a schematic with an
-    /// id, which every layer drawing a slice of it names (<see cref="SketchLayer.Thing"/>). A thing the build
-    /// derives, an enclosure, is never stated here.</summary>
+    /// <summary>Every thing drawn from layers, by id; an enclosure is derived and never stated here.</summary>
     [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SketchThing>? Things { get; set; }
 
@@ -250,7 +248,7 @@ public sealed class SketchThing
     /// <summary>What its layers, its provenance and its stages name it by.</summary>
     [JsonPropertyName("id")]   public string? Id { get; set; }
 
-    /// <summary>A structure, a prop or a schematic.</summary>
+    /// <summary>A structure, a prop or an object.</summary>
     [JsonPropertyName("kind"), WordSet(typeof(PieceKinds))]
     public string? Kind { get; set; }
 

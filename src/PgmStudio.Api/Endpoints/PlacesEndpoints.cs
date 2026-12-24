@@ -63,7 +63,7 @@ public sealed class PlacesPutEndpoint(MapRepository repo, MapArtifactStore artif
             return;
         }
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var (_, refused) = PlacesCheck.Check(Encoding.UTF8.GetString(bytes), intent);
+        var refused = PlacesCheck.Check(Encoding.UTF8.GetString(bytes), PlayPieces.Ids(intent));
         if (await Refusals.StopAsync(HttpContext, 400, "the places cannot be stored", refused, ct)) return;
 
         if (note is { Length: > 0 }) artifacts.Stamp = artifacts.Stamp with { Note = note };

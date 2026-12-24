@@ -84,7 +84,7 @@ internal sealed class MapReport(
         var surface = built.Surface;
         var reads = new List<MapReportReadDto>();
 
-        var findings = await MapFindings.OfAsync(artifacts, feature, reader, map, ct);
+        var findings = await MapFindings.OfAsync(artifacts, map, ct);
         reads.Add(Answered("findings", "findings", () => FindingsText(findings)));
 
         reads.Add(Answered("declines", "POST sketch/columns",

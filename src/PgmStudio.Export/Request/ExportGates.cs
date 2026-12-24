@@ -6,6 +6,12 @@ namespace PgmStudio.Export;
 /// <param name="stations">Every station the export asks.</param>
 public sealed class ExportGates(params CheckStation[] stations)
 {
+    /// <summary>The gate a drawn board is refused under.</summary>
+    public const string Play = "the board is not playable as drawn";
+
+    /// <summary>What everything else the stored documents say is listed under; it refuses no export.</summary>
+    public const string Documents = "the stored documents";
+
     private readonly List<(string Gate, Findings Findings)> each = [];
 
     private readonly List<CheckStation> open = [.. stations];
@@ -36,7 +42,7 @@ public sealed class ExportGates(params CheckStation[] stations)
 
     private static string Read(CheckStation station) => station switch
     {
-        CheckStation.Document => "the stored documents",
+        CheckStation.Document => Documents,
         CheckStation.Xml => "the map file",
         CheckStation.Walk => "the walk",
         CheckStation.Ground => "the ground",

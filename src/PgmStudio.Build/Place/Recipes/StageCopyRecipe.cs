@@ -16,7 +16,7 @@ public static class StageCopyRecipe
     /// <summary>Every block and tile entity of the world where it stands, with its signs on bedrock past its south edge.</summary>
     public static Stamp Build(StageCopySettings copy)
     {
-        var body = SchematicRecipe.Body(WorldColumns.Of(copy.World).SelectMany(column => column.Runs.SelectMany(run =>
+        var body = StatedRecipe.Part(StampParts.Body, WorldColumns.Of(copy.World).SelectMany(column => column.Runs.SelectMany(run =>
                 Enumerable.Range(run.YBottom, run.YTopCourse - run.YBottom + 1).Select(y => new LaidBlock(column.X, y, column.Z, run.BlockId, run.BlockData)))),
             Contents.Tiles(copy.World));
         if (copy.World.ChunkBounds is not { } bounds) return new Stamp([body]);

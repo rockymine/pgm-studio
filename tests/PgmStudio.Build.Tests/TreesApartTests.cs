@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
@@ -35,14 +36,10 @@ public sealed class TreesApartTests
     private static TreeProp Oak(string id, int x, int z) => new() { Id = id, X = x, Z = z, Seed = 11 };
 
     /// <summary>A copied tree of one column: three logs and a leaf on top.</summary>
-    private static TreeProp Stick(string id, int x, int z) => new()
+    private static RecipeProp Stick(string id, int x, int z) => new()
     {
         Id = id, X = x, Z = z,
-        Style = new TreeStyle
-        {
-            Form = TreeForm.Copied,
-            Body = [[0, 0, 0, Blocks.Log, 0], [0, 1, 0, Blocks.Log, 0], [0, 2, 0, Blocks.Log, 0], [0, 3, 0, Blocks.Leaves, 0]],
-        },
+        Style = RecipeStyle.TreeOf([[0, 0, 0, Blocks.Log, 0], [0, 1, 0, Blocks.Log, 0], [0, 2, 0, Blocks.Log, 0], [0, 3, 0, Blocks.Leaves, 0]]),
     };
 
     /// <summary>Every pair of trees whose blocks coincide or touch by a face, read straight off the outlines.</summary>
@@ -108,15 +105,11 @@ public sealed class TreesApartTests
     public async Task A_tree_under_another_s_crown_without_touching_it_stands()
     {
         var (world, top) = Meadow();
-        var tall = new TreeProp
+        var tall = new RecipeProp
         {
             Id = "tall", X = 40, Z = 40,
-            Style = new TreeStyle
-            {
-                Form = TreeForm.Copied,
-                Body = [.. Enumerable.Range(0, 8).Select(y => new[] { 0, y, 0, Blocks.Log, 0 }),
-                        [1, 8, 0, Blocks.Leaves, 0], [2, 8, 0, Blocks.Leaves, 0], [0, 8, 0, Blocks.Leaves, 0]],
-            },
+            Style = RecipeStyle.TreeOf([.. Enumerable.Range(0, 8).Select(y => new[] { 0, y, 0, Blocks.Log, 0 }),
+                [1, 8, 0, Blocks.Leaves, 0], [2, 8, 0, Blocks.Leaves, 0], [0, 8, 0, Blocks.Leaves, 0]]),
         };
         var placed = Decorator.Decorate(world, Context(top, [tall, Stick("under", 42, 40)]));
 

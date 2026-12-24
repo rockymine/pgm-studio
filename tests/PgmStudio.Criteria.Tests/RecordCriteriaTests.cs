@@ -79,7 +79,7 @@ public sealed class RecordCriteriaTests
     [Test]
     public async Task A_pad_meeting_its_bank_only_at_a_corner_is_judged_and_ground_is_not()
     {
-        var pad = new PieceId(PieceKinds.Schematic, "lily-pads", 0);
+        var pad = new PieceId(PieceKinds.Object, "lily-pads", 0);
         var record = new WorldProvenance();
         record.Lay(0, 0, 0, 12);
         record.Lay(1, 1, 13, 13, pad);
@@ -92,7 +92,7 @@ public sealed class RecordCriteriaTests
     public async Task An_observer_stand_inlaid_in_a_floating_island_meets_every_observer_criterion()
     {
         var record = Board();
-        record.LayRect(-6, -6, 6, 6, 28, 30, new PieceId(PieceKinds.Schematic, "observer-island", 0));
+        record.LayRect(-6, -6, 6, 6, 28, 30, new PieceId(PieceKinds.Object, "observer-island", 0));
         Observer(record, 30);
 
         foreach (var name in new[] { "observer floor level", "observer holders stand", "observer floats" })

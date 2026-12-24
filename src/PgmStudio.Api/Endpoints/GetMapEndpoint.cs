@@ -71,23 +71,30 @@ public sealed class DraftDiscardEndpoint(MapRepository repo, PgmDb db, MapArtifa
     }
 }
 
-/// <summary>GET /api/map/{slug}/findings — everything wrong with this map right now, as far as its stored
-/// documents can say, plus the gates a read cannot reach and where to ask them. The operation is
-/// <see cref="MapFindings"/>; this is the door to it.</summary>
+/// <summary>GET /api/map/{slug}/findings: what the stored documents of a map get wrong, or the part of it asked for.</summary>
+[Queued(OnMiss = true)]
 [Operation(Area.Maps, "List everything wrong with the map")]
-public sealed class MapFindingsEndpoint(MapRepository repo, MapArtifactStore artifacts, FeatureData feature, MapReader reader)
+public sealed class MapFindingsEndpoint(MapRepository repo, MapArtifactStore artifacts, FeatureData feature, BuildQueue queue)
     : EndpointWithoutRequest<MapFindingsDto>
 {
     public override void Configure()
     {
         Get("/map/{slug}/findings");
-        Description(b => b.Refuses(404));
+        Description(b => b.Refuses(400, 404).Reads(FindingQuery.Words));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        await Send.OkAsync(await MapFindings.OfAsync(artifacts, feature, reader, map, ct), ct);
+        var entry = HttpContext.Request.Query.ContainsKey("at") ? await queue.TurnOfAsync(HttpContext) : default;
+        using var turn = entry.Turn;
+        if (entry.Refused is not null)
+        {
+            await BuildQueue.RefuseBusyAsync(HttpContext, entry);
+            return;
+        }
+        if (await FindingQuery.ReadAsync(HttpContext, () => artifacts.LoadJsonOrEmptyAsync<PgmStudio.Intent.MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct), () => feature.ReadableAsync(map.Id, ct), ct) is not { } filter) return;
+        await Send.OkAsync(await MapFindings.OfAsync(artifacts, map, ct, filter), ct);
     }
 }
 

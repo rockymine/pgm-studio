@@ -2,15 +2,14 @@ using System.Text.Json;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Lay;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>Checks the house styles a layout binds or places and the terrain themes it registers.</summary>
-public static class SketchMaterialGate
+public static class MaterialCheck
 {
     public static Findings Check(string layoutJson, LayoutReading reading = LayoutReading.Ground)
     {

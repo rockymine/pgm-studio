@@ -108,5 +108,3 @@ src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf
 src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1
-src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.Materials	2
-src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.UnreadableRooms	1

@@ -170,14 +170,14 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task A_schematic_stated_inline_previews_as_a_png()
+    public async Task An_object_stated_inline_previews_as_a_png()
     {
-        // A schematic prop, posted whole.
+        // A placement of a recipe, posted whole.
         using var client = ApiTestFactory.Shared.CreateClient();
         var example = """
-            {"kind":"schematic","id":"cart-1","x":4,"z":-6,"seed":1,"style":"schematic-3",
-             "styles":{"schematic-3":{"kind":"schematic",
-               "body":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"}}}
+            {"kind":"recipe","id":"cart-1","x":4,"z":-6,"seed":1,"style":"object-3",
+             "styles":{"object-3":{"kind":"recipe","label":"object",
+               "parts":[{"name":"body","blocks":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,85,0]]}],"builder":"rockymine"}}}
             """;
         var body = System.Text.Json.JsonSerializer.Serialize(new { propJson = example });
         var resp = await client.PostAsync("/api/terrain/prop-preview?format=png",

@@ -106,12 +106,9 @@ src/PgmStudio.Export/BuiltWalk.cs	-	1
 src/PgmStudio.Export/BuiltWorlds.cs	-	1
 src/PgmStudio.Export/Checks.cs	-	1
 src/PgmStudio.Export/ClaimRaster.cs	-	1
-src/PgmStudio.Export/DocumentChecks.cs	-	1
 src/PgmStudio.Export/MapCriteria.cs	-	1
 src/PgmStudio.Export/MapExportComposer.cs	-	1
 src/PgmStudio.Export/MapXmlComposer.cs	-	1
-src/PgmStudio.Export/RoomCheck.cs	-	1
-src/PgmStudio.Export/SketchMaterialGate.cs	-	1
 src/PgmStudio.Export/StrokeRead.cs	-	1
 src/PgmStudio.Export/ThemeCensus.cs	-	1
 src/PgmStudio.Export/WalkProfile.cs	-	1

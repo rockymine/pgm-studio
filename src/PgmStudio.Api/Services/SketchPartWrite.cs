@@ -21,7 +21,7 @@ public static class SketchPartWrite
         // extent, and a write that moves one vertex would pay a whole rasterize for them. Both gates take the
         // same word, so neither can be reading a different board from the other. What is left out is named on
         // the answer, and `GET /map/{slug}/findings` is where a caller asks for it.
-        var findings = SketchMaterialGate.Check(layoutJson, LayoutReading.Document);
+        var findings = MaterialCheck.Check(layoutJson, LayoutReading.Document);
         if (findings.Refuses) return new(null, id, findings);
         Complaints.Add(http, findings);
 

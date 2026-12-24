@@ -40,7 +40,7 @@ public sealed class PieceListTests
     public async Task Every_prop_that_stands_at_one_point_is_built_by_its_recipe()
     {
         var points = OperationTable.Rows.Where(row => row.Settings.IsAssignableTo(typeof(IPointPlacement))).Select(row => row.Word).ToList();
-        await Assert.That(points.Count).IsEqualTo(5);
+        await Assert.That(points.Count).IsEqualTo(8);
         await Assert.That(points.Where(word => RecipeCatalogue.Of(word) is not { Build: not null, Reads: not null })).IsEmpty();
     }
 
@@ -146,11 +146,12 @@ public sealed class PieceListTests
     [Test]
     public async Task Every_statement_an_operation_builds_is_read_from_a_document()
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        var stated = StatedRecipes.Labels.Select((label, index) => new RecipeProp { X = 100, Z = 200 + 10 * index, Style = new RecipeStyle { Label = label } });
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [.. Props, .. stated] }, Ground).Pieces;
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())
-            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Schematic));
+            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Object));
     }
 
     [Test]
@@ -187,7 +188,7 @@ public sealed class PieceListTests
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
             if (row.Field == "things")
             {
-                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Schematic, "hulk", 0));
+                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Object, "hulk", 0));
                 continue;
             }
             var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
@@ -268,7 +269,7 @@ public sealed class PieceListTests
 
     private static readonly BuildGround Ground = new(
         Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
-        Things: [new BoardThing("hulk", PieceKinds.Schematic, ["hulk"]), Hall.Thing],
+        Things: [new BoardThing("hulk", PieceKinds.Object, ["hulk"]), Hall.Thing],
         Moves:
         [
             new GroundMove(GroundKinds.Shapes)
@@ -287,7 +288,7 @@ public sealed class PieceListTests
 
     private static readonly PlacedProp[] Props =
     [
-        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new SchematicProp { X = 100, Z = 30 },
+        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new RecipeProp { X = 100, Z = 30 },
         new TreeProp { X = 100, Z = 40 }, new BoulderProp { X = 100, Z = 50 }, new ChestProp { X = 100, Z = 60 },
         new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] }, new StrokeProp { Points = [[100, 90], [110, 90]] },
         new FluidProp { Points = [[100, 100], [110, 100]] },

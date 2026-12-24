@@ -168,6 +168,13 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
                 layoutJson);
     }
 
+    /// <summary>The built world of a map, or null for one without a layout or whose dressing does not read.</summary>
+    public async Task<PgmStudio.Build.Builder.BuiltWorld?> ReadableAsync(long mapId, CancellationToken ct)
+    {
+        try { return (await BuiltAsync(mapId, ct))?.World; }
+        catch (PgmStudio.Build.Dressing.DressingParseException) { return null; }
+    }
+
     public async Task<List<WoolSources.Source>> WoolSourcesAsync(long mapId, Dict doc, CancellationToken ct = default)
     {
         var sources = new List<WoolSources.Source>();

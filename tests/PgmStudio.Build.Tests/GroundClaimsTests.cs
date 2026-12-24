@@ -141,7 +141,7 @@ public sealed class GroundClaimsTests
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Boulder), ClaimKind.Fluid)).IsEqualTo(Overlap.Refused);
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.House), ClaimKind.Paving)).IsEqualTo(Overlap.Shares);
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.House), ClaimKind.Structure)).IsEqualTo(Overlap.Refused);
-        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Schematic), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
+        await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Object), ClaimKind.Paving)).IsEqualTo(Overlap.Taken);
         await Assert.That(Overlaps.Of(new Claimant(PieceKinds.Flora), ClaimKind.Fluid)).IsEqualTo(Overlap.Shares);
     }
 }

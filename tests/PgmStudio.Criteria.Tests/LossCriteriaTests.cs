@@ -56,7 +56,7 @@ public sealed class LossCriteriaTests
 
     [Test]
     [Arguments(PieceKinds.Tree, false, 1)]
-    [Arguments(PieceKinds.Schematic, true, 0)]
+    [Arguments(PieceKinds.Object, true, 0)]
     [Arguments(PieceKinds.Chest, false, 0)]
     public async Task A_block_in_a_cell_a_house_keeps_clear_is_foreign_unless_its_piece_belongs_to_the_house(string kind, bool belongs, int faults)
     {

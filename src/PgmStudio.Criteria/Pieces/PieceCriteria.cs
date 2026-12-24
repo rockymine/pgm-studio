@@ -3,17 +3,17 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria that every piece of ground and every schematic stands tied by faces to the world's floor.</summary>
+/// <summary>The criteria that every piece of ground and every object stands tied by faces to the world's floor.</summary>
 public static class PieceCriteria
 {
     /// <summary>The fewest places to stand on a shape before its top is judged.</summary>
     public const int StandingPlaces = 9;
 
-    private static readonly Other Carrying = Other.AnyOf([PieceKinds.Schematic, PieceKinds.Enclosure]);
+    private static readonly Other Carrying = Other.AnyOf([PieceKinds.Object, PieceKinds.Enclosure]);
 
-    /// <summary>A piece reaches the floor along faces through ground, schematics or an enclosure, or touches what does.</summary>
+    /// <summary>A piece reaches the floor along faces through ground, objects or an enclosure, or touches what does.</summary>
     public static readonly Criterion PieceHeld = Criterion.Complaint("piece held", CriteriaGroups.Pieces,
-        "A piece of ground or schematic reaches the floor along faces through ground, schematics or an enclosure, or touches what does.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
+        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
     public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("piece meets by face", CriteriaGroups.Pieces,

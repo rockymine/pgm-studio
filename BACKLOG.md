@@ -256,7 +256,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   `docs/tools/sketch.md`.
 - [ ] **TS240 — A dressing preview counts every kind it placed.** `DressingCountsDto`
   (`src/PgmStudio.Api/Services/DressingPreview.cs`) reports plants, boulders, trees, paths and fluid, so a
-  preview of a house, a chest, a cloud or a schematic draws the prop and answers zero of everything. The client
+  preview of a house, a chest, a cloud or an object draws the prop and answers zero of everything. The client
   shows no count; the caller who reads one is an agent on `POST /api/terrain/prop-preview`. `DressingPlacement`
   already holds those tallies: carry them on the DTO. `docs/tools/sketch.md`.
 - [ ] **WE154 — A chest PGM refills.** A `chest` prop's stacks are written into the world and never
@@ -528,7 +528,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the same for the other props. State each as a criterion with a measure and a limit, asked of the site before the placement,
   so that the seat query (`ClaimRaster`) and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. Three tests for a kind leave `PropOperations`
-  with it: no cut report and a listed stamp for a boulder, builder credit for a schematic, builder credit for a copied tree. `docs/world-export/sketch-world-export.md`.
+  with it: no cut report and a listed stamp for a boulder, builder credit for an object, builder credit for a copied tree. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
   that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
@@ -568,8 +568,19 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
   `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE281 — Every finding names its piece by the record's id.** On 78 boards the findings name about 2,750 subjects, and
+  some 65 percent are ids of the build record (`house:kiosk#0`). About 40 rules name the author's id alone (`spawn-red`), a
+  zone (`build-17`) or a coordinate (`8,-33`). A reader who sorts findings by piece therefore sees one piece under two names.
+  `PieceNames.Called` joins the two names for the filter only. `docs/refusals.md`.
+
+- [ ] **WE279 — The size of a board is asked once.** An export and a pre-flight call `SketchLayoutCheck.Check` twice for one
+  layout: `MapExportComposer.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
+  documents. Each call walks the ground of the whole layout. What the second walk costs is not measured. The project thread
+  "Measure what resuming builds saves" looks up the time of the checks and takes this with it. The findings stay the same.
+  `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
-  boulder or a schematic beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
+  boulder or an object beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
   of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.
   `docs/world-export/sketch-world-export.md`.
 

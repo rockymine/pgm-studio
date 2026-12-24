@@ -47,7 +47,7 @@ public sealed class TreeBuilderMigrationTests
                     new DataParameter("map", mapId), new DataParameter("data", Encoding.UTF8.GetBytes(layout)));
             }
 
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 45);
             await using (var db = TestDb.Connect())
             {
                 await Assert.That(db.Execute<string?>("SELECT cut_builder FROM tree_style WHERE cut_world = '/srv/mapgen/corpus/tree-showcase'")).IsEqualTo("rockymine");

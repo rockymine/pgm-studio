@@ -651,7 +651,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         foreach (var tree in cut.Trees)
         {
-            var seeded = PropStyleLibrary.RowOf(tree.Name, cut.World, tree.Foot, tree.Style);
+            var seeded = PropStyleLibrary.RowOf(cut.World, tree);
             seeded.CutAt = DateTime.UtcNow;
             await SeedTreeAsync(CutKey(tree.Foot), seeded,
                 row => row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }
