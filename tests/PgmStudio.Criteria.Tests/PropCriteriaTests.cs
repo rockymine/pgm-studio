@@ -110,8 +110,8 @@ public sealed class PropCriteriaTests
         var at = Standing(PieceKinds.Tree, record => record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, -3))], 9));
         var fault = CriteriaCatalogue.AtPlacement(at.Space, at.Prop).Single(judgement => judgement.Criterion == PropCriteria.PropBackFromRoad);
 
-        await Assert.That((fault.Measured, fault.Edit!.Path)).IsEqualTo((2, "dressing.props[it]"));
-        await Assert.That(fault.Edit.Says).Contains("1 block south to (0, 1)");
+        await Assert.That((fault.Measured, fault.Suggestions![0].Path)).IsEqualTo((2, "dressing.props[it]"));
+        await Assert.That(fault.Suggestions[0].Says).Contains("1 block south to (0, 1)");
         await Assert.That(fault.Raised().Message).Contains("Cause: the position of tree:it at (0, 0) and of stroke:lane at (0, -3). Suggested: move ");
     }
 
@@ -125,7 +125,7 @@ public sealed class PropCriteriaTests
         });
         var fault = CriteriaCatalogue.AtPlacement(at.Space, at.Prop).Single(judgement => judgement.Criterion == PropCriteria.PropBackFromRoad);
 
-        await Assert.That(fault.Edit).IsNull();
+        await Assert.That(fault.Suggestions!).IsEmpty();
         await Assert.That(fault.Raised().Message).EndsWith("No suggestion.");
     }
 

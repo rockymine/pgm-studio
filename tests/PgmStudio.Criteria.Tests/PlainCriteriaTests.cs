@@ -106,7 +106,7 @@ public sealed class PlainCriteriaTests
     [Test]
     [Arguments(7, false)]
     [Arguments(8, true)]
-    public async Task A_wool_room_stands_one_block_over_the_ground_beside_it_and_a_finding_states_the_bench(int beside, bool holds)
+    public async Task A_wool_room_stands_one_block_over_the_ground_beside_it_and_a_finding_suggests_nothing(int beside, bool holds)
     {
         var lower = new WorldProvenance();
         lower.LayRect(-20, -20, 5, 40, 0, 9);
@@ -116,14 +116,7 @@ public sealed class PlainCriteriaTests
         var faults = Failing.Of(new Space(lower), HeightCriteria.WoolRoomLevelWithGround);
 
         await Assert.That(faults.Count).IsEqualTo(holds ? 0 : 1);
-        if (holds) return;
-        var edit = faults[0].Raised().Edit!;
-        await Assert.That((edit.Path, edit.Op)).IsEqualTo(("modifiers", "add"));
-        await Assert.That(edit.Value.GetProperty("top").GetInt32()).IsEqualTo(10);
-        var ring = edit.Value.GetProperty("mask").GetProperty("areas")[0].GetProperty("points").EnumerateArray()
-            .Select(point => point.EnumerateArray().Select(value => value.GetInt32()).ToArray()).ToArray();
-        await Assert.That(ring[0]).IsEquivalentTo(new[] { -2, -2 });
-        await Assert.That(ring[2]).IsEquivalentTo(new[] { 7, 7 });
+        if (!holds) await Assert.That(faults[0].Raised().Message).EndsWith("No suggestion.");
     }
 
     [Test]

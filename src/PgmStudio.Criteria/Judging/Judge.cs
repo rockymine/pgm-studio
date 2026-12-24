@@ -1,6 +1,7 @@
 using System.Globalization;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Criteria;
@@ -9,14 +10,16 @@ namespace PgmStudio.Criteria;
 public static class Judge
 {
     /// <summary>One judgement for each subject measured, met or not; one the space cannot answer for gives none.</summary>
-    /// <param name="space">What may be read.</param>
-    /// <param name="criterion">The criterion asked.</param>
-    /// <param name="only">The one piece judged, or null for every one.</param>
-    public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) =>
+    public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) => Ask(space, criterion, only, found: []);
+
+    /// <summary>The same judgements with neither causes nor suggestions.</summary>
+    internal static IEnumerable<Judgement> Plainly(Space space, Criterion criterion, PieceId? only) => Ask(space, criterion, only, found: null);
+
+    private static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only, Dictionary<(Subject, PieceId?), IReadOnlyList<DocumentEdit>>? found) =>
         Taking(criterion) is not { } take ? []
         : space.Named(criterion.Subject with { Piece = only }).SelectMany(subject => Settled(
             take(space, subject, criterion.Against, criterion.Limits.FirstOrDefault()?.Broken ?? 0) is not { } readings ? []
-            : readings.Select(reading => Held(space, criterion, subject, reading)).DefaultIfEmpty(criterion.Judged(subject, true, []))));
+            : readings.Select(reading => Held(space, criterion, subject, reading, found)).DefaultIfEmpty(criterion.Judged(subject, true, []))));
 
     private static TakesReading? Taking(Criterion criterion)
     {
@@ -45,7 +48,7 @@ public static class Judge
     private static bool Covers(Judgement other, Judgement met) =>
         other.Subject == met.Subject && (met.Where.Count == 0 || (other.Where.Count > 0 && other.Where[0] == met.Where[0]));
 
-    private static Judgement Held(Space space, Criterion criterion, Subject asked, Reading reading)
+    private static Judgement Held(Space space, Criterion criterion, Subject asked, Reading reading, Dictionary<(Subject, PieceId?), IReadOnlyList<DocumentEdit>>? found)
     {
         var subject = reading.Subject ?? asked;
         var broken = reading.Value is { } value ? criterion.Limits.FirstOrDefault(limit => limit.Outside(value) > 0) : null;
@@ -53,9 +56,18 @@ public static class Judge
         var where = reading.Where ?? Own(space, subject);
         return criterion.Judged(subject, false, where, broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
         {
-            Against = reading.Against, Measured = reading.Value, Edit = Clearing.Edit(space, criterion, subject),
-            Causes = Causes.Of(space, criterion, subject, reading, where),
+            Against = reading.Against, Measured = reading.Value,
+            Suggestions = found is null ? null : Suggested(space, criterion, subject, reading, found),
+            Causes = found is not null ? Causes.Of(space, criterion, subject, reading, where) : null,
         };
+    }
+
+    private static IReadOnlyList<DocumentEdit> Suggested(Space space, Criterion criterion, Subject subject, Reading reading, Dictionary<(Subject, PieceId?), IReadOnlyList<DocumentEdit>> found)
+    {
+        if (reading.InTheWay is null && found.TryGetValue((subject, reading.Against?.Piece), out var known)) return known;
+        var moves = Moves.Of(space, criterion, subject, reading);
+        if (reading.InTheWay is null) found[(subject, reading.Against?.Piece)] = moves;
+        return moves;
     }
 
     private static IReadOnlyList<BlockPlace> Own(Space space, Subject subject) =>

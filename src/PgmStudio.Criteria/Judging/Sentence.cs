@@ -18,7 +18,7 @@ internal static class Sentence
         {
             if (causes.Count > 0) parts.Add($"Cause: {Because(causes)}.");
             else if (blocks is not null && judgement.Causes is not null) parts.Add("No cause found.");
-            parts.Add(judgement.Edit is { } edit ? $"Suggested{(edit.Op == DocumentEdit.Move ? "" : ", not measured again")}: {edit.Says}." : judgement.Criterion.Fix ?? "No suggestion.");
+            parts.Add(judgement.Suggestions is { Count: > 0 } changes ? $"Suggested: {string.Join(", or ", changes.Select(change => change.Says))}." : judgement.Criterion.Fix ?? "No suggestion.");
         }
         return string.Join(' ', parts);
     }

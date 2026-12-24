@@ -287,7 +287,7 @@ public sealed class DecoratorTests
         await Assert.That(drop.Message).Contains("2 blocks from stroke:p at (");
         // The decline states the move that clears the standoff: the tree's own anchor carried away from the
         // road, on the layout's props by the tree's id, to a cell three or more off the pavement's z 18–21.
-        var edit = drop.Edit;
+        var edit = drop.Suggestions?[0];
         await Assert.That(edit).IsNotNull();
         await Assert.That(edit!.Document).IsEqualTo("layout");
         await Assert.That(edit.Path).IsEqualTo("dressing.props[t]");

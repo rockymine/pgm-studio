@@ -31,7 +31,7 @@ public static partial class JsonFaults
         var field = Under(member, path);
         var message = !predicate ? text : field is null ? $"{document} {text}" : $"`{field}` {text}";
         var edit = (fault as DocumentFault)?.Edit is { } change ? change with { Path = Under(member, change.Path)! } : null;
-        return new Finding(rule, message, Field: field, Edit: edit);
+        return new Finding(rule, message, Field: field, Suggestions: edit is null ? null : [edit]);
     }
 
     private static string? Under(string? member, string? path) => (member, path) switch

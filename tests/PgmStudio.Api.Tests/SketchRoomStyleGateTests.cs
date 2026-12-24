@@ -134,7 +134,7 @@ public sealed class MaterialCheckTests
         await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo(field);
         await Assert.That(finding.GetProperty("message").GetString()).EndsWith("is stated as null");
         if (rule == "RQ1")
-            await Assert.That(finding.GetProperty("edit").GetProperty("value").GetRawText()).IsEqualTo("{\"block\":-1}");
+            await Assert.That(finding.GetProperty("suggestions")[0].GetProperty("value").GetRawText()).IsEqualTo("{\"block\":-1}");
     }
 
     /// <summary>A style in the shape it had when its floor, ceiling and wall were each one block, where the style

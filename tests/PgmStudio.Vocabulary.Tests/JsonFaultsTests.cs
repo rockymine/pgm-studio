@@ -50,7 +50,7 @@ public sealed class JsonFaultsTests
 
         await Assert.That(finding.Field).IsEqualTo("styleJson.beams");
         await Assert.That(finding.Message).IsEqualTo("`styleJson.beams` is stated as null");
-        await Assert.That(finding.Edit!.Path).IsEqualTo("styleJson.beams");
+        await Assert.That(finding.Suggestions![0].Path).IsEqualTo("styleJson.beams");
     }
 
     [Test]
