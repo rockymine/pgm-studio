@@ -33,12 +33,7 @@ public sealed class ThemeStore(PgmDb db)
             : db.Styles.Where(s => wanted.Contains(s.Id)).ToListAsync(ct);
     }
 
-    public Task<long> CreateStyleAsync(StyleRow row, CancellationToken ct = default)
-    {
-        row.CreatedAt = DateTime.UtcNow;
-        row.OwnerUuid ??= db.Writer;
-        return db.InsertWithInt64IdentityAsync(row, token: ct);
-    }
+    public Task<long> CreateStyleAsync(StyleRow row, CancellationToken ct = default) => db.InsertMadeAsync(row, ct);
 
     public Task<int> UpdateStyleAsync(long id, string name, string kind, string paramsJson, CancellationToken ct = default)
         => db.Styles.Where(s => s.Id == id)
@@ -59,12 +54,7 @@ public sealed class ThemeStore(PgmDb db)
     public Task<BiomePatternRow?> GetBiomeAsync(long id, CancellationToken ct = default)
         => db.BiomePatterns.FirstOrDefaultAsync(b => b.Id == id, ct);
 
-    public Task<long> CreateBiomeAsync(BiomePatternRow row, CancellationToken ct = default)
-    {
-        row.CreatedAt = DateTime.UtcNow;
-        row.OwnerUuid ??= db.Writer;
-        return db.InsertWithInt64IdentityAsync(row, token: ct);
-    }
+    public Task<long> CreateBiomeAsync(BiomePatternRow row, CancellationToken ct = default) => db.InsertMadeAsync(row, ct);
 
     public Task<int> UpdateBiomeAsync(long id, string name, string kind, string paramsJson, CancellationToken ct = default)
         => db.BiomePatterns.Where(b => b.Id == id)
@@ -118,12 +108,9 @@ public sealed class ThemeStore(PgmDb db)
 
     /// <summary>Create a theme with its bucket bindings in one transaction, returning the new theme id.</summary>
     public Task<long> CreateThemeAsync(ThemeRow theme, IEnumerable<ThemeBucketRow> buckets, CancellationToken ct = default)
-    {
-        theme.CreatedAt = DateTime.UtcNow;
-        return db.InOneWriteAsync(async () =>
+        => db.InOneWriteAsync(async () =>
         {
-            theme.OwnerUuid ??= db.Writer;
-            var id = await db.InsertWithInt64IdentityAsync(theme, token: ct);
+            var id = await db.InsertMadeAsync(theme, ct);
             foreach (var bucket in buckets)
             {
                 bucket.ThemeId = id;
@@ -131,7 +118,6 @@ public sealed class ThemeStore(PgmDb db)
             }
             return id;
         }, ct);
-    }
 
     /// <summary>Replace a theme's knobs and its whole set of bucket bindings in one transaction, returning false
     /// when the theme id is unknown. The bindings are rewritten rather than merged: a bucket may be rebound to a

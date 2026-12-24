@@ -19,8 +19,8 @@ public sealed class LibraryCardEndpoint(LibraryCardSource source) : EndpointWith
     public override async Task HandleAsync(CancellationToken ct)
     {
         var name = Route<string>("name") ?? "";
-        var (known, picture) = LibraryCards.IsName(name) ? await LibraryCards.FindAsync(name, ct) : (false, null);
-        if (!known && LibraryCards.IsName(name) && LibraryCards.ClaimRelist())
+        var (known, picture) = NotePictures.IsHash(name) ? await LibraryCards.FindAsync(name, ct) : (false, null);
+        if (!known && NotePictures.IsHash(name) && LibraryCards.ClaimRelist())
         {
             foreach (var (_, cards) in await source.AllAsync(ct))
                 foreach (var card in cards) LibraryCards.Offer(card);

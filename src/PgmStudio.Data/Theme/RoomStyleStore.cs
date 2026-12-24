@@ -58,12 +58,9 @@ public sealed class RoomStyleStore(PgmDb db)
     public Task<long> CreateAsync(
         RoomStyleRow room, IEnumerable<RoomStyleBandRow> bands,
         IEnumerable<RoomStyleStoreyRow>? storeys = null, CancellationToken ct = default)
-    {
-        room.CreatedAt = DateTime.UtcNow;
-        return db.InOneWriteAsync(async () =>
+        => db.InOneWriteAsync(async () =>
         {
-            room.OwnerUuid ??= db.Writer;
-            var id = await db.InsertWithInt64IdentityAsync(room, token: ct);
+            var id = await db.InsertMadeAsync(room, ct);
             foreach (var band in bands)
             {
                 band.RoomStyleId = id;
@@ -72,7 +69,6 @@ public sealed class RoomStyleStore(PgmDb db)
             await WriteStoreysAsync(id, storeys, ct);
             return id;
         }, ct);
-    }
 
     /// <summary>Replace a room style's knobs and its whole set of bands in one transaction, returning false
     /// when the id is unknown. The bands are rewritten rather than merged, for the reason a theme's bindings
