@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using PgmStudio.Contracts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;
 
@@ -52,6 +54,30 @@ public sealed class LibraryNamesTests
             .Because("the map keeps the name, not the copy");
         await Assert.That(kept.GetProperty("row").GetInt64()).IsEqualTo(dunes);
         await Assert.That(kept.GetProperty("hash").GetString()).IsNotNull();
+    }
+
+    /// <summary>A copied tree named with the kind that picks its shelf arrives as the recipe it is.</summary>
+    [Test]
+    public async Task A_copied_tree_named_from_the_library_is_copied_as_a_recipe()
+    {
+        using var client = await FreshAsync();
+        var filed = await client.PostAsJsonAsync("/api/tree-styles", new TreeStyleSaveRequest("weir-willow", TreeForms.Copied, null, Height: 2,
+            [[0, 0, 0, 17, 0], [0, 1, 0, 18, 0]], new TreeCut("weir", 1, 2, 3, DateTime.UtcNow)));
+        await Assert.That(filed.IsSuccessStatusCode).IsTrue().Because(await filed.Content.ReadAsStringAsync());
+
+        var stored = await client.PutAsJsonAsync(Source, Body(new
+        {
+            dressing = new
+            {
+                styles = new { willow = new { library = "weir-willow", kind = "tree" } },
+                props = new[] { new { kind = "recipe", id = "w", x = 0, z = 0, seed = 1, style = "willow" } },
+            },
+        }));
+        await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
+
+        var willow = (await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/sketch")).GetProperty("dressing").GetProperty("styles").GetProperty("willow");
+        await Assert.That(willow.GetProperty("kind").GetString()).IsEqualTo("recipe");
+        await Assert.That(willow.GetProperty("parts").EnumerateArray().Select(part => part.GetProperty("name").GetString()!)).IsEquivalentTo(["foot", "crown"]);
     }
 
     [Test]

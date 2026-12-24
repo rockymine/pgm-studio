@@ -39,7 +39,7 @@ namespace PgmStudio.Build.Dressing;
 [JsonDerivedType(typeof(HouseProp), PieceKinds.House)]
 [JsonDerivedType(typeof(ChestProp), PieceKinds.Chest)]
 [JsonDerivedType(typeof(CloudProp), PieceKinds.Cloud)]
-[JsonDerivedType(typeof(SchematicProp), PieceKinds.Schematic)]
+[JsonDerivedType(typeof(RecipeProp), StatedRecipes.Kind)]
 public abstract record PlacedProp
 {
     /// <summary>Stable id, so a canvas can select, move and delete one prop among many.</summary>
@@ -73,16 +73,12 @@ public abstract record PlacedProp
     public static bool RestsItsEdgeOnRoutesOf(string kind) =>
         Prototypes.TryGetValue(kind, out var prototype) && prototype.RestsItsEdgeOnRoutes;
 
-    /// <summary>Every kind a dressing document names, in the order the codec declares them — read off the
-    /// discriminator above rather than listed again, so a kind added there is a kind every caller can ask
-    /// for.</summary>
-    public static IReadOnlyList<string> Kinds => [.. Prototypes.Keys];
+    /// <summary>Every kind a dressing document names, in the order the codec declares them.</summary>
+    public static IReadOnlyList<string> Kinds => [.. Declared.Keys];
 
-    /// <summary>The word this placement crosses the wire as, or null for a kind the codec does not declare —
-    /// read off the same discriminator the serializer writes, so a name minted from it is the name the
-    /// document will carry.</summary>
-    public static string? KindOf(PlacedProp prop) =>
-        Prototypes.FirstOrDefault(pair => pair.Value.GetType() == prop.GetType()).Key;
+    /// <summary>The <see cref="PieceKinds"/> word of the pieces a placement is read into: the label of a stated recipe, else its kind.</summary>
+    public static string PieceOf(PlacedProp prop) => prop is RecipeProp stated ? stated.Style.Label
+        : Declared.First(pair => pair.Value.GetType() == prop.GetType()).Key;
 
     /// <summary>The standoff a named kind keeps from claimed paving, or null where no such kind is named. The number
     /// lives on the kind's own type (<see cref="RouteStandoff"/>) and is read off an empty one of it, so
@@ -90,11 +86,13 @@ public abstract record PlacedProp
     public static int? PavingStandoffOf(string kind) =>
         Prototypes.TryGetValue(kind, out var prototype) ? prototype.RouteStandoff : null;
 
-    private static readonly Dictionary<string, PlacedProp> Prototypes =
+    private static readonly Dictionary<string, PlacedProp> Declared =
         typeof(PlacedProp).GetCustomAttributes<JsonDerivedTypeAttribute>()
             .Where(derived => derived.TypeDiscriminator is string)
             .ToDictionary(derived => (string)derived.TypeDiscriminator!,
                           derived => (PlacedProp)Activator.CreateInstance(derived.DerivedType)!);
+
+    private static readonly Dictionary<string, PlacedProp> Prototypes = Declared.Values.ToDictionary(PieceOf);
 }
 
 /// <summary>A thing placed at one column: its anchor, its turn and its height, the one stored placement every point prop shares.</summary>
@@ -303,8 +301,8 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
     public override int RouteStandoff => TreeCriteria.RoadLeast;
 }
 
-/// <summary>One hand-built body at its placement: a <see cref="SchematicStyle"/>'s body stamped as it is.</summary>
-public sealed record SchematicProp : PlacedProp, IPointPlacement
+/// <summary>One placement of a recipe the document states: on the ground, over it, sunk into it or at a course.</summary>
+public sealed record RecipeProp : PlacedProp, IPointPlacement
 {
     /// <inheritdoc/>
     public int X { get; init; }
@@ -326,10 +324,13 @@ public sealed record SchematicProp : PlacedProp, IPointPlacement
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
-    [JsonIgnore] public SchematicStyle Style { get; init; } = new();
+    [JsonIgnore] public RecipeStyle Style { get; init; } = new();
 
-    /// <summary>Three blocks off a road, as a tree stands.</summary>
-    public override int RouteStandoff => 3;
+    /// <summary>What <see cref="TreeCriteria.TreeBackFromRoad"/> asks of a tree, three blocks for an object, none for a boulder or a house.</summary>
+    public override int RouteStandoff => Style.Label switch { PieceKinds.Tree => TreeCriteria.RoadLeast, PieceKinds.Object => 3, _ => 0 };
+
+    /// <inheritdoc/>
+    public override bool RestsItsEdgeOnRoutes => Style.Label == PieceKinds.Boulder;
 }
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>

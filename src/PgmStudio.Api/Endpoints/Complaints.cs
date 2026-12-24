@@ -176,7 +176,7 @@ internal static class Complaints
                 if (carried.Count > 0)
                 {
                     if (document.ContainsKey(Key)) Complain(carried, $"the body already carries '{Key}'");
-                    document[Key] = JsonSerializer.SerializeToNode(carried, Json);
+                    document[Key] = JsonSerializer.SerializeToNode(Findings.InOrder(carried), Json);
                 }
                 if (Skipped(http) is { } report) document[SkippedKey] = JsonSerializer.SerializeToNode<Finding[]>([report], Json);
                 bytes = JsonSerializer.SerializeToUtf8Bytes(document, Json);

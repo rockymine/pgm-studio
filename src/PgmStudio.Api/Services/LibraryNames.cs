@@ -116,7 +116,7 @@ public sealed partial class LibraryNames(
             if (found is not { } copy) return;
             var beside = new JsonObject();
             foreach (var (key, value) in stated)
-                if (key is not (StatedName.LibraryKey or StatedName.RowKey or StatedName.HashKey))
+                if (key is not (StatedName.LibraryKey or StatedName.RowKey or StatedName.HashKey) && !(kind == Tree && key == "kind"))
                     beside[key] = value?.DeepClone();
             var merged = beside.Count == 0 ? JsonNode.Parse(copy.Json)! : Refinement.LaidOver(JsonNode.Parse(copy.Json), beside)!;
             replace(merged);

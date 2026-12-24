@@ -126,7 +126,7 @@ public static class DressingScope
             if (top <= 1 || record.BlockAt(cell.X, top - 1, cell.Z) is { } block && Stamps(block.Laid))
                 built.Add(cell);
         var things = surfaceTop.Where(column => record.StackAt(column.Key.X, column.Key.Z).Any(held =>
-                held.Piece.Kind is PieceKinds.Schematic or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
+                held.Piece.Kind is PieceKinds.Object or PieceKinds.Enclosure && held.Courses.Highest >= column.Value - 1))
             .Select(column => column.Key).ToList();
         Keep(Columns.Of(built.Concat(things)), KeepOut.Beside);
         foreach (var cell in things) blocked[cell] = KeepOut.Thing;
@@ -247,11 +247,14 @@ public static class DressingScope
     public static IReadOnlyList<(int X, int Z, double Radius)> TreeFootprints(string layoutJson)
     {
         var symmetry = SymmetryOf(layoutJson);
-        return [.. PropsOf(layoutJson).OfType<TreeProp>().Select(tree => (Tree: tree, Radius: TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed))))
+        return [.. PropsOf(layoutJson).Where(prop => PlacedProp.PieceOf(prop) == PieceKinds.Tree)
+            .Select(tree => (Tree: (IPointPlacement)tree, Radius: TreeRecipe.CanopyRadius(BuiltOf(tree))))
             .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
     }
 
-    /// <summary>The cells the trees, boulders, schematics and buildings stand on, copies included.</summary>
+    private static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, tree.Seed));
+
+    /// <summary>The cells the trees, boulders, objects and buildings stand on, copies included.</summary>
     public static IReadOnlyList<Column> DecorCells(string layoutJson)
     {
         var carries = SymmetryOf(layoutJson).Images(default).ToList();
@@ -261,7 +264,7 @@ public static class DressingScope
 
     private static List<Column> StandsOn(PlacedProp prop) => prop switch
     {
-        TreeProp or BoulderProp or SchematicProp => [((IPointPlacement)prop).ToFrame().Origin],
+        TreeProp or BoulderProp or RecipeProp => [((IPointPlacement)prop).ToFrame().Origin],
         HouseProp house when house.Plan() is { } plan => [.. plan.Cells],
         _ => [],
     };

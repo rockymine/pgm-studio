@@ -117,7 +117,7 @@ public static class MapSource
         Finding?[] unbindable =
         [
             DocumentBinding.Unbindable("layout", drawnLayout, json => SketchLayout.Parse(json)),
-            IntentWrite.Unbindable(drawnIntent, "intent") ?? IntentWrite.Footprinted(drawnIntent, "intent"),
+            StatedIntent.Unreadable(drawnIntent, "intent"),
             refinement is null ? null : DocumentBinding.Unbindable("refinement", refinement,
                 json => JsonSerializer.Deserialize<Refinement>(json, Refinement.Json)),
         ];
@@ -125,7 +125,7 @@ public static class MapSource
             return new(new Refusal(400, "unreadable document", unread));
         Complaints.Unread(http, [
             .. Unread("layout", drawnLayout, SketchLayout.Stated),
-            .. Unread("intent", drawnIntent, IntentWrite.Stated),
+            .. Unread("intent", drawnIntent, StatedIntent.Read),
             .. Unread("refinement", refinement, Refinement.Stated)]);
 
         // A map made from a refinement is not replaced over a change its source has not seen.
@@ -156,23 +156,23 @@ public static class MapSource
                 "the request has no `name`, and the game settings have no `meta.name`", Field: "name"));
 
         // The gate every other road to a stored layout runs: a house is stamped from the style that arrives here.
-        var styles = SketchMaterialGate.Check(layoutJson);
+        var styles = MaterialCheck.Check(layoutJson);
         if (styles.Refuses) return new(new Refusal(400, "invalid style or theme", [.. styles.Refusals]));
         Complaints.Add(http, styles);
-        if (IntentWrite.Stated(intentJson) is { } intent
-            && (IntentWrite.Unnamable(intent, "intent") ?? IntentWrite.Unbuildable(intent, "intent")) is { } unstorable)
+        if (StatedIntent.Read(intentJson) is { } intent
+            && (StatedIntent.Refused(intent, "intent") ?? IntentWrite.Unprojectable([], PlayIds.Assign(intent))) is { } unstorable)
             return new(unstorable);
         var prepared = SketchFinish.Prepare(
-            ProjectedLayout.Of(layoutJson, IntentWrite.Stated(intentJson) ?? new MapIntent()));
+            ProjectedLayout.Of(layoutJson, StatedIntent.Read(intentJson) ?? new MapIntent()));
         if (prepared.Refusal is { } unbuildable) return new(unbuildable);
         Complaints.Add(http, prepared.Judged);
 
-        var storedIntent = JsonSerializer.Serialize(IntentWrite.Stated(intentJson), MapArtifactStore.Json);
+        var storedIntent = JsonSerializer.Serialize(StatedIntent.Read(intentJson), MapArtifactStore.Json);
         // The places are checked against the play pieces the source stores, and a source stating none keeps the
         // map's own, as it keeps the pictures kept of it.
         if (places is not null)
         {
-            var (_, unplaced) = PlacesCheck.Check(places, IntentWrite.Stated(intentJson) ?? new MapIntent());
+            var unplaced = PlacesCheck.Check(places, PlayPieces.Ids(StatedIntent.Read(intentJson) ?? new MapIntent()));
             if (unplaced.Refuses) return new(new Refusal(400, "the places cannot be stored", [.. unplaced.Refusals]));
         }
         var keptPlaces = places is not null ? Encoding.UTF8.GetBytes(places)

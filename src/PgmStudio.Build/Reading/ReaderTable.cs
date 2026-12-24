@@ -68,15 +68,15 @@ public static class ReaderTable
         Drawn("themes", false, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
         Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
-        Prop<FluidProp>(PieceKinds.Fluid),
-        Prop<StrokeProp>(PieceKinds.Stroke),
-        Prop<HouseProp>(PieceKinds.House),
-        Prop<ChestProp>(PieceKinds.Chest),
-        Prop<BoulderProp>(PieceKinds.Boulder),
-        Prop<TreeProp>(PieceKinds.Tree),
-        Prop<SchematicProp>(PieceKinds.Schematic),
-        Prop<FloraProp>(PieceKinds.Flora),
-        Prop<CloudProp>(PieceKinds.Cloud),
+        Prop(PieceKinds.Fluid),
+        Prop(PieceKinds.Stroke),
+        Prop(PieceKinds.House),
+        Prop(PieceKinds.Chest),
+        Prop(PieceKinds.Boulder),
+        Prop(PieceKinds.Tree),
+        Prop(PieceKinds.Object),
+        Prop(PieceKinds.Flora),
+        Prop(PieceKinds.Cloud),
         Drawn("themes", false, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
         Drawn("themes", false, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
@@ -93,8 +93,7 @@ public static class ReaderTable
     private static ReaderRow Drawn(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Layout, field, words, folded, pieces);
 
-    private static ReaderRow Prop<T>(string word) where T : PlacedProp =>
-        Drawn(Props, true, [word], map => PropPieces.Of<T>(map, word));
+    private static ReaderRow Prop(string word) => Drawn(Props, true, [word], map => PropPieces.Of(map, word));
 
     private static IEnumerable<Piece> Laid(ReadMap map, IEnumerable<PieceId> pieces) =>
         pieces.Select(piece => new Piece(piece, Everywhere, Settings: map.Ground));

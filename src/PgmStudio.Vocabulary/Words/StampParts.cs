@@ -60,7 +60,7 @@ public static class StampParts
     /// <summary>A sky marker.</summary>
     public const string Marker = "marker";
 
-    /// <summary>A destroyable's breakable blocks, or the stated blocks of a schematic.</summary>
+    /// <summary>A destroyable's breakable blocks, or an object that states no other part.</summary>
     public const string Body = "body";
 
     /// <summary>A destroyable's bedrock centre.</summary>

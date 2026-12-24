@@ -146,12 +146,10 @@ internal static class WorldReads
                 : $"the request names layer '{layer}', which is not one of {string.Join(", ", names)}")]));
     }
 
-    /// <summary>The world as chunks, with the columns its map document opens to bridging, null where it has none.</summary>
-    public static (IReadOnlyList<AnvilRegion.Chunk> Chunks, HashSet<Column>? Bridgeable) Reach(BuiltRead read)
-    {
-        List<AnvilRegion.Chunk> chunks = [.. AnvilRegion.FromWorld(read.Built.World)];
-        return (chunks, read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null);
-    }
+    /// <summary>Which ground of the world joins up, over the void its map document opens to bridging, or null without ground.</summary>
+    public static GroundReach.Result? Reach(BuiltRead read) =>
+        GroundReach.Read(read.Built.World, DeclaredBoxes.Markers(read.Map),
+            read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null, read.Map?.MaxBuildHeight);
 }
 
 /// <summary>One world read that answers a picture: the world is loaded once, the view is drawn, and a view
@@ -451,8 +449,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
             return;
         }
 
-        var (chunks, bridgeable) = WorldReads.Reach(read);
-        var walked = GroundReach.Read(chunks, DeclaredBoxes.Markers(read.Map), bridgeable, read.Map?.MaxBuildHeight);
+        var walked = WorldReads.Reach(read);
         if (walked is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to walk",
@@ -777,14 +774,12 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         var wanted = new List<Column>();
         foreach (var at in HttpContext.Request.Query["at"])
         {
-            var pair = (at ?? "").Split(',', StringSplitOptions.TrimEntries);
-            if (pair.Length != 2 || !int.TryParse(pair[0], out var x) || !int.TryParse(pair[1], out var z))
+            if (FindingQuery.Column(at) is not { } column)
             {
-                await Refusals.UnreadableAsync(HttpContext, "unreadable column",
-                    $"the request's `at` '{at}' is not two whole numbers x,z", ct, field: "at");
+                await Refusals.UnreadableAsync(HttpContext, "unreadable column", FindingQuery.Unreadable(at), ct, field: "at");
                 return;
             }
-            wanted.Add((x, z));
+            wanted.Add(column);
         }
         if (wanted.Count == 0)
         {
@@ -802,8 +797,7 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
             return;
         }
 
-        var stacks = ColumnReport.Render(
-            PgmStudio.Minecraft.Anvil.AnvilRegion.FromWorld(read.Built.World), wanted);
+        var stacks = ColumnReport.Render(read.Built.World, wanted);
 
         var surface = read.Built.Surface;
 

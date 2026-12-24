@@ -65,7 +65,6 @@ public static class MapExport
             // refused by name rather than silently read as though nothing had been placed.
             return Refuse("dressing document invalid", [ex.Finding], 422);
         }
-        // Every other exception reaches the caller.
     }
 
     /// <summary>Builds the world of a sketch map and writes its <c>map.xml</c>, with <paramref name="decorate"/> run before the document is judged.</summary>
@@ -124,33 +123,40 @@ public static class MapExport
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
     {
         var gates = new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk);
+        var documents = new MapDocuments(intent, layoutJson, placesJson);
         if (built.Ended is { } ended)
         {
             gates.Asked(CheckStation.Document, [(MapCriteria.CannotBePlayed, new Findings(ended.Findings)),
-                .. Drawn(intent, layoutJson, placesJson).Where(asked => asked.Gate == DocumentChecks.PlayGate)]);
+                Played(documents)]);
             return gates;
         }
 
         gates.Asked(CheckStation.World, Checks.Each(CheckStation.World, built));
-        try { AskFinished(gates, doc, built, intent, layoutJson, decorate, accounts, placesJson); }
+        try { AskFinished(gates, doc, built, documents, decorate, accounts); }
         catch (Exception fault) when (gates.Refusal is not null && fault is not DressingParseException) { }
         return gates;
     }
 
     private static void AskFinished(
-        ExportGates gates, Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson, Action<Dict>? decorate,
-        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts, string? placesJson)
+        ExportGates gates, Dict doc, BuiltWorld built, MapDocuments documents, Action<Dict>? decorate,
+        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts)
     {
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
         decorate?.Invoke(doc);
-        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.SchematicBuilders, accounts);
+        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.ObjectBuilders, accounts);
 
-        gates.Asked(CheckStation.Document, [.. Drawn(intent, layoutJson, placesJson)
-            .Select(asked => asked.Gate == DocumentChecks.PlayGate ? asked : (asked.Gate, asked.Findings.AsComplaints()))]);
+        gates.Asked(CheckStation.Document, [Played(documents),
+            (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]);
         gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
         gates.Walk = MapWalk.Built(built, doc);
         gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, gates.Walk));
+    }
+
+    private static (string Gate, Findings Findings) Played(MapDocuments documents)
+    {
+        var play = DocumentCheck.Play(documents);
+        return (ExportGates.Play, documents.LayoutJson is null ? play.AsComplaints() : play);
     }
 
     private static MapExportResult Past(ExportGates gates, bool overrideRefusals, Func<MapExportResult> rest)
@@ -160,9 +166,6 @@ public static class MapExport
         try { return rest(); }
         catch (Exception fault) when (fault is not DressingParseException) { return new(refusal, null, null); }
     }
-
-    private static IReadOnlyList<(string Gate, Findings Findings)> Drawn(MapIntent intent, string? layoutJson, string? placesJson) =>
-        Checks.Each(CheckStation.Document, new MapDocuments(intent, layoutJson, placesJson));
 
     /// <summary>What an export that went ahead carries: every finding the stations raised, each refusal among
     /// them as a complaint, and ahead of them one <see cref="ExportRules.RefusalsOverridden"/> naming the rules that

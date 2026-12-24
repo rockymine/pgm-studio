@@ -489,7 +489,7 @@ public sealed class SketchLayoutCheckTests
     private static string Stack(params (string Id, double BaseY, string? Thing)[] layers) =>
         """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"things":["""
         + string.Join(",", layers.Select(layer => layer.Thing).OfType<string>().Distinct()
-                                 .Select(thing => $$"""{"id":"{{thing}}","kind":"schematic"}"""))
+                                 .Select(thing => $$"""{"id":"{{thing}}","kind":"object"}"""))
         + """],"layers":["""
         + string.Join(",", layers.Select(layer =>
             $$"""{"id":"{{layer.Id}}","base_y":{{layer.BaseY}}"""
@@ -500,7 +500,7 @@ public sealed class SketchLayoutCheckTests
     [Test]
     public async Task A_layer_naming_a_thing_the_sketch_does_not_state_is_refused()
     {
-        var unstated = Stack(("ground", 0, null), ("top", 40, "balloon")).Replace("\"things\":[{\"id\":\"balloon\",\"kind\":\"schematic\"}]", "\"things\":[]");
+        var unstated = Stack(("ground", 0, null), ("top", 40, "balloon")).Replace("\"things\":[{\"id\":\"balloon\",\"kind\":\"object\"}]", "\"things\":[]");
         var finding = SketchLayoutCheck.Check(unstated).Single(finding => finding.Rule == SketchRules.ThingNotStated);
         await Assert.That(finding.Refuses).IsTrue();
         await Assert.That(finding.Subjects).IsEquivalentTo(new[] { "top" });
@@ -581,7 +581,7 @@ public sealed class SketchRecipeGateTests
         var findings = SketchLayoutCheck.Check(WithDressing(
             """
             {"props":[{"kind":"tree","id":"t1","x":0,"z":0,"style":"oak-10"}],
-             "styles":{"oak-10":{"kind":"tree","form":"template","species":"oak","height":10}}}
+             "styles":{"oak-10":{"kind":"tree","species":"oak","height":10}}}
             """));
 
         await Assert.That(findings.Any(f => f.Rule == SketchRules.RecipeNotStated)).IsFalse();

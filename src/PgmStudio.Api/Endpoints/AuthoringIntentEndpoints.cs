@@ -418,11 +418,11 @@ public sealed class IntentPutEndpoint(MapRepository repo, MapReader reader, MapW
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
         var body = await RawBody.ReadAsync(HttpContext, ct);
-        Complaints.Unread(HttpContext, body, IntentWrite.Stated(body));
+        Complaints.Unread(HttpContext, body, StatedIntent.Read(body));
 
         var applied = await IntentWrite.StoreAndProjectAsync(repo, reader, writer, artifacts, features, players, slug,
             map.Id, body, Revisions.Expected(HttpContext), ct);
-        if (applied.Status() == 200 && IntentWrite.Stated(body) is { } stated)
+        if (applied.Status() == 200 && StatedIntent.Read(body) is { } stated)
             Complaints.Add(HttpContext, new Findings(WoolTeams.Monuments(stated)));
         await Send.ResponseAsync(applied.Body(HttpContext), applied.Status(), ct);
     }

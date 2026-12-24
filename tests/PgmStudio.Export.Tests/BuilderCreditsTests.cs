@@ -1,3 +1,4 @@
+using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -63,10 +64,10 @@ public sealed class BuilderCreditsTests
         await Assert.That(People(doc).Count).IsEqualTo(2);
     }
 
-    /// <summary>A schematic's builder is credited for the schematics, and a person who built a tree and a
-    /// schematic on one map is credited once, for the trees.</summary>
+    /// <summary>An object's builder is credited for the objects, and a person who built a tree and an
+    /// object on one map is credited once, for the trees.</summary>
     [Test]
-    public async Task A_schematic_builder_is_credited_once_for_the_schematics()
+    public async Task An_objects_builder_is_credited_once_for_the_objects()
     {
         var doc = new Dict();
         BuilderCredits.Apply(doc, ["rockymine"], ["rockymine", "carpenter"]);
@@ -74,7 +75,7 @@ public sealed class BuilderCreditsTests
             .IsEquivalentTo(new (object?, object?)[]
             {
                 ("rockymine", BuilderCredits.TreeContribution),
-                ("carpenter", BuilderCredits.SchematicContribution),
+                ("carpenter", BuilderCredits.ObjectContribution),
             });
     }
 
@@ -85,7 +86,7 @@ public sealed class BuilderCreditsTests
     {
         var styles = string.Join(",", Enumerable.Range(1, BuilderCredits.MaxResolved + 2).Select(n =>
             $$$"""
-            "t{{{n}}}":{"kind":"tree","form":"copied","body":[[0,0,0,17,0]],"builder":"builder{{{n}}}"}
+            "t{{{n}}}":{"kind":"recipe","label":"tree","parts":[{"name":"trunk","blocks":[[0,0,0,17,0]]}],"builder":"builder{{{n}}}"}
             """));
         var layout = """{"dressing":{"props":[],"styles":{""" + styles + "}}}";
         var named = BuilderCredits.Named(layout);
@@ -95,17 +96,16 @@ public sealed class BuilderCreditsTests
 
     // ── on the way to map.xml ─────────────────────────────────────────────────────────────────────────
 
-    /// <summary>One plate, with a copied tree standing on it whose recipe names <paramref name="builder"/>, or
-    /// names nobody; with no <paramref name="cut"/> the body is a schematic.</summary>
-    private static string Board(string? builder, bool cut = true) =>
+    /// <summary>One plate, with a stated recipe labelled <paramref name="label"/> standing on it that names
+    /// <paramref name="builder"/>, or nobody.</summary>
+    private static string Board(string? builder, string label = PieceKinds.Tree) =>
         """
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":10}],
          "groups":[]} }],
-         "dressing":{"styles":{"cut":{"kind":"tree","form":"copied","body":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,18,0]]
-        """ + (cut ? ",\"cut\":{\"world\":\"showcase\",\"x\":8,\"y\":1,\"z\":-493}" : "")
-            + (builder is null ? "" : $",\"builder\":\"{builder}\"") + """
-        }},"props":[{"kind":"tree","id":"t","x":0,"z":14,"seed":3,"style":"cut"}]}}
+         "dressing":{"styles":{"cut":{"kind":"recipe","parts":[{"name":"trunk","blocks":[[0,0,0,17,0],[0,1,0,17,0],[0,2,0,18,0]]}]
+        """ + $",\"label\":\"{label}\"" + (builder is null ? "" : $",\"builder\":\"{builder}\"") + """
+        }},"props":[{"kind":"recipe","id":"t","x":0,"z":14,"seed":3,"style":"cut"}]}}
         """;
 
     private static MapIntent Intent() => new()
@@ -131,14 +131,13 @@ public sealed class BuilderCreditsTests
         await Assert.That(anonymous.Xml!).DoesNotContain("<contributors>");
     }
 
-    /// <summary>A body written into the document with no cut stands as a schematic, and its builder is
-    /// credited for the schematics rather than the trees.</summary>
+    /// <summary>A recipe labelled object credits its builder for the objects rather than the trees.</summary>
     [Test]
-    public async Task A_body_with_no_cut_credits_its_builder_for_the_schematics()
+    public async Task A_recipe_labelled_object_credits_its_builder_for_the_objects()
     {
-        var credited = MapExport.BuildAndWrite(Doc(), Board("rockymine", cut: false), Intent());
+        var credited = MapExport.BuildAndWrite(Doc(), Board("rockymine", PieceKinds.Object), Intent());
         await Assert.That(credited.Refusal).IsNull().Because($"it answered {credited.Refusal?.Message}");
-        await Assert.That(credited.Xml!).Contains($"<contributor contribution=\"{BuilderCredits.SchematicContribution}\">rockymine</contributor>");
+        await Assert.That(credited.Xml!).Contains($"<contributor contribution=\"{BuilderCredits.ObjectContribution}\">rockymine</contributor>");
         await Assert.That(credited.Xml!).DoesNotContain(BuilderCredits.TreeContribution);
     }
 

@@ -146,3 +146,12 @@ src/PgmStudio.Export/Authors/Composition/Crossing/	PgmStudio.Build	PgmStudio.Exp
 src/PgmStudio.Export/Authors/Composition/Unit/	PgmStudio.Build	PgmStudio.Export	the composer writes a layout and an intent and builds nothing, so it stands with the authors in the middle layer
 src/PgmStudio.Import/ComposedBoardLibrary.cs	PgmStudio.Data	PgmStudio.Import	it composes boards and stores their rows, and Import is the lowest project that may use both the middle layer and the rows
 LibraryBoard.ComplaintsOf(string,MapIntent,int)	PgmStudio.Data	PgmStudio.Export	a composed board is complained of where it is composed, and Data may not use the middle layer
+src/PgmStudio.Build/Reading/MaterialCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/RoomCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/DocumentCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/PlacesCheck.cs	PgmStudio.Api	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Build/Reading/StatedIntent.cs	PgmStudio.Api	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
+src/PgmStudio.Vocabulary/Answer/DocumentBinding.cs	PgmStudio.Api	PgmStudio.Vocabulary	whether a document binds needs only the finding it answers, and every reader of one asks it
+StagedWorld.SideBySide(string,MapIntent,IReadOnlyList<string>,string?,bool)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
+StagedWorld.StagesOf(string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
+StageCopyRecipe.Signs(int,string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder

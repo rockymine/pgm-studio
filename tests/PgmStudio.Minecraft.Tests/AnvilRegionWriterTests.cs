@@ -129,6 +129,21 @@ public sealed class AnvilRegionWriterTests
     }
 
     [Test]
+    public async Task A_world_of_decoded_chunks_holds_the_blocks_it_was_decoded_from()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(5, 64, 5, Blocks.Stone);
+        world.SetBlock(3, 70, 9, Blocks.Wool, 14);
+        world.SetBlock(-1, 255, -1, Blocks.StainedClay, 5);
+
+        var decoded = VoxelWorld.Of(AnvilRegion.FromWorld(world));
+
+        await Assert.That(decoded.ChunkCoords.Order().SequenceEqual(world.ChunkCoords.Order())).IsTrue();
+        await Assert.That(decoded.ColumnsDifferingFrom(world)).IsEmpty();
+        await Assert.That(decoded.GetBlock(-1, 255, -1)).IsEqualTo((Blocks.StainedClay, 5));
+    }
+
+    [Test]
     public void FromWorld_does_not_disturb_a_later_file_write_of_the_same_world()
     {
         // A tile entity / entity NBT tag can only ever belong to one parent tree. FromWorld and Write both

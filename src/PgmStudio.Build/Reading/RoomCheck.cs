@@ -1,14 +1,12 @@
 using PgmStudio.Geom;
-using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Export;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The rules about a room the export stamps, asked of the room it resolves for each spawn and wool: whether the

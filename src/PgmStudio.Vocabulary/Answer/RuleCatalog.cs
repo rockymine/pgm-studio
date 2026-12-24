@@ -54,7 +54,6 @@ public static class RuleCatalog
 
     // ── the constants, and their own docstrings ──────────────────────────────────────────────────────────
 
-    // Every constant of the assembly that is shaped like a rule id, private and nested ones too.
     private static IEnumerable<RuleDoc> Declared(Assembly assembly)
     {
         var docs = Documentation(assembly);

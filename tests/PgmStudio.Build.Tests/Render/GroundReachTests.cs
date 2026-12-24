@@ -26,7 +26,7 @@ public sealed class GroundReachTests
             for (var x = 3; x <= 5; x++)
                 world.SetBlock(x, y, 0, Blocks.Stone);
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(world, markers: []);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ComponentCount).IsEqualTo(3)
@@ -42,7 +42,7 @@ public sealed class GroundReachTests
         for (var x = 0; x <= 3; x++) world.SetBlock(x, 5, 0, Blocks.Stone);
         for (var x = 4; x <= 8; x++) world.SetBlock(x, 10, 0, Blocks.Stone);   // a rise of five, at the bound
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(world, markers: []);
 
         await Assert.That(result!.ComponentCount).IsEqualTo(1)
             .Because("five blocks is the tallest rise that is still ground");
@@ -60,7 +60,7 @@ public sealed class GroundReachTests
                 world.SetBlock(x, 5, z, Blocks.Stone);
         // x = 2..4 stays void: nothing joins the two platforms.
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(world, markers: []);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ComponentCount).IsEqualTo(2);
@@ -75,7 +75,7 @@ public sealed class GroundReachTests
         world.SetBlock(0, 5, 2, Blocks.Stone);                // the west platform is the larger one
         GroundReach.Marker near = new(new BlockCuboid(0, 6, 0, 1, 7, 1), "spawn"), far = new(new BlockCuboid(6, 6, 1, 7, 7, 2), "goal");
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(world), [near, far])!;
+        var result = GroundReach.Read(world, [near, far])!;
 
         await Assert.That(result.CutOff).IsEquivalentTo([far]);
         await Assert.That(result.Stretches.Select(stretch => stretch.Count)).IsEquivalentTo([5, 4, 0]);
@@ -89,7 +89,7 @@ public sealed class GroundReachTests
         for (var x = 0; x <= 6; x++)
             world.SetBlock(x, 5, 0, Blocks.Stone);   // one continuous run
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(world, markers: []);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.ComponentCount).IsEqualTo(1);
@@ -102,7 +102,7 @@ public sealed class GroundReachTests
         world.SetBlock(0, 5, 0, Blocks.Stone);
         world.SetBlock(0, 6, 0, Blocks.Log);   // a trunk stood right on the ground blocks the headroom above it
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(world), markers: []);
+        var result = GroundReach.Read(world, markers: []);
 
         // Ground is found (the stone the trunk stands on), but the headroom check reads the trunk itself —
         // stepped past to find the ground, not stepped past again to clear the two cells above it — so the
@@ -144,7 +144,7 @@ public sealed class GroundReachTests
         var handed = Gap();
         handed.Add((0, 0));                                   // ground: stays ground
 
-        var result = GroundReach.Read(AnvilRegion.FromWorld(TwoPlatforms()), markers: [], handed);
+        var result = GroundReach.Read(TwoPlatforms(), markers: [], handed);
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.BridgeableCount).IsEqualTo(6);
@@ -157,7 +157,7 @@ public sealed class GroundReachTests
     public async Task A_partial_bridge_is_read_as_the_part_handed()
     {
         var result = GroundReach.Read(
-            AnvilRegion.FromWorld(TwoPlatforms()), markers: [], Gap(minZ: 0, maxZ: 0));
+            TwoPlatforms(), markers: [], Gap(minZ: 0, maxZ: 0));
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!.BridgeableCount).IsEqualTo(3);

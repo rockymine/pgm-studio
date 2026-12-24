@@ -28,7 +28,7 @@ public sealed class OverlayTests
     {
         var log = new WorldProvenance();
         var piece = new Piece(new PieceId(PieceKinds.Flora, "meadow", 0), new Placement(default, Height.OnGround, writes));
-        OverlayOperations.Lay(world, log, new GroundCover(piece, [Cell], new Dictionary<Column, int> { [Cell] = Top }, entries), (x, z) => (x, z));
+        OverlayOperations.Lay(world, log, new GroundCover(piece, [Cell], new Dictionary<Column, int> { [Cell] = Top }, entries), new MaskSurroundings(world, (x, z) => (x, z)));
         return log;
     }
 
@@ -80,6 +80,17 @@ public sealed class OverlayTests
         Lay(world, Writes.Yield, grass, Stack(1) with { Carried = [new BlockMask([(Blocks.Stone, null)])] }, Stack(1));
 
         await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air).Because("the second entry is the one laid and its course finds no stone");
+    }
+
+    [Test]
+    public async Task A_cover_whose_own_masks_do_not_hold_lays_none_of_its_entries()
+    {
+        var world = Ground(Blocks.Grass);
+        var piece = new Piece(new PieceId(PieceKinds.Snow, "alpine", 0), new Placement(default, Height.OnGround, Writes.Yield));
+        var cover = new GroundCover(piece, [Cell], new Dictionary<Column, int> { [Cell] = Top }, [Stack(1)]) { Masks = [new OwnerMask([PieceKinds.Shape], Below: true)] };
+        OverlayOperations.Lay(world, new WorldProvenance(), cover, new MaskSurroundings(world, (x, z) => (x, z)));
+
+        await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air);
     }
 
     [Test]

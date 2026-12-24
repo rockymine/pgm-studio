@@ -5,7 +5,7 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Build.Tests.Render;
 
 /// <summary>The textual section read-back: one vertical column, top block to bottom, over an in-memory
-/// <see cref="VoxelWorld"/> via <see cref="AnvilRegion.FromWorld"/>.</summary>
+/// <see cref="VoxelWorld"/>.</summary>
 public sealed class ColumnReportTests
 {
     [Test]
@@ -18,7 +18,7 @@ public sealed class ColumnReportTests
         world.SetBlock(5, 3, 5, Blocks.Grass);
         // air above — nothing recorded past y3
 
-        var result = ColumnReport.Render(AnvilRegion.FromWorld(world), [(5, 5)]);
+        var result = ColumnReport.Render(world, [(5, 5)]);
 
         var stack = result[(5, 5)];
         await Assert.That(stack.Count).IsEqualTo(4);
@@ -36,7 +36,7 @@ public sealed class ColumnReportTests
         var world = new VoxelWorld();
         world.SetBlock(0, 5, 0, Blocks.Stone);   // some other column, so the world is not empty
 
-        var result = ColumnReport.Render(AnvilRegion.FromWorld(world), [(9, 9)]);
+        var result = ColumnReport.Render(world, [(9, 9)]);
 
         // A void column is a real finding (a hole nothing covers), not the absence of one — the caller must
         // be able to tell "asked for and found nothing" from "never asked".
@@ -52,7 +52,7 @@ public sealed class ColumnReportTests
         world.SetBlock(1, 5, 0, Blocks.Stone);
         world.SetBlock(2, 5, 0, Blocks.Stone);
 
-        var result = ColumnReport.Render(AnvilRegion.FromWorld(world), [(1, 0)]);
+        var result = ColumnReport.Render(world, [(1, 0)]);
 
         await Assert.That(result.Count).IsEqualTo(1);
         await Assert.That(result[(1, 0)].Count).IsEqualTo(1);

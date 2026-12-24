@@ -64,7 +64,7 @@ public sealed class LibrarySeedTests
         {
             var row = trees.SingleOrDefault(row => row.CutX == tree.Foot.X && row.CutY == tree.Foot.Y && row.CutZ == tree.Foot.Z);
             await Assert.That(row?.Name).IsEqualTo(tree.Name);
-            await Assert.That(row!.Body).IsEqualTo(JsonSerializer.Serialize(tree.Style.Body));
+            await Assert.That(row!.Body).IsEqualTo(JsonSerializer.Serialize(tree.Body));
         }
         await Assert.That((await props.ListBouldersAsync()).Select(row => row.Name))
             .IsEquivalentTo(SeedFolder.Boulders.Select(boulder => boulder.Name));

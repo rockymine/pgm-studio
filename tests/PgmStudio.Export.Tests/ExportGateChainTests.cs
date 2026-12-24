@@ -173,7 +173,7 @@ public sealed class ExportGateChainTests
         var result = MapExport.BuildAndWrite(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools, overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo(DocumentChecks.PlayGate);
+        await Assert.That(result.Refusal!.Error).IsEqualTo(ExportGates.Play);
         await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
     }
 

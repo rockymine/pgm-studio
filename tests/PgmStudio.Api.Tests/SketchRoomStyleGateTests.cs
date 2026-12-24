@@ -18,7 +18,7 @@ namespace PgmStudio.Api.Tests;
 /// <para>Runs against the <c>pgm_studio_test</c> schema, so it runs serially with the other DB suites.</para>
 /// </summary>
 [NotInParallel("api-db")]
-public sealed class SketchMaterialGateTests
+public sealed class MaterialCheckTests
 {
     /// <summary>A board whose wool room has a door head of planks — which <c>HS1</c> refuses, since a door head is
     /// a stair.</summary>
@@ -236,7 +236,7 @@ public sealed class SketchMaterialGateTests
     [Test]
     public async Task A_null_where_a_material_states_a_number_is_refused_at_its_path()
     {
-        var refused = SketchMaterialGate.Check(MaterialLayout($",\"material\":{Cell}"), LayoutReading.Document).Refusals.ToList();
+        var refused = MaterialCheck.Check(MaterialLayout($",\"material\":{Cell}"), LayoutReading.Document).Refusals.ToList();
         await Assert.That(refused.Select(finding => finding.Rule)).Contains("RQ1");
         await Assert.That(refused.Single(finding => finding.Rule == "RQ1").Field)
             .IsEqualTo("layers.ground.shapes.rim.material.rise");
@@ -245,11 +245,11 @@ public sealed class SketchMaterialGateTests
     [Test]
     public async Task A_paint_rule_and_a_waters_bed_are_held_to_the_same_reading()
     {
-        var painted = SketchMaterialGate.Check(MaterialLayout("", paint: $"\"paint\":[{{\"material\":{Cell}}}],"),
+        var painted = MaterialCheck.Check(MaterialLayout("", paint: $"\"paint\":[{{\"material\":{Cell}}}],"),
             LayoutReading.Document).Refusals;
         await Assert.That(painted.Single().Field).IsEqualTo("paint[0].material.rise");
 
-        var bedded = SketchMaterialGate.Check(MaterialLayout("",
+        var bedded = MaterialCheck.Check(MaterialLayout("",
             modifiers: $"\"modifiers\":[{{\"id\":\"r\",\"op\":\"river\",\"bed_material\":{Cell}}}],"),
             LayoutReading.Document).Refusals;
         await Assert.That(bedded.Single().Field).IsEqualTo("modifiers[0].bed_material.rise");
@@ -259,7 +259,7 @@ public sealed class SketchMaterialGateTests
     public async Task A_material_that_states_its_numbers_passes()
     {
         var cell = Cell.Replace("\"rise\":null", "\"rise\":2");
-        await Assert.That(SketchMaterialGate.Check(MaterialLayout($",\"material\":{cell}"), LayoutReading.Document).Refuses)
+        await Assert.That(MaterialCheck.Check(MaterialLayout($",\"material\":{cell}"), LayoutReading.Document).Refuses)
             .IsFalse();
     }
 }

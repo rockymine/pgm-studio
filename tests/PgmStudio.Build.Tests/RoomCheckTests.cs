@@ -1,12 +1,10 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Export.Tests;
+namespace PgmStudio.Build.Tests;
 
 /// <summary>
 /// The rooms the export stamps, asked before it does: a red spawn on a 20-block region with a 12-block house and

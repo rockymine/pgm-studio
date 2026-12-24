@@ -1,7 +1,7 @@
 {
   "world": "tree-showcase",
   "trees": {
-    "small-olive-1": {"foot": [8, 1, -493], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    "small-olive-1": {"foot": [8, 1, -493], "builder": "rockymine", "body": [
       [-1,0,0,5,1],
       [0,0,0,5,1],
       [-2,0,1,5,1],
@@ -118,8 +118,8 @@
       [1,7,1,18,12],
       [0,7,2,18,14],
       [1,8,-2,18,12]
-    ]}},
-    "small-olive-2": {"foot": [30, 1, -494], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":8,"body":[
+    ]},
+    "small-olive-2": {"foot": [30, 1, -494], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -238,8 +238,8 @@
       [-2,7,2,18,14],
       [0,7,2,18,12],
       [1,7,3,18,12]
-    ]}},
-    "small-olive-3": {"foot": [50, 1, -494], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "small-olive-3": {"foot": [50, 1, -494], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -375,8 +375,8 @@
       [2,8,-1,18,14],
       [-2,8,0,18,14],
       [0,8,1,18,14]
-    ]}},
-    "large-pine-1": {"foot": [9, 1, -453], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":22,"body":[
+    ]},
+    "large-pine-1": {"foot": [9, 1, -453], "builder": "rockymine", "body": [
       [-1,0,0,5,5],
       [0,0,0,162,13],
       [-1,0,1,5,5],
@@ -688,8 +688,8 @@
       [0,20,1,18,14],
       [-1,21,1,18,14],
       [0,21,2,18,14]
-    ]}},
-    "large-pine-2": {"foot": [29, 1, -453], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":22,"body":[
+    ]},
+    "large-pine-2": {"foot": [29, 1, -453], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,5,5],
       [0,0,1,5,5],
@@ -995,8 +995,8 @@
       [0,20,1,18,14],
       [1,20,2,18,14],
       [1,21,1,18,14]
-    ]}},
-    "large-pine-3": {"foot": [50, 1, -453], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":20,"body":[
+    ]},
+    "large-pine-3": {"foot": [50, 1, -453], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,5,5],
       [0,0,1,5,5],
@@ -1252,8 +1252,8 @@
       [1,18,1,18,13],
       [0,18,2,18,13],
       [0,19,1,18,13]
-    ]}},
-    "large-pine-4": {"foot": [7, 1, -411], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":25,"body":[
+    ]},
+    "large-pine-4": {"foot": [7, 1, -411], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [0,0,0,162,13],
       [1,0,0,162,13],
@@ -1666,8 +1666,8 @@
       [1,23,4,18,13],
       [1,23,5,18,15],
       [1,24,4,18,12]
-    ]}},
-    "large-pine-5": {"foot": [28, 1, -412], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":26,"body":[
+    ]},
+    "large-pine-5": {"foot": [28, 1, -412], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [0,0,1,162,13],
       [1,0,1,162,13],
@@ -2109,8 +2109,8 @@
       [3,24,4,18,15],
       [3,24,6,18,14],
       [3,25,4,18,13]
-    ]}},
-    "tiny-spruce-1": {"foot": [7, 1, -368], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "tiny-spruce-1": {"foot": [7, 1, -368], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [2,0,0,162,12],
@@ -2185,8 +2185,8 @@
       [1,13,0,18,14],
       [1,13,1,18,14],
       [1,14,0,18,14]
-    ]}},
-    "tiny-spruce-2": {"foot": [29, 1, -368], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":14,"body":[
+    ]},
+    "tiny-spruce-2": {"foot": [29, 1, -368], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [0,0,1,162,12],
@@ -2246,8 +2246,8 @@
       [1,12,0,18,14],
       [0,12,1,18,14],
       [0,13,0,18,14]
-    ]}},
-    "tiny-spruce-3": {"foot": [50, 1, -367], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":12,"body":[
+    ]},
+    "tiny-spruce-3": {"foot": [50, 1, -367], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [-1,1,-3,18,14],
       [3,1,-1,18,14],
@@ -2307,8 +2307,8 @@
       [1,9,0,18,14],
       [0,10,1,18,14],
       [0,11,0,18,14]
-    ]}},
-    "tiny-spruce-4": {"foot": [70, 1, -368], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":14,"body":[
+    ]},
+    "tiny-spruce-4": {"foot": [70, 1, -368], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [1,0,1,162,12],
@@ -2381,8 +2381,8 @@
       [0,12,-1,18,14],
       [1,12,0,18,14],
       [1,13,0,18,14]
-    ]}},
-    "tiny-spruce-5": {"foot": [91, 1, -368], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":13,"body":[
+    ]},
+    "tiny-spruce-5": {"foot": [91, 1, -368], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [-2,1,-3,18,14],
@@ -2467,8 +2467,8 @@
       [1,11,0,18,14],
       [1,11,1,18,14],
       [1,12,0,18,14]
-    ]}},
-    "dark-oak-1": {"foot": [6, 1, -327], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":13,"body":[
+    ]},
+    "dark-oak-1": {"foot": [6, 1, -327], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [2,0,-1,162,13],
       [3,0,-1,162,13],
@@ -2918,8 +2918,8 @@
       [1,12,4,18,14],
       [2,12,4,18,14],
       [0,12,5,18,14]
-    ]}},
-    "dark-oak-2": {"foot": [27, 1, -327], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":13,"body":[
+    ]},
+    "dark-oak-2": {"foot": [27, 1, -327], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [2,0,-1,162,13],
       [3,0,-1,162,13],
@@ -3386,8 +3386,8 @@
       [4,12,1,18,14],
       [3,12,2,161,12],
       [4,12,2,161,12]
-    ]}},
-    "dark-oak-3": {"foot": [48, 1, -327], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":12,"body":[
+    ]},
+    "dark-oak-3": {"foot": [48, 1, -327], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [2,0,-1,162,13],
       [3,0,-1,162,13],
@@ -3831,8 +3831,8 @@
       [4,11,3,161,12],
       [1,11,4,161,12],
       [3,11,4,18,14]
-    ]}},
-    "tiny-oak-1": {"foot": [7, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-1": {"foot": [7, 1, -284], "builder": "rockymine", "body": [
       [0,0,-1,5,1],
       [1,0,-1,5,1],
       [0,0,0,5,1],
@@ -4068,8 +4068,8 @@
       [0,10,2,18,4],
       [1,10,2,18,4],
       [0,10,3,18,4]
-    ]}},
-    "tiny-oak-2": {"foot": [29, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-2": {"foot": [29, 1, -284], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [-1,0,0,5,1],
       [0,0,0,5,1],
@@ -4304,8 +4304,8 @@
       [-2,10,1,18,4],
       [-2,10,2,18,4],
       [-1,10,2,18,4]
-    ]}},
-    "tiny-oak-3": {"foot": [51, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":8,"body":[
+    ]},
+    "tiny-oak-3": {"foot": [51, 1, -284], "builder": "rockymine", "body": [
       [-1,0,0,5,1],
       [0,0,0,5,1],
       [-1,0,1,5,1],
@@ -4395,8 +4395,8 @@
       [0,7,-2,18,12],
       [1,7,-1,18,12],
       [0,7,0,18,12]
-    ]}},
-    "tiny-oak-4": {"foot": [70, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-4": {"foot": [70, 1, -284], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -4640,8 +4640,8 @@
       [1,10,1,18,4],
       [-1,10,2,18,4],
       [0,10,3,18,4]
-    ]}},
-    "tiny-oak-5": {"foot": [92, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-5": {"foot": [92, 1, -284], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [-1,0,1,5,1],
@@ -4890,8 +4890,8 @@
       [0,10,0,18,4],
       [-2,10,1,18,4],
       [-1,10,2,18,4]
-    ]}},
-    "tiny-oak-6": {"foot": [112, 1, -283], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-6": {"foot": [112, 1, -283], "builder": "rockymine", "body": [
       [0,0,-1,5,1],
       [1,0,-1,5,1],
       [0,0,0,5,1],
@@ -5140,8 +5140,8 @@
       [-1,10,0,18,4],
       [-1,10,1,18,4],
       [0,10,1,18,4]
-    ]}},
-    "tiny-oak-7": {"foot": [134, 1, -285], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-7": {"foot": [134, 1, -285], "builder": "rockymine", "body": [
       [0,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -5377,8 +5377,8 @@
       [0,10,3,18,4],
       [1,10,3,18,4],
       [0,10,4,18,4]
-    ]}},
-    "tiny-oak-8": {"foot": [155, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-8": {"foot": [155, 1, -284], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [-1,0,1,5,1],
       [0,0,1,5,1],
@@ -5619,8 +5619,8 @@
       [0,10,1,18,4],
       [2,10,1,18,4],
       [-1,10,2,18,4]
-    ]}},
-    "tiny-oak-9": {"foot": [175, 1, -284], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "tiny-oak-9": {"foot": [175, 1, -284], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -5841,8 +5841,8 @@
       [1,10,0,18,4],
       [-1,10,1,18,4],
       [0,10,1,18,4]
-    ]}},
-    "tall-spruce-1": {"foot": [8, 1, -242], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":27,"body":[
+    ]},
+    "tall-spruce-1": {"foot": [8, 1, -242], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,1,0,162,12],
       [0,2,0,162,12],
@@ -6180,8 +6180,8 @@
       [1,25,1,18,6],
       [-1,26,0,18,6],
       [0,26,0,18,6]
-    ]}},
-    "tall-spruce-2": {"foot": [28, 1, -241], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":27,"body":[
+    ]},
+    "tall-spruce-2": {"foot": [28, 1, -241], "builder": "rockymine", "body": [
       [1,0,-2,162,12],
       [1,0,-1,162,12],
       [2,0,-1,162,12],
@@ -6573,8 +6573,8 @@
       [1,26,-1,18,6],
       [0,26,0,18,6],
       [1,26,0,18,6]
-    ]}},
-    "tall-spruce-3": {"foot": [50, 1, -242], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":27,"body":[
+    ]},
+    "tall-spruce-3": {"foot": [50, 1, -242], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,1,0,162,12],
       [0,2,0,162,12],
@@ -6922,8 +6922,8 @@
       [0,26,0,18,6],
       [-1,26,1,18,6],
       [0,26,1,18,6]
-    ]}},
-    "sequoia-1": {"foot": [69, 1, -241], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":35,"body":[
+    ]},
+    "sequoia-1": {"foot": [69, 1, -241], "builder": "rockymine", "body": [
       [2,0,-2,162,12],
       [3,0,-2,162,12],
       [4,0,-2,162,12],
@@ -7528,8 +7528,8 @@
       [4,34,0,18,6],
       [1,34,1,18,6],
       [4,34,1,18,6]
-    ]}},
-    "tall-spruce-4": {"foot": [92, 1, -242], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":24,"body":[
+    ]},
+    "tall-spruce-4": {"foot": [92, 1, -242], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,1,0,162,12],
       [0,2,0,162,12],
@@ -7798,8 +7798,8 @@
       [-1,22,0,18,6],
       [0,22,0,18,6],
       [0,23,0,18,6]
-    ]}},
-    "tall-spruce-5": {"foot": [113, 1, -242], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":24,"body":[
+    ]},
+    "tall-spruce-5": {"foot": [113, 1, -242], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,1,0,162,12],
       [0,2,0,162,12],
@@ -8059,8 +8059,8 @@
       [0,22,0,18,6],
       [-1,22,1,18,6],
       [0,23,0,18,6]
-    ]}},
-    "tall-spruce-6": {"foot": [134, 1, -242], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":24,"body":[
+    ]},
+    "tall-spruce-6": {"foot": [134, 1, -242], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,1,0,162,12],
       [0,2,0,162,12],
@@ -8356,8 +8356,8 @@
       [0,22,0,18,6],
       [-1,22,1,18,6],
       [0,23,0,18,6]
-    ]}},
-    "tall-spruce-7": {"foot": [155, 1, -242], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":19,"body":[
+    ]},
+    "tall-spruce-7": {"foot": [155, 1, -242], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,1,0,162,12],
       [0,2,0,162,12],
@@ -8516,8 +8516,8 @@
       [1,17,0,18,6],
       [-1,17,1,18,6],
       [0,18,0,18,6]
-    ]}},
-    "acacia-1": {"foot": [7, 1, -201], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":8,"body":[
+    ]},
+    "acacia-1": {"foot": [7, 1, -201], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [1,0,1,162,12],
@@ -8691,8 +8691,8 @@
       [-3,7,2,161,12],
       [0,7,5,161,12],
       [1,7,5,161,12]
-    ]}},
-    "acacia-2": {"foot": [28, 1, -200], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "acacia-2": {"foot": [28, 1, -200], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [1,0,1,162,12],
@@ -8858,8 +8858,8 @@
       [0,8,2,161,12],
       [1,8,2,161,12],
       [1,8,3,161,12]
-    ]}},
-    "acacia-3": {"foot": [49, 1, -200], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "acacia-3": {"foot": [49, 1, -200], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [2,0,0,162,12],
@@ -9007,8 +9007,8 @@
       [-1,8,0,161,12],
       [1,8,0,161,12],
       [1,8,1,161,12]
-    ]}},
-    "acacia-4": {"foot": [70, 1, -201], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "acacia-4": {"foot": [70, 1, -201], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [1,0,0,162,12],
       [1,0,1,162,12],
@@ -9221,8 +9221,8 @@
       [3,8,5,161,12],
       [1,8,6,161,12],
       [2,8,6,161,12]
-    ]}},
-    "acacia-5": {"foot": [92, 1, -201], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "acacia-5": {"foot": [92, 1, -201], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,0,1,162,12],
       [1,0,1,162,12],
@@ -9387,8 +9387,8 @@
       [-1,8,5,161,12],
       [-2,8,6,161,4],
       [-1,8,6,161,12]
-    ]}},
-    "acacia-6": {"foot": [113, 1, -202], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "acacia-6": {"foot": [113, 1, -202], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,0,1,162,12],
       [0,0,2,162,12],
@@ -9571,8 +9571,8 @@
       [0,8,1,161,12],
       [-1,8,4,161,12],
       [-1,8,5,161,4]
-    ]}},
-    "acacia-7": {"foot": [133, 1, -202], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "acacia-7": {"foot": [133, 1, -202], "builder": "rockymine", "body": [
       [0,0,0,162,12],
       [0,0,1,162,12],
       [1,0,1,162,12],
@@ -9763,8 +9763,8 @@
       [-1,8,0,161,4],
       [-2,8,1,161,12],
       [-1,8,1,161,12]
-    ]}},
-    "oak-1": {"foot": [7, 1, -158], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "oak-1": {"foot": [7, 1, -158], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -10375,8 +10375,8 @@
       [5,16,-3,18,14],
       [6,16,-3,18,12],
       [3,16,-2,18,14]
-    ]}},
-    "oak-2": {"foot": [27, 1, -158], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "oak-2": {"foot": [27, 1, -158], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [2,0,-1,5,1],
       [0,0,0,5,1],
@@ -10997,8 +10997,8 @@
       [6,16,1,18,12],
       [6,16,2,18,14],
       [7,16,2,18,12]
-    ]}},
-    "oak-3": {"foot": [48, 1, -152], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "oak-3": {"foot": [48, 1, -152], "builder": "rockymine", "body": [
       [0,0,-1,5,1],
       [1,0,-1,5,1],
       [2,0,-1,5,1],
@@ -11608,8 +11608,8 @@
       [5,13,-2,18,14],
       [0,14,-5,18,14],
       [1,14,-5,18,12]
-    ]}},
-    "oak-4": {"foot": [68, 1, -155], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "oak-4": {"foot": [68, 1, -155], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [2,0,-1,5,1],
       [0,0,0,5,1],
@@ -12232,8 +12232,8 @@
       [4,16,-6,18,14],
       [6,16,-6,18,14],
       [7,16,-5,18,12]
-    ]}},
-    "olive-1": {"foot": [7, 1, -117], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-1": {"foot": [7, 1, -117], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [0,0,1,162,13],
@@ -12373,8 +12373,8 @@
       [1,8,0,161,13],
       [-2,8,3,161,13],
       [-1,8,3,161,13]
-    ]}},
-    "olive-2": {"foot": [27, 1, -117], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-2": {"foot": [27, 1, -117], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [2,0,0,162,13],
@@ -12513,8 +12513,8 @@
       [0,8,0,161,13],
       [2,8,4,161,13],
       [3,8,4,161,13]
-    ]}},
-    "olive-3": {"foot": [49, 1, -116], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-3": {"foot": [49, 1, -116], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [2,0,-1,162,13],
       [0,0,0,162,13],
@@ -12678,8 +12678,8 @@
       [3,8,3,161,13],
       [2,8,4,161,13],
       [3,8,4,161,13]
-    ]}},
-    "olive-4": {"foot": [69, 1, -115], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-4": {"foot": [69, 1, -115], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [2,0,-1,162,13],
       [0,0,0,162,13],
@@ -12826,8 +12826,8 @@
       [5,8,0,161,13],
       [5,8,2,161,13],
       [6,8,2,161,5]
-    ]}},
-    "olive-5": {"foot": [91, 1, -116], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":10,"body":[
+    ]},
+    "olive-5": {"foot": [91, 1, -116], "builder": "rockymine", "body": [
       [2,0,-1,162,13],
       [0,0,0,162,13],
       [1,0,0,162,13],
@@ -12997,8 +12997,8 @@
       [1,9,3,161,13],
       [2,9,3,161,13],
       [0,9,4,161,13]
-    ]}},
-    "dense-oak-1": {"foot": [7, 1, -75], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "dense-oak-1": {"foot": [7, 1, -75], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -13468,8 +13468,8 @@
       [3,14,2,18,4],
       [0,14,3,18,4],
       [1,14,3,18,12]
-    ]}},
-    "dense-oak-2": {"foot": [28, 1, -75], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "dense-oak-2": {"foot": [28, 1, -75], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -14192,8 +14192,8 @@
       [0,15,2,18,12],
       [2,15,2,18,12],
       [2,15,3,18,12]
-    ]}},
-    "dense-oak-3": {"foot": [49, 1, -74], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":14,"body":[
+    ]},
+    "dense-oak-3": {"foot": [49, 1, -74], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -14730,8 +14730,8 @@
       [3,13,0,18,4],
       [2,13,1,18,12],
       [1,13,2,18,4]
-    ]}},
-    "dense-oak-4": {"foot": [71, 1, -75], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":13,"body":[
+    ]},
+    "dense-oak-4": {"foot": [71, 1, -75], "builder": "rockymine", "body": [
       [-1,0,0,5,1],
       [0,0,0,5,1],
       [0,0,1,5,1],
@@ -15162,8 +15162,8 @@
       [2,12,2,18,12],
       [-2,12,3,18,4],
       [0,12,3,18,12]
-    ]}},
-    "dense-oak-5": {"foot": [91, 1, -75], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "dense-oak-5": {"foot": [91, 1, -75], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -15849,8 +15849,8 @@
       [-1,15,3,18,12],
       [1,15,3,18,12],
       [1,15,4,18,12]
-    ]}},
-    "dense-oak-6": {"foot": [112, 1, -74], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "dense-oak-6": {"foot": [112, 1, -74], "builder": "rockymine", "body": [
       [0,0,-1,5,1],
       [1,0,-1,5,1],
       [2,0,-1,5,1],
@@ -16641,8 +16641,8 @@
       [2,15,1,18,12],
       [4,15,1,18,12],
       [1,15,2,18,12]
-    ]}},
-    "dense-oak-7": {"foot": [134, 1, -74], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "dense-oak-7": {"foot": [134, 1, -74], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -17316,8 +17316,8 @@
       [0,14,0,18,12],
       [-2,14,1,18,12],
       [-1,14,2,18,12]
-    ]}},
-    "dense-oak-8": {"foot": [154, 1, -75], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "dense-oak-8": {"foot": [154, 1, -75], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [2,0,0,5,1],
@@ -18092,8 +18092,8 @@
       [0,14,6,18,12],
       [2,14,6,18,12],
       [0,14,7,18,4]
-    ]}},
-    "dense-oak-9": {"foot": [175, 1, -75], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "dense-oak-9": {"foot": [175, 1, -75], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [2,0,0,5,1],
@@ -18781,8 +18781,8 @@
       [0,14,2,18,12],
       [2,14,2,18,12],
       [2,14,3,18,12]
-    ]}},
-    "oak-5": {"foot": [7, 1, -32], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "oak-5": {"foot": [7, 1, -32], "builder": "rockymine", "body": [
       [0,0,-1,126,9],
       [1,0,-1,5,1],
       [2,0,-1,5,1],
@@ -19419,8 +19419,8 @@
       [0,15,4,18,12],
       [-1,15,5,18,12],
       [0,15,5,18,12]
-    ]}},
-    "oak-6": {"foot": [28, 1, -33], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "oak-6": {"foot": [28, 1, -33], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -20016,8 +20016,8 @@
       [-1,16,1,18,14],
       [3,16,1,18,14],
       [4,16,1,18,14]
-    ]}},
-    "oak-7": {"foot": [50, 1, -33], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "oak-7": {"foot": [50, 1, -33], "builder": "rockymine", "body": [
       [0,0,0,5,1],
       [1,0,0,5,1],
       [0,0,1,5,1],
@@ -20604,8 +20604,8 @@
       [0,15,1,18,14],
       [1,15,1,18,12],
       [0,15,2,18,14]
-    ]}},
-    "oak-8": {"foot": [70, 1, -31], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "oak-8": {"foot": [70, 1, -31], "builder": "rockymine", "body": [
       [1,0,-1,5,1],
       [0,0,0,5,1],
       [1,0,0,5,1],
@@ -21097,8 +21097,8 @@
       [-2,15,3,18,12],
       [-1,15,3,18,12],
       [-1,15,4,18,12]
-    ]}},
-    "oak-9": {"foot": [92, 1, -33], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "oak-9": {"foot": [92, 1, -33], "builder": "rockymine", "body": [
       [-1,0,0,5,1],
       [0,0,0,5,1],
       [0,0,1,5,1],
@@ -21588,8 +21588,8 @@
       [1,14,1,18,14],
       [2,14,1,18,14],
       [1,14,2,18,12]
-    ]}},
-    "birch-1": {"foot": [8, 1, 9], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "birch-1": {"foot": [8, 1, 9], "builder": "rockymine", "body": [
       [0,0,0,17,14],
       [0,0,1,17,14],
       [1,0,1,17,14],
@@ -21852,8 +21852,8 @@
       [-1,14,1,18,14],
       [0,14,1,18,14],
       [0,14,2,18,14]
-    ]}},
-    "birch-2": {"foot": [28, 1, 10], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "birch-2": {"foot": [28, 1, 10], "builder": "rockymine", "body": [
       [1,0,-1,17,14],
       [0,0,0,17,14],
       [1,0,0,17,14],
@@ -22167,8 +22167,8 @@
       [1,13,3,18,6],
       [1,14,0,18,14],
       [2,14,1,18,14]
-    ]}},
-    "birch-3": {"foot": [49, 1, 10], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":13,"body":[
+    ]},
+    "birch-3": {"foot": [49, 1, 10], "builder": "rockymine", "body": [
       [1,0,-1,17,14],
       [0,0,0,17,14],
       [1,0,0,17,14],
@@ -22395,8 +22395,8 @@
       [1,12,1,18,14],
       [1,12,2,18,14],
       [2,12,2,18,14]
-    ]}},
-    "birch-4": {"foot": [70, 1, 10], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":13,"body":[
+    ]},
+    "birch-4": {"foot": [70, 1, 10], "builder": "rockymine", "body": [
       [2,0,-1,17,14],
       [0,0,0,17,14],
       [1,0,0,17,14],
@@ -22666,8 +22666,8 @@
       [-2,12,1,18,14],
       [-3,12,2,18,14],
       [-1,12,2,18,14]
-    ]}},
-    "birch-5": {"foot": [91, 1, 10], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":14,"body":[
+    ]},
+    "birch-5": {"foot": [91, 1, 10], "builder": "rockymine", "body": [
       [1,0,-1,17,14],
       [0,0,0,17,14],
       [1,0,0,17,14],
@@ -22975,8 +22975,8 @@
       [2,13,-1,18,14],
       [1,13,0,18,14],
       [3,13,0,18,14]
-    ]}},
-    "birch-6": {"foot": [113, 1, 9], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "birch-6": {"foot": [113, 1, 9], "builder": "rockymine", "body": [
       [0,0,0,17,14],
       [0,0,1,17,14],
       [1,0,1,17,14],
@@ -23190,8 +23190,8 @@
       [1,14,0,18,14],
       [3,14,0,18,14],
       [1,14,1,18,14]
-    ]}},
-    "birch-7": {"foot": [133, 1, 9], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":11,"body":[
+    ]},
+    "birch-7": {"foot": [133, 1, 9], "builder": "rockymine", "body": [
       [0,0,0,17,14],
       [1,0,0,17,14],
       [1,0,1,17,14],
@@ -23423,8 +23423,8 @@
       [1,10,3,18,14],
       [2,10,3,18,14],
       [1,10,4,18,14]
-    ]}},
-    "birch-8": {"foot": [154, 1, 9], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":15,"body":[
+    ]},
+    "birch-8": {"foot": [154, 1, 9], "builder": "rockymine", "body": [
       [0,0,0,17,14],
       [0,0,1,17,14],
       [1,0,2,17,14],
@@ -23681,8 +23681,8 @@
       [1,14,1,18,6],
       [2,14,1,18,14],
       [1,14,2,18,6]
-    ]}},
-    "birch-9": {"foot": [175, 1, 10], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":12,"body":[
+    ]},
+    "birch-9": {"foot": [175, 1, 10], "builder": "rockymine", "body": [
       [1,0,-1,17,14],
       [0,0,0,17,14],
       [1,0,0,17,14],
@@ -23893,8 +23893,8 @@
       [1,11,-1,18,14],
       [1,11,0,18,14],
       [2,11,0,18,14]
-    ]}},
-    "birch-10": {"foot": [196, 1, 9], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "birch-10": {"foot": [196, 1, 9], "builder": "rockymine", "body": [
       [0,0,0,17,14],
       [1,0,0,17,14],
       [1,0,1,17,14],
@@ -24209,8 +24209,8 @@
       [0,15,3,18,14],
       [2,15,3,18,14],
       [0,15,4,18,14]
-    ]}},
-    "oak-10": {"foot": [8, 1, 50], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":18,"body":[
+    ]},
+    "oak-10": {"foot": [8, 1, 50], "builder": "rockymine", "body": [
       [0,0,0,17,12],
       [1,0,0,17,12],
       [0,0,1,17,12],
@@ -24828,8 +24828,8 @@
       [-3,17,4,18,4],
       [-2,17,4,18,4],
       [-4,17,5,18,4]
-    ]}},
-    "jungle-1": {"foot": [7, 1, 134], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":20,"body":[
+    ]},
+    "jungle-1": {"foot": [7, 1, 134], "builder": "rockymine", "body": [
       [0,0,0,17,15],
       [0,0,1,17,15],
       [1,0,1,17,15],
@@ -25113,8 +25113,8 @@
       [4,19,5,18,15],
       [5,19,5,18,12],
       [6,19,5,18,12]
-    ]}},
-    "jungle-2": {"foot": [29, 1, 137], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "jungle-2": {"foot": [29, 1, 137], "builder": "rockymine", "body": [
       [0,0,0,17,15],
       [1,0,0,17,15],
       [1,1,-1,17,15],
@@ -25318,8 +25318,8 @@
       [4,15,0,18,12],
       [3,16,-1,18,7],
       [2,16,0,18,4]
-    ]}},
-    "jungle-3": {"foot": [51, 1, 136], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "jungle-3": {"foot": [51, 1, 136], "builder": "rockymine", "body": [
       [0,0,0,17,15],
       [1,0,0,17,15],
       [0,0,1,17,15],
@@ -25541,8 +25541,8 @@
       [-4,14,4,18,15],
       [-2,15,-2,18,15],
       [0,15,-2,18,12]
-    ]}},
-    "jungle-4": {"foot": [72, 1, 135], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "jungle-4": {"foot": [72, 1, 135], "builder": "rockymine", "body": [
       [0,0,0,17,15],
       [0,0,1,17,15],
       [1,0,1,17,15],
@@ -25767,8 +25767,8 @@
       [0,15,2,18,12],
       [-4,15,6,18,7],
       [-2,16,1,18,15]
-    ]}},
-    "jungle-5": {"foot": [92, 1, 135], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "jungle-5": {"foot": [92, 1, 135], "builder": "rockymine", "body": [
       [0,0,0,17,15],
       [1,0,0,17,15],
       [2,1,-1,17,15],
@@ -25977,8 +25977,8 @@
       [-1,15,7,18,7],
       [-1,16,0,18,4],
       [-2,16,1,18,7]
-    ]}},
-    "jungle-6": {"foot": [113, 1, 135], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":17,"body":[
+    ]},
+    "jungle-6": {"foot": [113, 1, 135], "builder": "rockymine", "body": [
       [1,0,-1,17,15],
       [0,0,0,17,15],
       [1,0,0,17,15],
@@ -26209,8 +26209,8 @@
       [1,15,1,18,12],
       [-2,15,2,18,15],
       [-1,16,2,18,15]
-    ]}},
-    "willow-1": {"foot": [8, 1, 177], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "willow-1": {"foot": [8, 1, 177], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [0,0,1,162,13],
@@ -26461,8 +26461,8 @@
       [-2,15,0,18,12],
       [0,15,1,18,12],
       [-2,15,3,18,4]
-    ]}},
-    "willow-2": {"foot": [26, 1, 177], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "willow-2": {"foot": [26, 1, 177], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [0,0,1,162,13],
@@ -26704,8 +26704,8 @@
       [3,15,4,18,12],
       [2,15,5,18,12],
       [3,15,5,18,12]
-    ]}},
-    "willow-3": {"foot": [50, 1, 178], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "willow-3": {"foot": [50, 1, 178], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [0,0,1,162,13],
@@ -26968,8 +26968,8 @@
       [-4,14,-1,18,12],
       [-3,14,-1,18,4],
       [1,15,-3,18,12]
-    ]}},
-    "willow-4": {"foot": [71, 1, 177], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "willow-4": {"foot": [71, 1, 177], "builder": "rockymine", "body": [
       [2,0,-1,162,13],
       [0,0,0,162,13],
       [1,0,0,162,13],
@@ -27196,8 +27196,8 @@
       [-3,14,-2,162,13],
       [-4,14,-1,18,12],
       [-3,15,-2,18,4]
-    ]}},
-    "willow-5": {"foot": [93, 1, 179], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":16,"body":[
+    ]},
+    "willow-5": {"foot": [93, 1, 179], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [2,0,0,162,13],
@@ -27445,8 +27445,8 @@
       [0,15,0,18,4],
       [0,15,1,18,4],
       [3,15,3,18,12]
-    ]}},
-    "baobab-1": {"foot": [6, 1, 219], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":20,"body":[
+    ]},
+    "baobab-1": {"foot": [6, 1, 219], "builder": "rockymine", "body": [
       [3,0,-2,162,12],
       [4,0,-2,162,12],
       [2,0,-1,162,12],
@@ -28189,8 +28189,8 @@
       [4,19,2,18,2],
       [4,19,3,18,2],
       [5,19,4,18,2]
-    ]}},
-    "baobab-2": {"foot": [26, 1, 220], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":30,"body":[
+    ]},
+    "baobab-2": {"foot": [26, 1, 220], "builder": "rockymine", "body": [
       [3,0,-3,162,12],
       [4,0,-3,162,12],
       [5,0,-3,162,12],
@@ -29578,8 +29578,8 @@
       [3,29,7,18,2],
       [4,29,7,18,2],
       [3,29,8,18,2]
-    ]}},
-    "olive-6": {"foot": [8, 1, 261], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":8,"body":[
+    ]},
+    "olive-6": {"foot": [8, 1, 261], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [0,0,1,162,13],
@@ -29664,8 +29664,8 @@
       [0,6,3,161,13],
       [1,7,1,161,13],
       [0,7,2,161,13]
-    ]}},
-    "olive-7": {"foot": [28, 1, 261], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-7": {"foot": [28, 1, 261], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [0,0,0,162,13],
       [1,0,0,162,13],
@@ -29795,8 +29795,8 @@
       [1,7,0,161,13],
       [2,8,-3,161,13],
       [1,8,-2,161,5]
-    ]}},
-    "olive-8": {"foot": [48, 1, 262], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-8": {"foot": [48, 1, 262], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [1,0,1,162,13],
@@ -29912,8 +29912,8 @@
       [-1,8,-2,161,13],
       [1,8,-2,161,13],
       [0,8,-1,161,13]
-    ]}},
-    "olive-9": {"foot": [70, 1, 261], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":9,"body":[
+    ]},
+    "olive-9": {"foot": [70, 1, 261], "builder": "rockymine", "body": [
       [1,0,-1,162,13],
       [0,0,0,162,13],
       [0,0,1,162,13],
@@ -30027,8 +30027,8 @@
       [1,8,0,161,5],
       [1,8,1,161,13],
       [0,8,2,161,13]
-    ]}},
-    "olive-10": {"foot": [91, 1, 261], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":10,"body":[
+    ]},
+    "olive-10": {"foot": [91, 1, 261], "builder": "rockymine", "body": [
       [0,0,0,162,13],
       [1,0,0,162,13],
       [0,0,1,162,13],
@@ -30160,8 +30160,8 @@
       [-1,8,1,161,13],
       [-1,9,-1,161,5],
       [0,9,-1,161,5]
-    ]}},
-    "large-oak-1": {"foot": [7, 1, 302], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":18,"body":[
+    ]},
+    "large-oak-1": {"foot": [7, 1, 302], "builder": "rockymine", "body": [
       [0,0,0,17,12],
       [0,0,1,17,12],
       [1,0,1,17,12],
@@ -30921,8 +30921,8 @@
       [-1,17,3,18,12],
       [0,17,3,18,12],
       [1,17,3,18,12]
-    ]}},
-    "large-oak-2": {"foot": [27, 1, 304], "style": {"kind":"tree","form":"copied","builder":"rockymine","height":26,"body":[
+    ]},
+    "large-oak-2": {"foot": [27, 1, 304], "builder": "rockymine", "body": [
       [1,0,-1,17,12],
       [0,0,0,17,12],
       [1,0,0,17,12],
@@ -32099,6 +32099,6 @@
       [1,24,2,161,5],
       [2,24,2,161,5],
       [2,25,1,161,5]
-    ]}}
+    ]}
   }
 }

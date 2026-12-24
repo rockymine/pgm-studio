@@ -350,7 +350,7 @@ author built in a world and the cutter took out of it, and it carries its own **
 height is read off the body rather than stated, and it has no knob — it is retuned by cutting it again. Beside
 the body it carries its **cut**, `{world, x, y, z, at}`: the world directory it was cut from, the foot's world
 coordinates there and the time of the cut (UTC), which a template never carries. A copied tree states **no
-species**: it is made of the blocks it was cut with, so its row stores none and its recipe writes none, and a
+species**: it is made of the blocks it was cut with, so its row stores none, and a
 template saved without one is refused `RQ1` at `species`. Each form reads only its own fields, and the editor
 keeps every field while the form is switched: a body survives a look at what the same recipe would be as a
 template, and the species chosen for it is still chosen on the way back; the save keeps only what the form
@@ -389,8 +389,8 @@ dotnet run tools/seed-trees.cs ../pgm-studio-mapgen/corpus/tree-showcase --build
 ```
 
 **The cut is a file, and a re-cut of an unchanged world writes the same bytes.** Every tree the run cuts is
-written with its name, the foot it stands on in the world, and the recipe this library answers for it at
-`GET /api/tree-styles/{id}/json` — one body row to a line, so a re-cut diffs by the block — to
+written with its name, the foot it stands on in the world, its builder and its body — one row to a line, so a re-cut diffs by
+the block — to
 `src/PgmStudio.Build/Library/trees.json`, or to `--json=<file>`. That file is the one copy of the cut: a
 board asks the studio it is driven against for a tree by its name — `GET /tree-styles` lists them and
 `GET /tree-styles/{id}/json` answers the recipe — and since a seeded tree row is the folder's and refuses an edit
@@ -411,7 +411,8 @@ number; a copied tree has no number at all. So both kinds browse as one card eac
 builds them, and the editor's own stage draws the draft larger for the same reason: a recipe is tuned by
 watching one knob move the picture.
 
-**A pull copies the row into a map's own registry.** `GET /tree-styles/{id}/json` answers the recipe as a
+**A pull copies the row into a map's own registry.** A copied tree is answered as a recipe labelled `tree` with its foot, its
+trunk and its crown as parts, and its placement has the kind `recipe` (`docs/tools/sketch.md`). `GET /tree-styles/{id}/json` answers the recipe as a
 dressing document states it, and picking a card in the Decoration phase files it under the row's name in the
 sketch's `dressing.styles` and names that key on the placement. The registry is the **document's**: the export
 reads a stored layout and has no database to resolve a row against, and a shipped map must build the same way

@@ -477,7 +477,6 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         return (added, updated, claims);
     }
 
-    // One house as the save request an editor sends.
     private static RoomStyleSaveRequest HouseRequest(string house, HouseStyle style, Patterns patterns)
     {
         var bands = new List<RoomBandDto>();
@@ -651,7 +650,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
 
         foreach (var tree in cut.Trees)
         {
-            var seeded = PropStyleLibrary.RowOf(tree.Name, cut.World, tree.Foot, tree.Style);
+            var seeded = PropStyleLibrary.RowOf(cut.World, tree);
             seeded.CutAt = DateTime.UtcNow;
             await SeedTreeAsync(CutKey(tree.Foot), seeded,
                 row => row is { CutWorld.Length: > 0, CutX: { } x, CutY: { } y, CutZ: { } z }

@@ -58,7 +58,6 @@ public static class MapExportLoader
                                          places, overrideRefusals);
     }
 
-    // The account behind each builder the layout names, where one answers.
     private static async Task<IReadOnlyDictionary<string, (string Uuid, string Name)>> AccountsAsync(
         string layoutJson, PlayerLookup players, CancellationToken ct)
     {

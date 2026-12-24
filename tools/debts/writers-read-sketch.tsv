@@ -45,10 +45,12 @@ src/PgmStudio.Api/Services/SketchPreviews.cs	SketchPreviews.Of	1
 src/PgmStudio.Build/Paint/MapPaint.cs	MapPaint.Over	1
 src/PgmStudio.Build/Reading/BiomeScope.cs	BiomeScope.FieldOf	1
 src/PgmStudio.Build/Reading/BuildGround.cs	BuildGround.OfSketch	1
-src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	2
+src/PgmStudio.Build/Reading/BuildOptions.cs	BuildOptions.OfSketch	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.DocOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.StackWaterOf	1
 src/PgmStudio.Build/Reading/DressingScope.cs	DressingScope.SymmetryOf	1
+src/PgmStudio.Build/Reading/MaterialCheck.cs	MaterialCheck.Materials	2
+src/PgmStudio.Build/Reading/MaterialCheck.cs	MaterialCheck.UnreadableRooms	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Ground	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Of	1
 src/PgmStudio.Build/Reading/ProjectedLayout.cs	ProjectedLayout.Room	1
@@ -135,6 +137,3 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.SpecOf	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.TopsOf	2
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1
-src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.Materials	2
-src/PgmStudio.Export/SketchMaterialGate.cs	SketchMaterialGate.UnreadableRooms	1
-src/PgmStudio.Export/StagedWorld.cs	StagedWorld.BuildStagesOf	1

@@ -7,11 +7,6 @@ src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Flood	2	feature task 
 src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.PourOffEdges	2	feature task 4: water and lava
 src/PgmStudio.Build/Painting/TerrainPainter.cs	TerrainPainter.Paint	1	feature task 6: paint
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile..ctor	2	feature task 6: paint
-src/PgmStudio.Build/Render/ColumnReport.cs	ColumnReport.Render	1	imported worlds get a log
-src/PgmStudio.Build/Render/GroundReach.cs	GroundReach.Scan	1	imported worlds get a log
-src/PgmStudio.Build/Render/MirrorReport.cs	MirrorReport.Read	1	imported worlds get a log
-src/PgmStudio.Build/Render/SectionText.cs	SectionText.Gather	1	imported worlds get a log
-src/PgmStudio.Build/Render/SurfaceReport.cs	SurfaceReport.Scan	1	imported worlds get a log
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Banners	1	imported worlds get a log
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.DoorRuns	1	imported worlds get a log
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.FloorMarks	1	imported worlds get a log
@@ -22,4 +17,3 @@ src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Wools	1	imported
 src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	MonumentSliceExtractor.Extract	1	imported worlds get a log
 src/PgmStudio.Build/Scan/SurfaceExtractors.cs	SurfaceExtractors.BuildVolume	1	imported worlds get a log
 src/PgmStudio.Build/Suggest/WorldReader.cs	WorldReader.Read	1	imported worlds get a log
-src/PgmStudio.Export/BridgeableColumns.cs	BridgeableColumns.Of	1	imported worlds get a log

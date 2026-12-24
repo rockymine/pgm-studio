@@ -25,6 +25,7 @@ namespace PgmStudio.Build.Reading;
 /// <param name="StopAfter">The stage or carve the build ends with, or null.</param>
 /// <param name="DoorsOf">The doors a wool room is cut with, or null when stated.</param>
 /// <param name="PastRefusals">Whether a refusal at a stage's close leaves the build running.</param>
+/// <param name="MoveKinds">The wool the ground ends in by move, or null.</param>
 public sealed record BuildOptions(
     RoomShells Shells,
     MapPaint Paint,
@@ -36,16 +37,16 @@ public sealed record BuildOptions(
     ChestLoadouts Loadouts,
     string? StopAfter = null,
     Func<WoolIntent, IReadOnlyList<StatedDoor>>? DoorsOf = null,
-    bool PastRefusals = false)
+    bool PastRefusals = false,
+    StageWool? MoveKinds = null)
 {
     /// <summary>Everything a layout states for the stages after its ground, with the places its paint rules name.</summary>
     public static BuildOptions OfSketch(string layoutJson, string? placesJson = null)
     {
-        var stated = SketchLayout.Stated(layoutJson);
         return new BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
             TerrainThemeScope.PaintOf(layoutJson, placesJson),
-            SketchRasterizer.CarvesOf(stated),
+            SketchRasterizer.CarvesOf(layoutJson),
             DressingScope.PropsOf(layoutJson),
             SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),
             DressingScope.StackWaterOf(layoutJson),
