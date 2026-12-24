@@ -79,7 +79,6 @@ internal sealed class MapReport(
         if (await WorldReads.LoadAsync(http, map, reader, artifacts, ct) is not { } read) return null;
         var layoutJson = Encoding.UTF8.GetString(
             await artifacts.LoadLayoutAsync(map.Id, ct) ?? []);
-        var layout = SketchLayout.Stated(layoutJson);
         var built = read.Built;
         var surface = built.Surface;
         var reads = new List<MapReportReadDto>();
@@ -88,7 +87,7 @@ internal sealed class MapReport(
         reads.Add(Answered("findings", "findings", () => FindingsText(findings)));
 
         reads.Add(Answered("declines", "POST sketch/columns",
-            () => DeclinesText(built, SketchPreviews.Of(built, layout))));
+            () => DeclinesText(built, SketchPreviews.Of(built, layoutJson))));
 
         var preflight = await Preflights.OfAsync(map, reader, feature, artifacts, ct);
         reads.Add(Answered("preflight", "preflight", () => Preflights.Text(preflight)));
@@ -128,7 +127,7 @@ internal sealed class MapReport(
             reads.Add(Section(read, SectionAxis.AlongX, box.MinX, box.LastX, (box.MinZ + box.LastZ) / 2, every));
             reads.Add(Section(read, SectionAxis.AlongZ, box.MinZ, box.LastZ, (box.MinX + box.LastX) / 2, every));
 
-            foreach (var (name, piece) in Pieces(built, layout))
+            foreach (var (name, piece) in Pieces(built, layoutJson))
             {
                 var (centreX, centreZ) = ((piece.MinX + piece.LastX) / 2, (piece.MinZ + piece.LastZ) / 2);
                 var past = piece.Grown(Overshoot);
@@ -137,7 +136,7 @@ internal sealed class MapReport(
             }
         }
 
-        var routes = Routes(read, layout).ToList();
+        var routes = Routes(read, layoutJson).ToList();
         reads.AddRange(routes.Select(route => route.Read));
 
         reads.Add(Answered("themes", "themes/census?format=text",
@@ -264,7 +263,7 @@ internal sealed class MapReport(
         return Answered($"section along {along} at {across} {at}",
             Invariant($"section?axis={along}&from={from}&to={to}&at={at}&every={every}"),
             () => SectionText.Render(read.Built.World, read.Built.Provenance, read.Built.Surface, read.Built.Columns,
-                SketchLayer.GroundId, axis, from, to, at, null, null, 0, every));
+                LayoutText.GroundId, axis, from, to, at, null, null, 0, every));
     }
 
     private static MapReportReadDto TransectRead(string name, BuiltRead read, ColumnRect box,
@@ -291,7 +290,7 @@ internal sealed class MapReport(
     private static ColumnRect? Extent(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? null : ColumnRect.Around(surface.Keys);
 
-    private static IEnumerable<(string Name, ColumnRect Box)> Pieces(BuiltWorld built, SketchLayout? layout)
+    private static IEnumerable<(string Name, ColumnRect Box)> Pieces(BuiltWorld built, string layoutJson)
     {
         var (intent, standing) = (built.Intent, built.Standing);
         foreach (var (spawn, index) in intent.Spawns.Select((spawn, index) => (spawn, index)))
@@ -312,9 +311,9 @@ internal sealed class MapReport(
             yield return ($"{claim.Piece.Kind} {claim.Piece.Unit}",
                 ColumnRect.Around(claim.Cells));
 
-        var pieceOf = SketchLayout.Stack(layout).Where(layer => layer.OfPiece && layer.Id is { Length: > 0 })
+        var pieceOf = LayoutText.Layers(layoutJson).Where(layer => layer.OfPiece && layer.Id is { Length: > 0 })
                                                 .ToDictionary(layer => layer.Id!, layer => layer.Piece!, StringComparer.Ordinal);
-        var drawn = SketchRasterizer.DrawnPieces(layout);
+        var drawn = SketchRasterizer.DrawnPieces(layoutJson);
         foreach (var piece in (built.Columns ?? []).Where(segment => pieceOf.ContainsKey(segment.Layer))
                                                    .GroupBy(segment => pieceOf[segment.Layer]))
             yield return ($"piece {new PieceId(drawn.First(one => one.Id == piece.Key).Kind, piece.Key, 0)}",
@@ -323,10 +322,10 @@ internal sealed class MapReport(
 
     private static ColumnRect Around(Pt point, int reach) => ColumnRect.Around([Column.Holding(point.X, point.Z)]).Grown(reach);
 
-    private static IEnumerable<(MapReportReadDto Read, int? WorstStep)> Routes(BuiltRead read, SketchLayout? layout)
+    private static IEnumerable<(MapReportReadDto Read, int? WorstStep)> Routes(BuiltRead read, string layoutJson)
     {
         var (intent, standing) = (read.Built.Intent, read.Built.Standing);
-        var floors = (layout?.Layers ?? []).Where(layer => layer.Id is not null)
+        var floors = LayoutText.Layers(layoutJson)
                                            .GroupBy(layer => layer.Id!)
                                            .ToDictionary(group => group.Key, group => (int)group.First().BaseY);
         string End(Pt point, string? layer) =>

@@ -115,7 +115,7 @@ public static class MapSource
         // is a default instance, and a map stored from it is a map with none of what the document stated.
         Finding?[] unbindable =
         [
-            DocumentBinding.Unbindable("layout", drawnLayout, json => SketchLayout.Parse(json)),
+            LayoutText.Unreadable(drawnLayout, "layout"),
             StatedIntent.Unreadable(drawnIntent, "intent"),
             refinement is null ? null : DocumentBinding.Unbindable("refinement", refinement,
                 json => JsonSerializer.Deserialize<Refinement>(json, Refinement.Json)),
@@ -123,7 +123,7 @@ public static class MapSource
         if (unbindable.OfType<Finding>().ToList() is { Count: > 0 } unread)
             return new(new Refusal(400, "unreadable document", unread));
         Complaints.Unread(http, [
-            .. Unread("layout", drawnLayout, SketchLayout.Stated),
+            .. UnreadFields.OfLayout(drawnLayout).Select(field => $"layout.{field}"),
             .. Unread("intent", drawnIntent, StatedIntent.Read),
             .. Unread("refinement", refinement, Refinement.Stated)]);
 

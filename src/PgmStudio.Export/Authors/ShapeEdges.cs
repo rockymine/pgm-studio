@@ -17,8 +17,9 @@ public static class ShapeEdges
 {
     /// <summary>The edges of the shape at <paramref name="shapeId"/>, as text, or null where no shape carries that
     /// id.</summary>
-    public static string? Text(SketchLayout? layout, string shapeId)
+    public static string? Text(string layoutJson, string shapeId)
     {
+        var layout = SketchLayout.Stated(layoutJson);
         var layer = SketchLayout.Stack(layout).FirstOrDefault(drawn => drawn.Shapes.Any(shape => shape.Id == shapeId));
         if (layer?.Shapes.First(shape => shape.Id == shapeId) is not { } shape) return null;
 

@@ -46,13 +46,13 @@ public sealed class SketchTerraformTests
         SketchLayout.Parse(LayoutJson(modifiers, mode, roomShapes, otherLayers, fixes))!;
 
     private static int Top(SketchLayout layout, int x, int z, string layer = "ground") =>
-        SketchRasterizer.RasterizeColumns(layout).Single(column => column.X == x && column.Z == z && column.Layer == layer).YTop;
+        SketchRasterizer.RasterizeColumns(layout.ToJson()).Single(column => column.X == x && column.Z == z && column.Layer == layer).YTop;
 
     private static Dictionary<Column, int> Surfaces(SketchLayout layout) =>
         SketchRasterizer.WaterOf(layout).ToDictionary(column => column.Key, column => column.Value.Surface);
 
     private static Dictionary<Column, int> Tops(SketchLayout layout) =>
-        SketchRasterizer.RasterizeColumns(layout).Where(column => column.Layer == "ground")
+        SketchRasterizer.RasterizeColumns(layout.ToJson()).Where(column => column.Layer == "ground")
                         .ToDictionary(column => column.Cell, column => column.YTop);
 
     private const string Spawn = """
@@ -77,14 +77,14 @@ public sealed class SketchTerraformTests
         var layout = Layout("");
 
         await Assert.That(Top(layout, 20, 20)).IsEqualTo(8);
-        await Assert.That(SketchRasterizer.RasterizeColumns(layout).Count).IsEqualTo(40 * 40);
+        await Assert.That(SketchRasterizer.RasterizeColumns(layout.ToJson()).Count).IsEqualTo(40 * 40);
     }
 
     [Test]
     public async Task A_modifier_that_is_off_changes_nothing()
     {
-        var plain = SketchRasterizer.RasterizeColumns(Layout(""));
-        var off = SketchRasterizer.RasterizeColumns(Layout(Hill(extra: "\"off\": true,")));
+        var plain = SketchRasterizer.RasterizeColumns(Layout("").ToJson());
+        var off = SketchRasterizer.RasterizeColumns(Layout(Hill(extra: "\"off\": true,")).ToJson());
 
         await Assert.That(off.SequenceEqual(plain)).IsTrue();
     }
@@ -92,9 +92,9 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_modifier_the_build_does_not_know_changes_nothing()
     {
-        var plain = SketchRasterizer.RasterizeColumns(Layout(""));
+        var plain = SketchRasterizer.RasterizeColumns(Layout("").ToJson());
         var unknown = SketchRasterizer.RasterizeColumns(Layout(
-            """{ "id": "x", "op": "bogus", "mask": { "areas": [{ "kind": "board" }], "mirror": false } }"""));
+            """{ "id": "x", "op": "bogus", "mask": { "areas": [{ "kind": "board" }], "mirror": false } }""").ToJson());
 
         await Assert.That(unknown.SequenceEqual(plain)).IsTrue();
     }
@@ -102,8 +102,8 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task The_footprint_is_the_one_the_layers_drew()
     {
-        var plain = SketchRasterizer.RasterizeColumns(Layout("")).Select(column => column.Cell).ToHashSet();
-        var raised = SketchRasterizer.RasterizeColumns(Layout(Hill())).Select(column => column.Cell).ToHashSet();
+        var plain = SketchRasterizer.RasterizeColumns(Layout("").ToJson()).Select(column => column.Cell).ToHashSet();
+        var raised = SketchRasterizer.RasterizeColumns(Layout(Hill()).ToJson()).Select(column => column.Cell).ToHashSet();
 
         await Assert.That(raised.SetEquals(plain)).IsTrue();
     }
@@ -188,9 +188,9 @@ public sealed class SketchTerraformTests
                 "floor": 30, "height": 4 }
             ], "groups": [] } }
             """;
-        var plain = SketchRasterizer.RasterizeColumns(Layout("", otherLayers: "," + perched))
+        var plain = SketchRasterizer.RasterizeColumns(Layout("", otherLayers: "," + perched).ToJson())
                                     .Where(column => column.Layer == "perch").Min(column => column.YFloor);
-        var raised = SketchRasterizer.RasterizeColumns(Layout(Hill(), otherLayers: "," + perched))
+        var raised = SketchRasterizer.RasterizeColumns(Layout(Hill(), otherLayers: "," + perched).ToJson())
                                      .Where(column => column.Layer == "perch").Min(column => column.YFloor);
 
         await Assert.That(raised).IsGreaterThan(plain);
@@ -211,7 +211,7 @@ public sealed class SketchTerraformTests
                 "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 6, "rz": 6 } ], "mirror": false } } ] }
             """)!;
 
-        var middle = SketchRasterizer.RasterizeColumns(layout).Single(column => column.X == 20 && column.Z == 20);
+        var middle = SketchRasterizer.RasterizeColumns(layout.ToJson()).Single(column => column.X == 20 && column.Z == 20);
         await Assert.That(middle.YFloor).IsEqualTo(6);
         await Assert.That(middle.YTop).IsEqualTo(6);
     }
@@ -374,7 +374,7 @@ public sealed class SketchTerraformTests
         var off = Hill("idle", extra: "\"off\": true,");
         var layout = Layout(Hill() + "," + off + "," + BoardLevel);
 
-        var changes = SketchRasterizer.ModifierChanges(layout);
+        var changes = SketchRasterizer.ModifierChanges(layout.ToJson());
 
         var hilled = Tops(Layout(Hill()));
         var levelled = Tops(layout);
@@ -388,7 +388,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_layout_with_no_modifier_has_no_counts()
     {
-        await Assert.That(SketchRasterizer.ModifierChanges(Layout("")).Count).IsEqualTo(0);
+        await Assert.That(SketchRasterizer.ModifierChanges(Layout("").ToJson()).Count).IsEqualTo(0);
     }
 
     [Test]
@@ -468,8 +468,8 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_left_out_shape_is_not_counted_as_moved()
     {
-        var changes = SketchRasterizer.ModifierChanges(Layout(Hill(leaves: ", \"leaves\": [\"pad\"]"), roomShapes: Pad("")));
-        var all = SketchRasterizer.ModifierChanges(Layout(Hill(), roomShapes: Pad(""))).Single().Columns;
+        var changes = SketchRasterizer.ModifierChanges(Layout(Hill(leaves: ", \"leaves\": [\"pad\"]"), roomShapes: Pad("")).ToJson());
+        var all = SketchRasterizer.ModifierChanges(Layout(Hill(), roomShapes: Pad("")).ToJson()).Single().Columns;
 
         await Assert.That(changes.Single().Columns).IsEqualTo(all - 16);
     }

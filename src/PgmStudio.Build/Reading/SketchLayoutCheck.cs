@@ -98,7 +98,7 @@ public static class SketchLayoutCheck
         return LayoutFields.Finish.Of(layout).FirstOrDefault();
     }
 
-    public static Findings Check(SketchLayout? layout, LayoutReading reading = LayoutReading.Ground)
+    private static Findings Check(SketchLayout? layout, LayoutReading reading = LayoutReading.Ground)
     {
         if (layout is null) return Findings.None;
 

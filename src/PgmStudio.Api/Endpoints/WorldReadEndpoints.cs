@@ -363,7 +363,7 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
         if (Plane(read) is not { } plane) return null;
         var every = OptionalInt("every") is { } asked ? Math.Clamp(asked, 1, 8) : 1;
         return SectionText.Render(read.Built.World, read.Built.Provenance, read.Built.Surface, read.Built.Columns,
-            SketchLayer.GroundId, plane.Axis, OptionalInt("from") ?? -64, OptionalInt("to") ?? 64, plane.At,
+            LayoutText.GroundId, plane.Axis, OptionalInt("from") ?? -64, OptionalInt("to") ?? 64, plane.At,
             OptionalInt("ymin"), OptionalInt("ymax"), OptionalInt("depth") ?? 0, every);
     }
 }

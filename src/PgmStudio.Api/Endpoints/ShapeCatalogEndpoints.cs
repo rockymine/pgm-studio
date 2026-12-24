@@ -23,7 +23,7 @@ public sealed class ShapeCatalogEndpoint : EndpointWithoutRequest<CatalogPage>
     private static readonly Lazy<IReadOnlyDictionary<string, string>> Pictures =
         new(() => ShapeCatalog.All().ToDictionary(shape => shape.Id, shape => Picture(ComposedSketch.Of(shape.Plan))));
 
-    private static string Picture(ComposedSketch sketch) => LayoutPicture.Svg(sketch.Layout, sketch.Intent, CardScale);
+    private static string Picture(ComposedSketch sketch) => LayoutPicture.Svg(sketch.Layout.ToJson(), sketch.Intent, CardScale);
 
     public override void Configure()
     {

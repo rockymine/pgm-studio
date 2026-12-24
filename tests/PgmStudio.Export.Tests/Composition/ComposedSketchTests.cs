@@ -118,7 +118,7 @@ public sealed class ComposedSketchTests
     {
         var stack = SketchLayout.Stack(ComposedSketch.Of(ComposedBoards.Of(new ComposeRequest(12, seed: 1))).Layout);
         await Assert.That(stack.Count).IsEqualTo(1);
-        await Assert.That(stack[0].Id).IsEqualTo(SketchLayer.GroundId);
+        await Assert.That(stack[0].Id).IsEqualTo(LayoutText.GroundId);
         await Assert.That(stack[0].BaseY).IsEqualTo(0);
     }
 

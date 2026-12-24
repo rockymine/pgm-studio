@@ -13,11 +13,6 @@ public static class ProjectedLayout
 {
     private const string Symmetry = "symmetry";
 
-    private static readonly JsonSerializerOptions Sparse = new(SketchLayout.Json)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
-
     /// <summary>The layout with the intent's symmetry stated and its rooms drawn into the first layer.</summary>
     /// <param name="layoutJson">A stored layout, or one drawn in before.</param>
     /// <param name="intent">The game settings.</param>
@@ -29,17 +24,17 @@ public static class ProjectedLayout
         try { node = JsonNode.Parse(stored); }
         catch (JsonException) { return stored; }
         if (node is not JsonObject root) return stored;
-        if (intent.Symmetry is { } symmetry) root[Symmetry] = JsonSerializer.SerializeToNode(symmetry, Sparse);
+        if (intent.Symmetry is { } symmetry) root[Symmetry] = JsonSerializer.SerializeToNode(symmetry, SketchLayout.Sparse);
         if (root["layers"] is JsonArray { Count: > 0 } layers && layers[0]?["layout"]?["shapes"] is JsonArray shapes)
             foreach (var shape in RoomsIn(root, layers, intent, shellClearance))
-                shapes.Add(JsonSerializer.SerializeToNode(shape, Sparse));
+                shapes.Add(JsonSerializer.SerializeToNode(shape, SketchLayout.Sparse));
         return root.ToJsonString(SketchLayout.Json);
     }
 
     private static List<SketchShape> RoomsIn(
         JsonObject root, JsonArray layers, MapIntent intent, Func<WoolIntent, int>? shellClearance)
     {
-        var rooms = root["rooms"]?.Deserialize<Dictionary<string, RoomGround>>(Sparse);
+        var rooms = root["rooms"]?.Deserialize<Dictionary<string, RoomGround>>(SketchLayout.Sparse);
         var halls = layers.OfType<JsonObject>()
             .SelectMany(layer => layer["layout"]?["shapes"] as JsonArray ?? [])
             .Where(shape => shape?["operation"].Word() == ShapeOperations.Enclose)
@@ -74,15 +69,18 @@ public static class ProjectedLayout
         {
             var ground = Ground(shape);
             if (ground.IsEmpty) rooms.Remove(shape.Id);
-            else rooms[shape.Id] = JsonSerializer.SerializeToNode(ground, Sparse);
+            else rooms[shape.Id] = JsonSerializer.SerializeToNode(ground, SketchLayout.Sparse);
         }
         if (rooms.Count == 0) root.Remove("rooms");
         else if (rooms.Parent is null) root["rooms"] = rooms;
         return root.ToJsonString(SketchLayout.Json);
     }
 
-    /// <summary>The room shapes an intent draws, each with the ground stated for its id.</summary>
-    public static IEnumerable<SketchShape> RoomsOf(
+    /// <summary>The room shapes an intent draws, each with the ground the layout states for its id.</summary>
+    public static IEnumerable<SketchShape> RoomsOf(string layoutJson, MapIntent intent) =>
+        RoomsOf(intent, SketchLayout.Stated(layoutJson)?.Rooms);
+
+    private static IEnumerable<SketchShape> RoomsOf(
         MapIntent intent, IReadOnlyDictionary<string, RoomGround>? rooms, Func<WoolIntent, int>? shellClearance = null,
         IReadOnlySet<string>? halls = null)
     {

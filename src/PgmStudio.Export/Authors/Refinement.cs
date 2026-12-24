@@ -307,7 +307,7 @@ public sealed record Refinement
         foreach (var (entry, index) in added.OfType<JsonObject>().Select((entry, index) => (entry, index)))
         {
             var shape = entry.DeepClone().AsObject();
-            var layerId = shape[ShapeJoin.LayerKey]?.GetValue<string>() ?? groundId ?? SketchLayer.GroundId;
+            var layerId = shape[ShapeJoin.LayerKey]?.GetValue<string>() ?? groundId ?? LayoutText.GroundId;
             var groupId = shape[ShapeJoin.GroupKey]?.GetValue<string>();
             shape.Remove(ShapeJoin.LayerKey);
             shape.Remove(ShapeJoin.GroupKey);

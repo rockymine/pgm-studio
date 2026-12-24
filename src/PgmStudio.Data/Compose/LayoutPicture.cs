@@ -16,21 +16,19 @@ public static class LayoutPicture
     /// <summary>The edge every shape is outlined in: darker than the ground, so the shapes read without colour.</summary>
     private const string ShapeEdge = "#3b4150";
 
-    /// <summary>The ground of <paramref name="layout"/> as a <see cref="DebugBoard"/>: the top of every column it
-    /// raises with every shape's edge, and the spawn rooms, wool rooms and build areas of <paramref name="intent"/>
-    /// at every symmetry image.</summary>
-    public static DebugBoard Of(SketchLayout layout, MapIntent? intent = null)
+    /// <summary>The ground of a layout, its shapes' edges, and the rooms and build areas of <paramref name="intent"/>.</summary>
+    public static DebugBoard Of(string layoutJson, MapIntent? intent = null)
     {
         var board = new DebugBoard
         {
-            Heights = SketchRasterizer.Courses(SketchRasterizer.RasterizeColumns(layout))
+            Heights = SketchRasterizer.Courses(SketchRasterizer.RasterizeColumns(layoutJson))
                 .ToDictionary(column => column.Key, column => column.Value.Highest),
         };
-        foreach (var (_, _, _, columns) in SketchRasterizer.ShapeOutlines(layout))
+        foreach (var (_, _, _, columns) in SketchRasterizer.ShapeOutlines(layoutJson))
             board.Outline(columns, "", ShapeEdge);
         if (intent is null) return board;
 
-        foreach (var room in ProjectedLayout.RoomsOf(intent, layout.Rooms))
+        foreach (var room in ProjectedLayout.RoomsOf(layoutJson, intent))
         {
             var color = room.Role switch
             {
@@ -47,7 +45,7 @@ public static class LayoutPicture
         return board;
     }
 
-    /// <summary>The bare picture of <paramref name="layout"/>, <paramref name="cellPixels"/> pixels a block.</summary>
-    public static string Svg(SketchLayout layout, MapIntent? intent, int cellPixels) =>
-        DebugBoardSvg.Render(Of(layout, intent), DebugView.Bare(cellPixels));
+    /// <summary>The bare picture of <paramref name="layoutJson"/>, <paramref name="cellPixels"/> pixels a block.</summary>
+    public static string Svg(string layoutJson, MapIntent? intent, int cellPixels) =>
+        DebugBoardSvg.Render(Of(layoutJson, intent), DebugView.Bare(cellPixels));
 }

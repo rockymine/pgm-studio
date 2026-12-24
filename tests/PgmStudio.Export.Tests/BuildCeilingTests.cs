@@ -120,7 +120,7 @@ public sealed class BuildCeilingTests
     {
         var onGround = Intent() with
         {
-            Wools = [.. Intent().Wools!.Select(wool => wool with { Layer = SketchLayer.GroundId })],
+            Wools = [.. Intent().Wools!.Select(wool => wool with { Layer = LayoutText.GroundId })],
         };
         var flown = WorldBuilder.Build(Flown, onGround);
         var grounded = WorldBuilder.Build(Flat, onGround);

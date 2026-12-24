@@ -32,7 +32,7 @@ public sealed class SketchLayoutStackTests
     {
         var stack = SketchLayout.Stack(SketchLayout.Parse(Stacked(GroundLayer)));
         await Assert.That(stack.Count).IsEqualTo(1);
-        await Assert.That(stack[0].Id).IsEqualTo(SketchLayer.GroundId);
+        await Assert.That(stack[0].Id).IsEqualTo(LayoutText.GroundId);
         await Assert.That(stack[0].Shapes.Count).IsEqualTo(1);
     }
 
