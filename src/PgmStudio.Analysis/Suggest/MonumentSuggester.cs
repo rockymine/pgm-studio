@@ -69,25 +69,6 @@ public sealed record MonumentCandidate(
 /// </summary>
 public static class MonumentSuggester
 {
-    // Wall-sign (id 68) facing → unit vector the readable face points (= toward the monument horizontally).
-    // Derived from the corpus modal offsets (data 2→(0,1,1), 3→(0,1,-1), 4→(1,1,0), 5→(-1,1,0)).
-    private static readonly IReadOnlyDictionary<int, (int dx, int dz)> WallSignFacing = new Dictionary<int, (int, int)>
-    {
-        [2] = (0, 1), [3] = (0, -1), [4] = (1, 0), [5] = (-1, 0),
-    };
-
-    // Pedestal neighbour offsets for the geometry terrain-reject rules (§4.1).
-    private static readonly (int dx, int dz)[] Faces = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-    private static readonly (int dx, int dz)[] Neighbours8 =
-        [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
-
-    // Item-frame Facing byte (the front-facing dir) → horizontal offset to the block it's mounted on:
-    // support = (TileX,TileY,TileZ) + this. Front faces away from the wall, so the wall is the opposite side.
-    private static readonly IReadOnlyDictionary<int, (int dx, int dz)> FrameSupport = new Dictionary<int, (int, int)>
-    {
-        [0] = (0, -1), [1] = (1, 0), [2] = (0, 1), [3] = (-1, 0),
-    };
-
     /// <summary>Block id directly below the monument → its <see cref="PedestalKind"/> (the single
     /// id↔kind table; <c>PedestalMatches</c> and the authoring/auto-style tooling both go through it).</summary>
     public static PedestalKind ClassifyPedestal(int belowId) => belowId switch
@@ -150,13 +131,13 @@ public static class MonumentSuggester
             var text = sign.Text;
             if (!IsMonumentLabel(text)) continue;
             if (!blocks.TryGetValue((sign.X, sign.Y, sign.Z), out var sb) || sb.Id != Blocks.WallSign) continue;
-            if (!WallSignFacing.TryGetValue(sb.Data, out var f)) continue;
+            if (BlockGeometry.Front(sb.Data) is not { } front) continue;
+            var (besideX, besideZ) = new Column(sign.X, sign.Z).Toward(front.Opposite());
             var color = ColorFromText(text);
-            // Beside placements — the wall sign faces the monument (sign + facing); always tried.
             var placements = new List<BlockPlace>
             {
-                (sign.X + f.dx, sign.Y + 1, sign.Z + f.dz),   // beside, monument above (sign mounted below it)
-                (sign.X + f.dx, sign.Y - 1, sign.Z + f.dz),   // beside, monument below (sign caps it)
+                (besideX, sign.Y + 1, besideZ),
+                (besideX, sign.Y - 1, besideZ),
             };
             // In-column placements — the sign sits in the monument's OWN column (e.g. nutrient's "v WOOL v"
             // capping the cell). Only when the sign's column isn't empty: a real in-column monument has a
@@ -243,7 +224,7 @@ public static class MonumentSuggester
                 // ACCESSIBLE: the cell needs ≥1 air horizontal neighbour, else it's a sealed pocket in terrain,
                 // not a placeable monument (corpus: 99.7% of these monuments have an open side). Cell-level
                 // accessibility, which is a narrower question than whether the pedestal is buried or the sky open.
-                if (Faces.All(f => blocks.ContainsKey((x + f.dx, y + 1, z + f.dz)))) continue;
+                if (new Column(x, z).Beside().All(side => blocks.ContainsKey((side.X, y + 1, side.Z)))) continue;
                 // A clay FLOOR with a cap (≥3 same-clay neighbours) is terrain, not an isolated clay pedestal.
                 if (below.Id == Blocks.StainedClay && SameMassNeighbours(x, y, z, Blocks.StainedClay) >= 3) continue;
                 candidates.Add(new MonumentCandidate(x, y + 1, z, "geometry", below.Id, below.Data, above.Id, above.Data,
@@ -269,7 +250,7 @@ public static class MonumentSuggester
         // ── geometry clay-mass terrain-reject helper (§4.1) ─────────────────────────────────────
         // Same-material neighbours of the pedestal among its 8 (a clay block in a clay mass has many).
         int SameMassNeighbours(int x, int y, int z, int id) =>
-            Neighbours8.Count(n => blocks.TryGetValue((x + n.dx, y, z + n.dz), out var b) && b.Id == id);
+            new Column(x, z).Beside(Neighbours.Eight).Count(side => blocks.TryGetValue((side.X, y, side.Z), out var b) && b.Id == id);
     }
 
     /// <summary>

@@ -24,15 +24,14 @@ public static class SymmetrySupport
             var id = isl.GetProperty("id").GetInt32();
             if (exclude.Contains(id)) continue;
             var b = isl.GetProperty("bounds");
-            double b0 = b[0].GetDouble(), b1 = b[1].GetDouble(), b2 = b[2].GetDouble(), b3 = b[3].GetDouble();
             var exterior = new List<(double, double)>();
             if (isl.TryGetProperty("polygon", out var poly) && poly.TryGetProperty("coordinates", out var rings)
                 && rings.ValueKind == JsonValueKind.Array && rings.GetArrayLength() > 0)
                 foreach (var pt in rings[0].EnumerateArray())
                     exterior.Add((pt[0].GetDouble(), pt[1].GetDouble()));
             islands.Add(new SymmetryDetector.Island(
-                id, isl.GetProperty("block_count").GetInt32(),
-                (b0 + b2) / 2.0, (b1 + b3) / 2.0, exterior, [b0, b1, b2, b3]));
+                id, isl.GetProperty("block_count").GetInt32(), exterior,
+                new Rectangle(b[0].GetDouble(), b[1].GetDouble(), b[2].GetDouble(), b[3].GetDouble())));
         }
         return islands;
     }

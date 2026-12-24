@@ -10,8 +10,8 @@ public sealed class SymmetryDetectorTests
     // Two equal squares mirrored across x=5 → centre (5,1); mirror_x / mirror_z / rot_180 all hold.
     private static readonly SymmetryDetector.Island[] MirroredSquares =
     [
-        new(1, 4, 1, 1, [(0, 0), (0, 2), (2, 2), (2, 0), (0, 0)], [0, 0, 2, 2]),
-        new(2, 4, 9, 1, [(8, 0), (8, 2), (10, 2), (10, 0), (8, 0)], [8, 0, 10, 2]),
+        new(1, 4, [(0, 0), (0, 2), (2, 2), (2, 0), (0, 0)], new(0, 0, 2, 2)),
+        new(2, 4, [(8, 0), (8, 2), (10, 2), (10, 0), (8, 0)], new(8, 0, 10, 2)),
     ];
 
     [Test]
@@ -37,7 +37,7 @@ public sealed class SymmetryDetectorTests
     [Test]
     public async Task An_image_that_lands_between_the_columns_is_shared_by_area()
     {
-        var r = SymmetryDetector.Detect([new(1, 6, 1.5, 1, [(0, 0), (3, 0), (3, 2), (0, 2)], [0, 0, 3, 2])]);
+        var r = SymmetryDetector.Detect([new(1, 6, [(0, 0), (3, 0), (3, 2), (0, 2)], new(0, 0, 3, 2))]);
 
         await Assert.That(r.Modes.First(m => m.Type == "rot_90").Confidence).IsEqualTo(0.5);
         await Assert.That(r.Modes.First(m => m.Type == "rot_180").Confidence).IsEqualTo(1.0);
