@@ -502,6 +502,19 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       and their image 6 to 9 gives 7, which mirrors to -8. `ColumnRect.Centre` answers the lower middle, -9 and 7. Let one
       member of `ColumnRect` answer the middle that mirrors, and let the 8 places ask it. It is another question than RP180,
       which takes the held cell nearest the mean of a group of cells.
+      Three places in `Export/Request/WorldViews.cs` belong to it, and the code check does not see them: `Middle` shifts a
+      rectangle by half a block to get its centre, `MiddleColumn` cuts that centre toward zero, and `Framed` rounds the eye's
+      place with `Math.Round`. The honest form is `Column.Holding` of the true centre moved along the way. It differs only
+      where a half is exact, and there the camera moves by one block.
+- [ ] **TS273 — The suggested views ask the one line of sight.** `WorldViews.Clear` reads the way to a thing at four places a
+      block, and it passes over the corners of some blocks. `Sight.FirstBlocker` walks every block on the line. With that
+      walk 30 of 2,037 suggested views on 226 stored boards take another stand: `spec-tour-composer` looks at its first wool
+      from (-9, 84) in place of (-9, 87). `Clear` also asks the eye's own block, which `Sight` leaves out. It waits for
+      Michael, with the other walks of a ray through blocks.
+- [ ] **TS274 — The theme census of a large board takes most of a minute.** `ThemeCensus.ThemeOf` goes through every paint step
+      for every column. On `spec-gc-frostvault` it took 51 s with four boards at work at once, on `spec-fable-millrace-revamp`
+      5 s, and 39 ms on the median of 226 stored boards. Let the build record answer the last paint step under a column's
+      top, and hold the census to the same rows.
 - [ ] **RP183 — The last places that read a sketch ask Geom.** Four are left. `Refinement.AtEveryImage` turns a point edit by
       `Fold.Point` and orders the inserts of one edge by the sum of both axis spans; `Polyline.Length` would order two points
       beside the edge otherwise. `SketchLayoutCheck.TooLarge` images a box and `PropPieces.Copies` a frame and a line: both are

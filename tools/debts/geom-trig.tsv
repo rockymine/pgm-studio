@@ -18,7 +18,4 @@ src/PgmStudio.Client/wwwroot/js/studio/render/iso-webgl.js	-	1
 src/PgmStudio.Client/wwwroot/js/studio/render/iso-webgl.js	cameraBasis	7
 src/PgmStudio.Client/wwwroot/js/studio/render/iso-webgl.js	for	1
 src/PgmStudio.Client/wwwroot/js/studio/render/iso-webgl.js	norm	1
-src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1
-src/PgmStudio.Export/WorldViews.cs	WorldViews.Framed	8
-src/PgmStudio.Export/WorldViews.cs	WorldViews.Step	3
 src/PgmStudio.Render/Eye/EyeScene.cs	Lens.Of	2
