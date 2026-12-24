@@ -2,7 +2,7 @@ using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build;
 
 /// <summary>The shape a vanilla canopy takes. Each is a radius per course rather than a code path — see
 /// <see cref="CanopyProfiles"/> — which is what lets a species be a data row.</summary>

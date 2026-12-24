@@ -1,5 +1,4 @@
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;

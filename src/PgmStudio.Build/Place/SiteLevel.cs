@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Houses;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build;
 
 /// <summary>
 /// How level a building's site is, and how level it has to be (<see cref="DressingRules.SiteNotLevel"/>): the

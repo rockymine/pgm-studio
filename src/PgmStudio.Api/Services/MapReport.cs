@@ -16,7 +16,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Render;
 using PgmStudio.Render.Debug;

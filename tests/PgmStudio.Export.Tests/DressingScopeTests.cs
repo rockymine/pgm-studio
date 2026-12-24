@@ -2,7 +2,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Export;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Geom;

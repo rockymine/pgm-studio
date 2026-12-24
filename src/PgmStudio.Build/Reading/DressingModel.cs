@@ -1,6 +1,5 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Dressing;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Algorithms;
@@ -8,7 +7,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>The ground cover a flora overlay scatters, and how thickly. Everything about it is a noise field
 /// evaluated per cell, so it adds no state and re-exports identically.</summary>
@@ -73,108 +72,6 @@ public enum BoulderForm
     Cairn,
 }
 
-/// <summary>What a tree is made of: the log and leaf blocks, named once. It is a species' own row rather than
-/// a field on it because a wood is a pair of blocks and a species is a silhouette, and the two are asked for
-/// separately — the crown is cut from the profile, the blocks it is written in from here.</summary>
-public sealed record TreeWood(string Name, int LogId, int LogData, int LeafId, int LeafData);
-
-/// <summary>A vanilla tree species as data: its wood and its proportions. A species is a row, not a class — the
-/// profile is a radius table (<see cref="CanopyProfiles"/>), so adding one adds no code.
-/// <para><b>Height</b> — The species' natural height in blocks: trunk plus canopy. A prop scales from
-/// it.</para></summary>
-public sealed record TreeSpecies(
-    string Name,
-    TreeWood Wood,
-    CanopyProfile Profile,
-    double Height,
-    double CanopyRadius,
-    double Lean = 0,
-    bool WideTrunk = false)
-{
-    /// <summary>This species' proportions at <paramref name="height"/> blocks tall. Height scales the canopy
-    /// with the trunk, so a small oak is a small oak rather than a full canopy on a stump — and the trunk is
-    /// then whatever is left under a canopy of that size, so the tree really is the height it was asked for.</summary>
-    public TemplateShape ShapeAt(double height)
-    {
-        var wanted = Math.Clamp(height, 4, 60);
-        var radius = CanopyRadius * (wanted / Height);
-        var trunk = Math.Max(1, wanted - CanopyProfiles.Rise(Profile, radius));
-        return new TemplateShape(trunk, radius, Profile, Lean * (wanted / Height), WideTrunk);
-    }
-}
-
-/// <summary>The blocks behind <see cref="BoulderForm"/>: every form is parts of the one boulder brush
-/// (<see cref="Boulder"/>), so a form is a list of parts and not a code path.</summary>
-public static class BoulderShapes
-{
-    /// <summary>The blocks of a boulder of <paramref name="style"/>: its form at its reach, every part narrowed by
-    /// its width and raised by its height (<see cref="Proportioned"/>), as offsets from its anchor with the first
-    /// course over the ground at <c>y = 0</c>, laid on ground rising <paramref name="rise"/> blocks per block
-    /// (<see cref="Boulder.Laid(IReadOnlyList{BoulderPart}, uint, ValueTuple{double, double})"/>). Only the largest
-    /// piece joined face to face is answered.</summary>
-    public static List<(int X, int Y, int Z, bool Buried)> Body(BoulderStyle style, uint seed, (double X, double Z) rise) =>
-        Boulder.Laid(Proportioned(Of(style.Form, style.Reach, seed), style.Proportion), seed, rise);
-
-    /// <summary><paramref name="parts"/> with each part's width taken by <paramref name="proportion"/>'s width, and
-    /// its height and the height its centre stands at taken by its height.</summary>
-    public static IReadOnlyList<BoulderPart> Proportioned(IReadOnlyList<BoulderPart> parts, (double Width, double Height) proportion) =>
-        [.. parts.Select(part => part with
-        {
-            Stretch = (part.Stretch ?? new Vec3(1, 1, 1)).Scaled(new Vec3(proportion.Width, proportion.Height, 1)),
-            Offset = part.Offset.Scaled(new Vec3(1, proportion.Height, 1)),
-        })];
-
-    /// <summary>The parts of a boulder of the given form at <paramref name="size"/> blocks of reach, each set from
-    /// the anchor on the ground course.
-    ///
-    /// <para><b>A boulder is an erratic: it stands on the ground and is bedded into it rather than emerging
-    /// from it.</b> A rock a glacier left is a mass dropped on a surface, so its middle is lifted until only
-    /// <see cref="Bed"/> of its height is under the ground. The one form that genuinely emerges is
-    /// <see cref="BoulderForm.Outcrop"/>, and it is the one whose middle stays at the surface.</para>
-    ///
-    /// <para>The silhouette is <paramref name="seed"/>ed: the brush draws each part's lumps by seed, and a
-    /// form of several parts throws its smaller parts out on hashed bearings.</para></summary>
-    public static IReadOnlyList<BoulderPart> Of(BoulderForm form, double size, uint seed) => form switch
-    {
-        BoulderForm.Angular => Erratic(size, AngularLumps),
-        BoulderForm.Outcrop =>
-        [
-            Part(size, 1.2, new Vec3(1.45, 0.55, 1.2), default),
-            Part(size, 1.2, new Vec3(0.8, 0.42, 0.7), Thrown(seed, 3) * size * 0.7 + new Vec3(0, size * 0.16, 0)),
-        ],
-        BoulderForm.Cairn =>
-        [
-            Part(size, CairnLumps, new Vec3(0.9, 0.62, 0.9), new Vec3(0, size * 0.35, 0)),
-            Part(size, CairnLumps, new Vec3(0.6, 0.45, 0.6), new Vec3(-size * 0.15, size * 1.1, size * 0.1)),
-            Part(size, CairnLumps, new Vec3(0.36, 0.3, 0.36), new Vec3(-size * 0.3, size * 1.7, size * 0.2)),
-        ],
-        _ => Erratic(size, 1),
-    };
-
-    /// <summary>The share of an erratic's height that stands below the ground: enough to bed it, not enough
-    /// to bury it. It is a share rather than a course count, so a rock of any size stands in one
-    /// proportion.</summary>
-    public const double Bed = 0.25;
-
-    /// <summary>How lumpy an angular rock is against the brush's own lumps: broken rather than weathered.</summary>
-    public const double AngularLumps = 2;
-
-    /// <summary>How lumpy a cairn's stones are: stacked stones are rounder than a fallen rock.</summary>
-    public const double CairnLumps = 0.6;
-
-    /// <summary>A rock a glacier moved: one mass a little narrower than it is long, lifted so only
-    /// <see cref="Bed"/> of its height is buried.</summary>
-    private static IReadOnlyList<BoulderPart> Erratic(double size, double lumps)
-    {
-        const double tall = 0.95;
-        return [Part(size, lumps, new Vec3(1, tall, 0.92), new Vec3(0, size * tall * (1 - 2 * Bed), 0))];
-    }
-
-    private static Vec3 Thrown(uint seed, int part) => new Vec3(1, 0, 0).Turned(PatternNoise.Unit(part, 61, seed));
-
-    private static BoulderPart Part(double size, double lumps, Vec3 share, Vec3 offset) => new(2 * size, lumps, share, offset);
-}
-
 /// <summary>The four cumulus puffs a <see cref="CloudProp"/> takes. Each is a list of lobes, not a code path —
 /// see <see cref="CloudShapes"/>.</summary>
 public enum CloudForm
@@ -187,38 +84,6 @@ public enum CloudForm
     Cluster,
     /// <summary>A long main lobe carrying two tall lobes, one to either side of its middle.</summary>
     Twin,
-}
-
-/// <summary>The lobe lists behind <see cref="CloudForm"/>: domes centred on one flat base, each a
-/// <c>(x, z, span, rise)</c> in the form's own unit, the first the main lobe. A dome is an ellipsoid of radii
-/// <c>span</c>, <c>rise</c> and <see cref="Depth"/> × <c>span</c> cut at its middle, so every cloud has the
-/// flat underside a cumulus has and a lumpy silhouette above it. No form answers itself across either axis.</summary>
-public static class CloudShapes
-{
-    /// <summary>How much shallower a lobe is across than along.</summary>
-    public const double Depth = 0.86;
-
-    private static readonly (double X, double Z, double Span, double Rise)[][] Puffs =
-    [
-        [(0, 0, 11, 5), (-6, -3, 7, 8), (5, 2, 8, 7), (10, -2, 5, 4), (-11, 3, 5, 4), (2, -7, 5, 5)],
-        [(0, 0, 13, 4), (-4, 4, 8, 8), (7, -3, 7, 6), (-12, -2, 6, 4), (13, 3, 5, 4)],
-        [(0, 0, 9, 6), (-7, 2, 8, 5), (6, -4, 6, 8), (12, 2, 5, 4), (-13, -3, 4, 4), (0, 8, 5, 4)],
-        [(0, 0, 12, 5), (-8, -4, 6, 7), (6, 5, 7, 8), (-14, 3, 5, 4), (11, -5, 4, 4)],
-    ];
-
-    /// <summary>The lobes of a cloud whose main lobe spans <paramref name="size"/> blocks, lying one of eight ways by its seed.</summary>
-    public static IReadOnlyList<Ellipsoid> Of(CloudForm form, double size, uint seed)
-    {
-        var puff = Puffs[Math.Clamp((int)form, 0, Puffs.Length - 1)];
-        var scale = size / puff[0].Span;
-        var turn = (seed / 4 % 2 == 1 ? Turn.FlipX : Turn.None).Then(Turns.Quarters((int)(seed % 4)));
-        return
-        [
-            .. puff.Select(lobe => new Ellipsoid(
-                new Vec3(lobe.X, 0, lobe.Z).Turned(turn) * scale,
-                (turn.Transposes() ? new Vec3(lobe.Span * Depth, lobe.Rise, lobe.Span) : new Vec3(lobe.Span, lobe.Rise, lobe.Span * Depth)) * scale)),
-        ];
-    }
 }
 
 /// <summary>

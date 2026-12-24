@@ -19,7 +19,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;

@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build;
 
 /// <summary>Whether a building cuts a road in two or stands at its end: a crossing leaves more runs of paving than before.</summary>
 public static class RouteCrossing

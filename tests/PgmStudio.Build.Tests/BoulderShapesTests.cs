@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Tests;
 

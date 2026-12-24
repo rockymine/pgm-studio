@@ -5,7 +5,6 @@ using PgmStudio.Minecraft.Movement;
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Pgm;

@@ -3,7 +3,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;

@@ -24,7 +24,7 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;
 using PgmStudio.Vocabulary;

@@ -6,7 +6,8 @@ using System.Text.RegularExpressions;
 using PgmStudio.Api.Services;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
+using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 

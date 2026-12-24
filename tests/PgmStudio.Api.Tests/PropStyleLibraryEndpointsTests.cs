@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

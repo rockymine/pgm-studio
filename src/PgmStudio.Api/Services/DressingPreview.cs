@@ -10,7 +10,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;

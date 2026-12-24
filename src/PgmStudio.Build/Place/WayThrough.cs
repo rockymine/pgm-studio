@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build;
 
 /// <summary>The ways between the waypoints of the bare board, each walked again without the ground a building takes.</summary>
 public sealed class WayThrough

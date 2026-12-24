@@ -1,5 +1,4 @@
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Dressing;

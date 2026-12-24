@@ -1,6 +1,6 @@
 using fNbt;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

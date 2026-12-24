@@ -1,6 +1,7 @@
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
+using PgmStudio.Export.Authors;
 
-namespace PgmStudio.Build.Tests;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// The three edits a dressing document takes one placement at a time. Each is asserted as the property it
