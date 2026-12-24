@@ -26,7 +26,7 @@ public sealed class UnreadFieldTests
         {"setup":{"bbox":{"min_x":-60,"max_x":60,"min_z":-40,"max_z":40}},
          "themes":{"meadow":{"surface":{"material":{"kind":"solid","id":2}}}},
          "mapTheme":"meadow",
-         "dressing":{"props":[{"kind":"tree","at":[3,4]}]},
+         "dressing":{"props":[{"kind":"tree","x":3,"z":4}]},
          "layers":[{"id":"L1","name":"base","base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
