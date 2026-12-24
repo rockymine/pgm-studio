@@ -8,7 +8,7 @@ using PgmStudio.World;
 public static class SymmetryExpander
 {
     /// <summary>The intent as it is played: every piece of every side, each with an id and a stamp.</summary>
-    public static MapIntent Played(this MapIntent intent) => PlayIds.Assign(PieceNames.Assign(Expand(intent)));
+    public static MapIntent Played(this MapIntent intent) => PlayIds.Assign(IronSettled(PieceNames.Assign(Expand(intent))));
 
     /// <summary>The intent with the images of a whole kind of piece for each team that states none of it.</summary>
     public static MapIntent Expand(MapIntent intent)
@@ -46,6 +46,14 @@ public static class SymmetryExpander
             Zones = FillZones(intent.Zones, teams, fold),
         };
     }
+
+    private static MapIntent IronSettled(MapIntent intent) => intent with
+    {
+        Spawns = [.. intent.Spawns.Select(spawn => spawn with
+        {
+            Iron = [.. spawn.Iron.Select(iron => iron.CubeMiddle(intent.Symmetry ?? Fold.None, spawn.Stamp.Image))],
+        })],
+    };
 
     // ── team synthesis ──────────────────────────────────────────────────────────────────
     // No teams listed → derive count from the symmetry order and assign palette colours. Team 0's id is

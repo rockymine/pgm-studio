@@ -74,6 +74,15 @@ public static class Images
         };
     }
 
+    /// <summary>The middle of the iron cube a marker on the <paramref name="k"/>-th image stands for.</summary>
+    public static Pt CubeMiddle(this Pt iron, Fold fold, int k)
+    {
+        var authored = fold.ImageTurn(k).Inverse().About(iron.X, iron.Z, fold.CenterX, fold.CenterZ);
+        var (x, z) = Column.OnHalves(authored.X, authored.Z);
+        var cube = fold.Image(RoomFrames.IronCube(x, z), k);
+        return iron with { X = cube.CenterX, Z = cube.CenterZ };
+    }
+
     /// <summary>The iron cube on the <paramref name="k"/>-th image.</summary>
     public static IronCube Image(this IronCube cube, Fold fold, int k)
     {
