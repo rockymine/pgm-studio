@@ -54,7 +54,6 @@ public static class DressingPreview
     /// the grass the prop is actually planted in.</summary>
     private const int Edge = 1;
 
-    /// <summary>The band across the middle of the sample a picker's card shows from above.</summary>
     private static readonly ColumnRect CardBand = ColumnRect.FromSize(Edge, Edge + CardSpan / 4, CardSpan - 2 * Edge, CardSpan / 2);
 
     /// <summary>Both views of <paramref name="prop"/> over a sample patch finished with <paramref name="theme"/>.
@@ -215,7 +214,6 @@ public static class DressingPreview
     private static SideViewProjection FromTheSide(VoxelWorld world, ColumnRect ground) =>
         BlockSideView.Project(world, ground.MinX, ground.LastX, ground.MinZ, ground.LastZ, GroundFrom, GroundTop + SkyCourses);
 
-    /// <summary>The highest block over every column of <paramref name="shown"/>, so paving, plants, rock and canopy show where they fall.</summary>
     private static CellRaster Above(VoxelWorld world, ColumnRect shown, int cell) => new(shown.Width, shown.Depth, cell, (across, down) =>
     {
         var (x, z) = new Column(across, down).Shifted(shown.MinX, shown.MinZ);
@@ -290,7 +288,6 @@ public static class DressingPreview
         return [.. points.Select(point => Moved(point, move))];
     }
 
-    /// <summary>The move that brings the middle of the bounds of <paramref name="points"/> to a point.</summary>
     private static Vec3 Centring(IEnumerable<double[]> points, int x, int z)
     {
         var middle = Rectangle.Around(points.Select(point => (point[0], point[1]))).Centre;
@@ -316,9 +313,6 @@ public static class DressingPreview
         })];
     }
 
-    /// <summary>A flat sample patch, painted and then dressed by the real passes. Flat on purpose: a preview is
-    /// asking what a prop looks like, and terrain of its own would only confuse that with what the terrain
-    /// does. Its ground is answered without the border the views leave out.</summary>
     private static (VoxelWorld World, DressingPlacement Placed, ColumnRect Ground) Dressed(
         IReadOnlyList<PlacedProp> props, TerrainTheme theme, int span = Span)
     {

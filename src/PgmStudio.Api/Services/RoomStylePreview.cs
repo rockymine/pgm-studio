@@ -181,8 +181,6 @@ public static class RoomStylePreview
         return world;
     }
 
-    /// <summary>The box the outward views are taken over: the shell plus its margin of ground, from under the
-    /// deepest floor to over the highest course of roof.</summary>
     private static BlockCuboid Outer(HouseStyle style, RoomFrame sample) => sample.Footprint.Grown(Margin).Box(
         FloorY - style.Foundation.Plate.Extent, FloorY + style.TopCourseOver(sample.Width, sample.Length, sample.Doors[0].Edge));
 
