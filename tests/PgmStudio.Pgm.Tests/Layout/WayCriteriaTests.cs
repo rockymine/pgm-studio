@@ -95,6 +95,18 @@ public sealed class WayCriteriaTests
         await Assert.That(CriteriaCatalogue.Judge(Context(Lane()), LayoutCriteria.GroundOffWays)).IsEmpty().Because("the board states no goal");
     }
 
+    [Test]
+    public async Task A_control_point_draws_ways_as_a_wool_does()
+    {
+        var board = Context(Lane().Land(10, 10, 50, 40, 9).Spawn(LaneRoom, new Pt(5, 9, 2.5), 270, Side.East)
+            .With(intent => intent with { ControlPoints = [new ControlPointIntent { Stamp = new PieceId(PieceKinds.ControlPoint, "0", 0), Anchor = new Pt(45, 9, 25) }] }));
+
+        var ways = WayGround.Between(board)!;
+        await Assert.That(ways.Places.Select(place => place.Kind)).IsEquivalentTo([PieceKinds.Spawn, PieceKinds.ControlPoint]);
+        await Assert.That(WayGround.Off(board)!.Value.Off.Contains(45, 25)).IsFalse();
+        await Assert.That(WayGround.Off(board)!.Value.Off.Contains(5, 47)).IsTrue();
+    }
+
     // A lane from the crossing to a spawn, its wool room beside the lane, turned half round for the other team.
     private static TestBoard Rooms(bool backRoad)
     {

@@ -646,6 +646,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   both miss that ground. Write every part (`RectilinearUnion.Rings` answers them) as a `MultiPolygon` and let
   `islands.js` and `SymmetrySupport.ParseIslands` read it. A detected symmetry may change; list the maps.
 
+- [ ] **GP1 — What counts as dead ground is defined anew.** The author, 24 Dec: it "has to be reworked from the
+  ground up". Today `WayGround` calls ground dead that lies on no way between two spawns or goals, with 10 blocks of
+  detour and 10 blocks round each place, and `ground off ways` complains over 12 percent. 112 of 201 stored boards
+  are over it. On wide destroy boards most of the width is dead (sciara 61 percent, russetford 71), and a tree inside
+  a used field leaves a dead patch of its own footprint (ochrepans). Collect his verdicts on pictures of such boards
+  first; the definition is his to decide.
+
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
 The access rules, the Discord sign-in, tokens for callers without a browser and the read-only client are in

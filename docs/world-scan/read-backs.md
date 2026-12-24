@@ -785,24 +785,23 @@ GET /api/map/{slug}/render/xray?format=text                the void scan
 ## Where a map is lived on, and where it is dead
 
 **`GET /api/map/{slug}/coverage` classes every ground cell by whether the match reaches it.** Players move
-between waypoints (spawns, wools, destroyables, cores), and a journey is taken between every pair of them. On a
-two-team board the middle is a waypoint too: the cells both spawns reach at the same cost within
-`MeetingSlack` (2 blocks), one seat per way across of at least `CrossingFloor` (8) cells, at its widest cell.
+between waypoints (spawns, wools, destroyables, cores, control points, flag posts, score boxes), and a journey is
+taken between every pair of them.
 
-**A journey claims a corridor, not a line.** Every cell on a walk at most `Walk.Detour` (10 blocks) longer than
-the shortest belongs to it, so a corridor carries both ways round a hole and excludes a long detour or a
-there-and-back down a spur. Each waypoint also claims its own `PoiRadius` (10) ring. Ground a corridor or ring
-covers is **reached**, and `Traffic` counts how many journeys cover each cell. Ground within `PropRadius` (4)
-of a placed tree, boulder or building is **decorated**. Everything else is **dead**, clustered into
+**A journey claims a corridor, not a line.** Every cell on a walk at most `Walk.Detour` (10 blocks) longer than the
+shortest belongs to it, so a corridor carries both ways round a hole and excludes a long detour or a there-and-back
+down a spur. Each waypoint also claims its own `PoiRadius` (10) ring. Ground a corridor or ring covers is
+**reached**, and `Traffic` counts how many journeys cover each cell. Everything else is **dead**, and dead ground
+within `PropRadius` (4) of a placed tree, boulder or building is drawn as **decorated**. It is clustered into
 4-connected patches by `Columns.Stretches`; a patch of at least `PatchFloor` (25) cells is named with its area,
 centroid and the walk to the nearest reached ground.
 
-**It is a measurement, not a rule.** Nothing refuses or scores on it. The classes come from
-`Analysis/Playability/GroundCoverage.Read` over `Traversability.Ground`'s navigable set, which includes the
-granted build zone, and the debug board draws the picture. The JSON carries the class grid, the traffic
-grid as one base-36 digit per cell with `journeys` and `busiest`, the dead patches, and `markers` for every
-waypoint; `?format=png` draws the same grid. The read is kept with the built world and keyed on the map
-document (`Api/Services/CoverageReads`), so the JSON and the picture walk the board once.
+**A built board answers from `Measures/Extent/WayGround.Between`.** The criterion `ground off ways` asks the same
+reading, so its share is the dead share. An imported map is read by `Analysis/Playability/GroundCoverage.Read` over
+its scanned ground, where the way across the middle of a two-team board is a waypoint too. The JSON carries the
+class grid, the traffic grid as one base-36 digit per cell with `journeys` and `busiest`, the dead patches, and
+`markers` for every waypoint; `?format=png` draws the same grid. The read is kept with the built world and keyed on
+the map document (`Api/Services/CoverageReads`), so the JSON and the picture walk the board once.
 
 **It finds ground nothing goes to; it does not rank lanes.** Against recorded matches a corridor read reaches
 a rank correlation of 0.44 to 0.64 with where players stood, because much of a long match happens on what

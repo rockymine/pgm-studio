@@ -58,7 +58,7 @@ public sealed class GroundCoverageTests
         var res = Covered(Board, Flat(Ground()), [], bbox: new(-10, -10, 70, 50));
 
         await Assert.That(res.HaveRoutes).IsTrue();
-        await Assert.That(res.ReachedCells + res.DecoratedCells + res.DeadCells).IsEqualTo(res.GroundCells);
+        await Assert.That(res.ReachedCells + res.DeadCells).IsEqualTo(res.GroundCells);
         // the strip between the waypoints is inside the corridor, so nothing on it is dead
         await Assert.That(res.DeadCells).IsGreaterThan(300);       // the plateau
         await Assert.That(res.DecoratedCells).IsEqualTo(0);        // nothing was placed anywhere
@@ -76,7 +76,7 @@ public sealed class GroundCoverageTests
         var dressed = Covered(Board, Flat(Ground()), [(30, 30)], bbox: new(-10, -10, 70, 50));
 
         await Assert.That(dressed.DecoratedCells).IsGreaterThan(0);
-        await Assert.That(dressed.DeadCells).IsLessThan(bare.DeadCells);
+        await Assert.That(dressed.DeadCells).IsEqualTo(bare.DeadCells);
         // decoration is scenery, not traffic — the reached ground is unchanged by it
         await Assert.That(dressed.ReachedCells).IsEqualTo(bare.ReachedCells);
     }

@@ -91,11 +91,6 @@ public static class GroundCoverage
         IReadOnlyList<Column> propCells, IReadOnlyList<NavPoint>? declared = null)
     {
         var box = walked.Bounds;
-        var (minX, minZ, nx, nz) = (box.MinX, box.MinZ, box.Width, box.Depth);
-        var standing = walked.Ground.Select(place => place.Cell).ToHashSet();
-
-        bool InGrid(int x, int z) => x >= minX && x < minX + nx && z >= minZ && z < minZ + nz;
-        int At(int x, int z) => (z - minZ) * nx + (x - minX);
 
         // The waypoints, seated on the storey each names the way the traversability gate seats its points.
         var points = NavPoints.Of(data, regions, box, declared);
@@ -153,60 +148,7 @@ public static class GroundCoverage
         var used = new HashSet<Column>(traffic.Keys);
         used.UnionWith(Dilated([.. waypoints], PoiRadius));
 
-        // Classify every ground cell. Ground is standing terrain only — a bridgeable gap is crossable, but
-        // it is not ground that can be dead.
-        var cells = new byte[nx * nz];
-        foreach (var (x, z) in standing)
-        {
-            if (!InGrid(x, z)) continue;
-            cells[At(x, z)] = used.Contains((x, z)) ? Reached : Dead;
-        }
-        foreach (var (x, z) in propCells)
-        {
-            if (!InGrid(x, z)) continue;
-            for (var dz = -PropRadius; dz <= PropRadius; dz++)
-            for (var dx = -PropRadius; dx <= PropRadius; dx++)
-                if (InGrid(x + dx, z + dz) && cells[At(x + dx, z + dz)] == Dead)
-                    cells[At(x + dx, z + dz)] = Decorated;
-        }
-
-        int reached = 0, decorated = 0, dead = 0;
-        foreach (var cell in cells)
-        {
-            if (cell == Reached) reached++;
-            else if (cell == Decorated) decorated++;
-            else if (cell == Dead) dead++;
-        }
-        var groundCells = reached + decorated + dead;
-
-        // The dead patches, named with coordinates so each can be checked in-game — and measured against the
-        // reached ground, so "how far off the match is this" is a number rather than an impression.
-        var distances = DistanceToReached(cells, nx, nz);
-        var deadCells = new List<Column>();
-        for (var i = 0; i < cells.Length; i++)
-            if (cells[i] == Dead) deadCells.Add(new Column(i % nx, i / nx));
-        var (stretches, unnamed) = Columns.Of(deadCells).Stretches(PatchFloor);
-        var patches = stretches.Select(stretch => new Patch(
-            stretch.Count,
-            minX + stretch.Middle.X,
-            minZ + stretch.Middle.Z,
-            stretch.Min(cell => distances[cell.Z * nx + cell.X]))).ToList();
-
-        // The route, painted last so it reads over the fill, and only where the read already found ground: a
-        // route runs over the navigable set, which carries bridgeable void the classification does not, and
-        // an annotation may not add a cell to the picture. A waypoint is not a class — it is a place, and
-        // Markers names each one with the kind a class code cannot carry.
-        foreach (var (x, z) in routeCells)
-            if (InGrid(x, z) && cells[At(x, z)] != Void) cells[At(x, z)] = Route;
-
-        var trafficGrid = new int[nx * nz];
-        foreach (var (cell, count) in traffic)
-            if (InGrid(cell.X, cell.Z)) trafficGrid[At(cell.X, cell.Z)] = count;
-
-        return new Result(minX, minZ, nx, nz, cells,
-            groundCells, reached, decorated, dead,
-            groundCells == 0 ? 0 : (double)dead / groundCells,
-            patches, unnamed, routeCells.Count > 0, trafficGrid, journeys, markers);
+        return Classed(box, walked.Ground.Select(place => (Column)place.Cell).Distinct(), used.Contains, traffic, journeys, routeCells, markers, propCells);
 
         static HashSet<Column> Dilated(IReadOnlyCollection<Column> seeds, int radius)
         {
@@ -217,6 +159,43 @@ public static class GroundCoverage
                     grown.Add((x + dx, z + dz));
             return grown;
         }
+    }
+
+    /// <summary>The class of every ground cell, and its dead patches, from the ways already walked.</summary>
+    /// <param name="box">The cells the answer covers.</param>
+    /// <param name="ground">The cells that are ground.</param>
+    /// <param name="used">Whether the match uses a cell.</param>
+    /// <param name="traffic">How many ways cover each cell.</param>
+    /// <param name="journeys">How many ways were walked.</param>
+    /// <param name="route">The cells of the shortest ways.</param>
+    /// <param name="markers">The places the ways were walked between.</param>
+    /// <param name="propCells">The cells a prop stands on.</param>
+    public static Result Classed(ColumnRect box, IEnumerable<Column> ground, Func<Column, bool> used, IReadOnlyDictionary<Column, int> traffic,
+        int journeys, IReadOnlyCollection<Column> route, IReadOnlyList<Marker> markers, IReadOnlyList<Column> propCells)
+    {
+        var standing = Columns.Of(ground.Where(box.Contains));
+        var dead = Columns.Of(standing.Where(cell => !used(cell)));
+        var decorated = Columns.Of(propCells.SelectMany(prop => prop.Within(PropRadius).Cells())).Intersect(dead);
+
+        var cells = new byte[box.Area];
+        foreach (var cell in standing) cells[box.IndexOf(cell)] = Reached;
+        foreach (var cell in dead) cells[box.IndexOf(cell)] = Dead;
+        foreach (var cell in decorated) cells[box.IndexOf(cell)] = Decorated;
+
+        var distances = DistanceToReached(cells, box.Width, box.Depth);
+        var (stretches, unnamed) = dead.Stretches(PatchFloor);
+        var patches = stretches.Select(stretch => new Patch(stretch.Count, stretch.Middle.X, stretch.Middle.Z,
+            stretch.Min(cell => distances[box.IndexOf(cell)]))).ToList();
+
+        foreach (var cell in route.Where(standing.Contains)) cells[box.IndexOf(cell)] = Route;
+
+        var trafficGrid = new int[box.Area];
+        foreach (var (cell, count) in traffic.Where(cell => box.Contains(cell.Key))) trafficGrid[box.IndexOf(cell)] = count;
+
+        return new Result(box.MinX, box.MinZ, box.Width, box.Depth, cells,
+            standing.Count, standing.Count - dead.Count, decorated.Count, dead.Count,
+            standing.Count == 0 ? 0 : (double)dead.Count / standing.Count,
+            patches, unnamed, route.Count > 0, trafficGrid, journeys, markers);
     }
 
     /// <summary>Where the two teams meet, as one seat per crossing — the origins an attacker's route starts

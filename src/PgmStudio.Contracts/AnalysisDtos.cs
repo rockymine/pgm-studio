@@ -108,35 +108,25 @@ public sealed record TraversabilityDto(
 /// <param name="NearestReachedBlocks">How far it is from the nearest ground a journey does cover. A patch
 /// far from everything is dead ground; one right beside a route is a corner nobody turns.</param>
 public sealed record CoveragePatchDto(int Area, int CentroidX, int CentroidZ, int NearestReachedBlocks);
-/// <summary><c>Traffic</c> is one row per grid row like <c>Rows</c>, each character a base-36 digit giving how
-/// many of the <c>Journeys</c> cover that cell (<c>z</c> for 35 or more) — the number the class codes throw
-/// away. A cell one journey clips and a cell every journey runs down are both <c>reached</c>, and which of the
-/// two a piece of ground is says which way round a hole is preferred. <c>Busiest</c> is the highest count on
-/// the board, so a caller can scale without walking the grid.</summary>
+/// <summary>How the match uses the ground of a map, cell by cell.</summary>
 /// <param name="Bbox">The ground the grid covers, in blocks.</param>
 /// <param name="Width">Cells across, which is the length of every row.</param>
 /// <param name="Height">Cells down, which is how many rows there are.</param>
-/// <param name="Classes">The verdict each digit stands for, in digit order — <c>rows[z][x]</c> minus
-/// <c>'0'</c> indexes into this.</param>
-/// <param name="Colors">A swatch per class, so a heatmap is drawn without the caller inventing one.</param>
-/// <param name="Rows">One string per grid row, each character the digit of that cell's class.</param>
+/// <param name="Classes">What each digit of <paramref name="Rows"/> stands for, in digit order.</param>
+/// <param name="Colors">A colour per class.</param>
+/// <param name="Rows">One string per grid row, a class digit per cell.</param>
 /// <param name="GroundCells">Ground cells in total.</param>
 /// <param name="ReachedCells">Ground cells at least one journey covers.</param>
-/// <param name="DecoratedCells">Ground cells the dressing pass put something on.</param>
-/// <param name="DeadCells">Ground cells no journey covers and nothing stands on.</param>
-/// <param name="DeadShare">Those cells over <paramref name="GroundCells"/>, 0–1.</param>
+/// <param name="DecoratedCells">Dead cells near a tree, boulder, object or building.</param>
+/// <param name="DeadCells">Ground cells no journey covers, the decorated ones among them.</param>
+/// <param name="DeadShare">Those cells over <paramref name="GroundCells"/>, 0 to 1.</param>
 /// <param name="DeadPatches">The dead patches worth naming, largest first.</param>
 /// <param name="UnnamedDeadPatches">How many more there were, below the size worth listing.</param>
-/// <param name="HaveRoutes">Whether any journey was walked. False means the shares are about decoration
-/// alone.</param>
-/// <param name="Traffic">One row per grid row, each character a base-36 digit giving how many journeys
-/// cover that cell (<c>z</c> for 35 or more) — the number the class codes throw away.</param>
-/// <param name="Journeys">How many journeys were walked, which is what the traffic digits count out
-/// of.</param>
-/// <param name="Busiest">The highest traffic count on the board, so a caller scales without walking the
-/// grid.</param>
-/// <param name="Markers">The waypoints the journeys were walked between, each with the kind it is — a class
-/// code names what ground is, and which place a cell is is a different question.</param>
+/// <param name="HaveRoutes">Whether any journey was walked.</param>
+/// <param name="Traffic">How many journeys cover each cell, one base-36 digit, at most 35.</param>
+/// <param name="Journeys">How many journeys were walked.</param>
+/// <param name="Busiest">The highest traffic count on the board.</param>
+/// <param name="Markers">The places the journeys were walked between.</param>
 public sealed record CoverageDto(
     Bounds2dDto Bbox, int Width, int Height,
     IReadOnlyList<string> Classes, IReadOnlyDictionary<string, string> Colors, IReadOnlyList<string> Rows,
