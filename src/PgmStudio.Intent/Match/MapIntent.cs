@@ -1019,6 +1019,14 @@ public sealed record FlagIntent
     [JsonIgnore]
     public string CarrierEffect => Carrier ?? (Owned ? FlagCarriers.None : FlagCarriers.Lowered);
 
+    /// <summary>The flag's name, else its team's; empty for nobody's unnamed flag.</summary>
+    public string Called(IEnumerable<TeamDef>? teams) =>
+        Name.Length > 0 ? Name
+        : !Owned ? ""
+        : teams?.FirstOrDefault(team => IntentNaming.TeamId(team.Id) == IntentNaming.TeamId(Team)) is { Name.Length: > 0 } owner
+            ? $"{owner.Name} Flag"
+            : $"{TeamPalette.Label(Team)} Flag";
+
     /// <summary>The banner's dye: the flag's own, else its team's colour as a dye, else white.</summary>
     public string BannerColor(IEnumerable<TeamDef>? teams) =>
         Color is { Length: > 0 } color ? color

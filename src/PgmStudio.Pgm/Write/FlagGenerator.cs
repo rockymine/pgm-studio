@@ -36,9 +36,7 @@ public static class FlagGenerator
         foreach (var flag in intent.Flags)
         {
             if (flag.Posts.Count == 0) continue;
-            var team = flag.Owned ? intent.Teams?.FirstOrDefault(t => IntentNaming.TeamId(t.Id) == IntentNaming.TeamId(flag.Team)) : null;
-            var name = flag.Name.Length > 0 ? flag.Name
-                : flag.Owned ? $"{(team is { Name.Length: > 0 } ? team.Name : TeamPalette.Label(flag.Team))} Flag" : "";
+            var name = flag.Called(intent.Teams);
             var baseId = name.Length > 0 ? IntentNaming.Slug(name) : "flag";
             var id = baseId;
             for (var n = 2; !used.Add(id); n++) id = $"{baseId}-{n}";
