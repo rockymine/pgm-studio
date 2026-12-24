@@ -81,6 +81,51 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(FillId(at("ground", 6, 6).Theme)).IsEqualTo(400);   // only the big shape
     }
 
+    private static SketchShape Stone(string id, double min, double max) => new()
+    {
+        Id = id, Type = "rectangle", Operation = "add", MinX = min, MinZ = min, MaxX = max, MaxZ = max, Height = 2,
+        HeightMode = HeightModes.Level, Material = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(new SolidMaterial(1))),
+    };
+
+    [Test]
+    public async Task The_owners_of_a_cell_are_listed_smallest_first()
+    {
+        var themes = new Dictionary<string, JsonElement> { ["big"] = Fill(400), ["small"] = Fill(300) };
+        var layout = Layout(themes, null, Rect("field", 0, 0, 10, 10, "big"), Rect("patch", 2, 2, 6, 6, "small"), Stone("step", 3, 5));
+
+        var owners = SketchRasterizer.ShapeThemeOwners(layout);
+        await Assert.That(owners[("ground", 3, 3)].Select(owner => owner.Shape).SequenceEqual(["step", "patch", "field"])).IsTrue();
+        await Assert.That(owners[("ground", 8, 8)].Single()).IsEqualTo(("field", 0));
+
+        var painted = TerrainThemeScope.ThemeAt(layout)("ground", 3, 3);
+        await Assert.That((painted.Over!.Shape, FillId(painted.Over.Ground.Theme))).IsEqualTo(("step", 300));
+    }
+
+    [Test]
+    public async Task A_shape_under_higher_ground_owns_a_cell_only_without_it()
+    {
+        var themes = new Dictionary<string, JsonElement> { ["low"] = Fill(300), ["high"] = Fill(400) };
+        var (low, high) = (Rect("low", 1, 1, 3, 3, "low"), Rect("high", 0, 0, 10, 10, "high"));
+        (low.Height, high.Height) = (8, 12);
+
+        var owners = SketchRasterizer.ShapeThemeOwners(Layout(themes, null, low, high))[("ground", 1, 1)];
+        await Assert.That(owners.Select(owner => owner.Shape).SequenceEqual(["high", "low"])).IsTrue();
+
+        high.Theme = null;
+        await Assert.That(SketchRasterizer.ShapeThemeOwners(Layout(themes, null, low, high)).ContainsKey(("ground", 1, 1))).IsFalse();
+    }
+
+    [Test]
+    public async Task A_standing_shape_keeps_a_cell_whose_smaller_owner_is_covered()
+    {
+        var themes = new Dictionary<string, JsonElement> { ["low"] = Fill(300) };
+        var (low, high) = (Rect("low", 1, 1, 3, 3, "low"), Rect("high", 0, 0, 10, 10, null));
+        (low.Height, high.Height) = (8, 12);
+
+        var owners = SketchRasterizer.ShapeThemeOwners(Layout(themes, null, Stone("step", 0, 4), low, high));
+        await Assert.That(owners[("ground", 1, 1)].Select(owner => owner.Shape).SequenceEqual(["step"])).IsTrue();
+    }
+
     [Test]
     public async Task Reshaping_a_shape_moves_its_paint()
     {
@@ -428,10 +473,11 @@ public sealed class TerrainThemeScopeTests
     [Test]
     public async Task Ground_the_map_default_paints_is_turned_with_the_shape_it_covers()
     {
-        var at = TerrainThemeScope.ThemeAt(Fanned(
+        var paint = TerrainThemeScope.PaintOf(Fanned(
             new Dictionary<string, JsonElement> { ["map"] = Fill(100) }, "map", Rect("s0", 4, 4, 8, 8, null)));
 
-        await Assert.That((at("ground", 5, 5).Turn, at("ground", -6, -6).Turn)).IsEqualTo((Turn.None, Turn.HalfTurn));
+        await Assert.That((paint.At("ground", 5, 5).Image, paint.At("ground", -6, -6).Image)).IsEqualTo((0, 1));
+        await Assert.That(paint.Images.Select(image => image.Turn)).IsEquivalentTo(new[] { Turn.None, Turn.HalfTurn });
     }
 
     /// <summary>A shape across the middle of the board and its own image share the cells they both cover.</summary>
@@ -446,7 +492,7 @@ public sealed class TerrainThemeScopeTests
         var alike = new List<Column>();
         for (var x = -6; x < 6; x++)
         for (var z = -2; z < 2; z++)
-            if (at("ground", x, z).Turn == at("ground", -1 - x, -1 - z).Turn) alike.Add((x, z));
+            if (at("ground", x, z).Image == at("ground", -1 - x, -1 - z).Image) alike.Add((x, z));
         await Assert.That(alike).IsEmpty();
     }
 
@@ -499,8 +545,9 @@ public sealed class TerrainThemeScopeTests
     private static VoxelWorld Painted(string layoutJson)
     {
         var terrain = TerrainBuilder.Build(SketchRasterizer.RasterizeColumns(layoutJson));
-        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, TerrainThemeScope.ThemeAt(layoutJson),
-                             foldAt: DressingScope.SymmetryOf(layoutJson).Canonical,
+        var paint = TerrainThemeScope.PaintOf(layoutJson);
+        TerrainPainter.Paint(terrain.World, terrain.Record, terrain.SurfaceByLayer, paint.At, images: paint.Images,
+                             sampleOf: DressingScope.SymmetryOf(layoutJson).Canonical,
                              floorByLayer: terrain.FloorByLayer, pieceLayers: new HashSet<string> { "thing" });
         return terrain.World;
     }

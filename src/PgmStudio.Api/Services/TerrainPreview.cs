@@ -47,10 +47,10 @@ public static class TerrainPreview
 
         // The biome the export would write, written into this world too, so the overlay's colours come off
         // the same pass the world does rather than off a second reading of the same document.
-        BiomeScope.Paint(terrain.World, BiomeScope.FieldOf(layoutJson),
-                         DressingScope.SymmetryOf(layoutJson).Canonical);
+        var fold = DressingScope.SymmetryOf(layoutJson);
+        BiomeScope.Paint(terrain.World, BiomeScope.FieldOf(layoutJson), fold.Canonical);
 
-        var themeAt = TerrainThemeScope.ThemeAt(layoutJson, placesJson);
+        var paint = TerrainThemeScope.PaintOf(layoutJson, placesJson);
         var teamAt = TeamTerritory.DamageAt(surface.Keys, intent);
         var profile = new TerrainProfile(terrain.World, surface);
 
@@ -62,14 +62,14 @@ public static class TerrainPreview
                 if (surface.TryGetValue(cell, out var whole) && top == whole) topLayer[cell] = layer;
 
         var decided = new Dictionary<Column, ColumnDecision>(TerrainPainter.Decide(
-            profile, (x, z) => themeAt(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt));
+            profile, (x, z) => paint.At(topLayer.GetValueOrDefault((x, z), ""), x, z), teamAt, fold.Canonical, paint.Images));
 
         var cells = new List<SurfaceCell>(surface.Count);
         foreach (var (cell, top) in surface)
         {
             if (decided.TryGetValue(cell, out var column) && !column.Column.Structure
                 && TerrainPainter.TopBlock(cell.X, cell.Z, column.Column, column.Paint.Theme,
-                       teamAt(cell.X, cell.Z), ground: profile.Ground, turn: column.Paint.Turn,
+                       teamAt(cell.X, cell.Z), column.Sample, profile.Ground, column.Turn,
                        rule: column.Rule, top: column.Top) is { } painted)
             {
                 cells.Add(new SurfaceCell(cell.X, cell.Z, painted.Id, painted.Data));

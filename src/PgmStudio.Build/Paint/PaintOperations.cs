@@ -1,6 +1,7 @@
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Paint;
 
@@ -8,10 +9,13 @@ namespace PgmStudio.Build.Paint;
 public static class PaintOperations
 {
     /// <summary>Paints every layer with all themes at once, a room's foundation as part of its ground.</summary>
-    public static void Themes(BuildSite site, MapPaint paint) =>
-        TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
+    /// <param name="site">The site, its game pieces placed.</param>
+    /// <param name="pieces">The paint of each theme on each image.</param>
+    public static void Themes(BuildSite site, IReadOnlyList<Piece> pieces) =>
+        TerrainPainter.Paint(site.World, site.Log, OverRooms(site), ((MapPaint)pieces[0].Settings!).At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.PieceLayers, site.Ground.PieceImages),
-            site.Map.Fold.Canonical, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves());
+            site.Around.SampleOf, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves(),
+            [.. pieces.DistinctBy(piece => piece.Id.Image).OrderBy(piece => piece.Id.Image).Select(piece => piece.Placement.Frame)]);
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
     public static void Biome(BuildSite site, BiomeField field) => BiomeScope.Paint(site.World, field, site.Map.Fold.Canonical);

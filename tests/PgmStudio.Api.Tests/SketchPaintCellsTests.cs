@@ -2,6 +2,7 @@ using System.Text.Json;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Features;
 using PgmStudio.Minecraft;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
@@ -102,6 +103,32 @@ public sealed class SketchPaintCellsTests
         var cells = Paint(Layout(null, null, Rect("s0", 0, 0, 10, 10, null)));
         await Assert.That(cells.Count).IsEqualTo(cells.Select(c => (c.X, c.Z)).Distinct().Count());
         await Assert.That(cells.Count).IsEqualTo(100);   // a 10×10 rectangle covers its cells, max exclusive
+    }
+
+    [Test]
+    public async Task A_copy_shows_the_pattern_of_the_half_it_is_a_copy_of()
+    {
+        var pattern = TerrainTheme.Default.Surface with
+        {
+            Material = new CellMaterial(7, 3, 100, 0, [new SolidMaterial(Grass), new SolidMaterial(Sandstone)]),
+        };
+        var themes = new Dictionary<string, JsonElement>
+        {
+            ["patterned"] = JsonSerializer.Deserialize<JsonElement>(TerrainThemeJson.Serialize(TerrainTheme.Default with { Surface = pattern })),
+        };
+        var layout = new SketchLayout
+        {
+            Symmetry = new Fold(FoldMode.Rot180, 0, 0),
+            Themes = themes,
+            Layers = [SketchLayer.Ground([Rect("s0", 4, 4, 24, 24, "patterned")],
+                [new SketchGroup { Id = "i", Mirrors = true, ShapeIds = ["s0"] }])],
+        };
+
+        var blocks = Paint(layout.ToJson()).ToDictionary(cell => (cell.X, cell.Z), cell => cell.BlockId);
+
+        await Assert.That(blocks.Count).IsEqualTo(2 * 20 * 20);
+        await Assert.That(blocks.Values).Contains(Sandstone);
+        await Assert.That(blocks.Where(cell => blocks[(-1 - cell.Key.X, -1 - cell.Key.Z)] != cell.Value)).IsEmpty();
     }
 
     [Test]
