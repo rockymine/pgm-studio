@@ -59,11 +59,7 @@ public sealed class SketchLayout
     /// between teams. Snapshots, like the themes. Absent stamps the bedrock boxes.</summary>
     [JsonPropertyName("roomStyles")] public SketchRoomStyles? RoomStyles { get; set; }
 
-    /// <summary>What the author put on the map — paths, trees, boulders, areas of cover — each carrying its
-    /// own position and its own knobs. A prop is stored as the placement itself rather than as a named recipe,
-    /// which is what separates it from a theme. Absent dresses nothing.
-    /// <para>A <c>Build.Dressing.DressingDoc</c>, carried as raw JSON because this project does not reach
-    /// that type; the published schema names it.</para></summary>
+    /// <summary>The placed props and their recipes, a <see cref="DressingDoc"/> as raw JSON; absent dresses nothing.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; set; }
 
     /// <summary>The biome field of the map, plains where absent.</summary>

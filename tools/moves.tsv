@@ -169,3 +169,6 @@ SignText.PlainTextComponent(string)	PgmStudio.Build	PgmStudio.Minecraft	what a s
 SignText.CollectText(JsonElement,StringBuilder)	PgmStudio.Build	PgmStudio.Minecraft	what a sign says is the world format, and two projects read it
 AuthorNames.IsAccountUuid(string)	PgmStudio.Api	PgmStudio.Vocabulary	the browser and the Api ask it of one text, beside the account name
 AuthorNames.IsAccountUuid(string)	PgmStudio.Client	PgmStudio.Vocabulary	the browser and the Api ask it of one text, beside the account name
+DressingEdit	PgmStudio.Build	PgmStudio.Export	the edits of the dressing document sit beside the other edits an author makes
+DressingEditResult	PgmStudio.Build	PgmStudio.Export	the answer of those edits
+DressingReportFile	PgmStudio.Build	PgmStudio.Export	the dressing report is a file of the world folder, and only the world folder writes it

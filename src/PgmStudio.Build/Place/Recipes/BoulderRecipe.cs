@@ -1,4 +1,3 @@
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;

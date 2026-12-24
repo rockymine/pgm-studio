@@ -1,5 +1,4 @@
 using fNbt;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;

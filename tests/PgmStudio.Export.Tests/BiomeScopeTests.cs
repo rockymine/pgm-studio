@@ -3,7 +3,6 @@ using PgmStudio.Geom;
 using fNbt;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Builder;

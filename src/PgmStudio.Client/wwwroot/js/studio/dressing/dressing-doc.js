@@ -4,7 +4,7 @@
  *
  * This is deliberately not a registry. A theme is a recipe named once and applied to many footprints, so it is
  * stored by name and referenced; a prop was *put somewhere*, so what is stored is the placement. The document
- * below is therefore a flat list of placed things — the wire format `PgmStudio.Build.Dressing.DressingDoc`
+ * below is therefore a flat list of placed things — the wire format `PgmStudio.Build.Reading.DressingDoc`
  * deserializes, with the same `kind` discriminator, so there is no second model of a prop.
  */
 

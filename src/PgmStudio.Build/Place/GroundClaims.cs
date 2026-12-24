@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build;
 
 /// <summary>Why a cell is kept clear of everything the dressing pass places — the answer a decline names, so
 /// a dropped prop says <em>what</em> stopped it rather than only that something did. The sibling of

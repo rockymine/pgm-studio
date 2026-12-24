@@ -11,17 +11,6 @@ src/PgmStudio.Analysis/Playability/ResourceSources.cs	-	1
 src/PgmStudio.Analysis/Playability/Traversability.cs	-	1
 src/PgmStudio.Analysis/Playability/WoolSources.cs	-	1
 src/PgmStudio.Analysis/Playability/WorldWalk.cs	-	1
-src/PgmStudio.Build/Dressing/DressingEdit.cs	-	1
-src/PgmStudio.Build/Dressing/DressingJson.cs	-	1
-src/PgmStudio.Build/Dressing/DressingModel.cs	-	1
-src/PgmStudio.Build/Dressing/DressingPalette.cs	-	1
-src/PgmStudio.Build/Dressing/DressingReportFile.cs	-	1
-src/PgmStudio.Build/Dressing/GroundClaims.cs	-	1
-src/PgmStudio.Build/Dressing/PlacedProp.cs	-	1
-src/PgmStudio.Build/Dressing/RouteCrossing.cs	-	1
-src/PgmStudio.Build/Dressing/SiteLevel.cs	-	1
-src/PgmStudio.Build/Dressing/TreeTemplate.cs	-	1
-src/PgmStudio.Build/Dressing/WayThrough.cs	-	1
 src/PgmStudio.Build/Render/BuildRecordText.cs	-	1
 src/PgmStudio.Build/Render/ColumnReport.cs	-	1
 src/PgmStudio.Build/Render/GroundArtefactRead.cs	-	1

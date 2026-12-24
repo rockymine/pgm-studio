@@ -169,7 +169,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     public async Task<PgmStudio.Build.Builder.BuiltWorld?> ReadableAsync(long mapId, CancellationToken ct)
     {
         try { return (await BuiltAsync(mapId, ct))?.World; }
-        catch (PgmStudio.Build.Dressing.DressingParseException) { return null; }
+        catch (PgmStudio.Build.Reading.DressingParseException) { return null; }
     }
 
     public async Task<List<WoolSources.Source>> WoolSourcesAsync(long mapId, Dict doc, CancellationToken ct = default)
