@@ -52,15 +52,15 @@ public static class WaysPast
     /// <param name="piece">The columns walked round.</param>
     /// <param name="most">The widest one named.</param>
     /// <param name="walk">One of <see cref="MeasureWays.Walks"/>.</param>
-    /// <param name="to">The region or piece kind walked to, or null for every one.</param>
-    public static (int Width, TeamWay Way)? Width(Space space, Columns piece, int most, MeasureWay walk, string? to = null)
+    /// <param name="read">Which ways are read, or null for every one.</param>
+    public static (int Width, TeamWay Way)? Width(Space space, Columns piece, int most, MeasureWay walk, Func<TeamWay, bool>? read = null)
     {
         if (ClosedAt(most) is null) return null;
         for (var width = 0; ; width++)
             if (ClosedAt(width) is { } way) return (width, way);
 
         TeamWay? ClosedAt(int grown) => Of(space, grown == 0 ? piece : piece.Grown(grown, Neighbours.Eight), walk)
-            .Where(entry => entry.Past.Closed && (to is null || entry.Way.Word == to)).Select(entry => entry.Way).FirstOrDefault();
+            .Where(entry => entry.Past.Closed && (read is null || read(entry.Way))).Select(entry => entry.Way).FirstOrDefault();
     }
 
     private static bool Holds(Columns taken, WalkPlace place) => taken.Contains(place.X, place.Z);

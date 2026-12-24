@@ -34,9 +34,9 @@ public static class BuildZoneCriteria
     public static readonly Criterion ZoneReachable = Criterion.Complaint("zone reachable", CriteriaGroups.Zones,
         "A player walks from some spawn to beside a zone piece without placing a block.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Least, MeasuredPlaces.ZoneEdge));
 
-    /// <summary>A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.</summary>
-    public static readonly Criterion ZoneOffObjectives = Criterion.Complaint("zone off objectives", CriteriaGroups.Zones,
-        "A zone piece keeps void between itself and every spawn room, and a middle piece keeps clear of wool rooms.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least(nameof(WoolClearance), WoolClearance, MeasureUnit.Blocks)) with { Against = Other.AnyOf(PieceKinds.HouseUses) };
+    /// <summary>A zone piece keeps void between itself and every spawn room.</summary>
+    public static readonly Criterion ZoneOffSpawnRooms = Criterion.Complaint("zone off spawn rooms", CriteriaGroups.Zones,
+        "A zone piece keeps void between itself and every spawn room.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room)) with { Against = PieceKinds.Spawn };
 
     /// <summary>No void narrower than <see cref="ZoneGaps.Reach"/> parts a coast from a zone or a wool's room.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("no void slit", CriteriaGroups.Zones,
@@ -53,10 +53,7 @@ public static class BuildZoneCriteria
     /// <summary>The most blocks in a row of a straight front that may face land across no zone.</summary>
     public const int OpenMost = 3;
 
-    /// <summary>How near a middle zone piece may come to a wool's room, in blocks.</summary>
-    public const int WoolClearance = 10;
-
     /// <summary>Every build zone criterion.</summary>
     public static readonly IReadOnlyList<Criterion> All =
-        [ZoneOverVoid, ZonesShareAFace, FrontIsCrossed, StraightFrontCovered, ZoneEndsWithLand, ZoneReachable, ZoneOffObjectives, NoVoidSlit, PitWhollyZoned];
+        [ZoneOverVoid, ZonesShareAFace, FrontIsCrossed, StraightFrontCovered, ZoneEndsWithLand, ZoneReachable, ZoneOffSpawnRooms, NoVoidSlit, PitWhollyZoned];
 }

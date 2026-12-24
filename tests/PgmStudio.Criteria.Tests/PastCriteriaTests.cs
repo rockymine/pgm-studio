@@ -21,8 +21,9 @@ public sealed class PastCriteriaTests
             for (var z = 0; z < 30; z++)
                 if (ground(x, z)) places.Add(new WalkPlace(x, z, 9));
                 else if (bridged?.Invoke(x, z) == true) bridges.Add(new WalkPlace(x, z, 9));
-        var piece = spawn ? new PieceId(PieceKinds.Spawn, "1", 0) : House;
+        var piece = spawn ? new PieceId(PieceKinds.Spawn, "1", 0).For(PieceKinds.House) : House;
         var record = new WorldProvenance();
+        record.List(new Piece(piece, new Placement(default, new Height.Absolute(0)), Use: spawn ? PieceKinds.Spawn : null));
         record.AddStep(new BuildStep(BuildStages.Populate, "stamp", piece)
         {
             Laid = [new StepPart(null, Columns.Of(stands).ToDictionary(cell => new Column(cell.X, cell.Z), _ => CourseSet.Span(13, 14)))],
@@ -93,5 +94,14 @@ public sealed class PastCriteriaTests
     public async Task The_way_to_a_wool_past_a_spawn_is_ten_blocks_wide(int left, int faults)
     {
         await Assert.That(Judge(PastCriteria.SpawnOffWoolWay, ColumnRect.FromSize(28, 0, 9, 9), (_, z) => z < 9 + left, spawn: true).Count).IsEqualTo(faults);
+    }
+
+    [Test]
+    public async Task A_narrow_way_to_a_wool_past_a_spawn_is_named_by_one_rule_only()
+    {
+        ColumnRect room = ColumnRect.FromSize(28, 0, 9, 9);
+
+        await Assert.That(Judge(PastCriteria.SpawnOffWoolWay, room, (_, z) => z < 12, spawn: true).Count).IsEqualTo(1);
+        await Assert.That(Judge(PastCriteria.WayPastWide, room, (_, z) => z < 12, spawn: true)).IsEmpty();
     }
 }

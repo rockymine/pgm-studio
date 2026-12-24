@@ -102,6 +102,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>The spawn that <paramref name="piece"/> is the house of, or null.</summary>
     public SpawnIntent? SpawnOf(PieceId? piece) => Stated.Spawns.FirstOrDefault(spawn => spawn.Stamp.For(PieceKinds.House) == piece);
 
+    /// <summary>Whether a way to <paramref name="word"/> past <paramref name="piece"/> is one to a wool past a spawn's room.</summary>
+    public bool PastSpawnToWool(PieceId? piece, string word) => word == PieceKinds.WoolRoom && SpawnOf(piece) is not null;
+
     /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
     public IReadOnlyList<(Subject Goal, string Team)> Goals => Once(nameof(Goals), () => (IReadOnlyList<(Subject, string)>)
     [

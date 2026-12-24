@@ -21,7 +21,7 @@ internal static class ZoneReadings
             ? At(piece.First(), true, $"a player walks from a spawn to beside it at {beside.X},{beside.Z}")
             : At(piece.First(), false, space.Walked.Count == 0 ? "no spawn has ground to stand on" : "no spawn reaches it on foot without placing a block"));
 
-    internal static IEnumerable<Reading>? ToRooms(Space space, Subject subject, Other? against, int broken) => space.Drawn ? RegionReadings.OffRooms(space, subject, against!) : EachPiece(space, piece =>
+    internal static IEnumerable<Reading>? ToRooms(Space space, Subject subject, Other? against, int broken) => space.Drawn ? RegionReadings.MiddleOffRooms(space, against!) : EachPiece(space, piece =>
     {
         var starts = Rooms(space, against!, PlayRole.Start).ToList();
         var touching = starts.Count(room => ShapeRelation.Of(piece, room).Gap == 0);

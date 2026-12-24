@@ -140,8 +140,9 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? TurnsUnused(Space space, Subject subject, Other? against, int broken) =>
-        Copies.Unused(space, subject.OnePiece()) is { } unused && space.Record.Listed(subject.OnePiece()) is { } piece
-            ? [new(Value: unused, Where: Copies.At(space, piece), Says: $"{Copies.Words(piece)}, {unused} turns unused by its copies")] : null;
+        Copies.Unused(space, subject.OnePiece()) is not { } unused || space.Record.Listed(subject.OnePiece()) is not { } piece ? null
+        : unused > 0 && Copies.LikeNeighbours(space, subject.OnePiece()) ? []
+        : [new(Value: unused, Where: Copies.At(space, piece), Says: $"{Copies.Words(piece)}, {unused} turns unused by its copies")];
 
     internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {

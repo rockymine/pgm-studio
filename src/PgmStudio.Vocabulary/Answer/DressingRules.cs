@@ -10,7 +10,8 @@ public static class DressingRules
 
     /// <summary>The way of a team past a building is less than 8 blocks wide, and no wider way is left.</summary>
     /// <remarks>Either move the building in <c>dressing.props</c> until the way past one of its sides is at least 8
-    /// blocks wide, or add a shape to <c>shapes</c> that widens the ground along the side.</remarks>
+    /// blocks wide, or add a shape to <c>shapes</c> that widens the ground along the side. A way to a wool past a
+    /// spawn's room is judged by the rule about spawns on the way to a wool.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,
         Question = RuleQuestions.Reach)]
     public const string PassAround = "DR-PASS";

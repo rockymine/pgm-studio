@@ -27,7 +27,7 @@ public static class PastCriteria
 
     /// <summary>The way past a house is as wide as the limit.</summary>
     public static readonly Criterion WayPastWide = Criterion.Complaint("way past wide", CriteriaGroups.Pieces,
-        "Each way of a team that leads past a house is as wide beside it as the limit.", Subject.Each(PieceKinds.House), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.WayRound),
+        "Each way of a team that leads past a house, other than one to a wool past a spawn's room, is as wide beside it as the limit.", Subject.Each(PieceKinds.House), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.WayRound),
         Limit.Least(nameof(WideLeast), WideLeast, MeasureUnit.Blocks)) with { Alias = DressingRules.PassAround };
 
     /// <summary>The way to a wool past a spawn is as wide as the limit.</summary>

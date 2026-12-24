@@ -26,7 +26,10 @@ internal static class RegionReadings
             Says: $"it meets {string.Join(" and ", met.Zip(at, (other, column) => $"{other.Subject} at ({column.X}, {column.Z})"))} at a corner only")];
     }
 
-    internal static IEnumerable<Reading>? OffRooms(Space space, Subject subject, Other against)
+    internal static IEnumerable<Reading>? MiddleOffRooms(Space space, Other against) =>
+        space.Named(Subject.Region(BoardRegions.MiddleZone)).ToList() is { Count: > 0 } zones ? zones.SelectMany(zone => OffRooms(space, zone, against) ?? []) : null;
+
+    private static IEnumerable<Reading>? OffRooms(Space space, Subject subject, Other against)
     {
         if (space.Board!.FirstOrDefault(region => region.Subject == subject) is not { } own) return null;
         return StatedRoom.All(space).Where(room => room.Word == against.Word).Select(room => (Room: room, ShapeRelation.Of(own.Columns, room.Columns).Gap))
