@@ -177,14 +177,13 @@ public sealed class SketchBiomeWriteEndpoint(MapRepository repo, MapArtifactStor
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var body = await RawBody.ReadAsync(HttpContext, ct);
-        if (SketchFinishWrite.BiomeStated(body) is not { } field)
+        if (SketchFinishWrite.BiomeStated(body) is null)
         {
             await Refusals.UnreadableAsync(HttpContext, "malformed biome",
                 "the request's body states no `kind` that is one of `solid`, `cell` and `noise`",
                 ct, field: "biome");
             return;
         }
-        Complaints.Unread(HttpContext, body, field);
 
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         var written = await SketchPartWrite.StoreAsync(HttpContext, artifacts, map.Id,

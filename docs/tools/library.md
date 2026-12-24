@@ -212,8 +212,11 @@ It is stored on the surface's `theme_bucket` row and travels on `ThemeBucketDto.
 **The rim and the surface take a band, and the wall and the fill take a material.** A band is
 `{"material": …, "depth": N}`, because those two are the buckets with a depth to state; the other two are a
 material written directly. A bucket key left out entirely keeps its default, and a bucket stated with the
-wrong one of those two shapes is refused at the read, naming the field — a bare material at `surface` leaves
-the band holding no material at all, which the painter would otherwise meet a whole raster later.
+wrong one of those two shapes is refused, naming the field. A bucket stated with `enabled` false needs no material.
+
+**A map stores no theme and no biome that does not read.** The source, the whole layout and each of its parts
+answer 400 with `RQ1` at the member, such as `themes.meadow.fill`. A map that already holds one is refused every write
+of its layout until the entry is replaced or deleted.
 
 Three knobs sit beside the buckets rather than in them. **`bedrock`** is the floor course, either an absolute
 thickness or a terrain-relative depth, and the band resolver always clamps a bucket's depth to the stone above
