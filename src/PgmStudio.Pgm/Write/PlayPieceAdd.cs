@@ -75,7 +75,7 @@ public static class PlayPieceAdd
                 stamp = Next(PieceKinds.WoolRoom, (intent.Wools ?? []).Select(wool => wool.Stamp));
                 var authored = new WoolIntent { Owner = owner, Stamp = stamp, Spawn = new Pt(markerX, 0, markerZ), Protection = [placed] };
                 var images = Orbit(new MapIntent { Wools = [authored] }).Wools ?? [];
-                added = intent with { Wools = [.. intent.Wools ?? [], .. Coloured(intent.Wools ?? [], images, teams)] };
+                added = intent with { Wools = [.. intent.Wools ?? [], .. SymmetryExpander.Coloured(intent.Wools ?? [], images, teams)] };
                 break;
             }
             case PieceKinds.Destroyable:
@@ -120,7 +120,7 @@ public static class PlayPieceAdd
                 {
                     Stamp = stamp, Anchor = new Pt(stood.X, 0, stood.Z),
                 };
-                var images = SymmetryExpander.FillControlPoints([authored], symmetry)!;
+                var images = SymmetryExpander.FillControlPoints([authored], teams, symmetry)!;
                 added = intent with { ControlPoints = [.. points, .. images] };
                 return Named(added, named => named.ControlPoints!.First(point => point.Stamp == stamp).Id);
             }
@@ -142,8 +142,9 @@ public static class PlayPieceAdd
             {
                 var structures = intent.Structures ?? new StructureIntent();
                 stamp = Next(PieceKinds.IronCube, structures.IronCubes.Select(cube => cube.Stamp));
-                var cubes = Images(RoomFrames.IronCube(cx, cz), symmetry)
-                    .Select((image, k) => new IronCube((int)image.MinX, (int)image.MinZ, true, stamp.At(k)));
+                var corner = RoomFrames.IronCube(cx, cz);
+                var authored = new IronCube((int)corner.MinX, (int)corner.MinZ, true, stamp);
+                var cubes = Enumerable.Range(0, symmetry.Order).Select(k => authored.Image(symmetry, k)).DistinctBy(cube => (cube.MinX, cube.MinZ));
                 added = intent with { Structures = structures with { IronCubes = [.. structures.IronCubes, .. cubes] } };
                 break;
             }
@@ -268,23 +269,6 @@ public static class PlayPieceAdd
 
     private static IEnumerable<PieceArea> Areas(Rectangle placed, Fold symmetry) =>
         Images(placed, symmetry).Select(image => (PieceArea)image);
-
-    /// <summary>The wools with each image coloured: a team's first wool takes its own colour, every later one the
-    /// first dye no wool on the board has.</summary>
-    private static IEnumerable<WoolIntent> Coloured(List<WoolIntent> standing, List<WoolIntent> images, List<TeamDef> teams)
-    {
-        string ColorOf(WoolIntent wool) => wool.Color.Length > 0 ? wool.Color
-            : teams.FirstOrDefault(team => team.Id == wool.Owner)?.Color ?? "";
-        var taken = new HashSet<string>(standing.Select(ColorOf));
-        var owners = new HashSet<string>(standing.Select(wool => wool.Owner));
-        foreach (var image in images)
-        {
-            if (owners.Add(image.Owner)) { taken.Add(ColorOf(image)); yield return image with { Color = "" }; continue; }
-            var dye = PieceDefaults.Dyes.FirstOrDefault(candidate => !taken.Contains(candidate)) ?? PieceDefaults.Dyes[0];
-            taken.Add(dye);
-            yield return image with { Color = dye };
-        }
-    }
 
     private static PieceId Next(string kind, IEnumerable<PieceId> stamps)
     {

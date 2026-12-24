@@ -193,7 +193,7 @@ public static class SketchRasterizer
         {
             // A floor is the shape's ground as the layer's algebra leaves it, so a hole a subtract cuts in it lies
             // outside the outline and the surround stands in it.
-            var cuts = Subtractions(layer.Shapes);
+            var cuts = Subtractions(layer.Layout, state.Fold());
             var stated = layer.Shapes.Where(EnclosureReader.Is)
                 .Select(shape => (shape, (IReadOnlyDictionary<Column, int>)RasterShape(shape)
                     .Where(cell => !Subtracted(cuts, shape, (cell.X, cell.Z)))
@@ -1010,7 +1010,8 @@ public static class SketchRasterizer
         var owners = new Dictionary<Column, string>();
         void Keep(IEnumerable<SketchShape> group, int at, int image) =>
             drawn?.AddRange(AsRead(group).Select(shape => (shape, at, image, RunsOf(shape))));
-        var cells = RasterGroup(shapes, out var claimed, spare, owners);
+        var cuts = Subtractions(layout, fold);
+        var cells = RasterGroup(shapes, cuts, out var claimed, spare, owners);
         Keep(shapes, 0, 0);
         var copies = new List<(Dictionary<Column, (int Top, int Floor)> Cells, HashSet<Column> Claimed,
                                Dictionary<Column, string> Owners)>();
@@ -1039,7 +1040,7 @@ public static class SketchRasterizer
             {
                 var mirroredOwners = new Dictionary<Column, string>();
                 var mirrored = groupShapes.Select(order => MirrorShape(shapes[order], fold, image)).ToList();
-                copies.Add((RasterGroup(mirrored, out var mirroredClaims, spare, mirroredOwners), mirroredClaims, mirroredOwners));
+                copies.Add((RasterGroup(mirrored, cuts, out var mirroredClaims, spare, mirroredOwners), mirroredClaims, mirroredOwners));
                 Keep(mirrored, copies.Count, at + 1);
             }
         }
@@ -1852,19 +1853,16 @@ public static class SketchRasterizer
     }
 
     // ── 4-step set algebra over a shape group, carrying each cell's column ─────────────────────────
-    private static Dictionary<Column, (int Top, int Floor)> RasterGroup(IEnumerable<SketchShape> shapes)
-        => RasterGroup(shapes, out _);
-
     // The cells an override add claimed come back beside the columns, because "the column is its own, floor
     // and all" has to survive being merged with another mass: between two masses the taller column wins,
     // which is right for two masses meeting and wrong for a claim meeting ordinary ground.
     private static Dictionary<Column, (int Top, int Floor)> RasterGroup(
-        IEnumerable<SketchShape> shapes, out HashSet<Column> claimed,
+        IEnumerable<SketchShape> shapes, (HashSet<Column> Plain, HashSet<Column> Overriding) cuts, out HashSet<Column> claimed,
         List<(int X, int Z, int Floor, int Top)>? spare = null, Dictionary<Column, string>? owners = null)
     {
         Dictionary<Column, (int Top, int Floor)> add = [], oadd = [];
         Dictionary<Column, string> addBy = [], oaddBy = [];
-        var (sub, osub) = Subtractions(shapes);
+        var (sub, osub) = cuts;
         var solids = new List<SketchShape>();
         foreach (var s in shapes)
         {
@@ -1916,13 +1914,20 @@ public static class SketchRasterizer
             ? [.. SketchSolids.Runs(shape)]
             : [.. RasterShape(shape).Select(cell => (cell.X, cell.Z, cell.Floor, cell.Top))];
 
-    private static (HashSet<Column> Plain, HashSet<Column> Overriding) Subtractions(IEnumerable<SketchShape> shapes)
+    private static (HashSet<Column> Plain, HashSet<Column> Overriding) Subtractions(SketchShapes? layout, Fold fold)
     {
         HashSet<Column> plain = [], overriding = [];
-        foreach (var shape in shapes.Where(shape => shape.Role is null && shape.Operation == ShapeOperations.Subtract))
+        var ids = (layout?.Groups ?? []).Where(group => group.Mirrors).SelectMany(group => group.ShapeIds).ToHashSet(StringComparer.Ordinal);
+        foreach (var shape in (layout?.Shapes ?? []).Where(shape => shape.Role is null && shape.Operation == ShapeOperations.Subtract))
         {
             var set = shape.Override ? overriding : plain;
             foreach (var cell in RasterShape(shape)) set.Add((cell.X, cell.Z));
+            if (layout!.Groups is not { Count: > 0 })
+                foreach (var image in fold.Copies)
+                    foreach (var cell in RasterShape(shape)) set.Add(image.ToMap(new Column(cell.X, cell.Z)));
+            else if (ids.Contains(shape.Id))
+                foreach (var image in fold.Copies)
+                    foreach (var cell in RasterShape(MirrorShape(shape, fold, image))) set.Add((cell.X, cell.Z));
         }
         return (plain, overriding);
     }
