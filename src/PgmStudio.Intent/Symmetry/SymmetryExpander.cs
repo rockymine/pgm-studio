@@ -8,7 +8,7 @@ using PgmStudio.World;
 public static class SymmetryExpander
 {
     /// <summary>The intent as it is played: every piece of every side, each with an id and a stamp.</summary>
-    public static MapIntent Played(this MapIntent intent) => PlayIds.Assign(IronSettled(PieceNames.Assign(Expand(intent))));
+    public static MapIntent Played(this MapIntent intent) => PlayIds.Assign(MarkersSettled(PieceNames.Assign(Expand(intent))));
 
     /// <summary>The intent with the images of a whole kind of piece for each team that states none of it.</summary>
     public static MapIntent Expand(MapIntent intent)
@@ -47,13 +47,20 @@ public static class SymmetryExpander
         };
     }
 
-    private static MapIntent IronSettled(MapIntent intent) => intent with
+    private static MapIntent MarkersSettled(MapIntent intent)
     {
-        Spawns = [.. intent.Spawns.Select(spawn => spawn with
+        var fold = intent.Symmetry ?? Fold.None;
+        return intent with
         {
-            Iron = [.. spawn.Iron.Select(iron => iron.CubeMiddle(intent.Symmetry ?? Fold.None, spawn.Stamp.Image))],
-        })],
-    };
+            Spawns = [.. intent.Spawns.Select(spawn => spawn with
+            {
+                Point = spawn.Point.PadMarker(fold, spawn.Stamp.Image),
+                Iron = [.. spawn.Iron.Select(iron => iron.CubeMiddle(fold, spawn.Stamp.Image))],
+            })],
+            Wools = intent.Wools is { } wools
+                ? [.. wools.Select(wool => wool with { Spawn = wool.Spawn.PadMarker(fold, wool.Stamp.Image) })] : null,
+        };
+    }
 
     // ── team synthesis ──────────────────────────────────────────────────────────────────
     // No teams listed → derive count from the symmetry order and assign palette colours. Team 0's id is
@@ -341,7 +348,7 @@ public static class SymmetryExpander
     {
         if (authored is null || fold.Order == 1) return authored;
         var names = new SideNames(authored.Select(flag => flag.Name), teams, fold);
-        var postNames = new SideNames(authored.Where(flag => !flag.Owned).SelectMany(flag => flag.Posts).Select(post => post.Name), teams, fold);
+        var postNames = new SideNames(authored.SelectMany(flag => flag.Posts).Select(post => post.Name), teams, fold);
         return Carried([.. authored.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) })],
             flag => flag.Team, teams, fold, (src, team, k) => src with
             {
@@ -349,7 +356,7 @@ public static class SymmetryExpander
                 Name = names.Owned(src.Name, team, k),
                 Color = null,
                 Net = src.Net?.Image(fold, k),
-                Posts = [.. src.Posts.Select(post => Turned(post, k))],
+                Posts = [.. src.Posts.Select(post => Turned(post, k) with { Name = postNames.Neutral(post.Name, k) })],
             });
 
         FlagPostIntent Turned(FlagPostIntent post, int k) => post with

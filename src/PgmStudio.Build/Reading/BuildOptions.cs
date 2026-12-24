@@ -8,7 +8,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 
@@ -47,7 +46,7 @@ public sealed record BuildOptions(
             TerrainThemeScope.PaintOf(layoutJson, placesJson),
             CarveReader.Of(layoutJson),
             DressingScope.PropsOf(layoutJson),
-            SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),
+            SketchRasterizer.KeepClearCells(layoutJson),
             DressingScope.StackWaterOf(layoutJson),
             BiomeScope.FieldOf(layoutJson),
             ChestLoadouts.OfSketch(layoutJson));

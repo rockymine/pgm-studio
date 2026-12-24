@@ -1,7 +1,7 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>The kind of piece a standing shape is, as a <see cref="GroundKinds"/> word.</summary>
 public static class GroundLaying

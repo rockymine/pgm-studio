@@ -14,8 +14,7 @@ public enum FaceForm
     /// <summary>Two crossed quads through the cell's centre, the way a plant or a torch is drawn.</summary>
     Cross,
 
-    /// <summary>Not drawn at all — a repeater, a comparator, a banner, a brewing stand, a tripwire, a fire, a
-    /// portal: a block no shape here is named for, so the ray passes through it.</summary>
+    /// <summary>Not drawn at all, such as a repeater or a tripwire: the ray passes through it.</summary>
     Hidden,
 }
 
@@ -56,7 +55,6 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
     [
         Blocks.Air, Blocks.PistonMoving, Blocks.Fire, Blocks.NetherPortal, Blocks.RepeaterOff, Blocks.Repeater,
         Blocks.BrewingStand, Blocks.TripwireHook, Blocks.Tripwire, Blocks.ComparatorOff, Blocks.Comparator,
-        Blocks.StandingBanner, Blocks.WallBanner,
     ];
 
     /// <summary>The sprites <paramref name="id"/>:<paramref name="data"/> shows, or null for a block no sprite
@@ -81,6 +79,10 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
         return new BlockFaces($"double_plant_{name}_top", "", FaceForm.Cross,
             Tint: name is "grass" or "fern" ? null : Untinted);
     }
+
+    /// <summary>A banner's cloth in the wool sprite, dyed <paramref name="color"/>.</summary>
+    public static BlockFaces Banner(string color) => Cube("wool_colored_white", "wool_colored_white",
+        (uint)Blocks.PackedRgb(Blocks.Wool, WoolColors.DamageOf(color)));
 
     private static BlockFaces Cube(string top, string side, uint? tint = null) => new(top, side, FaceForm.Cube, tint);
 
@@ -166,6 +168,7 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
             _ => Cube("quartz_block_top", "quartz_block_side"),
         },
         Blocks.StandingSign or Blocks.WallSign or Blocks.WoodenButton or Blocks.WoodenPressurePlate => Cube("planks_oak", "planks_oak"),
+        Blocks.StandingBanner or Blocks.WallBanner => Banner("white"),
         Blocks.Lever => Cube("cobblestone", "cobblestone"),
         Blocks.StoneButton or Blocks.StonePressurePlate or Blocks.MobHead => Cube("stone", "stone"),
         Blocks.GoldPressurePlate => Cube("gold_block", "gold_block"),

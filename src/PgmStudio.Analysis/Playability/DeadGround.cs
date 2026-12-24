@@ -28,7 +28,7 @@ public static class DeadGround
     private const int MostReported = 8;
 
     /// <summary>Patches of standable ground that no player may edit, largest first.</summary>
-    /// <param name="uneditable">Every column no player may edit.</param>
+    /// <param name="uneditable">The void columns no player may edit.</param>
     /// <param name="walk">The ground a player walks.</param>
     /// <param name="data">The map document, for the regions that restrict entry.</param>
     /// <param name="regions">The regions of the document.</param>

@@ -55,9 +55,8 @@ public static class Sides
     /// <summary>Whether the side is the high end of its axis: the wall standing on a shape's max line.</summary>
     public static bool Positive(this Side side) => side is Side.South or Side.East;
 
-    /// <summary>How far a direction leans into a wall on this side: the dot product of the step with the
-    /// wall's outward face.</summary>
-    public static int Lean(this Side side, (int Dx, int Dz) direction)
+    /// <summary>How far a direction leans into a wall on this side: its part along the outward face.</summary>
+    public static double Lean(this Side side, (double Dx, double Dz) direction)
     {
         var (ox, oz) = side.Outward();
         return direction.Dx * ox + direction.Dz * oz;
@@ -75,7 +74,7 @@ public static class Sides
     public static Side? Nearest((int Dx, int Dz) direction, IReadOnlyList<Side> sides)
     {
         Side? best = null;
-        var bestLean = int.MinValue;
+        var bestLean = double.NegativeInfinity;
         foreach (var side in sides)
         {
             var lean = side.Lean(direction);

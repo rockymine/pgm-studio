@@ -107,4 +107,24 @@ public sealed class FoldTests
         await Assert.That(fold.Frames.Select(frame => frame.ToMap(rect)))
             .IsEquivalentTo(Enumerable.Range(0, fold.Order).Select(k => fold.Image(rect, k)));
     }
+
+    [Test]
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.Rot90)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.MirrorD1)]
+    [Arguments(FoldMode.MirrorD2)]
+    public async Task A_rectangle_is_carried_onto_its_image_and_onto_no_rectangle_beside_it(FoldMode mode)
+    {
+        var fold = new Fold(mode, 0, 0);
+        var drawn = ColumnRect.FromSize(3, 11, 4, 5);
+        foreach (var k in Enumerable.Range(0, fold.Order))
+        {
+            var image = ColumnRect.Around(drawn.Cells().Select(column => fold.ImageCell(column.X, column.Z, k)));
+            await Assert.That(fold.Carries(drawn, image, k)).IsTrue();
+            await Assert.That(fold.Carries(drawn, image.Shifted(1, 0), k)).IsFalse();
+            await Assert.That(fold.Carries(drawn, image.Shifted(0, 1), k)).IsFalse();
+        }
+    }
 }

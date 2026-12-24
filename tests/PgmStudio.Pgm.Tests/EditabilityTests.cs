@@ -180,6 +180,19 @@ public sealed class EditabilityTests
         await Assert.That(res.Bridges[inside]).IsFalse();
     }
 
+    /// <summary>A column a rule closes over a block at y=0 is sealed and is no sealed void.</summary>
+    [Test]
+    public async Task Sealed_void_leaves_out_a_closed_column_with_a_block_at_height_zero()
+    {
+        var doc = Doc(NeverArena);
+        var solid = Editability.Compute(doc, AllSolid(doc));
+        var open = Editability.Compute(doc, []);
+
+        await Assert.That(solid.Counts[EditZone.Sealed]).IsEqualTo(100);
+        await Assert.That(solid.SealedVoid().Count).IsEqualTo(0);
+        await Assert.That(open.SealedVoid().Count).IsEqualTo(open.Counts[EditZone.Sealed]);
+    }
+
     [Test]
     public async Task No_scanned_layer_is_reported_rather_than_assumed()
     {
