@@ -296,7 +296,7 @@ bedrock at a fixed depth would be a floor laid across the objective's own rules:
 pair asks for is bounded by the terrain the board has, not by a slab the stamper put there. The chest below
 is a core's all the same.
 
-**A defence chest stands on the ground under the goal**, at the footprint's centre, in the air the goal
+**A defence chest stands on the ground under the goal** unless its `loot` is switched off, at the footprint's centre, in the air the goal
 floats over, with the block over it left air so the lid opens (`ChestRecipes.Defence`, placed on the ground); a defender
 reaches it from any side of the monument. It fronts south on the authored goal and turns with each copy. It is the loadout `defense`, the map's own copy or else the seed's, the same 27 slots an approach wall carries
 (`docs/generator/rules-history.md` ST4): dark-oak and spruce planks and crafting tables to build with,
@@ -473,7 +473,7 @@ export XML only — none of the structure synthesis or the constraints below tou
 switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Seven are switchable,
 each on the pieces it belongs to (`StampSwitches.Of`): the **marker** hanging over a wool room, a destroyable, a
 core or a control point; the redstone **outline** round a build area; a wall's own bedrock (**wall**); the
-**loot** chests of a wool room and the redstone **line** at its edge; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
+**loot** chests of a wool room, or the one chest under a destroyable or a core, and the redstone **line** at its edge; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
 `DestroyKitPairing`); and the **floatCheck** below. A switch is what a world built elsewhere asks for — its own
 marker, outline or wall already stands — and the piece stays a piece: it is placed, moved and read by every rule
 as before, and only the blocks of that one stamp are not laid. A control point with its marker off has no owner
@@ -494,7 +494,7 @@ column of the structure there is at least its `float` of air before whatever sta
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
 complaint of the criterion `goal keeps float`. A goal the block rules keep from being broken, as over void outside every
 build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
-air by design and is counted as part of it. A goal meant to rest lower switches its
+air by design and is counted as part of it, and so is what a player walks through, such as grass or a snow layer. A goal meant to rest lower switches its
 `floatCheck` off.
 
 Each switch is a setting of its piece, written by the rail's *Stamps* section or the settings route with a flag:

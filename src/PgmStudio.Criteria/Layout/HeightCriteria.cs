@@ -60,7 +60,7 @@ public static class HeightCriteria
 
     /// <summary>A monument or core has the air under it that it states.</summary>
     public static readonly Criterion GoalKeepsFloat = Criterion.Complaint("goal keeps float", CriteriaGroups.Goals,
-        "Every column under a monument or core holds as much air as its float.", Subject.Region(PlayRegions.Goal), "keepsItsFloat") with { Alias = ObjectiveRules.FloatShort };
+        "Every column under a monument or core holds as much air as its float, plants and a chest counted as air.", Subject.Region(PlayRegions.Goal), "keepsItsFloat") with { Alias = ObjectiveRules.FloatShort };
 
     /// <summary>An approach wall stands at most 4 blocks over the ground beside it.</summary>
     public static readonly Criterion WallNotTooHigh = Criterion.Complaint("wall not too high", CriteriaGroups.Zones,

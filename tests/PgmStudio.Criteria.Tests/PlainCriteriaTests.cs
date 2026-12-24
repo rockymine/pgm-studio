@@ -159,6 +159,24 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(Blocks.DeadBush, true)]
+    [Arguments(Blocks.SnowLayer, true)]
+    [Arguments(Blocks.Chest, true)]
+    [Arguments(Blocks.Log, false)]
+    [Arguments(Blocks.StationaryWater, false)]
+    public async Task What_a_player_walks_through_under_a_goal_counts_as_air(int standing, bool holds)
+    {
+        var monument = new PieceId(PieceKinds.Destroyable, "m", 0);
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        world.SetBlock(0, 9, 0, Blocks.Stone);
+        world.SetBlock(0, 10, 0, standing);
+        record.LayRect(0, 0, 0, 0, 13, 15, monument, StampParts.Body);
+        var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = 3 }] });
+
+        await Assert.That(Failing.Of(new Space(record, world, Standing: stated), HeightCriteria.GoalKeepsFloat).Count == 0).IsEqualTo(holds);
+    }
+
+    [Test]
     [Arguments(5, true)]
     [Arguments(6, false)]
     public async Task The_air_under_a_goal_over_the_void_counts_the_lowest_course(int wanted, bool holds)
