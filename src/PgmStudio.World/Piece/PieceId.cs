@@ -35,6 +35,6 @@ public readonly record struct PieceId(string Kind, string Unit, int Image)
     /// <summary>The same unit at its <paramref name="image"/>-th image.</summary>
     public PieceId At(int image) => this with { Image = image };
 
-    /// <summary>The id as a report prints it, never parsed back.</summary>
+    /// <summary>The id as a report prints it, which <see cref="PieceWord"/> reads.</summary>
     public override string ToString() => $"{Kind}:{Unit}#{Image}";
 }

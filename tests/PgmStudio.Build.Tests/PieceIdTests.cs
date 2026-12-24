@@ -25,6 +25,19 @@ public sealed class PieceIdTests
     }
 
     [Test]
+    [Arguments("0")]
+    [Arguments("market hall")]
+    [Arguments("destroyable:destroyable-1")]
+    [Arguments("north#2")]
+    [Arguments("tree:north#2")]
+    public async Task A_written_id_is_read_back_whole_for_every_kind(string unit)
+    {
+        foreach (var kind in PieceKinds.All)
+            foreach (var image in new[] { 0, 3 })
+                await Assert.That(PieceWord.Of(new PieceId(kind, unit, image).ToString())).IsEqualTo(new PieceWord(kind, unit, image));
+    }
+
+    [Test]
     public async Task Two_images_of_one_unit_share_an_identity_and_differ_only_in_the_image()
     {
         var authored = new PieceId("house", "w1", 0);
