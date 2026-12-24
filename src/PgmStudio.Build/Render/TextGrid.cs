@@ -1,4 +1,5 @@
 using System.Text;
+using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Render;
 
@@ -18,33 +19,27 @@ public static class TextGrid
     public static char Base36(int value) =>
         value <= 0 ? '0' : value < 10 ? (char)('0' + value) : value < 36 ? (char)('a' + value - 10) : 'z';
 
-    /// <summary>Two ruler lines over <paramref name="columns"/> columns whose x runs from
-    /// <paramref name="minX"/> in steps of <paramref name="every"/>. The upper line carries the tens digit of
-    /// every multiple of ten, at the column whose step reaches it — its own column when the step is one — with
-    /// a <c>-</c> in the column before where that ten is negative; the lower line carries the units digit of
-    /// every column. Each line opens with <paramref name="prefix"/> and closes with <paramref name="suffix"/>.</summary>
-    public static void Ruler(StringBuilder text, string prefix, int minX, int columns, int every, string suffix = "")
+    /// <summary>Two ruler lines: tens where a step reaches a multiple of ten, after a <c>-</c> when negative, over units.</summary>
+    public static void Ruler(StringBuilder text, string prefix, int first, int columns, int every, string suffix = "")
     {
         text.Append(prefix);
         for (var column = 0; column < columns; column++)
         {
-            var x = minX + column * every;
-            text.Append(TenReached(x, every) is { } ten ? (char)('0' + Math.Abs(ten / 10) % 10)
-                : TenReached(x + every, every) is { } coming && coming < 0 ? '-' : ' ');
+            var at = first + column * every;
+            text.Append(TenReached(at, every) is { } ten ? (char)('0' + Math.Abs(ten / 10) % 10)
+                : TenReached(at + every, every) is { } coming && coming < 0 ? '-' : ' ');
         }
         text.Append(suffix).Append('\n');
 
         text.Append(prefix);
-        for (var column = 0; column < columns; column++) text.Append((char)('0' + Math.Abs(minX + column * every) % 10));
+        for (var column = 0; column < columns; column++) text.Append((char)('0' + Math.Abs(first + column * every) % 10));
         text.Append(suffix).Append('\n');
     }
 
-    /// <summary>The multiple of ten a column's step reaches — the largest one at or below <paramref name="x"/>
-    /// and above the column before it — or null where the step crosses none.</summary>
-    private static int? TenReached(int x, int every)
+    private static int? TenReached(int at, int every)
     {
-        var ten = x - ((x % 10) + 10) % 10;
-        return ten > x - every ? ten : null;
+        var ten = at - ((at % 10) + 10) % 10;
+        return ten > at - every ? ten : null;
     }
 
     /// <summary>The ruler and the rows as one frame: a five-character margin over the ruler, then every row
@@ -56,7 +51,7 @@ public static class TextGrid
         Ruler(text, Margin, minX, width, every);
         for (var row = 0; row < height; row++)
         {
-            text.Append($"{minZ + row * every,4} ");
+            text.Append($"{new Column(minX, minZ).Toward(Side.South, row * every).Z,4} ");
             for (var column = 0; column < width; column++) text.Append(glyphAt(column, row));
             text.Append('\n');
         }
