@@ -2,7 +2,6 @@ using PgmStudio.Contracts;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using PgmStudio.Geom.Relief;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Components;

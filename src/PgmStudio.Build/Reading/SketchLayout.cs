@@ -1,9 +1,10 @@
+using PgmStudio.Build.Lay;
+using PgmStudio.Build.Change;
 using PgmStudio.Build.Solve;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
@@ -204,7 +205,7 @@ public sealed class SketchLayer
     /// <summary>The rock hanging under this layer's ground: absent, every column is the flat slab its shapes
     /// state; stated, each column's floor is lowered to an underside that tapers in from the rim
     /// (<see cref="UndersideSpec"/>), and rests on the terrain below where less than
-    /// <see cref="PgmStudio.Geom.Relief.Underside.Clear"/> blocks would stand clear of it. One layer is one landmass, so the underside
+    /// <see cref="Lay.Underside.Clear"/> blocks would stand clear of it. One layer is one landmass, so the underside
     /// is the layer's and not a shape's: two shapes of a layer that touch hang as one island.</summary>
     [JsonPropertyName("underside")] public UndersideSpec? Underside { get; set; }
 

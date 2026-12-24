@@ -1,3 +1,4 @@
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Export.Authors;
 using PgmStudio.Render.Colour;
 using PgmStudio.Build.Builder;
@@ -18,7 +19,6 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
