@@ -88,112 +88,72 @@ public sealed class DressingJsonTests
     }
 
     // ── the first-key constraint ────────────────────────────────────────────────────────────────
+    /// <summary>A stated recipe reads back as it was written, and one spread on its placement is named by its label
+    /// and its number of blocks.</summary>
     [Test]
-    public async Task A_copied_tree_round_trips_with_its_body_and_names_its_key_by_its_block_count()
+    public async Task A_stated_recipe_round_trips_with_its_label_its_parts_its_builder_and_its_cut()
     {
         var doc = new DressingDoc
         {
-            Props = [new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1, StyleKey = "cut", Style = Cut }],
+            Props = [new RecipeProp { Id = "t", Seed = 3, X = 1, Z = 1, StyleKey = "cut", Style = Cut }],
             Styles = { ["cut"] = Cut },
         };
         var json = DressingJson.Serialize(doc);
-        await Assert.That(json).Contains("\"form\":\"copied\"");
-        await Assert.That(json).Contains("\"body\":[[0,0,0,17,12],[0,1,0,18,4]]");
-        var back = DressingJson.Deserialize(json);
-        var tree = (TreeProp)back.Props[0];
-        await Assert.That(tree.Style.Form).IsEqualTo(TreeForm.Copied);
-        await Assert.That(tree.Style.BodyHeight).IsEqualTo(2);
-        await Assert.That(tree.Style.BodyCells.Count()).IsEqualTo(2);
-        await Assert.That(tree.Style.Cut).IsEqualTo(Cut.Cut);
+        await Assert.That(json).Contains("""{"kind":"recipe","label":"tree","builder":"rockymine","cut":{"world":"showcase","x":8,"y":1,"z":-493},"parts":[{"name":"foot","blocks":[[0,0,0,17,12]]},{"name":"crown","blocks":[[0,1,0,18,4]]}]}""");
+        var tree = (RecipeProp)DressingJson.Deserialize(json).Props[0];
+        await Assert.That((tree.StyleKey, tree.Style.Label, tree.Style.Builder, tree.Style.Cut)).IsEqualTo(("cut", PieceKinds.Tree, "rockymine", Cut.Cut));
+        await Assert.That(tree.Style.Parts.Select(part => part.Name)).IsEquivalentTo([StampParts.Foot, StampParts.Crown]);
+        await Assert.That(tree.Style.Blocks).IsEquivalentTo(Cut.Blocks);
 
-        // Stated inline rather than under a key — the fields spread on the placement, the way a document
-        // written before recipes had names states them — the recipe is named by what it is and how much of
-        // it there is.
+        await Assert.That(DressingJson.SerializeStyle(Cut with { Builder = null, Cut = null })).DoesNotContain("builder").And.DoesNotContain("cut");
         var inline = DressingJson.Deserialize("""
-            {"props":[{"kind":"tree","id":"t","x":1,"z":1,"seed":3,
-              "form":"copied","body":[[0,0,0,17,12],[0,1,0,18,4]],"cut":{"world":"showcase","x":8,"y":1,"z":-493}}]}
+            {"props":[{"kind":"recipe","id":"t","x":1,"z":1,"seed":3,"label":"object","parts":[{"name":"body","blocks":[[0,0,0,5,0],[0,1,0,85,0]]}]}]}
             """);
-        await Assert.That(((TreeProp)inline.Props[0]).StyleKey).IsEqualTo("copied-2");
+        await Assert.That(((RecipeProp)inline.Props[0]).StyleKey).IsEqualTo("object-2");
     }
 
-    private static readonly TreeStyle Cut = new()
-    {
-        Form = TreeForm.Copied, Body = [[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]], Cut = new WorldCut("showcase", 8, 1, -493),
-    };
+    private static readonly RecipeStyle Cut = RecipeStyle.TreeOf([[0, 0, 0, 17, 12], [0, 1, 0, 18, 4]], "rockymine", new WorldCut("showcase", 8, 1, -493));
 
-    /// <summary>A copied recipe that names no cut is a body somebody wrote by hand: it is read as a schematic,
-    /// keeping its body and its builder and dropping the tree knobs, and every tree placement wearing it is
-    /// read as a schematic placement — both in the registry and spread inline on a placement.</summary>
     [Test]
-    public async Task A_copied_body_naming_no_cut_is_read_as_a_schematic()
+    [Arguments("""{"kind":"recipe","label":"cloud","parts":[]}""", "label", "is 'cloud', not one of house, tree, boulder, object")]
+    [Arguments("""{"kind":"recipe","parts":[{"blocks":[[0,0,0,5,0]]}]}""", "parts[0]", "states no name or no blocks")]
+    [Arguments("""{"kind":"recipe","parts":[{"name":"body"}]}""", "parts[0]", "states no name or no blocks")]
+    [Arguments("""{"kind":"recipe","parts":[{"name":"wing","blocks":[]},{"name":"wing","blocks":[]}]}""", "parts", "states the part 'wing' twice")]
+    [Arguments("""{"kind":"recipe","parts":[{"name":"hull","blocks":[[0,0,0,5,0],[1,2,3,5,0]]},{"name":"mast","blocks":[[1,2,3,17,0]]}]}""", "parts", "states the block at (1, 2, 3) twice")]
+    [Arguments("""{"kind":"tree","form":"copied","body":[[0,0,0,17,0]]}""", "form", null)]
+    [Arguments("""{"kind":"tree","body":[[0,0,0,17,0]]}""", "body", null)]
+    public async Task A_recipe_that_cannot_be_built_is_refused_at_the_field_that_is_wrong(string style, string field, string? detail)
     {
-        var doc = DressingJson.Deserialize("""
-            {"props":[{"kind":"tree","id":"cart","x":4,"z":-6,"seed":1,"style":"made"},
-                      {"kind":"tree","id":"oak","x":9,"z":9,"seed":1,"style":"oak"}],
-             "styles":{"made":{"kind":"tree","form":"copied","species":"oak","height":9,
-                               "body":[[0,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"},
-                       "oak":{"kind":"tree","species":"oak","height":12}}}
-            """);
-        var made = (SchematicStyle)doc.Styles["made"];
-        await Assert.That(made.BodyHeight).IsEqualTo(2);
-        await Assert.That(made.Builder).IsEqualTo("rockymine");
-        var cart = (SchematicProp)doc.Props.Single(prop => prop.Id == "cart");
-        await Assert.That((cart.X, cart.Z, cart.StyleKey)).IsEqualTo((4, -6, "made"));
-        await Assert.That(cart.Style).IsEqualTo(made);
-        await Assert.That(doc.Props.Single(prop => prop.Id == "oak")).IsTypeOf<TreeProp>();
+        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize("{\"props\":[],\"styles\":{\"cart\":" + style + "}}"));
 
-        await Assert.That(DressingJson.SerializeStyle(made))
-            .IsEqualTo("""{"kind":"schematic","body":[[0,0,0,5,0],[0,1,0,85,0]],"builder":"rockymine"}""");
-
-        var inline = DressingJson.Deserialize("""
-            {"props":[{"kind":"tree","id":"t","x":1,"z":1,"seed":3,"form":"copied","body":[[0,0,0,5,0],[0,1,0,85,0]]}]}
-            """);
-        await Assert.That(inline.Props[0]).IsTypeOf<SchematicProp>();
-        await Assert.That(((SchematicProp)inline.Props[0]).StyleKey).IsEqualTo("schematic-2");
+        await Assert.That(refused!.Field).IsEqualTo(field);
+        await Assert.That(refused.Message).Contains("recipe 'cart'").And.Contains(detail ?? "");
     }
 
-    /// <summary>A schematic stated as one reads back as it was written.</summary>
     [Test]
-    public async Task A_schematic_round_trips_with_its_body_and_builder()
+    [Arguments("""{"over":3}""", null)]
+    [Arguments("""{"at":40}""", 40)]
+    public async Task A_stated_recipe_takes_a_height_over_the_ground_or_a_course(string height, int? course)
     {
-        var style = new SchematicStyle { Body = [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0], [0, 1, 0, 85, 0]], Builder = "rockymine" };
-        var doc = new DressingDoc
-        {
-            Props = [new SchematicProp { Id = "cart", X = 4, Z = -6, Seed = 1, StyleKey = "cart", Style = style }],
-            Styles = { ["cart"] = style },
-        };
-        var back = DressingJson.Deserialize(DressingJson.Serialize(doc));
-        var cart = (SchematicProp)back.Props[0];
-        await Assert.That(cart.Style.BodyCells.Count()).IsEqualTo(3);
-        await Assert.That(cart.Style.Builder).IsEqualTo("rockymine");
+        var doc = DressingJson.Deserialize(Placed("cart", height));
+        await Assert.That(((RecipeProp)doc.Props[0]).Course).IsEqualTo(course);
     }
 
-    /// <summary>A schematic or copied tree body stating one block twice is refused, naming the recipe and place.</summary>
     [Test]
-    [Arguments("""{"props":[],"styles":{"cart":{"kind":"schematic","body":[[0,0,0,5,0],[1,2,3,5,0],[1,2,3,17,0]]}}}""")]
-    [Arguments("""{"props":[],"styles":{"cart":{"kind":"tree","form":"copied","cut":{"world":"w","x":0,"y":0,"z":0},"body":[[0,0,0,17,0],[1,2,3,18,0],[1,2,3,18,0]]}}}""")]
-    public async Task A_body_stating_one_block_twice_is_refused(string json)
+    [Arguments("cart", """{"at":0}""")]
+    [Arguments("cart", """{"at":256}""")]
+    [Arguments("oak", """{"over":3}""")]
+    [Arguments("oak", """{"at":40}""")]
+    public async Task A_height_the_placement_cannot_take_is_refused(string style, string height)
     {
-        var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json));
-
-        await Assert.That(ex!.Field).IsEqualTo("body");
-        await Assert.That(ex.Message).Contains("recipe 'cart'");
-        await Assert.That(ex.Message).EndsWith("states the block at (1, 2, 3) twice");
+        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(Placed(style, height)));
+        await Assert.That(refused!.Field).IsEqualTo("height");
     }
 
-    /// <summary>A copied tree carries who built it into the map's registry, and one nobody named writes no
-    /// <c>builder</c>.</summary>
-    [Test]
-    public async Task A_copied_trees_builder_is_written_only_when_it_names_one()
-    {
-        var built = Cut with { Builder = "rockymine" };
-        var json = DressingJson.SerializeStyle(built);
-        await Assert.That(json).Contains("\"builder\":\"rockymine\"");
-        var doc = DressingJson.Deserialize("""{"props":[],"styles":{"cut":""" + json + "}}");
-        await Assert.That(((TreeStyle)doc.Styles["cut"]).Builder).IsEqualTo("rockymine");
-
-        await Assert.That(DressingJson.SerializeStyle(built with { Builder = null })).DoesNotContain("builder");
-    }
+    private static string Placed(string style, string height) => $$$"""
+        {"props":[{"kind":"{{{(style == "oak" ? "tree" : "recipe")}}}","id":"p","x":4,"z":-6,"seed":1,"style":"{{{style}}}","height":{{{height}}} }],
+         "styles":{"cart":{"kind":"recipe","parts":[{"name":"body","blocks":[[0,0,0,5,0]]}]},"oak":{"kind":"tree","species":"oak","height":12}}}
+        """;
 
     [Test]
     public async Task A_props_kind_reads_regardless_of_where_it_falls_in_the_object()
@@ -529,7 +489,7 @@ public sealed class PointPropTests
         var point = typeof(PlacedProp).GetCustomAttributes(typeof(JsonDerivedTypeAttribute), false).Cast<JsonDerivedTypeAttribute>()
             .Where(derived => derived.DerivedType.IsAssignableTo(typeof(IPointPlacement))).Select(derived => (string)derived.TypeDiscriminator!);
 
-        await Assert.That(point).IsEquivalentTo([PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Cloud, PieceKinds.Schematic]);
+        await Assert.That(point).IsEquivalentTo([PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Chest, PieceKinds.Cloud, StatedRecipes.Kind]);
     }
 
     [Test]

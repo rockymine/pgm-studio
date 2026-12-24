@@ -10,9 +10,6 @@ public sealed class TreePartsTests
     private static List<(string Part, int X, int Y, int Z, int Id)> Laid(TreeStyle style) =>
         [.. TreeRecipe.Build(new TreeSettings(style, 5)).Parts.OfType<StampPart>().SelectMany(part => part.Blocks.Select(block => (part.Name, block.X, block.Y, block.Z, block.Id)))];
 
-    private static Dictionary<(int X, int Y, int Z), string> Parts(TreeStyle style) =>
-        Laid(style).ToDictionary(block => (block.X, block.Y, block.Z), block => block.Part);
-
     [Test]
     public async Task Every_species_stands_on_a_foot_with_its_stem_as_trunk_and_its_leaves_as_crown()
     {
@@ -52,15 +49,12 @@ public sealed class TreePartsTests
     public async Task The_trunk_of_a_copied_tree_is_its_wood_under_the_leaves_and_the_wood_stacked_on_its_foot()
     {
         const int log = Blocks.Log, leaf = Blocks.Leaves;
-        var parts = Parts(new TreeStyle
-        {
-            Form = TreeForm.Copied,
-            Body =
+        var stated = RecipeStyle.TreeOf(
             [
                 [0, 0, 0, log, 0], [0, 1, 0, log, 0], [0, 2, 0, log, 0], [0, 3, 0, log, 0], [0, 4, 0, leaf, 0], [0, 5, 0, log, 0],
                 [1, 1, 0, log, 0], [1, 2, 0, leaf, 0], [1, 3, 0, log, 0],
-            ],
-        });
+            ]);
+        var parts = stated.Parts.SelectMany(part => part.Cells.Select(row => (row.At, part.Name))).ToDictionary(row => (row.At.X, row.At.Y, row.At.Z), row => row.Name);
 
         await Assert.That(parts.Where(at => at.Value == StampParts.Foot).Select(at => at.Key)).IsEquivalentTo([(0, 0, 0)]);
         await Assert.That(parts.Where(at => at.Value == StampParts.Trunk).Select(at => at.Key)).IsEquivalentTo([(0, 1, 0), (0, 2, 0), (0, 3, 0), (1, 1, 0)]);

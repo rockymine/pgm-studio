@@ -63,7 +63,7 @@ public sealed class PlainCriteriaTests
     {
         var record = Field(top: 5);
         record.LayRect(0, 0, 9, 1, 6, 8, Wall);
-        record.LayRect(0, 0, 0, 0, roof, roof + 4, new PieceId(PieceKinds.Schematic, "roof", 0));
+        record.LayRect(0, 0, 0, 0, roof, roof + 4, new PieceId(PieceKinds.Object, "roof", 0));
 
         await Fails(new Space(record), WallCriteria.WallHasAirOver, holds ? [] : [Wall]);
     }
@@ -218,7 +218,7 @@ public sealed class PlainCriteriaTests
     [Test]
     public async Task A_piece_on_the_bottom_of_the_world_without_ground_under_any_column_fails()
     {
-        var (lost, landed) = (new PieceId(PieceKinds.Schematic, "lost", 0), new PieceId(PieceKinds.Schematic, "landed", 0));
+        var (lost, landed) = (new PieceId(PieceKinds.Object, "lost", 0), new PieceId(PieceKinds.Object, "landed", 0));
         var record = new WorldProvenance();
         record.LayRect(60, 0, 64, 4, 0, 5, lost);
         record.LayRect(38, 0, 44, 4, 0, 5, landed);

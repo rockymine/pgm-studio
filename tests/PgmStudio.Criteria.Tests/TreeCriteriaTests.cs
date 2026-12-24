@@ -62,8 +62,8 @@ public sealed class TreeCriteriaTests
     [Arguments(PieceKinds.House, 2, new string[0])]
     [Arguments(PieceKinds.Spawner, 2, new[] { "tree off spawner" })]
     [Arguments(PieceKinds.Enclosure, 2, new[] { "tree off enclosure" })]
-    [Arguments(PieceKinds.Schematic, 2, new[] { "tree off schematic" })]
-    [Arguments(PieceKinds.Schematic, 3, new string[0])]
+    [Arguments(PieceKinds.Object, 2, new[] { "tree off object" })]
+    [Arguments(PieceKinds.Object, 3, new string[0])]
     public async Task A_tree_keeps_its_columns_from_each_kind_of_piece(string kind, int columns, string[] failing)
     {
         var (world, record) = Meadow();

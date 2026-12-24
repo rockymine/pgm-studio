@@ -365,7 +365,7 @@ public sealed class SketchRasterizerTests
 
     private static string Hillside(string seat) =>
         """
-        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"schematic"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9},
@@ -412,7 +412,7 @@ public sealed class SketchRasterizerTests
     public async Task Layers_of_one_thing_seat_together()
     {
         const string json = """
-        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"schematic"}],
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
          "layers":[
            {"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":12,"min_z":0,"max_z":12,"floor":0,"height":9}],
@@ -441,7 +441,7 @@ public sealed class SketchRasterizerTests
         // A slab drawn INSIDE the ground's own span, and a second one hanging over it with nothing beneath.
         string Board(string thing) =>
             """
-            {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"schematic"}],
+            {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"thing","kind":"object"}],
              "layers":[
                {"id":"ground","base_y":0,"layout":{"shapes":[
                   {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":20,"floor":0,"height":9}],

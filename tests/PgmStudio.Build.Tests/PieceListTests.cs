@@ -150,7 +150,7 @@ public sealed class PieceListTests
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())
-            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Schematic));
+            .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Object));
     }
 
     [Test]
@@ -187,7 +187,7 @@ public sealed class PieceListTests
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
             if (row.Field == "things")
             {
-                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Schematic, "hulk", 0));
+                await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Object, "hulk", 0));
                 continue;
             }
             var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
@@ -268,7 +268,7 @@ public sealed class PieceListTests
 
     private static readonly BuildGround Ground = new(
         Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
-        Things: [new BoardThing("hulk", PieceKinds.Schematic, ["hulk"]), Hall.Thing],
+        Things: [new BoardThing("hulk", PieceKinds.Object, ["hulk"]), Hall.Thing],
         Moves:
         [
             new GroundMove(GroundKinds.Shapes)
@@ -287,7 +287,7 @@ public sealed class PieceListTests
 
     private static readonly PlacedProp[] Props =
     [
-        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new SchematicProp { X = 100, Z = 30 },
+        new CloudProp { X = 100, Z = 10 }, new FloraProp { Points = [[100, 20], [104, 20], [104, 24]] }, new RecipeProp { X = 100, Z = 30 },
         new TreeProp { X = 100, Z = 40 }, new BoulderProp { X = 100, Z = 50 }, new ChestProp { X = 100, Z = 60 },
         new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] }, new StrokeProp { Points = [[100, 90], [110, 90]] },
         new FluidProp { Points = [[100, 100], [110, 100]] },

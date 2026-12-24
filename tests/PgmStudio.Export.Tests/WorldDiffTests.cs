@@ -96,7 +96,7 @@ public sealed class WorldDiffTests
     {
         var statue = Edited(root =>
         {
-            root["things"] = JsonNode.Parse("""[{"id":"statue","kind":"schematic"}]""");
+            root["things"] = JsonNode.Parse("""[{"id":"statue","kind":"object"}]""");
             root["layers"]!.AsArray().Add(JsonNode.Parse("""
             {"id":"statue","base_y":8,"thing":"statue","layout":{
               "shapes":[{"id":"s","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":4,"max_z":4,
