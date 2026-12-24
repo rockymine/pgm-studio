@@ -568,6 +568,11 @@ middle block and its low corner is rounded away from zero (`RoomFrames.IronCube`
 marker: an intent as it is played states the middle of each cube (`SymmetryExpander.Played`), on an image the middle of
 the authored cube's image.
 
+**The pad of a copy lies on the image of the authored pad.** A room's marker on a block edge along one axis and at a block
+centre along the other moves half a block toward the low side before its pad is laid (`SpawnPad.SameParity`). The step is
+taken for the authored marker, and an intent as it is played states the marker of a copy at the image of that place, for a
+spawn and for a wool room.
+
 **A goal floats by its own float, and a hill is sunk into the ground.** A destroyable floats `Height.Area` its float over its ground, or takes its anchor's course where it is grounded; a
 core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
 `Height.Area(-1)` lays it in place of the ground's top block.
