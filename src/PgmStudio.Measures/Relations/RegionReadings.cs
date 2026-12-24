@@ -70,7 +70,7 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? OffEveryWay(Space space, Subject subject, Other? against, int broken) =>
         WayGround.Off(space) is not var (off, ground) ? null
-        : [new(Value: (double)off.Count / ground, Where: [.. off.Select(space.OverGround)], Says: $"{off.Count} of {ground} columns of ground lie on no way between two spawns or goals, {WayGround.Patches(off)}")];
+        : [new(Value: (double)off.Count / ground, Where: [.. off.Select(space.OverGround)], Says: $"{off.Count} of {ground} columns of ground lie on no way between two spawns or goals")];
 
     internal static IEnumerable<Reading>? EnemyWay(Space space, Subject subject, Other? against, int broken) =>
         WayGround.Shared(space, subject.Word!)?.Where(way => way.Defence.Count > 0).ToList() is not { Count: > 0 } ways ? null

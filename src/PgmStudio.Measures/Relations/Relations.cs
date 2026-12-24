@@ -177,7 +177,7 @@ public static class Relations
         var read = Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
             space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
             || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(space.Record, piece)));
-        return read is { Where: { Count: > 0 } bare } ? read with { Says = $"no theme paints it, {WayGround.Patches(Columns.Of(bare.Select(block => block.Column)))}" } : read;
+        return read is { Where.Count: > 0 } ? read with { Says = "no theme paints it" } : read;
     }
 
     /// <summary>Whether bedrock stands only in one of the pieces <paramref name="allowed"/> or as the world's floor.</summary>

@@ -55,8 +55,8 @@ public sealed class WorldCriteriaTests
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
-            "bedrock under ground fails map, 2 blocks from (0, 0, 0) to (1, 0, 0): 2 columns from (0, 0) to (1, 0) hold bedrock at y 0 and nothing over it, at most 0",
-            "bedrock under ground fails map, 1 block from (9, 0, 0) to (9, 0, 0): 1 column from (9, 0) to (9, 0) hold bedrock at y 0 and nothing over it, at most 0",
+            "bedrock under ground fails map: 2 columns from (0, 0) to (1, 0) hold bedrock at y 0 and nothing over it, at most 0. 2 blocks round (1, 0). No cause found. No suggestion.",
+            "bedrock under ground fails map: 1 column from (9, 0) to (9, 0) hold bedrock at y 0 and nothing over it, at most 0. 1 block round (9, 0). No cause found. No suggestion.",
         });
         await Assert.That(findings.All(finding => finding.Rule == EditZoneRules.BedrockUnderVoid
                                                   && finding.Severity == Severity.Complaint)).IsTrue();
@@ -89,7 +89,7 @@ public sealed class WorldCriteriaTests
 
         await Assert.That(findings.Select(finding => finding.Message)).IsEquivalentTo(new[]
         {
-            "ground marked over void fails isle, 2 blocks from (2, 10, 0) to (4, 10, 0): 2 columns of its ground have nothing at y 0 under them, first at (2, 0, 0) under ground from y 10, at most 0",
+            "ground marked over void fails isle: 2 columns of its ground have nothing at y 0 under them, first at (2, 0, 0) under ground from y 10, at most 0. 2 blocks in 2 places: 1 at (2, 0), 1 at (4, 0). No cause found. No suggestion.",
         });
         await Assert.That(findings[0].Rule).IsEqualTo(EditZoneRules.UnmarkedIsland);
         await Assert.That(findings[0].Severity).IsEqualTo(Severity.Complaint);
@@ -133,7 +133,7 @@ public sealed class WorldCriteriaTests
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(finding.Severity).IsNull();
         await Assert.That(finding.Message)
-            .IsEqualTo("monument over plate fails red-monument, 25 blocks from (-2, 16, -2) to (2, 16, 2): 25 of the 25 blocks of its plate at y 16 are no bedrock, at most 0");
+            .IsEqualTo("monument over plate fails red-monument: 25 of the 25 blocks of its plate at y 16 are no bedrock, at most 0. 25 blocks round (0, 0). No cause found. No suggestion.");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "red-monument" });
     }
 
@@ -142,7 +142,7 @@ public sealed class WorldCriteriaTests
     {
         var finding = Platform(WithMonument(plated: true, (1, 2), (2, 2))).Single();
 
-        await Assert.That(finding.Message).IsEqualTo("monument over plate fails red-monument, 2 blocks from (1, 16, 2) to (2, 16, 2): 2 of the 25 blocks of its plate at y 16 are no bedrock, at most 0");
+        await Assert.That(finding.Message).IsEqualTo("monument over plate fails red-monument: 2 of the 25 blocks of its plate at y 16 are no bedrock, at most 0. 2 blocks round (2, 2). No cause found. No suggestion.");
     }
 
     [Test]
@@ -156,7 +156,7 @@ public sealed class WorldCriteriaTests
 
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(finding.Message)
-            .IsEqualTo("monument on solid ground fails red-monument, 2 blocks from (0, 17, 0) to (0, 18, 0): 2 blocks of air or fluid in the ground over its plate, at most 0");
+            .IsEqualTo("monument on solid ground fails red-monument: 2 blocks of air or fluid in the ground over its plate, at most 0. 2 blocks round (0, 0). No cause found. No suggestion.");
     }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.
@@ -178,7 +178,7 @@ public sealed class WorldCriteriaTests
         var finding = Of(Stamped((1, 9, 1)), LossCriteria.PropStandsWhole).Single();
 
         await Assert.That(finding.Severity).IsNull();
-        await Assert.That(finding.Message).IsEqualTo("prop stands whole fails house:h#0, 1 block from (1, 9, 1) to (1, 9, 1): 1 of its 2 blocks missing, first at (1, 9, 1), at most 0");
+        await Assert.That(finding.Message).IsEqualTo("prop stands whole fails house:h: 1 of its 2 blocks missing, first at (1, 9, 1), at most 0. 1 block round (1, 1). No cause found. No suggestion.");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "house:h#0" });
     }
 

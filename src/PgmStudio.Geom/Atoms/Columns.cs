@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Numerics;
+using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom;
 
@@ -166,6 +167,17 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
 
     /// <summary>The column holding the mean of the held columns' centres, itself held or not.</summary>
     public Column Middle => Column.Holding(this.Average(column => column.X + 0.5), this.Average(column => column.Z + 0.5));
+
+    /// <summary>The held column farthest from every column not held, of several the one nearest the middle.</summary>
+    public Column Inmost
+    {
+        get
+        {
+            var (grid, middle) = (Bounds.Grown(1), Middle);
+            return grid.Cells().Zip(DistanceTransform.ToNearest(grid, cell => !Contains(cell)))
+                .Where(cell => Contains(cell.First)).OrderByDescending(cell => cell.Second).ThenBy(cell => cell.First.StepsTo(middle)).First().First;
+        }
+    }
 
     /// <summary>The held columns that steps allowed by <paramref name="joins"/> join to one of <paramref name="seeds"/>.</summary>
     public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null) =>

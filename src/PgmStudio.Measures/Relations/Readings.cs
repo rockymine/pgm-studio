@@ -26,7 +26,7 @@ internal static class Readings
         return
         [
             new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!.Word),
-                Says: $"{near.Columns} blocks from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"
+                Says: $"{Wording.Count(near.Columns, "block")} from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"
                     + (against!.Word == PlayRegions.DoorApproach && RoomFloor.ApproachAt(space.Record, space.Regions![against.Word], near.At) is { } strip ? $", {strip}" : "")),
         ];
     }
@@ -209,13 +209,11 @@ internal static class Readings
     private static IEnumerable<Reading> Runs(Space space, IReadOnlyDictionary<Column, int> joins, int broken)
     {
         var surface = space.Surface!;
-        var shapedBy = space.Once(nameof(WorldProvenance.ShapedBy), space.Record.ShapedBy);
         return Columns.Of(joins.Keys).Components(Neighbours.Eight).Where(run => run.Count >= broken)
             .OrderByDescending(run => run.Count)
             .Select(run => new Reading(Value: run.Count, Where: [.. run.Select(cell => (cell.X, surface[cell] - 1, cell.Z))],
                 Says: $"{run.Count} columns in one run, up to {run.Max(cell => joins[cell])} blocks high",
-                Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece)),
-                Step: Contents.MostOf(run.Select(cell => (shapedBy(cell)?.Name, new BlockPlace(cell.X, surface[cell] - 1, cell.Z))))?.Step));
+                Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece))));
     }
 
     private static IEnumerable<Reading>? Loose(Space space, Other carrying, bool touching)
@@ -224,8 +222,7 @@ internal static class Readings
         return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
             .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
-                Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)),
-                Step: Contents.LaidMost(record, group.Blocks)?.Step));
+                Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));
     }
 
     private static Subject? Most(IEnumerable<PieceId?> pieces) =>

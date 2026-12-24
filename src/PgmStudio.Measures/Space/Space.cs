@@ -59,6 +59,11 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>The blocks each piece took from another.</summary>
     public IReadOnlyDictionary<PieceId, IReadOnlyList<Loss>> Taking => Once(nameof(Taking), () => By(loss => loss.By.Piece));
 
+    /// <summary>The last step to take away or replace the block another piece had laid at <paramref name="place"/>, or null.</summary>
+    public Loss? TakenAt(BlockPlace place) =>
+        Once(nameof(TakenAt), () => Lost.Values.SelectMany(losses => losses).Where(loss => loss.How != Taken.Coloured).ToLookup(loss => loss.Cell))[place.Column]
+            .Where(loss => loss.Courses.Contains(place.Y)).MaxBy(loss => loss.By.Index);
+
     /// <summary>What the intent states about building.</summary>
     public ZoneStatements Zones => zones ??= ZoneStatements.Of(Standing ?? Standing.Stated(new MapIntent()));
 

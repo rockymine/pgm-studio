@@ -73,6 +73,14 @@ public sealed record Finding(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FoundBlocks? Blocks { get; init; }
 
+    /// <summary>What the subject was measured to; absent where it is measured alone.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Against { get; init; }
+
+    /// <summary>The pieces that caused it, the largest share first; absent where the build log names none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<FoundCause>? Causes { get; init; }
+
     /// <summary>What tells its rule from another: the id, or the name where it has none.</summary>
     [JsonIgnore]
     public string Key => Rule ?? Name;

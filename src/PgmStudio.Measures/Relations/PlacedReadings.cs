@@ -19,6 +19,7 @@ internal static class PlacedReadings
         return
         [
             new(Value: climb.Degrees, Where: to.Blocks, Against: from.Subject,
+                InTheWay: [(climb.From.X, climb.From.Y - 1, climb.From.Z), (climb.To.X, climb.To.Y - 1, climb.To.Z)],
                 Says: $"the careful walk from {from.Subject} climbs {climb.Degrees} degrees from {climb.From.X},{climb.From.Y},{climb.From.Z} "
                     + $"to {climb.To.X},{climb.To.Y},{climb.To.Z}"),
         ];

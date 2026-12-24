@@ -50,9 +50,11 @@ public static class Judge
         var subject = reading.Subject ?? asked;
         var broken = reading.Value is { } value ? criterion.Limits.FirstOrDefault(limit => limit.Outside(value) > 0) : null;
         if (reading.Holds && broken is null) return reading.Subject is null ? criterion.Judged(subject, true, []) : criterion.Judged(subject, true, reading.Where ?? [], reading.Says);
-        return criterion.Judged(subject, false, reading.Where ?? Own(space, subject), broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
+        var where = reading.Where ?? Own(space, subject);
+        return criterion.Judged(subject, false, where, broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
         {
-            Against = reading.Against, Measured = reading.Value, Step = reading.Step, Edit = Clearing.Edit(space, criterion, subject),
+            Against = reading.Against, Measured = reading.Value, Edit = Clearing.Edit(space, criterion, subject),
+            Causes = Causes.Of(space, criterion, subject, reading, where),
         };
     }
 
