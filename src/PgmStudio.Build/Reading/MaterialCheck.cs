@@ -145,7 +145,7 @@ public static class MaterialCheck
                     .Under($"dressing.props[{at}].style")
                     .Select(finding => finding with { Subjects = [subject] }));
                 for (var wing = 0; wing < house.Wings.Count; wing++)
-                    if (house.Wings[wing].Spec.Form is { } form)
+                    if (house.Wings[wing]?.Spec.Form is { } form)
                         findings.AddRange(HouseStyleValidation.CheckRoofForm(form, $"dressing.props[{at}].wings[{wing}].spec.form")
                             .Select(finding => finding with { Subjects = [subject] }));
             }

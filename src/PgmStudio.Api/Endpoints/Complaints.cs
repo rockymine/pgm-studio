@@ -108,10 +108,11 @@ internal static class Complaints
             $"the document has no field '{field}'",
             Severity.Complaint, Field: field)));
 
-    /// <summary>What the themes, the biome and the modifiers of a stored layout state and nothing reads.</summary>
+    /// <summary>What the themes, the biome, the dressing and the modifiers of a stored layout state and nothing reads.</summary>
     public static void UnreadParts(HttpContext http, string layoutJson)
     {
         Unread(http, UnreadFields.OfPaint(layoutJson));
+        Unread(http, UnreadFields.OfDressing(layoutJson));
         Add(http, UnreadFields.OfModifiers(layoutJson));
     }
 

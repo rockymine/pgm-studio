@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
@@ -25,6 +26,18 @@ public static class UnreadFields
         if (layout?.Biome is { } biome)
             unread.AddRange(Under("biome", biome, json => { TerrainThemeJson.DeserializeBiome(json, out var fields); return fields; }));
         return unread;
+    }
+
+    /// <summary>The paths of the fields the dressing of a layout states and its reader does not have.</summary>
+    public static IReadOnlyList<string> OfDressing(string layoutJson)
+    {
+        if (SketchLayout.Stated(layoutJson)?.Dressing is not { } dressing) return [];
+        try
+        {
+            DressingJson.Deserialize(dressing.GetRawText(), out var fields);
+            return [.. fields.Select(field => $"dressing.{field}")];
+        }
+        catch (DressingParseException) { return []; }
     }
 
     /// <summary>The numbers the modifiers of a layout state that their operations do not read.</summary>

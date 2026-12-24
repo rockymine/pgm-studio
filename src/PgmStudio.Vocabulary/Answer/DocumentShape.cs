@@ -46,6 +46,9 @@ public static class DocumentShape
         // Walking in would compare the document against the properties of JsonElement itself and report
         // every field of a document that was kept whole.
         if (value is JsonElement or JsonNode or JsonDocument) return;
+        // One of several forms a converter picks between (a height at a course or over the ground) states the
+        // converter's words, and the converter refuses any other.
+        if (value?.GetType().BaseType?.GetCustomAttribute<JsonConverterAttribute>() is not null) return;
 
         switch (node)
         {
