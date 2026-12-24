@@ -19,6 +19,7 @@ BezierSpline.Sample(int)	O9	count points at even steps of the parameter from the
 BezierSpline.Segments	O9	The number of segments, the parameter's last value.	
 BlockCuboid	A2	An axis-aligned block volume in world coordinates, as a PGM cuboid is: min inclusive and max exclusive, so its blocks are MinX ≤ x < MaxX on each axis and at whole-block bounds its six numbers are the ones a map.xml states.	
 BlockCuboid..ctor(int,int,int,int,int,int)	A2	A volume from its first block on each axis to one past its last.	
+BlockCuboid.At(int)	A2	The block at a place counted as IndexOf counts it.	
 BlockCuboid.Blocks()	A2	Every block inside the box, x fastest, then z, then y.	
 BlockCuboid.CentreX	A2	The centre of the volume's footprint, on the block lattice's half-steps: a 5-wide casing starting at x=0 is centred on 2.5.	
 BlockCuboid.CentreZ	A2		geom-manifest
@@ -29,6 +30,7 @@ BlockCuboid.Expand(int)	A2	The same box grown by margin blocks on every face.
 BlockCuboid.Footprint	A2	The columns it stands on.	
 BlockCuboid.FromLast(int,int,int,int,int,int)	A2	The volume from the first block to the last on each axis, both held.	
 BlockCuboid.Height	A2	How many blocks it spans vertically.	
+BlockCuboid.IndexOf(BlockPlace)	A2	The place of a block it holds, counted as Blocks runs: x first, then z, then y.	
 BlockCuboid.Intersects(BlockCuboid)	A2	Whether two volumes share any block.	
 BlockCuboid.IntersectsChunk(int,int)	A2	Whether a 16×16 chunk column overlaps this box horizontally: the cheap pre-filter that keeps a scan from decoding chunks it cannot draw a candidate from.	
 BlockCuboid.LastX	A2	Its last block east–west.	
@@ -222,6 +224,7 @@ Disc	A7	A disc on the plan.
 Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
 Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its edge included unless edge is false.	
 Disc.HoldsPoint(double,double)	A7	Whether the disc holds the point.	
+Disc.RadiusOf(double)	A7	The radius of a disc of that area.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Inmost(Columns)	O6	The column of held farthest from every column outside it, of several the one nearest the middle.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
@@ -232,8 +235,8 @@ DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distanc
 DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
 EdgeRun	O8	Block edges in one straight line with their inside on one side, from corner to corner.	
 EdgeRun.Inside	O8	The row of blocks along its inner side.	
-EdgeRun.Side	O8	The side of its inner row it runs along.	
 EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joins into, those along z first.	
+EdgeRun.Side	O8	The side of its inner row it runs along.	
 EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
 EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
 EdgeStrips	out	The staircase along the board's edge broken up.	
@@ -818,11 +821,13 @@ UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.
 Vec3	A9	A point or direction in continuous world space.	
 Vec3.Beside(Vec3,double)	A9	Whether another point lies less than reach away along x and along z, at any height.	
 Vec3.BlocksTo(Vec3)	A9	Every block a straight line from here to to passes through, in order, the block holding this point left out.	
+Vec3.Cross(Vec3)	A9	The direction square to this and other: x and y give z.	
 Vec3.Dot(Vec3)	A9	How far this reaches along a direction of unit length.	
 Vec3.Length	A9		geom-manifest
 Vec3.Moves(double,double)	A9	Where a move by it along the ground carries a point.	
 Vec3.Normalized	A9		geom-manifest
 Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.	
+Vec3.Turned(Turn)	A9	Turned about the vertical by a turn of the grid, its height kept.	
 Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest

@@ -160,6 +160,17 @@ public readonly record struct BlockCuboid
             yield return (x, y, z);
     }
 
+    /// <summary>The place of a block it holds, counted as <see cref="Blocks"/> runs: x first, then z, then y.</summary>
+    public int IndexOf(BlockPlace block) => (block.Y - MinY) * (Width * Depth) + Footprint.IndexOf(block.Column);
+
+    /// <summary>The block at a place counted as <see cref="IndexOf"/> counts it.</summary>
+    public BlockPlace At(int index)
+    {
+        var (course, place) = Math.DivRem(index, Width * Depth);
+        var (x, z) = Footprint.At(place);
+        return (x, MinY + course, z);
+    }
+
     /// <summary>Whether a 16×16 chunk column overlaps this box horizontally: the cheap pre-filter that
     /// keeps a scan from decoding chunks it cannot draw a candidate from.</summary>
     public bool IntersectsChunk(int chunkX, int chunkZ)
