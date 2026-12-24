@@ -447,6 +447,68 @@ public sealed class SketchRasterizerTests
         await Assert.That(upper).IsEquivalentTo(new[] { 18 });        // and the ten blocks between them held
     }
 
+    /// <summary>A ground at 9 rising to 13 from x 6, a wall at 24 with a hole in it, and a second layer over both.</summary>
+    private static string WallAnd(string second) =>
+        """
+        {"symmetry":{"mode":"none","centerX":0,"centerZ":0},"things":[{"id":"keep","kind":"object"},{"id":"deck","kind":"object"}],
+         "layers":[
+           {"id":"ground","base_y":0,"layout":{"shapes":[
+              {"id":"g0","type":"rectangle","operation":"add","min_x":0,"max_x":20,"min_z":0,"max_z":12,"floor":0,"height":9},
+              {"id":"g1","type":"rectangle","operation":"add","min_x":6,"max_x":20,"min_z":0,"max_z":12,"floor":0,"height":13}],
+            "groups":[{"id":"land","mirrors":false,"shapeIds":["g0","g1"]}]}},
+           {"id":"wall","thing":"keep","seat":"ground","base_y":0,"layout":{"shapes":[
+              {"id":"w0","type":"rectangle","operation":"add","min_x":3,"max_x":9,"min_z":3,"max_z":9,"floor":24,"height":4}],
+            "groups":[{"id":"w","mirrors":false,"shapeIds":["w0"]}]}},
+           SECOND]}
+        """.Replace("SECOND", second);
+
+    private static string Second(string piece, int minX, int maxX, int floor, int height) =>
+        $$$"""
+        {"id":"second","thing":"{{{piece}}}","base_y":0,"layout":{"shapes":[
+           {"id":"s0","type":"rectangle","operation":"add","min_x":{{{minX}}},"max_x":{{{maxX}}},"min_z":3,"max_z":9,"floor":{{{floor}}},"height":{{{height}}}}],
+         "groups":[{"id":"s","mirrors":false,"shapeIds":["s0"]}]}}
+        """;
+
+    /// <summary>A layer that states no seat comes down with the seated layer of its piece, whole, whether it is
+    /// drawn over that layer or digs in deeper beside it.</summary>
+    [Test]
+    [Arguments(3, 9, 28, 1)]
+    [Arguments(7, 13, 19, 12)]
+    public async Task A_seat_on_one_layer_moves_every_layer_of_the_piece(int minX, int maxX, int floor, int height)
+    {
+        var spans = SketchRasterizer.RasterizeColumns(WallAnd(Second("keep", minX, maxX, floor, height)));
+        var wall = spans.Where(span => span.Layer == "wall").Select(span => span.YFloor).Distinct().ToList();
+        var second = spans.Where(span => span.Layer == "second").ToList();
+
+        await Assert.That(wall).IsEquivalentTo(new[] { 8 });
+        await Assert.That(second.Count).IsEqualTo((maxX - minX) * 6);
+        await Assert.That(second.Select(span => (span.YFloor, span.YTop)).Distinct()).IsEquivalentTo(new[] { (floor - 16, floor - 16 + height) });
+    }
+
+    /// <summary>Under a layer that digs deeper than the seat the ground is cut to that layer, and to the seat everywhere else.</summary>
+    [Test]
+    public async Task The_ground_under_each_column_is_cut_to_what_stands_in_it()
+    {
+        var spans = SketchRasterizer.RasterizeColumns(WallAnd(Second("keep", 7, 13, 19, 12)));
+        int Ground(int x) => spans.Single(span => span.Layer == "ground" && span.Cell == (x, 5)).YTop;
+
+        await Assert.That(Ground(6)).IsEqualTo(8);
+        await Assert.That(Ground(8)).IsEqualTo(3);
+        await Assert.That(Ground(12)).IsEqualTo(3);
+        await Assert.That(Ground(14)).IsEqualTo(13);
+    }
+
+    /// <summary>A seat cuts ground only: a tower of another piece over the seated wall keeps every block.</summary>
+    [Test]
+    public async Task A_seat_cuts_no_block_of_another_piece()
+    {
+        var spans = SketchRasterizer.RasterizeColumns(WallAnd(Second("deck", 7, 13, 11, 12)));
+        var tower = spans.Where(span => span.Layer == "second").ToList();
+
+        await Assert.That(tower.Count).IsEqualTo(36);
+        await Assert.That(tower.Select(span => (span.YFloor, span.YTop)).Distinct()).IsEquivalentTo(new[] { (11, 23) });
+    }
+
     /// <summary>The same two slabs driven into one another, once as storeys and once as a thing. A
     /// storey losing the gap under it is what <c>SK10</c> is for; a sculpture sinking into the hill it stands
     /// on has no gap to lose, and <c>SK11</c>'s reading of its overhangs — standable ground nothing reaches —
