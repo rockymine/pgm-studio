@@ -3,8 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria a prop on the ground is asked before it is laid and again on the finished map.</summary>
-/// <remarks>The house among the kinds is a stated recipe labelled one; a building has no part named foot.</remarks>
+/// <summary>The criteria a prop on the ground, or a stated recipe labelled house, is asked by its foot.</summary>
 public static class PropCriteria
 {
     /// <summary>The fewest blocks from a prop's foot to a goal's structure.</summary>
