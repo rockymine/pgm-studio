@@ -145,12 +145,12 @@ public static class MapExport
         decorate?.Invoke(doc);
         BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.ObjectBuilders, accounts);
 
-        gates.Asked(CheckStation.Document, [Played(documents),
-            (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]);
+        gates.Asked(CheckStation.Document, KeptAnswers.Documents(built, documents, () => [Played(documents),
+            (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]));
         gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
-        gates.Walk = MapWalk.Built(built, doc, documents);
-        gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, gates.Walk));
+        (gates.Walk, var answers) = KeptAnswers.Walk(built, doc, documents);
+        gates.Asked(CheckStation.Walk, answers);
     }
 
     private static (string Gate, Findings Findings) Played(MapDocuments documents)

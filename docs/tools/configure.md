@@ -635,6 +635,11 @@ Two habits make this reliable. **Read the world before writing the intent**: `wo
 authoring a map and guessing at one. And **read pre-flight before the XML**: it asks every gate the export asks, so
 `exportReady` says whether `GET /xml` answers the document or 409, and it lists the complaints of a map that exports.
 
+**An export after a pre-flight is not judged again.** What the checks of the stored documents and of the walk answered is
+kept with the built world (`KeptAnswers`) and goes when the world goes. A changed layout, intent or places document, and
+an export asked past its refusals where one ended the build, is another world. A changed map document is asked anew;
+only its authors are left out, since no rule of the walk reads them.
+
 **Ask the playability reads before paying for a build.** `GET /export` is the most expensive call in the
 studio — it synthesises the whole voxel world before it answers — so hearing `EX1` from it is hearing, after
 the build, something `GET …/traversability` would have said without writing a file. Expensive is relative
