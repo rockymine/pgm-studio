@@ -59,8 +59,6 @@ public sealed class ExportGates(params CheckStation[] stations)
     {
         CheckStation.Document => Documents,
         CheckStation.Xml => "the map file",
-        CheckStation.Walk => "the walk",
-        CheckStation.Ground => "the ground",
-        _ => "the built world",
+        _ => "the walk",
     };
 }

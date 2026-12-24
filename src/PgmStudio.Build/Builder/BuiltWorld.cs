@@ -56,7 +56,7 @@ public sealed record BuiltWorld(
     private static readonly IReadOnlyDictionary<Column, int> Empty =
         new Dictionary<Column, int>();
 
-    /// <summary>The ground it was laid from, layer by layer, and its underground sections, as a measure reads them.</summary>
+    /// <summary>What it states to a measure: its ground by layer, its underground sections, its buildings and boulders.</summary>
     public StatedLayout Stated => new([],
         Columns?.GroupBy(run => run.Layer).Select(layer => new StatedLayer(layer.Key,
             layer.GroupBy(run => run.Cell).ToDictionary(cell => cell.Key, cell => cell.Min(run => run.YFloor)), PieceLayers?.Contains(layer.Key) == true)).ToList(),
@@ -64,7 +64,8 @@ public sealed record BuiltWorld(
             .. (Enclosures ?? []).Select(enclosure => new StatedEnclosure(enclosure.Id,
                 CourseSet.Span(enclosure.Floor.Values.DefaultIfEmpty(enclosure.RoofY).Min(), enclosure.RoofY - 1),
                 enclosure.Bedrock, enclosure.Fill, enclosure.Roofed.ToDictionary(cell => cell, enclosure.RoofYAt), enclosure.Through is null)),
-        ]);
+        ],
+        Dressing.WholeStamps);
 
     /// <summary>Everything the build said, the refusal that ended it first and as a complaint.</summary>
     public IReadOnlyList<Finding> Declines => [.. Ended?.Findings.Select(finding => finding.AsComplaint()) ?? [], .. Declined ?? []];

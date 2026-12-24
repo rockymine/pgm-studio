@@ -100,9 +100,7 @@ public static class SketchRasterizer
     /// <summary>Every move that made the ground, in the order they ran.</summary>
     public static IReadOnlyList<GroundMove> GroundHistory(string layoutJson) => Built(SketchLayout.Parse(layoutJson)).Stages;
 
-    /// <summary>The stages of <see cref="GroundHistory"/> as the <see cref="CheckStation.Ground"/> station reads
-    /// them, each with what it cut and the last with the record and the columns
-    /// (<see cref="GroundStage.Replayed"/>).</summary>
+    /// <summary>The stages of <see cref="GroundHistory"/>, each with what it cut and the last with the record and the columns.</summary>
     public static IReadOnlyList<GroundStage> GroundStages(string layoutJson)
     {
         var state = SketchLayout.Parse(layoutJson);

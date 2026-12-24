@@ -31,14 +31,6 @@ public sealed class ChecksTests
     };
 
     [Test]
-    public async Task A_world_check_is_registered_at_its_station_and_nowhere_else()
-    {
-        await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.PropsStandWhole");
-        await Assert.That(Checks.At(CheckStation.Walk)).DoesNotContain("WorldChecks.PropsStandWhole");
-        await Assert.That(Checks.At(CheckStation.Document)).IsEmpty().Because("the reader answers for the documents");
-    }
-
-    [Test]
     public async Task A_built_wool_whose_capturer_has_no_spawn_room_is_complained_of_by_the_composed_map()
     {
         var raised = ComposedOf(WorldBuilder.Build(Layout, Intent(blueSpawns: false)));

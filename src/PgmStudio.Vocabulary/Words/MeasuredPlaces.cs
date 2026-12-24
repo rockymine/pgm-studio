@@ -141,6 +141,9 @@ public static class MeasuredPlaces
     /// <summary>Blocks of other pieces in cells a piece keeps clear.</summary>
     public const string Foreign = "foreign";
 
+    /// <summary>Blocks a piece states that the world does not hold.</summary>
+    public const string Missing = "missing";
+
     /// <summary>The footprint without its outer ring.</summary>
     public const string InsideWalls = "inside the walls";
 
@@ -218,7 +221,7 @@ public static class MeasuredPlaces
         ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
-        LostByAProp, Foreign, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
+        LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
         MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim,
     ];

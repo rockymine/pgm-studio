@@ -5,6 +5,7 @@ using PgmStudio.World;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
@@ -18,7 +19,7 @@ namespace PgmStudio.Export.Tests;
 
 /// <summary>What an export says of the ground a built world stands on: the platform of a monument, bedrock with nothing over
 /// it, unmarked ground over the void, and a building or a boulder that lost a block.</summary>
-public sealed class WorldChecksTests
+public sealed class WorldCriteriaTests
 {
     private static readonly PieceId House = new(PieceKinds.House, "h", 0);
 
@@ -167,29 +168,24 @@ public sealed class WorldChecksTests
         foreach (var block in house.Concat(rock)) world.SetBlock(block.X, block.Y, block.Z, block.Id, block.Data);
         foreach (var (x, y, z) in taken) world.SetBlock(x, y, z, 0);
         var dressing = new DressingPlacement(Stamped:
-            [new PropStamp(House, house), new PropStamp(new PieceId(PieceKinds.Boulder, "r", 0), rock)]);
+            [new StatedPiece(House, house), new StatedPiece(new PieceId(PieceKinds.Boulder, "r", 0), rock)]);
         return new BuiltWorld(world, 0, 8, 0, Standing.Stated(new MapIntent()), new WorldProvenance(), RoomShells.BuiltIn, Dressing: dressing);
     }
 
     [Test]
-    public async Task A_building_lacking_a_block_of_its_stamp_is_a_report_with_where()
+    public async Task A_building_lacking_a_block_of_its_recipe_is_a_report_with_where()
     {
-        var findings = WorldChecks.PropsStandWhole(Stamped((1, 9, 1))).ToList();
+        var finding = Of(Stamped((1, 9, 1)), LossCriteria.PropStandsWhole).Single();
 
-        await Assert.That(findings.Count).IsEqualTo(1);
-        await Assert.That(findings[0].Rule).IsEqualTo(DressingRules.PropCut);
-        await Assert.That(findings[0].Severity).IsNull();
-        await Assert.That(findings[0].Message).IsEqualTo("building 'h' has 1 block of its 2 missing against its stamp, first at (1, 9, 1)");
-        await Assert.That(findings[0].SubjectIds).IsEquivalentTo(new[] { "h" });
+        await Assert.That(finding.Severity).IsNull();
+        await Assert.That(finding.Message).IsEqualTo("prop stands whole fails house:h#0, 1 block from (1, 9, 1) to (1, 9, 1): 1 of its 2 blocks missing, first at (1, 9, 1), at most 0");
+        await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "house:h#0" });
     }
 
     [Test]
     public async Task A_boulder_lacking_a_block_is_named_and_props_standing_whole_say_nothing()
     {
-        await Assert.That(WorldChecks.PropsStandWhole(Stamped())).IsEmpty();
-        await Assert.That(WorldChecks.PropsStandWhole(Stamped((9, 8, 9))).Single().Message)
-            .IsEqualTo("boulder 'r' has 1 block of its 1 missing against its stamp, first at (9, 8, 9)");
-        await Assert.That(Checks.Run(CheckStation.World, Stamped((9, 8, 9))).Any(finding => finding.Rule == DressingRules.PropCut))
-            .IsTrue();
+        await Assert.That(Of(Stamped(), LossCriteria.PropStandsWhole)).IsEmpty();
+        await Assert.That(Of(Stamped((9, 8, 9)), LossCriteria.PropStandsWhole).Single().SubjectIds).IsEquivalentTo(new[] { "boulder:r#0" });
     }
 }

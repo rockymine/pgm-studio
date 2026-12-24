@@ -122,7 +122,7 @@ public static class MapExport
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
     {
-        var gates = new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk) { Build = built.Declined ?? [] };
+        var gates = new ExportGates(CheckStation.Document, CheckStation.Xml, CheckStation.Walk) { Build = built.Declined ?? [] };
         var documents = new MapDocuments(intent, layoutJson, placesJson);
         if (built.Ended is { } ended)
         {
@@ -131,7 +131,6 @@ public static class MapExport
             return gates;
         }
 
-        gates.Asked(CheckStation.World, Checks.Each(CheckStation.World, built));
         try { AskFinished(gates, doc, built, documents, decorate, accounts); }
         catch (Exception fault) when (gates.Refusal is not null && fault is not DressingParseException) { }
         return gates;
