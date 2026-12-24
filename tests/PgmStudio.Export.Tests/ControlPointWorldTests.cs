@@ -94,7 +94,7 @@ public sealed class ControlPointWorldTests
         var laid = pad.Blocks().Select(at => built.World.GetBlock(at.X, at.Y, at.Z).Id).Distinct();
 
         await Assert.That(laid).IsEquivalentTo([Blocks.StainedClay]);
-        await Assert.That(built.World.GetBlock(pad.MinX - 1, pad.MinY, 0).Id).IsEqualTo(Blocks.HardenedClay);
+        await Assert.That(built.World.GetBlock(pad.MinX - 1, pad.MinY, -1).Id).IsEqualTo(Blocks.HardenedClay);
     }
 
     /// <summary>The board with a road straight across <paramref name="acrossZ"/>, paved in a block PGM leaves
