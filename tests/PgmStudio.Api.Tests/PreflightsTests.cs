@@ -6,8 +6,8 @@ using System.Text.Json;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// <c>GET /map/{slug}/preflight</c> over a drawn map: the build-area check reads the ground the layout
-/// rasterizes to, so a coast drawn short of a build zone is named there.
+/// <c>GET /map/{slug}/preflight</c> over a drawn map: the criteria read the built world, so a coast drawn short of
+/// a build zone is named once.
 ///
 /// <para>Runs against the <c>pgm_studio_test</c> schema, so it runs serially with the other DB suites.</para>
 /// </summary>
@@ -41,11 +41,13 @@ public sealed class PreflightsTests
         await Assert.That(stored.IsSuccessStatusCode).IsTrue().Because(await stored.Content.ReadAsStringAsync());
 
         var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/shortcoast/preflight");
-        var gaps = preflight.GetProperty("findings").EnumerateArray()
-            .Where(finding => finding.TryGetProperty("rule", out var rule) && rule.GetString() == "EZ2").ToList();
+        var findings = preflight.GetProperty("findings").EnumerateArray().ToList();
+        var slits = findings.Where(finding => finding.GetProperty("name").GetString() == "no void slit").ToList();
 
-        await Assert.That(gaps.Count).IsGreaterThan(0);
-        await Assert.That(gaps[0].GetProperty("message").GetString()).Contains("the void between a coast and a build region");
+        await Assert.That(slits.Count).IsEqualTo(1);
+        await Assert.That(slits[0].GetProperty("message").GetString()).Contains("void up to");
+        await Assert.That(findings.Select(finding => finding.GetProperty("name").GetString())).DoesNotContain("gap between coast and zone")
+            .Because("the criterion alone asks a drawn map");
     }
 
     [Test]
