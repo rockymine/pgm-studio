@@ -3,7 +3,6 @@ using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;
 using PgmStudio.Build.Render;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 

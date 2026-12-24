@@ -184,7 +184,7 @@ The friction is that their names do not announce the order they come in.
 | # | Representation | Lives in | Is |
 |---|---|---|---|
 | 1 | `BoardModel` | `Pgm/Plan` | the coarse cell grid, the composer's working document; never stored |
-| 2 | `SketchLayout` (`sketch_layout_json`) | `Build/Sketch` | the real geometry at block resolution — the **sketch** tool's document |
+| 2 | `SketchLayout` (`sketch_layout_json`) | `Build/Reading` | the real geometry at block resolution — the **sketch** tool's document |
 | 3 | `MapIntent` (`map_intent_json`) | `Intent/Match` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Pgm/Read/MapModel.cs` | what a finished map *is*, parsed and typed |
 | 5 | the `Dict` doc (`xml_data.json`) | `Pgm/Read/JsonTree.cs` | the loose `Dictionary<string, object?>` tree — the round-trip currency the **edit** tool patches |

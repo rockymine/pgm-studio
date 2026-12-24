@@ -1,6 +1,5 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Measures;

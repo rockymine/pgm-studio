@@ -44,7 +44,7 @@ public sealed class WritersTests
     public async Task Naming_the_sketch_document_outside_its_files_is_a_hit()
     {
         using var fixture = Fixture.Of(
-            ("src/PgmStudio.Build/Sketch/SketchLayout.cs", "namespace PgmStudio.Build;\npublic sealed class SketchLayout { }\n"),
+            ("src/PgmStudio.Build/Reading/SketchLayout.cs", "namespace PgmStudio.Build;\npublic sealed class SketchLayout { }\n"),
             ("src/PgmStudio.Pgm/Write/Writer.cs", "namespace PgmStudio.Pgm;\npublic static class Writer { public static int Count(SketchLayout layout) => 0; }\n"));
         var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.ReadsSketch).Select(hit => hit.Member);
 

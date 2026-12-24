@@ -10,7 +10,6 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 using PgmStudio.Tests;
 namespace PgmStudio.Export.Tests;

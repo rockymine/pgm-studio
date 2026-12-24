@@ -1,6 +1,5 @@
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;

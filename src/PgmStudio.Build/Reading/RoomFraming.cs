@@ -1,6 +1,5 @@
 using PgmStudio.Criteria;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;

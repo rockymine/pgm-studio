@@ -2,7 +2,6 @@ using PgmStudio.Geom;
 using PgmStudio.World;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Tests;
 namespace PgmStudio.Build.Tests;
 

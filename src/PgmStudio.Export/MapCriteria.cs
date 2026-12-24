@@ -1,5 +1,4 @@
 using PgmStudio.Build.Builder;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;

@@ -16,7 +16,6 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 using Dict = Dictionary<string, object?>;
-using PgmStudio.Build.Sketch;
 
 /// <summary>GET /api/map/{slug}/intent — the map's declarative authoring intent
 /// (docs/pgm/new-map-authoring.md), empty if none yet.</summary>

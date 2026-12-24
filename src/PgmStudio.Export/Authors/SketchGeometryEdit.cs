@@ -6,7 +6,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Reading;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// The edits a layout's geometry takes one layer, one group or one shape at a time — the drawing half of what
@@ -571,7 +571,8 @@ public static class SketchGeometryEdit
 
     // ── reading the tree ───────────────────────────────────────────────────────────
 
-    private static JsonObject Root(string? layoutJson) =>
+    /// <summary>The stored layout as a tree, empty where none is stored.</summary>
+    public static JsonObject Root(string? layoutJson) =>
         string.IsNullOrWhiteSpace(layoutJson) ? [] : JsonNode.Parse(layoutJson) as JsonObject ?? [];
 
     /// <summary>The symmetry a layout fans its mirroring groups by.</summary>

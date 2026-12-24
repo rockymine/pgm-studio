@@ -3,7 +3,6 @@ using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 

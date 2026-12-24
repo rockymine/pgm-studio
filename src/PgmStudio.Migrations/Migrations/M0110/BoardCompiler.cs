@@ -5,7 +5,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Migrations.Migrations.M0110;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 
 internal static class BoardCompiler
 {
