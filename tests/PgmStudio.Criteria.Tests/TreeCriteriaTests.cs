@@ -109,6 +109,15 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
+    public async Task A_tree_on_bare_ground_is_told_no_move_measured_by_distance_alone()
+    {
+        var (world, record) = Meadow(Blocks.Stone);
+        var judged = CriteriaCatalogue.Judge(With(world, record, null, Tree(Oak, 5, 5)), TreeCriteria.TreeOnSoil).Single();
+
+        await Assert.That((judged.Met, judged.Edit)).IsEqualTo((false, null));
+    }
+
+    [Test]
     public async Task Snow_over_the_soil_round_a_tree_is_no_fault()
     {
         var (world, record) = Meadow();

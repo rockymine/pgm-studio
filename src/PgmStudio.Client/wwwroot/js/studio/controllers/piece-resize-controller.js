@@ -11,9 +11,7 @@
 
 import { renderTransformBox, gripSideX, gripSideZ } from "../render/canvas-chrome.js";
 import { toScreen } from "../geometry/transform.js";
-
-/** The least span a resized room region takes — the least room (`WX2`); an area or a lane takes a block. */
-export const MIN_ROOM_SPAN = 4;
+import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
 
 const GRIP_HALF = 4;
 
@@ -95,7 +93,7 @@ export class PieceResizeController {
     if (!this.#drag) return false;
     const piece = this.#piece(this.#id);
     if (!piece) { this.#drag = null; return false; }
-    const minSpan = piece.piece ? 1 : MIN_ROOM_SPAN;
+    const minSpan = piece.piece ? 1 : MIN_FOOTPRINT_SPAN;
     const next = resizedRect(this.#drag.putBack, this.#drag.grip, wx, wz, minSpan);
     if (next.min_x === piece.min_x && next.min_z === piece.min_z && next.max_x === piece.max_x && next.max_z === piece.max_z)
       return true;

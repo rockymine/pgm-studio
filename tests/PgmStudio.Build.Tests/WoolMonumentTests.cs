@@ -122,8 +122,8 @@ public sealed class WoolMonumentTests
     [Test]
     public async Task A_room_with_no_walls_keeps_its_monuments_and_gets_no_building()
     {
-        // A 5×5 footprint holds seats but no walls.
-        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 5, 5), new ColumnRect(0, 0, 5, 5), shellBound: true,
+        // A 4×4 footprint holds seats but no walls.
+        var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 4, 4), new ColumnRect(0, 0, 4, 4), shellBound: true,
             2, 2, [new AskedDoor(Side.North)], spawn: true, out _)!;
         await Assert.That(frame.Wall).IsEqualTo(0);
 
@@ -134,8 +134,8 @@ public sealed class WoolMonumentTests
         await Assert.That(world.GetBlock(placed[0].X, 67, placed[0].Z))
             .IsEqualTo((Blocks.StainedGlass, 14));
         // Nothing stands over any of it: the course a wall would occupy is air on every footprint column.
-        for (var x = 0; x < 5; x++)
-            for (var z = 0; z < 5; z++)
+        for (var x = 0; x < 4; x++)
+            for (var z = 0; z < 4; z++)
                 await Assert.That(world.GetBlock(x, 68, z)).IsEqualTo((Blocks.Air, 0));
     }
 }

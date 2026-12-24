@@ -238,6 +238,16 @@ public sealed class ExportGateChainTests
         await Assert.That(answer.Refusal).IsNotNull();
     }
 
+    [Test]
+    public async Task What_the_drawn_board_fails_and_the_built_map_meets_is_listed_only_where_it_refuses()
+    {
+        static Finding Fails(string name, Severity severity) => new(null, "drawn", severity, Subjects: ["goal"]) { Name = name };
+        var answer = new ExportAnswer([], List: new([Fails("opposing goals apart", Severity.Complaint), Fails("lane length", Severity.Complaint), Fails("land in one piece", Severity.Refusal)]),
+            File: Findings.None, Map: Findings.None) { Met = new HashSet<(string, string)> { ("opposing goals apart", "goal"), ("land in one piece", "goal"), ("lane length", "other") } };
+
+        await Assert.That(answer.Raised.Select(finding => finding.Name)).IsEquivalentTo(["lane length", "land in one piece"]);
+    }
+
     /// <summary>Takes out of the document what bounds building.</summary>
     private static void LoseTheBuildAreas(Dict doc)
     {

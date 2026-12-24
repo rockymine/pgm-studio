@@ -548,7 +548,10 @@ public static class SketchRasterizer
         var seated = layers.Where(layer => layer.SeatsOnGround).ToList();
         if (seated.Count == 0) return (segments, []);
 
-        var pieceOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
+        var wholes = seated.Select(layer => layer.Whole).ToHashSet(StringComparer.Ordinal);
+        var pieceOf = layers.Where(layer => wholes.Contains(layer.Whole)).ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
+        var measured = seated.Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
+        var drawn = layers.Where(layer => layer.OfPiece).Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal);
 
         var groundTop = new Dictionary<Column, int>();
         foreach (var segment in segments)
@@ -558,21 +561,24 @@ public static class SketchRasterizer
 
         var footprint = new Dictionary<string, HashSet<Column>>(StringComparer.Ordinal);
         var lowest = new Dictionary<string, int>(StringComparer.Ordinal);
-        var startsAt = new Dictionary<(string Piece, int X, int Z), int>();
+        var startsAt = new Dictionary<(string Piece, Column Cell), int>();
+        var feet = new HashSet<(string Piece, Column Cell, int YFloor)>();
         foreach (var segment in segments)
         {
             if (!pieceOf.TryGetValue(segment.Layer, out var piece)) continue;
             if (!footprint.TryGetValue(piece, out var cells)) footprint[piece] = cells = [];
             cells.Add(segment.Cell);
-            lowest[piece] = Math.Min(lowest.GetValueOrDefault(piece, int.MaxValue), segment.YFloor);
-            var key = (piece, segment.Cell.X, segment.Cell.Z);
+            var key = (piece, segment.Cell);
             startsAt[key] = Math.Min(startsAt.GetValueOrDefault(key, int.MaxValue), segment.YFloor);
+            if (!measured.Contains(segment.Layer)) continue;
+            lowest[piece] = Math.Min(lowest.GetValueOrDefault(piece, int.MaxValue), segment.YFloor);
+            feet.Add((piece, segment.Cell, segment.YFloor));
         }
 
         var drop = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (piece, cells) in footprint)
+        foreach (var piece in lowest.Keys)
         {
-            var rests = cells.Where(cell => startsAt[(piece, cell.X, cell.Z)] == lowest[piece]).ToList();
+            var rests = footprint[piece].Where(cell => feet.Contains((piece, cell, lowest[piece]))).ToList();
             var under = rests.Where(groundTop.ContainsKey).Select(cell => groundTop[cell]).ToList();
             if (under.Count == 0) continue;                       // nothing to seat on — SK16 says so
             drop[piece] = under.Min() - 1 - lowest[piece];
@@ -584,9 +590,11 @@ public static class SketchRasterizer
         foreach (var (piece, cells) in footprint)
         {
             if (!drop.TryGetValue(piece, out var moved)) continue;
-            var floor = lowest[piece] + moved;
             foreach (var cell in cells)
+            {
+                var floor = Math.Min(lowest[piece], startsAt[(piece, cell)]) + moved;
                 if (floor < cutTo.GetValueOrDefault(cell, int.MaxValue)) (cutTo[cell], cutBy[cell]) = (floor, piece);
+            }
         }
 
         var settled = new List<ColumnSegment>(segments.Count);
@@ -598,7 +606,7 @@ public static class SketchRasterizer
                 settled.Add(segment with { YFloor = segment.YFloor + moved, YTop = segment.YTop + moved });
                 continue;
             }
-            if (!cutTo.TryGetValue(segment.Cell, out var top) || segment.YTop <= top)
+            if (drawn.Contains(segment.Layer) || !cutTo.TryGetValue(segment.Cell, out var top) || segment.YTop <= top)
             {
                 settled.Add(segment);
                 continue;

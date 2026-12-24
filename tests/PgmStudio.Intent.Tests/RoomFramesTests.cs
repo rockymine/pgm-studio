@@ -50,24 +50,37 @@ public sealed class RoomFramesTests
     public async Task A_footprint_too_small_for_walls_keeps_its_room_and_simply_has_no_building()
     {
         // The contents are what a room is, and they need the same floor whether or not something stands over
-        // them. A 5×5 footprint holds a pad and its four chest corners; it cannot hold walls, so the walls are
+        // them. A 4×4 footprint holds a pad and its four chest corners; it cannot hold walls, so the walls are
         // not there — the same rectangle either way, and no refusal for asking.
-        var piece = new ColumnRect(0, 0, 5, 5);
-        var footprint = new ColumnRect(0, 0, 5, 5);
+        var piece = new ColumnRect(0, 0, 4, 4);
+        var footprint = new ColumnRect(0, 0, 4, 4);
         foreach (var bound in new[] { false, true })
         {
-            var room = RoomFrames.Resolve(piece, footprint, bound, 2, 2, RoomFrames.EntryDoors([new(0, 0, 5, 0)], piece), spawn: false, out var raised);
+            var room = RoomFrames.Resolve(piece, footprint, bound, 2, 2, RoomFrames.EntryDoors([new(0, 0, 4, 0)], piece), spawn: false, out var raised);
             await Assert.That(raised).IsEmpty();
-            await Assert.That((room!.MinX, room.MinZ, room.MaxX, room.MaxZ)).IsEqualTo((0, 0, 5, 5));
+            await Assert.That((room!.MinX, room.MinZ, room.MaxX, room.MaxZ)).IsEqualTo((0, 0, 4, 4));
             await Assert.That(room.Pad.Size).IsEqualTo(2);
             await Assert.That(room.Wall).IsEqualTo(0);                    // no walls stand at this span
             await Assert.That(RoomFrames.Interior(room, null, null, out _).Chests.Select(chest => (chest.X, chest.Z))).Contains((0, 0));
         }
 
-        // Two more blocks on each axis and the same binding raises them.
-        var roomy = RoomFrames.Resolve(new ColumnRect(0, 0, 7, 7), new ColumnRect(0, 0, 7, 7), shellBound: true,
-            3, 3, RoomFrames.EntryDoors([new(0, 0, 7, 0)], new ColumnRect(0, 0, 7, 7)), spawn: false, out _)!;
+        // One more block on each axis and the same binding raises them.
+        var roomy = RoomFrames.Resolve(new ColumnRect(0, 0, 5, 5), new ColumnRect(0, 0, 5, 5), shellBound: true,
+            2.5, 2.5, RoomFrames.EntryDoors([new(0, 0, 5, 0)], new ColumnRect(0, 0, 5, 5)), spawn: false, out _)!;
         await Assert.That(roomy.Wall).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(2.5, false)]
+    [Arguments(3.0, true)]
+    public async Task A_walled_house_5_across_has_a_one_block_pad_and_a_door_clear_of_its_corners(double marker, bool shifted)
+    {
+        var house = new ColumnRect(0, 0, 5, 5);
+        var frame = RoomFrames.Resolve(house, house, shellBound: true, marker, marker,
+            RoomFrames.EntryDoors([new(0, 0, 5, 0)], house), spawn: false, out var raised)!;
+        await Assert.That(raised).IsEmpty();
+        await Assert.That((frame.Pad.MinX, frame.Pad.MinZ, frame.Pad.Size, frame.Pad.Shifted)).IsEqualTo((2, 2, 1, shifted));
+        await Assert.That(frame.Doors.Single()).IsEqualTo(new RoomDoor(Side.North, 2, 1));
     }
 
     [Test]

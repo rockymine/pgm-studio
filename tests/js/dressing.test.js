@@ -534,15 +534,18 @@ test("a press on a free wall adds a wing the wall's length and five deep, and pi
   assert.equal(tools.selectedWing, 1);
 });
 
-test("a wing added off a wall stops short of the building beside it", () => {
-  const { doc, tools } = controller();
-  const hall = building(tools, doc, [0, 0], [9, 7]);
-  building(tools, doc, [14, 0], [20, 7]);
-  tools.select(hall);
-  tools.onPointerHover(10.2, 4, "select");
+test("a wing added off a wall fits the least span between the buildings, and none where less is free", () => {
+  for (const [beside, corners] of [[15, [[10, 0], [14, 7]]], [14, null]]) {
+    const { doc, tools } = controller();
+    const hall = building(tools, doc, [0, 0], [9, 7]);
+    building(tools, doc, [beside, 0], [21, 7]);
+    tools.select(hall);
+    tools.onPointerHover(10.2, 4, "select");
 
-  tools.addWing();
-  assert.deepEqual(doc.byId(hall).wings[1].corners, [[10, 0], [13, 7]], "four deep, the room between them");
+    const added = tools.addWing();
+    if (corners) assert.deepEqual(doc.byId(hall).wings[1].corners, corners);
+    else assert.ok(added.refused);
+  }
 });
 
 test("a press far from every wall adds nothing", () => {

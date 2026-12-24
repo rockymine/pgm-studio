@@ -17,12 +17,15 @@ public sealed class SpacingCriteriaTests
     private static readonly PieceId Red = new(PieceKinds.Destroyable, "middle", 0);
     private static readonly PieceId Blue = new(PieceKinds.Destroyable, "middle", 1);
 
-    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<Column>? path = null, int step = int.MaxValue)
+    private static IReadOnlyList<Judgement> Judge(int redX, IReadOnlyList<Column>? path = null, int step = int.MaxValue) =>
+        Failing.Of(Board(redX, path, step), SpacingCriteria.All);
+
+    private static Space Board(int redX, IReadOnlyList<Column>? path = null, int step = int.MaxValue, int missing = -1)
     {
         var (world, record) = (new VoxelWorld(), new WorldProvenance());
         var places = new HashSet<WalkPlace>();
         for (var x = 0; x <= Length; x++)
-            for (var z = 0; z <= 4; z++)
+            for (var z = 0; z <= 4 && x != missing; z++)
             {
                 places.Add(new WalkPlace(x, z, x < step ? 10 : 13));
                 world.SetBlock(x, 0, z, Blocks.Bedrock);
@@ -45,7 +48,7 @@ public sealed class SpacingCriteriaTests
             ],
         };
         if (path is not null) record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), path, 0);
-        return Failing.Of(new Space(record, world, ground, Standing: Standing.Stated(intent)), SpacingCriteria.All);
+        return new Space(record, world, ground, Standing: Standing.Stated(intent));
     }
 
     [Test]
@@ -80,5 +83,18 @@ public sealed class SpacingCriteriaTests
         var faults = Judge(redX: 15, step: 12).Where(fault => fault.Criterion == SpacingCriteria.GoalWalkedTo).Select(fault => fault.Subject.ToString()).ToList();
 
         await Assert.That(faults).IsEquivalentTo([Red.ToString()]);
+    }
+
+    [Test]
+    [Arguments(-1, true)]
+    [Arguments(12, false)]
+    public async Task A_goal_no_walk_reaches_is_judged_by_no_walk(int missing, bool judged)
+    {
+        string[] own = [SpacingCriteria.GoalNearOwnSpawn.Name, SpacingCriteria.GoalSpawnRatio.Name];
+
+        var names = CriteriaCatalogue.Judge(Board(redX: 15, missing: missing), SpacingCriteria.Walks)
+            .Where(judgement => judgement.Subject.ToString() == Red.ToString()).Select(judgement => judgement.Criterion.Name).ToList();
+
+        await Assert.That(own.Count(names.Contains)).IsEqualTo(judged ? own.Length : 0);
     }
 }
