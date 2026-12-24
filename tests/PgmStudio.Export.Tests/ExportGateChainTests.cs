@@ -207,7 +207,8 @@ public sealed class ExportGateChainTests
         await Assert.That(preflight.Each.Count(entry => entry.Findings.Count > 0)).IsGreaterThan(0);
         await Assert.That(export.Raised).IsEquivalentTo(preflight.Raised);
         await Assert.That(export.Walk!.Doc!.ContainsKey("authors")).IsTrue();
-        await Assert.That(ReferenceEquals(export.Walk.Ground, preflight.Walk!.Ground)).IsTrue();
+        await Assert.That(ReferenceEquals(export.Walk.Ground.Passable, preflight.Walk!.Ground.Passable)).IsTrue();
+        await Assert.That(ReferenceEquals(export.Walk.Ground, preflight.Walk.Ground)).IsFalse();
     }
 
     [Test]

@@ -38,7 +38,7 @@ internal static class KeptAnswers
             var answers = Checks.Each(CheckStation.Walk, walk);
             return new Walked(walk.Ground with { }, walk.Uneditable, walk.Eyes, walk.Unbreakable, answers);
         });
-        return (new MapWalk(doc, kept.Ground, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers);
+        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers);
     }
 
     private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Asked Answers);
