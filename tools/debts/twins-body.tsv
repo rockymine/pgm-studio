@@ -1,10 +1,5 @@
 # twins-body: No two members anywhere in the repository hold the same body.
 # file	member	count: the hits this rule still owes; written by codecheck debts twins, and a line may only fall
-src/PgmStudio.Analysis/MapDoc.cs	MapDoc.Num(object?)	1
-src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	RegionAuthoringEncoder.Capitalise(string)	1
-src/PgmStudio.Analysis/Region/RegionAuthoringEncoder.cs	RegionAuthoringEncoder.Num(object?)	1
-src/PgmStudio.Analysis/Suggest/CoreSuggester.cs	CoreSuggester.Flood(BlockPlace,HashSet<BlockPlace>,HashSet<BlockPlace>)	1
-src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Flood(BlockPlace,HashSet<BlockPlace>,HashSet<BlockPlace>)	1
 src/PgmStudio.Api/Endpoints/CarriedShapes.cs	SchemaFields.OnTheWire(PropertyInfo)	1
 src/PgmStudio.Api/Endpoints/PropStyleLibraryEndpoints.cs	BoulderStyleDraftPreviewEndpoint.HandleAsync(BoulderStyleSaveRequest,CancellationToken)	1
 src/PgmStudio.Api/Endpoints/PropStyleLibraryEndpoints.cs	TreeStyleDraftPreviewEndpoint.HandleAsync(TreeStyleSaveRequest,CancellationToken)	1
@@ -26,7 +21,6 @@ src/PgmStudio.Build/Painting/TerrainTheme.cs	MaterialHash.Of(IEnumerable<T>)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1
 src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.Root(string?)	1
-src/PgmStudio.Client/Components/Editor/ObjectiveFields.razor.cs	ObjectiveFields.Word(string)	1
 src/PgmStudio.Client/Components/Forms/AuthorsEditor.razor.cs	AuthorsEditor.LooksLikeUuid(string)	1
 src/PgmStudio.Client/Features/Configure/AuthoringContext.cs	AuthoringContext.D(JsonObject?,string)	1
 src/PgmStudio.Client/Features/Configure/CoreAuthoring.cs	CoreAuthoring.Identity(JsonObject)	1
@@ -44,7 +38,6 @@ src/PgmStudio.Client/Features/Configure/DestroyableAuthoring.cs	DestroyableAutho
 src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.ConfirmAll()	1
 src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.DetectMapWide()	1
 src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.OnBoxDrawn((doubleMinX,doubleMinZ,doubleMaxX,doubleMaxZ))	1
-src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.Sentence(string)	1
 src/PgmStudio.Client/Features/Configure/DestroyableObjectivesStep.razor.cs	DestroyableObjectivesStep.Shape(string,BlockCuboid,string,bool,string)	1
 src/PgmStudio.Client/Features/Configure/FlagPostsStep.razor.cs	FlagPostsStep.TeamName(string)	1
 src/PgmStudio.Client/Features/Configure/ProtectionStep.razor.cs	ProtectionStep.D(JsonObject?,string)	1
@@ -73,8 +66,6 @@ src/PgmStudio.Client/Features/Library/HousePartEditor.razor.cs	HousePartEditor.S
 src/PgmStudio.Client/Features/Library/HousePartEditor.razor.cs	HousePartEditor.Single(string)	1
 src/PgmStudio.Client/Features/Library/StyleEditor.razor.cs	StyleEditor.OnInitializedAsync()	1
 src/PgmStudio.Client/Features/Library/ThemeEditor.razor.cs	ThemeEditor.Knob(Func<ThemeSaveRequest,ThemeSaveRequest>)	1
-src/PgmStudio.Client/Features/Sketch/SketchDressingInspector.razor.cs	SketchDressingInspector.Capitalised(string)	1
-src/PgmStudio.Client/Features/Sketch/SketchModifierList.razor.cs	SketchModifierList.Capitalised(string)	1
 src/PgmStudio.Client/Features/Sketch/SketchTool.razor.cs	SketchTool.SetTool(string)	1
 src/PgmStudio.Data/Theme/HousePartStore.cs	HousePartStore.CreatePorchAsync(PorchStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/LoadoutStore.cs	LoadoutStore.CreateAsync(ChestLoadoutRow,CancellationToken)	1

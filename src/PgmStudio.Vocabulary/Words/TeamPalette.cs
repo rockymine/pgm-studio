@@ -16,5 +16,5 @@ public static class TeamPalette
     /// <summary>Display name for a colour ("dark red" → "Dark Red").</summary>
     public static string Label(string color) =>
         string.Join(' ', color.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+            .Select(Wording.Capitalised));
 }

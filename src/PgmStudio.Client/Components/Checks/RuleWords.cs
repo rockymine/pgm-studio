@@ -29,7 +29,7 @@ public static partial class RuleWords
     public static Action ActionOf(RuleCategory category) => Actions.First(action => action.Category == category);
 
     /// <summary>A group as a list heads it.</summary>
-    public static string GroupLabel(string group) => Capital(group);
+    public static string GroupLabel(string group) => Wording.Capitalised(group);
 
     /// <summary>What a rule says on one line: what a criterion asks, else what the rule finds wrong.</summary>
     public static string Summary(RuleDto rule) =>
@@ -56,7 +56,7 @@ public static partial class RuleWords
 
     /// <summary>The word a list shows beside a rule: its action, else its verdict.</summary>
     public static string KindWord(RuleDto rule) =>
-        IsLayoutRule(rule) ? "Layout rule" : rule.Category is { } category ? ActionOf(category).Label : Capital(rule.Verdict);
+        IsLayoutRule(rule) ? "Layout rule" : rule.Category is { } category ? ActionOf(category).Label : Wording.Capitalised(rule.Verdict);
 
     /// <summary>What a finding of a rule does where no setting states a level.</summary>
     public static string VerdictSays(RuleDto rule) => rule.Verdict switch
@@ -78,8 +78,6 @@ public static partial class RuleWords
         RuleMoments.Map => "on the finished map",
         _ => "when the map.xml is written",
     };
-
-    private static string Capital(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 
     /// <summary>A rule's text without its markdown, as plain words.</summary>
     public static string Plain(string text) =>

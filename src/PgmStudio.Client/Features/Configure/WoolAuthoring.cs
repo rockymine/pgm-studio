@@ -5,6 +5,7 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 // The wool slice (intent.wools) the four Wools steps (Objectives / Spawn / Monuments / Room) share: each
 // parses it on init, mutates its part, writes it back and marks dirty. A wool's supply is a spawner unless the
@@ -108,7 +109,7 @@ public static class WoolAuthoring
         var norm = NormColor(color);
         var label = GameColors.DyeColors.FirstOrDefault(dye => NormColor(dye.Value) == norm).Label;
         if (string.IsNullOrEmpty(label)) label = norm.Replace('_', ' ');
-        return label.Length == 0 ? "" : char.ToUpperInvariant(label[0]) + label[1..].ToLowerInvariant();
+        return Wording.Capitalised(label.ToLowerInvariant());
     }
 
     public static string NormColor(string? c) => (c ?? "").Trim().ToLowerInvariant().Replace(' ', '_').Replace('-', '_');

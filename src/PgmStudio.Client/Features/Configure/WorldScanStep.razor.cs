@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Configure;
 
@@ -69,7 +70,7 @@ public partial class WorldScanStep
             {
                 var refusal = await response.Content.ReadFromJsonAsync<RefusalDto>();
                 reimportError = refusal?.Message is { Length: > 0 } said
-                    ? char.ToUpperInvariant(said[0]) + said[1..] + "."
+                    ? Wording.Capitalised(said) + "."
                     : "Couldn't import the world. Check the link and try again.";
                 return;
             }

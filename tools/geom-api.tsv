@@ -51,6 +51,7 @@ BlockEdge.Seams(IEnumerable<Column>,Func<Column,TOwner?>)	O8	Every edge between 
 BlockEdge.Side	O8	The side of the inner column the edge lies on.	
 BlockPieces	O4	The pieces a set of blocks falls into when two blocks are joined only by a shared face.	
 BlockPieces.Largest(IEnumerable<BlockPlace>)	O4	The largest piece of a body whose blocks are joined face to face; every block touching it by no face is a stray and is dropped.	
+BlockPieces.Of(IEnumerable<BlockPlace>)	O4	The pieces of a body joined face to face, in the order the body first names a block of each, a piece from that block outward.	
 BlockPlace	A5	The place of one block of the world.	
 BlockPlace.Column	A5	The column it stands in.	
 BlockPlace.implicit((intX,intY,intZ))	A5	The place at those coordinates.	

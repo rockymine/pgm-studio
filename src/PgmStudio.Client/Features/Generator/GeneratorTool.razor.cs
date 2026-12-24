@@ -253,7 +253,7 @@ public partial class GeneratorTool : IAsyncDisposable
     }
 
     private static string BandLabel(string size) =>
-        $"{char.ToUpperInvariant(size[0])}{size[1..]} · {BandRange(size)}";
+        $"{Wording.Capitalised(size)} · {BandRange(size)}";
 
     /// <summary>A card's name: the layout it is, which its seed tells apart from the others of its settings.</summary>
     private static string LayoutId(ComposeCard card) => $"Layout {card.Descriptor.Seed}";
