@@ -469,6 +469,22 @@ public sealed class DecoratorTests
         await Assert.That(Decorator.Decorate(world, Context(top, [Half(new Height.Absolute(20))])).Declines).IsEmpty();
     }
 
+    /// <summary>A prop off the ground with every column is declined, one whose foot would lie under the world too.</summary>
+    [Test]
+    public async Task A_prop_with_no_ground_under_any_column_is_declined()
+    {
+        var (world, top) = Plateau(size: 60);
+        PlacedProp[] props =
+        [
+            new BoulderProp { Id = "rock", X = 200, Z = 200, Seed = 5, Style = new BoulderStyle { Form = BoulderForm.Round, Size = 4 } },
+            new TreeProp { Id = "tree", X = 240, Z = 200, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
+            new RecipeProp { Id = "cart", X = 280, Z = 200, Style = Cart([0, 0, 0, 5, 0], [1, 0, 0, 5, 0]) },
+        ];
+
+        var declines = Decorator.Decorate(world, Context(top, [.. props])).Declines;
+        await Assert.That(declines.Select(decline => $"{decline.Rule} {decline.SubjectIds[0]}")).IsEquivalentTo(props.Select(prop => $"{DressingRules.NoGround} {prop.Id}"));
+    }
+
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
     /// never for a tree declined everywhere, which is not in the map to be credited for.</summary>
     [Test]

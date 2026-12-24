@@ -3,6 +3,7 @@ using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build;
@@ -12,6 +13,8 @@ namespace PgmStudio.Build;
 /// <param name="Ready">What its recipe built and where.</param>
 public sealed record PropSite(PlacedProp Prop, ReadyPiece Ready)
 {
+    private const int LowestCourse = 1;
+
     /// <summary>The course its frame lands on.</summary>
     public int Course => ((Height.Absolute)Ready.Piece.Placement.Height).Y;
 
@@ -19,10 +22,15 @@ public sealed record PropSite(PlacedProp Prop, ReadyPiece Ready)
 
     /// <summary>Every block of it inside the world, where it lands, with its part.</summary>
     public IReadOnlyList<PartBlock> Wanted { get; } =
-        [.. SetDown(Ready).SelectMany(part => part.Blocks.Select(block => new PartBlock(part.Name, block))).Where(at => at.Block.Y is >= 1 and < VoxelWorld.MaxHeight)];
+        [.. SetDown(Ready).SelectMany(part => part.Blocks.Select(block => new PartBlock(part.Name, block))).Where(at => at.Block.Y is >= LowestCourse and < VoxelWorld.MaxHeight)];
 
     /// <summary>The columns under its lowest course.</summary>
     public IReadOnlyList<Column> Foot { get; } = [.. Ready.Stamp.Foot.Select(cell => Ready.Piece.Placement.Frame.ToMap(cell))];
+
+    /// <summary>The blocks of its foot under the world, each set to the lowest course a prop has.</summary>
+    public IReadOnlyList<PartBlock> FootUnderWorld { get; } =
+        [.. SetDown(Ready).Where(part => part.Name == StampParts.Foot).SelectMany(part => part.Blocks).Where(block => block.Y < LowestCourse)
+            .Select(block => new PartBlock(StampParts.Foot, block with { Y = LowestCourse })).DistinctBy(at => (at.Block.X, at.Block.Z))];
 
     /// <summary>What stands at the place of each wanted block, in their order.</summary>
     public IReadOnlyList<BlockRead> Stood(IBlockSource world) => BlockRead.Among(world, Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z)), _ => true);

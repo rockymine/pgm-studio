@@ -25,7 +25,7 @@ public static class PropChecks
         var remarks = new List<Finding>();
         var whole = LaidWhole.Contains(kind);
         var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
-        var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot), remarks)
+        var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks)
             ?? Asking.Loses(site.Log, Asked(site, seats, around, _ => whole), whole ? Kept(site, seats) : [], remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
         return stopped;
@@ -42,10 +42,12 @@ public static class PropChecks
         return null;
     }
 
-    private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, MaskSurroundings around, Func<PartBlock, bool> always) =>
+    private static List<(Piece Piece, BuildStep Step)> Asked(BuildSite site, IEnumerable<PropSite> seats, MaskSurroundings around, Func<PartBlock, bool> always,
+        Func<PropSite, IEnumerable<PartBlock>>? besides = null) =>
     [
         .. seats.GroupBy(seat => seat.Ready.Piece.Id).Select(own => (own.First().Ready.Piece, Commit.Step(site.Log, BuildOperations.Place, own.Key,
-            [.. own.SelectMany(seat => seat.Lands(around) is var lands ? Footed(seat).Where(at => always(at) || lands.Contains((at.Block.X, at.Block.Y, at.Block.Z))) : [])
+            [.. own.SelectMany(seat => seat.Lands(around) is var lands ? Footed(seat).Where(at => always(at) || lands.Contains((at.Block.X, at.Block.Y, at.Block.Z)))
+                    .Concat(besides?.Invoke(seat) ?? []) : [])
                 .GroupBy(at => at.Part).Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)[.. part.Select(at => at.Block)]))]))),
     ];
 
