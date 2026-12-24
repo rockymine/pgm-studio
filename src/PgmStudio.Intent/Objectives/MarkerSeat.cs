@@ -8,19 +8,14 @@ namespace PgmStudio.Intent;
 /// <param name="Depth">Its columns along z.</param>
 public readonly record struct MarkerSeat(Column Middle, int Width = MarkerSeat.Size, int Depth = MarkerSeat.Size)
 {
-    /// <summary>The side of a marker, and its height.</summary>
+    /// <summary>The height of a marker, and its side over a footprint with an odd side.</summary>
     public const int Size = 3;
 
-    /// <summary>The marker over <paramref name="footprint"/>, the image of the marker over whichever of <paramref name="goals"/> comes first among its images.</summary>
-    public static MarkerSeat Over(Fold fold, ColumnRect footprint, IEnumerable<ColumnRect> goals)
+    /// <summary>The marker on the middle of <paramref name="footprint"/>, one wider than <see cref="Size"/> along an even side.</summary>
+    public static MarkerSeat Over(ColumnRect footprint)
     {
-        if (Enumerable.Range(1, fold.Order - 1).Any(k => fold.Carries(footprint, footprint, k)))
-        {
-            var marker = footprint.Middle(Centring(footprint.Width), Centring(footprint.Depth));
-            return new(fold.Middle(marker, 0), marker.Width, marker.Depth);
-        }
-        var image = goals.SelectMany(goal => Enumerable.Range(0, fold.Order).Where(k => fold.Carries(goal, footprint, k))).First();
-        return new(fold.Middle(footprint, image));
+        var marker = footprint.Middle(Centring(footprint.Width), Centring(footprint.Depth));
+        return new(marker.Centre, marker.Width, marker.Depth);
     }
 
     private static int Centring(int side) => side % 2 == 0 ? Size + 1 : Size;
