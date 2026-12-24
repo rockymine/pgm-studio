@@ -640,8 +640,7 @@ public static class PropFields
     public const string Bank = "bank";
     public const string Species = "species";
     public const string Height = "height";
-    /// <summary>Which shape a prop takes — a boulder's rock family, a tree's vanilla-or-copied. One wire name
-    /// because the two never share an object; the distinction lives in their C# types.</summary>
+    /// <summary>A boulder's rock family, or a fluid's form.</summary>
     public const string Form = "form";
     public const string Size = "size";
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
@@ -655,7 +654,6 @@ public static class PropFields
     public const string SolidStyle = "solid";
     public const string RoundForm = "round";
     public const string OakSpecies = "oak";
-    public const string TemplateForm = "template";
     public const string WornStyle = "worn";
     public const string CanalForm = "canal";
 }

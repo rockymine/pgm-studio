@@ -40,7 +40,7 @@ public sealed class PieceListTests
     public async Task Every_prop_that_stands_at_one_point_is_built_by_its_recipe()
     {
         var points = OperationTable.Rows.Where(row => row.Settings.IsAssignableTo(typeof(IPointPlacement))).Select(row => row.Word).ToList();
-        await Assert.That(points.Count).IsEqualTo(5);
+        await Assert.That(points.Count).IsEqualTo(8);
         await Assert.That(points.Where(word => RecipeCatalogue.Of(word) is not { Build: not null, Reads: not null })).IsEmpty();
     }
 
@@ -146,7 +146,8 @@ public sealed class PieceListTests
     [Test]
     public async Task Every_statement_an_operation_builds_is_read_from_a_document()
     {
-        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        var stated = StatedRecipes.Labels.Select((label, index) => new RecipeProp { X = 100, Z = 200 + 10 * index, Style = new RecipeStyle { Label = label } });
+        var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [.. Props, .. stated] }, Ground).Pieces;
         await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())

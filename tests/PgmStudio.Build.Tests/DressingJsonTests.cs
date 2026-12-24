@@ -99,7 +99,7 @@ public sealed class DressingJsonTests
             Styles = { ["cut"] = Cut },
         };
         var json = DressingJson.Serialize(doc);
-        await Assert.That(json).Contains("""{"kind":"recipe","label":"tree","builder":"rockymine","cut":{"world":"showcase","x":8,"y":1,"z":-493},"parts":[{"name":"foot","blocks":[[0,0,0,17,12]]},{"name":"crown","blocks":[[0,1,0,18,4]]}]}""");
+        await Assert.That(json).Contains("""{"kind":"recipe","label":"tree","builder":"rockymine","cut":{"world":"showcase","x":8,"y":1,"z":-493,"at":null},"parts":[{"name":"foot","blocks":[[0,0,0,17,12]]},{"name":"crown","blocks":[[0,1,0,18,4]]}]}""");
         var tree = (RecipeProp)DressingJson.Deserialize(json).Props[0];
         await Assert.That((tree.StyleKey, tree.Style.Label, tree.Style.Builder, tree.Style.Cut)).IsEqualTo(("cut", PieceKinds.Tree, "rockymine", Cut.Cut));
         await Assert.That(tree.Style.Parts.Select(part => part.Name)).IsEquivalentTo([StampParts.Foot, StampParts.Crown]);
@@ -152,7 +152,7 @@ public sealed class DressingJsonTests
 
     private static string Placed(string style, string height) => $$$"""
         {"props":[{"kind":"{{{(style == "oak" ? "tree" : "recipe")}}}","id":"p","x":4,"z":-6,"seed":1,"style":"{{{style}}}","height":{{{height}}} }],
-         "styles":{"cart":{"kind":"recipe","parts":[{"name":"body","blocks":[[0,0,0,5,0]]}]},"oak":{"kind":"tree","species":"oak","height":12}}}
+         "styles":{"cart":{"kind":"recipe","parts":[{"name":"body","blocks":[[0,0,0,5,0]]}]},"oak":{"kind":"tree","species":"oak","height":12} } }
         """;
 
     [Test]

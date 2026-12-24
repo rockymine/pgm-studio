@@ -423,6 +423,37 @@ public sealed class DecoratorTests
         await Assert.That(placed.Placements.Count(claim => claim.Piece.Kind == PieceKinds.Object)).IsEqualTo(4);
     }
 
+    /// <summary>A stated recipe is listed under its label, one piece per image, and its blocks under its parts.</summary>
+    [Test]
+    [Arguments(PieceKinds.House)]
+    [Arguments(PieceKinds.Tree)]
+    [Arguments(PieceKinds.Boulder)]
+    [Arguments(PieceKinds.Object)]
+    public async Task A_stated_recipe_is_recorded_under_its_label(string label)
+    {
+        var (world, top) = Plateau(size: 60);
+        var cart = Cart([0, 0, 0, 5, 0]) with { Label = label };
+        var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Style = cart }],
+            symmetry: FoldMode.Rot180, centerX: 30, centerZ: 30));
+
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(placed.Placements.Select(claim => claim.Piece.Kind)).IsEquivalentTo([label, label]);
+    }
+
+    /// <summary>A stated recipe stands so many courses over the ground, or at the course it states.</summary>
+    [Test]
+    [Arguments(true, 11)]
+    [Arguments(false, 20)]
+    public async Task A_stated_recipe_stands_at_the_height_its_placement_states(bool over, int course)
+    {
+        var (world, top) = Plateau(size: 60);
+        Height height = over ? new Height.Area(3) : new Height.Absolute(20);
+        var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Height = height, Style = Cart([0, 0, 0, 5, 0]) }]));
+
+        await Assert.That(placed.Declines).IsEmpty();
+        await Assert.That(Enumerable.Range(8, 30).Where(y => world.GetBlock(20, y, 20).Id == 5)).IsEquivalentTo([course]);
+    }
+
     /// <summary>A copied tree's builder is reported once the tree stands — once for every tree of theirs, and
     /// never for a tree declined everywhere, which is not in the map to be credited for.</summary>
     [Test]
@@ -480,7 +511,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [tree]));
 
-        var radius = TreeRecipe.CanopyRadius(new(tree.Style, tree.Seed));
+        var radius = TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(tree.Style, tree.Seed)));
         var leaves = Placed(world, top.Keys, 8, 40).Where(b => b.Id is Blocks.Leaves or Blocks.Leaves2).ToList();
 
         await Assert.That(leaves).IsNotEmpty();
@@ -500,7 +531,7 @@ public sealed class DecoratorTests
         var small = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 8 } };
         var large = new TreeProp { Id = "t", X = 0, Z = 0, Seed = 3, Style = new TreeStyle { Species = "oak", Height = 30 } };
 
-        await Assert.That(TreeRecipe.CanopyRadius(new(large.Style, large.Seed))).IsGreaterThan(TreeRecipe.CanopyRadius(new(small.Style, small.Seed)));
+        await Assert.That(TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(large.Style, large.Seed)))).IsGreaterThan(TreeRecipe.CanopyRadius(TreeRecipe.Build(new TreeSettings(small.Style, small.Seed))));
     }
 
     [Test]
@@ -2911,7 +2942,7 @@ public sealed class DecoratorTests
 public sealed class PropRecipeTests
 {
     private static string Tree(string species, int height, int x)
-        => $$"""{"kind":"tree","id":"t{{x}}","x":{{x}},"z":0,"form":"template","species":"{{species}}","height":{{height}}}""";
+        => $$"""{"kind":"tree","id":"t{{x}}","x":{{x}},"z":0,"species":"{{species}}","height":{{height}}}""";
 
     [Test]
     public async Task A_stored_board_of_repeated_trees_reads_as_the_few_recipes_it_always_was()

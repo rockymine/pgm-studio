@@ -45,7 +45,7 @@ enclosures, as bedrock and stone.
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
 iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
 capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
-each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, schematics, flora and clouds the
+each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
 dressing places, the snow a theme states, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
@@ -102,7 +102,7 @@ them when it is built, ground included. When another piece lays a block there la
 the house that takes the block out again. A chest, pad or door already there stays as it is.
 
 **Some pieces may stand inside a house.** They are what belongs to the house, a chest, and every piece laid in the stage
-of the game pieces. A boulder or schematic that would lose more than a third of its blocks to a house is not placed. A tree is
+of the game pieces. A boulder or object that would lose more than a third of its blocks to a house is not placed. A tree is
 placed all the same, and `prop keeps its blocks` complains of what it lost. The
 criterion `inside kept clear` complains of a foreign block that is there all the same.
 
@@ -411,18 +411,18 @@ world's date field). Crib the exact tag set from a real 1.8-era CTW `level.dat` 
 
 ## 4a. Credits in `map.xml`
 
-**A map the studio builds credits the builders of its trees and schematics, beside the people it states, and nobody else.**
+**A map the studio builds credits the builders of its trees and objects, beside the people it states, and nobody else.**
 `map.xml`'s `<authors>` and `<contributors>` are the map's own people, stated in Configure's Identity phase
 (`docs/tools/configure.md`). The studio is a tool the author uses and is not one of them, so it never names
 itself in the document. The contributors the export adds after the stated people are **the builder of every
-copied tree and every schematic that stands in the world** (`BuilderCredits`), read off the map on its way out
+stated recipe that stands in the world** (`BuilderCredits`), read off the map on its way out
 and never stored.
 
 The credit is `Original builder of the copied trees`, and it covers the copied trees only, since a vanilla
-tree on the same map is not theirs. A copied tree cut from a world whose builder was named carries the name as
+tree on the same map is not theirs. A recipe names who built it as
 `builder`, and the dressing pass reports the builders of the trees that landed. A tree
-declined everywhere credits nobody, since it is not in the map. A schematic's builder is credited the same way
-as `Original builder of the schematics`, and a person who built both a tree and a schematic on one map is
+declined everywhere credits nobody, since it is not in the map. The builder of a recipe with any other label is credited the same way
+as `Original builder of the objects`, and a person who built both a tree and an object on one map is
 credited once, for the trees. A corpus map is left as its authors credited it.
 
 A person the map already credits, in either role and by name or account, is not credited a second time. A

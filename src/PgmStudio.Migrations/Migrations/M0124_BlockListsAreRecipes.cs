@@ -8,7 +8,7 @@ namespace PgmStudio.Migrations.Migrations;
 /// <c>copied</c> without a <c>cut</c>, becomes a recipe labelled <c>object</c> with the one part <c>body</c>. A copied
 /// tree with a <c>cut</c> becomes one labelled <c>tree</c> with the parts <c>foot</c>, <c>trunk</c> and <c>crown</c>.
 /// Its blocks, its builder and its cut stay; the height, the species and the other settings of a grown tree, which a
-/// copied one never read, go. Each placement naming such a style has the kind <c>recipe</c>. A piece and a thing of
+/// copied one never read, go. A grown tree no longer states its form, which was always <c>template</c>. Each placement naming such a style has the kind <c>recipe</c>. A piece and a thing of
 /// kind <c>schematic</c> have the kind <c>object</c>.
 /// </summary>
 [Migration(124, "Block lists are recipes")]
@@ -20,6 +20,7 @@ public sealed class M0124_BlockListsAreRecipes : Migration
     {
         StoredJson.Rewrite(conn, tx, "\"schematic\"", CarryRecipes);
         StoredJson.Rewrite(conn, tx, "\"copied\"", CarryRecipes);
+        StoredJson.Rewrite(conn, tx, "\"template\"", CarryRecipes);
     });
 
     public override void Down() { }
@@ -30,6 +31,9 @@ public sealed class M0124_BlockListsAreRecipes : Migration
         {
             if (holder.Member("unit") is not null) CarryKind(holder, edits);
             foreach (var thing in (holder.Member("things")?.Value.Items ?? []).Where(item => item.IsObject)) CarryKind(thing, edits);
+            foreach (var grown in (holder.Member("styles")?.Value.Members ?? []).Select(style => style.Value).Concat(holder.Member("props")?.Value.Items ?? [])
+                .Where(tree => tree.IsObject && WordOf(tree, "kind") == "tree" && WordOf(tree, "form") == "template"))
+                edits.Remove(grown, ["form"]);
             var carried = new HashSet<string>(StringComparer.Ordinal);
             foreach (var style in (holder.Member("styles")?.Value.Members ?? []).Where(style => HoldsBlocks(style.Value)))
             {
