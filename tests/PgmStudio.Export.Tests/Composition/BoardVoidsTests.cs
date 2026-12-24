@@ -21,7 +21,7 @@ public sealed class BoardVoidsTests
             .. extra,
         ],
         Spawns = [new SpawnMarker("n", [2, 2], SpawnFacings.Front)],
-        Wools = [new WoolMarker("s", [2, 2])],
+        Wools = [new WoolMarker("s")],
     };
 
     private static List<BoardRect> Buffers(ComposedBoard board) =>

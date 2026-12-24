@@ -113,18 +113,18 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
     /// </summary>
     public static SpawnPad? Fit(double markerX, double markerZ, ColumnRect? allowed, PadUse use)
     {
-        // Open ground holds any square, so it never narrows; ground that holds the centred one on only a
+        // Open ground holds any square, so it never narrows; ground that holds the wider one on only a
         // single axis narrows both, because the pad is square.
-        var holdsCentred = allowed is not { } ground || Centred <= ground.ShortSide;
-        var size = IsGridLine(markerX) ? Straddling
-            : use == PadUse.Standing && holdsCentred ? Centred
-            : Narrow;
+        var wider = IsGridLine(markerX) ? Straddling : Centred;
+        var holdsWider = allowed is not { } ground || wider <= ground.ShortSide;
+        var size = use == PadUse.Standing ? holdsWider ? wider : Narrow
+            : IsGridLine(markerX) ? Straddling : Narrow;
 
         var asked = Asked(markerX, markerZ, size);
         if (allowed is not { } within) return new SpawnPad(asked.MinX, asked.MinZ, size, Shifted: false);
 
         if (size > within.ShortSide) return null;
         var placed = ColumnRect.FromSize(within.X.Nearest(asked.MinX, size), within.Z.Nearest(asked.MinZ, size), size, size);
-        return new SpawnPad(placed.MinX, placed.MinZ, size, Shifted: placed != asked);
+        return new SpawnPad(placed.MinX, placed.MinZ, size, Shifted: placed != asked || (size == Narrow && IsGridLine(markerX)));
     }
 }

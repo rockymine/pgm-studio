@@ -1,4 +1,5 @@
 using System.Globalization;
+using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -61,7 +62,7 @@ internal static class BoardCompiler
     {
         var rect = board[wool.RectId];
         var openings = board.Openings(rect);
-        var house = (Rectangle)WoolRoomSeat.House(rect.Rect, openings);
+        var house = House(rect.Rect, openings.Select(opening => opening.Side));
         return (new WoolIntent
         {
             Owner = Teams[image].Id,
@@ -71,12 +72,20 @@ internal static class BoardCompiler
             Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
             House = RoomHouse.Over(house).Image(board.Fold, image),
             Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Image(board.Fold, image))],
-            Spawn = Place(Marked(rect), wool.At, plan.Surface).Image(board.Fold, image),
+            Spawn = Middle(house, plan.Surface).Image(board.Fold, image),
         }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
     }
 
-    private static ColumnRect Marked(BoardRect room) =>
-        room.Back is { } back ? room.Rect.Grown(back.Opposite(), -WoolRoomSeat.BackRow) : room.Rect;
+    private static ColumnRect House(ColumnRect piece, IEnumerable<Side> doors) =>
+        doors.Distinct().Aggregate(piece.Grown(-RoomFrames.DefaultGap), (house, door) => house.Grown(door, RoomFrames.DefaultGap - WoolRoomCriteria.LineRoomLeast));
+
+    private static Pt Middle(ColumnRect house, int surface)
+    {
+        var (x, z) = SpawnPad.IsGridLine(house.CenterX) && SpawnPad.IsGridLine(house.CenterZ)
+            ? (house.CenterX, house.CenterZ)
+            : (Column.Holding(house.CenterX, house.CenterZ).Centre[0], Column.Holding(house.CenterX, house.CenterZ).Centre[1]);
+        return new Pt(x, surface, z);
+    }
 
     private static Pt Place(ColumnRect room, double[] at, int surface)
     {
@@ -100,7 +109,7 @@ internal static class BoardCompiler
     {
         var structures = new StructureIntent();
         var entrances = board.Rects.Where(rect => rect.Role == PieceRoles.WoolRoom)
-            .SelectMany(room => EntranceLines(room.Rect, board.Openings(room)));
+            .SelectMany(room => board.Openings(room).Select(opening => RectLayout.Lay(room.Rect, opening.LocalTo(room.Rect), depth: 1, inside: 1)));
         foreach (var (entrance, index) in entrances.Select((entrance, index) => (entrance, index)))
             foreach (var (image, frame) in board.Fold.Frames.Index())
             {
@@ -125,9 +134,6 @@ internal static class BoardCompiler
         }
         return structures;
     }
-
-    private static IEnumerable<ColumnRect> EntranceLines(ColumnRect room, IReadOnlyList<EdgeSpan> openings) =>
-        openings.Select(opening => RectLayout.Lay(room, opening.LocalTo(room), depth: 1, inside: 1));
 
     private static PieceId Stamp(string kind, string id, int index, int image) =>
         new(kind, id.Length == 0 ? index.ToString(CultureInfo.InvariantCulture) : id, image);

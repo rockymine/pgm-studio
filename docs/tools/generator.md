@@ -91,17 +91,10 @@ producing typed boxes and the joints between them. Every unit carries a frontlin
 a spawn on a side edge is seated in line with the hub's hole, or with its middle on a hub without one; a unit
 with a donut moves its spawn to the back edge's end nearer the donut. **Filling** emits the hub first as the constraint source
 and each neighbour to the width its own joint was granted. The finished unit is then **re-anchored on its
-face**, so the band it will meet is the face itself rather than the hull of two offset copies. **Seating** then gives
-each wool room the space its redstone line needs (below), before the land is counted. The **carve**
+face**, so the band it will meet is the face itself rather than the hull of two offset copies. The **carve**
 lays the mid band flush against the fronts. **Walling** then gives each wool approach its defence walls (below).
 **Assembly** turns labelled pieces into a `ComposedBoard`, dropping the labels, and the board is compiled to the
 sketch it is handed over as (below). The sketch is put to `BoardGate`, read at the composer's own cell.
-
-**A wool room has space for its redstone line before the board is judged** (`WoolRoomSeat`). A room with doors on one side takes
-one more row of blocks at its back, which counts as land of its team. A room with doors on two sides takes none, and its
-house is one block shorter at each door. The same holds where another piece or another team's ground lies behind the room.
-
-A room whose house would then be under 6 blocks across drops the attempt.
 
 A dropped attempt is drawn again whole. Sixty are allowed before the compose throws, and a throw is skipped
 rather than reported (below). Over 3,600 library boards none failed and one needed 40: a nano board takes about five
@@ -235,19 +228,18 @@ stack, so the floor stays at the piece's own surface and the ground round it is 
 
 **The intent** (`MapIntent`) is the gameplay. Teams come from the red/blue/yellow/green palette in orbit order.
 Each spawn fans to one per team, with its yaw fanned from the facing; each wool fans team-outer, its entries
-the room's land seams and build-zone frontages. A spawn's **`Protection`** is its whole piece, and the building raised
-on it is the default one.
+the room's land seams and build-zone frontages. **`Protection`** is the whole piece, and a spawn's building is the default one.
 
-**A wool room's `Protection` is its piece, and its `House` stands `WoolRoomCriteria.LineRoomLeast` blocks behind each edge
-with a door.** One free block and the redstone line lie on the room's own ground, so the line parts the room from the lane.
-The composer decided that when it seated the rooms.
+**A wool room's `House` keeps one block from the edge of its piece, and `WoolRoomCriteria.LineRoomLeast` blocks at each door.**
+The free block and the redstone line then both lie on the room's own ground. A room 8 blocks deep has a house 5 across,
+the least a house may be, and the gate drops a board with a narrower one. The wool lies in the middle of the house.
 
 The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
 measure. The observer sits at `(0, surface + 15, 0)`, and the intent's `meta` carries the board's name.
 
 The intent also carries the **structure directives** the world export stamps verbatim, computed on the
-authored unit and fanned in absolute block coordinates: the entrance redstone row along every entry seam, on the last row
-of the room's piece, and the approach walls. When the
+authored unit and fanned in absolute block coordinates: the entrance redstone row inside each room along
+every entry seam, and the approach walls. When the
 generator hands a board over it additionally pre-fills island team ownership (`IslandAssignment`) — a spawn's team
 owns its island, else a wool's owner, else neutral — so Configure opens pre-assigned.
 
@@ -261,16 +253,16 @@ release whose composer already has its library composes nothing and exits, and a
 release before is stopped, since the new composer is the one the library is for (`docs/deployment.md`).
 
 **What it costs is the scoring, not the composing.** Evaluating a board is most of its cost and grows with the
-board, so a band's 500 take longer the bigger it is. On a four-core cloud container, one core, a release build, twenty times the time of 25 boards:
+board, so a band's 500 take longer the bigger it is. On a four-core cloud container, one core, a release build:
 
 | Band | 500 boards, one symmetry |
 |---|---|
-| nano | 140 to 240 s |
-| micro | 140 to 160 s |
-| milli | 240 to 260 s |
-| centi | 340 to 360 s |
+| nano | 34–40 s |
+| micro | 66–67 s |
+| milli | 146–151 s |
+| centi | 182–196 s |
 
-The whole library of 4,000 boards is about half an hour there, and 23 MB in the database with its indexes. The
+The whole library of 4,000 boards is fifteen minutes there, and 23 MB in the database with its indexes. The
 deployed studio's cores are slower and yield to every request, so its fill takes longer; it runs in full only
 when a deploy brings a new composer version.
 

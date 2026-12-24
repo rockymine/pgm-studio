@@ -60,8 +60,8 @@ public sealed class ComposedBoard
     }
 }
 
-/// <summary>One rectangle of the unit: its id, its role, where it lies, and the side of its back row.</summary>
-public sealed record BoardRect(string Id, string Role, ColumnRect Rect, Side? Back = null);
+/// <summary>One rectangle of the unit: its id, its role and where it lies.</summary>
+public sealed record BoardRect(string Id, string Role, ColumnRect Rect);
 
 /// <summary>A build zone over the void, in cells.</summary>
 public sealed record BoardZone(string Id, ColumnRect Rect);
@@ -69,8 +69,8 @@ public sealed record BoardZone(string Id, ColumnRect Rect);
 /// <summary>A spawn on its piece: <c>At</c> in blocks from the piece's minimum corner, and the facing word.</summary>
 public sealed record SpawnMarker(string RectId, double[] At, string Facing, string Id = "");
 
-/// <summary>A wool on its piece: <c>At</c> in blocks from the piece's minimum corner.</summary>
-public sealed record WoolMarker(string RectId, double[] At, string Id = "");
+/// <summary>A wool in the middle of the house on its piece.</summary>
+public sealed record WoolMarker(string RectId, string Id = "");
 
 /// <summary>A defence wall over the seam of pieces <c>A</c> and <c>B</c>.</summary>
 public sealed record BoardWall(string A, string B);

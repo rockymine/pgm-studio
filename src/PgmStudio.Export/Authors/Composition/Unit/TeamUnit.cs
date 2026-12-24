@@ -4,8 +4,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors.Composition;
 
-/// <summary>A composed unit piece: its rect, box, role and part in the compound, and where a wool room's back row lies.</summary>
-public sealed record UnitRect(string Id, ColumnRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null, Side? Back = null);
+/// <summary>A composed unit piece: its rect, the box it fills, its role and its part in the compound.</summary>
+public sealed record UnitRect(string Id, ColumnRect Rect, BoxRef Box, string Role = PieceRoles.Piece, string? Part = null);
 
 /// <summary>A place in a rectangle, by its id and the offset from its minimum corner in cells.</summary>
 public sealed record Marker(string RectId, double X, double Z);
@@ -51,7 +51,7 @@ public static class UnitRects
         foreach (var piece in pieces)
             plan.Rects.Add(new BoardRect(piece.Id, piece.Role, piece.Rect));
         if (marker is not null)
-            plan.Wools.Add(new WoolMarker(marker.RectId, Composer.MarkerOffset(marker, plan.Cell)));
+            plan.Wools.Add(new WoolMarker(marker.RectId));
         return plan;
     }
 }

@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
+using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors.Composition;
@@ -24,6 +25,7 @@ public static class BoardGate
         var layoutJson = layout.ToJson();
         var space = BoardReading.Space(layoutJson, intent, cell) ?? throw new InvalidOperationException("a composed board builds no ground");
         return Asked.SelectMany(criterion => Judge.Ask(space, criterion)).FirstOrDefault(judgement => !judgement.Met)?.Raised()
+            ?? RoomCheck.Check(intent, RoomShells.BuiltIn).FirstOrDefault(finding => finding.Rule == RoomFrameRules.FootprintTooSmall)
             ?? SketchPlayCheck.Check(layoutJson, intent).Refusals.FirstOrDefault();
     }
 }

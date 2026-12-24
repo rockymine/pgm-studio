@@ -10,7 +10,7 @@ public sealed class ContactGraph
     public ContactGraph(ComposedBoard plan)
     {
         Fold = new Fold(plan.Symmetry);
-        Rects = [.. plan.Rects.Where(rect => PieceRoles.IsGenerating(rect.Role)).Select(rect => rect with { Rect = WoolRoomSeat.Blocks(rect.Rect, rect.Back, plan.Cell) })];
+        Rects = [.. plan.Rects.Where(rect => PieceRoles.IsGenerating(rect.Role)).Select(rect => rect with { Rect = rect.Rect.Scaled(plan.Cell) })];
     }
 
     /// <summary>The board's symmetry about its centre.</summary>

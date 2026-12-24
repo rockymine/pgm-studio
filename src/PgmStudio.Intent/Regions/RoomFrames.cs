@@ -92,7 +92,7 @@ public static class RoomFrameRules
         Name = "iron does not fit", Group = CriteriaGroups.Pieces)]
     public const string IronFit = "WX8";
 
-    /// <summary>A house bound to a room is more than 20 blocks tall on a 6 by 6 footprint.</summary>
+    /// <summary>A house bound to a room is more than 20 blocks tall on a 5 by 5 footprint.</summary>
     /// <remarks>Either delete a storey from <c>storeys</c>, or change the <c>roof.pitch</c> of the house, until the
     /// house is at most 20 blocks tall.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Style, RuleConcern.Structure, RuleConcern.Objective)]
@@ -210,15 +210,9 @@ public static class RoomFrames
     /// <summary>Clear floor kept between the pad and every wall (WX4).</summary>
     public const int PadWallClearance = 1;
 
-    /// <summary>What a wall costs a footprint on each axis: the one course it stands in, on both sides.
-    /// <see cref="MinFootprintSpan"/> already carries the pad and the clearance it keeps, so a shell adds only
-    /// the courses — which is the whole difference between the two minimums (WX2).</summary>
-    public const int WallCost = 2;
-
-    /// <summary>The smallest footprint a room may take (WX2): <see cref="MinFootprintSpan"/> on open ground,
-    /// and that plus what a wall costs where a shell stands over it — <b>6×6</b>, a 4×4 interior that still
-    /// seats four corner monuments, the chest stacks and a pad.</summary>
-    public static int MinSpan(bool walled) => MinFootprintSpan + (walled ? WallCost : 0);
+    /// <summary>The least span of a room: <see cref="LeastSpan"/> with walls, which leaves a pad of one block its clearance, and
+    /// <see cref="MinFootprintSpan"/> on open ground.</summary>
+    public static int MinSpan(bool walled) => walled ? LeastSpan : MinFootprintSpan;
 
     /// <summary>Whether a footprint is too small to hold a room, or its shell where <paramref name="walled"/>.</summary>
     public static bool FootprintTooSmall(ColumnRect footprint, bool walled) => footprint.ShortSide < MinSpan(walled);
@@ -380,7 +374,7 @@ public static class RoomFrames
         foreach (var asked in doors)
         {
             var (side, run) = (room.Along(asked.Edge), room.Grown(-wall).Along(asked.Edge));
-            var width = DoorWidth(run.Length, doorWidth);
+            var width = wall == 0 ? DoorWidth(run.Length, doorWidth) : Math.Min(DoorWidth(run.Length, doorWidth), run.Length - 2);
             var lo = asked.Along is { } along
                 ? (int)Math.Round(along - width / 2.0, MidpointRounding.AwayFromZero) is var ideal && along >= side.Min && along <= side.Max
                     ? run.Nearest(ideal, width)
