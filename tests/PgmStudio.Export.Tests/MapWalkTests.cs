@@ -8,7 +8,7 @@ namespace PgmStudio.Export.Tests;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>The checks of the walk over a built world: asked in order, and a wool nobody walks to refuses at the first gate alone.</summary>
+/// <summary>What the finished map is judged by over its walk.</summary>
 public sealed class MapWalkTests
 {
     /// <summary>Two plates with forty blocks of void between them, and nothing bridging.</summary>
@@ -36,22 +36,11 @@ public sealed class MapWalkTests
     }
 
     [Test]
-    public async Task The_station_asks_its_gates_in_order()
+    public async Task A_board_cut_in_two_is_refused_once()
     {
-        await Assert.That(Checks.At(CheckStation.Walk)).IsEquivalentTo(new[]
-        {
-            "MapCriteria.Refusing", "MapCriteria.GoalsAreFound", "MapCriteria.Failing", "MapCriteria.GoalsBreak",
-        }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
-    }
+        var refusals = MapCriteria.Of(Walked(TwoIslands)).Refusals;
 
-    [Test]
-    public async Task A_board_cut_in_two_is_refused_by_the_first_gate_alone()
-    {
-        var asked = Checks.Each(CheckStation.Walk, Walked(TwoIslands));
-
-        await Assert.That(Checks.Refused(asked)?.Error).IsEqualTo("the map cannot be played");
-        await Assert.That(asked.Where(entry => entry.Gate != "the map cannot be played")
-            .SelectMany(entry => entry.Findings).Any(finding => finding.Rule == ExportRules.NotTraversable)).IsFalse();
+        await Assert.That(refusals.Select(finding => finding.Name)).IsEquivalentTo(new[] { "everything reached" });
     }
 
     /// <summary>One plate eighty blocks across, open to the sky.</summary>
@@ -76,7 +65,7 @@ public sealed class MapWalkTests
         var walk = MapWalk.Built(built, doc);
 
         await Assert.That(walk.Eyes!.Goals.Single().Box).IsEqualTo(built.Standing.BoxOf(built.Intent.Destroyables!.Single())!.Value);
-        var found = Checks.Each(CheckStation.Walk, walk).Single(entry => entry.Gate == "goals are found").Findings;
+        var found = MapCriteria.Of(walk);
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalBuried);
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalHidden);
     }

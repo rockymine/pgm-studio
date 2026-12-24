@@ -48,9 +48,9 @@ public sealed class ExportGates(params CheckStation[] stations)
         Asked(station, [.. answered.GroupBy(finding => finding.Name).Select(rule => (rule.Key, new Findings([.. rule])))]);
 
     /// <summary>Takes what the walk answered, and drops what the documents said of the same subject by the same rule.</summary>
-    public void Walked(IReadOnlyList<(string Gate, Findings Findings)> answered)
+    public void Walked(Findings answered)
     {
-        var named = answered.SelectMany(entry => entry.Findings).Select(Said).ToHashSet();
+        var named = answered.Select(Said).ToHashSet();
         for (var index = 0; index < each.Count; index++)
             if (each[index] is (Play or Documents, var drawn))
                 each[index] = (each[index].Gate, new([.. drawn.Where(finding => finding.Refuses || !named.Contains(Said(finding)))]));

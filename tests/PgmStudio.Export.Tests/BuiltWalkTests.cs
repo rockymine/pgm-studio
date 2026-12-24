@@ -103,7 +103,7 @@ public sealed class BuiltWalkTests
         await Assert.That(walked.Connected).IsFalse();
 
         var result = MapExport.BuildAndWrite(Doc(), LavaAcross, intent, decorate: NoPlacingInTheMoat);
-        await Assert.That(result.Refusal?.Error).IsEqualTo("the map cannot be played");
+        await Assert.That(result.Refusal?.Error).IsEqualTo("everything reached");
     }
 
     /// <summary>A block placed into lava replaces it, and on ground at y=0 nothing forbids placing one, so the
