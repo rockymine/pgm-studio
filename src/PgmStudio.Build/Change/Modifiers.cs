@@ -94,13 +94,12 @@ public static class Modifiers
         return bowl * (1 - blend) + ground * blend - melt * blend * (1 - blend);
     }
 
-    /// <summary>0 at <paramref name="edge0"/>, 1 at <paramref name="edge1"/>, eased between. Edges given high to
-    /// low make a falling ramp; equal edges make a step, 0 below the edge and 1 from it on.</summary>
-    public static double SmoothStep(double edge0, double edge1, double x)
+    /// <summary>0 at <paramref name="edge0"/>, 1 at <paramref name="edge1"/>, eased between; equal edges make a step.</summary>
+    public static double SmoothStep(double edge0, double edge1, double value)
     {
         var span = edge1 - edge0;
-        if (span == 0) return x >= edge0 ? 1 : 0;
-        var along = Math.Clamp((x - edge0) / span, 0, 1);
+        if (span == 0) return value >= edge0 ? 1 : 0;
+        var along = Math.Clamp((value - edge0) / span, 0, 1);
         return along * along * (3 - 2 * along);
     }
 
