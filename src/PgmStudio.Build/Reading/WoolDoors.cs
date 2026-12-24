@@ -31,7 +31,7 @@ public static class WoolDoors
         var room = regions.Ground();
         return Sides.All
             .OrderByDescending(edge => blocks.Strip(edge, 1).Cells().Count(cell => !room.Contains(cell) && ground(cell)))
-            .ThenByDescending(edge => edge.Lean(centre) - edge.Lean(middle))
+            .ThenByDescending(edge => edge.Lean((centre.X - middle.X, centre.Z - middle.Z)))
             .First();
     }
 
