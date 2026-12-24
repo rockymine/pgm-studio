@@ -562,7 +562,6 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Flags | on a map read from a world, does every flag start where the scan stands a banner — `OB36` | yes |
 | A map | a spawn, a team where there is an objective, every stated piece carried, every shop reference defined — `EX2`–`EX4`, `SH1`; a destroy map's mode ladder and a capture point's `required` and score — `OB26`–`OB28` | `EX2`–`EX4`, `SH1` |
 | Wool monuments | does every wool have a monument, and one for each team but its defender, against the intent the document was composed from — `OB34` | no |
-| Build areas in the file | does the map file hold the build areas the phases set — `EX8`; a map nobody builds on leaves them out and is complained of | no |
 | A spawn per team | does every team the map declares have a spawn naming it — `EX9` | no |
 | Reachability | can every spawn and objective — wool, monument, core, capture point, flag post, score box — be reached on foot, across terrain and, where players build, build geometry — `EX1` | yes |
 | Kit reach | does each team's kit pay for the way to every wool it captures, and on a board the studio built to every goal — `OB39` | no |
