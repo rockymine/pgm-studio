@@ -87,6 +87,31 @@ public sealed class MapSourceTests
         }
     }
 
+    /// <summary>A thing of a kind that does not exist is refused with its field, by a dry run and by a store alike.</summary>
+    [Test]
+    public async Task A_thing_of_an_unknown_kind_is_refused_with_its_field()
+    {
+        using var client = await FreshAsync();
+        const string layout = """
+            {"things":[{"id":"shed","kind":"structure"}],"layers":[
+              {"id":"ground","base_y":0,"layout":{"shapes":[{"id":"s1","type":"rectangle","operation":"add",
+                "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],"groups":[]}},
+              {"id":"shed-walls","base_y":30,"seat":"ground","thing":"shed","layout":{"shapes":[{"id":"w1","type":"rectangle","operation":"add",
+                "min_x":4,"max_x":8,"min_z":4,"max_z":8,"height":6}],"groups":[]}}]}
+            """;
+        var body = new { layout = JsonDocument.Parse(layout).RootElement, intent = JsonDocument.Parse("{}").RootElement, name = "Weirgate" };
+
+        foreach (var route in new[] { Source + "?dry=true", Source })
+        {
+            var refused = await client.PutAsJsonAsync(route, body);
+            var text = await refused.Content.ReadAsStringAsync();
+            await Assert.That((int)refused.StatusCode).IsEqualTo(422).Because(text);
+            var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings").EnumerateArray()
+                .Single(found => found.GetProperty("rule").GetString() == SketchRules.ThingKindUnknown);
+            await Assert.That(finding.GetProperty("field").GetString()).IsEqualTo("things[0].kind");
+        }
+    }
+
     /// <summary>A compiled intent's <c>meta.authors</c> is empty, so the credits cannot come from it. Stated
     /// in the body, the map is credited to them by the same request that loads it.</summary>
     [Test]
