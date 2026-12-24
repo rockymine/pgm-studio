@@ -16,7 +16,8 @@ public static class RightAngles
     /// <summary>The fewest blocks the longer edge of a corner runs straight for it to be rounded.</summary>
     public const int LongEdge = 4;
 
-    private static readonly int[] Signs = [1, -1];
+    private static readonly Side[] AlongX = [Side.East, Side.West];
+    private static readonly Side[] AlongZ = [Side.South, Side.North];
 
     /// <summary>The columns moved at a corner, each with its new top, the lower cut or higher fill where two meet.</summary>
     public static Dictionary<Column, int> Round(
@@ -26,34 +27,33 @@ public static class RightAngles
 
         // How far an edge runs straight from `cell` along `along`: the column stays on its side of the height line
         // and its neighbour across `side` stays on the other.
-        int Edge(Column cell, (int X, int Z) along, (int X, int Z) side, int level, bool inside)
+        int Edge(Column cell, Side along, Side side, int level, bool inside)
         {
             for (var run = 0; ; run++)
             {
-                var at = (cell.X + along.X * run, cell.Z + along.Z * run);
-                var across = (at.Item1 + side.X, at.Item2 + side.Z);
+                var at = cell.Toward(along, run);
+                var across = at.Toward(side);
                 if (!tops.ContainsKey(at) || !tops.ContainsKey(across) || On(at, level) != inside || On(across, level) == inside)
                     return run;
             }
         }
 
         var moves = new Dictionary<Column, int>();
-        foreach (var ((x, z), top) in tops)
+        foreach (var (corner, top) in tops)
             foreach (var level in new[] { top, top + 1 })
             {
-                var inside = On((x, z), level);
-                foreach (var ax in Signs)
-                    foreach (var az in Signs)
+                var inside = On(corner, level);
+                foreach (var frontX in AlongX)
+                    foreach (var frontZ in AlongZ)
                     {
-                        // the corner's two neighbours across +ax and +az lie on the other side of the height line,
-                        // the two across -ax and -az on its own side
-                        if (!tops.ContainsKey((x + ax, z)) || !tops.ContainsKey((x, z + az))) continue;
-                        if (On((x + ax, z), level) == inside || On((x, z + az), level) == inside) continue;
-                        if (On((x - ax, z), level) != inside || On((x, z - az), level) != inside) continue;
-                        var alongZ = Edge((x, z), (0, -az), (ax, 0), level, inside);
-                        var alongX = Edge((x, z), (-ax, 0), (0, az), level, inside);
+                        var (backX, backZ) = (frontX.Opposite(), frontZ.Opposite());
+                        if (!tops.ContainsKey(corner.Toward(frontX)) || !tops.ContainsKey(corner.Toward(frontZ))) continue;
+                        if (On(corner.Toward(frontX), level) == inside || On(corner.Toward(frontZ), level) == inside) continue;
+                        if (On(corner.Toward(backX), level) != inside || On(corner.Toward(backZ), level) != inside) continue;
+                        var alongZ = Edge(corner, backZ, frontX, level, inside);
+                        var alongX = Edge(corner, backX, frontZ, level, inside);
                         if (Math.Min(alongX, alongZ) < ShortEdge || Math.Max(alongX, alongZ) < LongEdge) continue;
-                        foreach (var cell in new[] { (x, z), (x - ax, z), (x, z - az) })
+                        foreach (var cell in new[] { corner, corner.Toward(backX), corner.Toward(backZ) })
                         {
                             if (!tops.TryGetValue(cell, out var at) || !movable(cell)) continue;
                             var want = inside ? (at >= level ? level - 1 : at) : (at < level ? level : at);
