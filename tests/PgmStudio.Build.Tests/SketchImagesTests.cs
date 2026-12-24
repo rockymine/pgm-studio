@@ -60,4 +60,25 @@ public sealed class SketchImagesTests
 
         await Assert.That(Board(groups: true).Of(mask).Count).IsEqualTo(areas);
     }
+
+    [Test]
+    public async Task Every_drawn_piece_is_named_once_the_stated_ones_first_with_its_kind()
+    {
+        var sketch = SketchImages.Parse("""
+            {"things":[{"id":"keep","kind":"structure"}],
+             "layers":[{"id":"a","thing":"mast"},{"id":"b","thing":"keep"},{"id":"c","thing":"mast"},{"id":"d"}]}
+            """);
+
+        await Assert.That(sketch.PieceIds).IsEquivalentTo(["keep", "mast"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(sketch.KindOf("keep")).IsEqualTo("structure");
+        await Assert.That(sketch.KindOf("mast")).IsEqualTo(PgmStudio.Vocabulary.PieceKinds.Object);
+    }
+
+    [Test]
+    public async Task A_text_that_will_not_read_draws_nothing_where_that_is_asked_and_throws_elsewhere()
+    {
+        await Assert.That(SketchImages.Stated("not a layout").Layers).IsEmpty();
+        await Assert.That(SketchImages.Stated("not a layout").Modifiers).IsEmpty();
+        await Assert.That(() => SketchImages.Parse("not a layout")).Throws<System.Text.Json.JsonException>();
+    }
 }

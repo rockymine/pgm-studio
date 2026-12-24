@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
@@ -27,6 +29,13 @@ public static class LayoutText
 
     /// <summary>The biome field a layout states, as text, or null.</summary>
     public static string? Biome(string? json) => json is null ? null : SketchLayout.Stated(json)?.Biome?.GetRawText();
+
+    /// <summary>The symmetry a layout's tree states, none where it states none.</summary>
+    public static Fold Symmetry(JsonObject layout) => layout["symmetry"].Deserialize<Fold>(SketchLayout.Json) ?? Fold.None;
+
+    /// <summary>A layout of one ground layer holding <paramref name="shapes"/> in <paramref name="groups"/>.</summary>
+    public static string Ground(List<SketchShape> shapes, List<SketchGroup> groups) =>
+        new SketchLayout { Layers = [SketchLayer.Ground(shapes, groups)] }.ToJson();
 
     /// <summary>A layout of one empty ground layer, framed about the origin where a width is stated.</summary>
     public static string Blank(double? width, double depth)

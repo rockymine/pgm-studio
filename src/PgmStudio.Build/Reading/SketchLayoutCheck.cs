@@ -331,11 +331,11 @@ public static class SketchLayoutCheck
 
         if (covered.Count == 0) return null;
         var extent = Rectangle.Around(covered);
-        if (extent.MaxX <= extent.MinX || Columns(extent) is not { } columns
-            || columns <= SketchRules.MaxBoardColumns) return null;
+        var columns = Columns(extent);
+        if (extent.Width <= 0 || columns <= SketchRules.MaxBoardColumns) return null;
 
         return new Finding(SketchRules.BoardTooLarge,
-            $"the layout spans {Span(extent.MaxX - extent.MinX)} by {Span(extent.MaxZ - extent.MinZ)} columns "
+            $"the layout spans {Span(extent.Width)} by {Span(extent.Depth)} columns "
             + $"across its symmetry copies, {columns:N0} columns, more than {SketchRules.MaxBoardColumns:N0} "
             + "columns");
     }
@@ -388,11 +388,8 @@ public static class SketchLayoutCheck
 
     // The columns an extent covers, saturating rather than overflowing: a board stated in millions of blocks
     // per side is refused for its size, not answered with a wrapped negative.
-    private static double? Columns(Rectangle extent)
-    {
-        var columns = (extent.MaxX - extent.MinX) * (extent.MaxZ - extent.MinZ);
-        return double.IsFinite(columns) ? columns : double.MaxValue;
-    }
+    private static double Columns(Rectangle extent) =>
+        extent.Width * extent.Depth is var columns && double.IsFinite(columns) ? columns : double.MaxValue;
 
     private static string Span(double side) => double.IsFinite(side) ? side.ToString("N0") : "∞";
 
@@ -567,9 +564,10 @@ public static class SketchLayoutCheck
     /// <summary>Every two layers that share more than the course they meet in.</summary>
     public static List<OverlappingLayers> OverlappingLayerSpans(SketchLayout? state)
     {
-        var pieces = SketchRasterizer.PieceLayers(state);
+        var sketch = new SketchImages(state);
+        var pieces = SketchRasterizer.PieceLayers(sketch);
         var byCell = new Dictionary<Column, List<ColumnSegment>>();
-        foreach (var segment in SketchRasterizer.RasterizeColumns(state))
+        foreach (var segment in SketchRasterizer.RasterizeColumns(sketch))
         {
             if (pieces.Contains(segment.Layer)) continue;
             if (!byCell.TryGetValue(segment.Cell, out var here)) byCell[segment.Cell] = here = [];
@@ -601,9 +599,10 @@ public static class SketchLayoutCheck
     /// <summary>Every mass of open ground that stands over other ground with no way onto it.</summary>
     public static List<DetachedMass> DetachedMasses(SketchLayout? state, int floor = 16)
     {
-        var pieces = SketchRasterizer.PieceLayers(state);
+        var sketch = new SketchImages(state);
+        var pieces = SketchRasterizer.PieceLayers(sketch);
         var ground = WalkGround.OfSpans(
-            SketchRasterizer.RasterizeColumns(state).Where(segment => !pieces.Contains(segment.Layer))
+            SketchRasterizer.RasterizeColumns(sketch).Where(segment => !pieces.Contains(segment.Layer))
                                    .Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop)), []);
         if (ground.Ground.Count == 0) return [];
 
@@ -636,10 +635,11 @@ public static class SketchLayoutCheck
     public static IEnumerable<(string Shape, int Edge, string Cut, int Columns, int Removed, int X, int Z)> PlacesCuttingShapes(
         SketchLayout? state)
     {
-        var enclosures = SketchRasterizer.DrawnEnclosures(state);
-        if (state is null || enclosures.Count == 0) yield break;
-        var history = SketchRasterizer.GroundHistory(state.ToJson());
-        var owners = SketchRasterizer.ShapeScopeOwners(state.ToJson(), shape => !ShapeMesh.Is(shape));
+        var sketch = new SketchImages(state);
+        var enclosures = SketchRasterizer.DrawnEnclosures(sketch);
+        if (enclosures.Count == 0) yield break;
+        var history = SketchRasterizer.GroundHistory(sketch);
+        var owners = SketchRasterizer.ShapeScopeOwners(sketch, shape => !ShapeMesh.Is(shape));
         foreach (var enclosure in enclosures)
         {
             var stage = enclosure.MoveOf(StampParts.Plates).Name;

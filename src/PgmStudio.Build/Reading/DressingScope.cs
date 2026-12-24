@@ -42,11 +42,11 @@ public static class DressingScope
     /// none.</summary>
     public static StackedWater? StackWaterOf(string layoutJson)
     {
-        var layout = SketchLayout.Parse(layoutJson);
-        var water = SketchRasterizer.WaterOf(layout);
+        var sketch = SketchImages.Parse(layoutJson);
+        var water = SketchRasterizer.WaterOf(sketch);
         if (water.Count == 0) return null;
-        var floor = SketchRasterizer.RasterizeColumns(layout).Min(column => column.YFloor);
-        return new StackedWater(water, TerrainThemeScope.BedsOf(layout), Math.Max(0, floor));
+        var floor = SketchRasterizer.RasterizeColumns(sketch).Min(column => column.YFloor);
+        return new StackedWater(water, TerrainThemeScope.BedsOf(sketch), Math.Max(0, floor));
     }
 
     /// <summary>The map's symmetry, as the dressing pass reads it: the fold every prop is turned through.</summary>
@@ -229,18 +229,8 @@ public static class DressingScope
 
     // One frontage rect per doored face: the face's full width, `reach` blocks outward. Per face rather than
     // per door, because the approach is the lane in front of the wall, not a corridor the width of the cut.
-    // The frame's max bounds are exclusive, so the first column past a +x or +z wall is its MaxX or MaxZ.
-    private static void AddFrontages(List<ColumnRect> rects, RoomFrame frame, int reach)
-    {
-        foreach (var edge in frame.Doors.Select(door => door.Edge).Distinct())
-            rects.Add(edge switch
-            {
-                Side.East => new ColumnRect(frame.MaxX, frame.MinZ, frame.MaxX + reach, frame.MaxZ),
-                Side.West => new ColumnRect(frame.MinX - reach, frame.MinZ, frame.MinX, frame.MaxZ),
-                Side.South => new ColumnRect(frame.MinX, frame.MaxZ, frame.MaxX, frame.MaxZ + reach),
-                _ => new ColumnRect(frame.MinX, frame.MinZ - reach, frame.MaxX, frame.MinZ),
-            });
-    }
+    private static void AddFrontages(List<ColumnRect> rects, RoomFrame frame, int reach) =>
+        rects.AddRange(frame.Doors.Select(door => door.Edge).Distinct().Select(edge => frame.Footprint.Strip(edge, reach)));
 
     /// <summary>The columns no tree, boulder or building rests on: a goal's own ground and its marker's <see cref="GoalStandoff"/> square.</summary>
     public static Func<int, int, bool> GoalClearanceAt(IReadOnlyDictionary<string, Columns> regions) =>
@@ -256,8 +246,8 @@ public static class DressingScope
     {
         var symmetry = SymmetryOf(layoutJson);
         return [.. PropsOf(layoutJson).Where(prop => PlacedProp.PieceOf(prop) == PieceKinds.Tree)
-            .Select(tree => (Tree: (IPointPlacement)tree, Radius: TreeRecipe.CanopyRadius(BuiltOf(tree))))
-            .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
+            .Select(tree => (Tree: tree, Radius: TreeRecipe.CanopyRadius(BuiltOf(tree))))
+            .SelectMany(at => PropPieces.Copies(at.Tree, symmetry).Select(copy => (copy.Placement.Frame.Origin.X, copy.Placement.Frame.Origin.Z, at.Radius)))];
     }
 
     internal static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, tree.Seed));

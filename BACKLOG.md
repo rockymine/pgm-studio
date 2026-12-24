@@ -502,6 +502,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       and their image 6 to 9 gives 7, which mirrors to -8. `ColumnRect.Centre` answers the lower middle, -9 and 7. Let one
       member of `ColumnRect` answer the middle that mirrors, and let the 8 places ask it. It is another question than RP180,
       which takes the held cell nearest the mean of a group of cells.
+- [ ] **RP183 — The last places that read a sketch ask Geom.** Four are left. `Refinement.AtEveryImage` turns a point edit by
+      `Fold.Point` and orders the inserts of one edge by the sum of both axis spans; `Polyline.Length` would order two points
+      beside the edge otherwise. `SketchLayoutCheck.TooLarge` images a box and `PropPieces.Copies` a frame and a line: both are
+      the reader, which the rule `geom-symmetry` names and its list of callers lacks. `FootprintProbe.Request` names
+      `SketchLayout` to declare the schema of its route, as 16 places in the Api do. The author decides whether the check
+      allows the reader and a declared schema.
 - [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
       (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
       that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block

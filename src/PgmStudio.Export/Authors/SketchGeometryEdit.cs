@@ -98,7 +98,7 @@ public static class SketchGeometryEdit
         if (LayerAt(layers, layerId) is not { } layer) return GeometryEdit.Missing;
 
         var groups = Groups(layer);
-        var at = IndexOfGroup(groups, groupId);
+        var at = IndexOf(groups, groupId);
         if (at < 0) return GeometryEdit.Missing;
 
         groups.RemoveAt(at);
@@ -220,7 +220,7 @@ public static class SketchGeometryEdit
                 Field: "edges", Subjects: [shapeId]));
         var named = edges?.ToHashSet();
         Func<double, double, (double X, double Z)>? sampleAt = null;
-        var fold = FoldOf(root);
+        var fold = LayoutText.Symmetry(root);
         if (fan && fold.SelfImage(ring) is { } images)
         {
             sampleAt = fold.Canonical;
@@ -273,7 +273,7 @@ public static class SketchGeometryEdit
 
         var ring = Ring(vertices);
         var placed = pulls.ToDictionary(edge => edge.Key, edge => edge.Value.ToList());
-        var fold = FoldOf(root);
+        var fold = LayoutText.Symmetry(root);
         if (fan && fold.SelfImage(ring) is { } images)
             foreach (var lands in images)
                 foreach (var (edge, along) in pulls)
@@ -558,7 +558,7 @@ public static class SketchGeometryEdit
         foreach (var layer in layers.OfType<JsonObject>())
         {
             var shapes = Shapes(layer);
-            var at = IndexOfShape(shapes, shapeId);
+            var at = IndexOf(shapes, shapeId);
             if (at >= 0) { shapes.RemoveAt(at); found = true; }
 
             foreach (var group in Groups(layer).OfType<JsonObject>())
@@ -574,9 +574,6 @@ public static class SketchGeometryEdit
     /// <summary>The stored layout as a tree, empty where none is stored.</summary>
     public static JsonObject Root(string? layoutJson) =>
         string.IsNullOrWhiteSpace(layoutJson) ? [] : JsonNode.Parse(layoutJson) as JsonObject ?? [];
-
-    /// <summary>The symmetry a layout fans its mirroring groups by.</summary>
-    public static Fold FoldOf(JsonObject root) => root["symmetry"].Deserialize<Fold>(SketchLayout.Json) ?? Fold.None;
 
     /// <summary>The outline of the shape at <paramref name="shapeId"/> as it stands, or null where the layout
     /// carries no such polygon.</summary>
@@ -621,27 +618,21 @@ public static class SketchGeometryEdit
     private static JsonObject? LayerAt(JsonArray layers, string id) =>
         IndexOfLayer(layers, id) is var at && at >= 0 ? layers[at] as JsonObject : null;
 
-    private static int IndexOfGroup(JsonArray groups, string id)
+    private static int IndexOf(JsonArray listed, string id)
     {
-        for (var i = 0; i < groups.Count; i++) if (Is(groups[i], "id", id)) return i;
+        for (var i = 0; i < listed.Count; i++) if (Is(listed[i], "id", id)) return i;
         return -1;
     }
 
     private static JsonObject? GroupAt(JsonArray groups, string id) =>
-        IndexOfGroup(groups, id) is var at && at >= 0 ? groups[at] as JsonObject : null;
-
-    private static int IndexOfShape(JsonArray shapes, string id)
-    {
-        for (var i = 0; i < shapes.Count; i++) if (Is(shapes[i], "id", id)) return i;
-        return -1;
-    }
+        IndexOf(groups, id) is var at && at >= 0 ? groups[at] as JsonObject : null;
 
     private static JsonObject? ShapeAt(JsonArray layers, string id)
     {
         foreach (var layer in layers.OfType<JsonObject>())
         {
             var shapes = Shapes(layer);
-            if (IndexOfShape(shapes, id) is var at && at >= 0) return shapes[at] as JsonObject;
+            if (IndexOf(shapes, id) is var at && at >= 0) return shapes[at] as JsonObject;
         }
         return null;
     }

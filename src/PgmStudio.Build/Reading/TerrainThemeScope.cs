@@ -139,12 +139,12 @@ public static class TerrainThemeScope
         var areas = (near.Modifier, near.Place) switch
         {
             ({ } id, null) when layout.Modifiers?.FirstOrDefault(entry => entry.Id == id) is { } modifier =>
-                SketchTerraform.SpecOf(modifier, sketch.Of(modifier.Mask))?.Areas ?? [],
+                ModifierReader.SpecOf(modifier, sketch.Of(modifier.Mask))?.Areas ?? [],
             (null, { } id) when places.TryGetValue(id, out var place) => sketch.Of(place),
             _ => [],
         };
         if (areas.Count == 0) return new HashSet<Column>();
-        return SketchTerraform.Near(areas, SketchRasterizer.RasterizeColumns(layout).Select(segment => segment.Cell).ToHashSet(), Math.Max(0, near.Width));
+        return SketchTerraform.Near(areas, SketchRasterizer.RasterizeColumns(sketch).Select(segment => segment.Cell).ToHashSet(), Math.Max(0, near.Width));
     }
 
     /// <summary>PT7 — every paint rule whose <c>near</c> is held to nothing: it names a modifier the layout does not
@@ -193,7 +193,7 @@ public static class TerrainThemeScope
         if (watched.Count == 0) return Findings.None;
 
         var footprint = new Dictionary<string, HashSet<Column>>();
-        foreach (var segment in SketchRasterizer.RasterizeColumns(layout))
+        foreach (var segment in SketchRasterizer.RasterizeColumns(new SketchImages(layout)))
         {
             if (!footprint.TryGetValue(segment.Layer, out var cells))
                 footprint[segment.Layer] = cells = [];
@@ -268,10 +268,10 @@ public static class TerrainThemeScope
     }
 
     /// <summary>Every bed a layout's modifiers state, by the id of the modifier that states it.</summary>
-    public static IReadOnlyDictionary<string, TerrainMaterial> BedsOf(SketchLayout? layout)
+    public static IReadOnlyDictionary<string, TerrainMaterial> BedsOf(SketchImages sketch)
     {
         var beds = new Dictionary<string, TerrainMaterial>(StringComparer.Ordinal);
-        foreach (var modifier in layout?.Modifiers ?? [])
+        foreach (var modifier in sketch.Modifiers)
             if (BedOf(modifier) is { } bed) beds[modifier.Id] = bed;
         return beds;
     }
