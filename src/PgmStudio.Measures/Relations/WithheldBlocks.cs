@@ -14,11 +14,8 @@ internal static class WithheldBlocks
     {
         foreach (var stated in pieces)
         {
-            var laid = space.Record.Steps.Where(step => step.Piece == stated.Piece).SelectMany(step => step.Laid).ToList();
-            var kept = from at in Contents.Missing(space.World!, stated)
-                       where !laid.Any(part => part.Columns.TryGetValue((at.X, at.Z), out var courses) && courses.Contains(at.Y))
-                       where space.Record.BlockAt(at.X, at.Y, at.Z) is { } held && keeper.Names(space.Record, space.Record.WholePieceOf(held.Piece), held.Part)
-                       group at by space.Record.WholePieceOf(space.Record.BlockAt(at.X, at.Y, at.Z)!.Value.Piece);
+            var kept = space.Once($"{nameof(WithheldBlocks)} {stated.Piece}", () => Kept(space, stated))
+                .Where(block => keeper.Names(space.Record, block.Keeper, block.Part)).GroupBy(block => block.Keeper, block => block.At);
             foreach (var by in kept)
             {
                 var ofWater = by.Any(at => Wet(BlockRead.Of(space.World!, at.X, at.Y, at.Z)));
@@ -29,6 +26,18 @@ internal static class WithheldBlocks
                             + (ofWater ? Sides(space, by.Key, stated) : ""));
             }
         }
+    }
+
+    private static List<(BlockPlace At, PieceId Keeper, string? Part)> Kept(Space space, StatedPiece stated)
+    {
+        var missing = Contents.Missing(space.World!, stated);
+        if (missing.Count == 0) return [];
+        var laid = space.Record.Steps.Where(step => step.Piece == stated.Piece).SelectMany(step => step.Laid).ToList();
+        return [.. from at in missing
+                   where !laid.Any(part => part.Columns.TryGetValue((at.X, at.Z), out var courses) && courses.Contains(at.Y))
+                   let held = space.Record.BlockAt(at.X, at.Y, at.Z)
+                   where held is not null
+                   select (at, space.Record.WholePieceOf(held.Value.Piece), held.Value.Part)];
     }
 
     private static bool Wet(BlockRead block) => Blocks.Is(block.Id, BlockTag.Liquid);

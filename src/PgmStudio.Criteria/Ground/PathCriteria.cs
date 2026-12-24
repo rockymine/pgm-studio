@@ -29,7 +29,7 @@ public static class PathCriteria
         Limit.Most("blocks over a fluid", 0, MeasureUnit.Count, "blocks")) with
     {
         Against = PieceKinds.Fluid,
-        Fix = "Either lead the points of the road round the water, or state a bridge over it as an object",
+        Fix = "Either lead the points of the road round the water, or state a bridge over it as an object.",
     };
 
     /// <summary>What a road did not lay where another piece holds the place.</summary>

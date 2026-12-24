@@ -74,7 +74,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Missing(Space space, Subject map, Other? against, int broken) =>
         space is not { World: { } world, Layout.Pieces: { } pieces } ? null
-        : against is not null ? WithheldBlocks.Of(space, pieces.Where(stated => map.Only?.Contains(stated.Piece.Kind) != false), against)
+        : against is not null ? WithheldBlocks.Of(space, pieces.Where(stated => map.Takes(space.Record, stated.Piece)), against)
         : from stated in pieces
           where map.Takes(space.Record, stated.Piece)
           let missing = Contents.Missing(world, stated)
