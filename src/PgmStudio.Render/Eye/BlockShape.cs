@@ -243,10 +243,10 @@ public static class BlockShape
 
     private static CellBox[] StandingBanner(int data) => OnPost(data, 3);
 
-    // The low bits of the data are a rotation in sixteenths: 0 south, 4 west, 8 north, 12 east.
     private static CellBox[] OnPost(int data, double boardLow)
     {
-        var acrossX = (((data & 15) + 2) / 4 & 1) == 0;
+        var rotation = data & 15;
+        var acrossX = ((rotation + 2) / 4 & 1) == 0;
         var board = acrossX ? Sixteenths(0, boardLow, 7, 16, 16, 9) : Sixteenths(7, boardLow, 0, 9, 16, 16);
         return [Sixteenths(7, 0, 7, 9, boardLow, 9), board];
     }
