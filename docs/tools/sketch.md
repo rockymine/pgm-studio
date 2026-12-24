@@ -1212,9 +1212,9 @@ drawn. The criterion `piece on ground` (`SK16`) complains about every piece that
 ground in any of its columns.
 
 **The criterion `floor not sunk` complains about a floor dug into the ground.** It reads each level patch of an
-object's floor that a team's way crosses, and counts the sides a player steps over between it and the ground. Where
-the ground is a block higher on more than half of them, the floor is named with that count. A raised floor passes,
-as does one on a slope with higher ground on up to half of its sides.
+object's floor that a team's way crosses, and counts the sides a player steps over onto the ground or a painted road.
+Where that is a block higher on more than half of them, the floor is named with the count. A raised floor passes, as
+does one on a slope with higher ground on up to half of its sides. A side two blocks higher is no step and is left out.
 
 **A seated layer is painted over its own span.** Terrain's bands run from the bedrock course to the surface. A
 thing's layer's bands run over `[its own floor, its own top]` instead, so a hull flying at y24 is not filled

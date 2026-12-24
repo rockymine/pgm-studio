@@ -46,10 +46,10 @@ internal static class StepReadings
         });
     }
 
-    /// <summary>For each level floor of a piece on a team's way, the share of sides with higher ground.</summary>
+    /// <summary>For each level floor of a piece on a team's way, the share of its sides where <paramref name="against"/> is higher.</summary>
     internal static IEnumerable<Reading>? SunkFloors(Space space, Subject subject, Other? against, int broken)
     {
-        if (space.Ground is not { } ground || space.Stated.Spawns.Count == 0) return null;
+        if (space.Ground is not { } ground || against is null || space.Stated.Spawns.Count == 0) return null;
         if (!space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground)).TryGetValue(subject.OnePiece(), out var places)) return null;
         var crossed = space.Once(nameof(SunkFloors), () => new[] { MeasureWay.CarefulWalk, MeasureWay.FewestBlocksWalk }
             .SelectMany(walk => TeamWays.All(space, walk).SelectMany(way => TeamWays.Path(space, way, walk)?.Places ?? [])).ToHashSet());
@@ -65,7 +65,7 @@ internal static class StepReadings
                 Says: $"the ground is higher on {higher} of the {Wording.Count(sides.Count, "side")} a player steps over onto its floor at y {floor[0].Y - 1}");
         }).OfType<Reading>();
 
-        bool OnGround(WalkPlace place) => space.Record.BlockAt(place.X, place.Y - 1, place.Z)?.Piece is { OfTheGround: true };
+        bool OnGround(WalkPlace place) => space.Record.BlockAt(place.X, place.Y - 1, place.Z) is { } block && against.Names(space.Record, block.Piece, block.Part);
     }
 
     /// <summary>The highest step on the easiest way out of a spawn's room.</summary>
