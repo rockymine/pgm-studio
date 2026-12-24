@@ -536,6 +536,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE285 — The bench a room finding suggests can raise the high side of a step.** "Wool room level with ground" adds a
+  Level modifier at the floor of the room (`Clearing.Level`). On a synthetic board with ground at height 9 west of x -10
+  and 5 east of it, and a wool room over x -15 to -6, z 5 to 14, the bench at 9 brings the low half to 9 but lifts the
+  high half to 13 at (-16, 4) to (-11, 4). The room then stands 3 blocks over the ground beside it and the finding comes
+  back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
+  clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
   has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.

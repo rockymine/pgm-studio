@@ -714,14 +714,14 @@ public sealed class WorldBuilderTests
     /// <summary>A plateau carrying one wool room on a known 12×12 piece, so the only Structure claim on the
     /// board is that room's own and its bounds are arithmetic rather than a guess: the shell is the piece
     /// inset one block per side (WX1), so <c>[-15,-5) × [5,15)</c>.</summary>
-    private static BuiltWorld WoolRoomOnly()
+    private static BuiltWorld WoolRoomOnly(string? on = null)
     {
         const string plateau =
             """
             {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }]}
             """;
         var piece = new Rectangle(-16, 4, -4, 16);
-        return WorldBuilder.Build(plateau, new MapIntent
+        return WorldBuilder.Build(on ?? plateau, new MapIntent
         {
             Teams = [new TeamDef { Id = "red", Color = "red" }, new TeamDef { Id = "blue", Color = "blue" }],
             Observer = new ObserverIntent { Point = new Pt(0, 20, 0), Yaw = 0 },
@@ -798,6 +798,23 @@ public sealed class WorldBuilderTests
         }
 
         await Assert.That(claimed).IsEqualTo(25 * 2);   // [-10,15) x [4,6), max-exclusive on both axes
+    }
+
+    [Test]
+    public async Task The_bench_a_finding_adds_for_a_wool_room_is_built_under_the_id_it_states()
+    {
+        static string Stepped(string modifiers) =>
+            """{"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":["""
+            + """{"id":"high","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":-10,"max_z":40,"height":9},"""
+            + """{"id":"low","type":"rectangle","operation":"add","min_x":-10,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }], "modifiers": ["""
+            + modifiers + "]}";
+
+        var bench = MapCriteria.OfRooms(WoolRoomOnly(Stepped(""))).Single().Edit!.Value;
+        var layout = Stepped(bench.GetRawText());
+        var built = WoolRoomOnly(layout);
+
+        await Assert.That(SketchLayoutCheck.Check(layout).Where(finding => finding.Refuses)).IsEmpty();
+        await Assert.That(built.Provenance.Steps.Select(step => step.Piece)).Contains(new PieceId(PieceKinds.Modifier, bench.GetProperty("id").GetString()!, 0));
     }
 
     [Test]

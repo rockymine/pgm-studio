@@ -9,7 +9,7 @@ using PgmStudio.World;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>A room on its ground: the stone that levels it and the house it carries.</summary>
-public sealed class RoomRecipeTests
+public sealed class RoomOnItsGroundTests
 {
     private static readonly ColumnRect Walls = new(2, 2, 6, 6);
 
