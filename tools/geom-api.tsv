@@ -166,7 +166,6 @@ Columns.Groups(IReadOnlyList<Columns>,Neighbours)	A4	The sets that share a colum
 Columns.Grown(int,Neighbours)	A4	The set grown by steps steps: a column joins when it is a neighbours step from a held one.	
 Columns.HasFold()	A4	Whether the set doubles back on itself: some row or column of its bounds meets it in two runs or more.	
 Columns.Holes(Neighbours)	A4	The set's holes: every part of the columns it does not hold that no path of neighbours steps through unheld columns joins to the outside.	
-Columns.Inmost	A4	The held column farthest from every column not held, of several the one nearest the middle.	
 Columns.Intersect(Columns)	A4	The columns both sets hold.	
 Columns.IsEmpty	A4	Whether it holds no column.	
 Columns.Joins(IEnumerable<Column>,Columns,Columns)	A4	Whether edge steps through the set, clear of without, join from to to.	
@@ -224,6 +223,7 @@ Disc.HalfChord(double,double)	A7	Half the length of the chord across from the ce
 Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its edge included unless edge is false.	
 Disc.HoldsPoint(double,double)	A7	Whether the disc holds the point.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
+DistanceTransform.Inmost(Columns)	O6	The column of held farthest from every column outside it, of several the one nearest the middle.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(ColumnRect,Func<Column,bool>)	O6	The distance from each column of grid to the nearest column in it that source holds, placed as ColumnRect.IndexOf counts.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
