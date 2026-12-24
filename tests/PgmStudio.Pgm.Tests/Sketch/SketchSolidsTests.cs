@@ -29,7 +29,7 @@ public sealed class SketchSolidsTests
             """)!;
 
     private static List<ColumnSegment> Of(SketchLayout layout, string layer) =>
-        [.. SketchRasterizer.RasterizeColumns(layout).Where(segment => segment.Layer == layer)];
+        [.. SketchRasterizer.RasterizeColumns(layout.ToJson()).Where(segment => segment.Layer == layer)];
 
     private const string Hill =
         """
@@ -150,7 +150,7 @@ public sealed class SketchSolidsTests
             """{ "id": "nothing", "type": "sphere", "center_x": 30, "center_z": 30, "radius": 0 }""",
             """{ "id": "towering", "type": "sphere", "center_x": 36, "center_z": 30, "radius": 3, "floor": 254 }"""));
 
-        var findings = SketchLayoutCheck.Check(layout, LayoutReading.Document);
+        var findings = SketchLayoutCheck.Check(layout.ToJson(), LayoutReading.Document);
         await Assert.That(findings.Any(finding => finding.Rule == SketchRules.NamesNothing)).IsFalse()
             .Because("every solid is a kind the gate knows");
         await Assert.That(findings.Any(finding => finding.Rule == SketchRules.DrawsNothing && finding.Subjects?.Contains("nothing") == true)).IsTrue();

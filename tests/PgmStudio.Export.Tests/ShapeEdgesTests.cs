@@ -10,7 +10,7 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class ShapeEdgesTests
 {
-    private static SketchLayout Board(string mode) => SketchLayout.Stated($$$"""
+    private static string Board(string mode) => $$$"""
         {"symmetry":{"mode":"{{{mode}}}","centerX":0,"centerZ":0},"layers":[{"id":"ground","name":"Ground","base_y":0,"layout":{
            "shapes":[
              {"id":"moor-12","type":"polygon","operation":"add","height":12,
@@ -20,7 +20,7 @@ public sealed class ShapeEdgesTests
              {"id":"spawn-red","type":"rectangle","operation":"add","role":"spawn",
               "min_x":2,"max_x":8,"min_z":2,"max_z":8,"height":12}],
            "groups":[{"id":"moor","name":"Moor","shapeIds":["moor-12","crag-20"]}]}}]}
-        """)!;
+        """;
 
     private static Dictionary<int, string> Rows(string text) =>
         text.Split('\n').Where(line => line.Length > 4 && int.TryParse(line[..4], out _))

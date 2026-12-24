@@ -143,11 +143,10 @@ public sealed class SketchBiomeReadEndpoint(MapRepository repo, MapArtifactStore
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct) ?? "{}";
-        var stated = SketchLayout.Stated(layoutJson)?.Biome;
-        if (stated is null) { await Refusals.NotFoundAsync(HttpContext, "biome field of the map", ct); return; }
+        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct) ;
+        if (LayoutText.Biome(layoutJson) is not { } stated) { await Refusals.NotFoundAsync(HttpContext, "biome field of the map", ct); return; }
 
-        var field = SketchFinishWrite.BiomeStated(stated.Value.GetRawText());
+        var field = SketchFinishWrite.BiomeStated(stated);
         if (field is null)
         {
             await Refusals.UnreadableAsync(HttpContext, "unreadable biome",

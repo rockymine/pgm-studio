@@ -14,8 +14,8 @@ public sealed class LayoutPictureTests
     {
         var sketch = ComposedSketch.Of(Composer.ComposeStages(new ComposeRequest(10, seed: 1)));
 
-        var svg = LayoutPicture.Svg(sketch.Layout, sketch.Intent, 2);
-        var board = LayoutPicture.Of(sketch.Layout, sketch.Intent);
+        var svg = LayoutPicture.Svg(sketch.Layout.ToJson(), sketch.Intent, 2);
+        var board = LayoutPicture.Of(sketch.Layout.ToJson(), sketch.Intent);
 
         await Assert.That(board.Heights!.Count).IsGreaterThan(0);
         await Assert.That(board.EdgeSets.Count(set => set.Color == DebugColors.BuildZone)).IsGreaterThan(0).Because("the build zone is outlined");

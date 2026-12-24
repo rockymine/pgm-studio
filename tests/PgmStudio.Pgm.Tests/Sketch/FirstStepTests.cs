@@ -53,7 +53,7 @@ public sealed class FirstStepTests
     public async Task The_mesh_meets_an_entry_plate_at_a_step_a_player_walks(string mode)
     {
         var layout = SketchLayout.Stated(Board(mode));
-        var tops = SketchRasterizer.RasterizeColumns(layout).GroupBy(run => run.Cell).ToDictionary(runs => runs.Key, runs => runs.Max(run => run.YTop));
+        var tops = SketchRasterizer.RasterizeColumns(layout!.ToJson()).GroupBy(run => run.Cell).ToDictionary(runs => runs.Key, runs => runs.Max(run => run.YTop));
 
         foreach (var entry in SketchRasterizer.Enclosures(layout!.ToJson()).SelectMany(enclosure => enclosure.Entries))
         {

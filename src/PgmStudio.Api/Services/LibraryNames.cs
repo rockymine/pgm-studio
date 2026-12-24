@@ -206,7 +206,7 @@ public sealed partial class LibraryNames(
             : null;
         resolution.Findings.AddRange(FieldCheck.Of(RefinementFields.Named, new NamedId(
                 RefinementFields.Library, $"refinement.{path}.library", $"`{path}`", stated ?? name.ToJsonString(), [.. rows.Select(row => row.Name)]))
-            .Select(finding => finding with { Edit = edit }));
+            .Select(finding => finding with { Suggestions = edit is null ? null : [edit] }));
         return null;
     }
 

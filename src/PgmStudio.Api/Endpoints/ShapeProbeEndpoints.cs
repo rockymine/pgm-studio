@@ -67,7 +67,7 @@ public sealed class ShapeProbeEndpoint : EndpointWithoutRequest<ShapeProbeResult
         }
 
         var sketch = ComposedSketch.Of(UnitRects.AsPlan(compound, "probe"));
-        var svg = LayoutPicture.Svg(sketch.Layout, sketch.Intent, ProbeScale);
+        var svg = LayoutPicture.Svg(sketch.Layout.ToJson(), sketch.Intent, ProbeScale);
         var parts = compound.Rects.Select(p => p.Part).ToList();
         await Send.ResponseAsync(
             new ShapeProbeResult(svg, [], BoxFiller.Land(compound), parts), cancellation: ct);

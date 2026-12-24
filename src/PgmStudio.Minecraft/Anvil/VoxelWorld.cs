@@ -69,6 +69,32 @@ public sealed class VoxelWorld : IBlockSource
         return world;
     }
 
+    /// <summary>This world with <paramref name="blocks"/> set in turn, every untouched section shared with it.</summary>
+    public VoxelWorld With(IEnumerable<(BlockPlace At, int Id, int Data)> blocks)
+    {
+        var world = new VoxelWorld();
+        foreach (var (key, chunk) in _chunks) world._chunks[key] = chunk;
+        var own = new HashSet<(int Cx, int Cz, int Section)>();
+        foreach (var (at, id, data) in blocks)
+        {
+            var key = (Cx: at.X >> 4, Cz: at.Z >> 4);
+            if (own.Add((key.Cx, key.Cz, -1))) world._chunks[key] = Copied(world._chunks.GetValueOrDefault(key));
+            var (held, section) = (world._chunks[key], at.Y >> 4);
+            if (own.Add((key.Cx, key.Cz, section))) (held.Ids[section], held.Data[section]) = ((ushort[]?)held.Ids[section]?.Clone(), (byte[]?)held.Data[section]?.Clone());
+            Put(held, at.X, at.Y, at.Z, id, data);
+        }
+        return world;
+
+        static ChunkData Copied(ChunkData? from)
+        {
+            var copy = new ChunkData { Biomes = from?.Biomes };
+            from?.Ids.CopyTo(copy.Ids, 0);
+            from?.Data.CopyTo(copy.Data, 0);
+            copy.TileEntities.AddRange(from?.TileEntities ?? []);
+            return copy;
+        }
+    }
+
     private readonly Stack<Dictionary<Column, CourseSet>> _recordings = new();
 
     /// <summary>Start noting, per column, every course set, inside any recording already running.</summary>

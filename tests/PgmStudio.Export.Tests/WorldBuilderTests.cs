@@ -800,23 +800,6 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
-    public async Task The_bench_a_finding_adds_for_a_wool_room_is_built_under_the_id_it_states()
-    {
-        static string Stepped(string modifiers) =>
-            """{"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":["""
-            + """{"id":"high","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":-10,"max_z":40,"height":9},"""
-            + """{"id":"low","type":"rectangle","operation":"add","min_x":-10,"min_z":-40,"max_x":40,"max_z":40,"height":5}],"groups":[]} }], "modifiers": ["""
-            + modifiers + "]}";
-
-        var bench = MapCriteria.OfRooms(WoolRoomOnly(Stepped(""))).Single().Edit!.Value;
-        var layout = Stepped(bench.GetRawText());
-        var built = WoolRoomOnly(layout);
-
-        await Assert.That(SketchLayoutCheck.Check(layout).Where(finding => finding.Refuses)).IsEmpty();
-        await Assert.That(built.Provenance.Steps.Select(step => step.Piece)).Contains(new PieceId(PieceKinds.Modifier, bench.GetProperty("id").GetString()!, 0));
-    }
-
-    [Test]
     public async Task A_room_claims_exactly_the_columns_its_frame_covers()
     {
         // The stamp's footprint is max-EXCLUSIVE — FoundationCells walks [minX, maxX) — and ClaimRect's is

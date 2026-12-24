@@ -214,7 +214,7 @@ internal static class DebugBoards
     /// with its id. Ground a shape adds is outlined solid and ground it takes away dashed.</summary>
     public static void AddShapes(DebugBoard board, string layoutJson)
     {
-        foreach (var (_, shape, operation, columns) in SketchRasterizer.ShapeOutlines(SketchLayout.Parse(layoutJson)))
+        foreach (var (_, shape, operation, columns) in SketchRasterizer.ShapeOutlines(layoutJson))
         {
             var takes = operation == Vocabulary.ShapeOperations.Subtract;
             board.Outline(columns, takes ? "shape taking ground away" : "shape edge", takes ? ShapeCut : ShapeEdge,

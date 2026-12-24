@@ -58,9 +58,9 @@ public static class MapSource
         if (Slugs.OfFolder(slug) != slug)
             return Refuse(400, "not a slug", new Finding(RequestRules.Unreadable,
                 $"slug '{slug}' has characters other than lowercase letters, digits, '-' and '_'", Field: "slug",
-                Edit: Slugs.Of(slug) is { Length: > 0 } fixedSlug
-                    ? DocumentEdit.Of(DocumentNames.Request, "slug", DocumentEdit.Set, fixedSlug,
-                        $"set the request's `slug` to '{fixedSlug}'")
+                Suggestions: Slugs.Of(slug) is { Length: > 0 } fixedSlug
+                    ? [DocumentEdit.Of(DocumentNames.Request, "slug", DocumentEdit.Set, fixedSlug,
+                        $"set the request's `slug` to '{fixedSlug}'")]
                     : null));
 
         JsonObject stated;
@@ -115,7 +115,7 @@ public static class MapSource
         // is a default instance, and a map stored from it is a map with none of what the document stated.
         Finding?[] unbindable =
         [
-            DocumentBinding.Unbindable("layout", drawnLayout, json => SketchLayout.Parse(json)),
+            LayoutText.Unreadable(drawnLayout, "layout"),
             StatedIntent.Unreadable(drawnIntent, "intent"),
             refinement is null ? null : DocumentBinding.Unbindable("refinement", refinement,
                 json => JsonSerializer.Deserialize<Refinement>(json, Refinement.Json)),
@@ -123,7 +123,7 @@ public static class MapSource
         if (unbindable.OfType<Finding>().ToList() is { Count: > 0 } unread)
             return new(new Refusal(400, "unreadable document", unread));
         Complaints.Unread(http, [
-            .. Unread("layout", drawnLayout, SketchLayout.Stated),
+            .. UnreadFields.OfLayout(drawnLayout).Select(field => $"layout.{field}"),
             .. Unread("intent", drawnIntent, StatedIntent.Read),
             .. Unread("refinement", refinement, Refinement.Stated)]);
 
@@ -339,7 +339,7 @@ public static class MapSource
             var said = Said(change, notes);
             findings.AddRange(handed.Select(edit => new Finding(SourceRules.UnseenChange,
                 $"change {change.Number} by {said} has an edit the source has not seen, {edit.Says}", Field: "after",
-                Subjects: [change.Number.ToString(CultureInfo.InvariantCulture)], Edit: edit)));
+                Subjects: [change.Number.ToString(CultureInfo.InvariantCulture)], Suggestions: [edit])));
         }
         return findings.Count > 0 ? (new Refusal(409, "changes not seen", findings), []) : (null, [.. discard]);
     }

@@ -66,11 +66,16 @@ log names no piece it says `No cause found.`, and where no change is known `No s
 
 Where only the piece itself would be named, the sentence has no cause. Copies of a piece count as one cause. A clean-up pass (`fix`) is never one: the piece that owned the block before it is.
 
-**A finding states its edit where the fix is mechanical.** The `edit` names the document (`refinement`,
+**A finding states up to three `suggestions`, the smallest first.** Each names the document (`refinement`,
 `places`, `layout`, `intent`, or `request` for a parameter to send again), the path, one of four operations
-(`add`, `set`, `move`, `remove`), the value, and the change in words. A reader applies it directly. A finding
-whose fix is a decision carries no edit. `GET /map/{slug}/diff` answers changes in the same record, each with
+(`add`, `set`, `move`, `remove`), the value, and the change in words. A reader applies one of them as it stands. None
+of them is the only change that would do. `GET /map/{slug}/diff` answers changes in the same record, each with
 `before` beside its `value`.
+
+**A criterion suggests only what it was asked again about.** It moves the tree, boulder, chest, cloud or object it
+judges, or the one that causes the fault, up to 16 blocks to one of four sides, together with its copies. The criterion
+holds there, and the prop fails no rule of placing that it does not fail already. Where nothing holds, the sentence ends
+in "No suggestion." and the member is absent. Houses are not moved.
 
 **A finding about one field states its `fault`.** The `fault` names the document, the value and what the field takes,
 under one of five kinds:
@@ -96,24 +101,20 @@ the open task that would resolve it.
 
 ```json
 {
-  "name": "wool room level with ground",
-  "rule": "WX11",
-  "group": "goals",
-  "message": "wool room level with ground fails house:woolRoom:red-blue: its top lies 8 blocks over the ground beside it at (6, 0), at most 1. 6 blocks round (6, 3). Cause: shape:low laid all 6. Suggested, not measured again: add a Level modifier at 30 over x between -2 and 7, z between -2 and 7 to `modifiers`.",
+  "name": "tree on soil",
+  "group": "pieces",
+  "message": "tree on soil fails tree:olive-2: 4 of 12 blocks are rooting soil, with 8 Red Sand, at least 0.5. 8 blocks in 3 places: 5 at (53, -48), 2 at (55, -46), 1 at (56, -49). Cause: paint:badland painted all 8. Suggested: move `dressing.props[olive-2]` 1 block east to (55, -48), or move `dressing.props[olive-2]` 3 blocks south to (54, -45), or move `dressing.props[olive-2]` 4 blocks north to (54, -52).",
   "severity": "complaint",
-  "subjects": ["house:woolRoom:red-blue#0"],
-  "blocks": {"count": 6, "min": [6, 21, 0], "max": [6, 21, 5], "listed": [[6, 21, 0], [6, 21, 1]],
-             "places": [{"count": 6, "at": [6, 3], "min": [6, 21, 0], "max": [6, 21, 5]}], "placeCount": 1},
-  "causes": [{"piece": "shape:low", "did": "laid", "blocks": 6, "of": 6}],
-  "measured": {"value": 8, "high": 1, "measure": "heightDifference", "unit": "blocks"},
-  "edit": {
-    "document": "layout",
-    "path": "modifiers",
-    "op": "add",
-    "value": {"id": "bench-woolRoom:red-blue-0", "op": "level", "top": 30,
-              "mask": {"areas": [{"kind": "polygon", "points": [[-2, -2], [7, -2], [7, 7], [-2, 7]]}], "mirror": false}},
-    "says": "add a Level modifier at 30 over x between -2 and 7, z between -2 and 7 to `modifiers`"
-  }
+  "subjects": ["tree:olive-2#0"],
+  "causes": [{"piece": "paint:badland", "did": "painted", "blocks": 8, "of": 8}],
+  "suggestions": [
+    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 55, "z": -48},
+     "says": "move `dressing.props[olive-2]` 1 block east to (55, -48)"},
+    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 54, "z": -45},
+     "says": "move `dressing.props[olive-2]` 3 blocks south to (54, -45)"},
+    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 54, "z": -52},
+     "says": "move `dressing.props[olive-2]` 4 blocks north to (54, -52)"}
+  ]
 }
 ```
 

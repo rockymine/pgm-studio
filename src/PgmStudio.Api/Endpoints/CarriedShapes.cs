@@ -17,55 +17,15 @@ using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>How a raw field holds what it holds: the whole field is one, it maps keys to them, or it lists them.</summary>
-internal enum CarriedForm { Whole, Values, Items }
-
-/// <summary>How a field's types combine: it is any one of them, or all of them at once — a shape with fields
-/// stated beside its own.</summary>
-internal enum CarriedJoin { AnyOf, AllOf }
-
-/// <summary>A field declared as raw JSON, and what it holds.</summary>
-/// <param name="Declaring">The record the field is declared on.</param>
-/// <param name="Property">The field, by its C# name.</param>
-/// <param name="Form">Whether the field is one of what it holds, a map of them, or a list.</param>
-/// <param name="Shapes">The types its JSON is read as, wherever the studio reads it.</param>
-/// <param name="Join">Whether the field is any one of <paramref name="Shapes"/>, or all of them at once.</param>
-/// <param name="Null">Whether a stated <c>null</c> is a value of its own, for a field whose type does not say
-/// so.</param>
-internal sealed record Carried(
-    Type Declaring, string Property, CarriedForm Form, Type[] Shapes,
-    CarriedJoin Join = CarriedJoin.AnyOf, bool Null = false);
-
-/// <summary>
-/// Publishes a field as what its JSON holds where its declared type says something else.
-///
-/// <para>A field is raw JSON where its type lives in a project the declaring one cannot reach: a layout is
-/// declared in <c>Pgm</c> and its finish is <c>Minecraft</c>'s, and an answer in <c>Contracts</c> that carries
-/// a whole document cannot name the document's type. West alone the document says nothing under such a field.
-/// The composition root reaches every project, so the reference is made here, and the field keeps its own
-/// description. A field whose encoding is open by design — the <c>map.xml</c> codec's, a diff's value — is
-/// not here, and <c>SchemaCompletenessTests</c> names each one.</para>
-///
-/// <para>A converter is the other way a declared type stops saying what crosses: a cell rectangle is four numbers in a row, and an author is a bare name or a record.
-/// Those are published here too, as the converter reads them.</para>
-/// </summary>
+/// <summary>Publishes a field as what its JSON holds, where its declared type says something else.</summary>
 internal sealed class CarriedShapes : ISchemaProcessor
 {
     internal static readonly IReadOnlyList<Carried> All =
     [
-        // A layout's finish, whose types are Minecraft's.
-        new(typeof(SketchLayout), nameof(SketchLayout.Dressing), CarriedForm.Whole, [typeof(DressingDoc)]),
-        new(typeof(SketchLayout), nameof(SketchLayout.Biome), CarriedForm.Whole, [typeof(BiomeField)]),
-        new(typeof(SketchLayout), nameof(SketchLayout.Loadouts), CarriedForm.Values, [typeof(List<ChestItem>)]),
-        new(typeof(SketchLayout), nameof(SketchLayout.Themes), CarriedForm.Values, [typeof(TerrainTheme)]),
-        new(typeof(SketchRoomStyles), nameof(SketchRoomStyles.Wool), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
-        new(typeof(SketchRoomStyles), nameof(SketchRoomStyles.Spawn), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
+        .. CarriedFields.OfLayout,
+
         new(typeof(RoomHouse), nameof(RoomHouse.Style), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
         new(typeof(PieceHouseRequest), nameof(PieceHouseRequest.House), CarriedForm.Whole, [typeof(RoomHouse)]),
-        new(typeof(SketchShape), nameof(SketchShape.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
-        new(typeof(RoomGround), nameof(RoomGround.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
-        new(typeof(SketchModifierJson), nameof(SketchModifierJson.BedMaterial), CarriedForm.Whole, [typeof(TerrainMaterial)]),
-        new(typeof(SketchPaintRuleJson), nameof(SketchPaintRuleJson.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
 
         // The documents an answer carries whole, whose types Contracts cannot name.
         new(typeof(MapSourceDto), nameof(MapSourceDto.Layout), CarriedForm.Whole, [typeof(SketchLayout)]),

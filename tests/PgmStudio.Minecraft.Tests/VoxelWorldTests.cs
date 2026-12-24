@@ -56,4 +56,22 @@ public sealed class VoxelWorldTests
         await Assert.That(cut.Chunks.Values.SelectMany(chunk => chunk.TileEntities)).IsEmpty();
         await Assert.That(world.GetBlock(-1, 0, 20).Id).IsEqualTo(35);
     }
+
+    [Test]
+    public async Task A_copy_with_changed_blocks_leaves_the_world_it_came_from_as_it_was()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(1, 5, 1, 1, 3);
+        world.SetBlock(2, 5, 2, 17, 1);
+        world.SetBlock(1, 40, 1, 24);
+        world.SetBlock(40, 5, 1, 35, 14);
+
+        var copy = world.With([((1, 5, 1), 4, 0), ((3, 90, 3), 5, 2), ((80, 5, 80), 6, 0)]);
+
+        await Assert.That((copy.GetBlock(1, 5, 1), copy.GetBlock(3, 90, 3), copy.GetBlock(80, 5, 80))).IsEqualTo(((4, 0), (5, 2), (6, 0)));
+        await Assert.That((world.GetBlock(1, 5, 1), world.GetBlock(3, 90, 3), world.GetBlock(80, 5, 80))).IsEqualTo(((1, 3), (0, 0), (0, 0)));
+        await Assert.That(world.Chunks.Count).IsEqualTo(2);
+        foreach (var (x, y, z) in new[] { (2, 5, 2), (1, 40, 1), (40, 5, 1) })
+            await Assert.That(copy.GetBlock(x, y, z)).IsEqualTo(world.GetBlock(x, y, z)).Because($"nothing was set at ({x}, {y}, {z})");
+    }
 }

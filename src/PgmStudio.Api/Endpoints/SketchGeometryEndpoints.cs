@@ -50,10 +50,10 @@ public sealed class SketchLayerListEndpoint(MapRepository repo, MapArtifactStore
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await SketchGeometryWrite.ReadAsync(artifacts, map.Id, ct);
+        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         if (await artifacts.RevisionAsync(map.Id, ArtifactKind.SketchLayoutJson, ct) is { } revision)
             Revisions.Answer(HttpContext, revision);
-        await Send.OkAsync(SketchLayout.Stack(layout), ct);
+        await Send.OkAsync(LayoutText.Layers(layoutJson), ct);
     }
 }
 
@@ -72,9 +72,9 @@ public sealed class SketchLayerOfIdEndpoint(MapRepository repo, MapArtifactStore
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await SketchGeometryWrite.ReadAsync(artifacts, map.Id, ct);
+        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         var id = Route<string>("layerId")!;
-        if (SketchLayout.Stack(layout).FirstOrDefault(layer => layer.Id == id) is not { } found)
+        if (LayoutText.Layers(layoutJson).FirstOrDefault(layer => layer.Id == id) is not { } found)
         {
             await Refusals.NotFoundAsync(HttpContext, "layer", ct, id);
             return;
@@ -153,8 +153,8 @@ public sealed class SketchGroupListEndpoint(MapRepository repo, MapArtifactStore
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await SketchGeometryWrite.ReadAsync(artifacts, map.Id, ct);
-        var groups = SketchLayout.Stack(layout)
+        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
+        var groups = LayoutText.Layers(layoutJson)
             .SelectMany(layer => layer.Groups.Select(group => new SketchGroupAt(
                 layer.Id ?? "", group.Id ?? "", group.Name, group.Mirrors, group.ShapeIds)))
             .ToList();
@@ -233,9 +233,9 @@ public sealed class SketchShapeListEndpoint(MapRepository repo, MapArtifactStore
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await SketchGeometryWrite.ReadAsync(artifacts, map.Id, ct);
+        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         var id = Route<string>("layerId")!;
-        if (SketchLayout.Stack(layout).FirstOrDefault(layer => layer.Id == id) is not { } found)
+        if (LayoutText.Layers(layoutJson).FirstOrDefault(layer => layer.Id == id) is not { } found)
         {
             await Refusals.NotFoundAsync(HttpContext, "layer", ct, id);
             return;
@@ -296,12 +296,10 @@ public sealed class SketchShapeOfIdEndpoint(MapRepository repo, MapArtifactStore
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var layout = await SketchGeometryWrite.ReadAsync(artifacts, map.Id, ct);
+        var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         var id = Route<string>("shapeId")!;
-        var shape = SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes)
-                                              .FirstOrDefault(drawn => drawn.Id == id);
-        if (shape is null) { await Refusals.NotFoundAsync(HttpContext, "shape", ct, id); return; }
-        if (TextAnswer.Wanted(HttpContext)) { await TextAnswer.WriteAsync(HttpContext, ShapeEdges.Text(layout, id)!, ct); return; }
+        if (layoutJson is null || LayoutText.Shape(layoutJson, id) is not { } shape) { await Refusals.NotFoundAsync(HttpContext, "shape", ct, id); return; }
+        if (TextAnswer.Wanted(HttpContext)) { await TextAnswer.WriteAsync(HttpContext, ShapeEdges.Text(layoutJson, id)!, ct); return; }
         await Send.OkAsync(shape, ct);
     }
 }
@@ -401,7 +399,7 @@ public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStor
         var outcome = await SketchGeometryWrite.RunAsync(repo, artifacts, HttpContext, ct,
             (layoutJson, stated) =>
             {
-                if (stated.Deserialize<VertexAt>(SketchLayout.Json) is not { } asked)
+                if (stated.Deserialize<VertexAt>(MapArtifactStore.Json) is not { } asked)
                     return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                         "the request's body states no `x` and `z` for the point to move to", Field: "x"));
 
@@ -417,8 +415,7 @@ public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStor
 
     internal static int Count(GeometryEdit edit, string shapeId) =>
         edit.Layout is not { } drawn ? 0
-            : SketchLayout.Stated(drawn)?.Layers?.SelectMany(layer => layer.Shapes)
-                .FirstOrDefault(shape => shape.Id == shapeId)?.Vertices?.Length
+            : LayoutText.Shape(drawn, shapeId)?.Vertices?.Length
               ?? ((JsonNode.Parse(drawn)?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>()
                   .FirstOrDefault(prop => prop["id"] is JsonValue id && id.TryGetValue<string>(out var named) && named == shapeId)?["points"] as JsonArray)?.Count
               ?? 0;
@@ -446,7 +443,7 @@ public sealed class SketchVertexAddEndpoint(MapRepository repo, MapArtifactStore
         var outcome = await SketchGeometryWrite.RunAsync(repo, artifacts, HttpContext, ct,
             (layoutJson, stated) =>
             {
-                if (stated.Deserialize<VertexInsert>(SketchLayout.Json) is not { } asked)
+                if (stated.Deserialize<VertexInsert>(MapArtifactStore.Json) is not { } asked)
                     return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                         "the request's body states no `after` for the new point",
                         Field: "after"));
@@ -530,11 +527,10 @@ public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore
         var outcome = await SketchGeometryWrite.RunAsync(repo, artifacts, HttpContext, ct,
             (layoutJson, stated) =>
             {
-                var asked = stated.Deserialize<ShapeBend>(SketchLayout.Json) ?? new ShapeBend(0, 0, 0);
+                var asked = stated.Deserialize<ShapeBend>(MapArtifactStore.Json) ?? new ShapeBend(0, 0, 0);
                 var edit = asked.ApplyTo(layoutJson, id, out held);
                 if (edit.Layout is { } drawn)
-                    vertices = SketchLayout.Stated(drawn)?.Layers?.SelectMany(layer => layer.Shapes)
-                        .FirstOrDefault(shape => shape.Id == id)?.Vertices?.Length ?? 0;
+                    vertices = LayoutText.Shape(drawn, id)?.Vertices?.Length ?? 0;
                 return edit;
             }, needsBody: true);
 

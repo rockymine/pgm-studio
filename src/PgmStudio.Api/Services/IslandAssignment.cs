@@ -1,9 +1,8 @@
-using System.Text.Json;
+using PgmStudio.Build.Reading;
 using PgmStudio.Export;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
@@ -13,9 +12,9 @@ namespace PgmStudio.Api.Services;
 /// assigned. What the generator does to the board it hands over.</summary>
 public static class IslandAssignment
 {
-    public static void Assign(SketchLayout layout, MapIntent intent)
+    public static void Assign(string layoutJson, MapIntent intent)
     {
-        var footprint = SketchRasterizer.RasterizeColumns(JsonSerializer.Serialize(layout, SketchLayout.Json))
+        var footprint = SketchRasterizer.RasterizeColumns(layoutJson)
             .Select(column => new Column(column.X, column.Z));
         foreach (var (islandId, team) in TeamTerritory.Assign(footprint, intent)) intent.IslandTeams[islandId] = team;
     }

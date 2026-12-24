@@ -29,9 +29,9 @@ internal static class SketchPreviews
         Worlds.GetValue(world, _ => new Lazy<SketchPreview>(read, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
 
     /// <summary>The preview of the world a layout built: the layout's findings, every column's runs and the build's findings.</summary>
-    public static SketchPreview Of(BuiltWorld world, SketchLayout? layout) =>
+    public static SketchPreview Of(BuiltWorld world, string layoutJson) =>
         Of(world, () => new SketchPreview(
-            SketchLayoutCheck.Check(layout),
+            SketchLayoutCheck.Check(layoutJson),
             WorldColumnPayload.Of(world.World, world.Columns),
             (List<Finding>)[.. MapCriteria.OfGoals(world)],
             (List<Finding>)[.. MapCriteria.OfRooms(world)]));

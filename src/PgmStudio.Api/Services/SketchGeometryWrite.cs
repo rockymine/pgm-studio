@@ -3,7 +3,6 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Data.Map;
-using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Api.Services;
 
@@ -59,10 +58,6 @@ internal static class SketchGeometryWrite
             "the request's body is not a JSON object of fields to write", ct);
         return null;
     }
-
-    /// <summary>The layout a read route answers off, parsed, or null where the map carries none.</summary>
-    public static async Task<SketchLayout?> ReadAsync(MapArtifactStore artifacts, long mapId, CancellationToken ct) =>
-        SketchLayout.Stated(await SketchPartWrite.LayoutOf(artifacts, mapId, ct) ?? "{}");
 }
 
 /// <summary>What the shared body did, so the endpoint that owns the route sends its own response.

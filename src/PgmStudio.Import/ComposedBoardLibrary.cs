@@ -41,7 +41,7 @@ public static class ComposedBoardLibrary
             CardJson = JsonSerializer.Serialize(new ComposedBoardExtras(board.Complaints, Spend(board.Stages)), Json),
             LayoutJson = ProjectedLayout.Stored(sketch.Layout.ToJson()),
             IntentJson = JsonSerializer.Serialize(sketch.Intent, MapArtifactStore.Json),
-            Svg = LayoutPicture.Svg(sketch.Layout, sketch.Intent, CardPixels),
+            Svg = LayoutPicture.Svg(sketch.Layout.ToJson(), sketch.Intent, CardPixels),
             CreatedAt = DateTime.UtcNow,
         };
     }
@@ -119,7 +119,7 @@ public static class ComposedBoardLibrary
             ct.ThrowIfCancellationRequested();
             if (await store.PictureSourceAsync(id, ct) is not var (layoutJson, intentJson, stored)) continue;
             var sketch = ComposedSketch.Stored(layoutJson, intentJson);
-            var picture = LayoutPicture.Svg(sketch.Layout, sketch.Intent, CardPixels);
+            var picture = LayoutPicture.Svg(sketch.Layout.ToJson(), sketch.Intent, CardPixels);
             if (picture == stored) continue;
             await store.SetPictureAsync(id, picture, ct);
             redrawn++;

@@ -139,7 +139,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Teams), MeasureUnit.Count, LogQuestion.None, typeof(RegionCount), nameof(RegionCount.ByTeam), RegionReadings.Teams, Counts: "teams"),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Chest), MeasureUnit.Count, LogQuestion.Owner, typeof(Contents), nameof(Contents.Chests), Readings.Stacks, Counts: "stacks"),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Parts), MeasureUnit.Count, LogQuestion.Owner, typeof(Contents), nameof(Contents.Parts), Readings.Parts, Counts: "parts"),
-        new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnusedTurns), MeasureUnit.Count, LogQuestion.Owner, typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused, EveryPiece: true, Counts: "turns"),
+        new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnusedTurns), MeasureUnit.Count, LogQuestion.None, typeof(Copies), nameof(Copies.Unused), Readings.TurnsUnused, EveryPiece: true, Counts: "turns"),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio), MeasureUnit.Share, LogQuestion.Painter, typeof(GroupShare), nameof(GroupShare.Laid), BlockReadings.Laid),
         new(new(MeasureName.Extent, MeasureWay.Overlap, MeasureValue.Count), MeasureUnit.Columns, LogQuestion.Position, typeof(Joints), nameof(Joints.Overlap), JointReadings.Overlap),
         new(new(MeasureName.Extent, MeasureWay.Contact, MeasureValue.Ratio), MeasureUnit.Share, LogQuestion.Position, typeof(Joints), nameof(Joints.Shared), JointReadings.Shared),

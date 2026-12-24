@@ -29,6 +29,12 @@ public sealed record BuildStep(string Stage, string Operation, PieceId Piece)
     /// <summary>Whether what it lays may stand inside a house it does not belong to.</summary>
     public bool MayStandInside => StampParts.StandsInside(Stage, Piece.Kind);
 
+    /// <summary>The step laying the same blocks <paramref name="by"/> away and <paramref name="up"/> courses higher.</summary>
+    public BuildStep Moved(Column by, int up) => new(Stage, Operation, Piece)
+    {
+        Laid = [.. Laid.Select(part => part with { Columns = part.Columns.ToDictionary(column => column.Key.Shifted(by.X, by.Z), column => column.Value.Shifted(up)) })],
+    };
+
     /// <summary>The step as a read prints it: its piece, with its one part or the stamp holding all its parts.</summary>
     public string Name => Laid.Concat(Coloured).Select(part => part.Name).ToList() switch
     {

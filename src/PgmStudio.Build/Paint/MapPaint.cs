@@ -11,7 +11,7 @@ namespace PgmStudio.Build.Paint;
 public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> Themes, IReadOnlyList<Frame> Images, Func<string, int, int, CellPaint> At)
 {
     /// <summary>What paints a cell of a layer, or of the ground where none is named.</summary>
-    public CellPaint Over(string? layer, int x, int z) => At(layer is { Length: > 0 } ? layer : SketchLayer.GroundId, x, z);
+    public CellPaint Over(string? layer, int x, int z) => At(layer is { Length: > 0 } ? layer : LayoutText.GroundId, x, z);
 
     /// <summary>The paint of a map that states none.</summary>
     public static readonly MapPaint Plain = new([(PieceDefaults.Theme, TerrainTheme.Default)], [default], (_, _, _) => new CellPaint(TerrainTheme.Default));

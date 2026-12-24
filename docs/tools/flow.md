@@ -215,7 +215,7 @@ that edited anything is refused `409 changes not seen`.
 
 **The refusal hands the change over.** It carries one `SR1` per edit an unseen change made, naming the change in
 `subjects` and saying in its message who made it, when, what was noted on it and what the notes written at it
-say. The finding's `edit` states the edit as the source would, into the refinement wherever the refinement has
+say. The finding's one suggestion states the edit as the source would, into the refinement wherever the refinement has
 words for it. Where the refinement has no words for it — a shape taken away — the edit is the layout's or the
 intent's own, with both values.
 

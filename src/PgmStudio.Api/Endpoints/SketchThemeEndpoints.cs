@@ -154,7 +154,7 @@ public sealed class SketchMapThemeEndpoint(MapRepository repo, MapArtifactStore 
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var body = await RawBody.ReadAsync(HttpContext, ct);
         MapThemeRequest? stated;
-        try { stated = JsonSerializer.Deserialize<MapThemeRequest>(body, SketchLayout.Json); }
+        try { stated = JsonSerializer.Deserialize<MapThemeRequest>(body, MapArtifactStore.Json); }
         catch (JsonException)
         {
             await Refusals.UnreadableAsync(HttpContext, "malformed request",

@@ -53,7 +53,7 @@ public static class MaterialCheck
             HouseStyleJson.Upgrade(node);
             if (HouseStyleJson.Unreadable(node, $"roomStyles.{kind}") is { } unreadable)
                 findings.Add(new Finding(RequestRules.Unreadable, $"`{unreadable.Field}` {unreadable.Detail}",
-                    Field: unreadable.Field, Edit: HouseStyleJson.NoneEdit(DocumentNames.Layout, unreadable)));
+                    Field: unreadable.Field, Suggestions: HouseStyleJson.NoneEdit(DocumentNames.Layout, unreadable) is { } none ? [none] : null));
         }
         return findings;
     }

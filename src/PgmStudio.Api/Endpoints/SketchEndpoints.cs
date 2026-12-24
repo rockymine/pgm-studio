@@ -78,29 +78,12 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
 
         var (mapId, slug) = await MapOrigin.UnderFreeSlugAsync(
             repo, statedSlug, name, MapProgress.Sketch, await Callers.OriginatorOfAsync(HttpContext), ct);
-        await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, Seed(hasFrame ? Math.Max(16, width) : null, Math.Max(16, depth)), ct);
+        await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, 
+            Encoding.UTF8.GetBytes(LayoutText.Blank(hasFrame ? Math.Max(16, width) : null, Math.Max(16, depth))), ct);
         await artifacts.SaveAsync(mapId, ArtifactKind.MapIntentJson, JsonSerializer.SerializeToUtf8Bytes(
             new MapIntent { Symmetry = new Fold(FoldModes.Asked(mode), centerX, centerZ) }, MapArtifactStore.Json), ct);
         await Send.OkAsync(new OriginatedDto(slug), ct);
     }
-
-    private static byte[] Seed(double? width, double depth)
-    {
-        double hx = (width ?? 0) / 2, hz = depth / 2;
-        return JsonSerializer.SerializeToUtf8Bytes(new SketchLayout
-        {
-            Setup = width is null ? null : new SketchSetup
-            {
-                Bbox = new SketchBbox { MinX = -hx, MaxX = hx, MinZ = -hz, MaxZ = hz },
-            },
-            Layers = [SketchLayer.Ground()],
-        }, Sparse);
-    }
-
-    private static readonly JsonSerializerOptions Sparse = new(SketchLayout.Json)
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
 }
 
 /// <summary>GET /api/map/{slug}/sketch: the stored layout with the symmetry and the rooms of its intent drawn in, or {}.</summary>
@@ -148,10 +131,10 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
         // The document's own gate, read but never fatal: the layout is stored and the author is told what
         // will not be built, which is what a working document owes them. It reads the board with its rooms,
         // which is the board the build makes.
-        Complaints.Unread(HttpContext, layoutJson, SketchLayout.Stated(layoutJson));
+        Complaints.Unread(HttpContext, UnreadFields.OfLayout(layoutJson));
         Complaints.UnreadParts(HttpContext, layoutJson);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
-        var document = SketchLayoutCheck.Check(SketchLayout.Stated(ProjectedLayout.Of(layoutJson, intent)));
+        var document = SketchLayoutCheck.Check(ProjectedLayout.Of(layoutJson, intent));
         Complaints.Add(HttpContext, document.AsComplaints());
 
         var written = await DocumentWrite.StoreAsync(artifacts, map.Id, ArtifactKind.SketchLayoutJson,
@@ -242,16 +225,11 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
         var layoutJson = StepQuery.Cut(ProjectedLayout.Of(await RawBody.ReadAsync(HttpContext, ct), intent), Query<int?>("step", isRequired: false));
 
-        SketchLayout? layout;
-        try { layout = SketchLayout.Stated(layoutJson); }
-        catch (JsonException fault)
-        { await Refusals.UnreadableAsync(HttpContext, "invalid layout", fault, ct); return; }
-
         SketchPreview preview;
         try
         {
             var built = BuiltWorlds.Of(layoutJson, intent, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
-            preview = SketchPreviews.Of(built, layout);
+            preview = SketchPreviews.Of(built, layoutJson);
             Complaints.Add(HttpContext, preview.Layout.AsComplaints());
             Complaints.Add(HttpContext, built.Declines);
             Complaints.Add(HttpContext, preview.Goals.AsComplaints());
@@ -654,7 +632,7 @@ public sealed class SketchModifierChangesEndpoint(MapRepository repo, MapArtifac
             await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct));
 
         IReadOnlyList<(string Id, int Columns)> changes;
-        try { changes = SketchRasterizer.ModifierChanges(SketchLayout.Parse(layoutJson)); }
+        try { changes = SketchRasterizer.ModifierChanges(layoutJson); }
         catch (Exception fault) when (fault is JsonException or ArgumentException
                                           or InvalidOperationException or FormatException
                                           or OverflowException or KeyNotFoundException)

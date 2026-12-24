@@ -715,7 +715,7 @@ public sealed class MapSourceTests
         var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings")[0];
         await Assert.That(finding.GetProperty("message").GetString()).Contains("slug 'Weir Gate' has characters other than");
         // The slug the name would take rides as an edit on the request, since the route is no document.
-        var edit = finding.GetProperty("edit");
+        var edit = finding.GetProperty("suggestions")[0];
         await Assert.That(edit.GetProperty("document").GetString()).IsEqualTo("request");
         await Assert.That(edit.GetProperty("path").GetString()).IsEqualTo("slug");
         await Assert.That(edit.GetProperty("value").GetString()).IsEqualTo("weir-gate");
@@ -738,7 +738,7 @@ public sealed class MapSourceTests
             var finding = JsonDocument.Parse(text).RootElement.GetProperty("findings").EnumerateArray().Single();
             await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo("SR1");
             await Assert.That(finding.GetProperty("subjects")[0].GetString()).IsEqualTo("2");
-            var edit = finding.GetProperty("edit");
+            var edit = finding.GetProperty("suggestions")[0];
             await Assert.That((edit.GetProperty("document").GetString(), edit.GetProperty("path").GetString()))
                 .IsEqualTo(("refinement", "shapePropsById.s1.max_x"));
             await Assert.That(edit.GetProperty("value").GetDouble()).IsEqualTo(10d);

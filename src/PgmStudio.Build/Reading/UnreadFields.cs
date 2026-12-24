@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
@@ -7,6 +8,13 @@ namespace PgmStudio.Build.Reading;
 /// <summary>What a layout states and no reader of its parts reads, for the parts that read at all.</summary>
 public static class UnreadFields
 {
+    /// <summary>The paths of the fields a layout states and its reader does not have.</summary>
+    public static IReadOnlyList<string> OfLayout(string layoutJson)
+    {
+        try { return DocumentShape.Unread(JsonNode.Parse(layoutJson), SketchLayout.Stated(layoutJson)); }
+        catch (JsonException) { return []; }
+    }
+
     /// <summary>The paths of the fields the themes and the biome of a layout state and their readers do not have.</summary>
     public static IReadOnlyList<string> OfPaint(string layoutJson)
     {

@@ -497,6 +497,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       rounds that mean to a block, so of two cells side by side it names the second, where the read names the first. Let one
       member of `Columns` answer the held column nearest the mean, or let the read take the other cell, and count the
       artefacts on the stored boards whose named cell changes.
+- [ ] **RP181 — The middle of a box asks Geom.** `GridReads.Markers`, `MapReport.OfAsync` and `MapReport.Pictures` take
+      `(Min + Last) / 2` rounded toward zero, 8 places. That middle keeps mirrored boxes alike: columns -10 to -7 give -8
+      and their image 6 to 9 gives 7, which mirrors to -8. `ColumnRect.Centre` answers the lower middle, -9 and 7. Let one
+      member of `ColumnRect` answer the middle that mirrors, and let the 8 places ask it. It is another question than RP180,
+      which takes the held cell nearest the mean of a group of cells.
 - [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
       (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
       that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
@@ -550,13 +555,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `PropLanding.Cut` reports by hand what
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
-
-- [ ] **WE285 — The bench a room finding suggests can raise the high side of a step.** "Wool room level with ground" adds a
-  Level modifier at the floor of the room (`Clearing.Level`). On a synthetic board with ground at height 9 west of x -10
-  and 5 east of it, and a wool room over x -15 to -6, z 5 to 14, the bench at 9 brings the low half to 9 but lifts the
-  high half to 13 at (-16, 4) to (-11, 4). The room then stands 3 blocks over the ground beside it and the finding comes
-  back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
-  clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE287 — The goal read names what laid blocks in its own words.** `GoalAnswer` writes "mostly by <step>, such as (x, y, z)"
   from `Contents.LaidMost`, while a finding names its causes through `Causes`, copies folded and with shares. Let the goal
