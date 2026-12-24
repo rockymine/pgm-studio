@@ -43,7 +43,7 @@ internal static class Readings
     internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, Other? against, int broken)
     {
         if (Line(space, subject) is null) return null;
-        var over = space.Taking.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How == Taken.Replaced && loss.Piece.Built).ToList();
+        var over = space.Taking.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How == Taken.Replaced && !loss.Piece.Paved).ToList();
         return over.Count == 0 ? [] : [Of(over, over.Sum(loss => loss.Courses.Count), "laid over", loss => loss.Piece)];
     }
 

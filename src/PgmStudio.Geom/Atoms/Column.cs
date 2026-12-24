@@ -78,6 +78,9 @@ public readonly record struct Column(int X, int Z) : IComparable<Column>
     /// the two axis spans, so a column beside or on a corner is one step away and the column itself none.</summary>
     public int StepsTo(Column other) => Math.Max(Math.Abs(other.X - X), Math.Abs(other.Z - Z));
 
+    /// <summary>The fewest steps from this column to <paramref name="other"/> from side to side, without a diagonal step.</summary>
+    public int SideStepsTo(Column other) => Math.Abs(other.X - X) + Math.Abs(other.Z - Z);
+
     /// <summary>The straight-line distance between the two columns' centres, in blocks.</summary>
     public double DistanceTo(Column other)
     {

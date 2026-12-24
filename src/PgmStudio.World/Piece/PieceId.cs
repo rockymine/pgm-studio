@@ -28,6 +28,10 @@ public readonly record struct PieceId(string Kind, string Unit, int Image)
     [JsonIgnore]
     public bool OfTheGround => Array.IndexOf(PieceKinds.OfTheGround, Kind) >= 0;
 
+    /// <summary>Whether a road paves the piece: of a <see cref="PieceKinds.Paved"/> kind.</summary>
+    [JsonIgnore]
+    public bool Paved => Array.IndexOf(PieceKinds.Paved, Kind) >= 0;
+
     /// <summary>Whether the piece builds a body: neither ground, grown dressing nor an object.</summary>
     [JsonIgnore]
     public bool Built => !OfTheGround && Array.IndexOf(PieceKinds.Grown, Kind) < 0 && Kind != PieceKinds.Object;

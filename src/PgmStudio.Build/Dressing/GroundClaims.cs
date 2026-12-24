@@ -12,7 +12,7 @@ public enum KeepOut
     Spawn,
     /// <summary>A wool room, its spawn or one of its monuments.</summary>
     WoolRoom,
-    /// <summary>A stated wall, iron cube, chest, redstone line, capture point pad or kept-clear shape.</summary>
+    /// <summary>A stated wall, iron cube, chest, redstone line or kept-clear shape.</summary>
     Structure,
     /// <summary>A column whose surface block a stamp step laid, as the build record says.</summary>
     Built,

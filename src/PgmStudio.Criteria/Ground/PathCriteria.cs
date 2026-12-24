@@ -16,9 +16,9 @@ public static class PathCriteria
         "Each block of a path is at most one step up or down from the one before.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Along, MeasureValue.Greatest),
         Limit.Most(nameof(Step.MaxWalk), Step.MaxWalk, MeasureUnit.Blocks));
 
-    /// <summary>A path lays at most <see cref="Overlaid"/> blocks over blocks a built piece laid.</summary>
+    /// <summary>A path lays at most <see cref="Overlaid"/> blocks over a piece outside <see cref="PieceKinds.Paved"/>.</summary>
     public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("path over nothing built", CriteriaGroups.Ground,
-        "A path lays at most Overlaid blocks over blocks a built piece laid.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
+        "A path lays at most Overlaid blocks over blocks of a piece that is neither ground, a fluid nor a road.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
 
     /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
     public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("stroke outside buildings", CriteriaGroups.Ground,
@@ -27,18 +27,18 @@ public static class PathCriteria
 
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = Criterion.Complaint("road ends at place", CriteriaGroups.Ground,
-        "A road ends within PlaceReach blocks of an objective, a house, the door of a stated recipe, a cave mouth, another road or the void.",
+        "A road meets an objective, a house, the door of a stated recipe, a cave mouth, another road or the void at both ends, with at least half its width.",
         Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Line),
-        Limit.Most(nameof(PlaceReach), PlaceReach, MeasureUnit.Blocks)) with
+        Limit.Most(nameof(ShortOfPlace), ShortOfPlace, MeasureUnit.Blocks)) with
     {
         Against = Other.AnyOf([.. PieceKinds.Objectives.Prepend(PieceKinds.House).Select(kind => Subject.Each(kind)), Subject.Each(PieceKinds.Object, StampParts.Door)]),
         Alias = DressingRules.RoadEnd,
     };
 
-    /// <summary>How far from a place the end of a road may lie.</summary>
-    public const int PlaceReach = 3;
+    /// <summary>How many blocks short of a place half the width of a road may end.</summary>
+    public const int ShortOfPlace = 0;
 
-    /// <summary>How many blocks of a built piece a path may lay over.</summary>
+    /// <summary>How many blocks of a piece that is neither ground, a fluid nor a road a path may lay over.</summary>
     public const int Overlaid = 0;
 
     /// <summary>The height difference across a path at which it tilts.</summary>

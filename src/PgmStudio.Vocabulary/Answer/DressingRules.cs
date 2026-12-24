@@ -32,10 +32,10 @@ public static class DressingRules
         Name = "road cut by a building", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string RouteCrossed = "DR-CROSS";
 
-    /// <summary>An end of a road's line is more than 3 blocks from every objective, spawn, building, cave mouth, other
-    /// road, door part of a stated recipe and edge of the ground beside the void.</summary>
-    /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until each end is within 3 blocks of what
-    /// the message names, or of another objective, spawn, building, cave mouth, road or edge of the ground.</remarks>
+    /// <summary>An end of a road lays less than half its width beside an objective, spawn, building, cave mouth, other
+    /// road, door part of a stated recipe or edge of the ground beside the void.</summary>
+    /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until half its width touches what the
+    /// message names, or another objective, spawn, building, cave mouth, road or edge of the ground, at each end.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoadEnd = "DR-END";
 

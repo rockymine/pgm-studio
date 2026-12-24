@@ -269,7 +269,7 @@ public sealed class PlainCriteriaTests
         foreach (var (carve, cell, floor, top) in new[] { ("mouth", (0, 20), 4, 8), ("tunnel", (10, 20), 2, 4) })
             record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, new PieceId(PieceKinds.Carve, carve, 0))
                 { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [cell] = CourseSet.Span(floor, top) })] });
-        record.Road(good, [(2, 2), (12, 0), (40, 5)], 8);
+        record.Road(good, [(2, 2), (12, 1), (40, 5)], 8);
         record.Road(joins, [(0, 20), (12, 0)], 8);
         record.Road(bad, [(10, 20), (-10, 0)], 8);
 
@@ -279,25 +279,61 @@ public sealed class PlainCriteriaTests
         await Assert.That(faults[0].Where.Select(block => (block.X, block.Z))).IsEquivalentTo([(10, 20), (-10, 0)]);
     }
 
-    /// <summary>An end lies on a place up to three blocks from it, and further off the nearest place is named.</summary>
+    /// <summary>The paving at an end touches a place side to side, and short of one the nearest is named.</summary>
     [Test]
-    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 0, true)]
-    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 3, true)]
-    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 4, false)]
-    [Arguments(PieceKinds.Object, StampParts.Door, 1, true)]
-    [Arguments(PieceKinds.Object, "wall", 1, false)]
-    public async Task A_road_ends_near_a_pad_or_the_door_of_a_recipe(string kind, string part, int distance, bool ends)
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 3, 0, 0)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 3, 3, 1)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 4, 0, 1)]
+    [Arguments(PieceKinds.ControlPoint, StampParts.Pad, 6, 0, 3)]
+    [Arguments(PieceKinds.Object, StampParts.Door, 3, 0, 0)]
+    [Arguments(PieceKinds.Object, "wall", 3, 0, 20)]
+    public async Task The_paving_of_a_road_touches_a_pad_or_the_door_of_a_recipe(string kind, string part, int x, int z, int gap)
     {
         var (road, place) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(kind, "p", 0));
         var record = Field(top: 8);
         record.LayRect(-2, -2, 2, 2, 8, 9, place, part);
-        record.Road(road, [(40, 5), (2 + distance, 0)], 8);
+        record.Road(road, [(40, 5), (x, z)], 8);
 
         var faults = Failing.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace);
 
-        await Assert.That(faults.Select(fault => fault.Subject.Piece)).IsEquivalentTo(ends ? new PieceId?[0] : [road]);
-        if (!ends && kind == PieceKinds.ControlPoint)
-            await Assert.That(faults[0].Raised().Message).Contains($"4 blocks from {place} at (2, 0)").And.Contains("a road ends at house, spawn");
+        await Assert.That(faults.Select(fault => fault.Measured)).IsEquivalentTo(gap == 0 ? new double?[0] : [gap]);
+        if (gap > 0 && kind == PieceKinds.ControlPoint)
+            await Assert.That(faults[0].Raised().Message).Contains($"short of {place} at (2, ").And.Contains("a road ends at house, spawn");
+    }
+
+    /// <summary>A road meets another by its band, and runs short of the void one column before the edge.</summary>
+    [Test]
+    [Arguments(14, 40, true)]
+    [Arguments(15, 40, false)]
+    [Arguments(14, 39, false)]
+    public async Task A_road_meets_the_band_of_another_and_the_edge_of_the_land(int from, int to, bool holds)
+    {
+        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var record = Field(top: 8);
+        record.Stroke(other, [(12, -20), (12, 40)]);
+        record.LayRect(11, -20, 13, 40, 8, 8, other, StampParts.Paving);
+        record.Stroke(road, [(from, 5), (to, 5)]);
+        record.LayRect(from, 4, to, 6, 8, 8, road, StampParts.Paving);
+
+        await Fails(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace, holds ? [] : [road]);
+    }
+
+    [Test]
+    [Arguments(6, true)]
+    [Arguments(5, true)]
+    [Arguments(4, false)]
+    public async Task A_road_meets_another_by_half_its_width_and_not_by_a_corner(int lastRow, bool holds)
+    {
+        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var record = Field(top: 8);
+        record.Stroke(other, [(12, -40), (12, lastRow)]);
+        record.LayRect(11, -40, 13, lastRow, 8, 8, other, StampParts.Paving);
+        record.Stroke(road, [(14, 5), (40, 5)]);
+        record.LayRect(14, 4, 40, 6, 8, 8, road, StampParts.Paving);
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends[0].Gap == 0).IsEqualTo(holds);
     }
 
     [Test]

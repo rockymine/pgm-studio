@@ -135,7 +135,6 @@ public static class DressingScope
         Keep(Columns.Of(built.Concat(pieces)), KeepOut.Beside);
         foreach (var cell in pieces) blocked[cell] = KeepOut.Piece;
         foreach (var cell in built) blocked[cell] = KeepOut.Built;
-        foreach (var cell in Over(record, surfaceTop, PieceKinds.ControlPoint)) blocked[cell] = KeepOut.Structure;
 
         var approach = regions[PlayRegions.DoorApproach];
         return (x, z) => blocked.TryGetValue((x, z), out var why) ? why

@@ -20,6 +20,7 @@ public sealed class ColumnsTests
     {
         await Assert.That(new Column(2, 3).StepsTo(new Column(2, 3))).IsEqualTo(0);
         await Assert.That(new Column(0, 0).StepsTo(new Column(1, 1))).IsEqualTo(1);
+        await Assert.That(new Column(0, 0).SideStepsTo(new Column(-1, 1))).IsEqualTo(2);
         await Assert.That(new Column(-2, 5).StepsTo(new Column(3, 2))).IsEqualTo(5);
     }
 

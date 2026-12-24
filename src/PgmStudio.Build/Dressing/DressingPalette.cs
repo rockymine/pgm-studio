@@ -110,10 +110,6 @@ public static class DressingPalette
         is Blocks.Bedrock or Blocks.Obsidian or Blocks.Wool or Blocks.GoldBlock or Blocks.IronBlock
         or Blocks.EmeraldBlock or Blocks.Chest or Blocks.StainedGlass or Blocks.StainedGlassPane or Blocks.Air;
 
-    /// <summary>Every block <see cref="IsStamp"/> names, in any variant.</summary>
-    public static readonly IReadOnlyList<(int Id, int? Data)> Stamped =
-        [.. Enumerable.Range(0, 256).Where(IsStamp).Select(id => (id, (int?)null))];
-
     // ── trees ───────────────────────────────────────────────────────────────────
     /// <summary>The bit that stops the game checking a leaf block for decay. A built map has no growing tree
     /// behind its leaves, so without this the whole crown disappears shortly after the map loads.</summary>

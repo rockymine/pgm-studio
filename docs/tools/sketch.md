@@ -2344,9 +2344,13 @@ declaration. Marking every stroke a claiming one is how a board ends up with now
 
 **A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, a
 monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land, or the part
-named `door` of a stated recipe labelled `object`. An end up to 3 blocks from one counts. The complaint `road ends at place` (`DR-END`)
-names each end further off with the nearest place and its distance. A road paves up to a capture point's pad and
-leaves the pad whole, so its line may run onto the pad.
+named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
+corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
+(`DR-END`) names each end that stops short with the nearest place and the blocks between.
+
+**A road repaints the ground, fluids and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
+boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. A road
+across water or lava lies on it as a causeway. The kinds are `PieceKinds.Paved`. The complaint `path over nothing built` asks the built map the same.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points

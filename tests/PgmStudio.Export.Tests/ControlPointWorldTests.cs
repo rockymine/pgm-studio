@@ -3,6 +3,7 @@ using PgmStudio.Vocabulary;
 using System.Text.Json;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Measures;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -94,6 +95,33 @@ public sealed class ControlPointWorldTests
 
         await Assert.That(laid).IsEquivalentTo([Blocks.StainedClay]);
         await Assert.That(built.World.GetBlock(pad.MinX - 1, pad.MinY, -1).Id).IsEqualTo(Blocks.HardenedClay);
+    }
+
+    /// <summary>A road through every kind of piece on its way repaints the ground between them and nothing else.</summary>
+    [Test]
+    public async Task A_road_repaints_the_ground_and_no_block_of_a_piece()
+    {
+        var board = new TestBoard(name: "Road Probe").Land(-40, -40, 40, -5, 8).Spawn(new Rectangle(10, -30, 20, -20), new Pt(15, 8, -25), 0, Side.South)
+            .Wool(new Rectangle(-20, -30, -10, -20), new Pt(-15, 8, -25), Side.South);
+        SketchLayout Drawn(params PgmStudio.Build.Dressing.PlacedProp[] props)
+        {
+            var layout = board.Layout();
+            layout.Dressing = JsonSerializer.Deserialize<JsonElement>(PgmStudio.Build.Dressing.DressingJson.Serialize(new PgmStudio.Build.Dressing.DressingDoc { Props = [.. props] }));
+            return layout;
+        }
+        var road = new PgmStudio.Build.Dressing.StrokeProp
+        {
+            Id = "road", Radius = 3, ClaimsGround = true, Points = [[-38, -25], [38, -25]], Pave = new PgmStudio.Build.Painting.SolidMaterial(Blocks.HardenedClay),
+        };
+        var (bare, paved) = (WorldBuilder.Build(Drawn().ToJson(), board.Intent()), WorldBuilder.Build(Drawn(road).ToJson(), board.Intent()));
+
+        var kinds = Losses.Of(paved.Provenance).Where(loss => loss.By.Piece.Kind == PieceKinds.Stroke).Select(loss => loss.Piece.Kind).Distinct();
+        await Assert.That(kinds.Except(PieceKinds.Paved)).IsEmpty();
+        foreach (var kind in PieceKinds.Rooms)
+            foreach (var (cell, held) in bare.Provenance.Every.Where(entry => entry.Held.Piece.Kind == kind))
+                foreach (var y in held.Courses.Courses())
+                    await Assert.That(paved.World.GetBlock(cell.X, y, cell.Z)).IsEqualTo(bare.World.GetBlock(cell.X, y, cell.Z));
+        await Assert.That(paved.World.GetBlock(0, 7, -25).Id).IsEqualTo(Blocks.HardenedClay);
     }
 
     /// <summary>The board with a road straight across <paramref name="acrossZ"/>, paved in a block PGM leaves
