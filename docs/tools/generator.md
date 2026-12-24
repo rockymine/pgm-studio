@@ -66,13 +66,13 @@ page starts and `count` how many boards it returns (clamped 1–48; the page ask
 deterministic one chosen for that reason rather than the platform's, and no clock or identifier enters it.
 Sampling *order* is part of the promise: draws come off in one fixed sequence, so inserting a draw anywhere
 re-rolls every seed downstream of it. That is why any change to composition geometry bumps
-`ComposerVersion.Current` — `ringed-regions-1` today — and why the version rides on every library board.
+`ComposerVersion.Current` — `line-before-the-door-1` today — and why the version rides on every library board.
 
 The descriptor is the card's identity and the whole of what making a map needs:
 
 ```json ComposeRequestDto
 { "players": 12, "teams": 2, "symmetry": "rot_180", "cell": 4, "seed": 0,
-  "composerVersion": "ringed-regions-1", "schema": 1 }
+  "composerVersion": "line-before-the-door-1", "schema": 1 }
 ```
 
 `schema` is the descriptor's own shape version, bumped if these fields change, so an old stored descriptor
@@ -228,15 +228,16 @@ stack, so the floor stays at the piece's own surface and the ground round it is 
 
 **The intent** (`MapIntent`) is the gameplay. Teams come from the red/blue/yellow/green palette in orbit order.
 Each spawn fans to one per team, with its yaw fanned from the facing; each wool fans team-outer, its entries
-the room's land seams and build-zone frontages. Both carry the same two rectangles, and they say different
-things: **`Protection`** is the whole piece — the anti-grief region *and* the ground the room is framed on,
-rather than the stamped cube — and the building raised on it is the default one, since a composed board states
-none. The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
+the room's land seams and build-zone frontages. A spawn's **`Protection`** is its whole piece, and the building raised
+on it is the default one. A wool room states its **`House`**: its piece less one block on every side. Its `Protection` is
+the piece, moved out on each side with a door until the edge is `WoolRoomCriteria.LineRoomLeast` blocks past the house.
+One block then lies free between the door and the redstone line. A side without a door keeps the edge of the piece, and
+no ground is added. The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
 measure. The observer sits at `(0, surface + 15, 0)`, and the intent's `meta` carries the board's name.
 
 The intent also carries the **structure directives** the world export stamps verbatim, computed on the
-authored unit and fanned in absolute block coordinates: the entrance redstone row inside each room along
-every entry seam, and the approach walls. When the
+authored unit and fanned in absolute block coordinates: the entrance redstone row along every entry seam, on the last row
+of the room's protection, and the approach walls. When the
 generator hands a board over it additionally pre-fills island team ownership (`IslandAssignment`) — a spawn's team
 owns its island, else a wool's owner, else neutral — so Configure opens pre-assigned.
 

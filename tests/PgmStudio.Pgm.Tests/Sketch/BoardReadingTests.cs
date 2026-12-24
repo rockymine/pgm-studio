@@ -82,6 +82,20 @@ public sealed class BoardReadingTests
     }
 
     [Test]
+    public async Task A_cell_a_wool_room_covers_half_of_is_no_room_in_cells()
+    {
+        var stated = PlayIds.Assign(Board.Intent());
+        var intent = stated with
+        {
+            Wools = [.. stated.Wools!.Select(wool => wool is { Stamp.Image: 0, Color: "pink" } ? wool with { Protection = [new Rectangle(39, 20, 50, 30)] } : wool)],
+        };
+        var coarse = BoardReading.Regions(BoardDeriver.Derive(SketchGround.Of(Board.Layout().ToJson(), intent, 2)!), intent);
+
+        await Assert.That(coarse.Single(region => region is { Word: BoardRegions.Lane, Team: "red" } && region.Columns.Bounds.MinX > 0).Columns)
+            .IsEqualTo(Columns.Of(new ColumnRect(30, 20, 40, 30)));
+    }
+
+    [Test]
     public async Task A_region_word_names_each_region_as_a_subject_and_the_count_is_read_on_the_map_or_for_each_team()
     {
         var space = Space(Regions());

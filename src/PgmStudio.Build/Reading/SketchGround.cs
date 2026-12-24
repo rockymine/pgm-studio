@@ -17,29 +17,30 @@ public static class SketchGround
 {
     /// <summary>The ground the layout and the intent's play pieces make, <paramref name="cell"/> blocks to a cell;
     /// null where the layout builds nothing. A cell of several blocks stands where more than half its blocks do,
-    /// owned by the owner and the team most of them carry, and is buildable where more than half of them are.</summary>
+    /// owned by the owner and the team most of them carry, and is buildable, or a room's, where more than half of them are.</summary>
     public static BoardGround? Of(string layoutJson, MapIntent intent, int cell)
     {
         var blocks = Of(layoutJson, intent);
         if (blocks is null || cell <= 1) return blocks;
         var half = cell * cell / 2;
         Column Coarse(Column block) => Column.CellHolding(block.X, block.Z, cell);
+        HashSet<Column> Most(IEnumerable<Column> covered) => covered.GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet();
 
         var filled = new Dictionary<Column, (string Owner, int K)>();
         foreach (var group in blocks.Filled.GroupBy(entry => Coarse(entry.Key)).Where(group => group.Count() > half))
-            filled[group.Key] = (Most(group.Select(entry => entry.Value.Owner)), Most(group.Select(entry => entry.Value.K)));
-        var build = blocks.Build.GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet();
+            filled[group.Key] = (Commonest(group.Select(entry => entry.Value.Owner)), Commonest(group.Select(entry => entry.Value.K)));
+        var build = Most(blocks.Build);
         var rooms = blocks.WoolRooms
             .Select(room => room with
             {
-                Cells = room.Cells.Select(Coarse).ToHashSet(),
-                Walls = (room.Walls ?? new HashSet<Column>()).GroupBy(Coarse).Where(group => group.Count() > half).Select(group => group.Key).ToHashSet(),
+                Cells = Most(room.Cells),
+                Walls = Most(room.Walls ?? new HashSet<Column>()),
             })
             .ToList();
         return new BoardGround(cell, filled, build, blocks.SpawnOwners, blocks.WoolOwners, rooms);
     }
 
-    private static T Most<T>(IEnumerable<T> values) where T : notnull =>
+    private static T Commonest<T>(IEnumerable<T> values) where T : notnull =>
         values.GroupBy(value => value).OrderByDescending(group => group.Count()).First().Key;
 
     /// <summary>The ground the layout and the intent's play pieces make, one block to a cell; null where the

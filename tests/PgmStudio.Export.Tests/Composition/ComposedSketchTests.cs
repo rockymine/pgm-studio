@@ -1,6 +1,9 @@
 using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
+using PgmStudio.Criteria;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
 
 namespace PgmStudio.Export.Tests.Composition;
 
@@ -56,6 +59,39 @@ public sealed class ComposedSketchTests
             }
         }
         await Assert.That(copies).IsGreaterThan(0);
+    }
+
+    [Test]
+    public async Task A_wool_rooms_zone_reaches_past_its_doors_alone_and_its_line_lies_on_the_edge()
+    {
+        var doors = 0;
+        foreach (var (players, seed) in Sweep())
+        {
+            var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
+            var intent = ComposedSketch.Of(stages).Intent;
+            var lines = intent.Structures!.RedstoneLines.Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)])).ToList();
+            var rooms = stages.Plan.Wools.Select(wool => stages.Plan.Rects.Single(rect => rect.Id == wool.RectId).Rect.Scaled(stages.Plan.Cell)).ToList();
+            foreach (var (wool, at) in intent.Wools!.Where(wool => wool.Stamp.Image == 0).Select((wool, at) => (wool, at)))
+            {
+                var because = $"{wool.Stamp} @ {players}p seed {seed}";
+                var frame = RoomFraming.WoolFrame(wool, null);
+                var zone = wool.Protection.Ground().Bounds;
+                await Assert.That(frame.Footprint).IsEqualTo(rooms[at].Grown(-RoomFrames.DefaultGap)).Because($"the house keeps its size, {because}");
+                foreach (var side in Sides.All)
+                {
+                    var open = frame.Doors.Any(door => door.Edge == side);
+                    var gap = open ? WoolRoomCriteria.LineRoomLeast : RoomFrames.DefaultGap;
+                    await Assert.That(zone.Across(side)).IsEqualTo(Reach(frame.Footprint, side, gap, zone)).Because($"{side}, {because}");
+                    if (!open) continue;
+                    doors++;
+                    await Assert.That(lines.Any(line => zone.Strip(side, -1).Intersect(line) == line)).IsTrue().Because($"line on the {side} edge, {because}");
+                }
+            }
+        }
+        await Assert.That(doors).IsGreaterThan(0);
+
+        static Span Reach(ColumnRect house, Side side, int gap, ColumnRect zone) =>
+            side.Positive() ? new(zone.Across(side).Min, house.Across(side).Max + gap) : new(house.Across(side).Min - gap, zone.Across(side).Max);
     }
 
     /// <summary>What a composed board compiles to is a stack of one, so the composer and a hand-drawn flat
