@@ -248,7 +248,8 @@ public partial class ReviewPreflightStep
     private string ProtDash => $"{F(Math.Max(1.0, Span * 0.012))} {F(Math.Max(0.8, Span * 0.009))}";   // dashed protection outline
 
     // Triangle polygon points around a centre: a flag post, set apart from the spawn circle and the wool square.
-    private string Triangle(double x, double z) => Mark(x, z, (0, -1.2), (1.1, 1), (-1.1, 1));
+    private string Triangle(double x, double z) =>
+        $"{F(x)},{F(z - MarkerR * 1.2)} {F(x + MarkerR * 1.1)},{F(z + MarkerR)} {F(x - MarkerR * 1.1)},{F(z + MarkerR)}";
 
     // The legend names only what the picture draws, each as its mark and its name.
     private static IEnumerable<(string Key, string Label)> Legend(MapView v)
@@ -267,10 +268,11 @@ public partial class ReviewPreflightStep
     }
 
     // Diamond polygon points around a centre (distinguishes a monument from the wool square / spawn circle).
-    private string Diamond(double x, double z) => Mark(x, z, (0, -1), (1, 0), (0, 1), (-1, 0));
-
-    private string Mark(double x, double z, params (double X, double Z)[] corners) =>
-        Ring([.. corners.Select(corner => (new Vec3(corner.X, 0, corner.Z) * MarkerR).Moves(x, z))]);
+    private string Diamond(double x, double z)
+    {
+        var r = MarkerR;
+        return $"{F(x)},{F(z - r)} {F(x + r)},{F(z)} {F(x)},{F(z + r)} {F(x - r)},{F(z)}";
+    }
 
     // SVG coords must use '.' regardless of the WASM thread's culture.
     private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);

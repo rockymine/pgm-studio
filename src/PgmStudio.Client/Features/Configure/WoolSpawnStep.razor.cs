@@ -7,6 +7,7 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
 
@@ -98,7 +99,7 @@ public partial class WoolSpawnStep
             return w.HasRoom
                 ? held.Where(source => w.Rooms.Any(r => RegionSpan.HoldsBlock(r, source.X, source.Z)))
                       .OrderByDescending(source => source.Count).FirstOrDefault()
-                : held.OrderBy(source => Away(w, new Column(source.X, source.Z).At(0))).FirstOrDefault();
+                : held.OrderBy(source => Away(w, new Column(source.X, source.Z).Centre)).FirstOrDefault();
         }
         catch (HttpRequestException) { return null; }
     }
@@ -189,14 +190,14 @@ public partial class WoolSpawnStep
         Write();
     }
 
-    private static double Away(W.Wool wool, Vec3 point) => (new Vec3(wool.SpawnX, point.Y, wool.SpawnZ) - point).Length;
+    private static double Away(W.Wool wool, double[] point) => Polyline.Length([[wool.SpawnX, wool.SpawnZ], point]);
 
     private IEnumerable<(W.Wool Wool, double X, double Z)> Partners(W.Wool authored)
     {
         for (var k = 1; k < fold.Order; k++)
         {
             var (x, z) = fold.Point(authored.SpawnX, authored.SpawnZ, k);
-            var partner = wools.Where(o => o != authored && o.Owner != anchorTeam).MinBy(o => Away(o, new Vec3(x, 0, z)));
+            var partner = wools.Where(o => o != authored && o.Owner != anchorTeam).MinBy(o => Away(o, [x, z]));
             if (partner is not null) yield return (partner, x, z);
         }
     }
