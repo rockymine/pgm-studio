@@ -229,6 +229,9 @@ Flat materials for now — a later task may add a surface palette. Handle stacke
 **Structures sit on top of the existing terrain** — a cube/monument base rests on the terrain surface Y at its
 footprint, never embedded in or floating above it.
 
+**The surfaces of the ground are read from the log**, layer by layer, once the ground stage has laid it
+(`TerrainBuilder.Read`). A layer cut down to nothing in a column keeps the height it was solved at there.
+
 ---
 
 ## 2. Room shell template (the shipped styles)

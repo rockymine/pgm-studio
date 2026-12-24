@@ -243,12 +243,19 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_map_without_ground_keeps_a_build_height()
+    {
+        var map = PieceReader.Read(new MapIntent(), Options(Fold.None) with { StopAfter = BuildStages.Ground }, BuildGround.Of([]));
+        await Assert.That(map.Pieces.Select(piece => piece.Id)).Contains(GroundPieces.Rest);
+        await Assert.That(WorldBuilder.BuildOn(map).Standing.BuiltHeight).IsEqualTo(BuildCeiling.OverGround);
+    }
+
+    [Test]
     public async Task A_piece_whose_parent_is_not_built_is_left_out_and_named()
     {
         var map = PieceReader.Read(new MapIntent(), Options(Fold.None), Ground);
-        var none = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
-        var terrain = new BuiltTerrain(new VoxelWorld(), new WorldProvenance(), new Dictionary<Column, int>(), none, none);
-        var site = new BuildSite(map, terrain, new Standing(map.Intent, terrain.Record));
+        var log = new WorldProvenance();
+        var site = new BuildSite(map, new VoxelWorld(), log, new Standing(map.Intent, log));
         var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings(new BlockSize(1, 1, 1)), Material: "obsidian");
         var chest = new Piece(new PieceId(PieceKinds.Chest, "destroyable:gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(5)), goal.Id, Settings: new ChestSettings([]));
 
@@ -257,12 +264,12 @@ public sealed class PieceListTests
         var said = site.Answers.Single(answer => answer.Rule == ExportRules.WithoutItsParent);
         await Assert.That(said.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(said.SubjectIds).IsEquivalentTo([$"{chest.Id}", $"{goal.Id}"]);
-        await Assert.That(terrain.Record.Listed(chest.Id)).IsNull();
+        await Assert.That(log.Listed(chest.Id)).IsNull();
 
         site.Lay(goal);
         site.Lay(chest);
         await Assert.That(site.Answers.Count(answer => answer.Rule == ExportRules.WithoutItsParent)).IsEqualTo(1);
-        await Assert.That(terrain.Record.Listed(chest.Id)).IsNotNull();
+        await Assert.That(log.Listed(chest.Id)).IsNotNull();
     }
 
     [Test]
