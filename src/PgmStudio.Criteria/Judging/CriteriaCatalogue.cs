@@ -28,9 +28,9 @@ public static class CriteriaCatalogue
         return [.. All.Where(asked.Contains).SelectMany(criterion => OnceAProp(Criteria.Judge.Ask(space, criterion)))];
     }
 
-    /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>
-    public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece) =>
-        OfPlacement(space, piece)
+    /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, of all or those <paramref name="among"/>, in order.</summary>
+    public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece, IReadOnlyList<Criterion>? among = null) =>
+        OfPlacement(space, piece).Where(criterion => among?.Contains(criterion) != false)
             .SelectMany(criterion => Criteria.Judge.Ask(space, criterion, piece.Id)).Where(judgement => !judgement.Met);
 
     /// <summary>The criteria asked of <paramref name="piece"/> when it is placed.</summary>

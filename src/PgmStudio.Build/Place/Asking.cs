@@ -12,10 +12,11 @@ public static class Asking
     /// <param name="space">The build so far.</param>
     /// <param name="images">Each image with the step that lays it.</param>
     /// <param name="remarks">Takes every criterion the images fail that keeps nothing out.</param>
-    public static Finding? Stops(Space space, IReadOnlyList<(Piece Piece, BuildStep Step)> images, List<Finding> remarks)
+    /// <param name="among">The only criteria asked, or null for all of them.</param>
+    public static Finding? Stops(Space space, IReadOnlyList<(Piece Piece, BuildStep Step)> images, List<Finding> remarks, IReadOnlyList<Criterion>? among = null)
     {
         var standing = space with { Record = space.Record.With(images) };
-        return First(images.SelectMany(image => CriteriaCatalogue.AtPlacement(standing, image.Piece)), remarks);
+        return First(images.SelectMany(image => CriteriaCatalogue.AtPlacement(standing, image.Piece, among)), remarks);
     }
 
     /// <summary>What keeps a prop from being laid over the blocks it loses to other pieces, or null.</summary>
