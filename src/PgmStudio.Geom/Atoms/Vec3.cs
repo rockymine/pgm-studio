@@ -23,6 +23,13 @@ public readonly record struct Vec3(double X, double Y, double Z)
         return new(X * cosTurn - Z * sinTurn, Y, Z * cosTurn + X * sinTurn);
     }
 
+    /// <summary>Turned about the vertical by a turn of the grid, its height kept.</summary>
+    public Vec3 Turned(Turn turn)
+    {
+        var (x, z) = turn.Linear(X, Z);
+        return new(x, Y, z);
+    }
+
     /// <summary>How far this reaches along a direction of unit length.</summary>
     public double Dot(Vec3 along) => X * along.X + Y * along.Y + Z * along.Z;
 

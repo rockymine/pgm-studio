@@ -671,6 +671,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   ids and belongs with the named block groups. `SnowOverlay.LayerAt` and `SnowOverlay.OpenGround` are readings of the site
   written in the cover. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WS108 — The isometric's faces ask `Shape.Area` for their pixels.** `BoardIsometric.Spans` fills a face by hand.
+  Both test a pixel at its centre and differ only where a centre lies exactly on an edge: at scales 1, 3, 7, 11 and 15 of
+  1 to 16, by a few pixels a face. 3 is the default scale, so every picture changes slightly. Look at one before and after,
+  and check that two adjoining faces leave no gap. `docs/world-scan/read-backs.md`.
+
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one
   reader that takes the least, the most and the absent value. `docs/world-scan/read-backs.md`.

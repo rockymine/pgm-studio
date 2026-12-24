@@ -251,8 +251,7 @@ public sealed class EyeScene
 
         bool Sees(Vec3 eye, Vec3 way)
         {
-            var (acrossX, acrossZ) = Turn.Clockwise.Linear(way.X, way.Z);
-            var (target, flank) = (at.At(middle), new Vec3(acrossX, 0, acrossZ) * 1.5);
+            var (target, flank) = (at.At(middle), way.Turned(Turn.Clockwise) * 1.5);
             Vec3[] sights = [target, target + flank, target - flank, at.At(topY + 0.9)];
             return !sights.Any(sight => Blocked(eye, sight, reach)) && !Crowded(eye, way);
         }
@@ -580,9 +579,7 @@ public sealed class EyeScene
         public static Lens Of(EyeCamera camera, int pixelsWide, int pixelsHigh)
         {
             var forward = Heading.Direction(camera.Yaw, camera.Pitch);
-            var level = Heading.Direction(camera.Yaw, 0);
-            var (rightX, rightZ) = Turn.Clockwise.Linear(level.X, level.Z);
-            var right = new Vec3(rightX, 0, rightZ);
+            var right = Heading.Direction(camera.Yaw, 0).Turned(Turn.Clockwise);
             var up = right.Cross(forward);
             if (up.Y < 0) up *= -1;
             return new Lens(forward, right, up, Math.Tan(camera.Fov * Math.PI / 360), pixelsWide, pixelsHigh);

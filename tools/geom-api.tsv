@@ -827,6 +827,7 @@ Vec3.Length	A9		geom-manifest
 Vec3.Moves(double,double)	A9	Where a move by it along the ground carries a point.	
 Vec3.Normalized	A9		geom-manifest
 Vec3.Scaled(Vec3)	A9	Each part multiplied by the same part of shares.	
+Vec3.Turned(Turn)	A9	Turned about the vertical by a turn of the grid, its height kept.	
 Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x toward z.	
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest

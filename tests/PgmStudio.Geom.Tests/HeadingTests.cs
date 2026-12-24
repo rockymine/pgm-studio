@@ -119,4 +119,11 @@ public sealed class HeadingTests
         await Assert.That(one.Cross(other).Dot(one)).IsEqualTo(0).Within(1e-12);
         await Assert.That(one.Cross(other).Dot(other)).IsEqualTo(0).Within(1e-12);
     }
+
+    [Test]
+    public async Task A_direction_turns_with_the_grid_and_keeps_its_height()
+    {
+        await Assert.That(new Vec3(0.3, 2, 0.7).Turned(Turn.Clockwise)).IsEqualTo(new Vec3(-0.7, 2, 0.3));
+        await Assert.That(new Vec3(0.3, 2, 0.7).Turned(Turn.FlipZ)).IsEqualTo(new Vec3(0.3, 2, -0.7));
+    }
 }
