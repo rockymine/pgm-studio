@@ -25,10 +25,26 @@ public static class ClaimRaster
         "spawn keep-out", "door approach", "goal clearance", "wool-room keep-out", "structure keep-out",
     ];
 
-    /// <summary>Rows over the board's own surface — its bounding box, one character per cell, void outside
-    /// the surface as a space. <see cref="Rows"/> runs <paramref name="MinZ"/> to its far edge, each row
-    /// <paramref name="MinX"/> to its far edge.</summary>
-    public sealed record Grid(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows);
+    /// <summary>A class for every cell of the rectangle round the board's surface, a space where it has no ground.</summary>
+    /// <param name="MinX">The lowest column along x.</param>
+    /// <param name="MinZ">The lowest column along z.</param>
+    /// <param name="Width">How many cells a row holds.</param>
+    /// <param name="Height">How many rows there are.</param>
+    /// <param name="Rows">The rows, lowest z first, one character a cell.</param>
+    public sealed record Grid(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows)
+    {
+        /// <summary>The columns of the board the grid covers.</summary>
+        internal ColumnRect Board => ColumnRect.FromSize(MinX, MinZ, Width, Height);
+
+        /// <summary>The cells of the grid, counted from its low corner.</summary>
+        internal ColumnRect Cells => ColumnRect.FromSize(0, 0, Width, Height);
+
+        /// <summary>The class of a cell, or null for one with no ground.</summary>
+        internal int? ClassOf(Column cell) => At(Rows[cell.Z][cell.X]);
+
+        /// <summary>The cells of one class.</summary>
+        internal Columns Of(int kind) => Columns.Where(Cells, cell => ClassOf(cell) == kind);
+    }
 
     /// <summary>The class of every cell of <paramref name="surface"/>: its claim, else a goal's clearance, else what keeps it clear.</summary>
     public static Grid Read(
@@ -37,20 +53,10 @@ public static class ClaimRaster
     {
         if (surface.Count == 0) return new Grid(0, 0, 0, 0, []);
         var bounds = ColumnRect.Around(surface.Keys);
-        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ, width = bounds.Width;
         var claimed = ClaimedClasses(placements);
 
-        var rows = new List<string>(maxZ - minZ + 1);
-        for (var z = minZ; z <= maxZ; z++)
-        {
-            var row = new char[width];
-            for (var x = minX; x <= maxX; x++)
-                row[x - minX] = surface.ContainsKey((x, z))
-                    ? TextGrid.Base36(ClassAt((x, z), claimed, keptClearAt, goalClearanceAt))
-                    : ' ';
-            rows.Add(new string(row));
-        }
-        return new Grid(minX, minZ, width, maxZ - minZ + 1, rows);
+        return new Grid(bounds.MinX, bounds.MinZ, bounds.Width, bounds.Depth, Printed(bounds, cell =>
+            surface.ContainsKey(cell) ? TextGrid.Base36(ClassAt(cell, claimed, keptClearAt, goalClearanceAt)) : ' '));
     }
 
     /// <summary>The grid as characters: the scale and the extent, a key naming every class, the ruler and the
@@ -58,8 +64,7 @@ public static class ClaimRaster
     public static string Render(Grid grid, int placed, IReadOnlyList<Finding> declines)
     {
         var text = new StringBuilder();
-        text.Append($"CLAIMS  1 char = 1 block  x {grid.MinX}..{grid.MinX + grid.Width - 1} across, ")
-            .Append($"z {grid.MinZ}..{grid.MinZ + grid.Height - 1} down\n");
+        text.Append($"CLAIMS  1 char = 1 block  {Spans(grid.Board)}\n");
         text.Append("KEY  ")
             .AppendJoin("  ", Classes.Select((name, index) => $"{TextGrid.Base36(index)} {name}"))
             .Append("  space void\n");
@@ -91,32 +96,26 @@ public static class ClaimRaster
     {
         width = Math.Max(1, width);
         depth = Math.Max(1, depth);
-        var near = NearRoute(grid, standoff);
+        var near = standoff > 0 ? grid.Of(Route).Grown(standoff - 1, Neighbours.Eight) : Columns.Empty;
         var after = ReaderTable.PlaceOfProp(kind) ?? int.MaxValue;
         var building = kind == PieceKinds.House ? Crowded(grid) : null;
         var rooted = kind == "tree" ? roots : null;
 
-        var rows = new List<string>(grid.Height);
         var refused = new Dictionary<string, int>();
         var seats = 0;
-        for (var row = 0; row < grid.Height; row++)
+        var rows = Printed(grid.Cells, cell =>
         {
-            var line = new char[grid.Width];
-            for (var column = 0; column < grid.Width; column++)
-            {
-                if (grid.Rows[row][column] == ' ') { line[column] = ' '; continue; }
-                var stopped = Stops(grid, near, after, building, kind == PieceKinds.Boulder,
-                                    kind == PieceKinds.Tree, column, row, width, depth)
-                    ?? (building is not null && level is not null && !Levels(grid, level, column, row, width, depth)
-                        ? DressingRules.SiteNotLevel : null)
-                    ?? (rooted is null || rooted(grid.MinX + column, grid.MinZ + row)
-                        ? null : DressingRules.TreeOnBareGround);
-                if (stopped is null) { line[column] = '1'; seats++; continue; }
-                line[column] = '0';
-                refused[stopped] = refused.GetValueOrDefault(stopped) + 1;
-            }
-            rows.Add(new string(line));
-        }
+            if (grid.ClassOf(cell) is null) return ' ';
+            var footprint = ColumnRect.FromSize(cell.X, cell.Z, width, depth);
+            var (x, z) = cell.Shifted(grid.MinX, grid.MinZ);
+            var stopped = Stops(grid, near, after, building, kind == PieceKinds.Boulder, kind == PieceKinds.Tree, footprint)
+                ?? (building is not null && level is not null && !Levels(level, footprint.Shifted(grid.MinX, grid.MinZ))
+                    ? DressingRules.SiteNotLevel : null)
+                ?? (rooted is null || rooted(x, z) ? null : DressingRules.TreeOnBareGround);
+            if (stopped is null) { seats++; return '1'; }
+            refused[stopped] = refused.GetValueOrDefault(stopped) + 1;
+            return '0';
+        });
 
         string[] still = kind == "tree" ? [DressingRules.TreesTouch]
             : building is null ? []
@@ -131,58 +130,40 @@ public static class ClaimRaster
     private static Finding Declined(string rule, int cells) => new(rule,
         $"{Wording.Count(cells, "cell")} of the board cannot take the footprint", Severity.Decline, Measured: new Measurement(cells, High: 0));
 
-    /// <summary>Whether the box anchored here is level enough for the style to stand on — the pass's own
-    /// <see cref="SiteLevel"/> arithmetic over the same cells. A box with bare ground under it is
-    /// <c>DR-SITE</c>'s, asked before this.</summary>
-    private static bool Levels(Grid grid, Level level, int column, int row, int width, int depth)
+    private static bool Levels(Level level, ColumnRect site)
     {
-        var (lowest, highest, bare) = SiteLevel.Read(level.Ground, Box(grid.MinX + column, grid.MinZ + row, width, depth));
+        var (lowest, highest, bare) = SiteLevel.Read(level.Ground, site.Cells());
         return bare is not null || lowest == int.MaxValue || highest - lowest < level.Limit;
     }
 
-    private static IEnumerable<Column> Box(int minX, int minZ, int width, int depth)
+    private static string? Stops(Grid grid, Columns near, int after, Columns? building, bool boulder, bool tree, ColumnRect footprint)
     {
-        for (var dz = 0; dz < depth; dz++)
-            for (var dx = 0; dx < width; dx++)
-                yield return (minX + dx, minZ + dz);
-    }
-
-    private static string? Stops(Grid grid, bool[] near, int after, Columns? building, bool boulder, bool tree,
-        int column, int row, int width, int depth)
-    {
-        for (var dz = 0; dz < depth; dz++)
-            for (var dx = 0; dx < width; dx++)
+        foreach (var cell in footprint.Cells())
+        {
+            if (!grid.Cells.Contains(cell)) return DressingRules.NoGround;
+            var held = grid.ClassOf(cell);
+            var stopped = held switch
             {
-                int x = column + dx, z = row + dz;
-                if (x >= grid.Width || z >= grid.Height) return DressingRules.NoGround;
-                var held = At(grid.Rows[z][x]);
-                var stopped = held switch
-                {
-                    GoalClearance => ObjectiveRules.PropInClearance,
-                    DoorApproach => DressingRules.KeptClear,
-                    SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building is not null ? null : DressingRules.KeptClear,
-                    Route when building is not null || boulder => null,
-                    Tree when tree => null,
-                    null => DressingRules.NoGround,
-                    _ when held != Free && Places(held.Value) <= after => DressingRules.GroundTaken,
-                    _ => null,
-                };
-                if (building?.Contains(x, z) == true) stopped ??= DressingRules.GroundTaken;
-                stopped ??= near[z * grid.Width + x] ? DressingRules.RoadStandoff : null;
-                if (stopped is not null) return stopped;
-            }
+                GoalClearance => ObjectiveRules.PropInClearance,
+                DoorApproach => DressingRules.KeptClear,
+                SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building is not null ? null : DressingRules.KeptClear,
+                Route when building is not null || boulder => null,
+                Tree when tree => null,
+                null => DressingRules.NoGround,
+                _ when held != Free && Places(held.Value) <= after => DressingRules.GroundTaken,
+                _ => null,
+            };
+            if (building?.Contains(cell) == true) stopped ??= DressingRules.GroundTaken;
+            stopped ??= near.Contains(cell) ? DressingRules.RoadStandoff : null;
+            if (stopped is not null) return stopped;
+        }
         return null;
     }
 
     private const int Eave = 1;
 
-    private static Columns Crowded(Grid grid)
-    {
-        return Held(Structure).Grown(Eave + DressingLimits.StructureClearance, Neighbours.Eight).Union(Held(Fluid).Grown(Eave, Neighbours.Eight));
-
-        Columns Held(int kind) => Columns.Of(Box(0, 0, grid.Width, grid.Height)
-            .Where(cell => At(grid.Rows[cell.Z][cell.X]) == kind));
-    }
+    private static Columns Crowded(Grid grid) =>
+        grid.Of(Structure).Grown(Eave + DressingLimits.StructureClearance, Neighbours.Eight).Union(grid.Of(Fluid).Grown(Eave, Neighbours.Eight));
 
     private static int Places(int claimedClass) => ReaderTable.PlaceOfProp(claimedClass switch
     {
@@ -190,20 +171,10 @@ public static class ClaimRaster
         Tree => PieceKinds.Tree, Boulder => PieceKinds.Chest, Flora => PieceKinds.Flora, _ => "",
     }) ?? int.MinValue;
 
-    /// <summary>Which cells stand nearer a route than the standoff allows: the route's columns grown by one
-    /// step fewer than the standoff, corner steps included, so a cell exactly the standoff away stands.</summary>
-    private static bool[] NearRoute(Grid grid, int standoff)
-    {
-        var near = new bool[grid.Width * grid.Height];
-        if (standoff <= 0) return near;
-        var route = new List<Column>();
-        for (var row = 0; row < grid.Height; row++)
-            for (var column = 0; column < grid.Width; column++)
-                if (At(grid.Rows[row][column]) == Route) route.Add((column, row));
-        foreach (var cell in Columns.Of(route).Grown(standoff - 1, Neighbours.Eight))
-            if (cell.X >= 0 && cell.X < grid.Width && cell.Z >= 0 && cell.Z < grid.Height) near[cell.Z * grid.Width + cell.X] = true;
-        return near;
-    }
+    private static IReadOnlyList<string> Printed(ColumnRect cells, Func<Column, char> printed) =>
+        cells.IsEmpty ? [] : [.. cells.Cells().Select(printed).Chunk(cells.Width).Select(row => new string(row))];
+
+    private static string Spans(ColumnRect board) => $"x {board.MinX}..{board.LastX} across, z {board.MinZ}..{board.LastZ} down";
 
     /// <summary>The class a printed character stands for, or null for the space a cell off the board
     /// prints — the inverse of <see cref="TextGrid.Base36"/> over <see cref="Classes"/>.</summary>
@@ -217,8 +188,7 @@ public static class ClaimRaster
         var text = new StringBuilder();
         text.Append($"SEATS  {seating.Kind}, footprint {seating.FootprintWidth}x{seating.FootprintDepth}")
             .Append(seating.Standoff > 0 ? $", {seating.Standoff} blocks off a route" : ", no route standoff")
-            .Append($"  1 char = 1 block  x {seating.MinX}..{seating.MinX + seating.Width - 1} across, ")
-            .Append($"z {seating.MinZ}..{seating.MinZ + seating.Height - 1} down\n");
+            .Append($"  1 char = 1 block  {Spans(ColumnRect.FromSize(seating.MinX, seating.MinZ, seating.Width, seating.Height))}\n");
         text.Append("KEY  1 the footprint seats with its minimum corner here  0 refused  space void\n");
         TextGrid.Frame(text, seating.MinX, seating.MinZ, seating.Width, seating.Height, 1,
             (column, row) => seating.Rows[row][column]);

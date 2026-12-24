@@ -15,4 +15,3 @@ src/PgmStudio.Client/wwwroot/js/studio/canvas/world-canvas.js	for	1
 src/PgmStudio.Client/wwwroot/js/studio/controllers/wall-corner-controller.js	for	1
 src/PgmStudio.Client/wwwroot/js/studio/controllers/world-draw-controller.js	if	1
 src/PgmStudio.Client/wwwroot/js/studio/render/sketch-render.js	near	1
-src/PgmStudio.Export/WorldViews.cs	WorldViews.Clear	1

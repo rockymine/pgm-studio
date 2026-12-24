@@ -126,4 +126,13 @@ public sealed class HeadingTests
         await Assert.That(new Vec3(0.3, 2, 0.7).Turned(Turn.Clockwise)).IsEqualTo(new Vec3(-0.7, 2, 0.3));
         await Assert.That(new Vec3(0.3, 2, 0.7).Turned(Turn.FlipZ)).IsEqualTo(new Vec3(0.3, 2, -0.7));
     }
+
+    [Test]
+    public async Task A_look_falls_by_its_pitch_over_a_distance_and_finds_that_pitch_again()
+    {
+        await Assert.That(Heading.Drop(45, 10)).IsEqualTo(10.0).Within(1e-9);
+        await Assert.That(Heading.Drop(0, 10)).IsEqualTo(0.0);
+        await Assert.That(Heading.Drop(-30, 4)).IsLessThan(0.0);
+        await Assert.That(Heading.PitchTo(0, Heading.Drop(25, 8), 0, 8, 0, 0)).IsEqualTo(25.0).Within(1e-9);
+    }
 }
