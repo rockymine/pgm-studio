@@ -131,7 +131,12 @@ and `With(candidate)` as it would stand with one more step.
 **A sketch's ground arrives as moves.** `SketchRasterizer.GroundHistory` answers a `GroundMove` for the drawn layers
 (`shapes`), each standing shape, each modifier that ran, the rooms, each run of a fix, the seated things and each part of
 an enclosure, comparing the ground before and after (`docs/tools/sketch.md`, *What the rasterizer makes of it*).
-`GroundSteps` lays them through the commit, one step for each piece of each move.
+
+**Every piece of the ground carries the moves it lays.** `GroundPieces.Split` shares the solved moves out before a block
+is laid. Each `PieceMove` holds the courses one piece lays and takes away, and its turn among the moves of all pieces.
+They stand in the settings of the piece (`GroundSettings`, and `EnclosureSettings` for an enclosure).
+`GroundOperations.Ground` lays them by turn through the commit, one step each. `BuildGround.WholeMoves` puts them
+together again for a reader of the whole ground.
 
 **The log keeps what a shape drew where another one wins.** The first move holds every flat shape as it was drawn
 (`GroundMove.Drawn`). Each lays its own courses as a step, and a subtract removes the courses of its half as a step.

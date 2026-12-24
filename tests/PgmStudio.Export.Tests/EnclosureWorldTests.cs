@@ -113,7 +113,7 @@ public sealed class EnclosureWorldTests
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Drawn.Kind).IsEqualTo(PieceKinds.Enclosure);
-        var parts = built.Moves!.Where(move => move.Maker?.Unit == lane.Id).Select(move => move.Part!).ToList();
+        var parts = SketchRasterizer.GroundHistory(Board).Where(move => move.Maker?.Unit == lane.Id).Select(move => move.Part!).ToList();
         await Assert.That(parts).IsEquivalentTo(lane.Laid);
     }
 

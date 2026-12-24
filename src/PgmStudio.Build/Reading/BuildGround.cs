@@ -9,18 +9,26 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The ground a build stands on, solved whole before a block of it is laid.</summary>
 /// <param name="Columns">The solid runs it is laid as.</param>
 /// <param name="DrawnPieces">The pieces whose layers are no ground.</param>
-/// <param name="Moves">Every move that made it, in order.</param>
+/// <param name="PieceMoves">What each piece lays in each move, in order.</param>
 /// <param name="Raised">What the checks of its stages found.</param>
 /// <param name="Enclosures">The underground sections, each image apart.</param>
 /// <param name="PieceImages">The orbit image that drew each cell of a piece.</param>
 public sealed record BuildGround(
-    IReadOnlyList<ColumnSegment> Columns, IReadOnlyList<DrawnPiece> DrawnPieces, IReadOnlyList<GroundMove> Moves,
+    IReadOnlyList<ColumnSegment> Columns, IReadOnlyList<DrawnPiece> DrawnPieces, IReadOnlyList<PieceMove> PieceMoves,
     IReadOnlyList<Finding> Raised, IReadOnlyList<Enclosure> Enclosures,
     IReadOnlyDictionary<(string Layer, int X, int Z), int> PieceImages)
 {
     /// <summary>Solid runs no sketch drew.</summary>
     public static BuildGround Of(IReadOnlyList<ColumnSegment> columns) =>
-        new(columns, [], [], [], [], new Dictionary<(string Layer, int X, int Z), int>());
+        new(columns, [], GroundPieces.Split(columns, [], []), [], [], new Dictionary<(string Layer, int X, int Z), int>());
+
+    private readonly ILookup<PieceId, PieceMove> byPiece = PieceMoves.ToLookup(move => move.Piece);
+
+    /// <summary>Every move that made it, in order: <see cref="PieceMoves"/> put together on each call.</summary>
+    public IReadOnlyList<GroundMove> WholeMoves() => GroundPieces.Together(PieceMoves);
+
+    /// <summary>What <paramref name="piece"/> lays, in order.</summary>
+    public IReadOnlyList<PieceMove> MovesOf(PieceId piece) => [.. byPiece[piece]];
 
     /// <summary>The layers of <see cref="DrawnPieces"/>, whose every span is a piece's.</summary>
     public IReadOnlySet<string> PieceLayers { get; } = DrawnPieces.SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal);
@@ -41,7 +49,8 @@ public sealed record BuildGround(
     {
         var pieces = SketchRasterizer.DrawnPieces(SketchLayout.Stated(layoutJson));
         var enclosures = SketchRasterizer.Enclosures(layoutJson);
-        return new BuildGround(SketchRasterizer.RasterizeColumns(layoutJson), pieces, SketchRasterizer.GroundHistory(layoutJson),
+        var columns = SketchRasterizer.RasterizeColumns(layoutJson);
+        return new BuildGround(columns, pieces, GroundPieces.Split(columns, SketchRasterizer.GroundHistory(layoutJson), pieces),
             [.. SketchRasterizer.GroundStages(layoutJson).SelectMany(GroundChecks.Of)], enclosures,
             ImagesOf(layoutJson, pieces.SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal), enclosures));
     }

@@ -26,7 +26,6 @@ namespace PgmStudio.Build.Builder;
 /// <param name="PieceLayers">The layers of <paramref name="Columns"/> that belong to a piece.</param>
 /// <param name="Enclosures">The underground sections, each image apart.</param>
 /// <param name="SurfaceByLayer">The first air course over each layer's own span.</param>
-/// <param name="Moves">Every move that made the ground, in order.</param>
 /// <param name="Regions">The columns of each <see cref="PlayRegions"/> word, or null without dressing.</param>
 /// <param name="Ended">What ended the build early, or null.</param>
 public sealed record BuiltWorld(
@@ -39,7 +38,6 @@ public sealed record BuiltWorld(
     IReadOnlySet<string>? PieceLayers = null,
     IReadOnlyList<Enclosure>? Enclosures = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
-    IReadOnlyList<GroundMove>? Moves = null,
     IReadOnlyDictionary<string, Columns>? Regions = null,
     StageEnd? Ended = null)
 {
