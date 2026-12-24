@@ -84,7 +84,7 @@ public static class TerrainPainter
         IReadOnlyDictionary<Column, int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
-        var profile = new TerrainProfile(world, surfaceTop, floorAt);
+        var profile = new TerrainProfile(world, surfaceTop, floorAt, sampleOf: sampleOf);
         var painted = new OrderedDictionary<PieceId, OrderedDictionary<string, List<LaidBlock>>>();
         var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt, images);
         foreach (var (cell, whole) in Decide(profile, paintAt, team, sampleOf, images))

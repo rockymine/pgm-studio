@@ -48,7 +48,7 @@ public static class TerrainPreview
         var (fold, biome) = (DressingScope.SymmetryOf(layoutJson), BiomeScope.FieldOf(layoutJson));
         var paint = TerrainThemeScope.PaintOf(layoutJson, placesJson);
         var teamAt = TeamTerritory.DamageAt(surface.Keys, intent);
-        var profile = new TerrainProfile(terrain.World, surface);
+        var profile = new TerrainProfile(terrain.World, surface, sampleOf: fold.Canonical);
 
         // A top-down preview shows what a board looks like from above, so each cell resolves its theme on the
         // layer whose surface is the one being seen — the highest that reaches this cell's top.
