@@ -22,12 +22,17 @@ public enum ShapeKind
 /// <summary>An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.</summary>
 public readonly record struct EllipseAxes(double CentreX, double CentreZ, double RadiusX, double RadiusZ, double TurnDegrees)
 {
+    private readonly double _cosine = Math.Cos(TurnDegrees * Math.PI / 180);
+    private readonly double _sine = Math.Sin(TurnDegrees * Math.PI / 180);
+
+    /// <summary>The turn of the x radius from east toward south, in degrees.</summary>
+    public double TurnDegrees { get; } = TurnDegrees;
+
     /// <summary>How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.</summary>
     public double Out(double x, double z)
     {
-        var turn = TurnDegrees * Math.PI / 180;
-        double cosTurn = Math.Cos(turn), sinTurn = Math.Sin(turn), fromX = x - CentreX, fromZ = z - CentreZ;
-        return double.Hypot((fromX * cosTurn + fromZ * sinTurn) / RadiusX, (fromZ * cosTurn - fromX * sinTurn) / RadiusZ);
+        double fromX = x - CentreX, fromZ = z - CentreZ;
+        return double.Hypot((fromX * _cosine + fromZ * _sine) / RadiusX, (fromZ * _cosine - fromX * _sine) / RadiusZ);
     }
 
     /// <summary>The ellipse after a turn about the centre (<paramref name="cx"/>, <paramref name="cz"/>).</summary>
