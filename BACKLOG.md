@@ -574,11 +574,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   Give the mask a name in the record, then read the dry columns as blocks not laid and drop the complaint in the operation.
   `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks clearance, approach lane, ground
-  taken, no ground and not level by hand. Ask `PropCriteria` of a building too, so that the seat query (`ClaimRaster`)
-  and the build ask one list. The proof is the count per check on the stored
-  boards: today site dug 9, ground taken 5 and not level 1 for buildings. `PropLanding.Cut` reports by hand what
-  `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
+- [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks whether the site is level by hand,
+  and `SiteDig` how deep it is dug. The seat query (`ClaimRaster`) reads its own mask, where ground kept for a spawn hides
+  the lane before its door, so it offers a building a seat the build declines. Let both ask one list. A house's recipe names no foot, so
+  `PropChecks.OnFoot` asks through a made step with two feet, walls and eaves, and the finished map asks a laid house none of the
+  prop criteria. `PropLanding.Cut` reports by hand what `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE287 — The goal read names what laid blocks in its own words.** `GoalAnswer` writes "mostly by <step>, such as (x, y, z)"
@@ -722,8 +722,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   two spawns or goals (10 blocks of detour, 10 blocks round each place) and under nothing placed. `ground off ways`
   complains over 12 percent, which 107 of 201 boards are. On wide destroy boards the open width between the ways is
   dead (sciara 40 percent, russetford 47). On the six boards of 24 Dec what is left is ground beside objects, the rim,
-  hills and rivers: whether water and the ground close to an object count is asked. Collect his verdicts on pictures
-  of such boards first; the definition is his.
+  hills and rivers. Water does not count, or a map of nothing but water would read as fully used. Ground within 3
+  blocks of a tree, boulder, house or object counts. Collect his verdicts on pictures of such boards first; the definition is his.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

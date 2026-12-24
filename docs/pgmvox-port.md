@@ -133,6 +133,10 @@ under one, `SlopeCriteria` the angle a boulder lies on, and `LossCriteria` the b
 `PropChecks` hands the prop to `Asking.Stops`, which puts it into a copy of the build record and asks them there. The
 finished map answers the same criteria again. Two orbit images on one trunk column are one tree.
 
+**A drawn building is asked a part of the same list.** The columns of its walls need ground, and keep clear of every goal
+and door lane (`PropCriteria.OfHouseWalls`). The columns of its walls and eaves keep clear of water, houses, spawn and
+wool rooms, and chests (`OfHouseEaves`). The rest of the list is not asked of it.
+
 **A distance looks at the courses the prop stands in.** A block over the top of the prop counts for nothing, and neither
 does one with ground straight on top of it. A drawn object is the exception for every prop but a tree: its columns are
 the region `drawn object`, which holds the deck of a tower at any height over the ground.
@@ -157,7 +161,7 @@ the blocks it replaces and the record says so.
 | Path and boulder | allowed while two thirds of the path stay free | the boulder | landed; less is the complaint `road keeps its width` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
-| House and house, boulder, tree or water | forbidden, and nothing within `StructureClearance` of what the house stamps | none | `DR-CLAIM` |
+| House and house, room, chest or water | forbidden, and one free column between the eaves and another house or room | none | `DR-CLAIM`, `DR-KEEP` |
 | Boulder or stated object, and water | allowed | the boulder or the object | allowed |
 | Tree and tree | no shared block and no touching faces | none | `DR-TOUCH` on each tree's columns and course spans |
 | Anything but a path, and a cave mouth or a door | forbidden; an opening stays open | none | a carve skips only held courses (`WE209`) |

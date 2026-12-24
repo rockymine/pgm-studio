@@ -24,6 +24,14 @@ public sealed class DressingJsonTests
 {
     // ── the shapes that still read as "nothing placed" ────────────────────────────────────────────────
     [Test]
+    public async Task A_dressing_names_the_fields_it_does_not_have_and_none_of_a_height()
+    {
+        DressingJson.Deserialize("""{"props":[{"kind":"cloud","id":"c","seed":1,"x":2,"z":3,"height":{"at":40},"routee":1}]}""", out var unread);
+
+        await Assert.That(unread).IsEquivalentTo(new[] { "props[0].routee" });
+    }
+
+    [Test]
     public async Task An_empty_document_reads_as_no_props_rather_than_a_fault()
     {
         // A map that never opened the phase carries no `props` key at all — that is not malformed, it is

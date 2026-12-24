@@ -104,6 +104,27 @@ public sealed class HousePropTests
     }
 
     [Test]
+    [Arguments("""{"corner1":[0,0],"corner2":[8,8]}""")]
+    [Arguments("""{"corners":null}""")]
+    [Arguments("""{"corners":[null,[8,8]]}""")]
+    [Arguments("null")]
+    public async Task A_wing_that_states_no_corners_is_refused(string wing)
+    {
+        var house = (HouseProp)DressingJson.Deserialize($$"""{"props":[{"kind":"house","id":"hall","seed":1,"wings":[{{wing}}]}]}""").Props.Single();
+
+        await Assert.That(house.Check().Single(finding => finding.Refuses).Key).IsEqualTo(HousePropRules.WingWithoutInside);
+        await Assert.That(house.Plan()).IsNull();
+    }
+
+    [Test]
+    public async Task Wings_stated_as_null_are_no_wings()
+    {
+        var house = (HouseProp)DressingJson.Deserialize("""{"props":[{"kind":"house","id":"hall","seed":1,"wings":null}]}""").Props.Single();
+
+        await Assert.That(house.Check().Single().Key).IsEqualTo(HousePropRules.NoWings);
+    }
+
+    [Test]
     public async Task The_least_span_covers_the_pad_a_room_is_built_around()
     {
         // The one number serves two readings — two walls and an inside for a wing, a pad and the clear floor
@@ -290,13 +311,13 @@ public sealed class HousePropTests
         // The lane in front of a door is the exception, and the one piece of played-through ground a building
         // is big enough to close entirely. Declined and named, rather than refusing the whole export.
         var (lane, laneTop) = Plateau();
-        var blocked = Decorator.Decorate(lane, Context(laneTop, [House(2, 3, 10, 9)],
-            keptClear: (_, z) => z >= 3 ? KeepOut.Approach : null));
+        var approach = new Dictionary<string, Columns> { [PlayRegions.DoorApproach] = Columns.Of([ColumnRect.FromSize(0, 3, 40, 20)]) };
+        var blocked = Decorator.Decorate(lane, Context(laneTop, [House(2, 3, 10, 9)], keptClear: (_, _) => KeepOut.Spawn) with { Regions = approach });
 
         await Assert.That(blocked.Houses).IsEqualTo(0);
         var decline = blocked.Declines.Single();
         await Assert.That(decline.Rule).IsEqualTo(DressingRules.KeptClear);
-        await Assert.That(decline.Message).Contains("kept clear in front of a door");
+        await Assert.That(decline.Message).Contains("prop off door approach fails house:h1");
         await Assert.That(decline.SubjectIds).IsEquivalentTo(new[] { "h1" });
     }
 

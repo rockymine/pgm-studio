@@ -443,11 +443,8 @@ public sealed record FloraProp : PlacedProp
 /// <summary>A house on the terrain: touching rectangles, each at least <see cref="RoomFrames.LeastWing"/> blocks across.</summary>
 public sealed record HouseProp : PlacedProp
 {
-    /// <summary>The rectangles the building stands on, each with whatever it states about itself. They abut and
-    /// never overlap, and where they touch they share the edge whole — <see cref="Check"/> holds them to it,
-    /// since a wing standing clear of the rest is not part of the outline the walls are painted against and a
-    /// wing half onto its neighbour is neither one building nor two.</summary>
-    public IReadOnlyList<AuthoredWing> Wings { get; init; } = [];
+    /// <summary>The rectangles the building stands on, which meet along a whole edge and never overlap.</summary>
+    public IReadOnlyList<AuthoredWing> Wings { get; init => field = value ?? []; } = [];
 
     /// <summary>Which wall the door is cut through, or null to let the building choose the middle of a long
     /// side. A room's door is an entry contract derived from its frame; a prop has no contract to derive one
@@ -473,9 +470,8 @@ public sealed record HouseProp : PlacedProp
         if (HouseFields.Wings.Of(this).ToList() is { Count: > 0 } wingless) return new(wingless);
         for (var index = 0; index < Wings.Count; index++)
         {
-            var corners = Wings[index].Corners;
             var wing = index.ToString();
-            if (corners.Count < 2 || corners[0].Length < 2 || corners[1].Length < 2)
+            if (CornersOf(Wings[index]) is not { } corners)
                 return Findings.Of(new Finding(HousePropRules.WingWithoutInside,
                     $"wing {wing} is not two corners with an x and a z each",
                     Field: "wings", Subjects: [wing]));
@@ -499,12 +495,14 @@ public sealed record HouseProp : PlacedProp
         var wings = new List<Wing>(Wings.Count);
         foreach (var authored in Wings)
         {
-            var corners = authored.Corners;
-            if (corners.Count < 2 || corners[0].Length < 2 || corners[1].Length < 2) return null;
+            if (CornersOf(authored) is not { } corners) return null;
             wings.Add(new Wing(Between(corners), authored.Spec));
         }
         return new BuildingPlan(wings);
     }
+
+    private static IReadOnlyList<double[]>? CornersOf(AuthoredWing? wing) =>
+        wing?.Corners is [{ Length: >= 2 }, { Length: >= 2 }, ..] corners ? corners : null;
 
     private static ColumnRect Between(IReadOnlyList<double[]> corners) =>
         ColumnRect.Around(corners.Take(2).Select(corner => Column.Holding(corner[0], corner[1])));

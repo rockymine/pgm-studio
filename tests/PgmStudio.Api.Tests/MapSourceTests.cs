@@ -353,6 +353,28 @@ public sealed class MapSourceTests
         await Assert.That((await client.GetAsync("/api/map/weirgate/report")).StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 
+    [Test]
+    public async Task A_wing_under_other_field_names_is_named_when_stored_and_refused_in_the_report()
+    {
+        using var client = await FreshAsync();
+        var layout = Layout.Replace("{\"layers\"", """
+            {"dressing":{"props":[{"kind":"house","id":"hall","seed":1,"wings":[{"corner1":[-4,-4],"corner2":[4,4]}]}]},"layers"
+            """);
+
+        var stored = await client.PutAsJsonAsync(Source, new
+        {
+            layout = JsonDocument.Parse(layout).RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
+            name = "Weirgate",
+        });
+        var answer = await stored.Content.ReadAsStringAsync();
+        await Assert.That(answer).Contains("dressing.props[0].wings[0].corner1").And.Contains("dressing.props[0].wings[0].corner2");
+
+        var report = await client.GetAsync("/api/map/weirgate/report?format=text");
+        await Assert.That(report.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await report.Content.ReadAsStringAsync()).Contains("not two corners");
+    }
+
     private static Task<HttpResponseMessage> PutRefinedAsync(HttpClient client, string refinement) =>
         client.PutAsJsonAsync(Source, new
         {
