@@ -86,7 +86,7 @@ public sealed class KitReachTests
             },
         };
 
-        var team = KitReach.Check(data, ScannedGround.Of(data, ground)).Teams.Single();
+        var team = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground)).Teams.Single();
 
         await Assert.That(team.Budget).IsEqualTo(19);
         await Assert.That(team.WaterBucket).IsTrue();
