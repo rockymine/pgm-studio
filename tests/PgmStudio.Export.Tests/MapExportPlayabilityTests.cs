@@ -56,7 +56,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_document_with_no_spawn_cannot_be_entered()
     {
-        var findings = XmlChecks.Playable(null, Doc());
+        var findings = MapFileCheck.Playable(null, Doc());
 
         await Assert.That(findings.Refuses).IsTrue();
         await Assert.That(findings.Single().Rule).IsEqualTo("EX2");
@@ -69,7 +69,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task What_the_intent_stated_and_the_document_lost_is_named_per_kind()
     {
-        var findings = XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), Doc());
+        var findings = MapFileCheck.Playable(Intent(spawns: 2, destroyables: 2), Doc());
 
         var lost = findings.Where(finding => finding.Rule == "EX3").ToList();
         await Assert.That(lost.Select(finding => finding.Field!)).IsEquivalentTo(new[] { "spawns", "destroyables" });
@@ -83,7 +83,7 @@ public sealed class MapExportPlayabilityTests
     {
         var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), doc)).IsEmpty();
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2, destroyables: 2), doc)).IsEmpty();
     }
 
     /// <summary>Only the kinds the intent actually states are compared. A CTW map carries no destroyables and
@@ -94,7 +94,7 @@ public sealed class MapExportPlayabilityTests
     {
         var doc = Doc(("spawns", 2), ("wools", 2), ("teams", 2));
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)).IsEmpty();
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)).IsEmpty();
     }
 
     /// <summary>The author's ruling, and the only one in this gate: the three gamemodes the studio authors —
@@ -104,7 +104,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task An_objective_with_no_team_has_nobody_to_contest_it()
     {
-        var findings = XmlChecks.Playable(null, Doc(("spawns", 2), ("wools", 2)));
+        var findings = MapFileCheck.Playable(null, Doc(("spawns", 2), ("wools", 2)));
 
         var orphaned = findings.Single(finding => finding.Rule == "EX4");
         await Assert.That(orphaned.Field).IsEqualTo("teams");
@@ -117,7 +117,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_board_with_nothing_to_win_is_not_asked_who_would_win_it()
     {
-        await Assert.That(XmlChecks.Playable(null, Doc(("spawns", 2)))).IsEmpty();
+        await Assert.That(MapFileCheck.Playable(null, Doc(("spawns", 2)))).IsEmpty();
     }
 
     /// <summary>A map the studio only read is asked whether PGM loads it, and not whether it can be played: one without a
@@ -129,7 +129,7 @@ public sealed class MapExportPlayabilityTests
         var spawnless = MapExport.Write(Doc(), null, isIntent: false, null, null, null, []);
 
         await Assert.That(teamless.Refusal).IsNull();
-        await Assert.That(spawnless.Refusal!.Error).IsEqualTo("PGM does not load the map");
+        await Assert.That(spawnless.Refusal!.Error).IsEqualTo("part missing");
         await Assert.That(spawnless.Refusal!.Findings.Single().Message).Contains("map must have a single default spawn");
     }
 
@@ -141,7 +141,7 @@ public sealed class MapExportPlayabilityTests
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
-        await Assert.That(result.Refusal!.Error).IsEqualTo("not a playable map");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("no spawn");
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX2");
     }
 
@@ -190,7 +190,7 @@ public sealed class MapExportPlayabilityTests
         var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
         doc.Remove("modes");
 
-        var findings = XmlChecks.Playable(Intent(spawns: 2, destroyables: 2), doc);
+        var findings = MapFileCheck.Playable(Intent(spawns: 2, destroyables: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
         await Assert.That(ladder.Message).Contains("has 2 destroy objectives and neither `modes` nor the include");
     }
@@ -202,7 +202,7 @@ public sealed class MapExportPlayabilityTests
         var doc = Doc(("spawns", 2), ("destroyables", 2), ("teams", 2));
         doc.Remove("modes");
         bool Complains(params string[] includes) =>
-            XmlChecks.Playable(null, doc, includes).Any(finding => finding.Rule == ObjectiveRules.NoModeLadder);
+            MapFileCheck.Playable(null, doc, includes).Any(finding => finding.Rule == ObjectiveRules.NoModeLadder);
 
         await Assert.That(Complains(LongMatchEndings.EfficiencyVariables)).IsFalse();
         await Assert.That(Complains("gapple-kill-reward")).IsTrue();
@@ -218,7 +218,7 @@ public sealed class MapExportPlayabilityTests
         var doc = Doc(("spawns", 2), ("cores", 2), ("teams", 2));
         foreach (var core in doc["cores"] as List<object?> ?? []) ((Dict)core!).Remove("mode_changes");
 
-        var findings = XmlChecks.Playable(Intent(spawns: 2), doc);
+        var findings = MapFileCheck.Playable(Intent(spawns: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
         await Assert.That(ladder.Message).Contains("2 of the map's 2 destroy objectives");
     }
@@ -230,7 +230,7 @@ public sealed class MapExportPlayabilityTests
     {
         var doc = Doc(("spawns", 2), ("wools", 2), ("teams", 2));
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)
                                            .Any(f => f.Rule == ObjectiveRules.NoModeLadder)).IsFalse();
     }
 
@@ -253,7 +253,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_point_with_no_required_is_OB27()
     {
-        var findings = XmlChecks.Playable(Intent(spawns: 2), Hills(("points", 1d)));
+        var findings = MapFileCheck.Playable(Intent(spawns: 2), Hills(("points", 1d)));
 
         var ends = findings.Single(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch);
         await Assert.That(ends.Severity).IsEqualTo(Severity.Complaint);
@@ -267,7 +267,7 @@ public sealed class MapExportPlayabilityTests
         var doc = Hills(("required", false), ("points", 1d));
         doc["score"] = new Dict { ["limit"] = 750L };
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch)).IsFalse();
     }
 
@@ -279,7 +279,7 @@ public sealed class MapExportPlayabilityTests
     {
         var doc = Hills(("show", false), ("points", 1d));
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch
                          || finding.Rule == ObjectiveRules.PointScoresIntoNothing)).IsFalse();
     }
@@ -291,7 +291,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_paying_point_with_no_score_element_is_OB28()
     {
-        var findings = XmlChecks.Playable(Intent(spawns: 2), Hills(("required", false), ("points", 1d)));
+        var findings = MapFileCheck.Playable(Intent(spawns: 2), Hills(("required", false), ("points", 1d)));
 
         var paid = findings.Single(finding => finding.Rule == ObjectiveRules.PointScoresIntoNothing);
         await Assert.That(paid.Severity).IsEqualTo(Severity.Complaint);
@@ -306,7 +306,7 @@ public sealed class MapExportPlayabilityTests
         var doc = Hills(("required", false), ("points", 1d));
         doc["score"] = new Dict { ["kills"] = 0L, ["deaths"] = 0L };
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointScoresIntoNothing)).IsFalse();
     }
 
@@ -317,7 +317,7 @@ public sealed class MapExportPlayabilityTests
     {
         var doc = Hills(("required", false), ("points", 0d));
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ObjectiveRules.PointScoresIntoNothing)).IsFalse();
     }
 
@@ -351,7 +351,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_board_whose_shop_references_all_resolve_is_silent()
     {
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), Selling())
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), Selling())
             .Any(finding => finding.Rule == ShopRules.ReferenceNotDefined)).IsFalse();
     }
 
@@ -361,7 +361,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_keeper_naming_no_menu_refuses_the_export()
     {
-        var findings = XmlChecks.Playable(
+        var findings = MapFileCheck.Playable(
             Intent(spawns: 2), Selling(keeper: new Dict { ["shop"] = "upgrade-shop" }));
 
         var dangling = findings.Single(finding => finding.Rule == ShopRules.ReferenceNotDefined);
@@ -376,7 +376,7 @@ public sealed class MapExportPlayabilityTests
     {
         var doc = Selling(keeper: new Dict { ["shop"] = "item-shop", ["region"] = "market-floor" });
 
-        var dangling = XmlChecks.Playable(Intent(spawns: 2), doc)
+        var dangling = MapFileCheck.Playable(Intent(spawns: 2), doc)
             .Single(finding => finding.Rule == ShopRules.ReferenceNotDefined);
         await Assert.That(dangling.SubjectIds).IsEquivalentTo(new[] { "market-floor" });
     }
@@ -388,7 +388,7 @@ public sealed class MapExportPlayabilityTests
         var doc = Selling(keeper: new Dict { ["shop"] = "item-shop", ["region"] = "market-floor" });
         doc["regions"] = new Dict { ["market-floor"] = new Dict { ["id"] = "market-floor", ["type"] = "everywhere" } };
 
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), doc)
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), doc)
             .Any(finding => finding.Rule == ShopRules.ReferenceNotDefined)).IsFalse();
     }
 
@@ -403,7 +403,7 @@ public sealed class MapExportPlayabilityTests
             ["action"] = "add-protection",
         };
 
-        var dangling = XmlChecks.Playable(Intent(spawns: 2), Selling(icon: upgrade))
+        var dangling = MapFileCheck.Playable(Intent(spawns: 2), Selling(icon: upgrade))
             .Single(finding => finding.Rule == ShopRules.ReferenceNotDefined);
         await Assert.That(dangling.Refuses).IsTrue();
         await Assert.That(dangling.SubjectIds).IsEquivalentTo(new[] { "add-protection" });
@@ -413,7 +413,7 @@ public sealed class MapExportPlayabilityTests
     [Test]
     public async Task A_board_that_sells_nothing_is_not_asked()
     {
-        await Assert.That(XmlChecks.Playable(Intent(spawns: 2), Doc(("spawns", 2), ("teams", 2)))
+        await Assert.That(MapFileCheck.Playable(Intent(spawns: 2), Doc(("spawns", 2), ("teams", 2)))
             .Any(finding => finding.Rule == ShopRules.ReferenceNotDefined)).IsFalse();
     }
 }

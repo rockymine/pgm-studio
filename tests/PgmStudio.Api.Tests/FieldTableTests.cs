@@ -37,7 +37,7 @@ public sealed class FieldTableTests
             .Select(same => $"{same.Key.Rule} {same.Key.Field}")).IsEmpty();
 
     private static IEnumerable<Assembly> Assemblies() =>
-        new[] { typeof(FieldRow).Assembly, typeof(Services.TreeFields).Assembly, typeof(Export.XmlChecks).Assembly, typeof(Build.GoalFields).Assembly,
+        new[] { typeof(FieldRow).Assembly, typeof(Services.TreeFields).Assembly, typeof(Export.MapFileCheck).Assembly, typeof(Build.GoalFields).Assembly,
             typeof(Intent.IntentFields).Assembly, typeof(Pgm.XmlFields).Assembly }.Distinct();
 
     private static IEnumerable<FieldRow> RowsOf(Type type) =>

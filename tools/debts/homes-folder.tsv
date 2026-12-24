@@ -110,7 +110,7 @@ src/PgmStudio.Export/WalkProfile.cs	-	1
 src/PgmStudio.Export/WorldDiff.cs	-	1
 src/PgmStudio.Export/WorldFolder.cs	-	1
 src/PgmStudio.Export/WorldViews.cs	-	1
-src/PgmStudio.Export/XmlChecks.cs	-	1
+src/PgmStudio.Export/MapFileCheck.cs	-	1
 src/PgmStudio.Geom/Algorithms/ContourSmoothing.cs	-	1
 src/PgmStudio.Geom/Algorithms/EdgeStrips.cs	-	1
 src/PgmStudio.Geom/Algorithms/Gaussian.cs	-	1

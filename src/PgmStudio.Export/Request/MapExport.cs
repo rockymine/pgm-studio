@@ -52,12 +52,16 @@ public static class MapExport
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
             var gates = new ExportGates(CheckStation.Xml, CheckStation.Walk);
-            gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml,
+            gates.Asked(CheckStation.Xml, MapFileCheck.Of(
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
                     MapXmlFile.Includes(doc, isIntent, intent))));
             gates.Asked(CheckStation.Walk, walkChecks ?? []);
-            return Past(gates, overrideRefusals, () => new(null, MapXmlFile.Write(doc, isIntent, intent, worldBlocks, resources), null,
-                Remarks: Carried(gates.Raised)));
+            return Past(gates, overrideRefusals, () =>
+            {
+                var xml = MapXmlFile.Write(doc, isIntent, intent, worldBlocks, resources);
+                return isIntent && MapFileReadBack.Fault(xml, intent is null ? null : Standing.Stated(intent)) is { } fault ? new(fault, null, null)
+                    : new(null, xml, null, Remarks: Carried(gates.Raised));
+            });
         }
         catch (DressingParseException ex)
         {
@@ -101,7 +105,8 @@ public static class MapExport
         {
             var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
             var sketchXml = MapXmlFile.Write(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
-            return new(null, sketchXml, built, doc, Carried(gates.Raised));
+            return MapFileReadBack.Fault(sketchXml, built.Standing) is { } fault ? new(fault, null, null)
+                : new(null, sketchXml, built, doc, Carried(gates.Raised));
         });
     }
 
@@ -146,7 +151,7 @@ public static class MapExport
 
         gates.Asked(CheckStation.Document, KeptAnswers.Documents(built, documents, () => [Played(documents),
             (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]));
-        gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
+        gates.Asked(CheckStation.Xml, MapFileCheck.Of(new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
         (gates.Walk, var answers) = KeptAnswers.Walk(built, doc, documents);
         gates.Walked(answers);

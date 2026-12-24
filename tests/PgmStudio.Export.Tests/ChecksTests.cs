@@ -61,12 +61,12 @@ public sealed class ChecksTests
         await Assert.That(asked.Where(fault => !fault.Met && fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
     }
 
-    /// <summary>The Xml station over the document a built board composes, as the export asks it.</summary>
+    /// <summary>The map file check over the document a built board composes, as the export asks it.</summary>
     private static Findings ComposedOf(BuiltWorld built)
     {
         var doc = new Dictionary<string, object?>();
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
-        return Checks.Run(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true));
+        return MapFileCheck.Of(new ComposedMap(doc, built.Standing, Authored: true));
     }
 
     [Test]
