@@ -199,7 +199,7 @@ public sealed class ExportGateChainTests
     [Test]
     public async Task An_export_after_a_preflight_takes_the_answers_the_preflight_got()
     {
-        var built = BuiltWorlds.Of(OneIsland, Intent());
+        var built = BuiltWorlds.Of(OneIsland, Intent()) with { };
         var preflight = MapExport.Ask(Doc(), built, Intent(), OneIsland);
 
         var export = MapExport.Ask(Doc(), built, Intent(), OneIsland, decorate: doc => doc["authors"] = new List<object?> { new Dictionary<string, object?> { ["name"] = "someone" } });
@@ -214,7 +214,7 @@ public sealed class ExportGateChainTests
     [Test]
     public async Task A_changed_document_is_judged_again()
     {
-        var built = BuiltWorlds.Of(OneIsland, Intent());
+        var built = BuiltWorlds.Of(OneIsland, Intent()) with { };
         var stored = MapExport.Ask(Doc(), built, Intent(), OneIsland);
 
         var rules = MapExport.Ask(Doc(), built, Intent(), OneIsland, decorate: doc => doc["max_build_height"] = 7);
@@ -224,6 +224,26 @@ public sealed class ExportGateChainTests
 
         foreach (var changed in new[] { rules, layout, places, intent })
             await Assert.That(ReferenceEquals(changed.Walk!.Ground, stored.Walk!.Ground)).IsFalse();
+    }
+
+    [Test]
+    public async Task What_the_drawn_board_and_the_built_map_both_fail_is_listed_once_as_built()
+    {
+        static Finding Fails(string name, string subject, string message, Severity severity = Severity.Complaint) =>
+            new(null, message, severity, Subjects: [subject]) { Name = name };
+        var gates = new ExportGates(CheckStation.Document, CheckStation.Walk);
+
+        gates.Asked(CheckStation.Document,
+        [
+            (ExportGates.Play, new([Fails("ground off ways", "map", "drawn"), Fails("land in one piece", "map", "refused", Severity.Refusal)])),
+            (ExportGates.Documents, new([Fails("lane length", "lane 1", "drawn"), Fails("lane length", "lane 2", "drawn alone")])),
+        ]);
+        gates.Walked([("criteria", new([Fails("ground off ways", "map", "built"), Fails("lane length", "lane 1", "built"), Fails("land in one piece", "map", "built")]))]);
+
+        await Assert.That(gates.Raised.Select(finding => (finding.Name, finding.Message))).IsEquivalentTo([
+            ("land in one piece", "refused"), ("lane length", "drawn alone"),
+            ("ground off ways", "built"), ("lane length", "built"), ("land in one piece", "built")]);
+        await Assert.That(gates.Refusal).IsNotNull();
     }
 
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
