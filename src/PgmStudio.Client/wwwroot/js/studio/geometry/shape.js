@@ -27,6 +27,7 @@
 import { pointInRing } from "./polygon.js";
 import { splitPiece } from "./decompose-cut.js";
 import { strokeRing } from "./stroke.js";
+import { ellipseRing } from "./turn.js";
 
 // Parity constants — must match the C# rasterizer / export (docs/tools/sketch.md, the rasterizer table).
 export const CIRCLE_POINTS  = 64;   // vertices approximating a circle
@@ -366,14 +367,7 @@ export function splitShape(shape, a, b) {
 
 /** Approximate a circle as a closed polygon ring, vertices rounded to the nearest block. */
 export function circleToRing(cx, cz, radius, nPoints = CIRCLE_POINTS) {
-  const pts = [];
-  for (let i = 0; i < nPoints; i++) {
-    const angle = (2 * Math.PI * i) / nPoints;
-    pts.push([
-      Math.round(cx + radius * Math.cos(angle)),
-      Math.round(cz + radius * Math.sin(angle)),
-    ]);
-  }
+  const pts = ellipseRing(cx, cz, radius, radius, 0, nPoints).map(([x, z]) => [Math.round(x), Math.round(z)]);
   pts.push(pts[0]);
   return pts;
 }
@@ -395,17 +389,6 @@ export function sampleBezierEdge(p0, c1, c2, p3) {
 }
 
 /** Centroid `[x,z]` of a closed ring (last point == first). */
-/** How far a point lies from a segment, clamped to the segment's own ends rather than to its infinite line.
- *  Screen-space, and what a hover test against an edge asks: the two controllers that offer a midpoint insert
- *  measure the same distance, so the ghost appears at the same reach in both. */
-export function distToSegment(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return Math.hypot(px - ax, py - ay);
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-
 export function ringCentroid(ring) {
   const n = ring.length - 1; // exclude the closing repeat
   let sumX = 0, sumZ = 0;

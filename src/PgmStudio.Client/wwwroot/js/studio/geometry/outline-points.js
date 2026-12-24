@@ -6,7 +6,7 @@
  */
 
 import { toScreen } from "./transform.js";
-import { distToSegment } from "./shape.js";
+import { distToSegment } from "./polyline.js";
 
 /** The fewest points an outline keeps: a closed ring encloses something with three, an open run goes somewhere
  *  with two. */

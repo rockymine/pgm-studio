@@ -1,6 +1,7 @@
 import { SketchCanvas } from "../canvas/sketch-canvas.js";
 import { computeMirrorPreview, settleGroups, uniqueGroups, outlineKey } from "../geometry/boolean.js";
 import { rectToPolygon, translateShape, rotateShape, boundsOfShapes, splitShape, footprintOf, asSolid } from "../geometry/shape.js";
+import { radians } from "../geometry/turn.js";
 import { surfaceHeights } from "../geometry/slope.js";
 import { defaultThemeJson, uniqueScopeId } from "../theme/theme-model.js";
 import { newModifier, addArea, patchModifier, moveModifier, maskRings } from "../relief/modifier-doc.js";
@@ -709,7 +710,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // Rotate the current selection by `deg` degrees about its bbox centre (the inspector's numeric field; the
   // canvas owns the drag-handle path). Group selected → all its members; a drilled shape → just that shape.
   function rotateSelected(deg) {
-    const rad = (deg || 0) * Math.PI / 180;
+    const rad = radians(deg || 0);
     if (!rad) return;
     let ids;
     if (canvas.selectedGroupId) { const isl = groups.find(i => i.id === canvas.selectedGroupId); ids = isl?.shapeIds ?? []; }

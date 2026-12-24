@@ -29,6 +29,7 @@ import { buildingsOverlap, defaultProp, isMarker, isRect, isRoute, pieceOf, prop
 import { MIN_FOOTPRINT_SPAN, wallNear, wingOffWall } from "../shared/building.js";
 import { douglasPeucker, simplifyRing } from "../geometry/simplify.js";
 import { svgEl, handleRectAttrs, insertGhost } from "../render/svg.js";
+import { distance } from "../geometry/polyline.js";
 import { toScreen } from "../geometry/transform.js";
 import { edgeNear, withMidpoint, withoutPoint } from "../geometry/outline-points.js";
 import { renderTransformBox } from "../render/canvas-chrome.js";
@@ -575,8 +576,7 @@ export class DressingController {
       if (!onLayer(prop, this.#doc.layer)) continue;
       const [ax, az] = propAnchor(prop);
       const reach = isMarker(prop) ? propReach(prop, this.#doc.styles) + PICK_SLACK : areaReach(prop);
-      const distance = Math.hypot(bx - ax, bz - az);
-      if (distance <= reach && reach < bestReach) { best = prop; bestReach = reach; }
+      if (distance(ax, az, bx, bz) <= reach && reach < bestReach) { best = prop; bestReach = reach; }
     }
     return best;
   }
@@ -591,5 +591,5 @@ function areaReach(prop) {
   const points = isRect(prop) ? (prop.wings ?? []).flatMap(wing => wingCorners(wing) ?? []) : (prop.points ?? []);
   if (!points.length) return 0;
   const [ax, az] = propAnchor(prop);
-  return Math.max(...points.map(([x, z]) => Math.hypot(x - ax, z - az))) + (prop.radius ?? 0);
+  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (prop.radius ?? 0);
 }

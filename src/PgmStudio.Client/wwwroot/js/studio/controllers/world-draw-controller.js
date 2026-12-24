@@ -10,6 +10,7 @@
  */
 
 import { drawnBoundsFromBlocks } from "../geometry/region-convert.js";
+import { distance } from "../geometry/polyline.js";
 import { paintAnchorBlock } from "../render/shape-render.js";
 
 const REGION_COLOR = "var(--canvas-region)";
@@ -130,10 +131,9 @@ export class WorldDrawController {
     if (!this.#drawState) return;
     const { centerX, centerZ } = this.#drawState;
     const cursorX = bx + 0.5, cursorZ = bz + 0.5;
-    const dx = cursorX - centerX, dz = cursorZ - centerZ;
     this.#drawState.cursorX = cursorX;
     this.#drawState.cursorZ = cursorZ;
-    this.#drawState.currentRadius = Math.max(1, Math.round(Math.sqrt(dx * dx + dz * dz)));
+    this.#drawState.currentRadius = Math.max(1, Math.round(distance(centerX, centerZ, cursorX, cursorZ)));
     this.#repaint();
   }
 

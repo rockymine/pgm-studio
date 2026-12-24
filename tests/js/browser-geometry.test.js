@@ -15,7 +15,7 @@ const writes = process.env.WRITE_BROWSER_GEOMETRY === "1";
 const names = readdirSync(scriptsAt).filter(file => file.endsWith(".js")).map(file => file.slice(0, -3)).sort();
 const modules = Object.fromEntries(await Promise.all(names.map(async name => [name, await import(new URL(`${name}.js`, scriptsAt))])));
 const {
-  polygon, simplify, transform, rasterize, symmetry, shape, stroke, boolean, islands,
+  polygon, polyline, simplify, transform, rasterize, symmetry, shape, stroke, boolean, islands,
   "outline-points": outlinePoints, "decompose-cut": decomposeCut, "region-convert": regionConvert,
 } = modules;
 
@@ -107,7 +107,11 @@ const answers = {
       (to.max_x - to.min_x) / (from.max_x - from.min_x), (to.max_z - to.min_z) / (from.max_z - from.min_z), [from.min_x, from.min_z]))),
     snapShape: ({ shape: drawn }) => shape.toBounds(shape.snapShape(drawn)),
     splitShape: ({ shape: drawn, cut: [from, to] }) => halves(shape.splitShape(drawn, from, to)),
-    distToSegment: ({ segment: [from, to], at }) => at.map(([x, z]) => shape.distToSegment(x, z, ...from, ...to)),
+  },
+  polyline: {
+    lineLength: ({ points }) => polyline.lineLength(points),
+    nearestOnLine: ({ points, at }) => at.map(([x, z]) => polyline.nearestOnLine(points, x, z).distance),
+    distToSegment: ({ segment: [from, to], at }) => at.map(([x, z]) => polyline.distToSegment(x, z, ...from, ...to)),
   },
   "region-convert": {
     blockToExtentBounds: ({ block }) => regionConvert.blockToExtentBounds(...block),
@@ -158,6 +162,7 @@ const unasked = {
   islands: { normalizeIslands: "asked with geojsonToSimplified" },
   "outline-points": { leastPoints: "asked with withoutPoint", edgeCount: "asked with edgeNear" },
   polygon: { pointInPoly: "asked with polysOverlap" },
+  polyline: { distance: "asked with lineLength", stepToward: "held in polyline.test.js" },
   "region-convert": { sketchShapeToPgmRegion: "a change of form, and no screen uses it" },
   shape: {
     CIRCLE_POINTS: "asked with toRing", BEZIER_SAMPLES: "asked with toRing", circleToRing: "asked with toRing", sampleBezierEdge: "asked with toRing",
@@ -168,6 +173,10 @@ const unasked = {
   slope: { surfacePlane: "the browser alone turns a slope into heights", surfaceHeights: "the browser alone turns a slope into heights" },
   stroke: { SMOOTH_SAMPLES: "asked with strokeCenterline", DEFAULT_WANDER_LENGTH: "asked with strokePath", MAX_WANDER: "asked with strokePath" },
   symmetry: { orbitAxes: "asked with applySymmetry" },
+  turn: {
+    radians: "held in turn.test.js", angleAbout: "held in turn.test.js", turnBetween: "held in turn.test.js",
+    ellipseRing: "asked with toRing, which rounds its points",
+  },
 };
 
 function same(one, other) {
