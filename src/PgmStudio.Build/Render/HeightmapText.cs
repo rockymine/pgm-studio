@@ -6,7 +6,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>The board sampled one block per square of <see cref="Every"/> blocks, its top-left corner, as a text grid prints it.</summary>
+/// <summary>The ground sampled one block per square of <see cref="Every"/>, with what stands on it, for a <see cref="TextGrid"/>.</summary>
 public sealed record SampledCells
 {
     private const int Coarsest = 8;

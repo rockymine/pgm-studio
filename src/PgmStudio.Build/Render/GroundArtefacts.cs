@@ -188,12 +188,8 @@ public static class GroundArtefacts
         Dictionary<Column, int> measures, IReadOnlyDictionary<Column, int> surface)
     {
         List<Column> piece = [.. part.Select(cell => (cell.X, cell.Z)).Order()];
-        var mean = new Vec3(piece.Average(cell => cell.X), 0, piece.Average(cell => cell.Z));
-        var at = piece.MinBy(cell =>
-        {
-            var off = new Vec3(cell.X, 0, cell.Z) - mean;
-            return off.Dot(off);
-        });
+        double meanX = piece.Average(cell => cell.X), meanZ = piece.Average(cell => cell.Z);
+        var at = piece.MinBy(cell => (cell.X - meanX) * (cell.X - meanX) + (cell.Z - meanZ) * (cell.Z - meanZ));
         var bounds = part.Bounds;
         return new GroundArtefact(kind, piece, at, surface[at], bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ,
             piece.Max(cell => measures[cell]));

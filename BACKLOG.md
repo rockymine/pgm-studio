@@ -492,6 +492,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       both answer the rectangle round a region, one over the document and one over the typed regions. Let the boxes ask
       the footprint, keep one rectangle, and list every stored map whose declared places or erased blocks change. A sphere
       is read at its widest: in 74 published ones, 488 rim columns hold no block centre, since the centre lies between courses.
+- [ ] **RP180 — The middle cell of a ground artefact asks Geom.** `GroundArtefacts.Artefact` takes the cell nearest the
+      mean of the artefact's cells by summing squares in place, the one geometry hit left in `Build/Render`. `Columns.Middle`
+      rounds that mean to a block, so of two cells side by side it names the second, where the read names the first. Let one
+      member of `Columns` answer the held column nearest the mean, or let the read take the other cell, and count the
+      artefacts on the stored boards whose named cell changes.
 - [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
       (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
       that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
