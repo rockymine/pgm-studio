@@ -93,5 +93,5 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>The ground the placed pieces use, given the columns under the pieces of some kinds.</summary>
     public static Columns Dressed(Func<IReadOnlyList<string>, Columns> under) =>
-        under([.. PieceKinds.PlacedOnGround.Except(PieceKinds.BuiltOnGround)]).Union(under(PieceKinds.BuiltOnGround).Grown(WayGround.UsedBeside, Neighbours.Eight));
+        under([.. PieceKinds.PlacedOnGround.Except(PieceKinds.StandingOnGround)]).Union(under(PieceKinds.StandingOnGround).Grown(WayGround.UsedBeside, Neighbours.Eight));
 }

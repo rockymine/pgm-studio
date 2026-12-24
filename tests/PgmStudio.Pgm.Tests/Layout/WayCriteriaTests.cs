@@ -119,13 +119,13 @@ public sealed class WayCriteriaTests
     }
 
     [Test]
-    [Arguments(PieceKinds.Tree, 0)]
-    [Arguments(PieceKinds.Boulder, 0)]
+    [Arguments(PieceKinds.Tree, WayGround.UsedBeside)]
+    [Arguments(PieceKinds.Boulder, WayGround.UsedBeside)]
     [Arguments(PieceKinds.House, WayGround.UsedBeside)]
     [Arguments(PieceKinds.Object, WayGround.UsedBeside)]
     [Arguments(PieceKinds.Stroke, 0)]
     [Arguments(PieceKinds.Fluid, -1)]
-    public async Task Ground_under_something_placed_and_near_what_is_built_is_not_off_every_way(string kind, int reach)
+    public async Task Ground_under_a_path_and_near_what_stands_is_not_off_every_way(string kind, int reach)
     {
         var record = new WorldProvenance();
         record.Lay(40, 25, 9, 12, new PieceId(kind, "0", 0));

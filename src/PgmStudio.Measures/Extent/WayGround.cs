@@ -27,8 +27,8 @@ public static class WayGround
     /// <summary>How far round a spawn or goal the ground counts as used, in blocks.</summary>
     public const int UsedRound = 10;
 
-    /// <summary>How far round a house or object the ground counts as used, in blocks.</summary>
-    public const int UsedBeside = 5;
+    /// <summary>How far round a tree, boulder, house or object the ground counts as used, in blocks.</summary>
+    public const int UsedBeside = 3;
 
     /// <summary>The ways between every two spawns and goals of a board, or null without walked ground or land.</summary>
     public static GroundWays? Between(Space space) =>
