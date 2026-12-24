@@ -7,10 +7,10 @@ namespace PgmStudio.Criteria;
 public static class ClearanceCriteria
 {
     /// <summary>A house stands clear of a goal's structure.</summary>
-    public static readonly Criterion HouseOffGoal = OffGoal("house off goal", "A house that is no spawn or wool room keeps the limit from a goal's structure.", Subject.Building);
+    public static readonly Criterion HouseOffGoal = OffGoal("house off goal", "A house keeps the limit from a goal's structure.", Subject.Each(PieceKinds.House));
 
     /// <summary>A house stands clear of a goal's marker.</summary>
-    public static readonly Criterion HouseOffGoalMarker = OffGoalMarker("house off goal marker", "A house that is no spawn or wool room keeps the limit from a goal's marker.", Subject.Building);
+    public static readonly Criterion HouseOffGoalMarker = OffGoalMarker("house off goal marker", "A house keeps the limit from a goal's marker.", Subject.Each(PieceKinds.House));
 
     /// <summary>A boulder lies clear of a goal's structure.</summary>
     public static readonly Criterion BoulderOffGoal = OffGoal("boulder off goal", "A boulder keeps the limit from a goal's structure.", Subject.Each(PieceKinds.Boulder));

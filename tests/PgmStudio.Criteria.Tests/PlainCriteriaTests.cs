@@ -247,6 +247,21 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(PieceKinds.House)]
+    [Arguments(PieceKinds.Spawn)]
+    [Arguments(PieceKinds.WoolRoom)]
+    public async Task A_house_of_any_use_near_a_goal_is_reported(string stated)
+    {
+        var record = Field();
+        record.LayRect(20, 20, 24, 24, 10, 14, new PieceId(stated, "mill", 0));
+        var goals = new[] { PlayRegions.Goal, PlayRegions.GoalMarker }.ToDictionary(region => region, _ => Columns.Of([new Column(28, 22)]));
+
+        var faults = Failing.Of(new Space(record, Regions: goals), ClearanceCriteria.All);
+
+        await Assert.That(faults.Select(fault => fault.Criterion)).IsEquivalentTo([ClearanceCriteria.HouseOffGoal, ClearanceCriteria.HouseOffGoalMarker]);
+    }
+
+    [Test]
     public async Task A_boulder_near_a_road_and_a_house_near_a_goal_are_reported()
     {
         var (near, far) = (new PieceId(PieceKinds.Boulder, "near", 0), new PieceId(PieceKinds.Boulder, "far", 0));

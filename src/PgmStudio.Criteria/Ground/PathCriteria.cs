@@ -20,10 +20,10 @@ public static class PathCriteria
     public static readonly Criterion PathOverNothingBuilt = Criterion.Complaint("path over nothing built", CriteriaGroups.Ground,
         "A path lays at most Overlaid blocks over blocks a built piece laid.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LaidOver), Limit.Most(nameof(Overlaid), Overlaid, MeasureUnit.Count, "blocks"));
 
-    /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
+    /// <summary>A stroke lays no column inside the outer ring of a house's footprint.</summary>
     public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("stroke outside buildings", CriteriaGroups.Ground,
-        "A stroke lays no column inside the outer ring of a building's footprint.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
-        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = Other.AnyOf(Subject.Building) };
+        "A stroke lays no column inside the outer ring of a house's footprint.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
+        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = PieceKinds.House };
 
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = new("road ends at place", CriteriaGroups.Ground,

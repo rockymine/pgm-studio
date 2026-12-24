@@ -108,13 +108,17 @@ public sealed class PathCriteriaTests
     }
 
     [Test]
-    public async Task A_stroke_inside_a_spawn_room_is_not_inside_a_building()
+    [Arguments(PieceKinds.Spawn)]
+    [Arguments(PieceKinds.WoolRoom)]
+    public async Task A_stroke_inside_a_spawn_or_a_wool_room_is_inside_a_house(string use)
     {
         var record = new WorldProvenance();
         record.LayRect(0, 0, 29, 29, 0, 9);
-        record.LayRect(10, 10, 14, 14, 10, 14, new PieceId(PieceKinds.Spawn, "red", 0));
+        record.LayRect(10, 10, 14, 14, 10, 14, new PieceId(use, "red", 0));
         record.Lay([(11, 12), (12, 12)], 9, 9, new PieceId(PieceKinds.Stroke, "inside", 0), StampParts.Paving);
 
-        await Assert.That(Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings)).IsEmpty();
+        var fault = Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings).Single();
+
+        await Assert.That($"{fault.Against}").IsEqualTo($"house:{use}:red#0");
     }
 }
