@@ -522,7 +522,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   taken, no ground and not level by hand. Ask `PropCriteria` of a building too, so that the seat query (`ClaimRaster`)
   and the build ask one list. The proof is the count per check on the stored
   boards: today site dug 9, ground taken 5 and not level 1 for buildings. `PropLanding.Cut` reports by hand what
-  `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. `docs/world-export/sketch-world-export.md`.
+  `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
+  structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE270 — A wool room and a spawn are houses in use.** The author's word: they are normal houses with a special floor
   that holds the pad, some interior and perhaps a larger door. `HouseRecipe` builds them already. The record still lists the
