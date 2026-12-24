@@ -3,7 +3,7 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Measures;
 
-/// <summary>Ground a player stands on that nobody may edit.</summary>
+/// <summary>Ground over the void a player stands on that nobody may edit.</summary>
 public static class Uneditable
 {
     /// <summary>Its patches outside every closed area, largest first, or null where nobody builds or nothing was read.</summary>
