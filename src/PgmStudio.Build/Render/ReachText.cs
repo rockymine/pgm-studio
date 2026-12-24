@@ -18,8 +18,7 @@ public static class ReachText
         };
 
         if (read.Unreached.Count == 0)
-            lines.Add("not at all: no patch. Every place to stand is walked to from a spawn, on foot or with blocks, or carries a "
-                      + "spawn or an objective.");
+            lines.Add("not at all: no patch without a spawn or an objective on it.");
         else
         {
             lines.Add($"not at all: {read.Unreached.Count} patch(es) of standing ground no player can get to. None of this is "
@@ -27,6 +26,13 @@ public static class ReachText
                       + "by accident reads like it too, and only the author can tell them apart.");
             lines.Add(Heading);
             lines.AddRange(read.Unreached.Select(Line));
+        }
+        if (read.Held.Count > 0)
+        {
+            lines.Add("");
+            lines.Add($"not at all, with a spawn or an objective on it: {read.Held.Sum(held => held.Patch.Cells)} places on {read.Held.Count} patch(es).");
+            lines.Add(Heading);
+            lines.AddRange(read.Held.Select(held => $"{Line(held.Patch)}  {string.Join(", ", held.Labels)}"));
         }
 
         if (read.Built.Count > 0)
@@ -37,11 +43,11 @@ public static class ReachText
             lines.AddRange(read.Built.Take(BuiltShown).Select(Line));
         }
 
-        if (read.Unreached.Concat(read.Built.Take(BuiltShown)).Any(patch => patch.Reason is not null))
+        if (read.Unreached.Concat(read.Held.Select(held => held.Patch)).Concat(read.Built.Take(BuiltShown)).Any(patch => patch.Reason is not null))
         {
             lines.Add("");
             lines.Add("  no-build-zone   no void the map opens to bridging joins it to ground a player gets to");
-            lines.Add("  above-ceiling   its ground stands over the map's maxbuildheight and cannot be built up to");
+            lines.Add("  above-ceiling   its ground stands over the map's maxbuildheight, where no block is placed; a number of blocks beside it was counted without the ceiling");
         }
         return string.Join("\n", lines);
     }

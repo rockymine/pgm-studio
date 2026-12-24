@@ -29,6 +29,9 @@ public static class GroundReach
         /// <summary>The patches never reached, largest first, those a spawn or goal stands on left out.</summary>
         public required IReadOnlyList<Patch> Unreached { get; init; }
 
+        /// <summary>The patches never reached that a spawn or goal stands on, with the labels of those.</summary>
+        public required IReadOnlyList<(Patch Patch, IReadOnlyList<string> Labels)> Held { get; init; }
+
         /// <summary>The patches reached with blocks, largest first.</summary>
         public required IReadOnlyList<Patch> Built { get; init; }
 
@@ -51,14 +54,15 @@ public static class GroundReach
         if (space is not { Ground: { } ground, World: { } world, Reached: { Count: > 0 } reached }) return null;
 
         var seats = markers.Select(marker => (Marker: marker, Seat: Walk.SeatBy(marker.Box, ground))).ToList();
-        var held = seats.Select(marker => marker.Seat).OfType<WalkPlace>().ToHashSet();
         var patches = Patches(ground, reached);
+        var never = patches.Where(patch => BlocksTo(patch.First()) is null).ToLookup(patch => Labels(patch).Count > 0);
         var stood = ground.Ground.Select(place => (Column)place.Cell).ToHashSet();
 
         return new Result(ground.Ground.Count(place => BlocksTo(place) == 0), ground.Ground.Count(place => BlocksTo(place) > 0),
             ground.Ground.Count(place => BlocksTo(place) is null))
         {
-            Unreached = Largest(patches.Where(patch => BlocksTo(patch.First()) is null && !patch.Overlaps(held))),
+            Unreached = Largest(never[false]),
+            Held = [.. never[true].OrderByDescending(patch => patch.Count).Select(patch => (Largest([patch]).Single(), Labels(patch)))],
             Built = Largest(patches.Where(patch => BlocksTo(patch.First()) is not null)),
             Columns = ground.Ground.GroupBy(place => (Column)place.Cell).ToDictionary(column => column.Key, column => column.Min(BlocksTo)),
             NoRoom = [.. WorldColumns.Of(world).Where(column => !stood.Contains((column.X, column.Z))
@@ -68,6 +72,9 @@ public static class GroundReach
         };
 
         int? BlocksTo(WalkPlace place) => reached.TryGetValue(place, out var blocks) ? blocks : null;
+
+        IReadOnlyList<string> Labels(IReadOnlySet<WalkPlace> patch) =>
+            [.. seats.Where(marker => marker.Seat is { } seat && patch.Contains(seat)).Select(marker => marker.Marker.Label).Distinct()];
 
         List<Patch> Largest(IEnumerable<IReadOnlySet<WalkPlace>> found) => [.. found.Select(patch =>
         {

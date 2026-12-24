@@ -95,6 +95,18 @@ public sealed class GroundReachTests
         await Assert.That(read.CutOff).IsEquivalentTo([far]);
         await Assert.That(read.Unreached).IsEmpty();
         await Assert.That(read.NotAtAll).IsEqualTo(15);
+        await Assert.That(read.Held.Single().Patch.Cells).IsEqualTo(15);
+        await Assert.That(read.Held.Single().Labels).IsEquivalentTo(["goal"]);
+        await Assert.That(ReachText.Render(read, null)).Contains("15 places on 1 patch(es)");
+    }
+
+    [Test]
+    public async Task Blocks_counted_over_the_ceiling_are_said_to_ignore_it()
+    {
+        var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 12)), Gap.Cells()), markers: [], maxBuildHeight: 10)!;
+
+        await Assert.That(read.Built.Single().Reason).IsEqualTo("above-ceiling");
+        await Assert.That(ReachText.Render(read, 10)).Contains("counted without the ceiling");
     }
 
     [Test]
