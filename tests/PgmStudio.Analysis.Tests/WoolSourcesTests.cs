@@ -1,6 +1,7 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Geom;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Analysis.Tests;
@@ -11,6 +12,8 @@ namespace PgmStudio.Analysis.Tests;
 /// </summary>
 public sealed class WoolSourcesTests
 {
+    private static readonly ColumnRect Over = new(-64, -64, 64, 64);
+
     private const string Xml = """
         <?xml version="1.0"?>
         <map proto="1.4.0">
@@ -27,7 +30,7 @@ public sealed class WoolSourcesTests
     public async Task Declared_wool_with_no_source_is_an_error()
     {
         var doc = Serializer.ToDict(MapParser.ParseXmlString(Xml));
-        var avail = WoolSources.CheckAvailability(doc, []);
+        var avail = WoolSources.CheckAvailability(doc, RegionFootprint.ReaderOf(doc), [], Over);
         await Assert.That(avail.Count).IsEqualTo(1);
         await Assert.That(avail[0].Color).IsEqualTo("red");
         await Assert.That(avail[0].Obtainable).IsFalse();
@@ -46,7 +49,7 @@ public sealed class WoolSourcesTests
         ((Dictionary<string, object?>)wools[0]!)["wool_room_region"] = "red-room";
 
         var sources = new List<WoolSources.Source> { new("block", "red", 5, 4, 5, 1) };  // inside red-room
-        var avail = WoolSources.CheckAvailability(doc, sources);
+        var avail = WoolSources.CheckAvailability(doc, RegionFootprint.ReaderOf(doc), sources, Over);
 
         await Assert.That(avail[0].Obtainable).IsTrue();
         await Assert.That(avail[0].OneTime).IsTrue();           // a bare block is one-time
@@ -62,7 +65,7 @@ public sealed class WoolSourcesTests
         ((Dictionary<string, object?>)wools[0]!)["wool_room_region"] = "red-room";
 
         var sources = new List<WoolSources.Source> { new("chest", "red", 5, 4, 5, 27) };
-        var avail = WoolSources.CheckAvailability(doc, sources);
+        var avail = WoolSources.CheckAvailability(doc, RegionFootprint.ReaderOf(doc), sources, Over);
 
         await Assert.That(avail[0].Obtainable).IsTrue();
         await Assert.That(avail[0].Repeatable).IsTrue();
@@ -79,7 +82,7 @@ public sealed class WoolSourcesTests
             new("block", "red", 5, 4, 5, 1),       // inside (0,0)-(10,10)
             new("block", "blue", 50, 4, 50, 1),    // outside
         };
-        var colors = WoolSources.SourcesInRegion(doc, sources, 0, 0, 10, 10);
+        var colors = WoolSources.SourcesInRegion(doc, RegionFootprint.ReaderOf(doc), sources, new Rectangle(0, 0, 10, 10), Over);
         await Assert.That(colors.Count).IsEqualTo(1);
         await Assert.That(colors[0].Color).IsEqualTo("red");
         await Assert.That(colors[0].Total).IsEqualTo(1);
@@ -95,7 +98,7 @@ public sealed class WoolSourcesTests
             new("block", "blue", 1, 1, 1, 2),   // not declared → suggested
             new("block", "red", 2, 2, 2, 1),    // declared → not suggested
         };
-        var sugg = WoolSources.SuggestWools(doc, sources);
+        var sugg = WoolSources.SuggestWools(doc, RegionFootprint.ReaderOf(doc), sources, Over);
         await Assert.That(sugg.Select(s => s.Color)).Contains("blue");
         await Assert.That(sugg.Any(s => s.Color == "red")).IsFalse();
     }

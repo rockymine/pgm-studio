@@ -86,14 +86,8 @@ public static class GroundCoverage
         double DeadShare, IReadOnlyList<Patch> DeadPatches, int UnnamedDeadPatches, bool HaveRoutes,
         int[] Traffic, int Journeys, IReadOnlyList<Marker> Markers);
 
-    /// <summary>Read the coverage of a map: its document for the waypoints and rules, the ground a walk runs
-    /// on, and the dressing's prop cells for the decorated class. The grid is the ground's own bounds. <para>The picture is one
-    /// pixel a cell, so a stacked column is drawn once however many storeys it carries — but the journeys under
-    /// it are walked storey by storey, which is what decides whether the ground is used at all.</para>
-    /// <para><b>declared</b> — Goals the document cannot carry — see <see cref="NavPoints.Of"/>. Without them a
-    /// board whose goals are not placed yet traces spawn to spawn and calls everything else
-    /// dead.</para></summary>
-    public static Result Read(Dict data, WalkGround walked,
+    /// <summary>Which ground its journeys use, one cell a column; <paramref name="declared"/> are goals the document cannot carry yet.</summary>
+    public static Result Read(Dict data, IRegionReader regions, WalkGround walked,
         IReadOnlyList<Column> propCells, IReadOnlyList<NavPoint>? declared = null)
     {
         var box = walked.Bounds;
@@ -104,7 +98,7 @@ public static class GroundCoverage
         int At(int x, int z) => (z - minZ) * nx + (x - minX);
 
         // The waypoints, seated on the storey each names the way the traversability gate seats its points.
-        var points = NavPoints.Of(data, (minX, minZ, minX + nx, minZ + nz), declared);
+        var points = NavPoints.Of(data, regions, box, declared);
         var origins = new List<WalkPlace>();
         var markers = new List<Marker>();
         foreach (var point in points)

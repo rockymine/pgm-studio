@@ -18,6 +18,16 @@ namespace PgmStudio.Intent;
 /// </summary>
 public static class ObjectiveFootprint
 {
+    /// <summary>The edge of the bedrock plate under a goal, in blocks.</summary>
+    public const int PlateSize = 5;
+
+    /// <summary>How many courses of ground lie over the plate under a goal.</summary>
+    public const int PlateDepth = 3;
+
+    /// <summary>The columns and the course of the plate under a goal over <paramref name="at"/>, its ground open from <paramref name="groundTop"/> up.</summary>
+    public static BlockCuboid PlateUnder(Column at, int groundTop) =>
+        Centred(at.X, at.Z, PlateSize, PlateSize).Box(groundTop - 1 - PlateDepth, groundTop - 1 - PlateDepth);
+
     /// <summary>The size a preset builds, or null for a <see cref="DestroyableStyle.Block"/>, which has none of its
     /// own.</summary>
     public static BlockSize? PresetSize(DestroyableStyle style) => style switch

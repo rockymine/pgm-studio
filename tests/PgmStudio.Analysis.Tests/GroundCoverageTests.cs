@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
+using PgmStudio.Pgm;
 
 namespace PgmStudio.Analysis.Tests;
 
@@ -16,7 +17,7 @@ public sealed class GroundCoverageTests
     /// <summary>The coverage of a scanned board over its own walk ground.</summary>
     private static GroundCoverage.Result Covered(Dict data, SegmentIndex? segments,
         IReadOnlyList<Column> propCells, ColumnRect? bbox = null)
-        => GroundCoverage.Read(data, ScannedGround.Of(data, segments, bbox), propCells);
+        => GroundCoverage.Read(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, segments, bbox), propCells);
 
     /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
     /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>

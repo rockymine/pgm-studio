@@ -60,20 +60,15 @@ public static class Traversability
         public string Message => Findings.FirstOrDefault()?.Message ?? "every spawn and objective stands on one walkable ground";
     }
 
-    /// <summary>The verdict over <paramref name="ground"/> — <see cref="WorldWalk.Ground"/> on a scanned map,
-    /// the built world's on a board the studio builds. <b>declared</b> is goals the document cannot carry — see
-    /// <see cref="NavPoints.Of"/>. Absent, the verdict is over what the document states, which on a map whose
-    /// goals are not placed yet is its spawns and nothing else. <b>woolSources</b> is where the scanned world
-    /// holds each colour of wool; a wool whose stated location lies outside the ground is judged where its
-    /// source is instead (<see cref="WoolSeat"/>).</summary>
-    public static Result Check(Dict data, WalkGround ground, IReadOnlyList<NavPoint>? declared = null,
+    /// <summary>Whether every spawn and goal stands on one walkable ground; <paramref name="woolSources"/> places a wool stated off it.</summary>
+    public static Result Check(Dict data, IRegionReader regions, WalkGround ground, IReadOnlyList<NavPoint>? declared = null,
         IReadOnlyList<WoolSources.Source>? woolSources = null)
     {
         var box = ground.Bounds;
         var haveLayers = ground.Ground.Count > 0;
 
         var components = Walk.Components(ground);
-        var owned = NavPoints.Of(data, (box.MinX, box.MinZ, box.MaxX, box.MaxZ), declared);
+        var owned = NavPoints.Of(data, regions, box, declared);
         if (haveLayers && woolSources is { Count: > 0 })
         {
             var extent = ColumnRect.Around(ground.Ground.Select(place => place.Cell).ToHashSet());
@@ -112,7 +107,7 @@ public static class Traversability
         // again per team would report one cause twice.
         if (connected)
         {
-            var barred = TeamIsolations(data, owned, ground).ToList();
+            var barred = TeamIsolations(data, regions, owned, ground).ToList();
             var spared = barred.Where(point => ScoresElsewhere(point, barred, gating, data)).ToList();
             elsewhere.AddRange(spared);
             isolated.AddRange(barred.Except(spared));
@@ -190,11 +185,7 @@ public static class Traversability
     /// <summary>How far a marker's cell may be off the ground and still be read as standing on it.</summary>
     private const int SnapRadius = 3;
 
-    /// <summary>Every goal a team cannot get to over the ground an <c>enter</c> denial leaves it, across all
-    /// teams. Each team an apply rule denies somewhere walks the navigable set minus its denied cells, from
-    /// its own spawns to every goal — a goal it must contest has to be stood on, and its own has to be
-    /// walked up to.</summary>
-    private static IEnumerable<IsolatedPoint> TeamIsolations(Dict data, List<NavPoint> owned, WalkGround shared)
+    private static IEnumerable<IsolatedPoint> TeamIsolations(Dict data, IRegionReader regions, List<NavPoint> owned, WalkGround shared)
     {
         var over = shared.Bounds;
         if (over.Width <= 0 || over.Depth <= 0) yield break;
@@ -206,7 +197,7 @@ public static class Traversability
         {
             // The team's own walk, narrowed the same way a measured distance for that team is — one rule for
             // what an enter denial takes away, whether the question is "is there a way" or "how far".
-            if (EntryDenials.For(data, team, over) is not { } barred) continue;
+            if (EntryDenials.For(data, regions, team, over) is not { } barred) continue;
             var denied = barred.Cells;
 
             var ground = WorldWalk.Without(shared, barred.Bars);
@@ -223,7 +214,7 @@ public static class Traversability
                 var component = ComponentOf(point, ground, components);
                 if (component > 0 && spawnComponents.Contains(component)) continue;
                 if (point.Owner == team && BarredNear(point.Cell, denied) is { } at
-                    && Approaches(point, at, shared, barred, spawns, EntryDenials.Protection(data, team, at, over)))
+                    && Approaches(point, at, shared, barred, spawns, EntryDenials.Protection(data, regions, team, at, over)))
                     continue;
                 yield return new IsolatedPoint(point.Kind, point.Name, For: team);
             }

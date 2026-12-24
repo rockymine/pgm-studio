@@ -26,8 +26,7 @@ public sealed class CheckAttribute(CheckStation station) : Attribute
     /// <summary>The station whose input the check reads.</summary>
     public CheckStation Station { get; } = station;
 
-    /// <summary>The gate the check is to a reader of a refusal: the short label an export's <c>error</c> names it
-    /// by (<c>"objective placement"</c>). Null names it by its method.</summary>
+    /// <summary>The label a refusal names the check by, or null for its method name.</summary>
     public string? Gate { get; init; }
 
     /// <summary>Where the check is asked among its station's, lowest first, so the gate a refusal names is the

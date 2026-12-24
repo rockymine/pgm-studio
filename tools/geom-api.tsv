@@ -214,9 +214,10 @@ CourseSet.Up()	A4	This set moved one course up, the top course dropping off.
 CourseSet.With(int)	A4	This set with course added.	
 Delaunay	O10	The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.	
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
-Disc	A7	Questions of a disc about the origin.	
+Disc	A7	A disc on the plan.	
 Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
 Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its edge included unless edge is false.	
+Disc.HoldsPoint(double,double)	A7	Whether the disc holds the point.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(ColumnRect,Func<Column,bool>)	O6	The distance from each column of grid to the nearest column in it that source holds, placed as ColumnRect.IndexOf counts.	
@@ -317,6 +318,7 @@ GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell m
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
 HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
+HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds a mirror region's.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
 HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
@@ -336,6 +338,11 @@ HeightField.Footprint	A4		geom-manifest
 HeightField.Has(int,int)	A4		geom-manifest
 HeightField.Max	A4		geom-manifest
 HeightField.Min	A4		geom-manifest
+IRegionReader	A3	What the regions of a map document cover, each asked by the reference the document makes to it.	
+IRegionReader.Covered(object?,ColumnRect)	A3	The columns of over a region covers, or null where it bounds no column.	
+IRegionReader.Heights(object?)	A3	The lowest and highest height a region covers, both inside it, infinite where it states none.	
+IRegionReader.LowestCourse(object?)	A3	The course a region's lowest point lies in, or null where it states no height.	
+IRegionReader.Middle(object?,ColumnRect)	A3	The covered column nearest a region's middle, or the column its point stands in; null where it has neither.	
 Icosphere	A7	A ball of triangles about the origin, grown from an icosahedron.	
 Icosphere.Blocks(Vec3)	A7	The blocks from every triangle in to centre, a block standing about each whole coordinate.	
 Icosphere.MiddleCourse(double,double)	A7	The course the middle block of a ball stands at with its foot on floor.	
@@ -571,6 +578,7 @@ RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boun
 RectilinearUnion.Difference(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
 RectilinearUnion.Outlines(IReadOnlyList<ColumnRect>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
+RectilinearUnion.Rings(Columns)	O8	The rings round each connected part of columns, the outer one first and its holes after it.	
 Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
 Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
@@ -759,6 +767,8 @@ TextGrid	out	The parts every text grid draws the same way, so a reader learns on
 TextGrid.Base36(int)	out	A value as one character: 0–9, then a–z for 10 to 35.	
 TextGrid.Frame(StringBuilder,int,int,int,int,int,Func<int,int,char>)	out	The ruler and the rows as one frame: a five-character margin over the ruler, then every row opened with its own z right-aligned in four characters and a space, and one character per column from glyphAt, called with the column then the row.	
 TextGrid.Ruler(StringBuilder,string,int,int,int,string)	out	Two ruler lines over columns columns whose x runs from minX in steps of every.	
+Translation	O7	A move by any distance, as a PGM translate region states one.	
+Translation.Source(double,double)	O7	The point the move carries onto this one.	
 Triangulation	O10	Ear-clipping triangulation of a simple polygon ring (no holes) plus barycentric height interpolation — the TIN surface model for per-vertex (anchor) heights.	
 Triangulation.EarClip(IReadOnlyList<double[]>)	O10	Triangulate poly (an open ring of [x,z] vertices, ≥3) into triangles given as index triples into poly.	
 Triangulation.Interpolate(IReadOnlyList<double[]>,IReadOnlyList<(intA,intB,intC)>,double,double)	O10	Interpolate a height at (px,pz) over the TIN: barycentric blend in the containing triangle, falling back to the nearest vertex's height for points just outside (e.g.	

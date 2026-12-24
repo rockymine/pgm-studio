@@ -332,8 +332,7 @@ public static class LayoutRules
     /// between the plate and that top.</summary>
     /// <remarks>Move the monument in the <c>destroyables</c> of the game settings until the ground under it is at
     /// least 4 blocks deep and no carve cuts it.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World,
-        Name = "monument platform", Group = CriteriaGroups.Goals, Verdict = Verdicts.Report)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World)]
     public const string MonumentPlatform = "ST6";
 
     /// <summary>The shared edge an approach wall bars is not between 10 and 20 blocks long.</summary>
@@ -379,7 +378,6 @@ public static class LayoutRules
     /// block of its fill is air.</summary>
     /// <remarks>Either move the shape whose <c>operation</c> is <c>enclose</c> until nothing else is laid in its
     /// surround, or delete the carve that cuts the surround from <c>carves</c>.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World,
-        Name = "enclosure not of bedrock", Group = CriteriaGroups.Pieces)]
+    [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.World)]
     public const string EnclosureNotBedrock = "ST13";
 }
