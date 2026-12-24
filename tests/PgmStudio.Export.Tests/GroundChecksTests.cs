@@ -11,7 +11,7 @@ using PgmStudio.Tests;
 
 namespace PgmStudio.Export.Tests;
 
-/// <summary>The ground station: every stage of a sketch ground's history is asked what it cut, where it lies,
+/// <summary>Every stage of a sketch ground's history is asked what it cut, where it lies,
 /// and, at the last, whether the record and the columns agree.</summary>
 public sealed class GroundChecksTests
 {
@@ -29,13 +29,13 @@ public sealed class GroundChecksTests
     private static GroundMove Drawn(params (int X, int Z, int Floor, int TopCourse)[] spans) =>
         Stage("shapes", GroundKinds.Shapes, spans: spans);
 
-    /// <summary>Every finding the station raises over a history, the columns being those the history leaves
+    /// <summary>Every finding the checks raise over a history, the columns being those the history leaves
     /// unless <paramref name="columns"/> states others.</summary>
     private static List<Finding> Asked(IReadOnlyList<GroundMove> history, IReadOnlyList<ColumnSegment>? columns = null)
     {
         columns ??= [.. GroundStage.Replayed(history, [])[^1].Record!
             .Select(column => new ColumnSegment(column.Key.X, column.Key.Z, column.Value.Lowest, column.Value.Highest + 1, "ground"))];
-        return [.. GroundStage.Replayed(history, columns).SelectMany(stage => Checks.Run(CheckStation.Ground, stage))];
+        return [.. GroundStage.Replayed(history, columns).SelectMany(GroundChecks.Of)];
     }
 
     // A hill, a pad, a road with lofted sides cut through the hill, a mesh for the land, a pit and noise over all.
@@ -65,15 +65,6 @@ public sealed class GroundChecksTests
         """;
 
     [Test]
-    public async Task The_three_ground_checks_are_registered_at_the_ground_station()
-    {
-        await Assert.That(Checks.At(CheckStation.Ground)).IsEquivalentTo(new[]
-        {
-            "GroundChecks.CutsOnlyWhatItReads", "GroundChecks.RecordAgreesWithColumns", "GroundChecks.StaysOnTheLand",
-        }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
-    }
-
-    [Test]
     public async Task A_side_that_cuts_a_hill_and_a_pit_and_noise_over_a_mesh_raise_nothing()
     {
         var stages = SketchRasterizer.GroundStages(Lofted);
@@ -86,7 +77,7 @@ public sealed class GroundChecksTests
     }
 
     [Test]
-    public async Task What_the_ground_station_raises_rides_into_the_built_world()
+    public async Task What_the_ground_checks_raise_rides_into_the_built_world()
     {
         var ground = BuildGround.OfSketch(Lofted);
         var complaint = new Finding(GroundRules.OffTheLand, "stated", Severity.Complaint);

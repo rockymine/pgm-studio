@@ -1,7 +1,7 @@
+using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// <see cref="IslandSimplifier"/> simplifies an island outline into an editable <see cref="SketchLayout"/>:

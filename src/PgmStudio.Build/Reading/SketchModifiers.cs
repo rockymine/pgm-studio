@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// One terraform operation over the built ground (<c>docs/tools/sketch.md</c>, <i>Terraform</i>). A sketch's

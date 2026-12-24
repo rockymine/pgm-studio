@@ -155,9 +155,9 @@ public sealed class PieceListTests
     {
         var stated = StatedRecipes.Labels.Select((label, index) => new RecipeProp { X = 100, Z = 200 + 10 * index, Style = new RecipeStyle { Label = label } });
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [.. Props, .. stated] }, Ground).Pieces;
-        await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(BuildGround)).Except(pieces.Select(OperationTable.Of))
+        await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(GroundSettings)).Except(pieces.Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
-        await Assert.That(pieces.Where(piece => piece.Settings is BuildGround).Select(piece => piece.Id.Kind).Distinct())
+        await Assert.That(pieces.Where(piece => piece.Settings is GroundSettings).Select(piece => piece.Id.Kind).Distinct())
             .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Object));
     }
 
@@ -212,6 +212,19 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_drawn_piece_of_the_kind_shape_is_listed_once()
+    {
+        var beacon = new PieceId(PieceKinds.Shape, "beacon", 0);
+        var ground = Solved([new DrawnPiece(beacon.Unit, beacon.Kind, ["beacon"])],
+            new GroundMove(GroundKinds.Shapes)
+            {
+                Courses = new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(0, 4) },
+                Owned = new Dictionary<Column, IReadOnlyList<ColumnPiece>> { [(0, 0)] = [new(beacon, CourseSet.Span(0, 4))] },
+            });
+        await Assert.That(PieceReader.Read(new MapIntent(), Options(Fold.None), ground).Pieces.Count(piece => piece.Id == beacon)).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task What_is_played_in_a_room_is_a_piece_of_the_room()
     {
         var pieces = PieceReader.Read(Board(Fold.None), Options(Fold.None), Ground).Pieces;
@@ -230,12 +243,19 @@ public sealed class PieceListTests
     }
 
     [Test]
+    public async Task A_map_without_ground_keeps_a_build_height()
+    {
+        var map = PieceReader.Read(new MapIntent(), Options(Fold.None) with { StopAfter = BuildStages.Ground }, BuildGround.Of([]));
+        await Assert.That(map.Pieces.Select(piece => piece.Id)).Contains(GroundPieces.Rest);
+        await Assert.That(WorldBuilder.BuildOn(map).Standing.BuiltHeight).IsEqualTo(BuildCeiling.OverGround);
+    }
+
+    [Test]
     public async Task A_piece_whose_parent_is_not_built_is_left_out_and_named()
     {
         var map = PieceReader.Read(new MapIntent(), Options(Fold.None), Ground);
-        var none = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
-        var terrain = new BuiltTerrain(new VoxelWorld(), new WorldProvenance(), new Dictionary<Column, int>(), none, none);
-        var site = new BuildSite(map, terrain, new Standing(map.Intent, terrain.Record));
+        var log = new WorldProvenance();
+        var site = new BuildSite(map, new VoxelWorld(), log, new Standing(map.Intent, log));
         var goal = new Piece(new PieceId(PieceKinds.Destroyable, "gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(9)), Settings: new DestroyableSettings(new BlockSize(1, 1, 1)), Material: "obsidian");
         var chest = new Piece(new PieceId(PieceKinds.Chest, "destroyable:gone", 0), new Placement(new Frame((0, 0)), new Height.Absolute(5)), goal.Id, Settings: new ChestSettings([]));
 
@@ -244,12 +264,12 @@ public sealed class PieceListTests
         var said = site.Answers.Single(answer => answer.Rule == ExportRules.WithoutItsParent);
         await Assert.That(said.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(said.SubjectIds).IsEquivalentTo([$"{chest.Id}", $"{goal.Id}"]);
-        await Assert.That(terrain.Record.Listed(chest.Id)).IsNull();
+        await Assert.That(log.Listed(chest.Id)).IsNull();
 
         site.Lay(goal);
         site.Lay(chest);
         await Assert.That(site.Answers.Count(answer => answer.Rule == ExportRules.WithoutItsParent)).IsEqualTo(1);
-        await Assert.That(terrain.Record.Listed(chest.Id)).IsNotNull();
+        await Assert.That(log.Listed(chest.Id)).IsNotNull();
     }
 
     [Test]
@@ -264,7 +284,7 @@ public sealed class PieceListTests
 
     private static BuildOptions Options(Fold fold) => new(
         RoomShells.BuiltIn, MapPaint.Plain with { Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
-        SketchRasterizer.CarvesOf(new SketchLayout
+        CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,
             Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = MaskKinds.Ellipse, At = [9, 9], Rx = 2 }] } }],
@@ -274,23 +294,26 @@ public sealed class PieceListTests
     private static readonly Enclosure Hall = new("hall", SketchLayer.GroundId, ["hall"], 1, 8, 2, new Dictionary<Column, int>(),
         new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), new HashSet<Column>(), []);
 
-    private static readonly BuildGround Ground = new(
-        Columns: [.. new[] { 70, 71, -71, -72 }.Select(x => new ColumnSegment(x, x > 0 ? 60 : -61, 0, 9, SketchLayer.GroundId))],
-        DrawnPieces: [new DrawnPiece("hulk", PieceKinds.Object, ["hulk"]), Hall.Drawn],
-        Moves:
-        [
-            new GroundMove(GroundKinds.Shapes)
+    private static readonly ColumnSegment[] Solid =
+        [.. new[] { (0, 0), (9, 0), (70, 60), (71, 60), (-71, -61), (-72, -61) }.Select(cell => new ColumnSegment(cell.Item1, cell.Item2, 0, cell.Item2 == 0 ? 5 : 9, SketchLayer.GroundId))];
+
+    private static readonly DrawnPiece[] Drawn = [new("hulk", PieceKinds.Object, ["hulk"]), Hall.Drawn];
+
+    private static readonly BuildGround Ground = Solved(Drawn,
+        new GroundMove(GroundKinds.Shapes)
+        {
+            Courses = new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(0, 4), [(9, 0)] = CourseSet.Span(0, 4) },
+            Owned = new Dictionary<Column, IReadOnlyList<ColumnPiece>>
             {
-                Owned = new Dictionary<Column, IReadOnlyList<ColumnPiece>>
-                {
-                    [(0, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 0), CourseSet.Span(0, 4))],
-                    [(9, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 1), CourseSet.Span(0, 4))],
-                },
+                [(0, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 0), CourseSet.Span(0, 4))],
+                [(9, 0)] = [new(new PieceId(PieceKinds.Shape, "plate", 1), CourseSet.Span(0, 4))],
             },
-            new GroundMove(GroundKinds.Room, new PieceId(PieceKinds.Room, SketchRasterizer.RoomsStage, 0)),
-            new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, "hill", 0)),
-            new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)), new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)),
-        ],
+        },
+        new GroundMove(GroundKinds.Room, new PieceId(PieceKinds.Room, SketchRasterizer.RoomsStage, 0)),
+        new GroundMove(GroundKinds.Modifier, new PieceId(PieceKinds.Modifier, "hill", 0)),
+        new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)), new GroundMove(GroundKinds.Fix, new PieceId(PieceKinds.Fix, "corners", 0)));
+
+    private static BuildGround Solved(IReadOnlyList<DrawnPiece> drawn, params GroundMove[] moves) => new(Solid, drawn, GroundPieces.Split(Solid, moves, drawn),
         Raised: [], Enclosures: [Hall, Hall], PieceImages: new Dictionary<(string Layer, int X, int Z), int>());
 
     private static readonly PlacedProp[] Props =

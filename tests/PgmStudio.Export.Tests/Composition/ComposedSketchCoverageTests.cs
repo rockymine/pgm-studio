@@ -1,7 +1,6 @@
 using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests.Composition;
 

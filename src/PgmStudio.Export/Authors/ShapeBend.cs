@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>What a bend is asked for: how far a point may be pulled off its edge, which way, how often to cut
 /// along an edge, and which coast.</summary>

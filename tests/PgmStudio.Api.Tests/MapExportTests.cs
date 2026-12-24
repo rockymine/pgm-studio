@@ -220,7 +220,7 @@ public sealed class MapExportTests
         await Assert.That((await client.PutAsJsonAsync($"/api/map/{slug}/intent", intent)).IsSuccessStatusCode).IsTrue();
 
         var body = await Refuse409Async(client, slug);
-        await Assert.That(body.GetProperty("error").GetString()).IsEqualTo("a goal cannot be broken").Because(body.GetProperty("message").GetString()!);
+        await Assert.That(body.GetProperty("error").GetString()).IsEqualTo("refused by unbreakable goal").Because(body.GetProperty("message").GetString()!);
         var findings = body.GetProperty("findings");
         await Assert.That(findings.GetArrayLength()).IsGreaterThan(0);
         await Assert.That(findings[0].GetProperty("rule").GetString()).IsEqualTo("EZ3");

@@ -46,7 +46,7 @@ public sealed record BuildOptions(
         return new BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
             TerrainThemeScope.PaintOf(layoutJson, placesJson),
-            SketchRasterizer.CarvesOf(layoutJson),
+            CarveReader.Of(layoutJson),
             DressingScope.PropsOf(layoutJson),
             SketchRasterizer.KeepClearCells(SketchLayout.Parse(layoutJson)),
             DressingScope.StackWaterOf(layoutJson),

@@ -2037,7 +2037,7 @@ areas column by column.
 
 **A carve cuts the built world, after the paint, and keeps the ground over it.** Tunnel, Chamber and Shaft move no
 column's top, so the stack passes over them — they read no step and count no changed columns — and the world build
-cuts them in list order once the painter has finished the ground (`SketchRasterizer.CarvesOf`): a cave's walls are the
+cuts them in list order once the painter has finished the ground (`CarveReader.Of`): a cave's walls are the
 theme's fill, and the relief over it stays.
 
 **A carve is one piece an image, and its dressing is another.** The carve is `carve:<id>` after the modifier's id
@@ -2659,8 +2659,8 @@ cloud with no course each refuse the document (`DR-DOC`).
 a block meeting terrain, a boulder or another prop is skipped. The dressing reports each skipped block with its
 prop, its image, its position, the block wanted and the block that stood there (`DressingPlacement.Clips`), and
 `GET /api/map/{slug}/record` lists them. Eight blocks or more cut off from the prop's footing, or half its blocks
-or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole and held
-to their stamps instead.
+or more inside something standing, is a `DR-CUT` report. A building and a boulder are placed whole, and the
+criterion *prop stands whole* reports each block the finished map lacks of them.
 
 **A tree is judged by its parts.** The record names three: `foot`, the lowest course; `trunk`, the wood from there up; and
 `crown`, the leaves with the wood that branches among them. A stated recipe names its own parts. On a copied tree the trunk is
@@ -2718,7 +2718,7 @@ not while the sketch is merely saved.
 
 **A buried cell takes the ground's own blocks and nothing built.** A prop's cell under the surface writes over
 what the ground laid, never over a course a stamp stage set or a thing's layer's run
-(`DressingContext.Held`), and `DR-CUT` names the blocks it could not write. A rock bedded in the cover over an
+(`DressingContext.Held`), and *prop stands whole* names the blocks it could not write. A rock bedded in the cover over an
 enclosure's roof therefore leaves the slab bedrock.
 
 **A door's kept-clear lane starts at the first column outside the wall** and spans exactly the face's own

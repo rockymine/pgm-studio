@@ -76,7 +76,7 @@ public sealed class ModifierFieldsTests
         if (ModifierOps.Carves(op))
         {
             var carved = new JsonObject { ["layers"] = new JsonArray(), ["modifiers"] = new JsonArray(stated) };
-            var carve = (CarveSpec)SketchRasterizer.CarvesOf(carved.ToJsonString())[0].Settings!;
+            var carve = (CarveSpec)CarveReader.Of(carved.ToJsonString())[0].Settings!;
             var air = Carves.Cut(carve, [.. carve.Areas.Select(area => area.Drawn)], new CarveGround((x, z) => 40 + x / 4));
             return string.Join(";", air.Select(place => place.ToString()).Order(StringComparer.Ordinal));
         }

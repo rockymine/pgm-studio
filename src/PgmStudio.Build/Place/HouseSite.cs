@@ -42,13 +42,13 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         [.. Plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, Stated.Style).Cells()).Distinct()];
 
     /// <summary>Why the building may not stand here, or null; <paramref name="remarks"/> takes what only complains.</summary>
-    public Finding? Declines(DressingContext context, GroundClaims.LayerClaims claims, List<Finding> remarks)
+    public Finding? Declines(DressingContext context, WorldProvenance record, GroundClaims.LayerClaims claims, List<Finding> remarks)
     {
         if (First(Plan.Cells, cell => !context.AllowsProp(cell.X, cell.Z)) is { } crowded
             && TurnsAway(On(ObjectiveRules.PropInClearance, crowded, "inside the clearance of an objective"), remarks, out var inClearance))
             return inClearance;
         if (First(Plan.Cells, cell => context.KeptClearAt(cell.X, cell.Z) == KeepOut.Approach) is { } lane
-            && TurnsAway(On(DressingRules.KeptClear, lane, KeptFor(KeepOut.Approach)), remarks, out var inApproach))
+            && TurnsAway(On(DressingRules.KeptClear, lane, KeptFor(KeepOut.Approach) + (context.Regions?.GetValueOrDefault(PlayRegions.DoorApproach) is { } approaches && RoomFloor.ApproachAt(record, approaches, lane) is { } strip ? $": {strip}" : "")), remarks, out var inApproach))
             return inApproach;
         if (First(Covered, cell => claims.At(cell.X, cell.Z) is { } held && !Overlaps.Share(PieceKinds.House, held.Kind)) is { } taken)
             return On(DressingRules.GroundTaken, taken, HeldBy(claims.At(taken.X, taken.Z)));

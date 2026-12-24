@@ -10,7 +10,7 @@ namespace PgmStudio.Measures;
 /// <param name="Piece">The piece that laid it.</param>
 public readonly record struct ForeignBlock(BlockPlace At, PieceId Piece);
 
-/// <summary>What the chests and the rooms of a map hold, and how many separate groups a part has.</summary>
+/// <summary>What the chests and the rooms of a map hold, what a piece lacks of its recipe, and how many separate groups a part has.</summary>
 public static class Contents
 {
     /// <summary>Every tile entity of the world, chunk by chunk.</summary>
@@ -34,6 +34,10 @@ public static class Contents
             .Where(block => block.Held is { } held && held.Piece != piece && !held.Laid.MayStandInside && record.Listed(held.Piece)?.Parent != piece)
             .Select(block => new ForeignBlock(block.At, block.Held!.Value.Piece)),
     ];
+
+    /// <summary>The blocks <paramref name="piece"/> states that the world does not hold as stated, in the piece's order.</summary>
+    public static IReadOnlyList<BlockPlace> Missing(VoxelWorld world, StatedPiece piece) =>
+        [.. piece.Blocks.Where(block => world.GetBlock(block.X, block.Y, block.Z) != (block.Id, block.Data)).Select(block => new BlockPlace(block.X, block.Y, block.Z))];
 
     /// <summary>How many separate groups a part of the subject forms, or null for a subject off the ground's extent.</summary>
     public static int? Parts(Space space, Subject subject, string part)

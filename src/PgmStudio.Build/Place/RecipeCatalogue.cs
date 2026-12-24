@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
@@ -55,8 +56,8 @@ public static class RecipeCatalogue
     public static readonly IReadOnlyList<Recipe> All =
     [
         .. PieceKinds.All.Select(word => Built.SingleOrDefault(recipe => recipe.Word == word) is { } built
-            ? built with { Settings = [.. built.Settings, typeof(BuildGround)] }
-            : new Recipe(word, [typeof(BuildGround)], RecipeSize.Scalable, RecipeForm.Shapes)),
+            ? built with { Settings = [.. built.Settings, typeof(GroundSettings)] }
+            : new Recipe(word, [typeof(GroundSettings)], RecipeSize.Scalable, RecipeForm.Shapes)),
     ];
 
     private static readonly IReadOnlyDictionary<string, Recipe> ByWord = All.ToDictionary(recipe => recipe.Word, StringComparer.Ordinal);

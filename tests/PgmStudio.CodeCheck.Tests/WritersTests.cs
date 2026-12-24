@@ -44,7 +44,7 @@ public sealed class WritersTests
     public async Task Naming_the_sketch_document_outside_its_files_is_a_hit()
     {
         using var fixture = Fixture.Of(
-            ("src/PgmStudio.Build/Sketch/SketchLayout.cs", "namespace PgmStudio.Build;\npublic sealed class SketchLayout { }\n"),
+            ("src/PgmStudio.Build/Reading/SketchLayout.cs", "namespace PgmStudio.Build;\npublic sealed class SketchLayout { }\n"),
             ("src/PgmStudio.Pgm/Write/Writer.cs", "namespace PgmStudio.Pgm;\npublic static class Writer { public static int Count(SketchLayout layout) => 0; }\n"));
         var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.ReadsSketch).Select(hit => hit.Member);
 
@@ -82,5 +82,30 @@ public sealed class WritersTests
         var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.NamesKind).Select(hit => hit.Member);
 
         await Assert.That(hits).IsEquivalentTo(new[] { "Ways.Room" });
+    }
+
+    [Test]
+    public async Task An_image_made_through_the_frames_of_a_fold_is_a_hit_outside_the_reader_and_the_solved_half()
+    {
+        const string Body = "(dynamic fold) => fold.Copies; }\n";
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Reading/Images.cs", "namespace PgmStudio.Build;\npublic static class Images { public static object Of" + Body),
+            ("src/PgmStudio.Build/Lay/SolvedHalf.cs", "namespace PgmStudio.Build;\npublic static class SolvedHalf { public static object Of" + Body),
+            ("src/PgmStudio.Build/Sketch/Raster.cs", "namespace PgmStudio.Build;\npublic static class Raster { public static object Of" + Body));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.MakesImages).Select(hit => hit.File);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "src/PgmStudio.Build/Sketch/Raster.cs" });
+    }
+
+    [Test]
+    public async Task The_images_of_a_sketch_made_outside_the_reader_are_a_hit()
+    {
+        const string Body = "(object layout) => new SketchImages(layout); }\n";
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Reading/Theme.cs", "namespace PgmStudio.Build;\npublic static class Theme { public static object Of" + Body),
+            ("src/PgmStudio.Build/Sketch/Raster.cs", "namespace PgmStudio.Build;\npublic static class Raster { public static object Of" + Body));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.ImagesOnce).Select(hit => hit.Member);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "Raster.Of" });
     }
 }

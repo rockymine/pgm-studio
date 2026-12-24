@@ -4,7 +4,6 @@ using System.Text.Json;
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests.Composition;
 

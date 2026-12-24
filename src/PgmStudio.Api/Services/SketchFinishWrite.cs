@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Painting;
+using PgmStudio.Export.Authors;
 
 namespace PgmStudio.Api.Services;
 
@@ -44,17 +45,17 @@ public static class SketchFinishWrite
     /// <summary>Whether the layout binds this room part at all — what tells a delete from a 404. An explicit
     /// null counts as bound, because asking for open ground is a statement and removing it is a change.</summary>
     public static bool Binds(string? layoutJson, string part) =>
-        Root(layoutJson)["roomStyles"] is JsonObject styles && styles.ContainsKey(part);
+        SketchGeometryEdit.Root(layoutJson)["roomStyles"] is JsonObject styles && styles.ContainsKey(part);
 
     /// <summary>Whether the layout states a biome field.</summary>
-    public static bool HasBiome(string? layoutJson) => Root(layoutJson)["biome"] is not null;
+    public static bool HasBiome(string? layoutJson) => SketchGeometryEdit.Root(layoutJson)["biome"] is not null;
 
     /// <summary>The layout with one room part bound to <paramref name="style"/>, or unbound where it is null.
     /// A <see cref="JsonValue"/> holding null binds open ground; removing the key entirely restores the
     /// bedrock box, which are different answers and both reachable.</summary>
     public static string WithRoomStyle(string? layoutJson, string part, JsonNode? style, bool unbind)
     {
-        var root = Root(layoutJson);
+        var root = SketchGeometryEdit.Root(layoutJson);
         if (root["roomStyles"] is not JsonObject styles) root["roomStyles"] = styles = [];
         styles.Remove(part);
         if (!unbind) styles[part] = style;
@@ -65,14 +66,11 @@ public static class SketchFinishWrite
     /// everywhere, and what every board that states none already exports as.</summary>
     public static string WithBiome(string? layoutJson, JsonNode? biome)
     {
-        var root = Root(layoutJson);
+        var root = SketchGeometryEdit.Root(layoutJson);
         root.Remove("biome");
         if (biome is not null) root["biome"] = biome;
         return root.ToJsonString();
     }
-
-    private static JsonObject Root(string? layoutJson) =>
-        string.IsNullOrWhiteSpace(layoutJson) ? [] : JsonNode.Parse(layoutJson) as JsonObject ?? [];
 }
 
 /// <summary>What a body said about a room's shell — the three answers the binding has. <see cref="Style"/> is

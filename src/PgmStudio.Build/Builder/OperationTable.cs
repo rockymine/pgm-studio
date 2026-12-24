@@ -71,9 +71,7 @@ public static class OperationTable
         PieceKinds.Modifier => BuildOperations.Change,
         PieceKinds.Fix => BuildOperations.Solve,
         _ => BuildOperations.Lay,
-    }, typeof(BuildGround), LayGround);
-
-    private static void LayGround(BuildSite site, IReadOnlyList<Piece> pieces) => GroundOperations.Ground(site, (BuildGround)pieces[0].Settings!);
+    }, typeof(GroundSettings), (site, _) => GroundOperations.Ground(site));
 
     private static readonly ILookup<string, OperationRow> ByWord = Rows.ToLookup(row => row.Word);
 

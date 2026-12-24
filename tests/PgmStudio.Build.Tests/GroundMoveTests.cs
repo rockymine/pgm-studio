@@ -1,5 +1,4 @@
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

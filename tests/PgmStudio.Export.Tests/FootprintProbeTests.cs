@@ -1,8 +1,8 @@
+using PgmStudio.Export.Authors;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Pgm.Tests.Sketch;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// What a ring stands on, against a footprint held directly — the rasterised one, which is the only coast

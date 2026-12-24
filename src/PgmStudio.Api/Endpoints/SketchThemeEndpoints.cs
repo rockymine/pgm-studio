@@ -8,7 +8,6 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Export;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
