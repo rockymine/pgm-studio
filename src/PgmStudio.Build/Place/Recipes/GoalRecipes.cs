@@ -11,9 +11,6 @@ public static class GoalRecipes
     /// <summary>The most courses a control point's skirt follows falling ground down.</summary>
     public const int MaxSkirt = 8;
 
-    /// <summary>The edge of a goal marker, in blocks.</summary>
-    public const int MarkerSize = MarkerSeat.Size;
-
     /// <summary>A monument: its box of <paramref name="material"/> round the bedrock centre it has, over a plate where it floats.</summary>
     public static Stamp Destroyable(DestroyableSettings goal, BlockState material)
     {
@@ -56,7 +53,7 @@ public static class GoalRecipes
 
     /// <summary>A goal's marker in the sky, a box of wool.</summary>
     public static Stamp Marker(MarkerSettings marker) =>
-        new([StampPart.Of(StampParts.Marker, ObjectiveFootprint.Centred(0, 0, marker.Width, marker.Depth).Box(0, MarkerSize - 1).Blocks(), TeamColours.Dyed(Blocks.Wool, marker.Color))]);
+        new([StampPart.Of(StampParts.Marker, ObjectiveFootprint.Centred(0, 0, marker.Width, marker.Depth).Box(0, MarkerSeat.Size - 1).Blocks(), TeamColours.Dyed(Blocks.Wool, marker.Color))]);
 
     /// <summary>The bedrock plate buried under a goal, on course <paramref name="y"/> of its stamp.</summary>
     public static StampPart Plate(int y) =>
