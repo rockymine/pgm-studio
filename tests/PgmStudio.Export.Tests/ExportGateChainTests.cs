@@ -246,6 +246,27 @@ public sealed class ExportGateChainTests
         await Assert.That(gates.Refusal).IsNotNull();
     }
 
+    /// <summary>Takes out of the document what bounds building.</summary>
+    private static void LoseTheBuildAreas(Dict doc)
+    {
+        var rules = (List<object?>)doc["apply_rules"]!;
+        rules.RemoveAll(rule => rule is Dict stated && stated.Values.Any(value => value is string word && word.Contains("build")));
+        var regions = (Dict)doc["regions"]!;
+        foreach (var id in regions.Keys.Where(id => id.Contains("build")).ToList()) regions.Remove(id);
+    }
+
+    [Test]
+    public async Task A_file_written_without_the_build_area_the_settings_state_stops_the_export_as_a_studio_fault()
+    {
+        var intent = Intent() with { Build = new BuildIntent { MaxHeight = 40, Areas = [new Rectangle(-10, -10, 10, 10)] } };
+        var whole = MapExport.BuildAndWrite(Doc(), OneIsland, intent);
+        var lost = MapExport.BuildAndWrite(Doc(), OneIsland, intent, decorate: LoseTheBuildAreas);
+
+        await Assert.That(whole.Refusal).IsNull();
+        await Assert.That(lost.Refusal!.Status).IsEqualTo(500).Because(lost.Refusal.Message);
+        await Assert.That(lost.Refusal.Findings.Single().Message).Contains("build areas");
+    }
+
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
     [Test]
     public async Task A_fault_no_refusal_explains_propagates_from_an_overriding_export()

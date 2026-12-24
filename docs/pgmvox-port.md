@@ -201,7 +201,7 @@ invented from theory; a fault nobody walked is not a rule.
 **The walk's faults map onto rule families the catalogue already has.** Of the twenty, two are rules that exist
 but did not run on the pgmvox build: the wool monument (`OB34`) and the monument platform (`ST6`). The ids the rest take are minted by their tasks.
 
-**Every studio build asks the objective rules.** The `Xml` station asks `OB34` and `EX9`, a spawn per team, of every
+**Every studio build asks the objective rules.** The check of the map file (`MapFileCheck`) asks `OB34` and `EX9`, a spawn per team, of every
 authored export, and two criteria read each monument's platform back off the built world (`ST6`).
 
 | Fault from the walk | Family | Task |
