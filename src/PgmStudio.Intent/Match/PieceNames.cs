@@ -40,7 +40,7 @@ public static class PieceNames
 
     /// <summary>Every name the pieces <paramref name="asked"/> names go by, those names among them.</summary>
     /// <param name="intent">The intent as stored.</param>
-    /// <param name="asked">Ids as the author gave them or as the build log holds them.</param>
+    /// <param name="asked">Ids as the author gave or the build log holds them.</param>
     public static IReadOnlyList<PieceWord> Called(MapIntent intent, IReadOnlyList<PieceWord> asked) =>
     [
         .. asked,
