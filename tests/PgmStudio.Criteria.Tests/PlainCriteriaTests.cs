@@ -337,6 +337,38 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(41, true)]
+    [Arguments(60, false)]
+    public async Task The_void_ends_a_road_where_a_build_zone_begins_and_nowhere_else(int zoneFrom, bool holds)
+    {
+        var road = new PieceId(PieceKinds.Stroke, "road", 0);
+        var record = Field(top: 8);
+        record.Stroke(road, [(20, 5), (40, 5)]);
+        record.LayRect(20, 4, 40, 6, 8, 8, road, StampParts.Paving);
+        var intent = new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [PieceArea.Rectangle(zoneFrom, 0, zoneFrom + 10, 10)] } };
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Standing: new Standing(intent, record), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends.Any(end => end.Gap == 0)).IsEqualTo(holds);
+    }
+
+    [Test]
+    public async Task A_sliver_of_a_road_at_its_end_is_held_to_the_width_of_the_whole_road()
+    {
+        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var record = Field(top: 8);
+        record.Stroke(other, [(12, -40), (12, 5)]);
+        record.LayRect(11, -40, 13, 5, 8, 8, other, StampParts.Paving);
+        record.Stroke(road, [(14, 5), (40, 5)]);
+        record.LayRect(18, 3, 40, 7, 8, 8, road, StampParts.Paving);
+        record.LayRect(14, 5, 17, 5, 8, 8, road, StampParts.Paving);
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends[0].Gap > 0).IsTrue();
+    }
+
+    [Test]
     public async Task A_boulder_near_a_road_and_a_house_near_a_goal_are_reported()
     {
         var (near, far) = (new PieceId(PieceKinds.Boulder, "near", 0), new PieceId(PieceKinds.Boulder, "far", 0));

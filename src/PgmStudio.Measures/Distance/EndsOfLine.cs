@@ -11,13 +11,13 @@ namespace PgmStudio.Measures;
 /// <param name="Place">The place in words.</param>
 public readonly record struct EndOfLine(Column End, int? Gap, Column At, string Place);
 
-/// <summary>Reads how the paving at both ends of a road meets a piece, a cave mouth, another road or the void.</summary>
+/// <summary>Reads how the paving at both ends of a road meets a piece, a cave mouth, another road or the void in a build zone.</summary>
 public static class EndsOfLine
 {
     /// <summary>What an end may lie at besides a piece, in words.</summary>
-    public const string Unnamed = "a cave mouth, another road or the void";
+    public const string Unnamed = "a cave mouth, another road or the void in a build zone";
 
-    private const string TheVoid = "the void";
+    private const string TheVoid = "the void in a build zone";
 
     /// <summary>Each end of the paving of <paramref name="road"/> with the nearest place, or null without a line or paving.</summary>
     public static IReadOnlyList<EndOfLine>? Of(Space space, Subject road, Other other)
@@ -40,7 +40,7 @@ public static class EndsOfLine
     {
         var stations = paved.ToLookup(cell => line.MinBy(station => station.DistanceTo(cell)));
         var last = line.First(station => stations[station].Any());
-        var width = stations[last].Max(cell => cell.StepsTo(last));
+        var width = stations.Max(station => station.Max(cell => cell.StepsTo(station.Key)));
         return ([.. last.Within(width).Cells().Select(cell => new Column(cell.X, cell.Z)).Where(paved.Contains)], width + 1);
     }
 
@@ -64,13 +64,14 @@ public static class EndsOfLine
 
     private static List<(Column At, string Place)> Open(Space space, IReadOnlyDictionary<Column, int> surface)
     {
+        var zone = space.Zones.OverVoid ? BuildZones.Stated(space).SelectMany(piece => piece).ToHashSet() : null;
         var carved = space.Record.Steps.Where(step => step.Stage == BuildStages.Caves).ToList();
         return [.. surface.OrderBy(column => column.Key).SelectMany(column => Of(column.Key, column.Value).Select(place => (column.Key, place)))];
 
         IEnumerable<string> Of(Column cell, int top)
         {
             if (carved.Any(step => step.CoursesAt(cell) is { IsEmpty: false } wrote && wrote.Highest >= top - 1)) yield return "a cave mouth";
-            if (Extent.Rim(space, cell)) yield return TheVoid;
+            if (Extent.Rim(space, cell) && (zone is null || cell.Beside().Any(zone.Contains))) yield return TheVoid;
         }
     }
 }

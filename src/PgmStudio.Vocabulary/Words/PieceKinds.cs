@@ -142,7 +142,7 @@ public static class PieceKinds
     /// <summary>The kinds that lay a sketch's ground.</summary>
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground];
 
-    /// <summary>The kinds a road paves: the ground, water and lava with their banks, and other roads.</summary>
+    /// <summary>The kinds a road paves: the ground, the banks of a fluid but no water or lava, and other roads.</summary>
     public static readonly string[] Paved = [.. OfTheGround, Fluid, Stroke];
 
     /// <summary>The dressing kinds grown from their variables over the ground, whose blocks read by their material.</summary>

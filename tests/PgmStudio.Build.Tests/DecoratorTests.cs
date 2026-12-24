@@ -946,13 +946,14 @@ public sealed class DecoratorTests
     }
 
     [Test]
-    [Arguments(PieceKinds.WoolMonument, Blocks.Stone)]
-    [Arguments(PieceKinds.Object, Blocks.Stone)]
-    [Arguments(PieceKinds.Fluid, Blocks.Gravel)]
-    public async Task A_path_does_not_eat_what_the_map_is_played_through(string kind, int laid)
+    [Arguments(PieceKinds.WoolMonument, Blocks.Stone, Blocks.Stone)]
+    [Arguments(PieceKinds.Object, Blocks.Stone, Blocks.Stone)]
+    [Arguments(PieceKinds.Fluid, Blocks.Stone, Blocks.Gravel)]
+    [Arguments(PieceKinds.Fluid, Blocks.StationaryWater, Blocks.StationaryWater)]
+    public async Task A_path_does_not_eat_what_the_map_is_played_through(string kind, int standing, int left)
     {
         var (world, top) = Plateau();
-        world.SetBlock(20, 7, 20, Blocks.Stone);
+        world.SetBlock(20, 7, 20, standing);
         var record = new WorldProvenance();
         record.LayRect(20, 20, 20, 20, 7, 7, new PieceId(kind, "m", 0));
 
@@ -961,7 +962,7 @@ public sealed class DecoratorTests
             Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel),
         }]), record);
 
-        await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(laid);
+        await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(left);
         await Assert.That(world.GetBlock(21, 7, 20).Id).IsEqualTo(Blocks.Gravel);
     }
 

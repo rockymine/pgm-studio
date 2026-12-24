@@ -11,6 +11,7 @@ namespace PgmStudio.Build.Overlay;
 public static class StrokeOverlay
 {
     private static readonly OwnerMask OnGround = new([.. PieceKinds.Paved, null]);
+    private static readonly BlockMask OnDryGround = new([.. BlockGroups.Named(BlockGroups.Water)!.Blocks, .. BlockGroups.Named(BlockGroups.Lava)!.Blocks], Not: true);
 
     /// <summary>The overlay of a stroke and of each of its copies.</summary>
     public static IEnumerable<GroundCover> Of(DressingSite site, PropCopies<StrokeProp> copies)
@@ -21,7 +22,7 @@ public static class StrokeOverlay
         return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
             var cells = brushed.Select(carry.ToMap).ToList();
-            return new GroundCover(piece, cells, ground, [new([OnGround], position => [Paved(path, position, carry.Turn)])],
+            return new GroundCover(piece, cells, ground, [new([OnGround, OnDryGround], position => [Paved(path, position, carry.Turn)])],
                 path.ClaimsGround ? StampParts.Paving : null) { Masks = [context.Where(cells, kept => kept != KeepOut.Structure)] };
         });
     }

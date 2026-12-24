@@ -2343,14 +2343,19 @@ planted over. It is not a claim that players walk here — a protected verge and
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
 
 **A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, a
-monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land, or the part
+monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
 named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
 (`DR-END`) names each end that stops short with the nearest place and the blocks between.
 
-**A road repaints the ground, fluids and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
-boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. A road
-across water or lava lies on it as a causeway. The kinds are `PieceKinds.Paved`. The complaint `path over nothing built` asks the built map the same.
+**A road repaints the ground and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
+boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
+are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them, and
+`path over nothing built` asks the built map the same.
+
+**A road does not cross water or lava.** It paves the bank and stops at the first column of water. The complaint `road stays dry`
+gives the blocks not laid and how much of the water lies on each side of the road. A few columns on one side mean the road can go
+round them. Many on both sides ask for a bridge, stated as an object over the water, and the complaint goes once it stands there.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points

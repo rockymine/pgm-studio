@@ -152,7 +152,7 @@ the blocks it replaces and the record says so.
 
 | Pair | Rule | Owner of shared blocks | In the studio |
 |---|---|---|---|
-| Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | half the width of the road touches it or the void, `DR-END` (`WE209`), and covers no block of it |
+| Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | half the width of the road touches it or the void at a build zone, `DR-END` (`WE209`), and covers no block of it |
 | Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building takes the paving under it, `DR-CROSS` if it cuts a road; the criterion `stroke outside buildings` complains about paint inside a house |
 | Path and boulder | allowed by one block at the edge, the path staying passable | the boulder | landed (`WE184`); deeper is `DR-ROAD` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |

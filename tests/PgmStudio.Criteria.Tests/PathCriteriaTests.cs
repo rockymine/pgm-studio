@@ -1,5 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -65,5 +67,49 @@ public sealed class PathCriteriaTests
 
         await Assert.That(faults.Select(fault => (fault.Subject.ToString(), $"{fault.Against}"))).IsEquivalentTo([(inside.ToString(), house.ToString())]);
         await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (11, 9, 12), (12, 9, 12) });
+    }
+
+    /// <summary>A road across a stream of five rows, seven columns of water wide, with three rows on one side.</summary>
+    [Test]
+    [Arguments(false, 1)]
+    [Arguments(true, 0)]
+    public async Task Water_in_the_way_of_a_road_is_named_with_what_lies_on_each_side_unless_a_bridge_stands_over_it(bool bridged, int complaints)
+    {
+        var (road, stream) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Fluid, "stream", 0));
+        var (record, world) = (new WorldProvenance(), new VoxelWorld());
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(10, 7, 16, 20, 9, 9, stream);
+        for (var x = 10; x <= 16; x++)
+            for (var z = 7; z <= 20; z++) world.SetBlock(x, 9, z, Blocks.StationaryWater);
+        if (bridged) record.LayRect(10, 10, 16, 10, 11, 11, new PieceId(PieceKinds.Object, "bridge", 0));
+        LaidBlock[] stated = [.. Enumerable.Range(0, 30).Select(x => new LaidBlock(x, 9, 10, Blocks.Gravel, 0))];
+        foreach (var block in stated.Where(block => block.X is < 10 or > 16)) world.SetBlock(block.X, 9, block.Z, Blocks.Gravel);
+        var space = new Space(record, world, Layout: new StatedLayout([], Pieces: [new StatedPiece(road, stated)]));
+
+        var faults = Failing.Of(space, PathCriteria.RoadStaysDry, PathCriteria.RoadLaidWhole);
+
+        await Assert.That(faults.Count).IsEqualTo(complaints);
+        if (complaints == 0) return;
+        await Assert.That(faults[0].Criterion).IsEqualTo(PathCriteria.RoadStaysDry);
+        await Assert.That(faults[0].Raised().Message).Contains("7 blocks not laid").And.Contains("21 columns of it").And.Contains("70 columns of it");
+    }
+
+    [Test]
+    public async Task A_floor_that_keeps_blocks_of_a_road_is_reported_and_one_taken_later_is_not()
+    {
+        var (road, room, later) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Spawn, "red", 0), new PieceId(PieceKinds.House, "mill", 0));
+        var (record, world) = (new WorldProvenance(), new VoxelWorld());
+        record.LayRect(0, 0, 29, 29, 0, 9);
+        record.LayRect(10, 8, 14, 12, 9, 9, room);
+        record.Road(road, [.. Enumerable.Range(15, 15).Select(x => (x, 10))], 9);
+        record.LayRect(20, 10, 21, 10, 9, 9, later);
+        LaidBlock[] stated = [.. Enumerable.Range(12, 18).Select(x => new LaidBlock(x, 9, 10, Blocks.Gravel, 0))];
+        var space = new Space(record, world, Layout: new StatedLayout([], Pieces: [new StatedPiece(road, stated)]));
+
+        var faults = Failing.Of(space, PathCriteria.RoadStaysDry, PathCriteria.RoadLaidWhole);
+
+        await Assert.That(faults.Count).IsEqualTo(1);
+        await Assert.That(faults[0].Criterion.Verdict).IsNull();
+        await Assert.That(faults[0].Raised().Message).Contains($"3 blocks not laid where {room} holds the place");
     }
 }
