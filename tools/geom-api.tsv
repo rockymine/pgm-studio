@@ -193,9 +193,6 @@ Columns.Union(Columns)	A4	The columns either set holds.
 Columns.Where(ColumnRect,Func<Column,bool>)	A4	The columns of frame for which holds answers true.	
 Columns.WidthAt(Column)	A4	How wide the set is across column: the shorter of the unbroken runs of held columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.	
 ContourLine	O8	One traced contour: the height it follows, the points it passes through, and whether it closes on itself.	
-ContourSmoothing	O9	Contours smoothed: every height line of a ground is cleared of the arms too narrow to stand on, all heights at once.	
-ContourSmoothing.Smooth(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	O9	The columns of tops that are moved, each with the top it is given.	
-ContourSmoothing.Width	O9	The narrowest arm a slice keeps, in blocks: one under it is smoothed away.	
 Contours	O8	Traces a height field into contour lines.	
 Contours.Of(HeightField,double)	O8	Traces every level of a field at the given spacing, from the lowest whole multiple above its floor to its ceiling.	
 Contours.Trace(HeightField,double)	O8	Traces one level.	
@@ -241,11 +238,9 @@ EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joi
 EdgeRun.Side	O8	The side of its inner row it runs along.	
 EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
 EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
-EdgeStrips	out	The staircase along the board's edge broken up.	
-EdgeStrips.LongStep	out	The fewest rows a step runs for along the edge for its riser to be moved along: both columns drop over half of it.	
-EdgeStrips.MostRows	out	The most rows of a step both columns drop over.	
-EdgeStrips.Trim(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are lowered, each with the top it is given.	
 EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
+EllipseAxes.Out(double,double)	A7	How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.	
+EllipseAxes.Turned(Turn,double,double)	A7	The ellipse after a turn about the centre (cx, cz).	
 Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
 Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each and the ellipsoid it is of.	
 Ellipsoid.Quadric(Vec3)	A7	How far out a point stands, squared: 0 at the centre and 1 on the surface.	
@@ -291,18 +286,6 @@ FoldModes.OfWord(string?)	out	The mode a word names, or null where it names none
 FoldModes.Order(FoldMode)	O7	How many images the mode makes, the stated side included.	
 FoldModes.Turns(FoldMode)	O7	The turn that carries the stated side onto each further image, in image order.	
 FoldModes.Word(FoldMode)	out	The mode's word.	
-Footprint	A4	The ground a height field is read over: block cells held as a dense grid over their bounding box, so a neighbour read is array indexing rather than a dictionary probe.	
-Footprint..ctor(int,int,int,int)	A4		geom-manifest
-Footprint.Add(IEnumerable<Column>)	A4		geom-manifest
-Footprint.CellAt(int)	A4		geom-manifest
-Footprint.Cells	A4		geom-manifest
-Footprint.Count	A4	How many cells are land.	
-Footprint.InBounds(int,int)	A4		geom-manifest
-Footprint.Index(int,int)	A4		geom-manifest
-Footprint.Inside(int,int)	A4		geom-manifest
-Footprint.InsideAt(int)	A4		geom-manifest
-Footprint.Land()	A4		geom-manifest
-Footprint.MinX	A4		geom-manifest
 Frame	O13	A local coordinate system on the map: the column its origin lands on, and how it is turned about that column.	
 Frame.Inverse()	O13	The frame that undoes this one.	
 Frame.OfFold(FoldMode)	O13	The frame of a symmetry about column 0, 0: local x runs across its axis, local z away from it.	
@@ -347,8 +330,8 @@ HeightField	A4	A height field over a footprint: the continuous surface and the b
 HeightField.At(int,int)	A4		geom-manifest
 HeightField.Blocks	A4		geom-manifest
 HeightField.Continuous	A4		geom-manifest
-HeightField.Footprint	A4		geom-manifest
 HeightField.Has(int,int)	A4		geom-manifest
+HeightField.Land	A4	The columns that have a height.	
 HeightField.Max	A4		geom-manifest
 HeightField.Min	A4		geom-manifest
 IRegionReader	A3	What the regions of a map document cover, each asked by the reference the document makes to it.	
@@ -378,170 +361,9 @@ LobedOutline	O9	An ellipse pulled in and out as it goes round: lobes bulges spac
 LobedOutline.Of(double,double,double,double,int,int,double,double,double)	O9	The outline's points points, evenly round from the ellipse's +x side, each rounded to a tenth of a block.	
 Loft	O9	Arceon's loft: a surface drawn through a run of frames, each frame a line of clicked blocks.	
 Loft.Blocks(IReadOnlyList<Shape>,int)	O9	The block under every sample, one per sample in the order drawn, so a block can repeat.	
-MaskArea	out	One outline of a modifier's mask, measured as E: 0 at its middle or deepest point, 1 on its rim and over 1 outside it.	
-MaskArea.Board	out	All the ground there is, at full strength everywhere.	
-MaskArea.Bounds	out	The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.	
-MaskArea.Cells()	out	The columns whose centre lies inside the outline, x by x, with E there; none for a board.	
-MaskArea.Centre	out	The middle of the outline: an ellipse's centre, a polygon's centroid, the midpoint of a line's length; the origin for a board.	
-MaskArea.Drawn	out	The outline as the author drew it: this one, or the area this one is an image of.	
-MaskArea.E(double,double)	out	How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.	
-MaskArea.Fanned(IEnumerable<MaskArea>,Fold)	out	The areas and each of their images under fold, in order, no outline twice.	
-MaskArea.Fix(double,double)	out	Where a point stands against a line mask, its hand as the image runs; only a line answers.	
-MaskArea.FromDrawn(double,double,Turn)	out	Where a point of the drawn outline's frame stands here, carried by the turn ToDrawn answered.	
-MaskArea.Image(Turn,double,double)	out	This area as it stands after one turn about a centre, measuring the same distances from the image's own middle.	
-MaskArea.IsBoard	out	Whether the mask is all the ground there is.	
-MaskArea.Kind	out	What the mask is drawn as: a line, or an area (the board is the area of all the ground).	
-MaskArea.Length	out	A line's length in blocks, 0 for any other outline.	
-MaskArea.Line	out	The line of a line mask, with the heights its points state; null for any other outline.	
-MaskArea.Of(Shape)	out	The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.	
-MaskArea.OwnImages(Fold)	out	The images of fold this area stands on, the drawn one first and no outline twice.	
-MaskArea.Points	out	The points of a line or a polygon, in the order they were drawn; empty for any other outline.	
-MaskArea.RunsBothWays	out	Whether the symmetry the mask is fanned by carries this line onto itself run the other way (Symmetry.Reverses), its first point landing on its last: what flows along it falls toward both its ends at once, so a course down it holds one level.	
-MaskArea.Scale	out	How many blocks one unit of E spans, for an operation that measures in blocks: the longer radius of an ellipse, the deepest interior distance of a polygon (at least one), half the width of a line, one for a board.	
-MaskArea.Smoothed(double)	out	A line as a Catmull-Rom curve through its points, sampled about every step blocks; any other outline is returned as it is.	
-MaskArea.ToDrawn(double,double)	out	The point of the drawn outline's frame (Drawn) that a point of this one is the image of, and the axis that carries it back here (null where the two frames are one).	
-ModifierDefaults	out	What a modifier reads where its document states nothing — the one place the numbers are set.	
-ModifierDefaults.Apron	out		geom-manifest
-ModifierDefaults.ButteCliff	out		geom-manifest
-ModifierDefaults.ButteHeight	out	How far over the median ground inside its mask a Butte with no top stated stands.	
-ModifierDefaults.ButteJag	out		geom-manifest
-ModifierDefaults.ButteTalus	out		geom-manifest
-ModifierDefaults.CanyonBed	out		geom-manifest
-ModifierDefaults.CanyonDepth	out		geom-manifest
-ModifierDefaults.CanyonLedges	out		geom-manifest
-ModifierDefaults.CanyonWall	out		geom-manifest
-ModifierDefaults.CoastDepth	out		geom-manifest
-ModifierDefaults.CoastShelf	out		geom-manifest
-ModifierDefaults.CoastSlope	out		geom-manifest
-ModifierDefaults.CraterFlat	out		geom-manifest
-ModifierDefaults.CraterFloor	out		geom-manifest
-ModifierDefaults.CraterMelt	out		geom-manifest
-ModifierDefaults.CraterSlope	out		geom-manifest
-ModifierDefaults.GulliesCount	out		geom-manifest
-ModifierDefaults.GulliesDepth	out		geom-manifest
-ModifierDefaults.GulliesSharpness	out		geom-manifest
-ModifierDefaults.GulliesWander	out		geom-manifest
-ModifierDefaults.Join	out		geom-manifest
-ModifierDefaults.LakeDepth	out		geom-manifest
-ModifierDefaults.LakeShore	out		geom-manifest
-ModifierDefaults.LevelInner	out		geom-manifest
-ModifierDefaults.LevelOuter	out		geom-manifest
-ModifierDefaults.LumpsAcross	out		geom-manifest
-ModifierDefaults.LumpsCount	out		geom-manifest
-ModifierDefaults.LumpsHeights	out		geom-manifest
-ModifierDefaults.LumpsJag	out		geom-manifest
-ModifierDefaults.LumpsPower	out		geom-manifest
-ModifierDefaults.LumpsStretch	out		geom-manifest
-ModifierDefaults.MoundPower	out		geom-manifest
-ModifierDefaults.MoundRise	out		geom-manifest
-ModifierDefaults.ProfileJag	out	How far a Profile's step edges wander in and out, in blocks.	
-ModifierDefaults.ProfileSteps	out	The two steps a Profile with none stated climbs, as shares of its half width and blocks of rise.	
-ModifierDefaults.ProfileTalus	out		geom-manifest
-ModifierDefaults.RidgeRise	out		geom-manifest
-ModifierDefaults.RidgeWander	out		geom-manifest
-ModifierDefaults.RiverBank	out		geom-manifest
-ModifierDefaults.RiverDepth	out		geom-manifest
-ModifierDefaults.RiverFall	out	The drop in a River's bed that starts a fall, in blocks.	
-ModifierDefaults.RiverReach	out	The run a River's bed holds level before it may fall, in blocks.	
-ModifierDefaults.RiverWater	out		geom-manifest
-ModifierDefaults.RoadGrade	out		geom-manifest
-ModifierDefaults.RoadShoulder	out		geom-manifest
-ModifierDefaults.ScarpCliff	out		geom-manifest
-ModifierDefaults.ScarpHeight	out		geom-manifest
-ModifierDefaults.ScarpSide	out		geom-manifest
-ModifierDefaults.ScarpTalus	out		geom-manifest
-ModifierDefaults.ShatterAmount	out	The most a Shatter lifts or drops one piece, in blocks.	
-ModifierDefaults.ShatterCell	out	How far apart a Shatter's pieces are, in blocks.	
-ModifierDefaults.ShatterDepth	out		geom-manifest
-ModifierDefaults.ShatterGap	out		geom-manifest
-ModifierDefaults.ShatterTilt	out		geom-manifest
-ModifierDefaults.ShatterWander	out	How far a Shatter's seams bend, in blocks.	
-ModifierDefaults.Size	out	The one size a Noise with none stated is made of.	
-ModifierDefaults.SpireHeight	out	How far over the median ground inside its mask a Spire with no top stated stands.	
-ModifierDefaults.SpireJag	out		geom-manifest
-ModifierDefaults.SpireTaper	out		geom-manifest
-ModifierDefaults.WarpAmount	out		geom-manifest
-ModifierDefaults.WarpCell	out		geom-manifest
-ModifierDefaults.WaterBankReach	out	How far past its stated bank or shore that climb may run to meet higher ground, in blocks.	
-ModifierDefaults.WaterBankSlope	out	How steeply a River's valley side, or a Lake's shore, climbs from the water to meet higher ground, in blocks of rise a block: the steepest a player walks.	
-ModifierMode	out	Which way a modifier's change may move the ground.	
-ModifierMode.Cut	out	The ground only falls.	
-ModifierMode.Lift	out	The ground only rises.	
-ModifierMode.Unrestricted	out	Either way: whatever the operation computes is applied.	
-ModifierOp	out	Which terraform operation a ModifierSpec runs.	
-ModifierOp.Butte	out	A flat-topped mass on an area, a cliff round its top and a talus apron below.	
-ModifierOp.Canyon	out	A trench along a line with a floor, walls and optional ledges.	
-ModifierOp.Coast	out	A sea over an area: its floor falling from the shore, a beach easing the land down to it.	
-ModifierOp.Crater	out	A bowl sunk to a floor, flat in its middle, its wall rounded into the ground by a melt.	
-ModifierOp.Gullies	out	Grooves cut outward from the middle of an area.	
-ModifierOp.Lake	out	A bowl cut into an area, holding water to a level.	
-ModifierOp.Level	out	The ground eased to one height inside the mask and back out over a skirt.	
-ModifierOp.Lumps	out	Lumps strewn over an area: fallen blocks, rubble, hummocks.	
-ModifierOp.Mound	out	Ground raised inside the mask, highest at its middle and falling to nothing at its rim.	
-ModifierOp.Noise	out	Noise in one or more sizes, added inside the mask.	
-ModifierOp.Profile	out	A cross-section set by distance from a line: a floor, then steps of cliff and bench.	
-ModifierOp.Ridge	out	A crest along a line or the spine of an area, its foot wandering.	
-ModifierOp.River	out	A bed cut along a line that never climbs, holding water.	
-ModifierOp.Road	out	A route graded into the ground along a line.	
-ModifierOp.Scarp	out	One side of a line stepped up by a cliff, a talus apron on the other.	
-ModifierOp.Shatter	out	The ground inside broken into pieces, each lifted and tilted on its own, clefts between.	
-ModifierOp.Spire	out	A needle standing on the middle of an area.	
-ModifierOp.Warp	out	The ground inside resampled at noise-shifted positions.	
-ModifierSpec	out	One terraform operation over a field of ground heights: which operation, how it may move the ground, where it works, and the numbers it reads.	
-ModifierSpec.Across	out	How long each of a Lumps' lumps is across its long axis, least and most, in blocks.	
-ModifierSpec.Amount	out	The farthest a Warp moves a position, in blocks.	
-ModifierSpec.Angle	out	The heading a Lumps' lumps line up along, in degrees from east toward south, each within 25 either way; absent, each turns at random.	
-ModifierSpec.Apron	out	The share of the way up its cliff a Butte's or a Scarp's talus starts at.	
-ModifierSpec.Areas	out	Where it works, every area already standing where it applies.	
-ModifierSpec.Bank	out	Over how many blocks a River's banks ease back to the ground.	
-ModifierSpec.Bed	out	The share of a Canyon's half width that is its flat floor.	
-ModifierSpec.Cell	out	The width in blocks of a Warp's largest swirl.	
-ModifierSpec.Cliff	out	Width in blocks of a Butte's or a Scarp's cliff.	
-ModifierSpec.Count	out	How many grooves Gullies cuts round its middle.	
-ModifierSpec.Depth	out	How deep a Canyon, River, Lake or Gully cuts, in blocks.	
-ModifierSpec.Flat	out	How many blocks out from its middle a Crater's floor stays flat.	
-ModifierSpec.Floor	out	A Crater's floor, as a height.	
-ModifierSpec.Gap	out	How many blocks either side of a seam between a Shatter's pieces a cleft is cut; zero cuts none.	
-ModifierSpec.Grade	out	The steepest a Road climbs or falls, in blocks per block.	
-ModifierSpec.Height	out	How far a Scarp lifts its raised side, in blocks.	
-ModifierSpec.Heights	out	How high each of a Lumps' lumps stands, least and most, in blocks.	
-ModifierSpec.Inner	out	Where a Level stops being held flat, in MaskArea.E.	
-ModifierSpec.Jag	out	How much a Butte's or a Spire's outline is roughened, as a share of its radius.	
-ModifierSpec.Join	out	The exponent areas of one Mound or Crater are combined by; zero keeps the greater change.	
-ModifierSpec.Ledges	out	Blocks between a Canyon's ledges; zero cuts smooth walls.	
-ModifierSpec.Level	out	The height a Lake's water surface stands at; absent, one under the ground a tenth of its rim stands at or below.	
-ModifierSpec.Melt	out	Over how many blocks a Crater's rim is rounded into the ground.	
-ModifierSpec.Mode	out		geom-manifest
-ModifierSpec.Op	out		geom-manifest
-ModifierSpec.Outer	out	Where a Level's skirt has eased all the way back to the ground, in MaskArea.E.	
-ModifierSpec.Power	out	A Mound's shoulder: above one it holds its height further out, below one it peaks.	
-ModifierSpec.Rise	out	A Mound's height at its middle, in blocks.	
-ModifierSpec.Seed	out	The noise row it reads; a size takes the seed plus thirty-seven times its place.	
-ModifierSpec.Sharpness	out	How narrow each groove is against the ground between: higher is narrower.	
-ModifierSpec.Shelf	out	Over how many blocks inland a Coast's land eases down to its beach.	
-ModifierSpec.Shore	out	Over how many blocks a Lake's shore is held at the water and eases back to the ground.	
-ModifierSpec.Shoulder	out	Over how many blocks a Road's shoulders ease into the ground.	
-ModifierSpec.Side	out	Which hand of a Scarp's line is raised, +1 right and -1 left walking along it.	
-ModifierSpec.Sizes	out	A Noise's sizes, each its own fractal added to the others.	
-ModifierSpec.Slope	out	How many blocks a Crater's wall rises for each block out from its flat floor.	
-ModifierSpec.Soft	out	The share of the mask, in from its rim, over which the change fades in.	
-ModifierSpec.Steps	out	A Profile's steps out from its line, nearest first.	
-ModifierSpec.Stretch	out	A Lumps' short axis as a share of its long one, least and most.	
-ModifierSpec.Talus	out	Width in blocks of the talus apron below a Butte's or a Scarp's cliff.	
-ModifierSpec.Taper	out	How a Spire's sides fall: above one they bulge out toward a dome, below one they hollow in to a needle.	
-ModifierSpec.Tilt	out	The steepest a Shatter's piece tilts, in blocks per block.	
-ModifierSpec.Top	out	A Level's height; absent, the median of the ground inside its inner area.	
-ModifierSpec.Wall	out	A Canyon wall's steepness: the wall climbs as its distance across to this power.	
-ModifierSpec.Wander	out	How far a Ridge's foot wanders in from its mask, in blocks; also how far Gullies bend.	
-ModifierSpec.Water	out	How many blocks of water stand in a River's bed.	
-Modifiers	out	The terraform operations a sketch's modifier stack runs over the ground, each one a change to a field of column heights inside its mask.	
-Modifiers.Apply(ModifierSpec,double[],double[],double[],double[]?,double[]?)	out	Runs one modifier over heights, in place.	
-Modifiers.SmoothMin(double,double,double)	out	The lower of two heights with the seam between them rounded over melt blocks; where they meet it lies a quarter of the melt under both.	
-Modifiers.SmoothStep(double,double,double)	out	0 at edge0, 1 at edge1, eased between.	
 Neighbours	A4	Which columns count as touching: those that share an edge, or those that share an edge or a corner.	
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
-NoiseSize	out	One size of a Roughness: the width of its largest feature, how many finer octaves ride on it, and how far it moves the ground either way.	
 Polygon	A7	Polygon-ring primitives shared across the runtimes.	
 Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Which cells of the box [minX..maxX] × [minZ..maxZ] have their centre inside ring, row-major from (minX, minZ): exactly PointInRing at every (x + 0.5, z + 0.5), with the same crossing test and the same arithmetic, so the two can never disagree about a cell.	
 Polygon.PointInRing(double,double,IReadOnlyList<IReadOnlyList<double>>)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
@@ -560,10 +382,6 @@ Polyline.IsClosed(IReadOnlyList<double[]>)	A7	Whether a polyline ends where it s
 Polyline.Length(IReadOnlyList<double[]>)	A7	The total length of a polyline.	
 Polyline.Nearest(IReadOnlyList<double[]>,double,double)	A7	The nearest point on centerline; under two points, everything is infinitely far.	
 PolylineHit	A7	A point against a polyline: distance to it, how far along as fraction and blocks, and its side.	
-ProfileStep	out	One step of a Profile: from Start to End blocks out from its line the ground climbs, or falls, to Rise blocks over the profile's floor, and holds there beyond.	
-Reaches	out	The levels water holds along a course flowing from its first station to its last: never climbing, held level in reaches and stepping down in falls where the ground drops ModifierDefaults.RiverFall blocks or more after a reach of ModifierDefaults.RiverReach, and sooner wherever holding would stand the water above the lowest ground beside it.	
-Reaches.Floors(IReadOnlyList<(doubleArc,doubleLow)>,double,double,bool)	out	The floor at each station of a course: below blocks under the lowest ground beside it (the low of each of the stations, infinite where there is none and then no constraint), floored to a block, with water blocks of water over it never standing above that ground.	
-Reaches.Low(IReadOnlyList<double>,IReadOnlyList<double>?)	out	The lowest ground beside each station: the least of lowest at the station and its two neighbours, or fallback there where none of the three has ground (infinite with no fallback).	
 RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
 RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
 RectLayout.Groups()	O12	The rectangles that joints link, as groups of indices, each in order and the groups by their first.	
@@ -606,10 +424,6 @@ RegionSpan.HoldsPoint(double,double,double)	A3	Whether a point lies inside the b
 Ribbon	O9	Offset a centerline polyline into a closed strip outline — the boundary you get by stroking a path with a width, the "points around a spline" step.	
 Ribbon.Uniform(IReadOnlyList<double[]>,double)	O9	Offset centerline by ±width/2 into a closed ring (left side forward, right side back).	
 Ribbon.Varied(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<double>)	O9	A variable-width, possibly asymmetric strip: each centerline point is offset outward by leftOffset[i] along its left normal and rightOffset[i] along its right normal.	
-RightAngles	out	Right angles rounded: where two straight edges of a height line meet square, the corner is cut a block if it points out of the ground at or above that height and filled a block if it points into it.	
-RightAngles.LongEdge	out	The fewest blocks the longer edge of a corner runs straight for it to be rounded.	
-RightAngles.Round(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are moved, each with the top it is given.	
-RightAngles.ShortEdge	out	The fewest blocks the shorter edge of a corner runs straight for it to be rounded.	
 RingBend	O9	A rectilinear outline drawn as a coast: the ring resampled along its long edges, each inserted point pulled off its edge by a deterministic wander, and RingRounding's handles fitted over the result.	
 RingBend.Coast	O9	A drawn coast: the resampled ring, the handles over it, how many points were inserted, and how many of those had no room on the side asked for and stayed on their edge.	
 RingBend.Draw(IReadOnlyList<double[]>,double,double,uint,double,double,BendSide,IReadOnlySet<int>?,Func<double,double,(doubleX,doubleZ)>?)	O9	The coast for ring, or null where the drawn ring crosses itself — a wander wide enough, or a step short enough, to fold the outline over its own far side.	
@@ -700,10 +514,6 @@ Sides.Outward(Side)	A5	The step from a column on this side of a shape to the col
 Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall standing on a shape's max line.	
 Sides.Toward((doubleX,doubleZ),(doubleX,doubleZ))	A5	The side one point lies on seen from another, east or west on a tie.	
 Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
-SingleBlocks	out	Single blocks evened: a column standing a block or more above three of its neighbours is cut to the highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the three higher ones.	
-SingleBlocks.Even(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are evened, each with the top it is given.	
-SingleBlocks.Passes	out	How many times the board is evened: a column evened can leave a neighbour standing out, and the second pass takes it.	
-SingleBlocks.StandsOutFrom	out	How many of its neighbours a column stands out from to be evened, and how many it needs to be judged at all: a column on the board's outline has three, and a corner, with two, is never judged.	
 Skeleton	O8	Read a 1-cell-wide skeleton (from Algorithms.ZhangSuen.Thin) into its centerline graph — the "twig with branches" structure of a map island.	
 Skeleton.Graph	O8		geom-manifest
 Skeleton.Prune(Graph,double)	O8	Prune the lane graph: drop leaf edges (a branch ending in a dead-end) shorter than minBranchLen, re-tracing after each pass so dissolved junctions merge their through-lanes.	
@@ -736,31 +546,6 @@ Span.Nearest(int,int)	A1	The start nearest from at which a stretch of length lie
 Span.Offset(int)	A1	How many blocks at lies past the first.	
 Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	
 Span.Shifted(int)	A1	The span moved along its axis.	
-StaircaseCreases	out	Staircase creases jogged.	
-StaircaseCreases.Crease	out	One crease: its columns in order down the slope, the side its lower staircase lies on, and the most rows either staircase beside it repeats its steps for.	
-StaircaseCreases.Find(IReadOnlyDictionary<Column,int>)	out	Every crease of tops.	
-StaircaseCreases.Jog(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are raised, each with the top it is given: along the lower half of every crease at least Wide rows wide on one side, the column beside it on the lower staircase rises onto the crease's height.	
-StaircaseCreases.LongestTread	out	The longest tread of a staircase a crease runs down; a longer one is a flat edge, not a staircase.	
-StaircaseCreases.Passes	out	How many times the board is jogged: a half still as long as Shortest is jogged again.	
-StaircaseCreases.Shortest	out	The fewest columns a crease runs straight for.	
-StaircaseCreases.Wide	out	The fewest rows a staircase beside a crease repeats the crease's steps for, for it to be jogged.	
-StaircaseSmear	out	Wide staircases smeared.	
-StaircaseSmear.Rows	out	The fewest rows side by side a staircase repeats its steps for, for it to be smeared.	
-StaircaseSmear.Scale	out	The noise field's cell size, in blocks: about the width of a blob.	
-StaircaseSmear.Smear(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are raised, each with the top it is given: the foot of a riser one block high, inside a wide staircase, where the noise field allows.	
-StaircaseSmear.Threshold	out	The noise value at or over which a step slides; the field runs from 0 to 1, so about half the steps of a wide staircase slide.	
-SteepWalls	out	Steep walls graded.	
-SteepWalls.Cut	out	The fewest blocks a step near a wall stands for its top to be cut as well as its foot raised.	
-SteepWalls.Grade(IReadOnlyDictionary<Column,int>,Func<Column,bool>)	out	The columns of tops that are moved, each with the top it is given.	
-SteepWalls.Passes	out	The most passes the ground settles over.	
-SteepWalls.Reach	out	How far from a wall, in columns, the ground settles.	
-SteepWalls.Talus	out	The tallest step left standing near a wall.	
-SteepWalls.Wall	out	The fewest blocks a step stands for it to be a wall: a face a hill breaks into, not a slope's steeper stretch.	
-StepEdges	out	Long step edges broken.	
-StepEdges.Break(IReadOnlyDictionary<Column,int>,Func<Column,bool>,int)	out	The columns of tops that are moved, each with the top it is given.	
-StepEdges.LongestPiece	out	The longest piece of an edge that moves.	
-StepEdges.LongestRun	out	The fewest blocks a step's edge runs straight for, for it to be broken.	
-StepEdges.ShortestPiece	out	The shortest piece of an edge that moves.	
 StraightCut	O4	One straight line across a column set.	
 StraightCut.Along(Columns)	O4	How far land reaches in the direction of the cut.	
 StraightCut.Directions	O4	How many directions a cut is tried in, evenly over a half turn.	
@@ -778,10 +563,6 @@ SurfaceGradient.Rise(Func<int,int,int>,int)	O10	Which way and how fast the surfa
 SurfaceGradient.Rise(IReadOnlyDictionary<Column,int>,int,int,int)	O10	The same climb over a surface map.	
 SurfaceGradient.Steepest	O10	The steepest ground a reading answers, in degrees — the clamp Degrees(Func{int, int, int}, int) returns at.	
 SurfaceGradient.Window	O10	How far either side of a cell the gradient is read, in cells.	
-TextGrid	out	The parts every text grid draws the same way, so a reader learns one shape and reads every grid the studio answers in it: a ruler of two lines over the columns, each row opened with its own coordinate, and one alphabet for a value a cell prints as a single character.	
-TextGrid.Base36(int)	out	A value as one character: 0–9, then a–z for 10 to 35.	
-TextGrid.Frame(StringBuilder,int,int,int,int,int,Func<int,int,char>)	out	The ruler and the rows as one frame: a five-character margin over the ruler, then every row opened with its own z right-aligned in four characters and a space, and one character per column from glyphAt, called with the column then the row.	
-TextGrid.Ruler(StringBuilder,string,int,int,int,string)	out	Two ruler lines over columns columns whose x runs from minX in steps of every.	
 Translation	O7	A move by any distance, as a PGM translate region states one.	
 Translation.Source(double,double)	O7	The point the move carries onto this one.	
 Triangulation	O10	Ear-clipping triangulation of a simple polygon ring (no holes) plus barycentric height interpolation — the TIN surface model for per-vertex (anchor) heights.	
@@ -812,18 +593,6 @@ Turns.RectAbout(Turn,Rectangle,double,double)	A6	A rectangle after the turn abou
 Turns.Reflects(Turn)	A6	Whether the turn swaps left and right hands.	
 Turns.Then(Turn,Turn)	A6	The single turn that equals making this turn first and next second.	
 Turns.Transposes(Turn)	A6	Whether the turn swaps the two axes.	
-Underside	out	Where the rock of a floating layer ends under each of its columns: the column's top less a depth that grows with the straight distance from the footprint's edge, except beside a sheer side, where the depth starts at SheerEdge and grows at SheerTaper.	
-Underside.Clear	out	Blocks of air an underside may leave over the ground below before it rests on that ground instead.	
-Underside.Floors(IReadOnlyDictionary<Column,int>,IReadOnlySet<Column>,UndersideSpec,Fold)	out	The lowest block course each column under tops may stand on, never below 1.	
-Underside.Rests(int,int)	out	Whether an underside whose lowest course is floor comes within Clear blocks of ground whose top is groundTop, and so rests on it.	
-Underside.SheerEdge	out	Blocks of rock under the top at a sheer side's rim.	
-Underside.SheerTaper	out	Extra blocks of depth per block inward from a sheer side.	
-UndersideSpec	out	How far the rock under a floating layer hangs below its top: Edge blocks at the rim and Taper more per block inward, so an island narrows to a keel instead of ending in a flat slab.	
-UndersideSpec.Edge	out	Blocks of rock under the top at the rim: a cell on the footprint's edge hangs this far.	
-UndersideSpec.Rough	out	The amplitude, in blocks, of the noise added to the depth; 0 leaves the underside smooth.	
-UndersideSpec.Seed	out	The noise row, so the underside is the same on every build.	
-UndersideSpec.Sheer	out	Ids of shapes on the layer whose outline beside open air is a sheer side: the cells nearest it hang Underside.SheerEdge blocks and Underside.SheerTaper more per block inward, a face that drops far before it narrows.	
-UndersideSpec.Taper	out	Blocks of extra depth per block inward from the rim.	
 Vec3	A9	A point or direction in continuous world space.	
 Vec3.Beside(Vec3,double)	A9	Whether another point lies less than reach away along x and along z, at any height.	
 Vec3.BlocksTo(Vec3)	A9	Every block a straight line from here to to passes through, in order, the block holding this point left out.	
