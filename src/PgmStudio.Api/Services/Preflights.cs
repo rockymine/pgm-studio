@@ -205,7 +205,6 @@ public static class Preflights
             reading.Halves is { } halves ? Ends(halves) : null, reading.Diagonal, reading.Joined);
     }
 
-    // Each team stands where its own things stand, read over the expanded intent.
     private static (Findings Findings, ZoneFront.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
     {
         var (first, second) = ZoneStatements.Teams(Standing.Stated(intent));
