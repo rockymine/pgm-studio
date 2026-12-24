@@ -13,7 +13,7 @@ public sealed class BlockShapeTests
 {
     private const int Stone = 1, Leaves = 18, Glass = 20, OakStairs = 53, OakFence = 85, GlassPane = 102,
         OakGate = 107, CobblestoneWall = 139, StoneSlab = 44, RedstoneWire = 55, Ladder = 65, Vine = 106,
-        Carpet = 171, Chest = 54, StandingSign = 63, WallSign = 68, Lever = 69, StoneButton = 77, WoodButton = 143,
+        Carpet = 171, Chest = 54, StandingSign = 63, StandingBanner = 176, WallBanner = 177, WallSign = 68, Lever = 69, StoneButton = 77, WoodButton = 143,
         OakDoor = 64, OakTrapdoor = 96, IronTrapdoor = 167, IronBars = 101, StonePlate = 70, Rail = 66,
         FlowerPot = 140, DaylightSensor = 151, EnchantingTable = 116, EndPortalFrame = 120, Bed = 26, Cake = 92,
         SnowLayer = 78, Hopper = 154, Anvil = 145;
@@ -185,6 +185,14 @@ public sealed class BlockShapeTests
         await Assert.That(board.MaxZ).IsEqualTo(1.0);
         await Assert.That((board.MinY, board.MaxY)).IsEqualTo((0.25, 0.75));
         await Assert.That(BlockShape.Of(WallSign, 5)!.Single().MinX).IsEqualTo(0.0);
+    }
+
+    [Test]
+    public async Task A_banner_is_a_cloth_turned_as_a_sign_is()
+    {
+        await Assert.That(BlockShape.Of(StandingBanner, 0)!.Max(box => box.MaxX - box.MinX)).IsEqualTo(1.0);
+        await Assert.That(BlockShape.Of(StandingBanner, 4)!.Max(box => box.MaxZ - box.MinZ)).IsEqualTo(1.0);
+        await Assert.That(BlockShape.Of(WallBanner, 2)!.Single().MinZ).IsEqualTo(1 - 2.0 / 16);
     }
 
     [Test]
