@@ -33,12 +33,12 @@ internal sealed class EyeReadEndpoint(MapRepository repo, MapReader reader, MapA
         Get("/map/{slug}/render/eye");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/eye"));
         Description(b => b.Png().Refuses(400, 404, 422, 503).AlsoText().Reads(
-            new QueryWord("look", "A thing to see, as `x,z` — a boulder, a spawn, a wall, a house. Alone, the eye "
+            new QueryWord("look", "A thing to see, as `x,z` — a boulder, a spawn, a wall, a house, looking past a cloud over it. Alone, the eye "
                 + "finds a place on ground within about ten blocks that sees its middle, both flanks and its top "
                 + "with nothing in the way, and hovers over it where no ground does; with `from`, the eye stands "
                 + "at `from` and faces it. As `x0,y0,z0,x1,y1,z1`, the far corner one past the last block, a box to hold in the "
                 + "frame; as `x,y,z`, a block whose whole piece is that box."),
-            new QueryWord("from", "Where the eye stands, as `x,z`: a player's eye height over the ground there. "
+            new QueryWord("from", "Where the eye stands, as `x,z`: a player's eye height over the ground there, under any cloud. "
                 + "Facing a `look` from a column with no ground, the eye hovers level with the thing's middle."),
             new QueryWord("eye", "Exactly where the eye stands, as `x,y,z`, facing `yaw` and `pitch` — the camera "
                 + "any other aim resolved to, which `render/eye/pick` answers as `query`, drawn again. Takes neither "

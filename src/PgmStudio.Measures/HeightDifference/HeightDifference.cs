@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -82,7 +83,7 @@ public static class HeightDifference
     public const int SideReach = 3;
 
     /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right.</summary>
-    public static IReadOnlyList<int?> Across(WorldProvenance record, IReadOnlyList<Column> line, int reach)
+    public static IReadOnlyList<int?> Across(Space space, IReadOnlyList<Column> line, int reach)
     {
         var across = new List<int?>(line.Count);
         for (var i = 0; i < line.Count; i++)
@@ -91,23 +92,46 @@ public static class HeightDifference
             if (back == ahead) { across.Add(null); continue; }
             var here = line[i].At(0);
             var aside = (ahead.At(0) - back.At(0)).Normalized.Turned(0.25) * reach;
-            across.Add(Standing(here + aside) is { } left && Standing(here - aside) is { } right ? left - right : null);
+            across.Add(Side(here + aside) is { } left && Side(here - aside) is { } right ? left - right : null);
         }
         return across;
 
-        int? Standing(Vec3 at) => Column.Holding(at.X, at.Z) is var side ? Ground(record, side.X, side.Z)?.Standing : null;
+        int? Side(Vec3 at) => Standing(space, Column.Holding(at.X, at.Z));
     }
 
-    /// <summary>Along a line, each station's top less the one before: the subject's own top, else the ground's.</summary>
-    public static IReadOnlyList<int?> Along(WorldProvenance record, Subject subject, IReadOnlyList<Column> line)
+    /// <summary>At each station, the course over the subject's own top block, else over the ground.</summary>
+    public static IReadOnlyList<int?> StandingAlong(Space space, Subject subject, IReadOnlyList<Column> line)
     {
-        var own = subject.BlocksIn(record);
-        int? Top(Column cell) => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Ground(record, cell.X, cell.Z)?.Standing;
-        var along = new List<int?>(line.Count);
-        for (var i = 0; i < line.Count; i++)
-            along.Add(i > 0 && Top(line[i]) is { } here && Top(line[i - 1]) is { } before ? here - before : null);
-        return along;
+        var own = subject.BlocksIn(space.Record);
+        return [.. line.Select(cell => own.TryGetValue(cell, out var courses) ? courses.Highest + 1 : Standing(space, cell))];
     }
+
+    /// <summary>Along a line, the course a player stands in at each station less the one before (<see cref="StandingAlong"/>).</summary>
+    public static IReadOnlyList<int?> Along(Space space, Subject subject, IReadOnlyList<Column> line)
+    {
+        var standing = StandingAlong(space, subject, line);
+        return [.. standing.Select((here, station) => station > 0 ? here - standing[station - 1] : null)];
+    }
+
+    /// <summary>The course over a column's ground, a floor laid into it included, water and what rises out of it not.</summary>
+    public static int? Standing(Space space, Column column)
+    {
+        if (Ground(space.Record, column.X, column.Z) is not { } ground) return null;
+        var held = Extent.Held(space.Record, column.X, column.Z);
+        var top = space.Surface is not null && space.Surface.TryGetValue(column, out var shaped) ? shaped - 1 : -1;
+        while (top > ground.Top && !Solid(top)) top--;
+        if (top <= ground.Top) return ground.Standing;
+        var floor = space.Record.StackAt(column.X, column.Z).First(piece => piece.Courses.Contains(top));
+        return floor.Courses.Contains(top + 1) && Solid(top + 1) ? ground.Standing : top + 1;
+
+        bool Solid(int course) => held.Contains(course) && (space.World is null || !BlockRead.Of(space.World, column.X, course, column.Z).Is(BlockTag.Liquid));
+    }
+
+    /// <summary>The course over what still stands of ground that was shaped up to <paramref name="shaped"/>, or null for nothing.</summary>
+    /// <param name="shaped">The first course over the ground before it was cut.</param>
+    public static int? LeftOf(WorldProvenance record, Column column, int shaped) =>
+        Extent.Held(record, column.X, column.Z).Intersect(CourseSet.Span(0, shaped - 1)) is { IsEmpty: false } left
+            ? left.Highest + 1 : null;
 
     private const int Heading = 2;
 
@@ -143,10 +167,12 @@ public static class HeightDifference
     }
 
     /// <summary>Each column's courses owned by pieces at least <paramref name="blocks"/> over the ground.</summary>
-    public static IReadOnlyDictionary<Column, CourseSet> Floating(WorldProvenance record, int blocks)
+    /// <param name="without">The piece kinds left out, or null for none.</param>
+    public static IReadOnlyDictionary<Column, CourseSet> Floating(WorldProvenance record, int blocks, IReadOnlyCollection<string>? without = null)
     {
         var clear = AtLeast(record, blocks);
-        return record.Every.Where(entry => !entry.Held.Piece.OfTheGround && clear.Contains(entry.Held.Piece))
+        return record.Every.Where(entry => !entry.Held.Piece.OfTheGround && clear.Contains(entry.Held.Piece)
+                                           && without?.Contains(entry.Held.Piece.Kind) != true)
             .GroupBy(entry => entry.Cell, entry => entry.Held.Courses)
             .ToDictionary(cell => cell.Key, cell => cell.Aggregate((all, courses) => all.Union(courses)));
     }

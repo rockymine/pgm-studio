@@ -556,4 +556,41 @@ public sealed class EyeSceneTests
         var mean = values.Average();
         return (mean, values.Average(value => (value - mean) * (value - mean)));
     }
+
+    private static (VoxelWorld World, IReadOnlyDictionary<Column, CourseSet> Floating) UnderACloud()
+    {
+        var world = FloorWorld();
+        var floating = new Dictionary<Column, CourseSet>();
+        for (var x = 14; x <= 40; x++)
+            for (var z = 14; z <= 40; z++)
+            {
+                for (var y = 40; y <= 43; y++) world.SetBlock(x, y, z, Glass);
+                floating[(x, z)] = CourseSet.Span(40, 43);
+            }
+        world.SetBlock(60, 40, 24, Glass);
+        floating[(60, 24)] = CourseSet.Span(40, 40);
+        return (world, floating);
+    }
+
+    [Test]
+    public async Task An_eye_stands_on_the_ground_under_a_cloud_and_aims_at_what_stands_there()
+    {
+        var (world, floating) = UnderACloud();
+        var scene = EyeScene.Of(world, Sprites(), floating: floating);
+
+        await Assert.That(scene.GroundAt(20, 20)).IsEqualTo(Floor);
+        await Assert.That(scene.Facing(20, 20, 26, 20).Y).IsLessThan(Floor + 3.0);
+        await Assert.That(scene.Facing(20, 20, 26, 20).Pitch).IsGreaterThan(0.0);
+        await Assert.That(EyeScene.Of(world, Sprites()).GroundAt(20, 20)).IsEqualTo(43);
+    }
+
+    [Test]
+    public async Task A_cloud_over_nothing_is_aimed_at_and_not_stood_on()
+    {
+        var (world, floating) = UnderACloud();
+        var scene = EyeScene.Of(world, Sprites(), floating: floating);
+
+        await Assert.That(scene.GroundAt(60, 24)).IsNull();
+        await Assert.That(scene.Facing(44, 24, 60, 24).Pitch).IsLessThan(-40.0);
+    }
 }

@@ -598,7 +598,8 @@ diff is usually already built, and a diff between two changes nobody has read pa
 `GET /map/{slug}/report` builds the board once and answers, in the order a reader meets them: the findings,
 the plan's grid and flow, what the build declined, pre-flight, coverage, the heightmap, the slopes,
 reach, a section along each axis through the middle of the board, a transect each way through every spawn,
-goal, house, fluid, boulder and thing, a walk from every spawn to every goal, the theme census, the
+goal, house, fluid, boulder and thing, a walk from every spawn to every goal, a second one with `aim=reach` where it
+places fewer blocks than the shortest, the theme census, the
 dressing's claims, the seats for a tree, a boulder and a nine-by-seven house, and the void scan. On the
 deployed studio, where a build waits its turn one caller at a time, that is one turn rather than thirty.
 
@@ -611,8 +612,8 @@ call. A reading that cannot be made carries the finding that says why in `missin
 
 **Three numbers come first, because they are what a board is wrong or right by.** How much of the ground
 steps further than a player walks — the slope grid's walked, scrambled and barrier cells; how many props the
-document names and the world does not hold — the dressing's placed and declined; and the worst step on any
-route from a spawn to a goal, with the route it is on. Each is the number its reading carries, so a reader
+document names and the world does not hold — the dressing's placed and declined; and the worst step on the way
+from a spawn to a goal that places the fewest blocks, with the route it is on. Each is the number its reading carries, so a reader
 who doubts one opens that reading.
 
 **The pictures are named, and drawn only when asked for.** The board in the round from two opposite corners —
@@ -675,6 +676,10 @@ the first three blocks, and faces it. Where no ground sees it — a goal over th
 own hill — the eye hovers instead, rising over the thing's top four blocks at a time to about forty and taking
 the lowest place in the air that sees it the same way. Only where neither exists is the answer a **422** saying
 so, and `from=x,z` stands the eye by hand.
+
+**A cloud and a goal's sky marker are no ground.** The eye stands under them and `look=x,z` aims at what stands on the
+ground there. Over the void, where the column holds nothing else, `look=x,z` aims at the cloud, and `look=x,y,z` with
+one of its blocks frames it anywhere.
 
 **`from` with `look` stands there and faces the thing.** The eye stands at `y` where that is given, a player's
 eye over the ground where there is some, and otherwise hovers level with the thing's middle — the view from over
@@ -820,6 +825,9 @@ transect answer `BARRIER +8 at (-52, 0)`, which is unmissable where the numbers 
 carries the ground, the storey a walker stands on, the line of any fluid and the highest block in its column, and the step
 from the one before it, classed the way `PgmStudio.Minecraft.Movement.Step.Word` classes every step in the studio —
 walked, scrambled, a barrier, or a drop.
+
+**`transect`, `stroke` and `walk` state where a player's feet are, one over the block `column` names.** A floor whose top
+block `column` prints at 21 is a ground of 22 in all three. Ground a carve cut open is read where it is left.
 
 `topdown` keeps no Y at all — a riser, a ramp's step heights, a stamped room's floor and a goal's clearance
 are none of them in it. `section` and `column` are the two that keep it, which is why every shipped roof fault
