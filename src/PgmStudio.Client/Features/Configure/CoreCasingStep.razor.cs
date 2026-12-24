@@ -56,12 +56,7 @@ public partial class CoreCasingStep
 
     private Task OnCanvasReady() => Paint();
 
-    private void OnCanvasSelect(string? id)
-    {
-        const string prefix = "core-";
-        if (id is { } s && s.StartsWith(prefix) && int.TryParse(s[prefix.Length..], out var i) && i < cores.Count)
-            selected = i;
-    }
+    private void OnCanvasSelect(string? id) => selected = CanvasShapes.PlaceOf(id, "core-", cores.Count) ?? selected;
 
     private void Select(int i) => selected = i;
 
@@ -81,13 +76,8 @@ public partial class CoreCasingStep
         for (var i = 0; i < cores.Count; i++)
         {
             if (cores[i].Volume is not { } volume) continue;
-            shapes.Add(new
-            {
-                id = $"core-{i}",
-                type = "cuboid", primary = i == selected, color = TeamHex(cores[i].Owner),
-                label = $"Core · {(string.IsNullOrEmpty(cores[i].Owner) ? "no team" : TeamName(cores[i].Owner))}",
-                bounds = new { min_x = (double)volume.MinX, min_z = (double)volume.MinZ, max_x = (double)volume.MaxX, max_z = (double)volume.MaxZ },
-            });
+            shapes.Add(CanvasShapes.Volume($"core-{i}", volume, TeamHex(cores[i].Owner),
+                $"Core · {(string.IsNullOrEmpty(cores[i].Owner) ? "no team" : TeamName(cores[i].Owner))}", i == selected));
         }
         await canvas.SetAuthorRegionsAsync(shapes);
     }

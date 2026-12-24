@@ -61,7 +61,7 @@ public partial class FlagPostsStep
     // The picker's word for a flag nobody owns: a Select option cannot carry the empty string.
     private const string Nobody = "nobody";
 
-    private string TeamName(string id) => teams.FirstOrDefault(team => team.Id == id)?.Name is { Length: > 0 } name ? name : id;
+    private string TeamName(string id) => AuthoringContext.TeamName(teams, id);
 
     /// <summary>The colour a flag is drawn in: its own dye, or its team's colour.</summary>
     private string Hex(F.Flag flag) => flag.Team.Length > 0 && flag.Color.Length == 0
@@ -141,7 +141,8 @@ public partial class FlagPostsStep
     {
         var flag = SelectedFlag ?? AddFlag();
         if (flag.Posts.Count == 0 && flag.Team.Length == 0) flag.Color = banner.Color.Replace('_', ' ');
-        flag.Posts.Add(new F.Post { X = banner.X + 0.5, Y = banner.Y, Z = banner.Z + 0.5, Yaw = banner.Yaw });
+        var stands = new Geom.Column(banner.X, banner.Z).At(banner.Y);
+        flag.Posts.Add(new F.Post { X = stands.X, Y = stands.Y, Z = stands.Z, Yaw = banner.Yaw });
         selectedPost = flag.Posts.Count - 1;
         Write();
         _ = Paint();
@@ -226,23 +227,15 @@ public partial class FlagPostsStep
             {
                 var post = flags[f].Posts[p];
                 var (x, _, z) = F.Block(post);
-                shapes.Add(Marker($"post-{f}-{p}", x, z, Hex(flags[f]), f == selectedFlag,
-                                  $"{NameOf(flags[f], f)} · {PostName(post, p)}{(p == 0 ? ", start" : "")}"));
+                shapes.Add(Marker($"post-{f}-{p}", (x, z), Hex(flags[f]), $"{NameOf(flags[f], f)} · {PostName(post, p)}{(p == 0 ? ", start" : "")}",
+                                  f == selectedFlag));
             }
         var n = 0;
         foreach (var banner in Unused)
-            shapes.Add(Marker($"banner-{n++}", banner.X, banner.Z, "#8a8f98", false, $"Banner · {WoolAuthoring.Name(banner.Color)}"));
+            shapes.Add(Marker($"banner-{n++}", (banner.X, banner.Z), "#8a8f98", $"Banner · {WoolAuthoring.Name(banner.Color)}", primary: false));
         await canvas.SetAuthorRegionsAsync(shapes);
     }
 
-    private static object Marker(string id, int x, int z, string color, bool primary, string label) => new
-    {
-        id,
-        type = "point",
-        marker = true,
-        primary,
-        color,
-        label,
-        bounds = new { min_x = (double)x, min_z = (double)z, max_x = x + 1.0, max_z = z + 1.0 },
-    };
+    private static object Marker(string id, Geom.Column block, string color, string label, bool primary) =>
+        CanvasShapes.Marker(id, block.Centre[0], block.Centre[1], color, label, primary);
 }

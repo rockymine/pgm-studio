@@ -6,6 +6,7 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Components;
 using PgmStudio.Client.Features.Library;
 using PgmStudio.Contracts;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
@@ -47,13 +48,14 @@ public partial class SketchTool
                 .OfType<JsonObject>()
                 .FirstOrDefault(entry => entry["id"]?.GetValue<string>() == room);
             if (entry is null) return;
+            var stood = RegionSpan.Blocks(piece.Bounds);
             houseRoom = room;
             houseWing = wing;
             roomHouse = entry["house"]?.DeepClone() as JsonObject ?? new JsonObject
             {
                 ["wings"] = new JsonArray(new JsonObject
                 {
-                    ["corners"] = new JsonArray(new JsonArray(piece.MinX, piece.MinZ), new JsonArray(piece.MaxX - 1, piece.MaxZ - 1)),
+                    ["corners"] = new JsonArray(new JsonArray((double)stood.MinX, (double)stood.MinZ), new JsonArray((double)stood.LastX, (double)stood.LastZ)),
                 }),
             };
         }

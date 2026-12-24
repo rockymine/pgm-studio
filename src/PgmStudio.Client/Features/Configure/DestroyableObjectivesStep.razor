@@ -1,4 +1,5 @@
 @namespace PgmStudio.Client.Features.Configure
+@inherits ScannedGoalStep<DestroyableAuthoring.Destroyable>
 @using D = PgmStudio.Client.Features.Configure.DestroyableAuthoring
 
 @* Monuments · objectives: the ingest scan proposed this map's monuments from what surrounds them —
@@ -9,7 +10,7 @@
 
   <Sidebar>
       <Section Title="Monuments" Term="monument" Description="Confirm a suggestion below, or drag a rectangle on the canvas to add a monument.">
-        <Actions><Badge Class="@(destroyables.Count > 0 ? "badge--success" : "badge--dim")">@destroyables.Count objective@(destroyables.Count == 1 ? "" : "s")</Badge></Actions>
+        <Actions><Badge Class="@(goals.Count > 0 ? "badge--success" : "badge--dim")">@goals.Count objective@(goals.Count == 1 ? "" : "s")</Badge></Actions>
         <ChildContent>
         @if (loading)
         {
@@ -18,11 +19,11 @@
         else
         {
           <div class="panel-list">
-            @if (destroyables.Count == 0) { <EmptyState>No monuments yet.</EmptyState> }
-            @for (var i = 0; i < destroyables.Count; i++)
+            @if (goals.Count == 0) { <EmptyState>No monuments yet.</EmptyState> }
+            @for (var i = 0; i < goals.Count; i++)
             {
               var index = i;
-              var goal = destroyables[index];
+              var goal = goals[index];
               <ListRow Compact Selected="selected == index" @key="index" OnClick="() => Select(index)">
                 <span class="geo-type-icon" style="--icon-tint: @TeamHex(goal.Owner)"><i data-lucide="gem"></i></span>
                 <span class="list-label">@(string.IsNullOrEmpty(goal.Name) ? "Monument" : goal.Name)</span>
@@ -149,9 +150,6 @@
 </Workspace>
 
 @code {
-    private static string Where(D.Destroyable goal) =>
-        goal.Volume is { } v ? $"{v.MinX}, {v.MinY}, {v.MinZ}" : "Not placed";
-
     // The two readings in the words a person judges by, rather than as a score they cannot check.
     private static string Evidence(D.Destroyable goal) =>
         $"{goal.Blocks} block{(goal.Blocks == 1 ? "" : "s")} of {goal.Materials}. "

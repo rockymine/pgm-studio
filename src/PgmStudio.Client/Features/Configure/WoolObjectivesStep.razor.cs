@@ -310,16 +310,8 @@ public partial class WoolObjectivesStep
     private async Task Paint()
     {
         if (canvas is null) return;
-        await canvas.SetAuthorRegionsAsync(candidates.Select(c => (object)new
-        {
-            id = $"wool-cand-{c.Color}",
-            type = "point",
-            marker = true,
-            primary = c.Included,
-            color = W.Hex(c.Color),
-            label = $"{W.Name(c.Color)} wool{(c.Included ? "" : ", excluded")}",
-            bounds = new { min_x = c.X - 0.5, min_z = c.Z - 0.5, max_x = c.X + 0.5, max_z = c.Z + 0.5 },
-        }));
+        await canvas.SetAuthorRegionsAsync(candidates.Select(c => CanvasShapes.Marker($"wool-cand-{c.Color}", c.X, c.Z, W.Hex(c.Color),
+            $"{W.Name(c.Color)} wool{(c.Included ? "" : ", excluded")}", primary: c.Included)));
     }
 
     // The Y the wool rests at: one block above the floor under its detected pile (refY = the pile's base, so

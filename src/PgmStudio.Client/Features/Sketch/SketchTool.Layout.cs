@@ -10,7 +10,8 @@ namespace PgmStudio.Client.Features.Sketch;
 /// any of them.</summary>
 public partial class SketchTool
 {
-    private static readonly string[] DrawSteps = ["Places", "Ground", "Layout"];
+    /// <summary>The names of the Draw phase's steps.</summary>
+    internal static readonly string[] DrawSteps = ["Places", "Ground", "Layout"];
     private const int PlacesStep = 0;
     private const int GroundStep = 1;
     private const int LayoutStep = 2;

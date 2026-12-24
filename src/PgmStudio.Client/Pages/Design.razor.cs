@@ -95,7 +95,7 @@ public partial class Design
         ("Rules", [("rules", "Usage rules")]),
     ];
 
-    private static readonly IReadOnlyList<string> FlowSteps = ["Places", "Ground", "Layout"];
+    private static readonly IReadOnlyList<string> FlowSteps = Features.Sketch.SketchTool.DrawSteps;
 
     private static readonly IReadOnlyList<DockItem> DockFamily =
     [

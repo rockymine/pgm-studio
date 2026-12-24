@@ -657,11 +657,7 @@ public partial class SketchTool
     /// <summary>The name this tool's chords are registered and dropped under.</summary>
     private const string KeyOwner = "sketch-tool";
 
-    private async Task SetTool(string t)
-    {
-        tool = t;
-        if (handle is not null) await handle.InvokeVoidAsync("setTool", t);
-    }
+    private Task SetTool(string t) => handle.ArmAsync(tool = t);
 
     private async Task SetOperation(string o)
     {

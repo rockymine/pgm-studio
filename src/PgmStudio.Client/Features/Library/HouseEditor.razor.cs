@@ -50,10 +50,6 @@ public partial class HouseEditor
     private string? note;
     private RoomStylePreviewDto? preview;
 
-    private IEnumerable<IGrouping<string, StyleDto>> StylesByKind => styles.GroupBy(style => style.Kind);
-
-    private StyleDto? StyleOf(long id) => styles.FirstOrDefault(style => style.Id == id);
-
     /// <summary>The shell part the outline has picked, or null when it has picked a row that is not one.</summary>
     private RoomPartInfo? Piece => RoomPartInfo.All.FirstOrDefault(part => part.Id == selected);
 
@@ -219,10 +215,9 @@ public partial class HouseEditor
     }
 
     // ── the band stacks ──────────────────────────────────────────────────────────────────────────
-    /// <summary>One part's bands in stack order — what the rail lays out, and the order the ordinals are
-    /// renumbered into after every edit so they stay 0..n-1 with no gaps.</summary>
-    private List<RoomBandDto> Bands(string part)
-        => [.. draft!.Bands.Where(band => band.Part == part).OrderBy(band => band.Ordinal)];
+    protected override IReadOnlyList<RoomBandDto> Bindings => draft?.Bands ?? [];
+
+    protected override Task Rebind(IReadOnlyList<RoomBandDto> bands) => Knob(house => house with { Bands = bands });
 
     // Only the parts that stack have an extent, so the roof is not among them: its depth at a cell is whatever
     // closes the step down to its neighbour.
@@ -231,52 +226,6 @@ public partial class HouseEditor
         RoomParts.Floor => draft!.FloorDepth,
         _ => draft!.WallHeight,
     };
-
-    /// <summary>The band a stack gains: one course of stone, which is what an unpainted wall already is.</summary>
-    private static readonly SlotBlockDto NewBand = new(1, 0, Laid: false);
-
-    private Task AddBand(string part)
-    {
-        if (draft is null) return Task.CompletedTask;
-        var stack = Bands(part);
-        return WriteBands(part, [.. stack, new RoomBandDto(part, stack.Count, 0, NewBand, 1)]);
-    }
-
-    private Task RemoveBand(string part, int ordinal)
-        => WriteBands(part, [.. Bands(part).Where(band => band.Ordinal != ordinal)]);
-
-    private Task BindBand(string part, int ordinal, SlotFill fill)
-        => fill.Bound
-            ? EditBand(part, ordinal, band => band with { StyleId = fill.StyleId, Block = fill.Block })
-            : RemoveBand(part, ordinal);
-
-    private Task SetBandHeight(string part, int ordinal, double value)
-        => EditBand(part, ordinal, band => band with { Thickness = Math.Max(1, (int)value) });
-
-    private Task EditBand(string part, int ordinal, Func<RoomBandDto, RoomBandDto> edit)
-        => WriteBands(part, [.. Bands(part).Select(band => band.Ordinal == ordinal ? edit(band) : band)]);
-
-    /// <summary>Replace one part's stack, renumbering it so an ordinal is always its position — the unique
-    /// (room, part, ordinal) index the bands are stored under leaves no room for a gap.</summary>
-    private Task WriteBands(string part, IReadOnlyList<RoomBandDto> stack)
-    {
-        if (draft is null) return Task.CompletedTask;
-        var renumbered = stack.Select((band, at) => band with { Part = part, Ordinal = at });
-        draft = draft with
-        {
-            Bands = [.. draft.Bands.Where(band => band.Part != part).Concat(renumbered)],
-        };
-        return Preview();
-    }
-
-    /// <summary>What fills a part that takes one material rather than a stack — a post, a sill, a verge, one
-    /// zone of the floor's top course. Nothing unbinds it, which is the part keeping the built-in finish rather
-    /// than resolving to nothing.</summary>
-    private SlotFill Single(string part)
-        => Bands(part).FirstOrDefault() is { } band ? new SlotFill(band.StyleId, band.Block) : SlotFill.None;
-
-    private Task BindSingle(string part, SlotFill fill)
-        => WriteBands(part, fill.Bound ? [new RoomBandDto(part, 0, fill.StyleId, fill.Block, 1)] : []);
 
     // ── the knobs ──────────────────────────────────────────────────────────────────────────────────
     private Task SetExtent(string part, double value) => Knob(d => part switch
@@ -559,17 +508,12 @@ public partial class HouseEditor
 
     private Task SetDoorHeight(double value) => Knob(d => d with { DoorHeight = Math.Max(1, (int)value) });
 
-    private Task Knob(Func<RoomStyleSaveRequest, RoomStyleSaveRequest> edit)
-    {
-        if (draft is null) return Task.CompletedTask;
-        draft = edit(draft);
-        return Preview();
-    }
+    private Task Knob(Func<RoomStyleSaveRequest, RoomStyleSaveRequest> edit) => Edit(ref draft, edit);
 
 
     // ── preview + save ─────────────────────────────────────────────────────────────────────────────
     // Both go through the same request value: the preview is what the save would compose to.
-    private async Task Preview()
+    protected override async Task Preview()
     {
         preview = draft is null
             ? null

@@ -41,7 +41,7 @@
             @if (view is { } v)
             {
               <div class="canvas-surface canvas-surface--svg preflight-board">
-                <svg viewBox="@F(v.MinX) @F(v.MinZ) @F(v.W) @F(v.H)" preserveAspectRatio="xMidYMid meet">
+                <svg viewBox="@F(v.Bounds.MinX) @F(v.Bounds.MinZ) @F(v.Bounds.Width) @F(v.Bounds.Depth)" preserveAspectRatio="xMidYMid meet">
                   @foreach (var b in v.Bridges)
                   {
                     <polygon points="@Ring(b)"
@@ -56,12 +56,12 @@
                   }
                   @foreach (var z in v.Protections)
                   {
-                    <rect x="@F(z.X)" y="@F(z.Z)" width="@F(z.W)" height="@F(z.H)" fill="@z.Color" fill-opacity="0.1"
+                    <rect x="@F(z.Bounds.MinX)" y="@F(z.Bounds.MinZ)" width="@F(z.Bounds.Width)" height="@F(z.Bounds.Depth)" fill="@z.Color" fill-opacity="0.1"
                           stroke="@z.Color" stroke-opacity="0.55" stroke-width="@Sw" stroke-dasharray="@ProtDash"><title>@z.Name</title></rect>
                   }
                   @foreach (var z in v.Rooms)
                   {
-                    <rect x="@F(z.X)" y="@F(z.Z)" width="@F(z.W)" height="@F(z.H)" fill="@z.Color" fill-opacity="0.18"
+                    <rect x="@F(z.Bounds.MinX)" y="@F(z.Bounds.MinZ)" width="@F(z.Bounds.Width)" height="@F(z.Bounds.Depth)" fill="@z.Color" fill-opacity="0.18"
                           stroke="@z.Color" stroke-opacity="0.75" stroke-width="@Sw"><title>@z.Name</title></rect>
                   }
                   @foreach (var d in v.Points)

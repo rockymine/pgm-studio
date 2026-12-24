@@ -4,7 +4,6 @@ namespace PgmStudio.Client.Features.Configure;
 
 using Ctx = AuthoringContext;
 using PgmStudio.Client.Components;
-using PgmStudio.Geom;
 
 // The core slice (intent.cores) the two Cores steps (Objectives / Casing) share, the wool slice's shape with
 // a smaller model: a core is defended by one team and breached by every other, so there is nothing to map
@@ -34,18 +33,13 @@ public static class CoreAuthoring
     public static int NearestLavaHeight(int casingHeight, int shell, bool openTop) =>
         Math.Clamp(casingHeight - (openTop ? 1 : 2) * Math.Max(1, shell), 2, 5);
 
-    public sealed class Core
+    public sealed class Core : ScannedGoal
     {
-        public string Owner = "";
-        public string Name = "";
-        public double AnchorX, AnchorY, AnchorZ;
         /// <summary>The lava's footprint and its courses — the two numbers an author states. The casing is
         /// derived from them, so a shell with nothing inside it cannot be written down.</summary>
         public int Lava, LavaHeight;
-        public int Float, Leak;
+        public int Leak;
         public bool OpenTop;
-        /// <summary>The resolved casing volume; null on a plan-authored core the world build has not stamped yet.</summary>
-        public BlockCuboid? Volume;
         /// <summary>Enclosed lava blocks the detector counted — evidence for the author, never persisted.
         /// A count, not the footprint <see cref="Lava"/> states.</summary>
         public int LavaBlocks;
@@ -58,68 +52,29 @@ public static class CoreAuthoring
         public int DigDepth => CoreDig.Depth(Leak, Float);
     }
 
-    public static List<Core> ParseCores(JsonObject intent)
-    {
-        var cores = new List<Core>();
-        if (intent["cores"] is not JsonArray arr) return cores;
-        foreach (var c in arr.OfType<JsonObject>())
+    public static List<Core> ParseCores(JsonObject intent) =>
+        [.. (intent["cores"] as JsonArray ?? []).OfType<JsonObject>().Select(CoreOf)];
+
+    public static void WriteCores(JsonObject intent, IEnumerable<Core> cores) =>
+        ScannedGoal.Write(intent, "cores", cores, (core, entry) =>
         {
-            var anchor = c["anchor"] as JsonObject;
-            cores.Add(new Core
-            {
-                Owner = Ctx.S(c, "owner"),
-                Name = Ctx.S(c, "name"),
-                AnchorX = Ctx.D(anchor, "x"), AnchorY = Ctx.D(anchor, "y"), AnchorZ = Ctx.D(anchor, "z"),
-                Lava = Ctx.I(c, "lava", Defaults.Empty.Lava),
-                LavaHeight = Ctx.I(c, "lavaHeight", Defaults.Empty.LavaHeight),
-                Float = Ctx.I(c, "float", Defaults.Empty.Float),
-                Leak = Ctx.I(c, "leak", Defaults.Empty.Leak),
-                OpenTop = Ctx.B(c, "openTop"),
-                Volume = ParseBox(c["box"] as JsonObject),
-            });
-        }
-        return cores;
-    }
+            entry["lava"] = core.Lava;
+            entry["lavaHeight"] = core.LavaHeight;
+            entry["float"] = core.Float;
+            entry["leak"] = core.Leak;
+            entry["openTop"] = core.OpenTop;
+        });
 
-    public static void WriteCores(JsonObject intent, IEnumerable<Core> cores)
+    private static Core CoreOf(JsonObject entry)
     {
-        // Owner + anchor column is a core's identity: one team may defend more than one, and the casing step
-        // edits the numbers without moving it. Keys any entry the compiler wrote (piece/at) onto the rewrite.
-        var carry = IntentSlice.Carrier(intent, "cores", Identity);
-
-        intent["cores"] = new JsonArray(cores.Select(core =>
+        var core = new Core
         {
-            var o = carry(Key(core.Owner, core.AnchorX, core.AnchorZ));
-            o["owner"] = core.Owner;
-            o["name"] = core.Name;
-            o["anchor"] = new JsonObject { ["x"] = core.AnchorX, ["y"] = core.AnchorY, ["z"] = core.AnchorZ };
-            o["lava"] = core.Lava;
-            o["lavaHeight"] = core.LavaHeight;
-            o["float"] = core.Float;
-            o["leak"] = core.Leak;
-            o["openTop"] = core.OpenTop;
-            o["box"] = core.Volume is { } box
-                ? new JsonObject
-                {
-                    ["minX"] = box.MinX, ["minY"] = box.MinY, ["minZ"] = box.MinZ,
-                    ["maxX"] = box.MaxX, ["maxY"] = box.MaxY, ["maxZ"] = box.MaxZ,
-                }
-                : null;
-            return (JsonNode)o;
-        }).ToArray());
+            Lava = Ctx.I(entry, "lava", Defaults.Empty.Lava),
+            LavaHeight = Ctx.I(entry, "lavaHeight", Defaults.Empty.LavaHeight),
+            Leak = Ctx.I(entry, "leak", Defaults.Empty.Leak),
+            OpenTop = Ctx.B(entry, "openTop"),
+        };
+        core.Read(entry, Defaults.Empty.Float);
+        return core;
     }
-
-    private static string? Identity(JsonObject entry)
-    {
-        var anchor = entry["anchor"] as JsonObject;
-        return Key(Ctx.S(entry, "owner"), Ctx.D(anchor, "x"), Ctx.D(anchor, "z"));
-    }
-
-    private static string Key(string owner, double x, double z)
-        => $"{owner}|{Math.Floor(x)}|{Math.Floor(z)}";
-
-    private static BlockCuboid? ParseBox(JsonObject? box) => box is null
-        ? null
-        : new BlockCuboid(Ctx.I(box, "minX"), Ctx.I(box, "minY"), Ctx.I(box, "minZ"),
-                  Ctx.I(box, "maxX"), Ctx.I(box, "maxY"), Ctx.I(box, "maxZ"));
 }

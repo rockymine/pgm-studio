@@ -41,10 +41,6 @@ public partial class HousePartEditor
     private string? note;
     private RoomStylePreviewDto? preview;
 
-    private IEnumerable<IGrouping<string, StyleDto>> StylesByKind => styles.GroupBy(style => style.Kind);
-
-    private StyleDto? StyleOf(long id) => styles.FirstOrDefault(style => style.Id == id);
-
     /// <summary>The stacked piece the outline has picked, or null when it has picked something else.</summary>
     private RoomPartInfo? Stacked => Part.Stacked.FirstOrDefault(piece => piece.Id == selected);
 
@@ -76,11 +72,7 @@ public partial class HousePartEditor
         : porch is not null ? $"{porch.Depth} deep"
         : "";
 
-    protected override async Task OnInitializedAsync()
-    {
-        blocks = await Library.BlocksAsync();
-        styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
-    }
+    protected override async Task OnInitializedAsync() => (blocks, styles) = await Library.BlocksAndStylesAsync();
 
     /// <summary>What the draft was loaded for. A parameter set that does not move the route is the host
     /// re-rendering — reloading there would re-read the row, report the name back up, and re-render the host
@@ -193,58 +185,19 @@ public partial class HousePartEditor
 
 
     // ── the band stacks ──────────────────────────────────────────────────────────────────────────
-    /// <summary>The bands the open draft carries, whichever kind it is. A porch has none, so it answers
-    /// empty and the markup that would list them never renders.</summary>
-    private IReadOnlyList<RoomBandDto> Bindings =>
+    /// <summary>The bands of the open draft, whichever kind it is; a porch has none.</summary>
+    protected override IReadOnlyList<RoomBandDto> Bindings =>
         (IReadOnlyList<RoomBandDto>?)roof?.Bands ?? storey?.Bands ?? [];
 
-    private List<RoomBandDto> Bands(string part)
-        => [.. Bindings.Where(band => band.Part == part).OrderBy(band => band.Ordinal)];
-
-    /// <summary>The band a stack gains: one course of stone, which is what an unpainted wall already is.</summary>
-    private static readonly SlotBlockDto NewBand = new(1, 0, Laid: false);
-
-    private Task AddBand(string part)
-    {
-        var stack = Bands(part);
-        return WriteBands(part, [.. stack, new RoomBandDto(part, stack.Count, 0, NewBand, 1)]);
-    }
-
-    private Task RemoveBand(string part, int ordinal)
-        => WriteBands(part, [.. Bands(part).Where(band => band.Ordinal != ordinal)]);
-
-    private Task BindBand(string part, int ordinal, SlotFill fill)
-        => fill.Bound
-            ? EditBand(part, ordinal, band => band with { StyleId = fill.StyleId, Block = fill.Block })
-            : RemoveBand(part, ordinal);
-
-    private Task SetBandHeight(string part, int ordinal, double value)
-        => EditBand(part, ordinal, band => band with { Thickness = Math.Max(1, (int)value) });
-
-    private Task EditBand(string part, int ordinal, Func<RoomBandDto, RoomBandDto> edit)
-        => WriteBands(part, [.. Bands(part).Select(band => band.Ordinal == ordinal ? edit(band) : band)]);
-
-    /// <summary>Replace one part's stack, renumbering it so an ordinal is always its position — the unique
-    /// (owner, part, ordinal) index the bands are stored under leaves no room for a gap.</summary>
-    private Task WriteBands(string part, IReadOnlyList<RoomBandDto> stack)
-    {
-        var renumbered = stack.Select((band, at) => band with { Part = part, Ordinal = at });
-        IReadOnlyList<RoomBandDto> next = [.. Bindings.Where(band => band.Part != part).Concat(renumbered)];
-        if (roof is not null) roof = roof with { Bands = next };
-        else if (storey is not null) storey = storey with { Bands = next };
-        return Preview();
-    }
-
-    private SlotFill Single(string part)
-        => Bands(part).FirstOrDefault() is { } band ? new SlotFill(band.StyleId, band.Block) : SlotFill.None;
+    protected override Task Rebind(IReadOnlyList<RoomBandDto> bands) =>
+        roof is not null ? Roof(roof => roof with { Bands = bands })
+        : storey is not null ? Storey(storey => storey with { Bands = bands })
+        : Preview();
 
     /// <summary>Whether a part has a block or a pattern on it. A zone is not a zone until something names it — the floor
     /// part shows through instead — so the numbers that shape one (a border's width, an inlay's inset) decide
     /// nothing until then, and a knob that decides nothing should say so rather than sit there turning.</summary>
     private bool Bound(string part) => Bands(part).Count > 0;
-
-    private Task BindSingle(string part, SlotFill fill)
-        => WriteBands(part, fill.Bound ? [new RoomBandDto(part, 0, fill.StyleId, fill.Block, 1)] : []);
 
     // ── the roof's knobs ───────────────────────────────────────────────────────────────────────────
     private bool Sloped => RoofForms.Canonical(roof?.Form) != RoofForms.Flat;
@@ -312,30 +265,14 @@ public partial class HousePartEditor
     private Task PickRailBlock(PaintBlockDto block) => Porch(p => p with { RailBlock = block.Id });
 
     // ── editing and previewing ─────────────────────────────────────────────────────────────────────
-    private Task Roof(Func<RoofStyleSaveRequest, RoofStyleSaveRequest> edit)
-    {
-        if (roof is null) return Task.CompletedTask;
-        roof = edit(roof);
-        return Preview();
-    }
+    private Task Roof(Func<RoofStyleSaveRequest, RoofStyleSaveRequest> edit) => Edit(ref roof, edit);
 
-    private Task Storey(Func<StoreyStyleSaveRequest, StoreyStyleSaveRequest> edit)
-    {
-        if (storey is null) return Task.CompletedTask;
-        storey = edit(storey);
-        return Preview();
-    }
+    private Task Storey(Func<StoreyStyleSaveRequest, StoreyStyleSaveRequest> edit) => Edit(ref storey, edit);
 
-    private Task Porch(Func<PorchStyleSaveRequest, PorchStyleSaveRequest> edit)
-    {
-        if (porch is null) return Task.CompletedTask;
-        porch = edit(porch);
-        return Preview();
-    }
+    private Task Porch(Func<PorchStyleSaveRequest, PorchStyleSaveRequest> edit) => Edit(ref porch, edit);
 
-    /// <summary>Re-draw the sample building from the draft as it stands. Composed server-side by exactly the
-    /// path a save would take, so the picture and the save cannot disagree.</summary>
-    private async Task Preview()
+    /// <summary>Draws the sample building from the draft as it stands.</summary>
+    protected override async Task Preview()
     {
         preview = Draft() is { } draft
             ? await Library.DraftPreviewAsync<RoomStylePreviewDto>(Part.Kind, draft, footprint)
