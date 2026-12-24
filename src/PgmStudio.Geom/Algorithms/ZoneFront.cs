@@ -71,6 +71,9 @@ public static class ZoneFront
         public Column At(int across) =>
             ((int)Math.Floor(Origin.X + across * Step.X), (int)Math.Floor(Origin.Z + across * Step.Z));
 
+        /// <summary>Whether a coast on this side of its land looks across the front.</summary>
+        public bool Faces(Side side) => Axis == "slant" || side.AlongX() == (Axis == "x");
+
         /// <summary>Where a span of rows lies, in words.</summary>
         /// <param name="span">The rows, half-open.</param>
         /// <param name="at">What stands before the axis.</param>

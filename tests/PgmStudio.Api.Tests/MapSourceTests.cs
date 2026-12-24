@@ -436,7 +436,8 @@ public sealed class MapSourceTests
         var read = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/editability");
         var box = read.GetProperty("bbox");
         await Assert.That((box.GetProperty("min_x").GetInt32(), box.GetProperty("max_x").GetInt32()))
-            .IsEqualTo((-10, 9)).Because("the scan was rasterized again from the shape as it is drawn now");
+            .IsEqualTo((-10, 10)).Because("the scan was rasterized again from the shape as it is drawn now, x -10 to 9");
+        await Assert.That(read.GetProperty("width").GetInt32()).IsEqualTo(20);
     }
 
     [Test]

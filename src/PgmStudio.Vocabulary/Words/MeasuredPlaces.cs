@@ -108,6 +108,9 @@ public static class MeasuredPlaces
     /// <summary>The rows of a zone past the land it touches.</summary>
     public const string PastTheLand = "past the land";
 
+    /// <summary>The part of a straight coast at the front that faces land across no zone.</summary>
+    public const string OpenFront = "open front";
+
     /// <summary>The land beside a goal over the void.</summary>
     public const string LandBeside = "land beside";
 
@@ -220,7 +223,7 @@ public static class MeasuredPlaces
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
-        ZoneOverVoid, Slits, CrossedFront, PastTheLand, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
+        ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
         LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
         MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim,

@@ -19,4 +19,17 @@ public sealed class EdgeRunTests
 
         await Assert.That(rows).IsEquivalentTo([new ColumnRect(2, 3, 3, 5), new ColumnRect(5, 3, 6, 5), new ColumnRect(2, 3, 6, 4), new ColumnRect(2, 4, 6, 5)]);
     }
+
+    [Test]
+    public async Task Every_run_round_a_box_names_the_side_it_lies_on()
+    {
+        var room = Columns.Of(new ColumnRect(2, 3, 6, 5));
+        var sides = EdgeRun.Of(BlockEdge.Leaving(room, room.Contains)).Select(run => (run.Side, run.Inside));
+
+        await Assert.That(sides).IsEquivalentTo(new[]
+        {
+            (Side.West, new ColumnRect(2, 3, 3, 5)), (Side.East, new ColumnRect(5, 3, 6, 5)),
+            (Side.North, new ColumnRect(2, 3, 6, 4)), (Side.South, new ColumnRect(2, 4, 6, 5)),
+        });
+    }
 }

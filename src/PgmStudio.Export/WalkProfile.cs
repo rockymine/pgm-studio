@@ -1,3 +1,4 @@
+using PgmStudio.Build.Render;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 using System.Text;
@@ -103,6 +104,7 @@ public static class WalkProfile
         text.Append($"ROUTE ({from.X}, {from.Z}) -> ({to.X}, {to.Z}) aim {aim}: {path.Cost.Distance} blocks, "
             + $"{path.Cost.Blocks} placed, {path.Cost.Drops} drop(s), worst drop {path.Cost.WorstDrop}\n");
 
+        text.Append($"  {WorldReadCatalog.Heights}\n");
         text.Append("  place            y   step\n");
         for (var i = 0; i < path.Places.Count; i++)
         {

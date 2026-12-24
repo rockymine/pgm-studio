@@ -205,7 +205,7 @@ internal sealed class MapReport(
                 + $"{100.0 * (scrambled + barrier) / cells:0.0}% steps further than a player walks");
         yield return string.Create(CultureInfo.InvariantCulture, $"props    {placed} placed, {declined} declined");
         yield return worstStep is { } step
-            ? string.Create(CultureInfo.InvariantCulture, $"routes   worst step {step}, on {worstRoute}")
+            ? string.Create(CultureInfo.InvariantCulture, $"routes   worst step {step} on the walk placing the fewest blocks, {worstRoute}")
             : "routes   no route walked between a spawn and a goal";
     }
 
@@ -324,9 +324,6 @@ internal sealed class MapReport(
 
     private static ColumnRect Around(Pt point, int reach) => ColumnRect.Around([Column.Holding(point.X, point.Z)]).Grown(reach);
 
-    /// <summary>A walk from every spawn to every goal, each the reading <c>walk</c> answers for the same two
-    /// ends, with its worst step. An end that names a storey is walked to that storey's floor, so a route to a
-    /// goal on a viaduct is not the route to the street under it.</summary>
     private static IEnumerable<(MapReportReadDto Read, int? WorstStep)> Routes(BuiltRead read, SketchLayout? layout)
     {
         var (intent, standing) = (read.Built.Intent, read.Built.Standing);
@@ -364,18 +361,26 @@ internal sealed class MapReport(
                         Nothing("an end lies more than 24 blocks from any ground")), null);
                     continue;
                 }
-                var path = Walk.Between(from, to, ground, WalkAim.Travel);
-                if (path is null)
+                if (Walk.Between(from, to, ground, WalkAim.Travel) is not { } shortest)
                 {
                     yield return (new MapReportReadDto(name, route,
                         WalkProfile.RenderUnreachable(from, to, "travel"), null), null);
                     continue;
                 }
-                var profile = WalkProfile.Of(path, read.Built.Provenance, ground.BlocksPerCell);
-                var beside = WalkProfile.Beside(path, read.Built.Provenance, Beside);
-                yield return (new MapReportReadDto(name, route,
-                    WalkProfile.Render(from, to, "travel", path, profile, beside, read.Built.Provenance), null),
-                    profile.WorstStep);
+                var fewest = shortest.Cost.Blocks > 0 && Walk.Between(from, to, ground, WalkAim.Reach) is { } other
+                    && other.Cost.Blocks < shortest.Cost.Blocks ? other : null;
+                var direct = Walked(name, route, "travel", shortest);
+                yield return fewest is null ? direct : (direct.Read, null);
+                if (fewest is not null)
+                    yield return Walked($"{name}, fewest blocks", $"walk?from={start}&to={at}&aim=reach&beside={Beside}&format=text", "reach", fewest);
+
+                (MapReportReadDto Read, int? WorstStep) Walked(string named, string asked, string aim, WalkPath path)
+                {
+                    var profile = WalkProfile.Of(path, read.Built.Provenance, ground.BlocksPerCell);
+                    var beside = WalkProfile.Beside(path, read.Built.Provenance, Beside);
+                    return (new MapReportReadDto(named, asked,
+                        WalkProfile.Render(from, to, aim, path, profile, beside, read.Built.Provenance), null), profile.WorstStep);
+                }
             }
         }
     }
