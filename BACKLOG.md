@@ -568,7 +568,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
   `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE283 — The readers of whole ground moves ask the pieces.** `BuildGround.WholeMoves` puts the moves of the pieces
+- [ ] **WE284 — The readers of whole ground moves ask the pieces.** `BuildGround.WholeMoves` puts the moves of the pieces
   together again for two readers: `StageWool`, which asks what moved a column last, and `OwnCourses`, which asks what a
   standing shape added to it. A `PieceMove` holds both answers. `OwnCourses` counts the courses a shape draws and not the
   ones it lays, so a shape that overlaps its own team image needs a look first. The ground checks read the solver's own
