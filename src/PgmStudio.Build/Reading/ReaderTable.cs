@@ -208,17 +208,17 @@ public static class ReaderTable
         new Piece(post.Stamp, new Placement(new Frame(Column.Holding(post.At.X, post.At.Z)), Height.OnGround),
             Settings: new BannerSettings(flag.BannerColor(map.Intent.Teams), post.Yaw, post.Layer))));
 
-    private static IEnumerable<Piece> WoolMarkers(ReadMap map) => (map.Intent.Wools ?? []).SelectMany(wool =>
-        Marker(map, wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House)));
+    private static IEnumerable<Piece> WoolMarkers(ReadMap map) => Markers(map, (map.Intent.Wools ?? []).Select(wool =>
+        new MarkedGoal(wool.Stamp, wool.StampsOff, RoomPieces.FrameOf(map, wool).Footprint, TeamColours.SlugOf(wool, map.Intent.Teams), wool.Stamp.For(PieceKinds.House))));
 
-    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Monuments(map).SelectMany(goal =>
-        Marker(map, goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams)));
+    private static IEnumerable<Piece> DestroyableMarkers(ReadMap map) => Markers(map, Monuments(map).Select(goal =>
+        new MarkedGoal(goal.Stamp, goal.StampsOff, FootprintOf(goal), TeamColours.SlugOf(goal.Owner, map.Intent.Teams), goal.Stamp)));
 
-    private static IEnumerable<Piece> CoreMarkers(ReadMap map) => (map.Intent.Cores ?? []).SelectMany(core =>
-        Marker(map, core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams)));
+    private static IEnumerable<Piece> CoreMarkers(ReadMap map) => Markers(map, (map.Intent.Cores ?? []).Select(core =>
+        new MarkedGoal(core.Stamp, core.StampsOff, FootprintOf(core), TeamColours.SlugOf(core.Owner, map.Intent.Teams), core.Stamp)));
 
-    private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => (map.Intent.ControlPoints ?? []).SelectMany(point =>
-        Marker(map, point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor));
+    private static IEnumerable<Piece> ControlPointMarkers(ReadMap map) => Markers(map, (map.Intent.ControlPoints ?? []).Select(point =>
+        new MarkedGoal(point.Stamp, point.StampsOff, ObjectiveFootprint.Anchored(point.Anchor, ObjectiveFootprint.ControlPoint(point.PadSize)), ObjectiveDefaults.ControlPointColor, point.Stamp)));
 
     private static IEnumerable<Piece> Spawners(ReadMap map) => (map.Intent.Spawners ?? []).SelectMany((spawner, index) =>
         Blocks.FromMaterial(spawner.Pad) is { } block && SpawnPad.Marking(spawner.At) is { } pad
@@ -272,9 +272,17 @@ public static class ReaderTable
             Settings: new ChestSettings(map.Options.Loadouts.Of(ChestLoadouts.Defense), layer));
     }
 
-    private static IEnumerable<Piece> Marker(ReadMap map, PieceId goal, string[]? off, ColumnRect footprint, string colour, PieceId? parent = null) =>
-        StampSwitches.On(off, StampSwitches.Marker)
-            ? [new Piece(goal.For(PieceKinds.Marker), new Placement(new Frame(map.Fold.Middle(footprint, goal.Image)), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
-                parent ?? goal, Settings: new MarkerSettings(colour))]
-            : [];
+    private readonly record struct MarkedGoal(PieceId Goal, string[]? Off, ColumnRect Footprint, string Colour, PieceId Parent);
+
+    private static IEnumerable<Piece> Markers(ReadMap map, IEnumerable<MarkedGoal> marked)
+    {
+        var goals = marked.ToList();
+        var drawn = goals.OrderBy(goal => goal.Goal.Image).Select(goal => goal.Footprint).ToList();
+        return goals.Where(goal => StampSwitches.On(goal.Off, StampSwitches.Marker)).Select(goal =>
+        {
+            var marker = MarkerSeat.Over(map.Fold, goal.Footprint, drawn);
+            return new Piece(goal.Goal.For(PieceKinds.Marker), new Placement(new Frame(marker.Middle), new Height.Area(BuildCeiling.OverGround + BuildCeiling.MarkerOver)),
+                goal.Parent, Settings: new MarkerSettings(goal.Colour, marker.Width, marker.Depth));
+        });
+    }
 }
