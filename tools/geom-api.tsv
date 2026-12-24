@@ -334,6 +334,7 @@ HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union h
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
 Heading	A9	Facing math in Minecraft's convention, the one PGM's spawn yaw and pitch are written in: yaw 0 looks toward +Z (south) and turns clockwise, 90 west, 180 north and -90 east, always within (-180, 180]; pitch is degrees below the horizon, 90 straight down and -90 straight up.	
 Heading.Direction(double,double)	A9	The unit direction an eye at a yaw and a pitch looks in.	
+Heading.Drop(double,double)	A9	How far a look at pitch degrees falls over distance along the ground.	
 Heading.FullTurn(double)	A9	Any yaw in degrees brought into [0, 360).	
 Heading.PitchTo(double,double,double,double,double,double)	A9	Pitch in degrees (range [-90, 90], positive down) for an eye at (x,y,z) looking toward (tx,ty,tz).	
 Heading.SideOf(double)	A9	The side a yaw looks toward most.	
@@ -576,6 +577,8 @@ Rectangle.Centre	A3	The point halfway between its bounds.
 Rectangle.Covers(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
 Rectangle.Depth	A3	How far it reaches along z.	
 Rectangle.Grown(double)	A3	The bounds with margin added on every side.	
+Rectangle.HalfAcross(Vec3)	A3	Half how wide it is to an eye that looks along way, a level direction of unit length.	
+Rectangle.HalfAlong(Vec3)	A3	How far its edge lies from its centre along way, a level direction of unit length.	
 Rectangle.Holds(Rectangle)	A3	Whether inner's bounds lie within these, edges included.	
 Rectangle.IsEmpty	A3	Whether it holds no area.	
 Rectangle.Onto(Rectangle,double,double)	A3	Where a point goes as these bounds are stretched onto other.	

@@ -27,10 +27,6 @@ public static class ThemeCensus
     /// the whole board spends, one row per theme largest first, and every bordering pair largest first.</summary>
     public sealed record Result(int Themes, int Palette, IReadOnlyList<Row> ByTheme, IReadOnlyList<Border> Adjacency);
 
-    // The two neighbours that, taken over every cell, enumerate every 4-neighbour pair once: a cell's own
-    // right and down neighbour cover every horizontal and vertical adjacency on the board exactly once.
-    private static readonly (int Dx, int Dz)[] HalfNeighbours = [(1, 0), (0, 1)];
-
     /// <summary>What the census calls a cell the paint set no block of.</summary>
     public const string Unpainted = "unpainted";
 
@@ -57,14 +53,12 @@ public static class ThemeCensus
             .ToList();
 
         var borders = new Dictionary<(string A, string B), int>();
-        foreach (var (cell, here) in themeAt)
-            foreach (var (dx, dz) in HalfNeighbours)
-            {
-                var side = (cell.X + dx, cell.Z + dz);
-                if (!themeAt.TryGetValue(side, out var there) || there == here) continue;
-                var pair = string.CompareOrdinal(here, there) <= 0 ? (here, there) : (there, here);
-                borders[pair] = borders.GetValueOrDefault(pair) + 1;
-            }
+        foreach (var seam in BlockEdge.Seams(themeAt.Keys, cell => themeAt.GetValueOrDefault(cell)))
+        {
+            var (here, there) = (themeAt[seam.Inside], themeAt[seam.Outside]);
+            var pair = string.CompareOrdinal(here, there) <= 0 ? (here, there) : (there, here);
+            borders[pair] = borders.GetValueOrDefault(pair) + 1;
+        }
         var adjacency = borders
             .OrderByDescending(entry => entry.Value)
             .Select(entry => new Border(entry.Key.A, entry.Key.B, entry.Value))

@@ -263,7 +263,7 @@ and the harness; its `FromJson` is the production codec.
 | `Pgm` | **One charter** (§3): the `map.xml` model, its reading, writing, editing and checking. | none |
 | `Analysis` | **Right internal shape** — `Region/`, `Layer/`, `Playability/`, `Footprint/`, `Suggest/`. | none |
 | `Data` | **Right internal shape** — `Schema/`, `Map/`, `Features/`, and since then `Theme/` and `Plan/` for the library and plan stores. | none |
-| `Export` | **New (`B119`), flat and small.** The `map.xml` composer, the checks of a finished map, the built walk, and the files and pictures of a world, with no DB reference, so `Api` and a headless CLI reach it identically. The world builder is `Build/Builder`. `Authors/` holds the refinement, which writes the documents of a map before a reader reads them. | none yet; a fold if it grows the way `Minecraft` did |
+| `Export` | **Three folders.** `Authors/` holds the composer and the refinement, which write the documents of a map before a reader reads them. `Request/` holds the way from the documents to an answer: the kept build, the walk, the criteria of the finished map, and the views and texts read off a built world. `Files/` holds the `map.xml`, its checks and credits, and the world folder. No DB reference, so `Api` and a headless CLI reach it identically. The world builder is `Build/Builder`. | none |
 | `Api` | **Acceptable for a composition root**, though 41 endpoint files and 21 services is where feature folders start to pay. | optional grouping |
 | `Client` | **Well organized** — `Pages/` for routable pages, `Features/<Tool>/` for a tool's own bodies, `Components/` for the shared vocabulary, and 11 JS layers under `wwwroot/js/studio/`. | none |
 

@@ -126,4 +126,16 @@ public sealed class RectangleTests
     [Test]
     public async Task Bounds_without_a_width_stretch_no_point()
         => await Assert.That(double.IsFinite(new Rectangle(1, 0, 1, 4).Onto(new Rectangle(0, 0, 2, 4), 1, 2).X)).IsFalse();
+
+    [Test]
+    [Arguments(1, 0, 2, 4)]
+    [Arguments(0, -1, 4, 2)]
+    [Arguments(0.6, 0.8, 4.4, 2.5)]
+    public async Task Bounds_are_measured_from_their_centre_across_a_way_and_along_it(double x, double z, double across, double along)
+    {
+        var bounds = new Rectangle(10, -3, 18, 1);
+
+        await Assert.That(bounds.HalfAcross(new Vec3(x, 0, z))).IsEqualTo(across).Within(1e-9);
+        await Assert.That(bounds.HalfAlong(new Vec3(x, 0, z))).IsEqualTo(along).Within(1e-9);
+    }
 }

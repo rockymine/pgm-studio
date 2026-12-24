@@ -75,6 +75,8 @@ public static class WorldViews
     /// under a cliff the thing stands on, and the picture is of sky.</summary>
     private const double SteepestUp = 20;
 
+    private static readonly Vec3 East = new(1, 0, 0);
+
     /// <summary>The views <paramref name="built"/> suggests, in the order a player meets the board: the whole
     /// of it, where they arrive, what they play for, and what stands on the way.</summary>
     public static IReadOnlyList<WorldView> Suggested(BuiltWorld built)
@@ -90,9 +92,8 @@ public static class WorldViews
             var name = $"{team} spawn";
             if (Room(spawn.House?.Bounds, standing.ProtectionOf(spawn)) is { } room)
             {
-                var (dx, dz) = Step(spawn.Yaw);
-                var (centreX, centreZ) = Centre(room);
-                views.Add(Framed($"spawn-{index}", name, built, room, (centreX + dx * 100, centreZ + dz * 100)));
+                var (centreX, centreZ) = room.Centre;
+                views.Add(Framed($"spawn-{index}", name, built, room, (Heading.Direction(spawn.Yaw, 0) * 100).Moves(centreX, centreZ)));
             }
             else views.Add(At($"spawn-{index}", name, standing.PointOf(spawn)));
             views.Add(FromSpawn($"spawn-{index}-out", $"From the {team.ToLowerInvariant()} spawn", standing.PointOf(spawn), spawn.Yaw));
@@ -143,63 +144,55 @@ public static class WorldViews
     private static WorldView Framed(string id, string name, BuiltWorld built, ColumnRect room, (double X, double Z) toward,
                                     int? stated = null)
     {
-        var (lookX, lookZ) = Centre(room);
+        var (lookX, lookZ) = room.Centre;
         var cells = room.Cells().ToList();
         var grounds = cells.Where(built.Surface.ContainsKey).Select(cell => built.Surface[cell]).Order().ToList();
         if (grounds.Count == 0) return new WorldView(id, name, lookX, lookZ);
         var ground = grounds[grounds.Count / 2];
         var top = stated ?? cells.Max(cell => Rise(built.World, cell.X, cell.Z, ground));
-        var aim = (ground + 1 + top + 1) / 2.0;
+        var aim = room.Box(ground + 1, top).Middle();
 
-        double centreX = (room.MinX + room.MaxX - 1) / 2.0, centreZ = (room.MinZ + room.MaxZ - 1) / 2.0;
-        double halfX = room.Width / 2.0, halfZ = room.Depth / 2.0;
-        var facing = Math.Atan2(toward.Z - centreZ, toward.X - centreX);
+        var centre = Middle(room);
+        var pastEast = toward == centre ? 0 : Heading.Wrap(Heading.YawTo(centre.X, centre.Z, toward.X, toward.Z) + 90);
         foreach (var lift in Lifts)
         foreach (var turn in (int[])[0, 1, -1, 2, -2, 3, -3, 4])
         {
-            var angle = facing + turn * Math.PI / 4;
-            double dx = Math.Cos(angle), dz = Math.Sin(angle);
-            var across = Math.Abs(dz) * halfX + Math.Abs(dx) * halfZ;
-            var reach = Math.Min(Math.Abs(dx) > 1e-6 ? halfX / Math.Abs(dx) : double.MaxValue,
-                                 Math.Abs(dz) > 1e-6 ? halfZ / Math.Abs(dz) : double.MaxValue);
-            var back = Math.Max(across / AcrossFill, (top - ground + 1) / 2.0 / DownFill);
+            var away = East.Turned((pastEast + turn * 45) / 360);
+            var back = Math.Max(((Rectangle)room).HalfAcross(away) / AcrossFill, (top - ground + 1) / 2.0 / DownFill);
             foreach (var closer in (double[])[1, 0.75, 0.5])
             {
-                var distance = reach + Math.Max(6, back * closer);
-                int x = (int)Math.Round(centreX + dx * distance), z = (int)Math.Round(centreZ + dz * distance);
-                var standing = built.Surface.TryGetValue((x, z), out var underfoot);
+                var distance = ((Rectangle)room).HalfAlong(away) + Math.Max(6, back * closer);
+                var stand = (away * distance).Moves(centre.X, centre.Z);
+                var from = new Column((int)Math.Round(stand.X), (int)Math.Round(stand.Z));
+                var standing = built.Surface.TryGetValue(from, out var underfoot);
                 double eye;
                 if (lift is { } degrees)
                 {
-                    eye = aim + distance * Math.Tan(degrees * Math.PI / 180);
+                    eye = aim.Y + Heading.Drop(degrees, distance);
                     if (standing && eye < underfoot + 1 + Sight.EyeHeight) continue;
                 }
                 else if (standing) eye = underfoot + 1 + Sight.EyeHeight;
                 else continue;
-                var pitch = Math.Atan2(eye - aim, distance) * 180 / Math.PI;
+                var pitch = Heading.PitchTo(0, eye, 0, distance, aim.Y, 0);
                 if (pitch < -SteepestUp) continue;
-                if (!Clear(built.World, (x + 0.5, eye, z + 0.5), (centreX + 0.5, aim, centreZ + 0.5), room)) continue;
-                return new WorldView(id, name, lookX, lookZ, x, z, Math.Round(eye, 2), Math.Round(pitch, 1));
+                if (!Clear(built.World, from.At(eye), aim, room)) continue;
+                return new WorldView(id, name, lookX, lookZ, from.X, from.Z, Math.Round(eye, 2), Math.Round(pitch, 1));
             }
         }
         return new WorldView(id, name, lookX, lookZ);
     }
 
-    /// <summary>Whether the sight from <paramref name="eye"/> to <paramref name="at"/> reaches
-    /// <paramref name="room"/> with nothing standing in it but low plants — the eye itself not buried, and
-    /// no hill, rock, wall or tree across the way.</summary>
-    private static bool Clear(VoxelWorld world, (double X, double Y, double Z) eye, (double X, double Y, double Z) at, ColumnRect room)
+    private static bool Clear(VoxelWorld world, Vec3 eye, Vec3 at, ColumnRect room)
     {
-        double dx = at.X - eye.X, dy = at.Y - eye.Y, dz = at.Z - eye.Z;
-        var steps = (int)(Math.Sqrt(dx * dx + dy * dy + dz * dz) * 4);
+        var way = at - eye;
+        var roof = room.Grown(RoofReach);
+        var steps = (int)(way.Length * 4);
         for (var i = 0; i < steps; i++)
         {
-            var along = (double)i / steps;
-            double x = eye.X + dx * along, y = eye.Y + dy * along, z = eye.Z + dz * along;
-            if (x >= room.MinX - RoofReach && x < room.MaxX + RoofReach
-                && z >= room.MinZ - RoofReach && z < room.MaxZ + RoofReach) return true;
-            var (blockX, blockY, blockZ) = Column.BlockHolding(x, y, z);
-            if (BlockRead.Of(world, blockX, blockY, blockZ) is { IsAir: false } block && !SeenThrough.Contains(block.Id)) return false;
+            var place = eye + way * ((double)i / steps);
+            var (x, y, z) = Column.BlockHolding(place.X, place.Y, place.Z);
+            if (roof.Contains(x, z)) return true;
+            if (BlockRead.Of(world, x, y, z) is { IsAir: false } block && !SeenThrough.Contains(block.Id)) return false;
         }
         return true;
     }
@@ -210,8 +203,6 @@ public static class WorldViews
         Blocks.SnowLayer, Blocks.Vine, Blocks.DoublePlant,
     ];
 
-    /// <summary>The board from above the middle of its long side, far enough back and high enough up that
-    /// the whole of it is in the frame. Null for a board with no ground.</summary>
     /// <summary>The view a board's picture — the <c>map.png</c> a server shows it by — is drawn from: the kept
     /// view marked as it, else the whole board seen from above its long side.</summary>
     public static WorldView? PictureOf(BuiltWorld built, IEnumerable<WorldView> kept) =>
@@ -221,13 +212,11 @@ public static class WorldViews
     {
         if (surface.Count == 0) return null;
         var bounds = ColumnRect.Around(surface.Keys);
-        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ;
-        int centreX = (minX + maxX) / 2, centreZ = (minZ + maxZ) / 2;
-        var top = surface.Values.Max();
-        var wide = maxX - minX >= maxZ - minZ;
-        var back = (int)Math.Ceiling(0.45 * Math.Max(maxX - minX, maxZ - minZ)) + 8;
-        var (fromX, fromZ) = wide ? (centreX, maxZ + back) : (maxX + back, centreZ);
-        return new WorldView("overview", "The whole board", centreX, centreZ, fromX, fromZ, top + 0.6 * back);
+        var (x, z) = MiddleColumn(bounds);
+        var back = (int)Math.Ceiling(0.45 * (bounds.LongSide - 1)) + 8;
+        var off = bounds.Grown(back);
+        var (fromX, fromZ) = bounds.Width >= bounds.Depth ? (x, off.LastZ) : (off.LastX, z);
+        return new WorldView("overview", "The whole board", x, z, fromX, fromZ, surface.Values.Max() + 0.6 * back);
     }
 
     /// <summary>The id of every board's own straight-down view.</summary>
@@ -248,11 +237,11 @@ public static class WorldViews
         var surface = built.Surface;
         if (surface.Count == 0) return null;
         var bounds = ColumnRect.Around(surface.Keys);
-        int minX = bounds.MinX, minZ = bounds.MinZ, maxX = bounds.LastX, maxZ = bounds.LastZ;
-        int centreX = (minX + maxX) / 2, centreZ = (minZ + maxZ) / 2;
-        var over = Math.Max((maxX - minX + 1) / 2.0 / AboveAcross, (maxZ - minZ + 1) / 2.0 / AboveDown) + 4;
+        var middle = MiddleColumn(bounds);
+        var from = middle.Toward(Side.South);
+        var over = Math.Max(bounds.Width / 2.0 / AboveAcross, bounds.Depth / 2.0 / AboveDown) + 4;
         var height = Math.Min(surface.Values.Max() + over, HighestEye);
-        return new WorldView(StraightDownId, "Straight down", centreX, centreZ, centreX, centreZ + 1, Math.Round(height, 1), 90);
+        return new WorldView(StraightDownId, "Straight down", middle.X, middle.Z, from.X, from.Z, Math.Round(height, 1), 90);
     }
 
     /// <summary>The tangents of a 70° eye's half-angles across and down a 16:9 frame.</summary>
@@ -264,11 +253,19 @@ public static class WorldViews
     private static (double X, double Z) Middle(IReadOnlyDictionary<Column, int> surface) =>
         surface.Count == 0 ? (0, 0) : Middle(ColumnRect.Around(surface.Keys));
 
-    private static (double X, double Z) Middle(ColumnRect bounds) =>
-        ((bounds.MinX + bounds.LastX) / 2.0, (bounds.MinZ + bounds.LastZ) / 2.0);
+    private static (double X, double Z) Middle(ColumnRect bounds) => ((Rectangle)bounds).Shifted(-0.5, -0.5).Centre;
 
-    private static WorldView At(string id, string name, Pt anchor) =>
-        new(id, name, Column.AxisHolding(anchor.X), Column.AxisHolding(anchor.Z));
+    private static Column MiddleColumn(ColumnRect bounds)
+    {
+        var (x, z) = Middle(bounds);
+        return new((int)x, (int)z);
+    }
+
+    private static WorldView At(string id, string name, Pt anchor)
+    {
+        var (x, z) = Column.Holding(anchor.X, anchor.Z);
+        return new(id, name, x, z);
+    }
 
     private static WorldView Over(string id, string name, IReadOnlyList<Column> cells) =>
         new(id, name, (int)Math.Round(cells.Average(cell => cell.X)), (int)Math.Round(cells.Average(cell => cell.Z)));
@@ -289,23 +286,11 @@ public static class WorldViews
         return top;
     }
 
-    private static Column Centre(ColumnRect room) =>
-        ((int)Math.Floor((room.MinX + room.MaxX - 1) / 2.0), (int)Math.Floor((room.MinZ + room.MaxZ - 1) / 2.0));
-
-    /// <summary>The way a yaw faces, as a step on the board. The yaw is the game's — 0 faces south (+z), 90
-    /// west.</summary>
-    private static (double Dx, double Dz) Step(double yaw)
-    {
-        var radians = yaw * Math.PI / 180;
-        return (-Math.Sin(radians), Math.Cos(radians));
-    }
-
     private static WorldView FromSpawn(string id, string name, Pt point, double yaw)
     {
-        var (dx, dz) = Step(yaw);
-        return new WorldView(id, name,
-            (int)Math.Floor(point.X + dx * DownTheRoad), (int)Math.Floor(point.Z + dz * DownTheRoad),
-            Column.AxisHolding(point.X), Column.AxisHolding(point.Z),
+        var ahead = (Heading.Direction(yaw, 0) * DownTheRoad).Moves(point.X, point.Z);
+        var (look, from) = (Column.Holding(ahead.X, ahead.Z), Column.Holding(point.X, point.Z));
+        return new WorldView(id, name, look.X, look.Z, from.X, from.Z,
             Math.Round(point.Y + Sight.EyeHeight, 2), Pitch: 0, Yaw: Heading.Wrap(yaw));
     }
 }

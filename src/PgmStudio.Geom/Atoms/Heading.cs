@@ -41,6 +41,9 @@ public static class Heading
         return new(-Math.Sin(yaw * Math.PI / 180) * level, -Math.Sin(pitch * Math.PI / 180), Math.Cos(yaw * Math.PI / 180) * level);
     }
 
+    /// <summary>How far a look at <paramref name="pitch"/> degrees falls over <paramref name="distance"/> along the ground.</summary>
+    public static double Drop(double pitch, double distance) => distance * Math.Tan(pitch * Math.PI / 180);
+
     /// <summary>The side a yaw looks toward most.</summary>
     public static Side SideOf(double yaw) => Sides.Toward((0, 0), (-Math.Sin(yaw * Math.PI / 180), Math.Cos(yaw * Math.PI / 180)));
 

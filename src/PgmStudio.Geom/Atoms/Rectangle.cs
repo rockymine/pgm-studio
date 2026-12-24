@@ -69,6 +69,14 @@ public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, d
     /// <summary>The point halfway between its bounds.</summary>
     public (double X, double Z) Centre => ((MinX + MaxX) / 2, (MinZ + MaxZ) / 2);
 
+    /// <summary>Half how wide it is to an eye that looks along <paramref name="way"/>, a level direction of unit length.</summary>
+    public double HalfAcross(Vec3 way) => Math.Abs(way.Z) * (Width / 2) + Math.Abs(way.X) * (Depth / 2);
+
+    /// <summary>How far its edge lies from its centre along <paramref name="way"/>, a level direction of unit length.</summary>
+    public double HalfAlong(Vec3 way) => Math.Min(
+        Math.Abs(way.X) > 1e-6 ? Width / 2 / Math.Abs(way.X) : double.MaxValue,
+        Math.Abs(way.Z) > 1e-6 ? Depth / 2 / Math.Abs(way.Z) : double.MaxValue);
+
     /// <summary>The bounds rounded to whole numbers, as an orbit image is stored.</summary>
     public Rectangle Rounded() => new(Math.Round(MinX), Math.Round(MinZ), Math.Round(MaxX), Math.Round(MaxZ));
 }
