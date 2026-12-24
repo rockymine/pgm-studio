@@ -161,15 +161,19 @@ public static class SketchRasterizer
             cuts.Add((stood.Count, modifiers, ++fixedCount, entries, 0));
         }
         var unseated = Courses(output);
-        var segments = Hang(state, Seat(state, output), fold);
+        var (settled, cutBy) = Seat(state, output);
+        var segments = Hang(state, settled, fold);
         var seated = Courses(segments);
         var seat = new GroundMove(GroundKinds.Seat).Between(unseated.Keys.Union(seated.Keys)
             .Select(cell => (cell, unseated.GetValueOrDefault(cell), seated.GetValueOrDefault(cell))));
         if (seat.Courses.Count > 0 || seat.Removed.Count > 0)
         {
             var stacks = Stacked(segments.Where(run => seat.Courses.ContainsKey(run.Cell)), drawnBy);
+            var pieces = DrawnPieces(state).DistinctBy(piece => piece.Id).ToDictionary(piece => piece.Id, piece => new PieceId(piece.Kind, piece.Id, 0), StringComparer.Ordinal);
             history.Add(seat with
             {
+                CutFor = cutBy.Where(cut => seat.Removed.ContainsKey(cut.Key)).ToDictionary(cut => cut.Key,
+                    cut => pieces.TryGetValue(cut.Value, out var piece) ? piece : drawnBy.GetValueOrDefault((cut.Value, cut.Key.X, cut.Key.Z), GroundSteps.Rest)),
                 Owned = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnPiece>)
                     [.. stack.Value.Select(run => run with { Courses = run.Courses.Intersect(seat.Courses[stack.Key]) })
                                    .Where(run => !run.Courses.IsEmpty)]),
@@ -404,23 +408,33 @@ public static class SketchRasterizer
             foreach (var ((cellLayer, x, z), step) in laidBy)
                 if (cellLayer == layer.Id && ground.Cells.TryGetValue((x, z), out var now)
                     && (ground.Drawn ?? ground).Cells.TryGetValue((x, z), out var was) && was.Top != now.Top)
-                    firstMoves[step].Add(new Move((x, z), (was.Floor + by, was.Top + by), (now.Floor + by, now.Top + by)));
+                    firstMoves[step].Add(new Move(layer.Id!, (x, z), (was.Floor + by, was.Top + by), (now.Floor + by, now.Top + by)));
             foreach (var (shape, moved, sides) in ground.Stood)
             {
                 if (SideLoft.Is(shape) && Holds(shape)) lofted.UnionWith(moved.Select(column => column.Cell));
                 stoodMoves.Add((names[stoodMoves.Count], shape, [.. moved.Select(column =>
-                    new Move(column.Cell, (column.Was.Floor + by, column.Was.Top + by), (column.Now.Floor + by, column.Now.Top + by)))], sides));
+                    new Move(layer.Id!, column.Cell, (column.Was.Floor + by, column.Was.Top + by), (column.Now.Floor + by, column.Now.Top + by)))], sides));
             }
         }
-        static IEnumerable<(Column Cell, CourseSet Before, CourseSet After)> Columns(List<Move> moves) => moves.Select(move =>
-            (move.Cell, CourseSet.Span(move.Was.Floor, move.Was.Top - 1), CourseSet.Span(move.Now.Floor, move.Now.Top - 1)));
+        var standing = drawn.GroupBy(run => run.Cell).Where(runs => runs.Skip(1).Any()).ToDictionary(runs => runs.Key,
+            runs => runs.GroupBy(run => run.Layer).ToDictionary(own => own.Key, own => Courses(own)[runs.Key]));
+        var firsts = firstSteps.Select((first, at) => first.Step.Between(Columns(firstMoves[at]))).ToList();
         foreach (var (name, shape, moves, sides) in stoodMoves)
             stood.Add(new GroundMove(ShapeMesh.Is(shape) ? GroundKinds.Mesh : GroundLaying.Of(shape), new PieceId(PieceKinds.Shape, shape.Id!, 0))
                       { Name = name, Hold = HoldOf(shape), Sides = sides }.Between(Columns(moves)));
-        return (output, drawn, [.. firstSteps.Select((first, at) => first.Step.Between(Columns(firstMoves[at])))], stood, lofted, drawnBy, shapes);
+        return (output, drawn, firsts, stood, lofted, drawnBy, shapes);
+
+        List<(Column Cell, CourseSet Before, CourseSet After)> Columns(List<Move> moves) => moves.ConvertAll(move =>
+        {
+            var (was, now) = (CourseSet.Span(move.Was.Floor, move.Was.Top - 1), CourseSet.Span(move.Now.Floor, move.Now.Top - 1));
+            if (!standing.TryGetValue(move.Cell, out var layers)) return (move.Cell, was, now);
+            layers[move.Layer] = layers.GetValueOrDefault(move.Layer).Except(was).Union(now);
+            return Moved(move.Cell, was, now, layers.Where(other => other.Key != move.Layer)
+                .Aggregate(default(CourseSet), (all, other) => all.Union(other.Value)));
+        });
     }
 
-    private readonly record struct Move(Column Cell, (int Floor, int Top) Was, (int Floor, int Top) Now);
+    private readonly record struct Move(string Layer, Column Cell, (int Floor, int Top) Was, (int Floor, int Top) Now);
 
     /// <summary>The places, among a layer's shapes, of its standing shapes in the order they settle: document
     /// order, with every mesh after every other.</summary>
@@ -668,11 +682,11 @@ public static class SketchRasterizer
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
          : ShapeOf(shape).Cells();
 
-    private static List<ColumnSegment> Seat(SketchLayout? state, List<ColumnSegment> segments)
+    private static (List<ColumnSegment> Segments, Dictionary<Column, string> CutBy) Seat(SketchLayout? state, List<ColumnSegment> segments)
     {
         var layers = ResolveLayers(state);
         var seated = layers.Where(layer => layer.SeatsOnGround).ToList();
-        if (seated.Count == 0) return segments;
+        if (seated.Count == 0) return (segments, []);
 
         var pieceOf = seated.ToDictionary(layer => layer.Id!, layer => layer.Whole, StringComparer.Ordinal);
 
@@ -703,15 +717,16 @@ public static class SketchRasterizer
             if (under.Count == 0) continue;                       // nothing to seat on — SK16 says so
             drop[piece] = under.Min() - 1 - lowest[piece];
         }
-        if (drop.Count == 0) return segments;
+        if (drop.Count == 0) return (segments, []);
 
         var cutTo = new Dictionary<Column, int>();
+        var cutBy = new Dictionary<Column, string>();
         foreach (var (piece, cells) in footprint)
         {
             if (!drop.TryGetValue(piece, out var moved)) continue;
             var floor = lowest[piece] + moved;
             foreach (var cell in cells)
-                cutTo[cell] = Math.Min(cutTo.GetValueOrDefault(cell, int.MaxValue), floor);
+                if (floor < cutTo.GetValueOrDefault(cell, int.MaxValue)) (cutTo[cell], cutBy[cell]) = (floor, piece);
         }
 
         var settled = new List<ColumnSegment>(segments.Count);
@@ -730,7 +745,7 @@ public static class SketchRasterizer
             }
             if (segment.YFloor < top) settled.Add(segment with { YTop = top });
         }
-        return settled;
+        return (settled, cutBy);
     }
 
     private static List<ColumnSegment> Hang(SketchLayout? state, List<ColumnSegment> segments, Fold fold)

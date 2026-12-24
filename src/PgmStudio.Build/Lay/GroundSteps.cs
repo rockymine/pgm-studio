@@ -29,9 +29,8 @@ public static class GroundSteps
         {
             LayDrawn(terrain, solid, move.Drawn.Where(shape => !ofLayer.ContainsKey(shape.Layer)));
             var laid = new OrderedDictionary<(PieceId Piece, string? Part), List<LaidBlock>>();
-            var maker = move.Maker ?? Rest;
             foreach (var (cell, courses) in move.Removed)
-                if (solid.ContainsKey(cell)) Add(laid, (maker, move.Part), cell, courses, air: true);
+                if (solid.ContainsKey(cell)) Add(laid, (move.Maker ?? move.CutFor.GetValueOrDefault(cell, Rest), move.Part), cell, courses, air: true);
             foreach (var cell in move.Courses.Keys)
                 if (solid.ContainsKey(cell))
                 {
