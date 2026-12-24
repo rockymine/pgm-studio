@@ -1,0 +1,16 @@
+# writers-open-sketch: The text of a sketch is opened by the reader.
+# file	member	count: the hits this rule still owes; written by codecheck debts writers, and a line may only fall
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.BuiltSurfaces	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.DrawnPieces	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.Enclosures	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.GroundHistory	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.GroundImages	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.GroundStages	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.GroupOwners	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.KeepClearCells	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.ModifierChanges	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.RasterizeColumns	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.ShapeOutlines	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.ShapeScopeOwners	1
+src/PgmStudio.Build/Lay/SketchRasterizer.cs	SketchRasterizer.WaterOf	1
+src/PgmStudio.Export/Authors/ShapeEdges.cs	ShapeEdges.Text	1

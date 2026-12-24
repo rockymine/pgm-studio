@@ -95,6 +95,9 @@ public sealed record Fold(
     public bool Carries(Columns from, Columns to, int k) =>
         from.Count == to.Count && from.All(column => ImageCell(column.X, column.Z, k) is var (x, z) && to.Contains(x, z));
 
+    /// <summary>Whether a rectangle of columns, <paramref name="to"/>, is the <paramref name="k"/>-th image of <paramref name="from"/>.</summary>
+    public bool Carries(ColumnRect from, ColumnRect to, int k) => Image(from, k) == to;
+
     /// <summary>The <paramref name="k"/>-th image of a set of columns.</summary>
     public Columns Image(Columns columns, int k) =>
         Columns.Of(columns.Select(column => (Column)ImageCell(column.X, column.Z, k)));

@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -87,6 +87,6 @@ public sealed class ModifierFieldsTests
               {{stated.ToJsonString()}}]}
             """)!;
         return string.Join(";", SketchRasterizer.RasterizeColumns(layout.ToJson()).Select(column => $"{column.X},{column.Z},{column.YTop}"))
-            + string.Join(";", SketchRasterizer.WaterOf(layout).Select(column => $"{column.Key} {column.Value.Surface}"));
+            + string.Join(";", SketchRasterizer.WaterOf(layout.ToJson()).Select(column => $"{column.Key} {column.Value.Surface}"));
     }
 }

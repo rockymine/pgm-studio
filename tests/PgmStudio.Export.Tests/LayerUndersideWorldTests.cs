@@ -3,7 +3,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
