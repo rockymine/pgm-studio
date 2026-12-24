@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 
@@ -477,29 +476,15 @@ public static class Walk
 
     private static readonly (int Dx, int Dz)[] Sides = [.. Column.Steps(Neighbours.Eight)];
 
-    /// <summary>One step and what it costs: the distance in hundredths of a block, and the height gained and
-    /// lost crossing from one cell to the next. <see cref="Rise"/> and <see cref="Fall"/> are measured
-    /// between the heights the player crosses at, which are the two places' own unless a lift carried them —
-    /// the blocks climbed on a lift are distance, not rise.</summary>
-    private readonly record struct WalkStep(WalkPlace Next, bool Diagonal, int Hundredths, int Rise, int Fall)
+    /// <summary>One step, its length in hundredths of a cell, and the blocks climbed and fallen between the heights crossed at.</summary>
+    internal readonly record struct WalkStep(WalkPlace Next, bool Diagonal, int Hundredths, int Rise, int Fall)
     {
         /// <summary>The blocks a player places to make the step: every block of rise over the free one.</summary>
         public int Blocks => Math.Max(0, Rise - Step.MaxWalk);
     }
 
-    /// <summary>Every place one step from <paramref name="place"/>, priced. The one definition of an edge in
-    /// this walk: eight-connected, a diagonal refused where it would cut a corner across nothing, a storey
-    /// refused where the span between the two places does not fit under the lower one's clearance, and a
-    /// running jump from a gap's rim (<see cref="Leap"/>).</summary>
-    private static IEnumerable<WalkStep> Steps(WalkPlace place, WalkGround ground)
-    {
-        var steps = new List<WalkStep>();
-        AddSteps(place, ground, steps);
-        return steps;
-    }
-
-    /// <summary><see cref="Steps"/> into a list the caller holds, in the same order.</summary>
-    private static void AddSteps(WalkPlace place, WalkGround ground, List<WalkStep> steps)
+    /// <summary>Adds every place one step from <paramref name="place"/> to a list the caller holds.</summary>
+    internal static void AddSteps(WalkPlace place, WalkGround ground, List<WalkStep> steps)
     {
         var here = place.Cell;
         foreach (var (dx, dz) in Sides)
@@ -653,21 +638,9 @@ public static class Walk
         return labels;
     }
 
-    /// <summary>Every place walked to from <paramref name="from"/> by steps that climb and fall within a bound each.</summary>
-    /// <param name="from">The place the walk starts at.</param>
-    /// <param name="ground">The ground walked over.</param>
-    /// <param name="rise">The tallest step up taken.</param>
-    /// <param name="fall">The tallest step down taken.</param>
-    /// <param name="within">The places the walk may enter.</param>
-    public static IReadOnlySet<WalkPlace> Reached(WalkPlace from, WalkGround ground, int rise, int fall, Func<WalkPlace, bool> within)
-    {
-        var reached = new HashSet<WalkPlace> { from };
-        var frontier = new Queue<WalkPlace>(reached);
-        while (frontier.Count > 0)
-            foreach (var step in Steps(frontier.Dequeue(), ground))
-                if (step.Rise <= rise && step.Fall <= fall && within(step.Next) && reached.Add(step.Next)) frontier.Enqueue(step.Next);
-        return reached;
-    }
+    /// <summary>Every place walked to from <paramref name="from"/> through places <paramref name="within"/> takes, no step past the bounds.</summary>
+    public static IReadOnlySet<WalkPlace> Reached(WalkPlace from, WalkGround ground, int rise, int fall, Func<WalkPlace, bool> within) =>
+        WalkSearches.Of(ground).Reached(from, rise, fall, within);
 
     private static Dictionary<Column, int> Clearance(WalkGround ground) =>
         Clearances.GetValue(ground, board =>
@@ -680,7 +653,7 @@ public static class Walk
 
     private static readonly ConditionalWeakTable<WalkGround, Dictionary<Column, int>> Clearances = new();
 
-    private static Dictionary<Column, int> ClearanceUpTo(WalkGround ground, int wanted) =>
+    internal static Dictionary<Column, int> ClearanceUpTo(WalkGround ground, int wanted) =>
         ShortClearances.GetValue(ground, board =>
         {
             var bounds = board.Bounds;
@@ -697,15 +670,7 @@ public static class Walk
         WalkAim aim = WalkAim.Travel)
     {
         if (!ground.Passable.Contains(from) || !ground.Passable.Contains(to)) return null;
-        if (aim == WalkAim.Comfort) return Comfortable(from, to, ground);
-
-        var came = Solve(from, ground, aim, to);
-        if (from != to && !came.ContainsKey(to)) return null;
-
-        var route = new List<WalkPlace> { to };
-        for (var place = to; place != from; route.Add(place)) place = came[place];
-        route.Reverse();
-        return new WalkPath(route, Measure(route, ground));
+        return WalkSearches.Of(ground).Between(from, to, aim, () => Comfortable(from, to, ground));
     }
 
     /// <summary>The least-exposed route inside the corridor: the ribbon of cells a walk within
@@ -724,22 +689,14 @@ public static class Walk
                 ribbon.Add(cell);
 
         var inside = ground with { Ground = Narrow(ground.Ground, ribbon), Bridgeable = Narrow(ground.Bridgeable, ribbon) };
-        var came = Solve(from, inside, WalkAim.Comfort, to);
-        if (from != to && !came.ContainsKey(to)) return null;
-
-        var route = new List<WalkPlace> { to };
-        for (var place = to; place != from; route.Add(place)) place = came[place];
-        route.Reverse();
-        return new WalkPath(route, Measure(route, ground));
+        return new WalkSearch(WalkSearches.Of(inside), from, WalkAim.Comfort).To(to) is { } way ? new WalkPath(way.Places, Measure(way.Places, ground)) : null;
     }
 
     private static HashSet<WalkPlace> Narrow(IReadOnlySet<WalkPlace> set, HashSet<WalkPlace> ribbon)
         => [.. set.Where(ribbon.Contains)];
 
-    /// <summary>What every reachable cell costs from <paramref name="from"/>, under <paramref name="aim"/>.
-    /// The field a caller wants when it is asking about many targets at once — a kit against every wool, a
-    /// coverage read against every waypoint — rather than about one journey.</summary>
-    public static Dictionary<WalkPlace, WalkCost> Field(WalkPlace from, WalkGround ground,
+    /// <summary>What it costs to reach every place from <paramref name="from"/>, itself first; a comfort walk has no such answer.</summary>
+    public static IReadOnlyDictionary<WalkPlace, WalkCost> Field(WalkPlace from, WalkGround ground,
         WalkAim aim = WalkAim.Travel)
     {
         if (aim == WalkAim.Comfort)
@@ -747,23 +704,7 @@ public static class Walk
                 "a comfort route is bounded by how far the journey itself is, so it is answered between two "
                 + "cells rather than as a field — ask Between, or field Travel and draw the comfort route on it");
 
-        var costs = new Dictionary<WalkPlace, WalkCost>();
-        if (!ground.Passable.Contains(from)) return costs;
-
-        var came = Solve(from, ground, aim, null);
-        costs[from] = new WalkCost(0, StandingBlocks(from, ground), 0, 0);
-
-        // A place's route is its predecessor's route and one step more, so each tally extends the one before
-        // it rather than re-walking the route from the origin.
-        var tallies = new Dictionary<WalkPlace, Tally>(came.Count + 1) { [from] = Tally.Start(from, ground) };
-        var unmeasured = new Stack<WalkPlace>();
-        foreach (var place in came.Keys)
-        {
-            for (var back = place; !tallies.ContainsKey(back); back = came[back]) unmeasured.Push(back);
-            while (unmeasured.TryPop(out var step)) tallies[step] = tallies[came[step]].Then(came[step], step, ground);
-            costs[place] = tallies[place].Cost(ground);
-        }
-        return costs;
+        return ground.Passable.Contains(from) ? WalkSearches.Of(ground).Field(from, aim) : new Dictionary<WalkPlace, WalkCost>();
     }
 
     /// <summary>Every cell a player could stand on while walking a route no more than <paramref name="slack"/>
@@ -920,102 +861,7 @@ public static class Walk
         .. route.Select((place, index) => StandingBlocks(place, ground) + (index == 0 ? 0 : StepBetween(route[index - 1], place, ground).Blocks)),
     ];
 
-    /// <summary>What standing in a place costs to place: nothing on ground, one block over void a player
-    /// bridges. A place that is both is ground — the block is charged where there is nothing under it.</summary>
-    private static int StandingBlocks(WalkPlace place, WalkGround ground)
+    /// <summary>The blocks placed to stand in a place: one where it is bridged and holds no ground, else none.</summary>
+    internal static int StandingBlocks(WalkPlace place, WalkGround ground)
         => ground.Ground.Contains(place) ? 0 : ground.Bridgeable.Contains(place) ? 1 : 0;
-
-    /// <summary>The least a cell of straight line costs in any step, in hundredths: under a diagonal's 141 over
-    /// its 1.414 cells and under a jump's rounded length.</summary>
-    private const int LeastPerCell = 99;
-
-    /// <summary>A place's entry in a solve: its best cost so far, the place it was reached from, and whether it
-    /// is settled.</summary>
-    private record struct SolveNode((int Distance, int Blocks, int Deficit) Cost, WalkPlace Came, bool Settled);
-
-    /// <summary>Dijkstra over the eight-neighbourhood, ordered by <paramref name="aim"/>, returning each
-    /// reached cell's predecessor. Stops early once <paramref name="target"/> is settled, if one is given.
-    ///
-    /// <para>The ordering key is lexicographic rather than a weighted sum: the aim's own quantity first and
-    /// the others after it, which is what lets the walk answer every question without ever having to say how
-    /// many blocks a block of walking is worth. The distance in it carries every fall that hurts at
-    /// <see cref="FallWeight"/>. The clearance term is the route's <b>worst</b> shortfall
-    /// rather than its total, so it measures how exposed a journey gets rather than how long it is — a sum
-    /// charges a longer route for its own length and would rank a safe detour below the edge it avoids.
-    /// </para></summary>
-    private static Dictionary<WalkPlace, WalkPlace> Solve(WalkPlace from, WalkGround ground,
-        WalkAim aim, WalkPlace? target)
-    {
-        var comfort = Math.Max(0, ClearanceWanted / Math.Max(1, ground.BlocksPerCell));
-        var clearance = comfort == 0
-            ? []
-            : ClearanceUpTo(ground, comfort);
-
-        // One entry per place reached: its best cost so far, where it was reached from, and whether it is
-        // settled, so a step asks the table once.
-        var nodes = new Dictionary<WalkPlace, SolveNode>(ground.Passable.Count)
-        {
-            [from] = new((0, StandingBlocks(from, ground), Deficit(from)), from, false),
-        };
-        var queue = new PriorityQueue<WalkPlace, (int, int, int)>();
-        queue.Enqueue(from, Ahead(from, Rank(nodes[from].Cost)));
-        var steps = new List<WalkStep>(16);
-
-        while (queue.TryDequeue(out var place, out _))
-        {
-            ref var settling = ref CollectionsMarshal.GetValueRefOrNullRef(nodes, place);
-            if (settling.Settled) continue;
-            settling.Settled = true;
-            if (target is { } goal && place == goal) break;
-            var here = settling.Cost;
-
-            steps.Clear();
-            AddSteps(place, ground, steps);
-            foreach (var step in steps)
-            {
-                var next = step.Next;
-                ref var known = ref CollectionsMarshal.GetValueRefOrAddDefault(nodes, next, out var seen);
-                if (seen && known.Settled) continue;
-                var blocks = here.Blocks + StandingBlocks(next, ground) + step.Blocks;
-                var candidate = (here.Distance + step.Hundredths + FallCharge(step) + Caution(place, step, blocks - here.Blocks), blocks,
-                    Math.Max(here.Deficit, Deficit(next)));
-                if (seen && Rank(known.Cost).CompareTo(Rank(candidate)) <= 0) continue;
-                known = new SolveNode(candidate, place, false);
-                queue.Enqueue(next, Ahead(next, Rank(candidate)));
-            }
-        }
-
-        var came = new Dictionary<WalkPlace, WalkPlace>(nodes.Count);
-        foreach (var (reached, node) in nodes)
-            if (reached != from) came[reached] = node.Came;
-        return came;
-
-        int Caution(WalkPlace place, WalkStep step, int placed) => aim != WalkAim.Careful ? 0
-            : (placed * CarefulBlock + Math.Max(0, step.Fall - Step.MaxWalk) * CarefulDrop
-               + (place.Cell.StepsTo(step.Next.Cell) > 1 ? CarefulJump : 0))
-              * Straight / Math.Max(1, ground.BlocksPerCell);
-
-        int FallCharge(WalkStep step) => step.Fall <= Step.MaxSafeFall
-            ? 0
-            : (step.Fall - Step.MaxSafeFall) * FallWeight * Straight / Math.Max(1, ground.BlocksPerCell);
-
-        // A travel walk to one place is ordered by its distance so far plus a bound on what is left: 99
-        // hundredths a cell of straight line, which no step undercuts (a diagonal costs 141, a jump its
-        // straight line rounded), so the first settled route to the target is still the cheapest.
-        (int, int, int) Ahead(WalkPlace place, (int, int, int) rank)
-        {
-            if (aim is not (WalkAim.Travel or WalkAim.Careful) || target is not { } goal) return rank;
-            return (rank.Item1 + (int)(place.Cell.DistanceTo(goal.Cell) * LeastPerCell), rank.Item2, rank.Item3);
-        }
-
-        int Deficit(WalkPlace place)
-            => comfort == 0 ? 0 : Math.Max(0, comfort - clearance.GetValueOrDefault(place.Cell, comfort));
-
-        (int, int, int) Rank((int Distance, int Blocks, int Deficit) cost) => aim switch
-        {
-            WalkAim.Reach => (cost.Blocks, cost.Distance, cost.Deficit),
-            WalkAim.Comfort => (cost.Deficit, cost.Distance, cost.Blocks),
-            _ => (cost.Distance, cost.Blocks, cost.Deficit),
-        };
-    }
 }

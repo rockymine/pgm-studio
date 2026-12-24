@@ -645,4 +645,63 @@ public sealed class WalkTests
         await Assert.That(shortest.Places.Count).IsEqualTo(2);
         await Assert.That(careful.Places).IsEquivalentTo([top, new WalkPlace(0, 1, 9), new WalkPlace(1, 1, 8), foot]);
     }
+
+    private static WalkGround Hills()
+    {
+        var ground = Rect(0, 0, 24, 24);
+        ground.ExceptWith(Rect(8, 4, 3, 14));
+        var bridge = Rect(8, 10, 3, 3);
+        return Board(ground, bridge, Rect(0, 0, 24, 24).ToDictionary(cell => cell, cell => 10 + (cell.X * 7 + cell.Z * 5) % 11 / 3), ColumnRect.FromSize(0, 0, 24, 24));
+    }
+
+    [Test]
+    [Arguments(WalkAim.Travel)]
+    [Arguments(WalkAim.Reach)]
+    [Arguments(WalkAim.Careful)]
+    [Arguments(WalkAim.Comfort)]
+    public async Task A_way_asked_twice_is_searched_once(WalkAim aim)
+    {
+        var ground = Hills();
+        var (from, to) = (At(ground, (1, 1)), At(ground, (22, 20)));
+
+        await Assert.That(Walk.Between(from, to, ground, aim)).IsNotNull();
+        await Assert.That(ReferenceEquals(Walk.Between(from, to, ground, aim), Walk.Between(from, to, ground, aim))).IsTrue();
+        if (aim != WalkAim.Comfort)
+            await Assert.That(ReferenceEquals(Walk.Field(from, ground, aim), Walk.Field(from, ground, aim))).IsTrue();
+    }
+
+    [Test]
+    [Arguments(WalkAim.Travel)]
+    [Arguments(WalkAim.Reach)]
+    [Arguments(WalkAim.Careful)]
+    public async Task What_was_asked_before_changes_no_answer(WalkAim aim)
+    {
+        var asked = Hills();
+        var from = At(asked, (1, 1));
+        WalkPlace[] ends = [At(asked, (3, 2)), At(asked, (12, 11)), At(asked, (22, 20)), At(asked, (2, 5))];
+        var after = ends.Select(end => Walk.Between(from, end, asked, aim)!).ToList();
+        var field = Walk.Field(from, asked, aim);
+
+        foreach (var (end, path) in ends.Zip(after))
+        {
+            var alone = Walk.Between(from, end, Hills(), aim)!;
+            await Assert.That(path.Places.SequenceEqual(alone.Places)).IsTrue();
+            await Assert.That(path.Cost).IsEqualTo(alone.Cost);
+            await Assert.That(path.Cost).IsEqualTo(Walk.Measure(path.Places, asked));
+        }
+        await Assert.That(field.SequenceEqual(Walk.Field(from, Hills(), aim))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_ground_with_places_taken_out_is_searched_afresh()
+    {
+        var ground = Flat(9, 9);
+        var (from, to) = (At(ground, (0, 4)), At(ground, (8, 4)));
+        var straight = Walk.Between(from, to, ground)!;
+        var round = Walk.Between(from, to, ground.Narrowed(place => place.X != 4 || place.Z > 6), WalkAim.Travel)!;
+
+        await Assert.That(straight.Cost.Distance).IsEqualTo(8);
+        await Assert.That(round.Cost.Distance).IsGreaterThan(8);
+        await Assert.That(Walk.Between(from, to, ground)!.Cost.Distance).IsEqualTo(8);
+    }
 }
