@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Solve;
@@ -15,13 +16,13 @@ public static class StaircaseSmear
     public const int Rows = 6;
 
     /// <summary>The noise field's cell size, in blocks: about the width of a blob.</summary>
-    public const double Scale = 4;
+    public const int Scale = 4;
 
     /// <summary>The noise value at or over which a step slides; the field runs from 0 to 1, so about half the steps
     /// of a wide staircase slide.</summary>
     public const double Threshold = 0.5;
 
-    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
+    private static readonly Side[] Around = [Side.East, Side.West, Side.South, Side.North];
 
     /// <summary>The columns raised at the foot of a one block riser inside a wide staircase, each with its new top.</summary>
     public static Dictionary<Column, int> Smear(
@@ -33,10 +34,8 @@ public static class StaircaseSmear
             if (!movable(cell) || Noise(cell.X, cell.Z) < Threshold) continue;
             foreach (var up in Around)
             {
-                var uphill = (cell.X + up.X, cell.Z + up.Z);
-                if (!tops.TryGetValue(uphill, out var high) || high != top + 1) continue;
-                var across = (up.Z, up.X);
-                if (1 + Repeat(tops, cell, up, across, 1) + Repeat(tops, cell, up, across, -1) < Rows) continue;
+                if (!tops.TryGetValue(cell.Toward(up), out var high) || high != top + 1) continue;
+                if (1 + Repeat(tops, cell, up, up.Turned(Turn.Clockwise)) + Repeat(tops, cell, up, up.Turned(Turn.Anticlockwise)) < Rows) continue;
                 raised[cell] = top + 1;
                 break;
             }
@@ -44,15 +43,13 @@ public static class StaircaseSmear
         return raised;
     }
 
-    private static int Repeat(IReadOnlyDictionary<Column, int> tops, Column cell, (int X, int Z) up,
-                              (int X, int Z) across, int sign)
+    private static int Repeat(IReadOnlyDictionary<Column, int> tops, Column cell, Side up, Side across)
     {
         var top = tops[cell];
         for (var count = 0; ; count++)
         {
-            var next = (cell.X + across.X * sign * (count + 1), cell.Z + across.Z * sign * (count + 1));
-            var uphill = (next.Item1 + up.X, next.Item2 + up.Z);
-            if (!tops.TryGetValue(next, out var at) || !tops.TryGetValue(uphill, out var high) || at != top || high != top + 1)
+            var next = cell.Toward(across, count + 1);
+            if (!tops.TryGetValue(next, out var at) || !tops.TryGetValue(next.Toward(up), out var high) || at != top || high != top + 1)
                 return count;
         }
     }
@@ -61,19 +58,17 @@ public static class StaircaseSmear
     /// cells, eased between.</summary>
     private static double Noise(int x, int z)
     {
-        double fx = x / Scale, fz = z / Scale;
-        int cellX = (int)Math.Floor(fx), cellZ = (int)Math.Floor(fz);
-        double u = fx - cellX, v = fz - cellZ;
-        u = u * u * (3 - 2 * u);
-        v = v * v * (3 - 2 * v);
-        return (Corner(cellX, cellZ) * (1 - u) + Corner(cellX + 1, cellZ) * u) * (1 - v)
-             + (Corner(cellX, cellZ + 1) * (1 - u) + Corner(cellX + 1, cellZ + 1) * u) * v;
+        var cell = Column.CellHolding(x, z, Scale);
+        var (east, south) = cell.FirstBlock(Scale).OffsetTo((x, z));
+        double Corner(int dx, int dz)
+        {
+            var corner = cell.Shifted(dx, dz);
+            return (ValueNoise.Bits(corner.X, corner.Z, 0) & 0xFFFF) / 65535.0;
+        }
+        double across = Eased((double)east / Scale), down = Eased((double)south / Scale);
+        return (Corner(0, 0) * (1 - across) + Corner(1, 0) * across) * (1 - down)
+             + (Corner(0, 1) * (1 - across) + Corner(1, 1) * across) * down;
     }
 
-    private static double Corner(int x, int z)
-    {
-        var hash = (uint)(x * 374761393 + z * 668265263);
-        hash = (hash ^ (hash >> 13)) * 1274126177;
-        return ((hash ^ (hash >> 16)) & 0xFFFF) / 65535.0;
-    }
+    private static double Eased(double share) => share * share * (3 - 2 * share);
 }
