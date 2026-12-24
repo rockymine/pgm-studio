@@ -113,7 +113,7 @@ public static class HeightDifference
         return [.. standing.Select((here, station) => station > 0 ? here - standing[station - 1] : null)];
     }
 
-    /// <summary>The course over a column's ground, a floor laid into it included, water and what rises out of it not; null without a surface.</summary>
+    /// <summary>The course over a column's ground and any floor laid into it, null without a surface.</summary>
     public static int? Standing(Space space, Column column)
     {
         if (space.Surface is null || Ground(space.Record, column.X, column.Z) is not { } ground) return null;

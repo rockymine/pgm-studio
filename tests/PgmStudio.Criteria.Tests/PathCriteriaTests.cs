@@ -22,7 +22,10 @@ public sealed class PathCriteriaTests
         record.Lay(Enumerable.Range(10, 10).Select(x => new Column(x, -6)), 10, 10, Level, StampParts.Paving);
         record.Road(Hillside, [.. Enumerable.Range(0, 20).Select(x => (x, 0))], 10);
 
-        var faults = Failing.Of(new Space(record), PathCriteria.All);
+        var surface = new Dictionary<Column, int>();
+        for (var z = -6; z <= 6; z++)
+            for (var x = 0; x <= 19; x++) surface[(x, z)] = z == -6 && x <= 9 ? 12 : 10 + Math.Max(0, z) * 2;
+        var faults = Failing.Of(new Space(record, Surface: surface), PathCriteria.All);
 
         await Assert.That(faults.Select(fault => (fault.Criterion, fault.Subject.ToString())).Distinct()).IsEquivalentTo(
             [(PathCriteria.PathLevelAcross, Hillside.ToString()), (PathCriteria.PathWalkedAlong, Level.ToString())]);
