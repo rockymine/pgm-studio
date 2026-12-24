@@ -88,7 +88,7 @@ public sealed class MapStateAndFindingsTests
             await Assert.That(gate.SubjectIds).IsNotEmpty();
             await Assert.That(gate.Message).Contains("GET /api/map/");
         }
-        await Assert.That(found.Unasked.SelectMany(gate => gate.SubjectIds)).Contains("the map cannot be played").And.Contains("goals are found").And.Contains("the build");
+        await Assert.That(found.Unasked.SelectMany(gate => gate.SubjectIds)).Contains("the map file").And.Contains("the built map").And.Contains("the build");
     }
 
     /// <summary>A map's own read says where it has got to, what it holds and what may be done from there —

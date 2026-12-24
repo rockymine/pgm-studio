@@ -56,7 +56,7 @@ public static class Preflights
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
             gates.Asked(CheckStation.Xml, MapFileCheck.Of(new ComposedMap(doc, Standing.Stated(intent), Authored: true,
                 await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))));
-            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
+            gates.Asked(CheckStation.Walk, ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 

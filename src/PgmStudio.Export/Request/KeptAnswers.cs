@@ -29,19 +29,19 @@ internal static class KeptAnswers
     /// <param name="built">The world walked.</param>
     /// <param name="doc">The map document as the export writes it.</param>
     /// <param name="documents">The stored documents.</param>
-    public static (MapWalk Walk, Asked Answers) Walk(BuiltWorld built, Dict doc, MapDocuments documents)
+    public static (MapWalk Walk, Findings Answers) Walk(BuiltWorld built, Dict doc, MapDocuments documents)
     {
         var rules = doc.Where(entry => entry.Key != "authors").ToDictionary();
         var kept = Worlds.GetOrCreateValue(built).Walks.Of(JsonSerializer.SerializeToUtf8Bytes(new { rules, documents }), () =>
         {
             var walk = MapWalk.Built(built, doc, documents);
-            var answers = Checks.Each(CheckStation.Walk, walk);
+            var answers = MapCriteria.Of(walk);
             return new Walked(walk.Ground with { }, walk.Uneditable, walk.Eyes, walk.Unbreakable, answers);
         });
         return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers);
     }
 
-    private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Asked Answers);
+    private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Findings Answers);
 
     private sealed class World
     {

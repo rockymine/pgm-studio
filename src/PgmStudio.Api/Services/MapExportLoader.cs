@@ -39,13 +39,13 @@ public static class MapExportLoader
         IReadOnlyList<int>? worldBlocks = null;
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources = [];
         IReadOnlyList<BlockPlace> banners = [];
-        IReadOnlyList<(string Gate, Findings Findings)>? walkChecks = null;
+        Findings? walkChecks = null;
         if (isIntent && layoutBytes is null)
         {
             banners = await feature.BannersAsync(mapId, ct);
             var ground = (await feature.WalkAsync(mapId, doc, ct: ct)).Ground;
             var (zones, segments) = await feature.ZonesAsync(mapId, doc, ct);
-            walkChecks = ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, segments is null ? null : zones.SealedCells(),
+            walkChecks = ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, segments is null ? null : zones.SealedCells(),
                 segments is null ? Findings.None : GoalEdits.Check(doc, zones));
             if (await artifacts.LoadAsync(mapId, ArtifactKind.WorldBlocksJson, ct) is { } census)
                 worldBlocks = JsonSerializer.Deserialize<int[]>(census);
