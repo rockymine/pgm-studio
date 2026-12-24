@@ -547,11 +547,6 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
   clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE286 — The move suggested for a goal's chest names a prop that is not there.** `Clearing.Move` writes
-  `dressing.props[core:added-1]` for the chest the build adds beside a goal, and the layout holds no prop of that id.
-  On 78 stored boards "chest off goal" and "chest off goal marker" carry 90 such suggestions. Suggest only a change to a
-  field the document has. `docs/world-export/sketch-world-export.md`.
-
 - [ ] **WE288 — A road that ends at a door under the eaves counts as inside the building.** `stroke outside buildings`
   leaves out only the outermost row of a house's columns, so a roof two blocks past the wall puts the doorstep inside.
   Michael: a road that paints neither the roof nor the inside is fine. Spawns and wool rooms are left out of the rule

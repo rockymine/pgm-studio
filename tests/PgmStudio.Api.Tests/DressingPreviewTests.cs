@@ -470,9 +470,7 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task The_seat_read_answers_where_a_prop_of_its_kind_and_footprint_may_stand()
     {
-        // The board carries one stroke along z=0. A boulder keeps no distance from a route and rests only the
-        // outer ring of its footprint on the paving, so a 3x3 whose middle would lie on the road refuses and
-        // open ground away from it seats.
+        // The board carries one stroke along z=0. A boulder may stand on it and a tree keeps its distance.
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
 
@@ -483,9 +481,11 @@ public sealed class DressingPreviewTests
         await Assert.That(seats.GetProperty("kind").GetString()).IsEqualTo("boulder");
         await Assert.That(seats.GetProperty("standoff").GetInt32()).IsEqualTo(0);
         await Assert.That(seats.GetProperty("seats").GetInt32()).IsGreaterThan(0);
-        await Assert.That(At(seats, -1, -1)).IsEqualTo('0').Because("the footprint's middle would rest on the road");
+        await Assert.That(At(seats, -1, -1)).IsEqualTo('1').Because("a boulder may stand on the road");
         await Assert.That(At(seats, 0, 40)).IsEqualTo('1').Because("open ground well off the road seats");
-        await Assert.That(seats.GetProperty("refused").EnumerateArray()
+
+        var trees = await (await PostSeatsAsync(client, slug, "?kind=tree&width=3")).Content.ReadFromJsonAsync<JsonElement>();
+        await Assert.That(trees.GetProperty("refused").EnumerateArray()
                 .Any(because => because.GetProperty("rule").GetString() == "DR-ROAD")).IsTrue();
     }
 

@@ -2349,7 +2349,7 @@ the band stops at its first and last point: `square`, the default, or `round`.
 **`claimsGround` is the third question, and neither of the first two answers it.** A style is a brush; it
 says nothing about whether the paving is a thing on the board or a finish on the ground, and the same brush at
 the same radius draws a road between two spawns and a grass tongue over a crag. `claimsGround` is off unless
-stated: a claiming stroke holds the cells it covers, so a tree or an object keeps three blocks off it and a boulder rests no more than its outer ring on it
+stated: a claiming stroke holds the cells it covers, so a tree or an object keeps three blocks off it
 (`DR-ROAD`) and a building may end one but not stand across it (`DR-CROSS`), while paint claims nothing and is
 planted over. It is not a claim that players walk here — a protected verge and a road are the same
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
@@ -2362,8 +2362,13 @@ corner is not enough. At the edge of the land it lies on the last column before 
 
 **A road repaints the ground and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
 boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
-are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them, and
-`path over nothing built` asks the built map the same.
+are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them.
+
+**A road keeps two thirds of its stated width beside everything that stands on it.** The complaint `road keeps its width` counts the
+road's columns across its line and those a player cannot walk at the height of the road, one step up included. It
+names the piece that takes them, whether the piece or the road was built first. The last stretch of a road at a house is
+left out for the blocks of that house, as long as the road is wide, because a road docks at a door. An approach wall is left out too, because it
+bars its lane on purpose. Two thirds is `PathCriteria.WidthLeft`.
 
 **A road does not cross water or lava.** It paves the bank and stops at the first column of water. The complaint `road stays dry`
 names the water, the blocks not laid and how many of the water's columns the road would take away. Lead the road round a pond, or

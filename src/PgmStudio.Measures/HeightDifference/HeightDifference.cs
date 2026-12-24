@@ -89,15 +89,20 @@ public static class HeightDifference
         var across = new List<int?>(line.Count);
         for (var i = 0; i < line.Count; i++)
         {
-            var (back, ahead) = (line[Math.Max(0, i - Heading)], line[Math.Min(line.Count - 1, i + Heading)]);
-            if (back == ahead) { across.Add(null); continue; }
-            var here = line[i].At(0);
-            var aside = (ahead.At(0) - back.At(0)).Normalized.Turned(0.25) * reach;
+            if (Aside(line, i) is not { } unit) { across.Add(null); continue; }
+            var (here, aside) = (line[i].At(0), unit * reach);
             across.Add(Side(here + aside) is { } left && Side(here - aside) is { } right ? left - right : null);
         }
         return across;
 
         int? Side(Vec3 at) => Standing(space, Column.Holding(at.X, at.Z));
+    }
+
+    /// <summary>One block to the side of a line at a station, or null where the line has no direction.</summary>
+    internal static Vec3? Aside(IReadOnlyList<Column> line, int station)
+    {
+        var (back, ahead) = (line[Math.Max(0, station - Heading)], line[Math.Min(line.Count - 1, station + Heading)]);
+        return back == ahead ? null : (ahead.At(0) - back.At(0)).Normalized.Turned(0.25);
     }
 
     /// <summary>At each station, the course over the subject's own top block, else over the ground, under any that hangs overhead.</summary>
