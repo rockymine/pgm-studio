@@ -2,8 +2,6 @@ using PgmStudio.Geom;
 using System.Text.Json;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;

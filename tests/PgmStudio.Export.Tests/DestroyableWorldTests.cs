@@ -121,9 +121,9 @@ public sealed class DestroyableWorldTests
         await Assert.That(whole.Ended).IsNull();
         await Assert.That(whole.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint)).IsTrue();
 
-        var refused = MapExportComposer.BuildAndCompose(new Dict(), layout, board.Intent());
+        var refused = MapExport.BuildAndWrite(new Dict(), layout, board.Intent());
         await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalInARoom);
-        var forced = MapExportComposer.BuildAndCompose(new Dict(), layout, board.Intent(), overrideRefusals: true);
+        var forced = MapExport.BuildAndWrite(new Dict(), layout, board.Intent(), overrideRefusals: true);
         await Assert.That(forced.World!.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint)).IsTrue();
         await Assert.That(forced.Remarks!.Select(finding => finding.Rule)).Contains(ObjectiveRules.GoalInARoom);
     }

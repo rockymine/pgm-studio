@@ -192,11 +192,11 @@ entities, its holders and its signs, and the placer lays it through the commit. 
 stage. The log of the row (`Staged.Record`) names the copy a block belongs to, and the log of each build names the piece
 of the map that laid it.
 
-**The export runs one leg after the build, whatever the ground.** `MapExportComposer.ComposeBuilt(doc, built,
+**The export runs one leg after the build, whatever the ground.** `MapExport.WriteBuilt(doc, built,
 intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of
-the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML. `BuildAndCompose` is
-the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `ComposeBuilt`; a board script
-that built its own world with `BuildOn` calls `ComposeBuilt` directly, with no layout.
+the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML. `BuildAndWrite` is
+the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `WriteBuilt`; a board script
+that built its own world with `BuildOn` calls `WriteBuilt` directly, with no layout.
 
 **Every render draws any stage, and the record reads as text.** The reads built on the world (`render/debug`,
 `section`, `heightmap`, `render/isometric`, `render/xray`) take

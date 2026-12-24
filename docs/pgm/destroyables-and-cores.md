@@ -738,7 +738,7 @@ kit an author hand-edits away from it.
 an objective one, raised by the dressing pass. It is not a refusal: the prop is
 declined and the map exports, because a prop is removable where a misplaced goal is not. A second
 export-time refusal, `OB20` — a declared `<gamemode>` outside PGM's own closed enum, checked by
-`MapExportComposer` before the world checks — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once
+`MapExport` before the world checks — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once
 misread as "unvalidated", and `MetaGenerator` wrote a joined, space-separated value on that reading (`B155`).
 `configure.md` carries the endpoint-facing summary, the same split as for a goal's place.
 

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PgmStudio.Data\PgmStudio.Data.csproj" />
+    <ProjectReference Include="..\PgmStudio.Export\PgmStudio.Export.csproj" />
     <ProjectReference Include="..\PgmStudio.Pgm\PgmStudio.Pgm.csproj" />
     <ProjectReference Include="..\PgmStudio.Contracts\PgmStudio.Contracts.csproj" />
     <ProjectReference Include="..\PgmStudio.Migrations\PgmStudio.Migrations.csproj" />

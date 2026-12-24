@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -117,7 +118,7 @@ public sealed class TerrainThemeJsonTests
         await Assert.That(TerrainThemeJson.Deserialize(json).Wall).IsEqualTo(theme.Wall);
         // The composer names it the same word the wire does. Contracts is not reachable from here (Minecraft
         // sits below it), so the string is spelled out — which is the thing that has to match anyway.
-        await Assert.That(TerrainThemeComposer.KindOf(theme.Wall)).IsEqualTo("logChecker");
+        await Assert.That(TerrainThemeParts.KindOf(theme.Wall)).IsEqualTo("logChecker");
     }
 
     [Test]

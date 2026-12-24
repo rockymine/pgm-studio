@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors.Composition;
 using System.Globalization;
 using LinqToDB;
 using LinqToDB.Async;
@@ -9,7 +10,6 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Import;
 using PgmStudio.Migrations;
 using PgmStudio.Pgm;
-using PgmStudio.Build.Composition;
 using PgmStudio.Vocabulary;
 
 // Numbers are dot-separated whatever the host's regional settings say — the same pin the API and the client
@@ -68,11 +68,11 @@ if (args.Contains("--compose-library"))
     string? Option(string name) => args.FirstOrDefault(arg => arg.StartsWith(name + "="))?[(name.Length + 1)..];
     var perBand = Option("--per-band") is { } stated ? int.Parse(stated, invariant) : ComposedBoardLibrary.PerBand;
     var bands = Option("--bands")?.Split(',') ?? SizeBands.All;
-    var symmetries = Option("--symmetries")?.Split(',') ?? ComposedBoardLibrary.Symmetries;
+    var symmetries = Option("--symmetries")?.Split(',') ?? LibraryBoard.Symmetries;
     if (bands.Except(SizeBands.All).FirstOrDefault() is { } band)
     { Console.Error.WriteLine($"--bands names '{band}', which is not a size band ({string.Join(", ", SizeBands.All)})."); return 1; }
-    if (symmetries.Except(ComposedBoardLibrary.Symmetries).FirstOrDefault() is { } symmetry)
-    { Console.Error.WriteLine($"--symmetries names '{symmetry}', which the library does not hold ({string.Join(", ", ComposedBoardLibrary.Symmetries)})."); return 1; }
+    if (symmetries.Except(LibraryBoard.Symmetries).FirstOrDefault() is { } symmetry)
+    { Console.Error.WriteLine($"--symmetries names '{symmetry}', which the library does not hold ({string.Join(", ", LibraryBoard.Symmetries)})."); return 1; }
 
     Console.WriteLine($"composing the board library for composer {ComposerVersion.Current}, {perBand} per band and symmetry");
     var composed = await ComposedBoardLibrary.FillAsync(new ComposedBoardStore(db), perBand, bands, symmetries, Console.WriteLine);

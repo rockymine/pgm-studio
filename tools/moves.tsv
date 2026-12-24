@@ -139,6 +139,13 @@ FreeName.For(string,ISet<string>)	PgmStudio.Pgm	PgmStudio.Vocabulary	map.xml ids
 StatedFields.SetOrRemove(IDictionary<string,TValue?>,string,TValue?)	PgmStudio.Client	PgmStudio.Vocabulary	the browser and the map.xml writers leave out a field that states nothing, and share only the words
 StatedFields.SetOrRemove(IDictionary<string,TValue?>,string,TValue?)	PgmStudio.Pgm	PgmStudio.Vocabulary	the browser and the map.xml writers leave out a field that states nothing, and share only the words
 src/PgmStudio.Export/Authors/	PgmStudio.Build	PgmStudio.Export	the refinement writes the documents of any map before a reader reads them, so it stands with the authors in the middle layer
+src/PgmStudio.Export/Authors/Composition/	PgmStudio.Build	PgmStudio.Export	the composer writes a layout and an intent and builds nothing, so it stands with the authors in the middle layer
+src/PgmStudio.Export/Authors/Composition/Boards/	PgmStudio.Build	PgmStudio.Export	the composer writes a layout and an intent and builds nothing, so it stands with the authors in the middle layer
+src/PgmStudio.Export/Authors/Composition/Boxes/	PgmStudio.Build	PgmStudio.Export	the composer writes a layout and an intent and builds nothing, so it stands with the authors in the middle layer
+src/PgmStudio.Export/Authors/Composition/Crossing/	PgmStudio.Build	PgmStudio.Export	the composer writes a layout and an intent and builds nothing, so it stands with the authors in the middle layer
+src/PgmStudio.Export/Authors/Composition/Unit/	PgmStudio.Build	PgmStudio.Export	the composer writes a layout and an intent and builds nothing, so it stands with the authors in the middle layer
+src/PgmStudio.Import/ComposedBoardLibrary.cs	PgmStudio.Data	PgmStudio.Import	it composes boards and stores their rows, and Import is the lowest project that may use both the middle layer and the rows
+LibraryBoard.ComplaintsOf(string,MapIntent,int)	PgmStudio.Data	PgmStudio.Export	a composed board is complained of where it is composed, and Data may not use the middle layer
 src/PgmStudio.Build/Reading/MaterialCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
 src/PgmStudio.Build/Reading/RoomCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads
 src/PgmStudio.Build/Reading/DocumentCheck.cs	PgmStudio.Export	PgmStudio.Build	what keeps a stated document from being read or stored is answered by the reader, beside the pieces it reads

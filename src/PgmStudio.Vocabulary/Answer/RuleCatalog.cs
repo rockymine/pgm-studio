@@ -54,10 +54,6 @@ public static class RuleCatalog
 
     // ── the constants, and their own docstrings ──────────────────────────────────────────────────────────
 
-    /// <summary>Every <c>const string</c> in the assembly whose value is shaped like a rule id, with the
-    /// summary and remarks the compiler wrote out beside it. Private and nested declarations are read too —
-    /// <c>ExportRules</c> is private inside <c>MapExportComposer</c>, and a rule that is not listed because of
-    /// where it happens to be declared is the failure this exists to prevent.</summary>
     private static IEnumerable<RuleDoc> Declared(Assembly assembly)
     {
         var docs = Documentation(assembly);

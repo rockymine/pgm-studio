@@ -3,6 +3,7 @@ using PgmStudio.World;
 using PgmStudio.Build.Lay;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -199,7 +200,7 @@ public static class StylePreview
 
     /// <summary>Both views of one material, for an editor previewing an edit as it is made.</summary>
     public static MaterialPreviewDto Views(TerrainMaterial material, BlockTextureSet? textures)
-        => IsAreaPattern(TerrainThemeComposer.KindOf(material))
+        => IsAreaPattern(TerrainThemeParts.KindOf(material))
             ? new(Markup(PlanGrid(material, columns: 72), true, 2, EditorAreaSpriteCell, textures),
                   Markup(SectionGrid(material, columns: 72, courses: 24), false, 2, EditorAreaSpriteCell, textures))
             : new(Markup(PlanGrid(material), true, 4, EditorSpriteCell, textures),
@@ -255,7 +256,7 @@ public static class StylePreview
     /// views <see cref="Views"/> answers, in palette colours.</summary>
     public static byte[]? MaterialPng(TerrainMaterial material, string view, int scale = 1)
     {
-        var wide = IsAreaPattern(TerrainThemeComposer.KindOf(material));
+        var wide = IsAreaPattern(TerrainThemeParts.KindOf(material));
         return view switch
         {
             "plan" => (wide ? PlanRaster(material, columns: 72, cell: 2) : PlanRaster(material))

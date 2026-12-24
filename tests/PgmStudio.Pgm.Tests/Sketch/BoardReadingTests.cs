@@ -74,7 +74,7 @@ public sealed class BoardReadingTests
     public async Task A_board_read_in_cells_answers_the_same_blocks()
     {
         var intent = PlayIds.Assign(Board.Intent());
-        var coarse = BoardReading.Regions(PgmStudio.Build.Composition.Derive.BoardDeriver.Derive(SketchGround.Of(Board.Layout().ToJson(), intent, 2)!), intent);
+        var coarse = BoardReading.Regions(BoardDeriver.Derive(SketchGround.Of(Board.Layout().ToJson(), intent, 2)!), intent);
         var red = coarse.Single(region => region is { Word: BoardRegions.Lane, Team: "red" } && region.Columns.Bounds.MinX > 0);
 
         await Assert.That(red.Columns).IsEqualTo(Columns.Of(new ColumnRect(30, 20, 40, 30)));

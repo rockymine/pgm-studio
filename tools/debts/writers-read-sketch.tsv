@@ -102,9 +102,5 @@ src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.Run	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.RunStack	2
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.SpecOf	1
 src/PgmStudio.Build/Sketch/SketchTerraform.cs	SketchTerraform.TopsOf	2
-src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.Compose	1
-src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.RedrawAsync	1
-src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardLibrary.SketchOf	1
-src/PgmStudio.Data/Compose/ComposedBoardLibrary.cs	ComposedBoardSketch	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Of	1
 src/PgmStudio.Data/Compose/LayoutPicture.cs	LayoutPicture.Svg	1

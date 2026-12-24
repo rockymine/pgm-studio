@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Build.Scan;
 using PgmStudio.Build.Builder;
 using PgmStudio.Import;
@@ -20,8 +21,6 @@ using PgmStudio.Build.Render;
 using PgmStudio.Render.Debug;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
