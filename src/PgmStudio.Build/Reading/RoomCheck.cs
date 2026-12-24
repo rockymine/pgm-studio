@@ -3,7 +3,6 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Lay;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

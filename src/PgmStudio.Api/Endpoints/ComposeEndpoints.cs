@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Import;
 using System.Text.Json;
 using FastEndpoints;
@@ -7,8 +8,6 @@ using PgmStudio.Data.Compose;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
-using PgmStudio.Build.Composition;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Geom;
 
 using PgmStudio.Pgm;
@@ -29,10 +28,10 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
             new QueryWord("players", "The player count the cards are labelled for, which picks the size band the "
                 + "boards come from. Absent is 12, and out of range clamps.",
                 Min: 6, Max: SizeBands.Players(SizeBands.Centi).High),
-            new QueryWord("teams", $"The team count. The library holds {ComposedBoardLibrary.Teams}-team boards, "
-                + "and any other count is refused.", Min: ComposedBoardLibrary.Teams, Max: ComposedBoardLibrary.Teams),
+            new QueryWord("teams", $"The team count. The library holds {LibraryBoard.Teams}-team boards, "
+                + "and any other count is refused.", Min: LibraryBoard.Teams, Max: LibraryBoard.Teams),
             new QueryWord("symmetry", "The symmetry the boards are laid to. Absent is `rot_180`.",
-                [.. ComposedBoardLibrary.Symmetries]),
+                [.. LibraryBoard.Symmetries]),
             new QueryWord("from", "Where the page starts, as the `next` the page before it answered. Absent is 0.",
                 Min: 0),
             new QueryWord("count", $"How many cards the page holds. Absent is 12, and out of range clamps.",
@@ -51,22 +50,22 @@ public sealed class ComposeBrowseEndpoint(ComposedBoardStore library) : Endpoint
     public override async Task HandleAsync(CancellationToken ct)
     {
         var players = Math.Clamp(Query<int?>("players", isRequired: false) ?? 12, 6, SizeBands.Players(SizeBands.Centi).High);
-        var teams = Query<int?>("teams", isRequired: false) ?? ComposedBoardLibrary.Teams;
+        var teams = Query<int?>("teams", isRequired: false) ?? LibraryBoard.Teams;
         var symmetry = Query<string?>("symmetry", isRequired: false) ?? SymmetryModes.Rot180;
         var from = Math.Max(0, Query<int?>("from", isRequired: false) ?? 0);
         var count = Math.Clamp(Query<int?>("count", isRequired: false) ?? 12, 1, MaxPage);
 
-        if (!ComposedBoardLibrary.Symmetries.Contains(symmetry))
+        if (!LibraryBoard.Symmetries.Contains(symmetry))
         {
             await Refusals.UnreadableAsync(HttpContext, "unsupported symmetry",
-                $"symmetry '{symmetry}' is not one of {string.Join(" and ", ComposedBoardLibrary.Symmetries)}, the symmetries "
+                $"symmetry '{symmetry}' is not one of {string.Join(" and ", LibraryBoard.Symmetries)}, the symmetries "
                 + "the layout library holds", ct, field: "symmetry");
             return;
         }
-        if (teams != ComposedBoardLibrary.Teams)
+        if (teams != LibraryBoard.Teams)
         {
             await Refusals.UnreadableAsync(HttpContext, "unsupported team count",
-                $"team count '{teams}' is not {ComposedBoardLibrary.Teams}, the count the layout library holds",
+                $"team count '{teams}' is not {LibraryBoard.Teams}, the count the layout library holds",
                 ct, field: "teams");
             return;
         }

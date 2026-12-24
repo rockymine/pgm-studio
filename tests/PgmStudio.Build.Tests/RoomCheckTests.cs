@@ -1,7 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

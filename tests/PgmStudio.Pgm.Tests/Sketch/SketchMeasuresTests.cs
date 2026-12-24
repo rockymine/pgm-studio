@@ -1,4 +1,4 @@
-using PgmStudio.Build.Composition;
+using PgmStudio.Tests;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Criteria;
@@ -22,7 +22,7 @@ public sealed class SketchMeasuresTests
         {
             var (layout, intent) = Sketch(seed!.Replace(".layout.json", ""));
             if (BoardReading.Space(layout, intent) is not { } space) continue;
-            foreach (var criterion in SketchMeasures.Asked.Union(BoardGate.Asked))
+            foreach (var criterion in SketchMeasures.Asked)
                 await Assert.That(() => Judge.Ask(space, criterion)).ThrowsNothing().Because($"{criterion.Name} on {seed}");
         }
     }

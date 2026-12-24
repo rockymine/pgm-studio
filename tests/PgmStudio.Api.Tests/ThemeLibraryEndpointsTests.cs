@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -238,7 +239,7 @@ public sealed class ThemeLibraryEndpointsTests
 
     private static async Task<long> CreateStyle(HttpClient client, string name, TerrainMaterial material)
         => (await (await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest(
-            name, TerrainThemeComposer.KindOf(material), TerrainThemeJson.Serialize(material))))
+            name, TerrainThemeParts.KindOf(material), TerrainThemeJson.Serialize(material))))
             .Content.ReadFromJsonAsync<StyleDto>())!.Id;
 
     private static SlotBlockDto Block(int id) => new(id, 0, Laid: false);
@@ -256,7 +257,7 @@ public sealed class ThemeLibraryEndpointsTests
         foreach (var block in new TerrainMaterial[] { new SolidMaterial(Blocks.Stone), new LaidLogMaterial(Blocks.Log, 1) })
         {
             var refused = await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest(
-                "one block", TerrainThemeComposer.KindOf(block), TerrainThemeJson.Serialize(block)));
+                "one block", TerrainThemeParts.KindOf(block), TerrainThemeJson.Serialize(block)));
             await Assert.That(refused.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
             var why = await refused.Content.ReadFromJsonAsync<RefusalDto>();
             await Assert.That(why!.Findings.Select(finding => finding.Rule)).Contains("LB1");

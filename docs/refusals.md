@@ -127,7 +127,7 @@ findings' sentences joined with `; `.
 their names with `; ` for a person to read, and each refusal in `findings` names its own in `gate`. A reader takes the
 gate from there and never splits `error`.
 
-**The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExportComposer.Ask`, so a
+**The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExport.Ask`, so a
 refusal of one is a refusal of the other, each naming its `gate`.
 
 **Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each

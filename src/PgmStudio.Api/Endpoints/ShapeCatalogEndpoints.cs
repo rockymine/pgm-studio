@@ -1,7 +1,7 @@
+using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Data.Compose;
 using FastEndpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Build.Composition;
 using PgmStudio.Build.Render;
 
 namespace PgmStudio.Api.Endpoints;
@@ -21,7 +21,9 @@ public sealed class ShapeCatalogEndpoint : EndpointWithoutRequest<CatalogPage>
 
     /// <summary>Every card's picture, drawn once: the catalog is fixed, and drawing a card rasterizes its sketch.</summary>
     private static readonly Lazy<IReadOnlyDictionary<string, string>> Pictures =
-        new(() => ShapeCatalog.All().ToDictionary(shape => shape.Id, shape => LayoutPicture.Svg(shape.Plan, CardScale)));
+        new(() => ShapeCatalog.All().ToDictionary(shape => shape.Id, shape => Picture(ComposedSketch.Of(shape.Plan))));
+
+    private static string Picture(ComposedSketch sketch) => LayoutPicture.Svg(sketch.Layout, sketch.Intent, CardScale);
 
     public override void Configure()
     {

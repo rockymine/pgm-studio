@@ -1,7 +1,5 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Criteria;
 using PgmStudio.Vocabulary;
 

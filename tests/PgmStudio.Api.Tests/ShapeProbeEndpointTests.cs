@@ -1,9 +1,9 @@
+using PgmStudio.Build.Composition;
+using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Vocabulary;
 using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Contracts;
-using PgmStudio.Build.Composition;
-using PgmStudio.Build.Composition.Shapes;
 
 namespace PgmStudio.Api.Tests;
 
