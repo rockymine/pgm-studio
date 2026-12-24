@@ -11,7 +11,7 @@ public static partial class Blocks
     private static readonly IReadOnlyList<Row> Rows =
     [
         One(Air, "Air", "AIR", 0x000000, Means.None, Tag.None),
-        Kinds(Stone, "STONE", Means.None, Cube, kindBits: 7, kinds:
+        Kinds(Stone, "STONE", Means.None, Cube | Tag.Buildable, kindBits: 7, kinds:
         [
             new(0, "Stone", 0x7E7E7E, CutFrom: "stone"),
             new(1, "Granite", 0x997162, CutFrom: "granite"),
@@ -21,15 +21,15 @@ public static partial class Blocks
             new(5, "Andesite", 0x8A8A8D, CutFrom: "andesite"),
             new(6, "Polished Andesite", 0x8E8E91, CutFrom: "andesite"),
         ]),
-        One(Grass, "Grass Block", "GRASS", 0x79C05A, Means.None, Cube | Tag.Soil | Tag.Surfacing, tint: TintChannel.Grass),
-        Kinds(Dirt, "DIRT", Means.None, Cube | Tag.Soil, kindBits: 3, kinds:
+        One(Grass, "Grass Block", "GRASS", 0x79C05A, Means.None, Cube | Tag.Soil | Tag.Surfacing | Tag.Buildable, tint: TintChannel.Grass),
+        Kinds(Dirt, "DIRT", Means.None, Cube | Tag.Soil | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Dirt", 0x866043),
             new(1, "Coarse Dirt", 0x7E5A3C),
             new(2, "Podzol", 0x5D421F, Tags: Tag.Surfacing),
         ]),
-        One(Cobblestone, "Cobblestone", "COBBLESTONE", 0x7A7A7A, Means.None, Cube, cutFrom: "cobblestone"),
-        Kinds(Planks, "WOOD", Means.None, Cube | Tag.Built, kindBits: 7, kinds:
+        One(Cobblestone, "Cobblestone", "COBBLESTONE", 0x7A7A7A, Means.None, Cube | Tag.Buildable, cutFrom: "cobblestone"),
+        Kinds(Planks, "WOOD", Means.None, Cube | Tag.Built | Tag.Buildable, kindBits: 7, kinds:
         [
             new(0, "Oak Planks", 0xA2814E, CutFrom: "oak"),
             new(1, "Spruce Planks", 0x725430, CutFrom: "spruce"),
@@ -47,44 +47,44 @@ public static partial class Blocks
             new(4, "Acacia Sapling", 0x77872E),
             new(5, "Dark Oak Sapling", 0x40602A),
         ]),
-        One(Bedrock, "Bedrock", "BEDROCK", 0x565656, Means.None, Cube),
+        One(Bedrock, "Bedrock", "BEDROCK", 0x565656, Means.None, Cube | Tag.Buildable),
         One(Water, "Water (flowing)", "WATER", 0x3F76E4, Means.Level, Tag.Liquid, tint: TintChannel.Water),
         One(StationaryWater, "Water", "STATIONARY_WATER", 0x3F76E4, Means.Level, Tag.Liquid, tint: TintChannel.Water),
         One(Lava, "Lava (flowing)", "LAVA", 0xD45A12, Means.Level, Tag.StopsSight | Tag.Liquid),
         One(StationaryLava, "Lava", "STATIONARY_LAVA", 0xD45A12, Means.Level, Tag.StopsSight | Tag.Liquid),
-        Kinds(Sand, "SAND", Means.None, Cube | Tag.Soil, kindBits: 1, kinds:
+        Kinds(Sand, "SAND", Means.None, Cube | Tag.Soil | Tag.Buildable, kindBits: 1, kinds:
         [
             new(0, "Sand", 0xDBD3A0),
             new(1, "Red Sand", 0xA95821),
         ]),
-        One(Gravel, "Gravel", "GRAVEL", 0x837F7E, Means.None, Cube | Tag.Soil, drops: ["flint"]),
+        One(Gravel, "Gravel", "GRAVEL", 0x837F7E, Means.None, Cube | Tag.Soil | Tag.Buildable, drops: ["flint"]),
         One(GoldOre, "Gold Ore", "GOLD_ORE", 0xE7B33B, Means.None, Cube | Tag.Ore),
         One(IronOre, "Iron Ore", "IRON_ORE", 0xD8AF93, Means.None, Cube | Tag.Ore),
         One(CoalOre, "Coal Ore", "COAL_ORE", 0x373737, Means.None, Cube | Tag.Ore, drops: ["coal"]),
-        Kinds(Log, "LOG", Means.Axis, Cube | Tag.Log, kindBits: 3, kinds:
+        Kinds(Log, "LOG", Means.Axis, Cube | Tag.Log | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Oak Log", 0x9C7F4E, CutFrom: "oak"),
             new(1, "Spruce Log", 0x6C4D2D, CutFrom: "spruce"),
             new(2, "Birch Log", 0xB8A679, CutFrom: "birch"),
             new(3, "Jungle Log", 0x9A7248, CutFrom: "jungle"),
         ]),
-        Kinds(Leaves, "LEAVES", Means.State, Cube | Tag.Leaves, kindBits: 3, drops: ["sapling", "apple"], kinds:
+        Kinds(Leaves, "LEAVES", Means.State, Cube | Tag.Leaves | Tag.Buildable, kindBits: 3, drops: ["sapling", "apple"], kinds:
         [
             new(0, "Oak Leaves", 0x48782E, Tint: TintChannel.Foliage),
             new(1, "Spruce Leaves", 0x33582F),
             new(2, "Birch Leaves", 0x6E8C49),
             new(3, "Jungle Leaves", 0x3E7B23, Tint: TintChannel.Foliage),
         ]),
-        Kinds(Sponge, "SPONGE", Means.None, Cube, kindBits: 1, kinds:
+        Kinds(Sponge, "SPONGE", Means.None, Cube | Tag.Buildable, kindBits: 1, kinds:
         [
             new(0, "Sponge", 0xC2BE49),
             new(1, "Wet Sponge", 0xA5A63C),
         ]),
-        One(Glass, "Glass", "GLASS", 0xC0DCE0, Means.None, Tag.Full | Tag.Built | Tag.Glass),
+        One(Glass, "Glass", "GLASS", 0xC0DCE0, Means.None, Tag.Full | Tag.Built | Tag.Glass | Tag.Buildable),
         One(LapisLazuliOre, "Lapis Lazuli Ore", "LAPIS_ORE", 0x2B5CB8, Means.None, Cube | Tag.Ore, drops: ["ink sack"]),
-        One(LapisLazuliBlock, "Lapis Lazuli Block", "LAPIS_BLOCK", 0x1E438C, Means.None, Cube),
+        One(LapisLazuliBlock, "Lapis Lazuli Block", "LAPIS_BLOCK", 0x1E438C, Means.None, Cube | Tag.Buildable),
         One(Dispenser, "Dispenser", "DISPENSER", 0x6F6F6F, Means.Front, Cube | Tag.Placed),
-        Kinds(Sandstone, "SANDSTONE", Means.None, Cube | Tag.Built, kindBits: 3, kinds:
+        Kinds(Sandstone, "SANDSTONE", Means.None, Cube | Tag.Built | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Sandstone", 0xD9CFA1, CutFrom: "sandstone"),
             new(1, "Chiseled Sandstone", 0xD6CB9C, CutFrom: "sandstone"),
@@ -105,7 +105,7 @@ public static partial class Blocks
         One(DeadBush, "Dead Bush", "DEAD_BUSH", 0x946428, Means.None, Tag.Growing | Tag.Passed, drops: ["dead bush"]),
         One(Piston, "Piston", "PISTON_BASE", 0x9C8151, Means.Front, Cube | Tag.Placed),
         One(PistonHead, "Piston Head", "PISTON_EXTENSION", 0x9C8151, Means.Front, Tag.Placed),
-        Kinds(Wool, "WOOL", Means.None, Cube | Tag.Built | Tag.Recoloured | Tag.Dyed, kindBits: 15, family: ("Wool", 0xDDDDDD), kinds:
+        Kinds(Wool, "WOOL", Means.None, Cube | Tag.Built | Tag.Recoloured | Tag.Dyed | Tag.Buildable, kindBits: 15, family: ("Wool", 0xDDDDDD), kinds:
         [
             new(0, "White Wool", 0xDDDDDD),
             new(1, "Orange Wool", 0xDB7D3E),
@@ -140,9 +140,9 @@ public static partial class Blocks
         ]),
         One(BrownMushroom, "Brown Mushroom", "BROWN_MUSHROOM", 0x9A7458, Means.None, Tag.Growing | Tag.Passed, drops: ["brown mushroom"]),
         One(RedMushroom, "Red Mushroom", "RED_MUSHROOM", 0xC6423B, Means.None, Tag.Growing | Tag.Passed, drops: ["red mushroom"]),
-        One(GoldBlock, "Gold Block", "GOLD_BLOCK", 0xF9EC4E, Means.None, Cube),
-        One(IronBlock, "Iron Block", "IRON_BLOCK", 0xDBDBDB, Means.None, Cube),
-        Kinds(DoubleStoneSlab, "DOUBLE_STEP", Means.State, Cube | Tag.DoubleSlab | Tag.Built, kindBits: 7, kinds:
+        One(GoldBlock, "Gold Block", "GOLD_BLOCK", 0xF9EC4E, Means.None, Cube | Tag.Buildable),
+        One(IronBlock, "Iron Block", "IRON_BLOCK", 0xDBDBDB, Means.None, Cube | Tag.Buildable),
+        Kinds(DoubleStoneSlab, "DOUBLE_STEP", Means.State, Cube | Tag.DoubleSlab | Tag.Built | Tag.Buildable, kindBits: 7, kinds:
         [
             new(0, "Double Stone Slab", 0xA8A8A8, CutFrom: "stone"),
             new(1, "Double Sandstone Slab", 0xD9CFA1, CutFrom: "sandstone"),
@@ -153,7 +153,7 @@ public static partial class Blocks
             new(6, "Double Nether Brick Slab", 0x2D171B, CutFrom: "nether brick"),
             new(7, "Double Quartz Slab", 0xECE9E2, CutFrom: "quartz"),
         ]),
-        Kinds(StoneSlab, "STEP", Means.Half, Tag.StopsSight | Tag.Built, kindBits: 7, drops: ["step"], kinds:
+        Kinds(StoneSlab, "STEP", Means.Half, Tag.StopsSight | Tag.Built | Tag.Buildable, kindBits: 7, drops: ["step"], kinds:
         [
             new(0, "Stone Slab", 0xA8A8A8, CutFrom: "stone"),
             new(1, "Sandstone Slab", 0xD9CFA1, CutFrom: "sandstone"),
@@ -164,11 +164,11 @@ public static partial class Blocks
             new(6, "Nether Brick Slab", 0x2D171B, CutFrom: "nether brick"),
             new(7, "Quartz Slab", 0xECE9E2, CutFrom: "quartz"),
         ]),
-        One(Bricks, "Bricks", "BRICK", 0x96604D, Means.None, Cube | Tag.Built, cutFrom: "brick"),
+        One(Bricks, "Bricks", "BRICK", 0x96604D, Means.None, Cube | Tag.Built | Tag.Buildable, cutFrom: "brick"),
         One(Tnt, "TNT", "TNT", 0xA03B2E, Means.State, Cube),
-        One(Bookshelf, "Bookshelf", "BOOKSHELF", 0x6E563A, Means.None, Cube | Tag.Built, drops: ["book"]),
-        One(MossyCobblestone, "Mossy Cobblestone", "MOSSY_COBBLESTONE", 0x6E7B62, Means.None, Cube, cutFrom: "mossy cobblestone"),
-        One(Obsidian, "Obsidian", "OBSIDIAN", 0x15121F, Means.None, Cube),
+        One(Bookshelf, "Bookshelf", "BOOKSHELF", 0x6E563A, Means.None, Cube | Tag.Built | Tag.Buildable, drops: ["book"]),
+        One(MossyCobblestone, "Mossy Cobblestone", "MOSSY_COBBLESTONE", 0x6E7B62, Means.None, Cube | Tag.Buildable, cutFrom: "mossy cobblestone"),
+        One(Obsidian, "Obsidian", "OBSIDIAN", 0x15121F, Means.None, Cube | Tag.Buildable),
         One(Torch, "Torch", "TORCH", 0xDFAF4A, Means.Mount, Tag.Placed | Tag.Passed, drops: ["torch"]),
         One(Fire, "Fire", "FIRE", 0xDB7A18, Means.State, Tag.Placed),
         One(MobSpawner, "Mob Spawner", "MOB_SPAWNER", 0x1E2A34, Means.None, Cube | Tag.Placed),
@@ -176,7 +176,7 @@ public static partial class Blocks
         One(Chest, "Chest", "CHEST", 0xA2763C, Means.Front, Tag.Placed | Tag.Built, drops: ["chest"]),
         One(RedstoneWire, "Redstone Wire", "REDSTONE_WIRE", 0xA01A0F, Means.Power, Tag.Placed | Tag.Passed, drops: ["redstone"]),
         One(DiamondOre, "Diamond Ore", "DIAMOND_ORE", 0x45DDD2, Means.None, Cube | Tag.Ore, drops: ["diamond"]),
-        One(DiamondBlock, "Diamond Block", "DIAMOND_BLOCK", 0x62DBD6, Means.None, Cube | Tag.Built),
+        One(DiamondBlock, "Diamond Block", "DIAMOND_BLOCK", 0x62DBD6, Means.None, Cube | Tag.Built | Tag.Buildable),
         One(CraftingTable, "Crafting Table", "WORKBENCH", 0x6B472A, Means.None, Cube | Tag.Built),
         One(Wheat, "Wheat", "CROPS", 0xA89B3E, Means.Growth, Tag.Growing | Tag.Passed, drops: ["wheat", "seeds"]),
         One(Farmland, "Farmland", "SOIL", 0x6A4A2C, Means.Level, Cube | Tag.Soil | Tag.Surfacing),
@@ -198,23 +198,23 @@ public static partial class Blocks
         One(RedstoneTorch, "Redstone Torch", "REDSTONE_TORCH_ON", 0xC42B1D, Means.Mount, Tag.Placed | Tag.Passed, drops: ["redstone torch on"]),
         One(StoneButton, "Stone Button", "STONE_BUTTON", 0x7E7E7E, Means.Mount, Tag.Placed | Tag.Passed | Tag.Button, drops: ["stone button"]),
         One(SnowLayer, "Snow Layer", "SNOW", 0xF5FAFA, Means.Level, Tag.Placed | Tag.Frozen | Tag.Passed, drops: ["snow ball"]),
-        One(Ice, "Ice", "ICE", 0x91B7FB, Means.None, Cube | Tag.Frozen),
-        One(SnowBlock, "Snow Block", "SNOW_BLOCK", 0xF5FAFA, Means.None, Cube | Tag.Frozen | Tag.Built, drops: ["snow ball"]),
+        One(Ice, "Ice", "ICE", 0x91B7FB, Means.None, Cube | Tag.Frozen | Tag.Buildable),
+        One(SnowBlock, "Snow Block", "SNOW_BLOCK", 0xF5FAFA, Means.None, Cube | Tag.Frozen | Tag.Built | Tag.Buildable, drops: ["snow ball"]),
         One(Cactus, "Cactus", "CACTUS", 0x557F30, Means.Growth, Tag.Growing, drops: ["cactus"]),
-        One(Clay, "Clay", "CLAY", 0xA4A8B8, Means.None, Cube | Tag.Built, drops: ["clay ball"]),
+        One(Clay, "Clay", "CLAY", 0xA4A8B8, Means.None, Cube | Tag.Built | Tag.Buildable, drops: ["clay ball"]),
         One(SugarCane, "Sugar Cane", "SUGAR_CANE_BLOCK", 0x82B563, Means.Growth, Tag.Growing | Tag.Passed, drops: ["sugar cane"], tint: TintChannel.Grass),
         One(Jukebox, "Jukebox", "JUKEBOX", 0x6B4A2E, Means.State, Cube | Tag.Built),
         One(OakFence, "Oak Fence", "FENCE", 0xA2814E, Means.None, Tag.Placed | Tag.Fence, drops: ["fence"]),
-        One(Pumpkin, "Pumpkin", "PUMPKIN", 0xC07615, Means.Facing, Cube),
-        One(Netherrack, "Netherrack", "NETHERRACK", 0x6F3634, Means.None, Cube | Tag.Built),
-        One(SoulSand, "Soul Sand", "SOUL_SAND", 0x52403A, Means.None, Cube),
-        One(Glowstone, "Glowstone", "GLOWSTONE", 0x8F7645, Means.None, Cube | Tag.Built, drops: ["glowstone dust"]),
+        One(Pumpkin, "Pumpkin", "PUMPKIN", 0xC07615, Means.Facing, Cube | Tag.Buildable),
+        One(Netherrack, "Netherrack", "NETHERRACK", 0x6F3634, Means.None, Cube | Tag.Built | Tag.Buildable),
+        One(SoulSand, "Soul Sand", "SOUL_SAND", 0x52403A, Means.None, Cube | Tag.Buildable),
+        One(Glowstone, "Glowstone", "GLOWSTONE", 0x8F7645, Means.None, Cube | Tag.Built | Tag.Buildable, drops: ["glowstone dust"]),
         One(NetherPortal, "Nether Portal", "PORTAL", 0x691FA5, Means.PortalAxis, Cube),
         One(JackOLantern, "Jack o'Lantern", "JACK_O_LANTERN", 0xC98A21, Means.Facing, Cube | Tag.Built),
         One(Cake, "Cake", "CAKE_BLOCK", 0xEEDECD, Means.Level, Tag.Placed),
         One(RepeaterOff, "Repeater (off)", "DIODE_BLOCK_OFF", 0xA8A8A8, Means.Facing, Tag.Placed, drops: ["diode"]),
         One(Repeater, "Repeater", "DIODE_BLOCK_ON", 0xAEA8A8, Means.Facing, Tag.Placed, drops: ["diode"]),
-        Kinds(StainedGlass, "STAINED_GLASS", Means.None, Tag.Full | Tag.Built | Tag.Recoloured | Tag.Dyed | Tag.Glass, kindBits: 15, family: ("Stained Glass", 0xFFFFFF), kinds:
+        Kinds(StainedGlass, "STAINED_GLASS", Means.None, Tag.Full | Tag.Built | Tag.Recoloured | Tag.Dyed | Tag.Glass | Tag.Buildable, kindBits: 15, family: ("Stained Glass", 0xFFFFFF), kinds:
         [
             new(0, "White Stained Glass", 0xFFFFFF),
             new(1, "Orange Stained Glass", 0xD87F33),
@@ -243,7 +243,7 @@ public static partial class Blocks
             new(4, "Infested Cracked Stone Bricks", 0x767676),
             new(5, "Infested Chiseled Stone Bricks", 0x797979),
         ]),
-        Kinds(StoneBricks, "SMOOTH_BRICK", Means.None, Cube | Tag.Built, kindBits: 3, kinds:
+        Kinds(StoneBricks, "SMOOTH_BRICK", Means.None, Cube | Tag.Built | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Stone Bricks", 0x7A7A7A, CutFrom: "stone brick"),
             new(1, "Mossy Stone Bricks", 0x74796A, CutFrom: "mossy stone brick"),
@@ -265,17 +265,17 @@ public static partial class Blocks
             new(15, "Red Mushroom Stem (all sides)", 0xD0CCC2),
         ]),
         One(IronBars, "Iron Bars", "IRON_FENCE", 0xA5A5A5, Means.None, Tag.Placed | Tag.Built, drops: ["iron fence"]),
-        One(GlassPane, "Glass Pane", "THIN_GLASS", 0xC0DCE0, Means.None, Tag.Pane | Tag.Built, drops: ["thin glass"]),
-        One(Melon, "Melon", "MELON_BLOCK", 0x979924, Means.None, Cube, drops: ["melon", "melon seeds"]),
+        One(GlassPane, "Glass Pane", "THIN_GLASS", 0xC0DCE0, Means.None, Tag.Pane | Tag.Built | Tag.Buildable, drops: ["thin glass"]),
+        One(Melon, "Melon", "MELON_BLOCK", 0x979924, Means.None, Cube | Tag.Buildable, drops: ["melon", "melon seeds"]),
         One(PumpkinStem, "Pumpkin Stem", "PUMPKIN_STEM", 0x74923D, Means.Growth, Tag.Growing | Tag.Passed, drops: ["pumpkin seeds"]),
         One(MelonStem, "Melon Stem", "MELON_STEM", 0x74923D, Means.Growth, Tag.Growing | Tag.Passed, drops: ["melon seeds"]),
         One(Vine, "Vines", "VINE", 0x416F26, Means.Vine, Tag.Growing | Tag.Climbable | Tag.Passed, drops: ["vine"], tint: TintChannel.Foliage),
         One(OakFenceGate, "Oak Fence Gate", "FENCE_GATE", 0xA2814E, Means.Facing, Tag.Placed | Tag.Passed | Tag.FenceGate, drops: ["fence gate"]),
         One(BrickStairs, "Brick Stairs", "BRICK_STAIRS", 0x96604D, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "brick", drops: ["brick stairs"]),
-        One(StoneBrickStairs, "Stone Brick Stairs", "SMOOTH_STAIRS", 0x7A7A7A, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "stone brick", drops: ["smooth stairs"]),
-        One(Mycelium, "Mycelium", "MYCEL", 0x6F6265, Means.None, Cube | Tag.Soil | Tag.Surfacing),
+        One(StoneBrickStairs, "Stone Brick Stairs", "SMOOTH_STAIRS", 0x7A7A7A, Means.Stair, Tag.StopsSight | Tag.Built | Tag.Buildable, cutFrom: "stone brick", drops: ["smooth stairs"]),
+        One(Mycelium, "Mycelium", "MYCEL", 0x6F6265, Means.None, Cube | Tag.Soil | Tag.Surfacing | Tag.Buildable),
         One(LilyPad, "Lily Pad", "WATER_LILY", 0x2C6B1E, Means.None, Tag.Growing | Tag.Passed, drops: ["water lily"], tint: TintChannel.Foliage),
-        One(NetherBricks, "Nether Bricks", "NETHER_BRICK", 0x2D171B, Means.None, Cube | Tag.Built, cutFrom: "nether brick"),
+        One(NetherBricks, "Nether Bricks", "NETHER_BRICK", 0x2D171B, Means.None, Cube | Tag.Built | Tag.Buildable, cutFrom: "nether brick"),
         One(NetherBrickFence, "Nether Brick Fence", "NETHER_FENCE", 0x2D171B, Means.None, Tag.Placed | Tag.Fence, drops: ["nether fence"]),
         One(NetherBrickStairs, "Nether Brick Stairs", "NETHER_BRICK_STAIRS", 0x2D171B, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "nether brick", drops: ["nether brick stairs"]),
         One(NetherWart, "Nether Wart", "NETHER_WARTS", 0x6E1417, Means.Growth, Tag.Growing | Tag.Passed, drops: ["nether stalk"]),
@@ -284,11 +284,11 @@ public static partial class Blocks
         One(Cauldron, "Cauldron", "CAULDRON", 0x4A4A4A, Means.Level, Tag.Placed | Tag.Built, drops: ["cauldron item"]),
         One(EndPortal, "End Portal", "ENDER_PORTAL", 0x0C0C14, Means.None, Tag.Placed),
         One(EndPortalFrame, "End Portal Frame", "ENDER_PORTAL_FRAME", 0x567C65, Means.Facing, Tag.Placed | Tag.Built),
-        One(EndStone, "End Stone", "ENDER_STONE", 0xDDDCA5, Means.None, Cube),
+        One(EndStone, "End Stone", "ENDER_STONE", 0xDDDCA5, Means.None, Cube | Tag.Buildable),
         One(DragonEgg, "Dragon Egg", "DRAGON_EGG", 0x12101A, Means.None, Tag.Placed),
         One(RedstoneLampOff, "Redstone Lamp (off)", "REDSTONE_LAMP_OFF", 0x6F4823, Means.None, Cube),
         One(RedstoneLamp, "Redstone Lamp", "REDSTONE_LAMP_ON", 0xB78453, Means.None, Cube),
-        Kinds(DoubleWoodenSlab, "WOOD_DOUBLE_STEP", Means.State, Cube | Tag.DoubleSlab | Tag.Built, kindBits: 7, kinds:
+        Kinds(DoubleWoodenSlab, "WOOD_DOUBLE_STEP", Means.State, Cube | Tag.DoubleSlab | Tag.Built | Tag.Buildable, kindBits: 7, kinds:
         [
             new(0, "Double Oak Wood Slab", 0xA2814E, CutFrom: "oak"),
             new(1, "Double Spruce Wood Slab", 0x725430, CutFrom: "spruce"),
@@ -297,7 +297,7 @@ public static partial class Blocks
             new(4, "Double Acacia Wood Slab", 0xA95C33, CutFrom: "acacia"),
             new(5, "Double Dark Oak Wood Slab", 0x422B14, CutFrom: "dark oak"),
         ]),
-        Kinds(WoodenSlab, "WOOD_STEP", Means.Half, Tag.StopsSight | Tag.Built, kindBits: 7, drops: ["wood step"], kinds:
+        Kinds(WoodenSlab, "WOOD_STEP", Means.Half, Tag.StopsSight | Tag.Built | Tag.Buildable, kindBits: 7, drops: ["wood step"], kinds:
         [
             new(0, "Oak Wood Slab", 0xA2814E, CutFrom: "oak"),
             new(1, "Spruce Wood Slab", 0x725430, CutFrom: "spruce"),
@@ -312,7 +312,7 @@ public static partial class Blocks
         One(EnderChest, "Ender Chest", "ENDER_CHEST", 0x23383A, Means.Front, Tag.Placed),
         One(TripwireHook, "Tripwire Hook", "TRIPWIRE_HOOK", 0x8A7754, Means.Facing, Tag.Placed | Tag.Passed, drops: ["tripwire hook"]),
         One(Tripwire, "Tripwire", "TRIPWIRE", 0x7A7A7A, Means.State, Tag.Placed | Tag.Passed, drops: ["string"]),
-        One(EmeraldBlock, "Emerald Block", "EMERALD_BLOCK", 0x51D975, Means.None, Cube | Tag.Built),
+        One(EmeraldBlock, "Emerald Block", "EMERALD_BLOCK", 0x51D975, Means.None, Cube | Tag.Built | Tag.Buildable),
         One(SpruceStairs, "Spruce Stairs", "SPRUCE_WOOD_STAIRS", 0x725430, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "spruce", drops: ["spruce wood stairs"]),
         One(BirchStairs, "Birch Stairs", "BIRCH_WOOD_STAIRS", 0xC4B078, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "birch", drops: ["birch wood stairs"]),
         One(JungleStairs, "Jungle Stairs", "JUNGLE_WOOD_STAIRS", 0x9A6E4D, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "jungle", drops: ["jungle wood stairs"]),
@@ -340,10 +340,10 @@ public static partial class Blocks
         One(ComparatorOff, "Comparator (off)", "REDSTONE_COMPARATOR_OFF", 0xA8A8A8, Means.Facing, Tag.Placed, drops: ["redstone comparator"]),
         One(Comparator, "Comparator", "REDSTONE_COMPARATOR_ON", 0xB4A8A8, Means.Facing, Tag.Placed, drops: ["redstone comparator"]),
         One(DaylightSensor, "Daylight Sensor", "DAYLIGHT_DETECTOR", 0x8A7A5C, Means.Power, Tag.Placed, drops: ["daylight detector"]),
-        One(RedstoneBlock, "Redstone Block", "REDSTONE_BLOCK", 0xA81E12, Means.None, Cube | Tag.Built),
+        One(RedstoneBlock, "Redstone Block", "REDSTONE_BLOCK", 0xA81E12, Means.None, Cube | Tag.Built | Tag.Buildable),
         One(NetherQuartzOre, "Nether Quartz Ore", "QUARTZ_ORE", 0xA5665E, Means.None, Cube | Tag.Ore, drops: ["quartz"]),
         One(Hopper, "Hopper", "HOPPER", 0x4A4A4A, Means.Front, Tag.Placed, drops: ["hopper"]),
-        Kinds(QuartzBlock, "QUARTZ_BLOCK", Means.PillarAxis, Cube | Tag.Built, kindBits: 7, kinds:
+        Kinds(QuartzBlock, "QUARTZ_BLOCK", Means.PillarAxis, Cube | Tag.Built | Tag.Buildable, kindBits: 7, kinds:
         [
             new(0, "Quartz Block", 0xECE9E2, CutFrom: "quartz"),
             new(1, "Chiseled Quartz Block", 0xE9E5DC, CutFrom: "quartz"),
@@ -352,7 +352,7 @@ public static partial class Blocks
         One(QuartzStairs, "Quartz Stairs", "QUARTZ_STAIRS", 0xECE9E2, Means.Stair, Tag.StopsSight, cutFrom: "quartz", drops: ["quartz stairs"]),
         One(ActivatorRail, "Activator Rail", "ACTIVATOR_RAIL", 0x8A6C50, Means.PoweredRail, Tag.Placed | Tag.Passed, drops: ["activator rail"]),
         One(Dropper, "Dropper", "DROPPER", 0x6F6F6F, Means.Front, Cube | Tag.Placed | Tag.Built),
-        Kinds(StainedClay, "STAINED_CLAY", Means.None, Cube | Tag.Built | Tag.Recoloured | Tag.Dyed, kindBits: 15, family: ("Stained Clay", 0xD1B2A1), kinds:
+        Kinds(StainedClay, "STAINED_CLAY", Means.None, Cube | Tag.Built | Tag.Recoloured | Tag.Dyed | Tag.Buildable, kindBits: 15, family: ("Stained Clay", 0xD1B2A1), kinds:
         [
             new(0, "White Stained Clay", 0xD1B2A1),
             new(1, "Orange Stained Clay", 0xA05325),
@@ -371,7 +371,7 @@ public static partial class Blocks
             new(14, "Red Stained Clay", 0x8E3C2E),
             new(15, "Black Stained Clay", 0x251710),
         ]),
-        Kinds(StainedGlassPane, "STAINED_GLASS_PANE", Means.None, Tag.Pane | Tag.Built | Tag.Recoloured | Tag.Dyed, kindBits: 15, family: ("Stained Glass Pane", 0xFFFFFF), drops: ["stained glass pane"], kinds:
+        Kinds(StainedGlassPane, "STAINED_GLASS_PANE", Means.None, Tag.Pane | Tag.Built | Tag.Recoloured | Tag.Dyed | Tag.Buildable, kindBits: 15, family: ("Stained Glass Pane", 0xFFFFFF), drops: ["stained glass pane"], kinds:
         [
             new(0, "White Stained Glass Pane", 0xFFFFFF),
             new(1, "Orange Stained Glass Pane", 0xD87F33),
@@ -390,30 +390,30 @@ public static partial class Blocks
             new(14, "Red Stained Glass Pane", 0x993333),
             new(15, "Black Stained Glass Pane", 0x191919),
         ]),
-        Kinds(Leaves2, "LEAVES_2", Means.State, Cube | Tag.Leaves, kindBits: 3, drops: ["sapling"], kinds:
+        Kinds(Leaves2, "LEAVES_2", Means.State, Cube | Tag.Leaves | Tag.Buildable, kindBits: 3, drops: ["sapling"], kinds:
         [
             new(0, "Acacia Leaves", 0x55772C, Tint: TintChannel.Foliage),
             new(1, "Dark Oak Leaves", 0x3E6E26, Tint: TintChannel.Foliage),
         ]),
-        Kinds(Log2, "LOG_2", Means.Axis, Cube | Tag.Log, kindBits: 3, kinds:
+        Kinds(Log2, "LOG_2", Means.Axis, Cube | Tag.Log | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Acacia Log", 0x9A5B40, CutFrom: "acacia"),
             new(1, "Dark Oak Log", 0x4E3E29, CutFrom: "dark oak"),
         ]),
         One(AcaciaStairs, "Acacia Stairs", "ACACIA_STAIRS", 0xA95C33, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "acacia", drops: ["acacia stairs"]),
         One(DarkOakStairs, "Dark Oak Stairs", "DARK_OAK_STAIRS", 0x422B14, Means.Stair, Tag.StopsSight | Tag.Built, cutFrom: "dark oak", drops: ["dark oak stairs"]),
-        One(SlimeBlock, "Slime Block", "SLIME_BLOCK", 0x78C05A, Means.None, Cube | Tag.Built),
+        One(SlimeBlock, "Slime Block", "SLIME_BLOCK", 0x78C05A, Means.None, Cube | Tag.Built | Tag.Buildable),
         One(Barrier, "Barrier", "BARRIER", 0xD42A2A, Means.None, Cube),
         One(IronTrapdoor, "Iron Trapdoor", "IRON_TRAPDOOR", 0xC4C4C4, Means.Trapdoor, Tag.StopsSight | Tag.Placed, drops: ["iron trapdoor"]),
-        Kinds(Prismarine, "PRISMARINE", Means.None, Cube | Tag.Built, kindBits: 3, kinds:
+        Kinds(Prismarine, "PRISMARINE", Means.None, Cube | Tag.Built | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Prismarine", 0x63AB9E),
             new(1, "Prismarine Bricks", 0x63A08F),
             new(2, "Dark Prismarine", 0x345A4F),
         ]),
-        One(SeaLantern, "Sea Lantern", "SEA_LANTERN", 0xACC7BE, Means.None, Cube | Tag.Built),
-        One(HayBale, "Hay Bale", "HAY_BLOCK", 0xA68D1A, Means.Axis, Cube | Tag.Built),
-        Kinds(Carpet, "CARPET", Means.None, Tag.Placed | Tag.Passed | Tag.Built | Tag.Recoloured | Tag.Dyed, kindBits: 15, family: ("Carpet", 0xDDDDDD), drops: ["carpet"], kinds:
+        One(SeaLantern, "Sea Lantern", "SEA_LANTERN", 0xACC7BE, Means.None, Cube | Tag.Built | Tag.Buildable),
+        One(HayBale, "Hay Bale", "HAY_BLOCK", 0xA68D1A, Means.Axis, Cube | Tag.Built | Tag.Buildable),
+        Kinds(Carpet, "CARPET", Means.None, Tag.Placed | Tag.Passed | Tag.Built | Tag.Recoloured | Tag.Dyed | Tag.Buildable, kindBits: 15, family: ("Carpet", 0xDDDDDD), drops: ["carpet"], kinds:
         [
             new(0, "White Carpet", 0xDDDDDD),
             new(1, "Orange Carpet", 0xDB7D3E),
@@ -432,9 +432,9 @@ public static partial class Blocks
             new(14, "Red Carpet", 0x963430),
             new(15, "Black Carpet", 0x191616),
         ]),
-        One(HardenedClay, "Hardened Clay", "HARD_CLAY", 0x975D43, Means.None, Cube | Tag.Built),
-        One(CoalBlock, "Coal Block", "COAL_BLOCK", 0x191919, Means.None, Cube | Tag.Built),
-        One(PackedIce, "Packed Ice", "PACKED_ICE", 0xA5C2F5, Means.None, Cube | Tag.Frozen),
+        One(HardenedClay, "Hardened Clay", "HARD_CLAY", 0x975D43, Means.None, Cube | Tag.Built | Tag.Buildable),
+        One(CoalBlock, "Coal Block", "COAL_BLOCK", 0x191919, Means.None, Cube | Tag.Built | Tag.Buildable),
+        One(PackedIce, "Packed Ice", "PACKED_ICE", 0xA5C2F5, Means.None, Cube | Tag.Frozen | Tag.Buildable),
         Kinds(DoublePlant, "DOUBLE_PLANT", Means.State, Tag.Growing | Tag.Passed, kindBits: 7, family: ("Double Plant", 0x6EA83E), drops: ["double plant"], tint: TintChannel.Grass, kinds:
         [
             new(0, "Sunflower", 0xDCC423),
@@ -447,7 +447,7 @@ public static partial class Blocks
         One(StandingBanner, "Banner", "STANDING_BANNER", 0xA2814E, Means.Rotation, Tag.Placed | Tag.Passed | Tag.Recoloured, drops: ["banner"]),
         One(WallBanner, "Wall Banner", "WALL_BANNER", 0xA2814E, Means.Front, Tag.Placed | Tag.Passed | Tag.Recoloured, drops: ["banner"]),
         One(DaylightSensorInverted, "Daylight Sensor (inverted)", "DAYLIGHT_DETECTOR_INVERTED", 0x7A6C50, Means.Power, Tag.Placed, drops: ["daylight detector"]),
-        Kinds(RedSandstone, "RED_SANDSTONE", Means.None, Cube | Tag.Built, kindBits: 3, kinds:
+        Kinds(RedSandstone, "RED_SANDSTONE", Means.None, Cube | Tag.Built | Tag.Buildable, kindBits: 3, kinds:
         [
             new(0, "Red Sandstone", 0xA5541D, CutFrom: "red sandstone"),
             new(1, "Chiseled Red Sandstone", 0xA2521B, CutFrom: "red sandstone"),
