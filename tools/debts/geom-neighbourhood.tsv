@@ -5,5 +5,3 @@ src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	2
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	4
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	2
-src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Square	2
-src/PgmStudio.Build/Render/Transect.cs	Transect.Beside	2

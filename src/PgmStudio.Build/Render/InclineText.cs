@@ -32,15 +32,10 @@ public static class InclineText
         int window = TerrainProfile.SlopeWindow)
     {
         if (surface.Count == 0) return null;
-        every = Math.Clamp(every, 1, 8);
         window = Math.Max(1, window);
 
-        var extent = ColumnRect.Around(surface.Keys);
-        int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
-
-        var width = (maxX - minX) / every + 1;
-        var height = (maxZ - minZ) / every + 1;
-        var glyph = new char[width, height];
+        var sampled = SampledCells.Of(surface, every);
+        var glyphs = new char[sampled.Cells.Area];
 
         // How much ground stands in each ten degrees, which is what says whether a cut lands where the
         // author thinks it does. A distribution is the reading here — the picture says where, this says how
@@ -48,41 +43,26 @@ public static class InclineText
         var decade = new int[9];
         var ground = 0;
 
-        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
-        for (var row = 0; row < height; row++)
-            for (var col = 0; col < width; col++)
-            {
-                int x = minX + col * every, z = minZ + row * every;
-                if (!surface.ContainsKey((x, z))) { glyph[col, row] = ' '; continue; }
-
-                var angle = SurfaceGradient.Degrees(surface, x, z, window);
-                var tens = Math.Clamp(angle / 10, 0, 8);
-                decade[tens]++;
-                ground++;
-                glyph[col, row] = (char)('0' + tens);
-
-                var owner = topOnGround(x, z)?.Piece;
-                if (owner?.Built == true)
-                    glyph[col, row] = 'H';
-                else if (owner?.Kind == PieceKinds.Fluid)
-                    glyph[col, row] = '~';
-            }
-
-        foreach (var marker in markers)
+        var standing = SampledCells.Standing(provenance);
+        foreach (var cell in sampled.Cells.Cells())
         {
-            var col = FloorDiv(marker.X - minX, every);
-            var row = FloorDiv(marker.Z - minZ, every);
-            if (col < 0 || col >= width || row < 0 || row >= height) continue;
-            glyph[col, row] = marker.Kind == PieceKinds.Spawn ? '@' : '!';
+            var (block, index) = (sampled.Block(cell), sampled.Cells.IndexOf(cell));
+            if (!surface.ContainsKey(block)) { glyphs[index] = ' '; continue; }
+
+            var tens = Math.Clamp(SurfaceGradient.Degrees(surface, block.X, block.Z, window) / 10, 0, 8);
+            decade[tens]++;
+            ground++;
+            glyphs[index] = standing(block) ?? (char)('0' + tens);
         }
+        sampled.Mark(glyphs, markers);
 
         var text = new System.Text.StringBuilder();
-        text.Append($"INCLINE  1 char = {every}x{every} blocks (the top-left block of each)  ")
-            .Append($"x {minX}..{minX + (width - 1) * every} across, z {minZ}..{minZ + (height - 1) * every} down\n");
+        text.Append($"INCLINE  1 char = {sampled.Every}x{sampled.Every} blocks (the top-left block of each)  ")
+            .Append(sampled.Extent);
         text.Append($"KEY  char = tens of degrees from level, read {window} cell(s) either side: ")
             .Append("0 = 0..9°, 4 = 40..49°, 8 = 80°+;  H house or hall  ~ water or lava  @ spawn point  ")
             .Append("! goal  space = void\n");
-        TextGrid.Frame(text, minX, minZ, width, height, every, (col, row) => glyph[col, row]);
+        sampled.Write(text, glyphs);
 
         if (ground > 0)
         {
@@ -96,6 +76,4 @@ public static class InclineText
         }
         return text.ToString();
     }
-
-    private static int FloorDiv(int value, int by) => (int)Math.Floor(value / (double)by);
 }

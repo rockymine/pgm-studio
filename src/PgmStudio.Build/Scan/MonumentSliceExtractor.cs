@@ -49,11 +49,7 @@ public static class MonumentSliceExtractor
     // slice with the wool on its head — it's associated by this vertical reach, not just its feet cell.
     public const int EntityReach = 2;
 
-    // Offsets relative to the monument block: ±1 horizontally, ±2 vertically. Emitted top-down so a
-    // dump reads like looking at the column from above.
-    private static readonly int[] DyOrder = [2, 1, 0, -1, -2];
-    private static readonly int[] DzOrder = [-1, 0, 1];
-    private static readonly int[] DxOrder = [-1, 0, 1];
+    private static readonly int[] TopDown = [2, 1, 0, -1, -2];
 
     /// <summary>Extract every monument's slice from one map's chunks. The chunks are scanned once;
     /// blocks, tile entities and entities falling inside any slice are indexed by world coordinate.</summary>
@@ -64,12 +60,11 @@ public static class MonumentSliceExtractor
         var needed = new HashSet<(int, int, int)>();
         var footprint = new HashSet<Column>();
         foreach (var m in monuments)
-            foreach (var dz in DzOrder)
-                foreach (var dx in DxOrder)
-                {
-                    footprint.Add((m.CenterX + dx, m.CenterZ + dz));
-                    foreach (var dy in DyOrder) needed.Add((m.CenterX + dx, m.CenterY + dy, m.CenterZ + dz));
-                }
+            foreach (var cell in Beside(m).Cells())
+            {
+                footprint.Add(cell);
+                foreach (var dy in TopDown) needed.Add((cell.X, m.CenterY + dy, cell.Z));
+            }
 
         var (blockMap, tileList, entityList) = RegionScan.Read(chunks, (x, y, z) => needed.Contains((x, y, z)));
         var blocks = blockMap;
@@ -83,7 +78,7 @@ public static class MonumentSliceExtractor
         foreach (var m in monuments)
             foreach (var (fx, fy, fz, en) in candidates)
             {
-                if (Math.Abs(fx - m.CenterX) > 1 || Math.Abs(fz - m.CenterZ) > 1) continue;
+                if (!Beside(m).Contains(fx, fz)) continue;
                 int? attachY = null;
                 for (var y = (int)Math.Floor(fy); y <= (int)Math.Floor(fy + EntityReach); y++)
                 {
@@ -97,38 +92,40 @@ public static class MonumentSliceExtractor
 
         var rows = new List<MonumentSliceCell>(monuments.Count * CellsPerMonument);
         foreach (var m in monuments)
-            foreach (var dy in DyOrder)
-                foreach (var dz in DzOrder)
-                    foreach (var dx in DxOrder)
+            foreach (var dy in TopDown)
+                foreach (var cell in Beside(m).Cells())
+                {
+                    var (dx, dz) = new Column(m.CenterX, m.CenterZ).OffsetTo(cell);
+                    var (wx, wy, wz) = (cell.X, m.CenterY + dy, cell.Z);
+                    var (id, data) = blocks.GetValueOrDefault((wx, wy, wz), (0, 0));
+
+                    string? tileId = null, signText = null, tileJson = null;
+                    if (tiles.TryGetValue((wx, wy, wz), out var te))
                     {
-                        var (wx, wy, wz) = (m.CenterX + dx, m.CenterY + dy, m.CenterZ + dz);
-                        var (id, data) = blocks.GetValueOrDefault((wx, wy, wz), (0, 0));
-
-                        string? tileId = null, signText = null, tileJson = null;
-                        if (tiles.TryGetValue((wx, wy, wz), out var te))
-                        {
-                            tileId = Str(te.Get("id"));
-                            tileJson = NbtToJson(te);
-                            if (tileId == "Sign") signText = ReadSignText(te);
-                        }
-
-                        string? entityIds = null, entityJson = null;
-                        if (entitiesByCell.TryGetValue((m.MonumentId, wx, wy, wz), out var ents) && ents.Count > 0)
-                        {
-                            entityIds = string.Join(",", ents.Select(e => Str(e.Get("id")) ?? "?"));
-                            entityJson = JsonSerializer.Serialize(ents.Select(NbtToObj).ToList());
-                        }
-
-                        rows.Add(new MonumentSliceCell(
-                            m.MapSlug, m.WoolId, m.WoolColor, m.MonumentId, m.Team,
-                            m.CenterX, m.CenterY, m.CenterZ,
-                            dx, dy, dz, wx, wy, wz,
-                            id, data, Blocks.Name(id, data),
-                            IsMonument: dx == 0 && dy == 0 && dz == 0, IsAir: id == 0,
-                            tileId, signText, tileJson, entityIds, entityJson));
+                        tileId = Str(te.Get("id"));
+                        tileJson = NbtToJson(te);
+                        if (tileId == "Sign") signText = ReadSignText(te);
                     }
+
+                    string? entityIds = null, entityJson = null;
+                    if (entitiesByCell.TryGetValue((m.MonumentId, wx, wy, wz), out var ents) && ents.Count > 0)
+                    {
+                        entityIds = string.Join(",", ents.Select(e => Str(e.Get("id")) ?? "?"));
+                        entityJson = JsonSerializer.Serialize(ents.Select(NbtToObj).ToList());
+                    }
+
+                    rows.Add(new MonumentSliceCell(
+                        m.MapSlug, m.WoolId, m.WoolColor, m.MonumentId, m.Team,
+                        m.CenterX, m.CenterY, m.CenterZ,
+                        dx, dy, dz, wx, wy, wz,
+                        id, data, Blocks.Name(id, data),
+                        IsMonument: dx == 0 && dy == 0 && dz == 0, IsAir: id == 0,
+                        tileId, signText, tileJson, entityIds, entityJson));
+                }
         return rows;
     }
+
+    private static ColumnRect Beside(MonumentTarget monument) => new Column(monument.CenterX, monument.CenterZ).Within(1);
 
     /// <summary>Decode a sign's four text lines (1.8 JSON text components) into newline-joined plain
     /// text — this is where authors write the wool colour (e.g. "Green Wool"). Legacy raw strings pass

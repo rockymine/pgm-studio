@@ -541,7 +541,8 @@ material, and the block keeps its owner.
 **A fluid is a stamp of up to five parts.** `opened` is the ground it takes away, `bed` the floor it lies on, `fluid` the
 water or lava, `bank` the shore, and `fall` the water that runs off the edge of the ground. `FluidSite` reads the columns,
 the level and the shore off the ground, and `FluidRecipe` builds the parts. Every copy is a piece of its own, and no bank
-lies where another copy of the same fluid takes the ground.
+lies where another copy of the same fluid takes the ground. The water of the
+modifier stack is one piece over the whole map, and its bed and bank are their own mirror image.
 
 **Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A

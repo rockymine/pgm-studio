@@ -147,13 +147,10 @@ public static class Transect
         var seen = new HashSet<PieceId>();
         var clear = HeightDifference.AtLeast(provenance, 1);
         foreach (var station in stations)
-            for (var dz = -radius; dz <= radius; dz++)
-                for (var dx = -radius; dx <= radius; dx++)
-                {
-                    foreach (var (id, _, _) in provenance.StackAt(station.X + dx, station.Z + dz))
-                        if (!id.OfTheGround && !clear.Contains(id) && seen.Add(id))
-                            near.Add(new Neighbour(id.Kind, id.Unit, id.Image, station.X + dx, station.Z + dz));
-                }
+            foreach (var cell in station.Within(radius).Cells())
+                foreach (var (id, _, _) in provenance.StackAt(cell.X, cell.Z))
+                    if (!id.OfTheGround && !clear.Contains(id) && seen.Add(id))
+                        near.Add(new Neighbour(id.Kind, id.Unit, id.Image, cell.X, cell.Z));
         return near;
     }
 

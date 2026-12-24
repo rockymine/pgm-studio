@@ -47,12 +47,8 @@ public static class MirrorReport
         bool SameMaterial(Column a, Column b) =>
             made.GetValueOrDefault(a) == made.GetValueOrDefault(b);
 
-        bool Pairs(Func<Column, Column, bool> same, Column cell)
-        {
-            for (var k = 1; k < fold.Order; k++)
-                if (!same(cell, fold.ImageCell(cell.X, cell.Z, k))) return false;
-            return true;
-        }
+        var copies = fold.Copies;
+        bool Pairs(Func<Column, Column, bool> same, Column cell) => copies.All(copy => same(cell, copy.ToMap(cell)));
 
         List<Column> paired = [], unpaired = [], repainted = [];
         foreach (var cell in spans.Keys.Order())
