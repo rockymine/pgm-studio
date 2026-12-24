@@ -256,20 +256,5 @@ public static class DressingScope
             .SelectMany(at => symmetry.Images(at.Tree.ToFrame()).Select(copy => (copy.Origin.X, copy.Origin.Z, at.Radius)))];
     }
 
-    private static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, tree.Seed));
-
-    /// <summary>The cells the trees, boulders, objects and buildings stand on, copies included.</summary>
-    public static IReadOnlyList<Column> DecorCells(string layoutJson)
-    {
-        var carries = SymmetryOf(layoutJson).Images(default).ToList();
-        return [.. PropsOf(layoutJson).Select(StandsOn)
-            .SelectMany(cells => carries.SelectMany(carry => cells.Select(cell => (Column)carry.ToMap(cell))))];
-    }
-
-    private static List<Column> StandsOn(PlacedProp prop) => prop switch
-    {
-        TreeProp or BoulderProp or RecipeProp => [((IPointPlacement)prop).ToFrame().Origin],
-        HouseProp house when house.Plan() is { } plan => [.. plan.Cells],
-        _ => [],
-    };
+    internal static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, tree.Seed));
 }

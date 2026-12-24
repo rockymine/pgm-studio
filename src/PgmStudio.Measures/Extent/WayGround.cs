@@ -5,20 +5,21 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Measures;
 
-/// <summary>The ways between every two spawns and goals of a board, and the ground they cover.</summary>
+/// <summary>The ways between the spawns and goals of a board, and their ground.</summary>
 /// <param name="Land">The ground of the board.</param>
 /// <param name="Walked">The ground the ways run over.</param>
 /// <param name="Places">Each spawn and goal, one to a seat.</param>
 /// <param name="Ends">The two ends of each way that was found.</param>
 /// <param name="Covering">How many ways cover each cell of the walked ground.</param>
+/// <param name="Dressed">The columns a path is painted on, or that a tree, boulder, house or object covers.</param>
 public sealed record GroundWays(Columns Land, WalkGround Walked, IReadOnlyList<Seated> Places,
-    IReadOnlyList<(WalkPlace From, WalkPlace To)> Ends, IReadOnlyDictionary<Column, int> Covering)
+    IReadOnlyList<(WalkPlace From, WalkPlace To)> Ends, IReadOnlyDictionary<Column, int> Covering, Columns Dressed)
 {
     /// <summary>Whether a way covers <paramref name="cell"/> or a spawn or goal stands near it.</summary>
     public bool Uses(Column cell) => Covering.ContainsKey(cell) || Places.Any(place => cell.StepsTo(place.Seat.Cell) <= WayGround.UsedRound / Walked.BlocksPerCell);
 
-    /// <summary>The ground on no way.</summary>
-    public Columns Off => Columns.Of(Land.Where(column => !Uses(Column.CellHolding(column.X, column.Z, Walked.BlocksPerCell))));
+    /// <summary>The ground on no way that nothing is placed on.</summary>
+    public Columns Off => Columns.Of(Land.Except(Dressed).Where(column => !Uses(Column.CellHolding(column.X, column.Z, Walked.BlocksPerCell))));
 }
 
 /// <summary>The ground the ways over a board cover, with every detour of up to <see cref="Walk.Detour"/> blocks.</summary>
@@ -37,10 +38,11 @@ public static class WayGround
             var ways = fields.SelectMany((from, index) => fields.Skip(index + 1).Select(to => (from: from.Seat, to: to.Seat, Covered: Walk.Corridor(from.Costs, to.Costs, to.Seat, Walk.Detour))))
                 .Where(way => way.Covered.Count > 0).ToList();
             var covering = ways.SelectMany(way => way.Covered.Select(place => (Column)place.Cell).Distinct()).CountBy(cell => cell).ToDictionary();
-            return new GroundWays(land, ground, places, [.. ways.Select(way => (way.from, way.to))], covering);
+            return new GroundWays(land, ground, places, [.. ways.Select(way => (way.from, way.to))], covering,
+                space.Layout?.Dressed ?? Subject.Dressed(space.Record));
         });
 
-    /// <summary>The ground on no way between two spawns or goals, beside all of it, or null without a goal.</summary>
+    /// <summary>The ground on no way that nothing is placed on, beside all of it, or null without a goal.</summary>
     public static (Columns Off, int Ground)? Off(Space space) =>
         Between(space) is { } ways && ways.Places.Any(place => place.Role != PlayRole.Start) ? (ways.Off, ways.Land.Count) : null;
 

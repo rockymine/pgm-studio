@@ -26,7 +26,7 @@ public sealed class CoverageReadsTests
         """;
 
     [Test]
-    public async Task Dead_ground_is_the_ground_on_no_way_whatever_stands_on_it()
+    public async Task The_dead_ground_of_the_coverage_is_the_ground_the_criterion_counts()
     {
         var compiled = Fixtures.Compiled("two-teams-two-wools");
         var layout = compiled.GetProperty("layout").GetRawText();
@@ -34,12 +34,9 @@ public sealed class CoverageReadsTests
         var space = MapWalk.Built(BuiltWorlds.Of(layout, intent), new Dict { ["name"] = "m", ["version"] = "1.0.0" }, new MapDocuments(intent, layout, null)).Space!;
         var (off, ground) = WayGround.Off(space)!.Value;
 
-        var bare = CoverageReads.OfBuilt(space, []);
-        var dressed = CoverageReads.OfBuilt(space, [off.First()]);
-
-        await Assert.That((bare.DeadCells, bare.GroundCells, bare.DecoratedCells)).IsEqualTo((off.Count, ground, 0));
-        await Assert.That(dressed.DeadCells).IsEqualTo(off.Count);
-        await Assert.That(dressed.DecoratedCells).IsGreaterThan(0);
+        var read = CoverageReads.OfBuilt(space);
+        await Assert.That((read.DeadCells, read.GroundCells)).IsEqualTo((off.Count, ground));
+        await Assert.That(read.ReachedCells + read.DecoratedCells + read.DeadCells).IsEqualTo(ground);
     }
 
     [Test]
@@ -51,7 +48,7 @@ public sealed class CoverageReadsTests
         GroundCoverage.Result Walk(Dict judged)
         {
             walks++;
-            return GroundCoverage.Read(judged, RegionFootprint.ReaderOf(judged), BuiltWalk.Ground(world, judged), [], []);
+            return GroundCoverage.Read(judged, RegionFootprint.ReaderOf(judged), BuiltWalk.Ground(world, judged), []);
         }
 
         var first = CoverageReads.Of(world, doc, () => Walk(doc));

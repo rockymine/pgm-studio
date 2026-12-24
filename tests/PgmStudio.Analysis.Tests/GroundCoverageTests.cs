@@ -8,7 +8,7 @@ namespace PgmStudio.Analysis.Tests;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
-/// The coverage read: the traffic corridors between waypoints, each waypoint's ring, the decorated fringe,
+/// The coverage read: the traffic corridors between waypoints, each waypoint's ring,
 /// and the dead ground left over — asserted on a board built to have exactly one dead place, so the classes
 /// and the patch report are checkable by construction.
 /// </summary>
@@ -16,8 +16,8 @@ public sealed class GroundCoverageTests
 {
     /// <summary>The coverage of a scanned board over its own walk ground.</summary>
     private static GroundCoverage.Result Covered(Dict data, SegmentIndex? segments,
-        IReadOnlyList<Column> propCells, ColumnRect? bbox = null)
-        => GroundCoverage.Read(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, segments, bbox), propCells);
+        ColumnRect? bbox = null)
+        => GroundCoverage.Read(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, segments, bbox));
 
     /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
     /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>
@@ -55,10 +55,10 @@ public sealed class GroundCoverageTests
     [Test]
     public async Task The_strip_the_match_walks_is_reached_and_the_plateau_off_it_is_dead()
     {
-        var res = Covered(Board, Flat(Ground()), [], bbox: new(-10, -10, 70, 50));
+        var res = Covered(Board, Flat(Ground()), bbox: new(-10, -10, 70, 50));
 
         await Assert.That(res.HaveRoutes).IsTrue();
-        await Assert.That(res.ReachedCells + res.DeadCells).IsEqualTo(res.GroundCells);
+        await Assert.That(res.ReachedCells + res.DecoratedCells + res.DeadCells).IsEqualTo(res.GroundCells);
         // the strip between the waypoints is inside the corridor, so nothing on it is dead
         await Assert.That(res.DeadCells).IsGreaterThan(300);       // the plateau
         await Assert.That(res.DecoratedCells).IsEqualTo(0);        // nothing was placed anywhere
@@ -70,25 +70,13 @@ public sealed class GroundCoverageTests
     }
 
     [Test]
-    public async Task A_prop_on_the_plateau_turns_its_surroundings_decorated_but_not_reached()
-    {
-        var bare = Covered(Board, Flat(Ground()), [], bbox: new(-10, -10, 70, 50));
-        var dressed = Covered(Board, Flat(Ground()), [(30, 30)], bbox: new(-10, -10, 70, 50));
-
-        await Assert.That(dressed.DecoratedCells).IsGreaterThan(0);
-        await Assert.That(dressed.DeadCells).IsEqualTo(bare.DeadCells);
-        // decoration is scenery, not traffic — the reached ground is unchanged by it
-        await Assert.That(dressed.ReachedCells).IsEqualTo(bare.ReachedCells);
-    }
-
-    [Test]
     public async Task A_board_that_is_all_corridor_reports_no_dead_ground()
     {
         // The strip alone: every cell within the corridor margin or a waypoint ring.
         var surface = new HashSet<Column>();
         for (var x = 0; x <= 60; x++) for (var z = 0; z <= 6; z++) surface.Add((x, z));
 
-        var res = Covered(Board, Flat(surface), [], bbox: new(-10, -10, 70, 20));
+        var res = Covered(Board, Flat(surface), bbox: new(-10, -10, 70, 20));
 
         await Assert.That(res.DeadCells).IsEqualTo(0);
         await Assert.That(res.DeadPatches).IsEmpty();
@@ -115,7 +103,7 @@ public sealed class GroundCoverageTests
     [Test]
     public async Task Both_ways_round_a_hole_are_walked_where_one_path_would_pick_a_side()
     {
-        var res = Covered(RingBoard, Flat(RingGround()), [], bbox: new(-8, -8, 48, 30));
+        var res = Covered(RingBoard, Flat(RingGround()), bbox: new(-8, -8, 48, 30));
         int At(int x, int z) => (z - res.MinZ) * res.Width + (x - res.MinX);
 
         // The two arms are the two ways round. A dilated single geodesic has to commit to one of them, and
@@ -158,7 +146,7 @@ public sealed class GroundCoverageTests
     [Test]
     public async Task A_way_across_the_middle_is_walked_even_where_no_objective_stands_near_it()
     {
-        var res = Covered(TwoSidedBoard, Flat(TwoSidedGround()), [], bbox: new(-8, -8, 68, 48));
+        var res = Covered(TwoSidedBoard, Flat(TwoSidedGround()), bbox: new(-8, -8, 68, 48));
         int At(int x, int z) => (z - res.MinZ) * res.Width + (x - res.MinX);
 
         // Both spawns are in the north, so every spawn-to-spawn journey takes the north crossing. The south
@@ -171,7 +159,7 @@ public sealed class GroundCoverageTests
     [Test]
     public async Task Every_waypoint_is_named_with_the_kind_of_place_it_is()
     {
-        var res = Covered(TwoSidedBoard, Flat(TwoSidedGround()), [], bbox: new(-8, -8, 68, 48));
+        var res = Covered(TwoSidedBoard, Flat(TwoSidedGround()), bbox: new(-8, -8, 68, 48));
 
         await Assert.That(res.Markers.Count(marker => marker.Kind == "spawn")).IsEqualTo(2);
         await Assert.That(res.Markers.Any(marker => marker.Kind == "crossing")).IsTrue();
@@ -186,7 +174,7 @@ public sealed class GroundCoverageTests
     [Test]
     public async Task The_route_never_claims_a_cell_the_read_called_void()
     {
-        var res = Covered(Board, Flat(Ground()), [], bbox: new(-10, -10, 70, 50));
+        var res = Covered(Board, Flat(Ground()), bbox: new(-10, -10, 70, 50));
 
         var ground = Ground();
         for (var i = 0; i < res.Cells.Length; i++)
@@ -198,7 +186,7 @@ public sealed class GroundCoverageTests
     [Test]
     public async Task Traffic_counts_the_journeys_rather_than_answering_whether_any()
     {
-        var res = Covered(Board, Flat(Ground()), [], bbox: new(-10, -10, 70, 50));
+        var res = Covered(Board, Flat(Ground()), bbox: new(-10, -10, 70, 50));
         int At(int x, int z) => (z - res.MinZ) * res.Width + (x - res.MinX);
 
         await Assert.That(res.Journeys).IsGreaterThan(0);
@@ -214,7 +202,7 @@ public sealed class GroundCoverageTests
     {
         // The plateau is walkable and hangs off the middle of the strip: reaching it and coming back costs
         // far more than the twenty blocks a player will spend, so no journey claims it.
-        var res = Covered(Board, Flat(Ground()), [], bbox: new(-10, -10, 70, 50));
+        var res = Covered(Board, Flat(Ground()), bbox: new(-10, -10, 70, 50));
         int At(int x, int z) => (z - res.MinZ) * res.Width + (x - res.MinX);
 
         await Assert.That(res.Cells[At(30, 30)]).IsEqualTo(GroundCoverage.Dead);

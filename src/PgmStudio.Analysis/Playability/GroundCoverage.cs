@@ -17,7 +17,7 @@ using Dict = Dictionary<string, object?>;
 /// team defends — along shortest walks over the navigable ground, so those walks, widened the way a path's
 /// band claims more than its own centerline, are the ground the match actually uses. Around each waypoint a fight needs room, so each
 /// claims its own ring. Everything else the terrain offers is then one of two things: <b>decorated</b> —
-/// within reach of a prop someone placed, scenery a player at least looks at — or <b>dead</b>: ground with no
+/// under a tree, boulder, house or object someone placed, or painted as a path — or <b>dead</b>: ground with no
 /// route through it, no objective near it and nothing on it. A destroy board may decorate its dead ground; a
 /// board whose dead share is large is a board that is too big for what it plays.</para>
 ///
@@ -31,10 +31,6 @@ public static class GroundCoverage
     /// <summary>The ground a waypoint claims for itself — the ring a fight over it happens on, the same ten
     /// blocks the goal standoff keeps props out of.</summary>
     public const int PoiRadius = 10;
-
-    /// <summary>How far one prop decorates around itself — the ground a tree or a rock makes worth looking
-    /// at, which is smaller than the ground a fight needs.</summary>
-    public const int PropRadius = 4;
 
     /// <summary>Dead patches smaller than this are slivers between corridors, not places — counted in the
     /// totals but not named.</summary>
@@ -88,7 +84,7 @@ public static class GroundCoverage
 
     /// <summary>Which ground its journeys use, one cell a column; <paramref name="declared"/> are goals the document cannot carry yet.</summary>
     public static Result Read(Dict data, IRegionReader regions, WalkGround walked,
-        IReadOnlyList<Column> propCells, IReadOnlyList<NavPoint>? declared = null)
+        IReadOnlyList<NavPoint>? declared = null)
     {
         var box = walked.Bounds;
 
@@ -148,7 +144,7 @@ public static class GroundCoverage
         var used = new HashSet<Column>(traffic.Keys);
         used.UnionWith(Dilated([.. waypoints], PoiRadius));
 
-        return Classed(box, walked.Ground.Select(place => (Column)place.Cell).Distinct(), used.Contains, traffic, journeys, routeCells, markers, propCells);
+        return Classed(box, walked.Ground.Select(place => (Column)place.Cell).Distinct(), used.Contains, traffic, journeys, routeCells, markers);
 
         static HashSet<Column> Dilated(IReadOnlyCollection<Column> seeds, int radius)
         {
@@ -169,13 +165,14 @@ public static class GroundCoverage
     /// <param name="journeys">How many ways were walked.</param>
     /// <param name="route">The cells of the shortest ways.</param>
     /// <param name="markers">The places the ways were walked between.</param>
-    /// <param name="propCells">The cells a prop stands on.</param>
+    /// <param name="dressed">The cells something is placed or painted on, or null for none.</param>
     public static Result Classed(ColumnRect box, IEnumerable<Column> ground, Func<Column, bool> used, IReadOnlyDictionary<Column, int> traffic,
-        int journeys, IReadOnlyCollection<Column> route, IReadOnlyList<Marker> markers, IReadOnlyList<Column> propCells)
+        int journeys, IReadOnlyCollection<Column> route, IReadOnlyList<Marker> markers, Columns? dressed = null)
     {
         var standing = Columns.Of(ground.Where(box.Contains));
-        var dead = Columns.Of(standing.Where(cell => !used(cell)));
-        var decorated = Columns.Of(propCells.SelectMany(prop => prop.Within(PropRadius).Cells())).Intersect(dead);
+        var unused = Columns.Of(standing.Where(cell => !used(cell)));
+        var decorated = dressed?.Intersect(unused) ?? Columns.Empty;
+        var dead = unused.Except(decorated);
 
         var cells = new byte[box.Area];
         foreach (var cell in standing) cells[box.IndexOf(cell)] = Reached;
@@ -193,7 +190,7 @@ public static class GroundCoverage
         foreach (var (cell, count) in traffic.Where(cell => box.Contains(cell.Key))) trafficGrid[box.IndexOf(cell)] = count;
 
         return new Result(box.MinX, box.MinZ, box.Width, box.Depth, cells,
-            standing.Count, standing.Count - dead.Count, decorated.Count, dead.Count,
+            standing.Count, standing.Count - unused.Count, decorated.Count, dead.Count,
             standing.Count == 0 ? 0 : (double)dead.Count / standing.Count,
             patches, unnamed, route.Count > 0, trafficGrid, journeys, markers);
     }
