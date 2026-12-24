@@ -1204,8 +1204,7 @@ public static class SketchRasterizer
            && (HeightModes.All.Contains(shape.HeightMode?.ToLowerInvariant()) || ShapeLoft.Is(shape) || SideLoft.Is(shape)
                || ShapeMesh.Is(shape));
 
-    /// <summary>The word a standing shape's top is measured by, <c>level</c> where it states none. Null for a mesh
-    /// and for ordinary ground.</summary>
+    /// <summary>The word a standing shape's top is measured by, or null for a mesh and for ordinary ground.</summary>
     internal static string? StandingMode(SketchShape shape)
         => !IsErected(shape) || ShapeMesh.Is(shape) ? null
          : shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : HeightModes.Level;
