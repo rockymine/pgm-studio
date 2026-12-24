@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Change;
 
@@ -48,6 +49,8 @@ internal sealed class AreaView
 /// a shifted position without seeing its own change.</summary>
 internal sealed class Ground
 {
+    private static readonly Vec3 ToLowCorner = new(-0.5, 0, -0.5);
+
     private Dictionary<Column, int>? _index;
 
     public double[] Heights { get; }
@@ -60,21 +63,21 @@ internal sealed class Ground
     public Ground(double[] heights, double[] xs, double[] zs, double[]? standing = null) =>
         (Heights, Xs, Zs, Standing) = ((double[])heights.Clone(), xs, zs, standing);
 
-    /// <summary>The index of the column standing in cell (<paramref name="cellX"/>, <paramref name="cellZ"/>), or -1.</summary>
-    public int IndexAt(int cellX, int cellZ)
+    /// <summary>The index of the column standing in <paramref name="cell"/>, or -1.</summary>
+    public int IndexAt(Column cell)
     {
         if (_index is null)
         {
             _index = new Dictionary<Column, int>(Heights.Length);
-            for (var i = 0; i < Heights.Length; i++) _index[((int)Math.Floor(Xs[i]), (int)Math.Floor(Zs[i]))] = i;
+            for (var i = 0; i < Heights.Length; i++) _index[Column.Holding(Xs[i], Zs[i])] = i;
         }
-        return _index.TryGetValue((cellX, cellZ), out var found) ? found : -1;
+        return _index.TryGetValue(cell, out var found) ? found : -1;
     }
 
     /// <summary>The height of the column the point falls in, or null over no ground.</summary>
     public double? HeightAt(double x, double z)
     {
-        var at = IndexAt((int)Math.Floor(x), (int)Math.Floor(z));
+        var at = IndexAt(Column.Holding(x, z));
         return at < 0 ? null : Heights[at];
     }
 
@@ -84,7 +87,7 @@ internal sealed class Ground
         var places = new List<double[]>();
         foreach (var (from, to) in line.Points.Zip(line.Points.Skip(1)))
         {
-            var samples = Math.Max(1, (int)double.Hypot(to[0] - from[0], to[1] - from[1]));
+            var samples = Math.Max(1, (int)Polyline.Length([from, to]));
             for (var k = 0; k < samples; k++)
             {
                 var along = (double)k / samples;
@@ -102,12 +105,13 @@ internal sealed class Ground
     /// reads as <paramref name="fallback"/>.</summary>
     public double Sample(double x, double z, double fallback)
     {
-        double gridX = x - 0.5, gridZ = z - 0.5;
-        int cellX = (int)Math.Floor(gridX), cellZ = (int)Math.Floor(gridZ);
+        var (gridX, gridZ) = ToLowCorner.Moves(x, z);
+        var low = Column.Holding(gridX, gridZ);
+        var (cellX, cellZ) = low;
         double blendX = gridX - cellX, blendZ = gridZ - cellZ;
         double Corner(int dx, int dz)
         {
-            var at = IndexAt(cellX + dx, cellZ + dz);
+            var at = IndexAt(low.Shifted(dx, dz));
             return at < 0 ? fallback : Heights[at];
         }
         var near = Corner(0, 0) * (1 - blendX) + Corner(1, 0) * blendX;
