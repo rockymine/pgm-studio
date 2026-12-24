@@ -13,12 +13,7 @@ public sealed class LoadoutStore(PgmDb db)
     public Task<ChestLoadoutRow?> GetAsync(long id, CancellationToken ct = default)
         => db.ChestLoadouts.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public async Task<long> CreateAsync(ChestLoadoutRow loadout, CancellationToken ct = default)
-    {
-        loadout.CreatedAt = DateTime.UtcNow;
-        loadout.OwnerUuid ??= db.Writer;
-        return await db.InsertWithInt64IdentityAsync(loadout, token: ct);
-    }
+    public Task<long> CreateAsync(ChestLoadoutRow loadout, CancellationToken ct = default) => db.InsertMadeAsync(loadout, ct);
 
     public async Task<bool> UpdateAsync(long id, ChestLoadoutRow loadout, CancellationToken ct = default)
         => await db.ChestLoadouts.Where(r => r.Id == id)

@@ -24,12 +24,7 @@ public sealed class PropStyleStore(PgmDb db)
     public Task<TreeStyleRow?> GetTreeAsync(long id, CancellationToken ct = default)
         => db.TreeStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public async Task<long> CreateTreeAsync(TreeStyleRow tree, CancellationToken ct = default)
-    {
-        tree.CreatedAt = DateTime.UtcNow;
-        tree.OwnerUuid ??= db.Writer;
-        return await db.InsertWithInt64IdentityAsync(tree, token: ct);
-    }
+    public Task<long> CreateTreeAsync(TreeStyleRow tree, CancellationToken ct = default) => db.InsertMadeAsync(tree, ct);
 
     public async Task<bool> UpdateTreeAsync(long id, TreeStyleRow tree, CancellationToken ct = default)
         => await db.TreeStyles.Where(r => r.Id == id)
@@ -56,12 +51,7 @@ public sealed class PropStyleStore(PgmDb db)
     public Task<BoulderStyleRow?> GetBoulderAsync(long id, CancellationToken ct = default)
         => db.BoulderStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public async Task<long> CreateBoulderAsync(BoulderStyleRow boulder, CancellationToken ct = default)
-    {
-        boulder.CreatedAt = DateTime.UtcNow;
-        boulder.OwnerUuid ??= db.Writer;
-        return await db.InsertWithInt64IdentityAsync(boulder, token: ct);
-    }
+    public Task<long> CreateBoulderAsync(BoulderStyleRow boulder, CancellationToken ct = default) => db.InsertMadeAsync(boulder, ct);
 
     public async Task<bool> UpdateBoulderAsync(long id, BoulderStyleRow boulder, CancellationToken ct = default)
         => await db.BoulderStyles.Where(r => r.Id == id)

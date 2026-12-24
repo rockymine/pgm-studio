@@ -277,13 +277,7 @@ public sealed class HousePartLibrary(HousePartStore parts, ThemeStore styles)
         => Plain with { Porch = porch };
 
     // ── shared plumbing ───────────────────────────────────────────────────────────────────────────────
-    private async Task<PartBands> BandsOf(IEnumerable<RoofStyleBandRow> rows, CancellationToken ct)
-    {
-        var list = rows.ToList();
-        return PartBands.Of(list, await StylesOf(list.Select(band => band.StyleId).OfType<long>(), ct));
-    }
-
-    private async Task<PartBands> BandsOf(IEnumerable<StoreyStyleBandRow> rows, CancellationToken ct)
+    private async Task<PartBands> BandsOf(IEnumerable<IBandRow> rows, CancellationToken ct)
     {
         var list = rows.ToList();
         return PartBands.Of(list, await StylesOf(list.Select(band => band.StyleId).OfType<long>(), ct));

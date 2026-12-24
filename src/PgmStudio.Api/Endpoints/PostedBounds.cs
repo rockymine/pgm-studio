@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
 
@@ -26,6 +27,9 @@ internal enum PostedBoundsKind
 /// </summary>
 internal static class PostedBounds
 {
+    /// <summary>The bounds as an answer states them: the first and the last column on each axis.</summary>
+    public static Bounds2dDto Of(ColumnRect columns) => new(columns.MinX, columns.MinZ, columns.LastX, columns.LastZ);
+
     /// <summary>The four keys a corner is spelled with, for a refusal that names them.</summary>
     public const string Corners = "min_x, min_z, max_x, max_z";
 

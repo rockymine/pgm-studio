@@ -121,7 +121,7 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
             .Select(iz => string.Concat(Enumerable.Range(0, res.Width)
                 .Select(ix => TextGrid.Base36(res.Traffic[iz * res.Width + ix])))).ToList();
         await Send.OkAsync(new CoverageDto(
-            new Bounds2dDto(res.MinX, res.MinZ, res.MinX + res.Width - 1, res.MinZ + res.Height - 1),
+            PostedBounds.Of(ColumnRect.FromSize(res.MinX, res.MinZ, res.Width, res.Height)),
             res.Width, res.Height, GroundCoverage.Classes, GroundCoverage.ClassColors, rows,
             res.GroundCells, res.ReachedCells, res.DecoratedCells, res.DeadCells, res.DeadShare,
             res.DeadPatches.Select(p => new CoveragePatchDto(p.Area, p.CentroidX, p.CentroidZ, p.NearestReachedBlocks)).ToList(),

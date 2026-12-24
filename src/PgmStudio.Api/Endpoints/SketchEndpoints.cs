@@ -320,7 +320,7 @@ public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore 
         }
 
         var claims = new ClaimRasterDto(
-            new Bounds2dDto(raster.MinX, raster.MinZ, raster.MinX + raster.Width - 1, raster.MinZ + raster.Height - 1),
+            PostedBounds.Of(ColumnRect.FromSize(raster.MinX, raster.MinZ, raster.Width, raster.Height)),
             raster.Width, raster.Height, ClaimRaster.Classes, raster.Rows);
         await Send.OkAsync(new DressingRunDto(
             props, props.Sum(prop => prop.Cells), claims), ct);
@@ -450,8 +450,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
         }
 
         await Send.OkAsync(new SeatsDto(
-            new Bounds2dDto(seating.MinX, seating.MinZ,
-                            seating.MinX + seating.Width - 1, seating.MinZ + seating.Height - 1),
+            PostedBounds.Of(ColumnRect.FromSize(seating.MinX, seating.MinZ, seating.Width, seating.Height)),
             seating.Width, seating.Height, seating.Kind, seating.Standoff,
             seating.FootprintWidth, seating.FootprintDepth, seating.Rows, seating.Seats,
             seating.Refused, seating.Unasked, seating.SlopeLimit), ct);
@@ -604,16 +603,16 @@ public sealed class SketchReliefEndpoint(MapRepository repo, MapArtifactStore ar
         // them: contours say where the ground changes height and not which way, and the field they are traced
         // from is already in hand, so sending it costs the serialization and nothing else.
         var withHeights = Query<bool>("heights", isRequired: false);
-        ReliefGroupContoursDto Entry(string group, HeightField field) => new(
-            group, Solved: false, field.Min, field.Max,
-            field.Footprint.MinX,
-            field.Footprint.MinZ,
-            field.Footprint.MinX + field.Footprint.Width - 1,
-            field.Footprint.MinZ + field.Footprint.Depth - 1,
-            [.. Contours.Of(field, interval).Select(line => new ContourLineDto(
-                line.Level, line.Closed,
-                [.. line.Points.SelectMany(point => new[] { point.X, point.Z })]))],
-            withHeights ? Grid(field) : null);
+        ReliefGroupContoursDto Entry(string group, HeightField field)
+        {
+            var box = ColumnRect.FromSize(field.Footprint.MinX, field.Footprint.MinZ, field.Footprint.Width, field.Footprint.Depth);
+            return new(
+                group, Solved: false, field.Min, field.Max, box.MinX, box.MinZ, box.LastX, box.LastZ,
+                [.. Contours.Of(field, interval).Select(line => new ContourLineDto(
+                    line.Level, line.Closed,
+                    [.. line.Points.SelectMany(point => new[] { point.X, point.Z })]))],
+                withHeights ? Grid(field) : null);
+        }
         var groups = built.Select(entry => Entry(entry.Key, entry.Value)).ToList();
 
         await Send.OkAsync(new ReliefContoursDto(interval, groups), ct);

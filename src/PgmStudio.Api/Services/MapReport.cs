@@ -131,10 +131,9 @@ internal sealed class MapReport(
             foreach (var (name, piece) in Pieces(built, layout))
             {
                 var (centreX, centreZ) = ((piece.MinX + piece.LastX) / 2, (piece.MinZ + piece.LastZ) / 2);
-                reads.Add(TransectRead($"transect {name} along x", read, box,
-                    (piece.MinX - Overshoot, centreZ), (piece.LastX + Overshoot, centreZ)));
-                reads.Add(TransectRead($"transect {name} along z", read, box,
-                    (centreX, piece.MinZ - Overshoot), (centreX, piece.LastZ + Overshoot)));
+                var past = piece.Grown(Overshoot);
+                reads.Add(TransectRead($"transect {name} along x", read, box, (past.MinX, centreZ), (past.LastX, centreZ)));
+                reads.Add(TransectRead($"transect {name} along z", read, box, (centreX, past.MinZ), (centreX, past.LastZ)));
             }
         }
 
