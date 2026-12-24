@@ -103,13 +103,15 @@ the open task that would resolve it.
 {
   "name": "tree on soil",
   "group": "pieces",
-  "message": "tree on soil fails tree:olive-2: 4 of 12 blocks are rooting soil, with 8 Red Sand, at least 0.5. 8 blocks in 3 places: 5 at (53, -48), 2 at (55, -46), 1 at (56, -49). Cause: paint:badland painted all 8. Suggested: move `dressing.props[olive-2]` 1 block east to (55, -48), or move `dressing.props[olive-2]` 4 blocks north to (54, -52).",
+  "message": "tree on soil fails tree:olive-2: 4 of 12 blocks are rooting soil, with 8 Red Sand, at least 0.5. 8 blocks in 3 places: 5 at (53, -48), 2 at (55, -46), 1 at (56, -49). Cause: paint:badland painted all 8. Suggested: move `dressing.props[olive-2]` 1 block east to (55, -48), or move `dressing.props[olive-2]` 3 blocks south to (54, -45), or move `dressing.props[olive-2]` 4 blocks north to (54, -52).",
   "severity": "complaint",
   "subjects": ["tree:olive-2#0"],
   "causes": [{"piece": "paint:badland", "did": "painted", "blocks": 8, "of": 8}],
   "suggestions": [
     {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 55, "z": -48},
      "says": "move `dressing.props[olive-2]` 1 block east to (55, -48)"},
+    {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 54, "z": -45},
+     "says": "move `dressing.props[olive-2]` 3 blocks south to (54, -45)"},
     {"document": "layout", "path": "dressing.props[olive-2]", "op": "move", "value": {"x": 54, "z": -52},
      "says": "move `dressing.props[olive-2]` 4 blocks north to (54, -52)"}
   ]
