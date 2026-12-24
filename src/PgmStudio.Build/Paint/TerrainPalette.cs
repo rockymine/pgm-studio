@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>One block a terrain-paint material may resolve to, with everything a picker needs to show it: the
 /// id/data pair a <see cref="SolidMaterial"/> carries, its display <see cref="Name"/>, the <see cref="Group"/> it

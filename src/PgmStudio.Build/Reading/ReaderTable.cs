@@ -1,6 +1,6 @@
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;

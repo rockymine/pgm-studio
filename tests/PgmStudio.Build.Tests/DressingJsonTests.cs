@@ -6,7 +6,7 @@ using PgmStudio.Intent;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using System.Text.Json;
 using System.Text.Json.Serialization;

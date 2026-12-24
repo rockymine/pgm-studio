@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Painting;
 
 namespace PgmStudio.Build.Tests;
 

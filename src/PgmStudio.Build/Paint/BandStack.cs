@@ -1,4 +1,4 @@
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>One band of a stack: the material its blocks resolve through, and how far along the stack's axis
 /// it claims before the next takes over.</summary>

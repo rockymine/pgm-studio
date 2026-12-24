@@ -1,4 +1,3 @@
-using PgmStudio.Build.Painting;
 
 namespace PgmStudio.Build.Paint;
 

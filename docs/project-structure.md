@@ -110,7 +110,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Footprint/` · `Playability/` · `Region/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Painting/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Suggest/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Suggest/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -160,7 +160,7 @@ of the rooms and the game pieces (`Recipes/`), the stamp with its placer, and th
 **`Composition/`** holds the forms: the shapes made of rectangles, their parts, the two emitters and the classifier. The
 composer lays its boards out of them.
 **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
-part, windows, roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
+part, windows, roofs, wing joints); **`Paint/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;
 **`Library/`** is the seed folder.

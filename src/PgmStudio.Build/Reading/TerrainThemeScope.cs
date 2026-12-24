@@ -2,7 +2,6 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
@@ -218,8 +217,8 @@ public static class TerrainThemeScope
                                                      .ThenBy(e => e.Key.Shape, StringComparer.Ordinal))
         {
             var here = footprint.GetValueOrDefault(layer) ?? [];
-            if (cells.Any(cell => Interior(here, cell))) continue;
-            var (x, z) = cells.OrderBy(c => c.X).ThenBy(c => c.Z).First();
+            if (cells.Any(cell => cell.Beside(Neighbours.Eight).All(here.Contains))) continue;
+            var (x, z) = cells.Min();
             var key = (layer, watched[(layer, shape)]);
             if (groups.TryGetValue(key, out var seen))
             {
@@ -248,16 +247,6 @@ public static class TerrainThemeScope
     /// handful is what an author needs to find the group on the canvas; the count is what says how big it
     /// is.</summary>
     private const int NamedShapes = 5;
-
-    // Ground on all eight sides — the narrowest edge test there is (`rimEdges: void`), so a column failing it
-    // is an edge under `drop` and `boundary` too and the answer holds whatever the theme asked for.
-    private static bool Interior(HashSet<Column> footprint, Column cell)
-    {
-        for (var dx = -1; dx <= 1; dx++)
-        for (var dz = -1; dz <= 1; dz++)
-            if ((dx != 0 || dz != 0) && !footprint.Contains((cell.X + dx, cell.Z + dz))) return false;
-        return true;
-    }
 
     /// <summary>The material a shape states it is made of, or null where it states none. A blob that will not
     /// read as a material is dropped exactly as an unreadable theme is: the gate names it before the layout is

@@ -4,7 +4,7 @@ using PgmStudio.Build.Dressing;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 

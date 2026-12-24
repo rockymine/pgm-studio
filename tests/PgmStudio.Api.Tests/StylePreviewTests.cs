@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Render.Grid;

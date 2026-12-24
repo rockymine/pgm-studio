@@ -2,7 +2,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Intent;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

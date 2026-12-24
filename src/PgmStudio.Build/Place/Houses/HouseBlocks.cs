@@ -1,4 +1,4 @@
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Lay;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;

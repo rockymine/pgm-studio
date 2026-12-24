@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.Json.Serialization;
 using PgmStudio.Build.Reading;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>Which fact about a cell a material varies with — the half of a pattern's description that decides
 /// where it can be used at all, and the half a field list cannot carry.

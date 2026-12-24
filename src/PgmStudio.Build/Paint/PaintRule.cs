@@ -1,7 +1,6 @@
-using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>A material laid over the top courses of the columns where every one of its masks holds.</summary>
 /// <param name="Material">What the rule lays.</param>

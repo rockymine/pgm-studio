@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Reading;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>
 /// Serialization for a terrain-paint theme. The theme JSON <b>is</b>

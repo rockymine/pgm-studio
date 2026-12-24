@@ -7,7 +7,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Api.Tests;

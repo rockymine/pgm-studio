@@ -3,7 +3,7 @@ using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Tests;

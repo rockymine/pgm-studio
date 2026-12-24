@@ -1,7 +1,7 @@
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using fNbt;
 
