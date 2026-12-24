@@ -27,6 +27,18 @@ public static class UnreadFields
         return unread;
     }
 
+    /// <summary>The paths of the fields the dressing of a layout states and its reader does not have.</summary>
+    public static IReadOnlyList<string> OfDressing(string layoutJson)
+    {
+        if (SketchLayout.Stated(layoutJson)?.Dressing is not { } dressing) return [];
+        try
+        {
+            DressingJson.Deserialize(dressing.GetRawText(), out var fields);
+            return [.. fields.Select(field => $"dressing.{field}")];
+        }
+        catch (DressingParseException) { return []; }
+    }
+
     /// <summary>The numbers the modifiers of a layout state that their operations do not read.</summary>
     public static Findings OfModifiers(string layoutJson) =>
         SketchLayout.Stated(layoutJson) is { } layout ? FieldCheck.Of(ModifierFields.Rows, layout) : Findings.None;

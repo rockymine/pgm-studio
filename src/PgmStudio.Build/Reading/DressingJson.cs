@@ -120,12 +120,20 @@ public static class DressingJson
             _ => (null, "", _ => prop),
         };
 
-    /// <summary>Every prop, parsed and upgraded. A document with no <c>props</c> key at all is what a map that
-    /// never opened the phase carries and reads as <see cref="DressingDoc.Empty"/>'s shape; anything else that
-    /// does not parse throws <see cref="DressingParseException"/> naming the prop and the field.</summary>
-    public static DressingDoc Deserialize(string json)
+    /// <summary>Every prop, parsed and upgraded; none for a document without <c>props</c>.</summary>
+    public static DressingDoc Deserialize(string json) => Deserialize(json, out _);
+
+    /// <summary>Every prop, parsed and upgraded, and the fields of the document that went unread.</summary>
+    public static DressingDoc Deserialize(string json, out IReadOnlyList<string> unread)
     {
         var node = ParseNode(json, "the document");
+        var doc = Read(node);
+        unread = DocumentShape.Unread(node, doc);
+        return doc;
+    }
+
+    private static DressingDoc Read(JsonNode? node)
+    {
         if (node is not JsonObject root)
             throw new DressingParseException("the document", null, $"is {Describe(node)}, not an object");
 
