@@ -54,24 +54,8 @@ public abstract record PlacedProp
     /// different seeds differ; the same prop always re-exports identically.</summary>
     public uint Seed { get; init; }
 
-    /// <summary>The clear ground this kind of prop keeps between its resting cells and the nearest cell a
-    /// <b>route</b> claims, in blocks — a rule of the kind rather than a knob, which is why it is a property
-    /// of the type and not a stored field. Zero for most props: a road is a finish, and cover, a fluid and
-    /// buildings may run right up to one. A tree and a boulder state their own (the author's ruling), because
-    /// a trunk against the kerb reads as the road growing through the forest rather than the road passing it.
-    /// A stroke that is paint rather than a route claims nothing, so nothing stands off it.</summary>
+    /// <summary>How many blocks this kind of prop keeps from a road.</summary>
     public virtual int RouteStandoff => 0;
-
-    /// <summary>Whether this kind may rest the outer ring of its footprint on a route's paving, one block deep
-    /// and no deeper — a boulder's edge over the kerb (the author's ruling): the route keeps all but the one
-    /// block it shares with the rock's edge, so a route two wide or wider stays passable. Every other kind takes
-    /// no cell a route paved.</summary>
-    public virtual bool RestsItsEdgeOnRoutes => false;
-
-    /// <summary>Whether a named kind may rest its edge on a route (<see cref="RestsItsEdgeOnRoutes"/>), read off
-    /// an empty one of it as the standoff is.</summary>
-    public static bool RestsItsEdgeOnRoutesOf(string kind) =>
-        Prototypes.TryGetValue(kind, out var prototype) && prototype.RestsItsEdgeOnRoutes;
 
     /// <summary>Every kind a dressing document names, in the order the codec declares them.</summary>
     public static IReadOnlyList<string> Kinds => [.. Declared.Keys];
@@ -331,9 +315,6 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
 
     /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks of a tree and an object, none for a boulder or a house.</summary>
     public override int RouteStandoff => Style.Label switch { PieceKinds.Tree or PieceKinds.Object => PropCriteria.RoadLeast, _ => 0 };
-
-    /// <inheritdoc/>
-    public override bool RestsItsEdgeOnRoutes => Style.Label == PieceKinds.Boulder;
 }
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>
@@ -417,11 +398,6 @@ public sealed record BoulderProp : PlacedProp, IPointPlacement
 
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public BoulderStyle Style { get; init; } = new();
-
-    /// <summary>A rock keeps no distance from a road and may rest the outer ring of its footprint on it, one
-    /// block deep (the author's ruling): a boulder slightly over a path is fine, a boulder in the middle of one
-    /// is not.</summary>
-    public override bool RestsItsEdgeOnRoutes => true;
 }
 
 /// <summary>One cumulus cloud in glass, its flat base at its height: a <see cref="CloudForm"/>'s lobes at <see cref="Size"/>.</summary>

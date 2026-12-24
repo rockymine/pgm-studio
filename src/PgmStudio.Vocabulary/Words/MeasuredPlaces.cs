@@ -132,9 +132,6 @@ public static class MeasuredPlaces
     /// <summary>The sides of a room on the void.</summary>
     public const string FacesOnVoid = "faces on the void";
 
-    /// <summary>Blocks a piece laid over another.</summary>
-    public const string LaidOver = "laid over";
-
     /// <summary>Blocks a piece lost to another.</summary>
     public const string Lost = "lost";
 
@@ -216,6 +213,9 @@ public static class MeasuredPlaces
     /// <summary>The bedrock ring, the roof slab and the fill of an enclosure.</summary>
     public const string EnclosureRim = "rim of an enclosure";
 
+    /// <summary>The part of a road's stated width a player walks on.</summary>
+    public const string RoadLeft = "road left to walk";
+
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
@@ -223,9 +223,9 @@ public static class MeasuredPlaces
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
         Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
-        ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, LaidOver, Lost,
+        ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, Lost,
         LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft,
     ];
 }

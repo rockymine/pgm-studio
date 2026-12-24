@@ -1,17 +1,19 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Painting;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Paint;
 
 /// <summary>What a map is painted with.</summary>
 /// <param name="Themes">Every theme a cell may take, by its name in the log.</param>
+/// <param name="Images">Where each image of a theme's piece stands, the drawn one first.</param>
 /// <param name="At">What paints a cell of a layer.</param>
-public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> Themes, Func<string, int, int, CellPaint> At)
+public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> Themes, IReadOnlyList<Frame> Images, Func<string, int, int, CellPaint> At)
 {
     /// <summary>What paints a cell of a layer, or of the ground where none is named.</summary>
     public CellPaint Over(string? layer, int x, int z) => At(layer is { Length: > 0 } ? layer : SketchLayer.GroundId, x, z);
 
     /// <summary>The paint of a map that states none.</summary>
-    public static readonly MapPaint Plain = new([(PieceDefaults.Theme, TerrainTheme.Default)], (_, _, _) => new CellPaint(TerrainTheme.Default));
+    public static readonly MapPaint Plain = new([(PieceDefaults.Theme, TerrainTheme.Default)], [default], (_, _, _) => new CellPaint(TerrainTheme.Default));
 }

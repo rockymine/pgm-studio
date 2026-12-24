@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
@@ -107,7 +108,7 @@ public sealed class TerrainProfile
         // sits there, or the column is a bare bedrock course.
         var structures = new HashSet<Column>();
         foreach (var (cell, top) in surfaceTop)
-            if (top <= 1 || world.GetBlock(cell.X, top - 1, cell.Z).Id != Blocks.Stone) structures.Add(cell);
+            if (top <= 1 || BlockRead.Of(world, cell.X, top - 1, cell.Z).Id != Blocks.Stone) structures.Add(cell);
 
         var plateaus = LabelPlateaus(surfaceTop);
 
@@ -121,7 +122,7 @@ public sealed class TerrainProfile
         {
             var structure = structures.Contains(cell);
             var covered = !structure && top < VoxelWorld.MaxHeight
-                          && Covers(world.GetBlock(cell.X, top, cell.Z).Id);
+                          && Covers(BlockRead.Of(world, cell.X, top, cell.Z).Id);
             _facts[cell] = new CellFacts(top, structure, plateaus[cell], covered);
         }
 

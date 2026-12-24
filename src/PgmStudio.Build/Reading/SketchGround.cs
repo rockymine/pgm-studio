@@ -99,8 +99,8 @@ public static class SketchGround
             .SelectMany(layer => layer.Groups.Where(group => group.Mirrors).SelectMany(group => group.ShapeIds.Select(id => (layer.Id, id))))
             .ToHashSet();
         var images = new Dictionary<(string Layer, int X, int Z), int>();
-        foreach (var (cell, (shape, image)) in SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null))
-            if (mirrored.Contains((cell.Layer, shape))) images[cell] = image;
+        foreach (var (cell, owners) in SketchRasterizer.ShapeScopeOwners(layoutJson, shape => shape.Role is null))
+            if (mirrored.Contains((cell.Layer, owners[0].Shape))) images[cell] = owners[0].Image;
         return images;
     }
 
