@@ -12,7 +12,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Render;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
+using PgmStudio.Build.Lay;
 using PgmStudio.Render.Image;
 
 namespace PgmStudio.Api.Services;

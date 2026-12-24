@@ -5,7 +5,6 @@ using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 

@@ -197,7 +197,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   in `SketchEndpoints` (query word `step`), which read no log today, and `StagedWorld.BuildAt`. `docs/tools/sketch.md`.
 
 - [ ] **TS272 — The text of a sketch is opened by the reader alone.** `SketchImages` holds a sketch with every team image,
-  and every read makes it once. Thirteen entries of `SketchRasterizer`, `SketchSteps.Through` and `ShapeEdges.Text` still take
+  and every read makes it once. Thirteen entries of `SketchRasterizer` and `ShapeEdges.Text` still take
   the layout's text and open it themselves. A door in `Build/Reading` that hands out the read sketch replaces them, and the
   debt list `writers-open-sketch` empties. `docs/tools/sketch.md`.
 

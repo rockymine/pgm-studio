@@ -1,10 +1,10 @@
-using PgmStudio.Build.Reading;
+using PgmStudio.Build.Solve;
 using PgmStudio.Build.Lay;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The ground's build cut short: a layout read as though it stopped after one stage of its ground history, which

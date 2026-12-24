@@ -8,7 +8,6 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Export.Tests;
 
