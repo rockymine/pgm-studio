@@ -50,8 +50,8 @@ dressing places, the snow a theme states, the observer platform and the soil und
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
 shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
-biome field. The ground is solved whole while the map is read, so its columns, its moves and what the `Ground` station
-says of them are known before a block is laid. `BuildGround.Of` takes solid runs no sketch drew.
+biome field. The ground is solved whole while the map is read, so its columns, its moves and what its
+checks (`GroundChecks`) say of them are known before a block is laid. `BuildGround.Of` takes solid runs no sketch drew.
 
 **A map's documents become one piece list before the first block is laid.** `PieceReader.Read` copies
 the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in:
@@ -193,7 +193,7 @@ stage. The log of the row (`Staged.Record`) names the copy a block belongs to, a
 of the map that laid it.
 
 **The export runs one leg after the build, whatever the ground.** `MapExport.WriteBuilt(doc, built,
-intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of
+intent, layoutJson?)` projects the intent with every piece where the build log has it, asks the `Xml` station of
 the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML. `BuildAndWrite` is
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `WriteBuilt`; a board script
 that built its own world with `BuildOn` calls `WriteBuilt` directly, with no layout.

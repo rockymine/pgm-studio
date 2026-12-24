@@ -7,18 +7,15 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Lay;
 
-/// <summary>Checks of a ground stage (<see cref="CheckStation.Ground"/>): what one stage of a sketch ground's
-/// history did, asked once per stage of the stage and the record as it left it. Every one is a complaint, since
-/// the ground is built whatever a stage did.</summary>
+/// <summary>The checks of one stage of a sketch ground and of the record it left; none refuses.</summary>
 public static class GroundChecks
 {
-    /// <summary>What every check of the station raises of <paramref name="stage"/>, in their order.</summary>
+    /// <summary>What every check raises of <paramref name="stage"/>, in their order.</summary>
     public static IEnumerable<Finding> Of(GroundStage stage) =>
         [.. CutsOnlyWhatItReads(stage), .. RecordAgreesWithColumns(stage), .. StaysOnTheLand(stage)];
 
     /// <summary><b><c>GS1</c> — a stage cuts only ground of a stage it reads</b> (<see cref="GroundStage.Reads"/>):
     /// one finding per stage whose ground was cut, with how many columns and the first.</summary>
-    [Check(CheckStation.Ground, Gate = "a stage cuts only ground it reads", Order = 0)]
     public static IEnumerable<Finding> CutsOnlyWhatItReads(GroundStage stage)
     {
         var unread = stage.Cut
@@ -39,7 +36,6 @@ public static class GroundChecks
     /// <summary><b><c>GS2</c> — the record and the columns agree</b>: asked of the last stage, every column of the
     /// built ground the history is replayed in has its top course where the history leaves it, and each has the other's
     /// columns. One finding, with how many columns and the first.</summary>
-    [Check(CheckStation.Ground, Gate = "the record and the columns agree", Order = 1)]
     public static IEnumerable<Finding> RecordAgreesWithColumns(GroundStage stage)
     {
         if (stage is not { Record: { } record, Columns: { } columns }) yield break;
@@ -65,7 +61,6 @@ public static class GroundChecks
 
     /// <summary><b><c>GS3</c> — no run lies off the board's land</b>: every column a stage raised or cut is one the
     /// drawn shapes laid. One finding per stage, with how many columns and the first.</summary>
-    [Check(CheckStation.Ground, Gate = "no run lies off the land", Order = 2)]
     public static IEnumerable<Finding> StaysOnTheLand(GroundStage stage)
     {
         var off = stage.Step.Columns.Where(cell => !stage.Land.Contains(cell))

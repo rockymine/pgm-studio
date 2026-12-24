@@ -89,7 +89,7 @@ public static class Preflights
 
     private static PreflightDto Unbuilt(Refusal refusal) =>
         new(true, false, [.. refusal.Findings.Select(finding => finding with { Gate = refusal.Error })],
-            [new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk).NotAsked!], [], null);
+            [new ExportGates(CheckStation.Document, CheckStation.Xml, CheckStation.Walk).NotAsked!], [], null);
 
     private static string Written(Dict doc, MapIntent intent)
     {

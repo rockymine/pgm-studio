@@ -53,11 +53,17 @@ public static class LossCriteria
         "The inside and the doors of a house or room hold no block of another piece, save of its own, a goal, equipment or a chest.", Subject.Each(null, StampParts.House),
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Foreign), Limit.Most("foreign blocks", 0, MeasureUnit.Count, "blocks"));
 
+    /// <summary>The finished map holds every block of a house and a boulder.</summary>
+    public static readonly Criterion PropStandsWhole = new("prop stands whole", CriteriaGroups.Pieces,
+        "The finished map holds every block a house or a boulder states.", Subject.Map with { Only = [PieceKinds.House, PieceKinds.Boulder] },
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Missing), null,
+        [Limit.Most("blocks missing", 0, MeasureUnit.Count, "blocks")]);
+
     /// <summary>The criteria on what a prop loses, asked at its placement too.</summary>
     public static readonly IReadOnlyList<Criterion> OfProps = [CloudInOpenAir, ChestInAFreePlace, PropKeepsItsBlocks, TreeKeepsItsTrunk, TrunkOverGround, TreeKeepsItsCrown, TreeKeepsItsFoot];
 
     /// <summary>Every criterion on what one piece takes from another.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [.. OfProps, InsideKeptClear];
+    public static readonly IReadOnlyList<Criterion> All = [.. OfProps, PropStandsWhole, InsideKeptClear];
 
     private static Criterion Whole(string name, string asks, string kind, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, Subject.Map with { Only = [kind] }, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Lost), Severity.Decline,

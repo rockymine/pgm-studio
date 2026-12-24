@@ -1,3 +1,4 @@
+using PgmStudio.Measures;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -39,7 +40,7 @@ public static class PropOperations
         var landing = new PropLanding(site.World, [.. seat.Wanted.Select(at => new BlockPlace(at.Block.X, at.Block.Y, at.Block.Z))],
             lands.Where(at => site.Log.BlockAt(at.X, at.Y, at.Z)?.Piece == piece.Id).ToHashSet());
         if (landing.Landed.Count > 0) dressing.Raise(piece);
-        if (StandsWhole(piece.Id)) dressing.Stamps.Add(new PropStamp(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
+        if (StandsWhole(piece.Id)) dressing.Stamps.Add(new StatedPiece(piece.Id, [.. seat.Wanted.Select(at => at.Block)]));
         else dressing.Clips.AddRange(seat.Wanted.Zip(stood).Where(at => !landing.Landed.Contains(at.Second.At))
             .Select(at => new PropClip(piece.Id, at.Second.At.X, at.Second.At.Y, at.Second.At.Z, at.First.Block.Id, at.Second.Id)));
         return landing;

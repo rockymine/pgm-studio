@@ -70,6 +70,15 @@ internal static class Readings
         Contents.Foreign(space.Record, subject.OnePiece()) is { Count: > 0 } foreign
             ? [new(Value: foreign.Count, Where: [.. foreign.Select(block => block.At)], Against: foreign[0].Piece, Says: $"{foreign.Count} blocks of other pieces")] : [];
 
+    internal static IEnumerable<Reading>? Missing(Space space, Subject map, Other? against, int broken) =>
+        space is not { World: { } world, Layout.Pieces: { } pieces } ? null
+        : from stated in pieces
+          where map.Only?.Contains(stated.Piece.Kind) != false
+          let missing = Contents.Missing(world, stated)
+          where missing.Count > 0
+          select new Reading(Value: missing.Count, Where: missing, Subject: stated.Piece,
+              Says: $"{missing.Count} of its {stated.Blocks.Count} blocks missing, first at ({missing[0].X}, {missing[0].Y}, {missing[0].Z})");
+
     internal static IEnumerable<Reading>? Within(Space space, Subject subject, Other? against, int broken) =>
         against is null ? StatedReadings.Covered(space, subject) : Shared(space, subject, Extent.Within(space.Record, subject, against.Word));
 
