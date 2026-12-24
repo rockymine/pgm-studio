@@ -1,3 +1,4 @@
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Geom;
 
@@ -61,14 +62,10 @@ public static class CoreSuggester
     public static List<CoreSuggestion> Gather(IReadOnlyDictionary<BlockPlace, int> world)
     {
         var lava = world.Where(entry => Lava.Holds(entry.Value, 0)).Select(entry => entry.Key).ToHashSet();
-        var visited = new HashSet<BlockPlace>();
         var found = new List<CoreSuggestion>();
 
-        foreach (var start in lava.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z))
+        foreach (var interior in BlockPieces.Of(lava.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z)))
         {
-            if (!visited.Add(start)) continue;
-
-            var interior = Flood(start, lava, visited);
             if (interior.Count > MaxLavaBlocks) continue;
 
             // Sealed means every non-lava neighbour of the volume is obsidian — one gap in the sides or floor
@@ -100,29 +97,10 @@ public static class CoreSuggester
         return found;
     }
 
-    private static List<BlockPlace> Flood(BlockPlace start,
-                                                     HashSet<BlockPlace> lava,
-                                                     HashSet<BlockPlace> visited)
-    {
-        var volume = new List<BlockPlace> { start };
-        var queue = new Queue<BlockPlace>();
-        queue.Enqueue(start);
-        while (queue.Count > 0)
-        {
-            var cell = queue.Dequeue();
-            foreach (var face in BlockStep.Faces)
-            {
-                var next = face.From(cell);
-                if (lava.Contains(next) && visited.Add(next)) { volume.Add(next); queue.Enqueue(next); }
-            }
-        }
-        return volume;
-    }
-
     // The casing is the obsidian reachable outward from the seal, grown one layer at a time: a shell 2 thick
     // reads as two layers, which is what makes the thickness measurable rather than assumed.
     private static CoreSuggestion Describe(IReadOnlyDictionary<BlockPlace, int> world,
-                                           List<BlockPlace> interior,
+                                           IReadOnlyList<BlockPlace> interior,
                                            HashSet<BlockPlace> seal,
                                            bool openTop)
     {

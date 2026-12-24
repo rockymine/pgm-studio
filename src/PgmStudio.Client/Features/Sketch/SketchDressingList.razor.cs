@@ -220,7 +220,7 @@ public partial class SketchDressingList
     private static string Whole(double value) => Math.Round(value).ToString(CultureInfo.InvariantCulture);
 
     private static string Capital(string word)
-        => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..].Replace('_', ' ');
+        => Wording.Capitalised(word.Replace('_', ' '));
 
     /// <summary>A registry key read as words: <c>dark-oak-cottage</c> is <c>Dark oak cottage</c>.</summary>
     private static string Words(string key) => Capital(key.Replace('-', ' '));

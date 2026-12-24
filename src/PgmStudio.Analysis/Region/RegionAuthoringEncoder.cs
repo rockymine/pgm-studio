@@ -71,18 +71,18 @@ public static class RegionAuthoringEncoder
         var t = region.GetValueOrDefault("type") as string;
         if (NumEq(maxX, minX) && NumEq(maxZ, minZ))
         {
-            if (t == "block") { maxX = (Num(minX) ?? 0) + 1; maxZ = (Num(minZ) ?? 0) + 1; }
+            if (t == "block") { maxX = (MapDoc.Num(minX) ?? 0) + 1; maxZ = (MapDoc.Num(minZ) ?? 0) + 1; }
             else if (t == "point")
             {
-                minX = (Num(minX) ?? 0) - 0.5; minZ = (Num(minZ) ?? 0) - 0.5;
-                maxX = (Num(maxX) ?? 0) + 0.5; maxZ = (Num(maxZ) ?? 0) + 0.5;
+                minX = (MapDoc.Num(minX) ?? 0) - 0.5; minZ = (MapDoc.Num(minZ) ?? 0) - 0.5;
+                maxX = (MapDoc.Num(maxX) ?? 0) + 0.5; maxZ = (MapDoc.Num(maxZ) ?? 0) + 0.5;
             }
         }
         return new Dict { ["min_x"] = minX, ["min_z"] = minZ, ["max_x"] = maxX, ["max_z"] = maxZ };
     }
 
     private static bool NumEq(object? a, object? b) =>
-        Num(a) is { } x && Num(b) is { } y ? x == y : Equals(a, b);
+        MapDoc.Num(a) is { } x && MapDoc.Num(b) is { } y ? x == y : Equals(a, b);
 
     private static Dict? EncodeCoords(Dict region)
     {
@@ -97,12 +97,12 @@ public static class RegionAuthoringEncoder
                 var mx = region.GetValueOrDefault("max") as Dict ?? B2("max");
                 return new Dict
                 {
-                    ["min_x"] = mn.Count > 0 ? Num(mn.GetValueOrDefault("x")) : Num(region.GetValueOrDefault("min_x")),
-                    ["min_y"] = mn.Count > 0 ? Num(mn.GetValueOrDefault("y")) : Num(region.GetValueOrDefault("min_y")),
-                    ["min_z"] = mn.Count > 0 ? Num(mn.GetValueOrDefault("z")) : Num(region.GetValueOrDefault("min_z")),
-                    ["max_x"] = mx.Count > 0 ? Num(mx.GetValueOrDefault("x")) : Num(region.GetValueOrDefault("max_x")),
-                    ["max_y"] = mx.Count > 0 ? Num(mx.GetValueOrDefault("y")) : Num(region.GetValueOrDefault("max_y")),
-                    ["max_z"] = mx.Count > 0 ? Num(mx.GetValueOrDefault("z")) : Num(region.GetValueOrDefault("max_z")),
+                    ["min_x"] = mn.Count > 0 ? MapDoc.Num(mn.GetValueOrDefault("x")) : MapDoc.Num(region.GetValueOrDefault("min_x")),
+                    ["min_y"] = mn.Count > 0 ? MapDoc.Num(mn.GetValueOrDefault("y")) : MapDoc.Num(region.GetValueOrDefault("min_y")),
+                    ["min_z"] = mn.Count > 0 ? MapDoc.Num(mn.GetValueOrDefault("z")) : MapDoc.Num(region.GetValueOrDefault("min_z")),
+                    ["max_x"] = mx.Count > 0 ? MapDoc.Num(mx.GetValueOrDefault("x")) : MapDoc.Num(region.GetValueOrDefault("max_x")),
+                    ["max_y"] = mx.Count > 0 ? MapDoc.Num(mx.GetValueOrDefault("y")) : MapDoc.Num(region.GetValueOrDefault("max_y")),
+                    ["max_z"] = mx.Count > 0 ? MapDoc.Num(mx.GetValueOrDefault("z")) : MapDoc.Num(region.GetValueOrDefault("max_z")),
                 };
             }
             case "cylinder":
@@ -110,25 +110,25 @@ public static class RegionAuthoringEncoder
                 var bse = region.GetValueOrDefault("base") as Dict ?? new();
                 return new Dict
                 {
-                    ["base_x"] = Num(bse.GetValueOrDefault("x")), ["base_y"] = Num(bse.GetValueOrDefault("y")), ["base_z"] = Num(bse.GetValueOrDefault("z")),
-                    ["radius"] = Num(region.GetValueOrDefault("radius")), ["height"] = Num(region.GetValueOrDefault("height")),
+                    ["base_x"] = MapDoc.Num(bse.GetValueOrDefault("x")), ["base_y"] = MapDoc.Num(bse.GetValueOrDefault("y")), ["base_z"] = MapDoc.Num(bse.GetValueOrDefault("z")),
+                    ["radius"] = MapDoc.Num(region.GetValueOrDefault("radius")), ["height"] = MapDoc.Num(region.GetValueOrDefault("height")),
                 };
             }
             case "circle":
             {
                 var ctr = region.GetValueOrDefault("center") as Dict ?? new();
-                return new Dict { ["center_x"] = Num(ctr.GetValueOrDefault("x")), ["center_z"] = Num(ctr.GetValueOrDefault("z")), ["radius"] = Num(region.GetValueOrDefault("radius")) };
+                return new Dict { ["center_x"] = MapDoc.Num(ctr.GetValueOrDefault("x")), ["center_z"] = MapDoc.Num(ctr.GetValueOrDefault("z")), ["radius"] = MapDoc.Num(region.GetValueOrDefault("radius")) };
             }
             case "sphere":
             {
                 var org = region.GetValueOrDefault("origin") as Dict ?? new();
-                return new Dict { ["origin_x"] = Num(org.GetValueOrDefault("x")), ["origin_y"] = Num(org.GetValueOrDefault("y")), ["origin_z"] = Num(org.GetValueOrDefault("z")), ["radius"] = Num(region.GetValueOrDefault("radius")) };
+                return new Dict { ["origin_x"] = MapDoc.Num(org.GetValueOrDefault("x")), ["origin_y"] = MapDoc.Num(org.GetValueOrDefault("y")), ["origin_z"] = MapDoc.Num(org.GetValueOrDefault("z")), ["radius"] = MapDoc.Num(region.GetValueOrDefault("radius")) };
             }
             case "block":
             case "point":
             {
                 var pos = region.GetValueOrDefault("position") as Dict ?? new();
-                return new Dict { ["x"] = Num(pos.GetValueOrDefault("x")), ["y"] = Num(pos.GetValueOrDefault("y")), ["z"] = Num(pos.GetValueOrDefault("z")) };
+                return new Dict { ["x"] = MapDoc.Num(pos.GetValueOrDefault("x")), ["y"] = MapDoc.Num(pos.GetValueOrDefault("y")), ["z"] = MapDoc.Num(pos.GetValueOrDefault("z")) };
             }
             case "reference":
                 return new Dict { ["ref_id"] = region.GetValueOrDefault("ref_id") as string ?? "" };
@@ -138,8 +138,8 @@ public static class RegionAuthoringEncoder
                 var nrm = region.GetValueOrDefault("normal") as Dict ?? new();
                 return new Dict
                 {
-                    ["origin_x"] = Num(org.GetValueOrDefault("x")), ["origin_y"] = Num(org.GetValueOrDefault("y")), ["origin_z"] = Num(org.GetValueOrDefault("z")),
-                    ["normal_x"] = Num(nrm.GetValueOrDefault("x")), ["normal_y"] = Num(nrm.GetValueOrDefault("y")), ["normal_z"] = Num(nrm.GetValueOrDefault("z")),
+                    ["origin_x"] = MapDoc.Num(org.GetValueOrDefault("x")), ["origin_y"] = MapDoc.Num(org.GetValueOrDefault("y")), ["origin_z"] = MapDoc.Num(org.GetValueOrDefault("z")),
+                    ["normal_x"] = MapDoc.Num(nrm.GetValueOrDefault("x")), ["normal_y"] = MapDoc.Num(nrm.GetValueOrDefault("y")), ["normal_z"] = MapDoc.Num(nrm.GetValueOrDefault("z")),
                 };
             }
             case "mirror":
@@ -149,8 +149,8 @@ public static class RegionAuthoringEncoder
                 return new Dict
                 {
                     ["source_id"] = SourceId(region),
-                    ["origin_x"] = Num(org.GetValueOrDefault("x")), ["origin_y"] = Num(org.GetValueOrDefault("y")), ["origin_z"] = Num(org.GetValueOrDefault("z")),
-                    ["normal_x"] = Num(nrm.GetValueOrDefault("x")), ["normal_y"] = Num(nrm.GetValueOrDefault("y")), ["normal_z"] = Num(nrm.GetValueOrDefault("z")),
+                    ["origin_x"] = MapDoc.Num(org.GetValueOrDefault("x")), ["origin_y"] = MapDoc.Num(org.GetValueOrDefault("y")), ["origin_z"] = MapDoc.Num(org.GetValueOrDefault("z")),
+                    ["normal_x"] = MapDoc.Num(nrm.GetValueOrDefault("x")), ["normal_y"] = MapDoc.Num(nrm.GetValueOrDefault("y")), ["normal_z"] = MapDoc.Num(nrm.GetValueOrDefault("z")),
                 };
             }
             case "translate":
@@ -159,7 +159,7 @@ public static class RegionAuthoringEncoder
                 return new Dict
                 {
                     ["source_id"] = SourceId(region),
-                    ["offset_x"] = Num(off.GetValueOrDefault("x")), ["offset_y"] = Num(off.GetValueOrDefault("y")), ["offset_z"] = Num(off.GetValueOrDefault("z")),
+                    ["offset_x"] = MapDoc.Num(off.GetValueOrDefault("x")), ["offset_y"] = MapDoc.Num(off.GetValueOrDefault("y")), ["offset_z"] = MapDoc.Num(off.GetValueOrDefault("z")),
                 };
             }
             default:
@@ -251,11 +251,6 @@ public static class RegionAuthoringEncoder
         _ => v?.ToString() ?? "",
     };
 
-    private static double? Num(object? v) => v switch
-    {
-        double d => d, long l => l, int i => i, float f => f, _ => null,
-    };
-
     // ── region tree ────────────────────────────────────────────────────────────────
     // The canvas renders from this grouped, nested view (vs the flat authoring split above).
 
@@ -290,7 +285,7 @@ public static class RegionAuthoringEncoder
         return ordered.Where(groups.ContainsKey).Select(cat => (object?)new Dict
         {
             ["name"] = cat,
-            ["label"] = CategoryLabels.GetValueOrDefault(cat, Capitalise(cat)),
+            ["label"] = CategoryLabels.GetValueOrDefault(cat, Wording.Capitalised(cat)),
             ["regions"] = groups[cat],
         }).ToList();
     }
@@ -367,6 +362,4 @@ public static class RegionAuthoringEncoder
             : region.GetValueOrDefault("ref_region_id") as string ?? "";
         return sid.Length > 0 ? registry.GetValueOrDefault(sid) as Dict : null;
     }
-
-    private static string Capitalise(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 }

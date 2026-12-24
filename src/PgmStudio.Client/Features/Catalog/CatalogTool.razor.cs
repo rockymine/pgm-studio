@@ -121,7 +121,7 @@ public partial class CatalogTool
     {
         "" => family,
         "two-u" => "Two-U",
-        _ => char.ToUpperInvariant(family[0]) + family[1..],
+        _ => Wording.Capitalised(family),
     };
 
     private static string KindLabel(string kind) =>

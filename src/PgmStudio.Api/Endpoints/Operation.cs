@@ -1,6 +1,7 @@
 using NSwag.Generation.AspNetCore;
 using NSwag.Generation.Processors;
 using NSwag.Generation.Processors.Contexts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -63,6 +64,6 @@ internal sealed class OperationSummaries : IOperationProcessor
                    && opening.Split(' ')[0] is "GET" or "POST" or "PUT" or "PATCH" or "DELETE"
             ? text[(dash + 3)..]
             : text;
-        return body.Length > 0 ? char.ToUpperInvariant(body[0]) + body[1..] : body;
+        return Wording.Capitalised(body);
     }
 }
