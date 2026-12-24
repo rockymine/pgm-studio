@@ -33,8 +33,9 @@ public sealed class SketchLayout
     [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SketchPiece>? DrawnPieces { get; set; }
 
-    /// <summary>The kind stated for the piece <paramref name="id"/>, an object where none is stated.</summary>
-    public string KindOf(string id) => DrawnPieces?.Find(piece => piece.Id == id)?.Kind ?? PieceKinds.Object;
+    /// <summary>The kind stated for the piece <paramref name="id"/>, an object where the statement names none that exists.</summary>
+    public string KindOf(string id) =>
+        DrawnPieces?.Find(piece => piece.Id == id)?.Kind is { } kind && PieceKinds.All.Contains(kind) ? kind : PieceKinds.Object;
 
     /// <summary>The terrain themes this map paints with, id → the theme JSON the painter deserializes. Held
     /// as snapshots rather than library ids, so editing a library row never repaints a shipped map. Absent on
@@ -533,6 +534,9 @@ public sealed class SketchShape
 
     /// <summary>On a symmetry image, what it holds of the drawn shape it is an image of. Never stored.</summary>
     internal ShapeImage? Image { get; init; }
+
+    /// <summary>The fold of the board, on a shape that is drawn once only; never stored.</summary>
+    internal Fold? DrawnOnceOn { get; set; }
 
     /// <summary>The play room a reader's shape stands for; such a shape is locked and lays no terrain.</summary>
     [WordSet(typeof(StructuralRoles))]
