@@ -42,9 +42,9 @@ public static class GroundFixes
         SketchImages sketch, List<ColumnSegment> segments, IReadOnlyList<GroundMove> history, IReadOnlySet<Column> wet,
         IReadOnlySet<Column> modified)
     {
-        var (state, fold, solved) = (sketch.Layout, sketch.Fold, new SolvedHalf(sketch.Fold));
+        var (fold, solved) = (sketch.Fold, new SolvedHalf(sketch.Fold));
         var ran = new List<GroundMove>();
-        var through = Math.Clamp(state?.Fixes ?? Chain.Length, 0, Chain.Length);
+        var through = Math.Clamp(sketch.Fixes ?? Chain.Length, 0, Chain.Length);
         if (through == 0) return ran;
         var movableBy = new Dictionary<GroundHold, HashSet<Column>>();
         IEnumerable<Column> Images(Column cell) =>
@@ -57,7 +57,7 @@ public static class GroundFixes
             var pass = passes[fix] = passes.GetValueOrDefault(fix, -1) + 1;
             if (!movableBy.TryGetValue(fix.Reach, out var movable))
                 movableBy[fix.Reach] = movable = Movable(sketch, history, wet, modified, fix.Reach, Images);
-            var topOf = SketchTerraform.TopsOf(state, segments);
+            var topOf = SketchTerraform.TopsOf(sketch, segments);
             var tops = topOf.ToDictionary(entry => entry.Key, entry => segments[entry.Value].YTop);
             var moved = new List<(Column Cell, CourseSet Before, CourseSet After)>();
             var beside = SketchRasterizer.Beside(segments, topOf);

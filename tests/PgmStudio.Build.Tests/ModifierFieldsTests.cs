@@ -87,6 +87,6 @@ public sealed class ModifierFieldsTests
               {{stated.ToJsonString()}}]}
             """)!;
         return string.Join(";", SketchRasterizer.RasterizeColumns(layout.ToJson()).Select(column => $"{column.X},{column.Z},{column.YTop}"))
-            + string.Join(";", SketchRasterizer.WaterOf(layout).Select(column => $"{column.Key} {column.Value.Surface}"));
+            + string.Join(";", SketchRasterizer.WaterOf(layout.ToJson()).Select(column => $"{column.Key} {column.Value.Surface}"));
     }
 }

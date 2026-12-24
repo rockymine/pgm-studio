@@ -14,16 +14,16 @@ namespace PgmStudio.Build.Sketch;
 /// </summary>
 public static class SketchSteps
 {
-    /// <summary>The layout stopped after <paramref name="stage"/>, a name of <see cref="SketchRasterizer.GroundHistory"/>; a name it lacks throws.</summary>
+    /// <summary>The layout stopped after <paramref name="stage"/>, a name of <see cref="SketchRasterizer.GroundHistory(string)"/>; a name it lacks throws.</summary>
     public static string Through(string layoutJson, string stage)
     {
-        var state = SketchLayout.Stated(layoutJson);
-        if (SketchRasterizer.CutAfter(state, stage) is not { } cut)
+        var sketch = SketchImages.Stated(layoutJson);
+        if (SketchRasterizer.CutAfter(sketch, stage) is not { } cut)
             throw new ArgumentException($"the ground has no stage named '{stage}'", nameof(stage));
         if (JsonNode.Parse(layoutJson) is not JsonObject document) return layoutJson;
         if (cut.Fixed < GroundFixes.Count) document["fixes"] = cut.Fixed;
 
-        var layers = state?.Layers ?? [];
+        var layers = sketch.Layers;
         JsonObject? Stated(string id)
         {
             for (var at = 0; at < layers.Count; at++)
@@ -31,10 +31,10 @@ public static class SketchSteps
                     return document["layers"]?[at]?["layout"]?["shapes"]?[order] as JsonObject;
             return null;
         }
-        var entries = SketchRasterizer.FirstSteps(new SketchImages(state)).Where(step => step.Step.Part is not null).Take(cut.Entries)
+        var entries = SketchRasterizer.FirstSteps(sketch).Where(step => step.Step.Part is not null).Take(cut.Entries)
                                       .Select(step => (Shape: step.Step.Maker?.Unit, step.Step.Part)).ToList();
         var parts = cut.Enclosed;
-        foreach (var enclosure in SketchRasterizer.DrawnEnclosures(state))
+        foreach (var enclosure in SketchRasterizer.DrawnEnclosures(sketch))
         {
             var laid = enclosure.Laid;
             var later = laid.Except(Enclosure.FirstParts).ToList();
@@ -59,7 +59,7 @@ public static class SketchSteps
         {
             var shapes = layers[at].Layout?.Shapes ?? [];
             var stated = document["layers"]?[at]?["layout"]?["shapes"] as JsonArray;
-            foreach (var order in SketchRasterizer.SettleOrder(shapes, state.Fold()))
+            foreach (var order in SketchRasterizer.SettleOrder(shapes, sketch.Fold))
             {
                 if (++standing <= cut.Stood) continue;
                 if (stated?[order] is not JsonObject shape) continue;

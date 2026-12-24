@@ -55,7 +55,7 @@ public static class RoomFraming
         if (Ground(w.Protection) is not { } ground) return null;
         var (markerX, markerZ) = Column.OnHalves(w.Spawn.X, w.Spawn.Z);
         return RoomFrames.Resolve(
-            ground, StatedFootprint(w.House?.Room), style is not null, markerX, markerZ, CageDoors(w, doors), spawn: false,
+            ground, w.House?.Room is { } room ? RegionSpan.Blocks(room) : null, style is not null, markerX, markerZ, CageDoors(w, doors), spawn: false,
             out raised, style?.Doorway.Width);
     }
 
@@ -83,16 +83,12 @@ public static class RoomFraming
         if (Ground(s.Protection) is not { } ground) return null;
         var (markerX, markerZ) = Column.OnHalves(s.Point.X, s.Point.Z);
         return RoomFrames.ResolveRoom(
-            ground, StatedFootprint(s.House?.Room), style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
+            ground, s.House?.Room is { } room ? RegionSpan.Blocks(room) : null, style is not null, markerX, markerZ, s.AskedDoors(), spawn: true,
             [.. s.Iron.Select(iron => Column.OnHalves(iron.X, iron.Z))], out raised, style?.Doorway.Width);
     }
 
     private static ColumnRect? Ground(IReadOnlyList<RegionRing> region) =>
         region.Bounds() is { } bounds ? RegionSpan.Blocks(bounds) : null;
-
-    private static ColumnRect? StatedFootprint(Rectangle? rect) => rect is { } r
-        ? RegionSpan.Blocks(r)
-        : null;
 
     private static RoomFrame DefaultFrame(
         double x, double z, IReadOnlyList<AskedDoor> spawnDoors, HouseStyle? style)

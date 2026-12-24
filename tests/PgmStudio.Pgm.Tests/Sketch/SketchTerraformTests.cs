@@ -49,7 +49,7 @@ public sealed class SketchTerraformTests
         SketchRasterizer.RasterizeColumns(layout.ToJson()).Single(column => column.X == x && column.Z == z && column.Layer == layer).YTop;
 
     private static Dictionary<Column, int> Surfaces(SketchLayout layout) =>
-        SketchRasterizer.WaterOf(layout).ToDictionary(column => column.Key, column => column.Value.Surface);
+        SketchRasterizer.WaterOf(layout.ToJson()).ToDictionary(column => column.Key, column => column.Value.Surface);
 
     private static Dictionary<Column, int> Tops(SketchLayout layout) =>
         SketchRasterizer.RasterizeColumns(layout.ToJson()).Where(column => column.Layer == "ground")
@@ -557,7 +557,7 @@ public sealed class SketchTerraformTests
     {
         var layout = Layout(River(extra: "\"off\": true,"));
 
-        await Assert.That(SketchRasterizer.WaterOf(layout)).IsEmpty();
+        await Assert.That(SketchRasterizer.WaterOf(layout.ToJson())).IsEmpty();
         await Assert.That(Top(layout, 20, 20)).IsEqualTo(8);
     }
 
@@ -570,7 +570,7 @@ public sealed class SketchTerraformTests
         foreach (var modifier in new[] { widthless, single })
         {
             var layout = Layout(modifier);
-            await Assert.That(SketchRasterizer.WaterOf(layout)).IsEmpty();
+            await Assert.That(SketchRasterizer.WaterOf(layout.ToJson())).IsEmpty();
             await Assert.That(Top(layout, 20, 20)).IsEqualTo(8);
         }
     }
@@ -578,9 +578,9 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task Water_is_part_of_the_cached_build_and_follows_the_layout_it_was_built_from()
     {
-        await Assert.That(SketchRasterizer.WaterOf(Layout(River())).Count).IsGreaterThan(0);
-        await Assert.That(SketchRasterizer.WaterOf(Layout("")).Count).IsEqualTo(0);
-        await Assert.That(SketchRasterizer.WaterOf(Layout(River())).Count).IsGreaterThan(0);
+        await Assert.That(SketchRasterizer.WaterOf(Layout(River()).ToJson()).Count).IsGreaterThan(0);
+        await Assert.That(SketchRasterizer.WaterOf(Layout("").ToJson()).Count).IsEqualTo(0);
+        await Assert.That(SketchRasterizer.WaterOf(Layout(River()).ToJson()).Count).IsGreaterThan(0);
     }
 
     [Test]
@@ -669,7 +669,7 @@ public sealed class SketchTerraformTests
     public async Task A_river_down_a_slope_keeps_its_falls_and_stands_its_own_depth_everywhere(bool intoLake)
     {
         var layout = Layout(Hill(x: 0.5, z: 20.5, radius: 26, rise: 14) + "," + River() + (intoLake ? "," + Lake() : ""));
-        var water = SketchRasterizer.WaterOf(layout);
+        var water = SketchRasterizer.WaterOf(layout.ToJson());
         var tops = Tops(layout);
         var river = water.Where(column => column.Value.Body == "river").ToList();
 
@@ -699,7 +699,7 @@ public sealed class SketchTerraformTests
         var alone = Tops(Layout(hill, fixes: false));
         var layout = Layout(hill + "," + River(), fixes: false);
         var tops = Tops(layout);
-        var water = SketchRasterizer.WaterOf(layout);
+        var water = SketchRasterizer.WaterOf(layout.ToJson());
 
         foreach (var ((x, z), top) in tops)
         {
@@ -722,7 +722,7 @@ public sealed class SketchTerraformTests
         var alone = Tops(Layout(hill, fixes: false));
         var layout = Layout(hill + "," + Lake(), fixes: false);
         var tops = Tops(layout);
-        var water = SketchRasterizer.WaterOf(layout);
+        var water = SketchRasterizer.WaterOf(layout.ToJson());
 
         foreach (var ((x, z), top) in tops)
         {
@@ -769,8 +769,8 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task Each_wet_column_belongs_to_the_modifier_that_wet_it()
     {
-        var river = SketchRasterizer.WaterOf(Layout(River()));
-        var lake = SketchRasterizer.WaterOf(Layout(Lake("\"level\": 7,")));
+        var river = SketchRasterizer.WaterOf(Layout(River()).ToJson());
+        var lake = SketchRasterizer.WaterOf(Layout(Lake("\"level\": 7,")).ToJson());
 
         await Assert.That(river.Count).IsGreaterThan(0);
         await Assert.That(river.Values.All(column => column.Body == "river")).IsTrue();
@@ -781,7 +781,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_river_drawn_after_another_owns_the_columns_it_replaces_water_in()
     {
-        var water = SketchRasterizer.WaterOf(Layout(River() + "," + River("deeper", depth: 4, water: 2)));
+        var water = SketchRasterizer.WaterOf(Layout(River() + "," + River("deeper", depth: 4, water: 2)).ToJson());
 
         await Assert.That(water[(20, 20)].Body).IsEqualTo("deeper");
     }
@@ -789,7 +789,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_lake_that_meets_a_higher_river_takes_its_surface_and_its_modifier()
     {
-        var water = SketchRasterizer.WaterOf(Layout(River() + "," + Lake("\"level\": 6,")));
+        var water = SketchRasterizer.WaterOf(Layout(River() + "," + Lake("\"level\": 6,")).ToJson());
 
         await Assert.That(water[(20, 26)]).IsEqualTo(new WetColumn(7, "river"))
             .Because("the lake is one body with the river it meets, and stands at the river's surface");
@@ -802,7 +802,7 @@ public sealed class SketchTerraformTests
         var water = SketchRasterizer.WaterOf(Layout("""
             { "id": "sea", "op": "coast", "level": 7, "shelf": 6, "depth": 4,
               "mask": { "areas": [ { "kind": "polygon", "points": [[0, 0], [12, 0], [12, 40], [0, 40]] } ], "mirror": false } }
-            """));
+            """).ToJson());
 
         await Assert.That(water.Count).IsGreaterThan(0);
         await Assert.That(water.Values.All(column => column.Body == "sea")).IsTrue();
