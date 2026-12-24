@@ -7,7 +7,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Overlay;
 
-/// <summary>The snow of a map, one overlay for each theme that states a <see cref="SnowFall"/>.</summary>
+/// <summary>The snow of a map, one overlay for each theme that states a <see cref="SnowFall"/> and each of its images.</summary>
 public static class SnowOverlay
 {
     private const int WholeBlock = 8;
@@ -18,15 +18,15 @@ public static class SnowOverlay
     private static readonly IReadOnlyList<Mask> OnBareGround =
         [new OwnerMask([.. PieceKinds.OfTheGround, PieceKinds.Enclosure], Below: true), new OwnerMask([null])];
 
-    /// <summary>The snow of each theme on the ground nothing stands on.</summary>
+    /// <summary>The snow of each piece on the ground nothing stands on.</summary>
     /// <param name="site">The site, its props placed.</param>
-    /// <param name="pieces">The snow of each theme.</param>
+    /// <param name="pieces">The snow of each theme on each image.</param>
     public static IEnumerable<GroundCover> Of(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var (ground, paint) = (OpenGround(site), (MapPaint)pieces[0].Settings!);
         var painted = ground.ToDictionary(column => column.Key, column => paint.Over(LayerAt(site, column.Key, column.Value), column.Key.X, column.Key.Z));
-        var depths = SnowDepths.Of(ground, cell => painted[cell].Theme.Snow).ToLookup(column => painted[column.Key].Name);
-        return pieces.Select(piece => Of(piece, ground, depths[piece.Id.Unit].ToDictionary()) with { Masks = OnBareGround });
+        var depths = SnowDepths.Of(ground, cell => painted[cell].Theme.Snow).ToLookup(column => (painted[column.Key].Name, painted[column.Key].Image));
+        return pieces.Select(piece => Of(piece, ground, depths[(piece.Id.Unit, piece.Id.Image)].ToDictionary()) with { Masks = OnBareGround });
     }
 
     /// <summary>Snow of the given eighths of a block on each column of <paramref name="depths"/>.</summary>

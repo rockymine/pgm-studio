@@ -745,7 +745,7 @@ public static class SketchRasterizer
     }
 
     private static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> TerrainOwners(string layoutJson)
-        => ShapeScopeOwners(layoutJson, shape => shape.Role is null, sharesCrossings: true);
+        => ShapeScopeOwners(layoutJson, shape => shape.Role is null, sharesCrossings: true).ToDictionary(cell => cell.Key, cell => cell.Value[0]);
 
     /// <summary>The image that lays the ground of each cell on each layer, the cells of enclosures among them.</summary>
     /// <param name="layoutJson">The layout document.</param>
@@ -759,68 +759,60 @@ public static class SketchRasterizer
         return images;
     }
 
-    /// <summary>The shape that paints each cell and its image there, of the shapes that state a theme or a material.</summary>
+    /// <summary>The owners of each cell among the shapes that state a theme or a material.</summary>
     /// <param name="layoutJson">The layout document.</param>
-    /// <param name="without">Which shapes to read the layout without.</param>
-    public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeThemeOwners(
-        string layoutJson, Func<SketchShape, bool>? without = null)
-        => ShapeScopeOwners(layoutJson, shape => shape.Theme is not null || shape.Material is not null, sharesCrossings: true, without);
+    public static Dictionary<(string Layer, int X, int Z), IReadOnlyList<(string Shape, int Image)>> ShapeThemeOwners(string layoutJson)
+        => ShapeScopeOwners(layoutJson, shape => shape.Theme is not null || shape.Material is not null, sharesCrossings: true);
 
-    /// <summary>The shape that owns each cell and its image there: the smallest scope at the surface.</summary>
+    private readonly record struct ScopeClaim(string Shape, int Image, long Area, bool Standing, int Top);
+
+    private sealed class CellClaims
+    {
+        public int Unscoped = int.MinValue;
+        public readonly List<ScopeClaim> Scopes = [];
+
+        public IEnumerable<(string Shape, int Image)> Showing(Func<int, int, bool>? comesFirst)
+        {
+            var left = Scopes.ToList();
+            while (left.Count > 0)
+            {
+                var surface = left.Where(claim => !claim.Standing).Aggregate(Unscoped, (top, claim) => Math.Max(top, claim.Top));
+                ScopeClaim? shows = null;
+                foreach (var claim in left)
+                    if ((claim.Standing || claim.Top == surface) && (shows is not { } held || claim.Area < held.Area
+                            || claim.Shape == held.Shape && comesFirst?.Invoke(claim.Image, held.Image) == true))
+                        shows = claim;
+                if (shows is not { } owner) yield break;
+                yield return (owner.Shape, owner.Image);
+                left.RemoveAll(claim => claim.Shape == owner.Shape);
+            }
+        }
+    }
+
+    /// <summary>The shapes that own each cell and their images there: first the one that shows, then the one under it.</summary>
     /// <param name="layoutJson">The layout document.</param>
     /// <param name="isScope">Whether a shape can own a cell.</param>
     /// <param name="sharesCrossings">True splits the cells a shape shares with its own image evenly.</param>
-    /// <param name="without">Which shapes to read the layout without.</param>
-    public static Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> ShapeScopeOwners(
-        string layoutJson, Func<SketchShape, bool> isScope, bool sharesCrossings = false, Func<SketchShape, bool>? without = null)
+    public static Dictionary<(string Layer, int X, int Z), IReadOnlyList<(string Shape, int Image)>> ShapeScopeOwners(
+        string layoutJson, Func<SketchShape, bool> isScope, bool sharesCrossings = false)
     {
         var sketch = new SketchImages(SketchLayout.Parse(layoutJson));
         var fold = sketch.Fold;
-        var claimed = new Dictionary<(string Layer, int X, int Z),
-                                     (int Ground, string? Owner, int Image, long Area, bool Standing, int Top)>();
+        var claimed = new Dictionary<(string Layer, int X, int Z), CellClaims>();
         var layerId = "";
         bool ComesFirst(int x, int z, int image, int held) => image != held && fold.AuthoredCell(x, z, image).CompareTo(fold.AuthoredCell(x, z, held)) < 0;
 
         void Claim(SketchShape shape, int image)
         {
-            if (shape.Operation is ShapeOperations.Subtract or ShapeOperations.Enclose || without?.Invoke(shape) == true) return;
-            // A shape that says how its top is decided stands IN the terrain rather than being it, and what
-            // it settles at is read against the ground under its own footprint — so it is always a candidate
-            // and never sets the surface another shape is measured against. A role-tagged shape stands in it
-            // the same way for the opposite reason: it places no terrain at all, and the ground it annotates
-            // is already there.
+            if (shape.Operation is ShapeOperations.Subtract or ShapeOperations.Enclose) return;
             var standing = IsErected(shape) || shape.Role is not null;
             var scopes = isScope(shape);
             var cells = RasterShape(shape).ToList();
-            long area = cells.Count;
-
             foreach (var (x, z, top, _) in cells)
             {
-                var key = (layerId, x, z);
-                if (!claimed.TryGetValue(key, out var held))
-                    held = (Ground: int.MinValue, Owner: null, Image: 0, Area: 0L, Standing: false, Top: int.MinValue);
-
-                if (!standing && top > held.Ground)
-                {
-                    held.Ground = top;
-                    // Only a shape reaching the surface may own the paint on it: one running UNDER another
-                    // forms no surface there, and the theme a column wears is the theme of what it shows.
-                    if (held.Owner is not null && !held.Standing && held.Top < held.Ground) held.Owner = null;
-                }
-
-                // Among the shapes that do reach it, the smallest area still wins — two at one height are a
-                // theme scoped to a patch, and the smaller one is the scope.
-                if (scopes && (standing || top == held.Ground) && (held.Owner is null || area < held.Area
-                        || sharesCrossings && held.Owner == shape.Id && ComesFirst(x, z, image, held.Image)))
-                {
-                    held.Owner = shape.Id;
-                    held.Image = image;
-                    held.Area = area;
-                    held.Standing = standing;
-                    held.Top = top;
-                }
-
-                claimed[key] = held;
+                if (!claimed.TryGetValue((layerId, x, z), out var here)) claimed[(layerId, x, z)] = here = new CellClaims();
+                if (scopes) here.Scopes.Add(new ScopeClaim(shape.Id, image, cells.Count, standing, top));
+                else if (!standing) here.Unscoped = Math.Max(here.Unscoped, top);
             }
         }
 
@@ -848,8 +840,11 @@ public static class SketchRasterizer
                             Claim(sketch.Of(byId[id], image), image);
             }
         }
-        return claimed.Where(entry => entry.Value.Owner is not null)
-                      .ToDictionary(entry => entry.Key, entry => (entry.Value.Owner!, entry.Value.Image));
+        var owners = new Dictionary<(string Layer, int X, int Z), IReadOnlyList<(string Shape, int Image)>>(claimed.Count);
+        foreach (var (at, claims) in claimed)
+            if (claims.Showing(sharesCrossings ? (image, held) => ComesFirst(at.X, at.Z, image, held) : null).ToList() is { Count: > 0 } showing)
+                owners[at] = showing;
+        return owners;
     }
 
     // Layers to rasterize, in draw order — read through the document's one stack reader.

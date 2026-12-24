@@ -26,11 +26,9 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
     public MaskPosition At(int course) => this with
     {
         Depth = Top - course,
-        There = Block(BlockRead.Of(Around!.World, Cell.X, course, Cell.Z)),
-        Below = Block(Cover.BlockUnder(Around.World, Cell.X, course, Cell.Z)),
+        There = BlockRead.Of(Around!.World, Cell.X, course, Cell.Z).Block,
+        Below = Cover.BlockUnder(Around.World, Cell.X, course, Cell.Z).Block,
     };
-
-    private static (int Id, int Data) Block(BlockRead read) => (read.Id, read.Data);
 }
 
 /// <summary>What lies round a position, for masks that look there.</summary>
@@ -132,7 +130,7 @@ public sealed record BesideMask(BlockStep Step, IReadOnlyList<(int Id, int? Data
     public override bool Holds(in MaskPosition position)
     {
         var (x, y, z) = Step.From(new BlockPlace(position.Cell.X, position.Y, position.Cell.Z));
-        return _beside.Holds(position with { There = BlockRead.Of(position.Around!.World, x, y, z) is var read ? (read.Id, read.Data) : default });
+        return _beside.Holds(position with { There = BlockRead.Of(position.Around!.World, x, y, z).Block });
     }
 
     /// <inheritdoc/>
@@ -166,8 +164,11 @@ public sealed record OpenSidesMask(BlockTag Open) : Mask
 public sealed record NoiseMask(double Cell, double Above, int Seed = 1) : Mask
 {
     /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position) =>
-        0.5 + 0.5 * ValueNoise.Fractal(position.Sample.X + 0.5, position.Sample.Z + 0.5, Cell, 2, Seed) > Above;
+    public override bool Holds(in MaskPosition position)
+    {
+        var middle = position.Sample.Centre;
+        return 0.5 + 0.5 * ValueNoise.Fractal(middle[0], middle[1], Cell, 2, Seed) > Above;
+    }
 }
 
 /// <summary>Patches of layered pattern noise.</summary>
