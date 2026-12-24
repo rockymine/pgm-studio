@@ -72,6 +72,23 @@ public class PiersInFluidTests
         await Assert.That(await Lowest(PieceKinds.Object)).IsEqualTo(await Lowest(PieceKinds.Boulder));
     }
 
+    [Test]
+    [Arguments(false, 5)]
+    [Arguments(true, DeckCourse)]
+    public async Task A_deck_without_piers_lies_on_the_bed_and_at_its_stated_course_on_the_banks(bool stated, int course)
+    {
+        var deck = Bridge() with
+        {
+            Height = stated ? new Height.Absolute(DeckCourse) : null,
+            Style = new RecipeStyle { Parts = [new StatedPart("deck", [.. Enumerable.Range(-7, 15).Select(z => new[] { 0, 0, z, Blocks.Planks, 0 })])] },
+        };
+
+        var (world, _, placed) = Built(Fluid.Water, deck);
+
+        await Assert.That(placed.Declines.Select(finding => finding.Rule)).IsEquivalentTo(stated ? Array.Empty<string?>() : [DressingRules.PropCut]);
+        await Assert.That(Enumerable.Range(1, Side).Where(y => world.GetBlock(Middle, y, Middle).Id == Blocks.Planks)).IsEquivalentTo([course]);
+    }
+
     private static RecipeProp Bridge() => new()
     {
         Id = "bridge", X = Middle, Z = Middle,

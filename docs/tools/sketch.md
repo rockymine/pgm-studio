@@ -2657,8 +2657,9 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 | `cut` | `{world, x, y, z, at}` | where in a world it was taken from |
 
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the
-place of the fluid in their own columns, and the fluid round them stays. A placement with a height of `{"at": y}` keeps that course
-instead. A tree, a house and a chest are declined there.
+place of the fluid in their own columns, and the fluid round them stays. An object whose lowest course reaches from the bank over the fluid stands on the bed as well,
+so a deck needs piers as long as the fluid is deep, or a placement with a height of `{"at": y}`, which keeps that course. A tree,
+a house and a chest are declined there.
 
 The document is refused (`DR-DOC`) for a label outside the four, a part with no name or no blocks, two parts of one name
 and two rows for one block. A leaf block stands without decaying. A copied tree is a recipe labelled `tree` with the parts
