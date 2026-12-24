@@ -95,6 +95,12 @@ about where those journeys can go either.
 `FeatureData.WalkAsync` is the one place that choice is made: the pre-flight asks its whole answer and every read of
 the ground takes its `.Ground`.
 
+**A way over one ground is searched once.** The steps between two places and every way searched are kept with the
+`WalkGround` they were found on (`WalkSearches`) and go when it goes, so the next criterion that asks gets the first
+answer. A fewest blocks search goes on where the last ask stopped, whatever place it is asked for. A shortest or
+a careful way to one place is a search of its own, because looking towards that place decides which of two equal ways is
+answered.
+
 - *Where a goal comes from:* the document where it carries one, and the authored intent where it does not.
   A destroyable's region is the box the stamper built its blocks from, so a goal whose box is not cast yet
   is kept out of the document rather than given a guessed region — right for the contract, and it would
