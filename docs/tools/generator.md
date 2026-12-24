@@ -251,16 +251,16 @@ release whose composer already has its library composes nothing and exits, and a
 release before is stopped, since the new composer is the one the library is for (`docs/deployment.md`).
 
 **What it costs is the scoring, not the composing.** Evaluating a board is most of its cost and grows with the
-board, so a band's 500 take longer the bigger it is. On a four-core cloud container, one core, a release build:
+board, so a band's 500 take longer the bigger it is. On a four-core cloud container, one core, a release build, twenty times the time of 25 boards:
 
 | Band | 500 boards, one symmetry |
 |---|---|
-| nano | 34–40 s |
-| micro | 66–67 s |
-| milli | 146–151 s |
-| centi | 182–196 s |
+| nano | 140 to 240 s |
+| micro | 140 to 160 s |
+| milli | 240 to 260 s |
+| centi | 340 to 360 s |
 
-The whole library of 4,000 boards is fifteen minutes there, and 23 MB in the database with its indexes. The
+The whole library of 4,000 boards is about half an hour there, and 23 MB in the database with its indexes. The
 deployed studio's cores are slower and yield to every request, so its fill takes longer; it runs in full only
 when a deploy brings a new composer version.
 
