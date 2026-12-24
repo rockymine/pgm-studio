@@ -40,7 +40,6 @@ public static class PathCriteria
         Limit.Least(nameof(WidthLeft), WidthLeft, MeasureUnit.Share)) with
     {
         Against = Other.AnyOf(PieceKinds.All.Except([.. PieceKinds.Paved, PieceKinds.Wall])),
-        Fix = "Either lead the road round the piece, or move the piece off the road.",
     };
 
     /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
