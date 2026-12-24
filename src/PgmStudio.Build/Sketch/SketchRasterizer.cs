@@ -169,7 +169,8 @@ public static class SketchRasterizer
         if (seat.Courses.Count > 0 || seat.Removed.Count > 0)
         {
             var stacks = Stacked(segments.Where(run => seat.Courses.ContainsKey(run.Cell)), drawnBy);
-            var pieces = DrawnPieces(state).DistinctBy(piece => piece.Id).ToDictionary(piece => piece.Id, piece => new PieceId(piece.Kind, piece.Id, 0), StringComparer.Ordinal);
+            var pieces = ResolveLayers(state).Where(layer => layer.OfPiece).Select(layer => layer.Piece!).Distinct(StringComparer.Ordinal)
+                .ToDictionary(id => id, id => new PieceId(state!.KindOf(id), id, 0), StringComparer.Ordinal);
             history.Add(seat with
             {
                 CutFor = cutBy.Where(cut => seat.Removed.ContainsKey(cut.Key)).ToDictionary(cut => cut.Key,
@@ -1857,12 +1858,10 @@ public static class SketchRasterizer
     public static IReadOnlyList<DrawnPiece> DrawnPieces(SketchLayout? state)
     {
         var layers = ResolveLayers(state);
-        var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var piece in state?.DrawnPieces ?? [])
-            if (piece.Id is { Length: > 0 } id) kinds.TryAdd(id, piece.Kind ?? PieceKinds.Object);
+        var stated = (state?.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>().Where(id => id.Length > 0);
         var named = layers.Where(layer => layer.OfPiece).Select(layer => layer.Piece!);
-        return [.. kinds.Keys.Concat(named).Distinct(StringComparer.Ordinal)
-                    .Select(id => new DrawnPiece(id, kinds.GetValueOrDefault(id, PieceKinds.Object),
+        return [.. stated.Concat(named).Distinct(StringComparer.Ordinal)
+                    .Select(id => new DrawnPiece(id, state!.KindOf(id),
                         [.. layers.Where(layer => layer.Piece == id).Select(layer => layer.Id!)])),
                 .. DrawnEnclosures(state).Select(enclosure => enclosure.Drawn)];
     }
