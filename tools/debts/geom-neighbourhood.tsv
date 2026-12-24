@@ -2,7 +2,7 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	2
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	2
-src/PgmStudio.Build/Dressing/FluidBed.cs	FluidBed.BasinShoreCells	4
+src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	4
 src/PgmStudio.Build/Dressing/RouteCrossing.cs	RouteCrossing.Runs	2
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	2
 src/PgmStudio.Build/Reading/TerrainThemeScope.cs	TerrainThemeScope.Interior	2

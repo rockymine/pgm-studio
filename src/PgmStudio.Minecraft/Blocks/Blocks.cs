@@ -14,6 +14,8 @@ public static partial class Blocks
     /// <summary>Flowing water; a filled bed is <see cref="StationaryWater"/>.</summary>
     public const int Water = 8;
     public const int StationaryWater = 9;
+    /// <summary>Flowing water as a falling column.</summary>
+    public static readonly BlockState FallingWater = new(Water, 8);
     /// <summary>Flowing lava; a filled bed is <see cref="StationaryLava"/>.</summary>
     public const int Lava = 10;
     public const int StationaryLava = 11;

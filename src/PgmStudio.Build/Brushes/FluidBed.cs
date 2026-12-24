@@ -1,10 +1,9 @@
-using PgmStudio.Build.Brushes;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Algorithms;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build.Brushes;
 
 /// <summary>How a channel is banked and how its bed is cut. Every form is the same swept-disc band the path
 /// stroke fills, with a different width and depth law — which is the argument for one type rather than three

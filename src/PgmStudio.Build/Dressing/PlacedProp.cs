@@ -259,6 +259,9 @@ public sealed record FluidProp : PlacedProp
     /// than as a swim.</summary>
     public Fluid Fluid { get; init; } = Fluid.Water;
 
+    /// <summary>The frame of the fluid as drawn, its origin at the first point.</summary>
+    public Frame ToFrame() => Points.Count > 0 ? new Frame(Column.Holding(Points[0][0], Points[0][1])) : default;
+
     /// <summary>The block the bed is filled with.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public int FluidBlock => Fluid == Fluid.Lava ? Minecraft.Palette.Blocks.StationaryLava : Minecraft.Palette.Blocks.StationaryWater;

@@ -2,9 +2,11 @@ using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Painting;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build;
@@ -173,6 +175,31 @@ public readonly record struct CaveRun(Column At, int Floor, int Top, bool Stands
 /// <param name="Runs">What the carve opened.</param>
 /// <param name="SampleOf">The column whose draws a column shares.</param>
 public sealed record CaveDressingSettings(int Seed, IReadOnlyList<CaveRun> Runs, Func<int, int, Column> SampleOf);
+
+/// <summary>One column a fluid takes.</summary>
+/// <param name="At">The column, in the piece's own frame.</param>
+/// <param name="Ground">The top course of its ground.</param>
+/// <param name="Line">The top course of the fluid.</param>
+/// <param name="Bed">The course of its bed, or null where its ground stays.</param>
+public readonly record struct FluidColumn(Column At, int Ground, int Line, int? Bed)
+{
+    /// <summary>The lowest course of the fluid.</summary>
+    public int Floor => Math.Min(Bed ?? Ground, Ground) + 1;
+}
+
+/// <summary>A stretch of fluid on one bed.</summary>
+/// <param name="Columns">The columns it fills.</param>
+/// <param name="Shore">The columns of its bank, each with the course it lies at.</param>
+/// <param name="Bank">What its bed and its bank are laid with.</param>
+public sealed record FluidBody(IReadOnlyList<FluidColumn> Columns, IReadOnlyList<ColumnCourse> Shore, TerrainMaterial Bank);
+
+/// <summary>What a fluid builds from, in its own frame.</summary>
+/// <param name="Bodies">Its bodies, laid first to last.</param>
+/// <param name="Fluid">The block it is filled with.</param>
+/// <param name="SampleOf">The column whose pattern a column shares.</param>
+/// <param name="Falls">Where its water falls past the edge of the ground.</param>
+/// <param name="Dry">The map columns of its bed that kept clear ground leaves dry.</param>
+public sealed record FluidSettings(IReadOnlyList<FluidBody> Bodies, BlockState Fluid, Func<int, int, Column> SampleOf, IReadOnlyList<BlockPlace> Falls, IReadOnlyList<Column> Dry);
 
 /// <summary>What the copy of a map at one of its stages is built from.</summary>
 /// <param name="World">The map as it stood then.</param>

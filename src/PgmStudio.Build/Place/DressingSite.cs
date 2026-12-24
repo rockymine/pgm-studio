@@ -55,19 +55,8 @@ public sealed class DressingSite
     /// <summary>The ways between the board's waypoints, or null on ground without any.</summary>
     public WayThrough? Ways => ways.Value;
 
-    /// <summary>Who holds which ground, as the asking copies see it.</summary>
-    public GroundClaims.LayerClaims Claims<T>(PropCopies<T> copies, string? part = null) where T : PlacedProp => Claims(copies.Prop, copies.Id, part);
-
-    /// <summary>Who holds which ground, as the piece of <paramref name="prop"/> sees it.</summary>
-    public GroundClaims.LayerClaims Claims(PlacedProp prop, PieceId piece, string? part = null) => claims.On(prop.Layer, piece.Kind, piece.Unit, part);
-
-    /// <summary>Counts what <paramref name="copies"/> laid and lists them in the log where they are <paramref name="listed"/>.</summary>
-    public void Place<T>(PropCopies<T> copies, PlacedCopies placed, bool listed = true) where T : PlacedProp
-    {
-        foreach (var (piece, cells) in copies.Pieces.Zip(placed.Cells))
-            if (cells.Count > 0) Raise(piece, listed);
-        Count(copies.Id.Kind, placed.Count);
-    }
+    /// <summary>Who holds which ground, as <paramref name="prop"/> sees it.</summary>
+    public GroundClaims.LayerClaims Claims(PlacedProp prop) => claims.On(prop.Layer);
 
     /// <summary>Counts the columns an overlay covered, and keeps those of a road.</summary>
     public void Cover(Piece piece, IReadOnlyList<Column> covered, string? part)

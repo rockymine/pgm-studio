@@ -1,9 +1,5 @@
 # readings-block: A block of the world is read only by a reading of Measures.
 # file	member	count	owner: the hits this rule still owes; written by codecheck debts readings, and a line may only fall
-src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Beach	2	feature task 4: water and lava
-src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Bed	2	feature task 4: water and lava
-src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.Flood	2	feature task 4: water and lava
-src/PgmStudio.Build/Lay/FluidOperations.cs	FluidOperations.PourOffEdges	2	feature task 4: water and lava
 src/PgmStudio.Build/Painting/TerrainPainter.cs	TerrainPainter.Paint	1	feature task 6: paint
 src/PgmStudio.Build/Painting/TerrainProfile.cs	TerrainProfile..ctor	2	feature task 6: paint
 src/PgmStudio.Build/Scan/FeatureExtractors.cs	FeatureExtractors.Banners	1	imported worlds get a log

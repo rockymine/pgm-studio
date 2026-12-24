@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Painting;
 
-namespace PgmStudio.Build.Dressing;
+namespace PgmStudio.Build.Lay;
 
 /// <summary>
 /// The water a sketch's modifier stack made, as the dressing pass lays it: every wet column with the height its
@@ -17,3 +17,8 @@ public sealed record StackedWater(
     IReadOnlyDictionary<Column, WetColumn> Columns,
     IReadOnlyDictionary<string, TerrainMaterial>? Beds = null,
     int FallFloor = 0);
+
+/// <summary>One column the water of the modifier stack stands in.</summary>
+/// <param name="Surface">The course over the top of its water.</param>
+/// <param name="Body">The modifier whose water it is.</param>
+public readonly record struct WetColumn(int Surface, string Body);
