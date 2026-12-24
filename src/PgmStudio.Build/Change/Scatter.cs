@@ -13,6 +13,7 @@ internal static class Scatter
 {
     private const double LumpTurn = 25;
     private const double Jitter = 0.8;
+    private static readonly Rectangle Unit = new(0, 0, 1, 1);
 
     /// <summary>Up to <c>count</c> lumps whose middles fall inside the mask, each a hill on an ellipse
     /// <c>across</c> blocks long, its short axis a share <c>stretch</c> of that, turned at random or within 25
@@ -29,17 +30,16 @@ internal static class Scatter
         var stretch = spec.Stretch ?? ModifierDefaults.LumpsStretch;
         double jag = spec.Jag ?? ModifierDefaults.LumpsJag, power = spec.Power ?? ModifierDefaults.LumpsPower;
 
-        var lumps = new List<(MaskArea Outline, double Reach, double Rise, int Seed)>();
+        var lumps = new List<(MaskArea Outline, Rectangle Reach, double Rise, int Seed)>();
         for (var k = 0; k < count; k++)
         {
             double Draw(int row) => ValueNoise.Hash(k, row, spec.Seed);
-            var x = bounds.MinX + (bounds.MaxX - bounds.MinX) * Draw(0);
-            var z = bounds.MinZ + (bounds.MaxZ - bounds.MinZ) * Draw(1);
+            var (x, z) = Unit.Onto(bounds, Draw(0), Draw(1));
             if (drawn.E(x, z) >= 1) continue;
             var radius = Math.Max(0.5, Between(across, Draw(2)) / 2);
             var turn = spec.Angle is { } heading ? heading + LumpTurn * (2 * Draw(4) - 1) : 180 * Draw(4);
             var outline = MaskArea.Of(Shape.Ellipse(x, z, radius, Math.Max(0.5, radius * Between(stretch, Draw(3))), turn));
-            lumps.Add((outline, radius * (1 + Math.Abs(jag)), Between(heights, Draw(5)), unchecked(spec.Seed + k)));
+            lumps.Add((outline, new Rectangle(x, z, x, z).Grown(radius * (1 + Math.Abs(jag))), Between(heights, Draw(5)), unchecked(spec.Seed + k)));
         }
         if (lumps.Count == 0) return change;
 
@@ -48,8 +48,7 @@ internal static class Scatter
             var (x, z, _) = view.Drawn(i);
             foreach (var lump in lumps)
             {
-                var (middleX, middleZ) = lump.Outline.Centre;
-                if (Math.Abs(x - middleX) > lump.Reach || Math.Abs(z - middleZ) > lump.Reach) continue;
+                if (!lump.Reach.Covers(x, z)) continue;
                 var e = lump.Outline.E(x, z) + jag * ValueNoise.Fractal(x, z, 4, 2, lump.Seed);
                 if (e < 1) change[i] += lump.Rise * (1 - Math.Pow(Math.Max(e, 0), power));
             }
@@ -71,39 +70,44 @@ internal static class Scatter
         var wander = spec.Wander ?? ModifierDefaults.ShatterWander;
         var seed = spec.Seed;
 
-        (double X, double Z) Middle(int a, int b) =>
-            ((a + 0.5 + Jitter * (ValueNoise.Hash(a, b, seed) - 0.5)) * cell,
-             (b + 0.5 + Jitter * (ValueNoise.Hash(a, b, unchecked(seed + 1)) - 0.5)) * cell);
+        Vec3 Middle(Column seat)
+        {
+            var (a, b) = seat;
+            return new Vec3(a + 0.5 + Jitter * (ValueNoise.Hash(a, b, seed) - 0.5), 0,
+                            b + 0.5 + Jitter * (ValueNoise.Hash(a, b, unchecked(seed + 1)) - 0.5)) * cell;
+        }
 
-        var others = new (double X, double Z, double Squared)[25];
+        var others = new (Vec3 Middle, double Squared)[25];
         for (var i = 0; i < change.Length; i++)
         {
             if (view.E[i] >= 1) continue;
             var (x, z, _) = view.Drawn(i);
-            var bentX = x + wander * ValueNoise.Fractal(x, z, 4 * cell, 2, unchecked(seed + 50));
-            var bentZ = z + wander * ValueNoise.Fractal(x, z, 4 * cell, 2, unchecked(seed + 51));
-            int cellX = (int)Math.Floor(bentX / cell), cellZ = (int)Math.Floor(bentZ / cell);
+            var bend = new Vec3(ValueNoise.Fractal(x, z, 4 * cell, 2, unchecked(seed + 50)), 0,
+                                ValueNoise.Fractal(x, z, 4 * cell, 2, unchecked(seed + 51))) * wander;
+            var (bentX, bentZ) = bend.Moves(x, z);
+            var bent = new Vec3(bentX, 0, bentZ);
 
-            var nearest = (A: 0, B: 0, X: 0.0, Z: 0.0, Squared: double.PositiveInfinity);
+            var nearest = (Seat: default(Column), Middle: default(Vec3), Squared: double.PositiveInfinity);
             var count = 0;
-            for (var a = cellX - 2; a <= cellX + 2; a++)
-                for (var b = cellZ - 2; b <= cellZ + 2; b++)
-                {
-                    var (middleX, middleZ) = Middle(a, b);
-                    var squared = (bentX - middleX) * (bentX - middleX) + (bentZ - middleZ) * (bentZ - middleZ);
-                    others[count++] = (middleX, middleZ, squared);
-                    if (squared < nearest.Squared) nearest = (a, b, middleX, middleZ, squared);
-                }
+            foreach (var seat in Column.Holding(bentX / cell, bentZ / cell).Within(2).CellsAlongZ())
+            {
+                var middle = Middle(seat);
+                var away = bent - middle;
+                var squared = away.Dot(away);
+                others[count++] = (middle, squared);
+                if (squared < nearest.Squared) nearest = (seat, middle, squared);
+            }
             var edge = double.PositiveInfinity;
             foreach (var other in others.AsSpan(0, count))
             {
-                var apart = double.Hypot(other.X - nearest.X, other.Z - nearest.Z);
+                var apart = (other.Middle - nearest.Middle).Length;
                 if (apart < 1e-9) continue;
                 edge = Math.Min(edge, (other.Squared - nearest.Squared) / (2 * apart));
             }
 
-            double Draw(int row) => 2 * ValueNoise.Hash(nearest.A, nearest.B, unchecked(seed + row)) - 1;
-            var piece = amount * Draw(2) + tilt * Draw(3) * (bentX - nearest.X) + tilt * Draw(4) * (bentZ - nearest.Z);
+            var (nearestA, nearestB) = nearest.Seat;
+            double Draw(int row) => 2 * ValueNoise.Hash(nearestA, nearestB, unchecked(seed + row)) - 1;
+            var piece = new Vec3(tilt * Draw(3), amount * Draw(2), tilt * Draw(4)).Dot((bent - nearest.Middle) with { Y = 1 });
             var cleft = gap > 0 ? depth * Modifiers.SmoothStep(gap, 0, edge) : 0;
             change[i] = piece - cleft;
         }
