@@ -443,10 +443,7 @@ public sealed record FloraProp : PlacedProp
 /// <summary>A house on the terrain: touching rectangles, each at least <see cref="RoomFrames.LeastWing"/> blocks across.</summary>
 public sealed record HouseProp : PlacedProp
 {
-    /// <summary>The rectangles the building stands on, each with whatever it states about itself. They abut and
-    /// never overlap, and where they touch they share the edge whole — <see cref="Check"/> holds them to it,
-    /// since a wing standing clear of the rest is not part of the outline the walls are painted against and a
-    /// wing half onto its neighbour is neither one building nor two.</summary>
+    /// <summary>The rectangles the building stands on, which meet along a whole edge and never overlap.</summary>
     public IReadOnlyList<AuthoredWing> Wings { get; init => field = value ?? []; } = [];
 
     /// <summary>Which wall the door is cut through, or null to let the building choose the middle of a long
