@@ -15,7 +15,7 @@ namespace PgmStudio.Measures;
 /// <param name="Standing">The intent, and where its goals, spawns and wools stand.</param>
 /// <param name="Surface">Each column's standing course, one over its highest ground block.</param>
 /// <param name="Mirror">The symmetry the world was built to.</param>
-/// <param name="Uneditable">The columns without a block at y=0 that no player may place or break a block in.</param>
+/// <param name="Uneditable">The void no player may place or break a block in.</param>
 /// <param name="Board">The regions the board reading names.</param>
 /// <param name="Layout">The stated rectangles, ground layers, underground sections and pieces.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
