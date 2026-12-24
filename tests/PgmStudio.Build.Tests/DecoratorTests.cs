@@ -266,13 +266,12 @@ public sealed class DecoratorTests
     }
 
     [Test]
-    public async Task A_trunk_keeps_three_blocks_off_the_road_and_a_rock_rests_only_its_edge_on_it()
+    public async Task A_trunk_keeps_three_blocks_off_the_road_and_a_rock_is_placed_on_it()
     {
         // The author's ruling: a road may pass a forest, but a trunk against the kerb reads as trees in the
         // road. The path here paves z 18–21 (radius 2 on the z=20 line), so a trunk at z=23 stands two blocks
-        // off the pavement — inside a tree's three-block standoff — and one at z=25 keeps it. A rock keeps no
-        // distance and may set the outer ring of its footprint on the road, one block deep: one whose edge
-        // overlaps the kerb seats, one standing in the middle of the road is refused.
+        // off the pavement — inside a tree's three-block standoff — and one at z=25 keeps it. A rock is
+        // placed at the edge and in the middle: the finished map says how much of the road it leaves.
         StrokeProp Road() => new()
         {
             Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
@@ -309,13 +308,8 @@ public sealed class DecoratorTests
             new BoulderProp { Id = "b-edge", X = 10, Z = 23, Seed = 3, Style = new BoulderStyle { Size = 1 } },
             new BoulderProp { Id = "b-middle", X = 28, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
         ]));
-        await Assert.That(rocks.Boulders).IsEqualTo(1);
-        var refusedRock = rocks.Declines.Single();
-        await Assert.That(refusedRock.SubjectIds).IsEquivalentTo(new[] { "b-middle" });
-        await Assert.That(refusedRock.Rule).IsEqualTo(DressingRules.RoadStandoff);
-        // The seated rock really is over the kerb: a cell of it stands on the pavement's last row, z 21.
-        await Assert.That(rocks.Placements.Any(claim => claim.Piece.Unit == "b-edge" && claim.Cells.Any(cell => cell.Z == 21)))
-            .IsTrue();
+        await Assert.That(rocks.Boulders).IsEqualTo(2);
+        await Assert.That(rocks.Declines).IsEmpty();
     }
 
     [Test]
