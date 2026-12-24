@@ -52,7 +52,7 @@ public sealed record StatedPiece(PieceId Piece, IReadOnlyList<LaidBlock> Blocks)
 /// <param name="Layers">The ground, layer by layer, or null where it is not known.</param>
 /// <param name="Enclosures">The underground sections, or null where they are not known.</param>
 /// <param name="Pieces">The pieces known block by block, or null where none is.</param>
-/// <param name="Dressed">The columns the props and pieces cover, or null.</param>
+/// <param name="Dressed">The ground the placed pieces use, or null.</param>
 public sealed record StatedLayout(IReadOnlyList<StatedRect> Rects, IReadOnlyList<StatedLayer>? Layers = null, IReadOnlyList<StatedEnclosure>? Enclosures = null,
     IReadOnlyList<StatedPiece>? Pieces = null, Columns? Dressed = null)
 {

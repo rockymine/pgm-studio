@@ -722,8 +722,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   two spawns or goals (10 blocks of detour, 10 blocks round each place) and under nothing placed. `ground off ways`
   complains over 12 percent, which 107 of 201 boards are. On wide destroy boards the open width between the ways is
   dead (sciara 40 percent, russetford 47). On the six boards of 24 Dec what is left is ground beside objects, the rim,
-  hills and rivers: whether water and the ground close to an object count is asked. Collect his verdicts on pictures
-  of such boards first; the definition is his.
+  hills and rivers. Water does not count, or a map of nothing but water would read as fully used. Ground within 5
+  blocks of a house or object counts. Collect his verdicts on pictures of such boards first; the definition is his.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 

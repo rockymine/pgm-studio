@@ -145,6 +145,9 @@ public static class PieceKinds
     /// <summary>The props a player sees as placed on the ground, without water, flora, chests and clouds.</summary>
     public static readonly string[] PlacedOnGround = [Stroke, Tree, Boulder, House, Object];
 
+    /// <summary>The <see cref="PlacedOnGround"/> kinds that are built, without paths, trees and boulders.</summary>
+    public static readonly string[] BuiltOnGround = [House, Object];
+
     /// <summary>The kinds that lay a sketch's ground.</summary>
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground];
 

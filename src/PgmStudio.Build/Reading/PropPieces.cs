@@ -58,21 +58,21 @@ public static class PropPieces
 
     private static string? Named(string key) => key.Length > 0 ? key : null;
 
-    /// <summary>The columns the props and drawn pieces of a layout cover, copies included.</summary>
-    public static Columns Covered(string layoutJson, Fold fold) => CoveredByProps(layoutJson, fold).Union(CoveredByDrawn(layoutJson));
+    /// <summary>The columns the props and drawn pieces of some kinds cover, copies included.</summary>
+    public static Columns Covered(string layoutJson, Fold fold, IReadOnlyList<string> kinds) => CoveredByProps(layoutJson, fold, kinds).Union(CoveredByDrawn(layoutJson, kinds));
 
-    private static Columns CoveredByDrawn(string layoutJson)
+    private static Columns CoveredByDrawn(string layoutJson, IReadOnlyList<string> kinds)
     {
-        var layers = SketchRasterizer.DrawnPieces(layoutJson).Where(piece => PieceKinds.PlacedOnGround.Contains(piece.Kind)).SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal);
+        var layers = SketchRasterizer.DrawnPieces(layoutJson).Where(piece => kinds.Contains(piece.Kind)).SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal);
         return layers.Count == 0 ? Columns.Empty : Columns.Of(SketchRasterizer.RasterizeColumns(layoutJson).Where(run => layers.Contains(run.Layer)).Select(run => run.Cell));
     }
 
-    private static Columns CoveredByProps(string layoutJson, Fold fold)
+    private static Columns CoveredByProps(string layoutJson, Fold fold, IReadOnlyList<string> kinds)
     {
         IReadOnlyList<PlacedProp> props;
         try { props = DressingScope.PropsOf(layoutJson); }
         catch (DressingParseException) { return Columns.Empty; }
-        return Columns.Of(props.Where(prop => PieceKinds.PlacedOnGround.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
+        return Columns.Of(props.Where(prop => kinds.Contains(PlacedProp.PieceOf(prop))).SelectMany(prop =>
         {
             var drawn = CoveredBy(prop).ToList();
             var copies = new PropCopies<PlacedProp>(prop, [.. Copies(prop, fold)]);

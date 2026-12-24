@@ -137,9 +137,9 @@ public sealed class MapWalkTests
     {
         var intent = Intent() with { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(-40, 11, 0), Yaw = 0 }], Wools = [], Symmetry = new Fold(FoldMode.Rot180) };
         var built = WorldBuilder.Build(Dressed, intent);
-        var drawn = PropPieces.Covered(Dressed, intent.Symmetry!);
+        var drawn = PropPieces.Covered(Dressed, intent.Symmetry!, PieceKinds.PlacedOnGround);
 
-        var laid = Subject.Dressed(built.Provenance)
+        var laid = Subject.Columns(built.Provenance, PieceKinds.PlacedOnGround)
             .Except(Columns.Of(Subject.Columns(built.Provenance, PieceKinds.Spawn)));
         await Assert.That(laid.Contains(0, 31)).IsTrue().Because("the boulder stands");
         await Assert.That(drawn.Except(laid)).IsEmpty();
@@ -166,8 +166,9 @@ public sealed class MapWalkTests
 
         await Assert.That(laid.Count).IsEqualTo(2 * 10 * 6);
         await Assert.That(laid.Any(ways.Uses)).IsFalse().Because("the shed stands off every way");
-        await Assert.That(ways.Dressed.Except(laid)).IsEmpty();
-        await Assert.That(laid.Except(ways.Dressed)).IsEmpty();
+        var covered = PropPieces.Covered(Shed, intent.Symmetry!, PieceKinds.PlacedOnGround);
+        await Assert.That(covered.Except(laid)).IsEmpty();
+        await Assert.That(laid.Except(covered)).IsEmpty();
         await Assert.That(ways.Off.Intersect(laid)).IsEmpty();
     }
 

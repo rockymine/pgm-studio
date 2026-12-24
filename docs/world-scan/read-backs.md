@@ -790,11 +790,11 @@ taken between every pair of them.
 
 **A journey claims a corridor, not a line.** Every cell on a walk at most `Walk.Detour` (10 blocks) longer than the
 shortest belongs to it, so a corridor carries both ways round a hole and excludes a long detour or a there-and-back
-down a spur. Each waypoint also claims its own `PoiRadius` (10) ring. Ground a corridor or ring covers is
-**reached**, and `Traffic` counts how many journeys cover each cell. Other ground that a path is painted on, or that
-a tree, boulder, house or object covers, is **decorated**. The rest is **dead**, clustered into 4-connected patches
-by `Columns.Stretches`; a patch of at least `PatchFloor` (25) cells is named with its area, centroid and the walk to
-the nearest reached ground.
+down a spur. Each waypoint also claims its own `PoiRadius` (10) ring. Ground a corridor or ring covers is **reached**,
+and `Traffic` counts how many journeys cover each cell. Other ground is **decorated** where a path is painted on it,
+or where it lies under a tree, boulder, house or object, or within `UsedBeside` (5) blocks of a house or object. Water
+is not decorated. The rest is **dead**, clustered into 4-connected patches by `Columns.Stretches`; a patch of at least
+`PatchFloor` (25) cells is named with its area, centroid and the walk to the nearest reached ground.
 
 **A built board answers from `Measures/Extent/WayGround.Between`.** The criterion `ground off ways` asks the same
 reading, so its share is the dead share. An imported map is read by `Analysis/Playability/GroundCoverage.Read` over
