@@ -862,6 +862,34 @@ public sealed class TerrainPatternsTests
         await Assert.That(mismatched).IsGreaterThan(0);
     }
 
+    /// <summary>The three materials that count along a wall, whose repeats do not fit a side of the board.</summary>
+    public static IEnumerable<Func<TerrainMaterial>> CountedAlongTheWall()
+    {
+        var (white, black) = (new SolidMaterial(Blocks.Wool, 0), new SolidMaterial(Blocks.Wool, 15));
+        yield return () => new CheckerMaterial(3, white, black);
+        yield return () => new WallRunMaterial([new WallStripe(white, 3), new WallStripe(black, 2)]);
+        yield return () => new WallDiagonalMaterial([new WallStripe(white, 3), new WallStripe(black, 2)], 1);
+    }
+
+    [Test]
+    [MethodDataSource(nameof(CountedAlongTheWall))]
+    public async Task A_wall_pattern_painted_through_the_fold_matches_on_every_image(TerrainMaterial wall)
+    {
+        foreach (var mode in new[] { FoldMode.MirrorX, FoldMode.MirrorZ, FoldMode.MirrorD1, FoldMode.MirrorD2, FoldMode.Rot180, FoldMode.Rot90 })
+        {
+            var (world, tops) = Board();
+            var fold = new Fold(mode, 6, 6);
+            TerrainPainter.Paint(world, new WorldProvenance(), tops, TerrainTheme.Default with { Wall = wall }, sampleOf: fold.Canonical);
+
+            var unlike = tops.Keys.Sum(cell => Enumerable.Range(1, fold.Order - 1).Sum(k => Enumerable.Range(1, 8).Count(y =>
+            {
+                var image = fold.ImageCell(cell.X, cell.Z, k);
+                return world.GetBlock(cell.X, y, cell.Z) != world.GetBlock(image.X, y, image.Z);
+            })));
+            await Assert.That(unlike).IsEqualTo(0).Because($"{mode} repeats the wall it was given");
+        }
+    }
+
     [Test]
     public async Task A_context_with_no_fold_samples_its_own_cell()
     {
