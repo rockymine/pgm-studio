@@ -176,10 +176,10 @@ public class FindingsTests
 
         var full = Keys(new Finding("HJ2", "half on", Severity.Complaint, "wings", ["0", "1"], "G172")
         {
-            Name = "wing half on", Group = CriteriaGroups.Pieces, Stage = BuildStages.Populate, Gate = "the pieces", Blocks = FoundBlocks.Of([(1, 2, 3)]),
+            Name = "wing half on", Group = CriteriaGroups.Pieces, Stage = BuildStages.Populate, Blocks = FoundBlocks.Of([(1, 2, 3)]),
         });
         await Assert.That(full.Keys.Order())
-            .IsEquivalentTo(new[] { "blocks", "cites", "field", "gate", "group", "message", "name", "rule", "severity", "stage", "subjects" });
+            .IsEquivalentTo(new[] { "blocks", "cites", "field", "group", "message", "name", "rule", "severity", "stage", "subjects" });
         await Assert.That(full["severity"].GetString()).IsEqualTo("complaint");
         await Assert.That(full["cites"].GetString()).IsEqualTo("G172");
         await Assert.That(full["blocks"].EnumerateObject().Select(part => part.Name)).IsEquivalentTo(["count", "min", "max", "listed"]);

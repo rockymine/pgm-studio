@@ -28,8 +28,8 @@ public static class MapFindings
 
     private static readonly Finding[] Unasked =
     [
-        Finding.NotAsked("the map file: it is written from the built map; ask GET /api/map/{slug}/preflight", "the map file"),
+        Finding.NotAsked("the map file: it is written from the built map; ask GET /api/map/{slug}/preflight", ExportAnswer.OfFile),
         Finding.NotAsked("the build: which props it cannot seat, and what its ground cuts, is known once the layout is built; ask GET /api/map/{slug}/preflight", "the build"),
-        Finding.NotAsked("the built map: it is judged once the layout is built, its criteria and the walk with it; ask GET /api/map/{slug}/preflight", "the built map"),
+        Finding.NotAsked("the built map: it is judged once the layout is built, its criteria and the walk with it; ask GET /api/map/{slug}/preflight", ExportAnswer.OfMap),
     ];
 }

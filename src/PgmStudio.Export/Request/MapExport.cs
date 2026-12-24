@@ -51,16 +51,14 @@ public static class MapExport
                 return BuildAndWrite(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
-            var gates = new ExportGates(CheckStation.Xml, CheckStation.Walk);
-            gates.Asked(CheckStation.Xml, MapFileCheck.Of(
+            var answer = new ExportAnswer([], Findings.None, MapFileCheck.Of(
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
-                    MapXmlFile.Includes(doc, isIntent, intent))));
-            gates.Asked(CheckStation.Walk, walkChecks ?? Findings.None);
-            return Past(gates, overrideRefusals, () =>
+                    MapXmlFile.Includes(doc, isIntent, intent))), walkChecks ?? Findings.None);
+            return Past(answer, overrideRefusals, () =>
             {
                 var xml = MapXmlFile.Write(doc, isIntent, intent, worldBlocks, resources);
                 return isIntent && MapFileReadBack.Fault(xml, intent is null ? null : Standing.Stated(intent)) is { } fault ? new(fault, null, null)
-                    : new(null, xml, null, Remarks: Carried(gates.Raised));
+                    : new(null, xml, null, Remarks: Carried(answer.Raised));
             });
         }
         catch (DressingParseException ex)
@@ -100,13 +98,13 @@ public static class MapExport
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
     {
-        var gates = Ask(doc, built, intent, layoutJson, decorate, accounts, placesJson);
-        return Past(gates, overrideRefusals, () =>
+        var answer = Ask(doc, built, intent, layoutJson, decorate, accounts, placesJson);
+        return Past(answer, overrideRefusals, () =>
         {
             var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
             var sketchXml = MapXmlFile.Write(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
             return MapFileReadBack.Fault(sketchXml, built.Standing) is { } fault ? new(fault, null, null)
-                : new(null, sketchXml, built, doc, Carried(gates.Raised));
+                : new(null, sketchXml, built, doc, Carried(answer.Raised));
         });
     }
 
@@ -115,7 +113,7 @@ public static class MapExport
     public static Refusal? TooLarge(string layoutJson) => SketchLayoutCheck.Check(layoutJson) is { Refuses: true } oversized
         ? new Refusal(422, "the board cannot be built as drawn", [.. oversized.Refusals]) : null;
 
-    /// <summary>Writes the intent of a built map into its document and asks every gate an export of it asks.</summary>
+    /// <summary>Writes the intent of a built map into its document and asks all an export of it asks.</summary>
     /// <param name="doc">The map document written into.</param>
     /// <param name="built">The world, built from any ground.</param>
     /// <param name="intent">The intent as authored, which the document checks read.</param>
@@ -123,49 +121,38 @@ public static class MapExport
     /// <param name="decorate">What a caller adds to the document before it is judged.</param>
     /// <param name="accounts">The accounts of the authors named, by name.</param>
     /// <param name="placesJson">The map's places document, or null.</param>
-    public static ExportGates Ask(
+    public static ExportAnswer Ask(
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
     {
-        var gates = new ExportGates(CheckStation.Document, CheckStation.Xml, CheckStation.Walk) { Build = built.Declined ?? [] };
         var documents = new MapDocuments(intent, layoutJson, placesJson);
-        if (built.Ended is { } ended)
+        if (built.Ended is { } ended) return new([.. ended.Findings, .. built.Declined ?? []], Played(documents));
+
+        var answer = new ExportAnswer(built.Declined ?? []);
+        try
         {
-            gates.Asked(CheckStation.Document, [.. ended.Findings.GroupBy(finding => finding.Name).Select(rule => (rule.Key, new Findings([.. rule]))), Played(documents)]);
-            return gates;
+            IntentGenerator.Apply(doc, built.Intent, built.Standing);
+            decorate?.Invoke(doc);
+            BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.ObjectBuilders, accounts);
+
+            answer = answer with { List = KeptAnswers.Documents(built, documents, () => new([.. Played(documents), .. DocumentCheck.Statements(documents).AsComplaints()])) };
+            answer = answer with { File = MapFileCheck.Of(new ComposedMap(doc, built.Standing, Authored: true, Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))) };
+            var (walk, judged) = KeptAnswers.Walk(built, doc, documents);
+            return answer with { Map = judged, Walk = walk };
         }
-
-        try { AskFinished(gates, doc, built, documents, decorate, accounts); }
-        catch (Exception fault) when (gates.Refusal is not null && fault is not DressingParseException) { }
-        return gates;
+        catch (Exception fault) when (answer.Refusal is not null && fault is not DressingParseException) { return answer; }
     }
 
-    private static void AskFinished(
-        ExportGates gates, Dict doc, BuiltWorld built, MapDocuments documents, Action<Dict>? decorate,
-        IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts)
-    {
-        IntentGenerator.Apply(doc, built.Intent, built.Standing);
-        decorate?.Invoke(doc);
-        BuilderCredits.Apply(doc, built.Dressing.TreeBuilders, built.Dressing.ObjectBuilders, accounts);
-
-        gates.Asked(CheckStation.Document, KeptAnswers.Documents(built, documents, () => [Played(documents),
-            (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]));
-        gates.Asked(CheckStation.Xml, MapFileCheck.Of(new ComposedMap(doc, built.Standing, Authored: true,
-            Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
-        (gates.Walk, var answers) = KeptAnswers.Walk(built, doc, documents);
-        gates.Walked(answers);
-    }
-
-    private static (string Gate, Findings Findings) Played(MapDocuments documents)
+    private static Findings Played(MapDocuments documents)
     {
         var play = DocumentCheck.Play(documents);
-        return (ExportGates.Play, documents.LayoutJson is null ? play.AsComplaints() : play);
+        return documents.LayoutJson is null ? play.AsComplaints() : play;
     }
 
-    private static MapExportResult Past(ExportGates gates, bool overrideRefusals, Func<MapExportResult> rest)
+    private static MapExportResult Past(ExportAnswer answer, bool overrideRefusals, Func<MapExportResult> rest)
     {
-        if (gates.Refusal is not { } refusal) return rest();
-        if (!overrideRefusals || gates.NotAsked is not null) return new(refusal, null, null);
+        if (answer.Refusal is not { } refusal) return rest();
+        if (!overrideRefusals || answer.NotAsked is not null) return new(refusal, null, null);
         try { return rest(); }
         catch (Exception fault) when (fault is not DressingParseException) { return new(refusal, null, null); }
     }
