@@ -105,8 +105,8 @@ public static class ClaimRaster
             for (var column = 0; column < grid.Width; column++)
             {
                 if (grid.Rows[row][column] == ' ') { line[column] = ' '; continue; }
-                var stopped = Stops(grid, near, after, building, PlacedProp.RestsItsEdgeOnRoutesOf(kind),
-                                    kind == "tree", column, row, width, depth)
+                var stopped = Stops(grid, near, after, building, kind == PieceKinds.Boulder,
+                                    kind == PieceKinds.Tree, column, row, width, depth)
                     ?? (building is not null && level is not null && !Levels(grid, level, column, row, width, depth)
                         ? DressingRules.SiteNotLevel : null)
                     ?? (rooted is null || rooted(grid.MinX + column, grid.MinZ + row)
@@ -147,7 +147,7 @@ public static class ClaimRaster
                 yield return (minX + dx, minZ + dz);
     }
 
-    private static string? Stops(Grid grid, bool[] near, int after, Columns? building, bool edgeOnRoutes, bool tree,
+    private static string? Stops(Grid grid, bool[] near, int after, Columns? building, bool boulder, bool tree,
         int column, int row, int width, int depth)
     {
         for (var dz = 0; dz < depth; dz++)
@@ -161,10 +161,8 @@ public static class ClaimRaster
                     GoalClearance => ObjectiveRules.PropInClearance,
                     DoorApproach => DressingRules.KeptClear,
                     SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building is not null ? null : DressingRules.KeptClear,
-                    Route when building is not null => null,
+                    Route when building is not null || boulder => null,
                     Tree when tree => null,
-                    Route when edgeOnRoutes => dx == 0 || dz == 0 || dx == width - 1 || dz == depth - 1
-                        ? null : DressingRules.RoadStandoff,
                     null => DressingRules.NoGround,
                     _ when held != Free && Places(held.Value) <= after => DressingRules.GroundTaken,
                     _ => null,

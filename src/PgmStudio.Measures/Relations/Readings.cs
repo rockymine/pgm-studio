@@ -41,12 +41,14 @@ internal static class Readings
             ? Stations(space, subject, line, HeightDifference.Along(space, subject, line), broken, "blocks from one station to the next", between: true)
             : null;
 
-    internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, Other? against, int broken)
-    {
-        if (Line(space, subject) is null) return null;
-        var over = space.Taking.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How == Taken.Replaced && !loss.Piece.Paved).ToList();
-        return over.Count == 0 ? [] : [Of(over, over.Sum(loss => loss.Courses.Count), "laid over", loss => loss.Piece)];
-    }
+    internal static IEnumerable<Reading>? RoadLeft(Space space, Subject map, Other? against, int broken) =>
+        space is not { World: not null, Layout.Pieces: { } pieces } ? null
+        : from stated in pieces
+          where map.Takes(space.Record, stated.Piece)
+          from taken in (RoadWidths.Of(space, stated, against!) ?? []).GroupBy(width => width.By)
+          let narrowest = taken.MinBy(width => width.Left)
+          select new Reading(Value: narrowest.Left, Where: [.. taken.SelectMany(width => width.Taken).Distinct().Order()], Subject: stated.Piece, Against: taken.Key,
+              Says: $"{taken.Key} stands on {narrowest.Taken.Count} of the {Wording.Count(narrowest.Drawn, "column")} across the road at ({narrowest.Taken[0].X}, {narrowest.Taken[0].Z})");
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
         subject.Kind == SubjectKind.Map ? Losers(space, subject).SelectMany(piece => (Lost(space, space.Whole(piece), against, broken) ?? []).Select(lost => lost with { Subject = space.Whole(piece) }))

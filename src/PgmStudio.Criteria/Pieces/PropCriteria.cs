@@ -25,8 +25,8 @@ public static class PropCriteria
     public const int ApartLeast = 1;
 
     private static readonly string[] Standing = [PieceKinds.Tree, PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
-    private static readonly string[] NoTree = [PieceKinds.Boulder, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
-    private static readonly string[] Dry = [PieceKinds.Tree, PieceKinds.Object, PieceKinds.Chest, PieceKinds.House];
+    private static readonly string[] NoTree = [.. Standing.Except([PieceKinds.Tree])];
+    private static readonly string[] Dry = [.. Standing.Except([PieceKinds.Boulder])];
 
     /// <summary>A prop stands on ground with every column of its foot.</summary>
     public static readonly Criterion PropOverGround = Under("prop over ground", "Every column of a prop's foot has ground under it.",
@@ -112,14 +112,10 @@ public static class PropCriteria
     public static readonly Criterion PropBackFromHouse = Off("prop back from house", "A prop's foot keeps the limit from a house.",
         Standing, Other.AnyOf(Subject.Building), nameof(HouseLeast), HouseLeast, DressingRules.KeptClear);
 
-    /// <summary>A boulder rests on a road with the outer ring of its foot alone.</summary>
-    public static readonly Criterion BoulderOverRoadEdge = Under("boulder over road edge", "A boulder rests on a road with the outer ring of its foot alone.",
-        [PieceKinds.Boulder], MeasuredPlaces.InsideWalls, "columns past the outer ring", StampParts.Paving, DressingRules.RoadStandoff);
-
     /// <summary>Every one of them, in the order they are asked.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffSpawnGround, PropOffWoolGround, PropOffDoorApproach, PropOffKeptClear, PropOffGamePieces, PropOffSpawner, PropOffEnclosure, PropOffDrawnObject, TreeOffObject, PropOffObject, PropOffFluid, PropOutsideHouse, PropOffBoulder, PropOffChest, PropOffTree, PropOffPaving, PropBackFromRoad, PropBackFromHouse, BoulderOverRoadEdge,
+        PropOverGround, PropOffGoal, PropOffGoalMarker, PropOffSpawnGround, PropOffWoolGround, PropOffDoorApproach, PropOffKeptClear, PropOffGamePieces, PropOffSpawner, PropOffEnclosure, PropOffDrawnObject, TreeOffObject, PropOffObject, PropOffFluid, PropOutsideHouse, PropOffBoulder, PropOffChest, PropOffTree, PropOffPaving, PropBackFromRoad, PropBackFromHouse,
     ];
 
     private static Criterion Off(string name, string asks, IReadOnlyList<string> kinds, Other against, string limit, int least, string alias) =>
