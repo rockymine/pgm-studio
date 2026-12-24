@@ -197,7 +197,7 @@ what is gathered here is the parked and dormant slices of the same surface.
   in `SketchEndpoints` (query word `step`), which read no log today, and `StagedWorld.BuildAt`. `docs/tools/sketch.md`.
 
 - [ ] **TS272 — The text of a sketch is opened by the reader alone.** `SketchImages` holds a sketch with every team image,
-  and every read makes it once. Thirteen entries of `SketchRasterizer`, `SketchSteps.Through` and `ShapeEdges.Text` still take
+  and every read makes it once. Thirteen entries of `SketchRasterizer` and `ShapeEdges.Text` still take
   the layout's text and open it themselves. A door in `Build/Reading` that hands out the read sketch replaces them, and the
   debt list `writers-open-sketch` empties. `docs/tools/sketch.md`.
 
@@ -696,7 +696,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **WS108 — The isometric's faces ask `Shape.Area` for their pixels.** `BoardIsometric.Spans` fills a face by hand.
   Both test a pixel at its centre and differ only where a centre lies exactly on an edge: at scales 1, 3, 7, 11 and 15 of
   1 to 16, by a few pixels a face. 3 is the default scale, so every picture changes slightly. Look at one before and after,
-  and check that two adjoining faces leave no gap. `docs/world-scan/read-backs.md`.
+  and check that two adjoining faces leave no gap. The hand fill is half open the other way round, which the rule for a
+  shape drawn once over the centre leaves alone. `docs/world-scan/read-backs.md`.
 
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one

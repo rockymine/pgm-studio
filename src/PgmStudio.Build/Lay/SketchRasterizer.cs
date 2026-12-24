@@ -1,5 +1,6 @@
+using PgmStudio.Build.Change;
+using PgmStudio.Build.Solve;
 using PgmStudio.Build.Brushes;
-using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Random;
 using PgmStudio.Minecraft.Movement;
@@ -10,7 +11,7 @@ using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using DrawnShape = PgmStudio.Build.Lay.DrawnShape;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Lay;
 
 // Rasterizes a sketch layout (the sketch_layout_json blob) into the solid block cells of the finished world
 // (docs/tools/sketch.md). Pure: no DOM, no DB. Rasterize yields the (x,z) footprint; RasterizeColumns also
@@ -530,6 +531,7 @@ public static class SketchRasterizer
 
     internal static IEnumerable<Column> CellsOf(SketchShape shape)
         => shape.Image is { } image && !SketchSolids.Is(shape) ? image.Cells()
+         : shape.DrawnOnceOn is { } fold ? SketchImages.DrawnOnce(ShapeOf(shape), fold)
          : ShapeOf(shape).Cells();
 
     private static (List<ColumnSegment> Segments, Dictionary<Column, string> CutBy) Seat(SketchImages sketch, List<ColumnSegment> segments)
