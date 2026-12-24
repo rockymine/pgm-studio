@@ -322,21 +322,15 @@ public static class SketchRasterizer
             SettleOrder(layer.Layout?.Shapes ?? []).Select(order => GroundMove.NameOf(PieceKinds.Shape, layer.Layout!.Shapes![order].Id!))));
 
     /// <summary>How each play room meets the modifiers: held at its ground, at a stated height, or riding with the change.</summary>
-    internal static (HashSet<Column> Held, List<HashSet<Column>> Riding, Dictionary<Column, int> Stated)
+    internal static (HashSet<Column> Held, List<HashSet<Column>> Riding)
         RoomRelations(SketchLayout? state)
     {
         var held = new HashSet<Column>();
         var riding = new Dictionary<string, HashSet<Column>>(StringComparer.Ordinal);
-        var stated = new Dictionary<Column, int>();
         foreach (var layer in ResolveLayers(state))
             foreach (var (shape, region) in Rooms(layer.Shapes))
             {
                 var cells = CellsOf(shape).ToList();
-                if (region.Height is { } height)
-                {
-                    var top = Column.CourseNearest((region.Floor ?? 0) + height);
-                    foreach (var cell in cells) stated[cell] = top;
-                }
                 if (RoomHolds(region)) held.UnionWith(cells);
                 else
                 {
@@ -344,7 +338,7 @@ public static class SketchRasterizer
                     together.UnionWith(cells);
                 }
             }
-        return (held, [.. riding.Values], stated);
+        return (held, [.. riding.Values]);
     }
 
     /// <summary>Each play room shape of one layer with the region it reads: a wing reads its region, and a
@@ -366,7 +360,6 @@ public static class SketchRasterizer
     {
         var baseOf = new Dictionary<string, int>(StringComparer.Ordinal);
         var rooms = new Dictionary<(string Layer, int X, int Z), int?>();
-        var stated = RoomRelations(sketch.Layout).Stated;
         foreach (var layer in sketch.Layers)
         {
             var by = (int)Math.Round(layer.BaseY);
@@ -374,10 +367,10 @@ public static class SketchRasterizer
             foreach (var (shape, region) in Rooms(layer.Shapes))
                 if (RoomHolds(region))
                 {
+                    int? top = region.Height is { } height ? Column.CourseNearest((region.Floor ?? 0) + height) - by : null;
                     foreach (var cell in sketch.Further.SelectMany(image => CellsOf(sketch.Of(shape, image))))
-                        rooms.TryAdd((layer.Id!, cell.X, cell.Z), null);
-                    foreach (var cell in CellsOf(shape))
-                        rooms[(layer.Id!, cell.X, cell.Z)] = stated.TryGetValue(cell, out var top) ? top - by : null;
+                        rooms.TryAdd((layer.Id!, cell.X, cell.Z), top);
+                    foreach (var cell in CellsOf(shape)) rooms[(layer.Id!, cell.X, cell.Z)] = top;
                 }
         }
         var steps = new List<FirstStep>();
@@ -456,7 +449,7 @@ public static class SketchRasterizer
     internal static (HashSet<Column> Held, List<(string Mode, HashSet<Column> Cells)> Riders)
         StackRelations(SketchImages sketch)
     {
-        var (held, riding, _) = RoomRelations(sketch.Layout);
+        var (held, riding) = RoomRelations(sketch.Layout);
         foreach (var step in FirstSteps(sketch)) held.UnionWith(step.Tops.Keys.Select(cell => new Column(cell.X, cell.Z)));
         var riders = riding.Select(cells => (ReliefScopes.Ride, cells)).ToList();
         foreach (var layer in sketch.Layers)
