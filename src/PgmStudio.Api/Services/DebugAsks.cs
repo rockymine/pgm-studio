@@ -166,9 +166,9 @@ internal static class DebugAsks
             return MirrorReport.Read(read.Built.World, DebugBoards.Compared(read, word("mode"))) is { } matched
                 ? DebugTones.Matched(matched) : [];
         if (!DebugTones.ByWalk.Contains(tone)) return null;
-        var shared = WalkReads.Ground(read);
-        if (WalkReads.Seat(word("from"), shared) is not { } start) return null;
-        var ground = WalkReads.For(shared, read, WalkReads.Team(word("team"), read));
+        var space = WalkReads.Space(read);
+        if (WalkReads.Seat(word("from"), space.Ground!) is not { } start) return null;
+        var ground = WalkReads.For(space, WalkReads.Team(word("team"), space));
         return DebugTones.Walked(ground, Walk.Field(start, ground, WalkReads.Fieldable(WalkReads.Aim(Parts(word("aim")).FirstOrDefault() ?? "reach"))), tone!);
     }
 

@@ -64,6 +64,33 @@ public static class WalkGrade
         return best;
     }
 
+    /// <summary>How far out on each side of a route the ground across it is read, in blocks.</summary>
+    public const int BreadthReach = 4;
+
+    /// <summary>The ground across a route at one place, in blocks, up to a step no player walks.</summary>
+    /// <param name="places">The route's places in order.</param>
+    /// <param name="index">Which of them.</param>
+    /// <param name="ground">The ground walked over, void open to building included.</param>
+    public static int Breadth(IReadOnlyList<WalkPlace> places, int index, WalkGround ground)
+    {
+        var (behind, ahead) = (places[Math.Max(0, index - 2)].Cell, places[Math.Min(places.Count - 1, index + 2)].Cell);
+        var (right, left) = places[index].Cell.SquareTo(behind.OffsetTo(ahead), BreadthReach);
+        return (int)Math.Round(1 + Last(right).DistanceTo(Last(left)));
+
+        Column Last(IReadOnlyList<Column> beside)
+        {
+            var stood = places[index];
+            foreach (var cell in beside)
+            {
+                if (!ground.Stacks.TryGetValue(cell, out var floors)) break;
+                var nearest = floors.MinBy(floor => Math.Abs(floor.Y - stood.Y));
+                if (!Step.IsWalked(nearest.Y - stood.Y)) break;
+                stood = nearest;
+            }
+            return stood.Cell;
+        }
+    }
+
     /// <summary>The narrowest stretch of <paramref name="places"/>, given how much ground stands across the route
     /// at each of them (<paramref name="breadths"/>): the stretch whose broadest point is the narrowest. A route
     /// with no run is one stretch. Null for an empty route.</summary>
