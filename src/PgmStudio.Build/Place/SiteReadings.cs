@@ -140,7 +140,7 @@ public static class SiteReadings
 
     /// <summary>A chest: at the course a prop states or on the ground under it, and as read for every other.</summary>
     public static SiteReading Chest(BuildSite site, Piece piece) => piece.Settings is not ChestProp chest ? new(piece.Settings!)
-        : new ChestSettings(chest.Items, Lid: false) is var settings && chest.Course is { } stated ? At(piece, stated, settings)
+        : new ChestSettings(chest.Items, Lid: false, OnGround: chest.Course is null) is var settings && chest.Course is { } stated ? At(piece, stated, settings)
         : OnFoot(site, piece, settings, ChestRecipes.Build(settings));
 
     /// <summary>A tree on the lowest ground under its foot.</summary>

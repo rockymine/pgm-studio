@@ -299,8 +299,8 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
     /// because the document states it once under its key.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
 
-    /// <summary>What <see cref="TreeCriteria.TreeBackFromRoad"/> asks.</summary>
-    public override int RouteStandoff => TreeCriteria.RoadLeast;
+    /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks.</summary>
+    public override int RouteStandoff => PropCriteria.RoadLeast;
 }
 
 /// <summary>One hand-built body at its placement: a <see cref="SchematicStyle"/>'s body stamped as it is.</summary>
@@ -328,8 +328,8 @@ public sealed record SchematicProp : PlacedProp, IPointPlacement
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public SchematicStyle Style { get; init; } = new();
 
-    /// <summary>Three blocks off a road, as a tree stands.</summary>
-    public override int RouteStandoff => 3;
+    /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks.</summary>
+    public override int RouteStandoff => PropCriteria.RoadLeast;
 }
 
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>

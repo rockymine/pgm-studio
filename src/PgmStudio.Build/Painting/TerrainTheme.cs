@@ -233,7 +233,7 @@ public static class Materials
     /// <summary>What ground grading by nothing is taken to call a cliff, in degrees from level. The median of
     /// the 34 authored themes that do state it, which run 18° to 45°; the other 191 say nothing and this is
     /// what they are read at.</summary>
-    public const int DefaultCliffAngle = 30;
+    public const int DefaultCliffAngle = Criteria.SlopeCriteria.ThemeMost + 1;
 }
 
 /// <summary> A <see cref="BandStack"/> read along a distance — grass over two dirt, a wall's banded riser,

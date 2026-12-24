@@ -57,12 +57,13 @@ public sealed class PieceListTests
     }
 
     [Test]
-    public async Task A_boulder_lies_with_its_bed_under_the_ground_and_its_rock_over_it()
+    public async Task A_boulder_lies_with_its_foot_and_bed_under_the_ground_and_its_rock_over_it()
     {
-        var parts = BoulderRecipe.Build(new(new BoulderStyle(), 3)).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
+        var parts = BoulderRecipe.Build(new(new BoulderStyle { Size = 10 }, 3)).Parts.OfType<StampPart>().ToDictionary(part => part.Name, part => part.Blocks);
         await Assert.That(parts[StampParts.Bed].All(block => block.Y < 0)).IsTrue();
         await Assert.That(parts[StampParts.Rock].All(block => block.Y >= 0)).IsTrue();
-        await Assert.That(parts[StampParts.Bed]).IsNotEmpty();
+        await Assert.That(parts[StampParts.Foot]).IsNotEmpty();
+        await Assert.That(parts[StampParts.Foot].All(block => block.Y < parts[StampParts.Rock].Min(rock => rock.Y))).IsTrue();
     }
 
     [Test]

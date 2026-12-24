@@ -45,49 +45,11 @@ public enum ClaimKind
     Tree,
 }
 
-/// <summary>What a claimant does on a cell something already holds: shares it, is refused softly, or is refused.</summary>
-public enum Overlap
-{
-    /// <summary>The two may stand on one cell.</summary>
-    Shares,
-    /// <summary>The claimant is refused under <see cref="DressingRules.GroundTaken"/>, which the rule policy may soften.</summary>
-    Taken,
-    /// <summary>The claimant is refused.</summary>
-    Refused,
-}
-
-/// <summary>A thing asking for ground: its prop kind and what it states about where it may stand.</summary>
-/// <param name="Kind">The prop kind word.</param>
-/// <param name="Wades">Whether it may stand in a fluid.</param>
-/// <param name="EdgeOnRoutes">Whether its edge may rest on paving.</param>
-public readonly record struct Claimant(string Kind, bool Wades = false, bool EdgeOnRoutes = false);
-
-/// <summary>Who may stand on what another thing claims: the rows, first match wins, and every other overlap refused.</summary>
+/// <summary>Which kinds may stand on ground something else holds.</summary>
 public static class Overlaps
 {
-    /// <summary>One allowed or softened overlap: the held kind, which claimants it covers, and the answer.</summary>
-    /// <param name="Held">What holds the cell.</param>
-    /// <param name="Covers">Whether the row speaks for a claimant.</param>
-    /// <param name="Answer">The overlap the row grants.</param>
-    public readonly record struct Row(ClaimKind Held, Func<Claimant, bool> Covers, Overlap Answer);
-
-    /// <summary>The rows in the order they are asked.</summary>
-    public static readonly IReadOnlyList<Row> Rows =
-    [
-        new(ClaimKind.Fluid, claimant => claimant.Wades, Overlap.Shares),
-        new(ClaimKind.Fluid, claimant => claimant.Kind == PieceKinds.Flora, Overlap.Shares),
-        new(ClaimKind.Paving, claimant => claimant.Kind == PieceKinds.House, Overlap.Shares),
-        new(ClaimKind.Paving, claimant => claimant.EdgeOnRoutes, Overlap.Shares),
-        new(ClaimKind.Paving, _ => true, Overlap.Taken),
-    ];
-
-    /// <summary>What <paramref name="claimant"/> does on a cell <paramref name="held"/> holds.</summary>
-    public static Overlap Of(Claimant claimant, ClaimKind held)
-    {
-        foreach (var row in Rows)
-            if (row.Held == held && row.Covers(claimant)) return row.Answer;
-        return Overlap.Refused;
-    }
+    /// <summary>Whether a piece of <paramref name="kind"/> may stand on a cell <paramref name="held"/> holds.</summary>
+    public static bool Share(string kind, ClaimKind held) => (kind, held) is (PieceKinds.Flora, ClaimKind.Fluid) or (PieceKinds.House, ClaimKind.Paving);
 }
 
 /// <summary>The dressing pass's view of who holds which cell of ground, read from the build record at each layer's ground.</summary>
@@ -147,12 +109,6 @@ public sealed class GroundClaims
             if (At(x, z) is null) Own.Add((x, z));
         }
 
-        /// <summary>Hold a cell nothing or a fluid holds, as a rock standing in the water does.</summary>
-        public void ClaimThroughFluid(int x, int z)
-        {
-            if (At(x, z) is null or { Kind: ClaimKind.Fluid }) Own.Add((x, z));
-        }
-
         /// <summary>What holds the cell: its holder, else a building within the clearance, else null.</summary>
         public (ClaimKind Kind, string Owner)? At(int x, int z)
         {
@@ -171,19 +127,6 @@ public sealed class GroundClaims
 
         /// <summary>Whether anything holds the cell.</summary>
         public bool Holds(int x, int z) => At(x, z) is not null;
-
-        /// <summary>Whether exactly <paramref name="kind"/> holds the cell.</summary>
-        public bool HoldsKind(int x, int z, ClaimKind kind) => At(x, z) is { } held && held.Kind == kind;
-
-        /// <summary>The nearest cell of <paramref name="kind"/> strictly nearer than <paramref name="standoff"/> blocks (Chebyshev), or null.</summary>
-        public Column? NearerThan(int x, int z, ClaimKind kind, int standoff)
-        {
-            if (standoff <= 0) return null;
-            var claims = this;
-            return new Column(x, z).NearestWithin(standoff - 1, column =>
-                claims.HolderAt(column.X, column.Z) is { } held && held.Kind == kind) is { } found
-                ? (found.X, found.Z) : null;
-        }
 
         /// <summary>Who holds the ground at a cell: the asking thing, else the newest claim on the ground, else over it.</summary>
         public (ClaimKind Kind, string Owner)? HolderAt(int x, int z)

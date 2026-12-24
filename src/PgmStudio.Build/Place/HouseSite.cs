@@ -50,7 +50,7 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         if (First(Plan.Cells, cell => context.KeptClearAt(cell.X, cell.Z) == KeepOut.Approach) is { } lane
             && TurnsAway(On(DressingRules.KeptClear, lane, KeptFor(KeepOut.Approach)), remarks, out var inApproach))
             return inApproach;
-        if (First(Covered, cell => claims.At(cell.X, cell.Z) is { } held && Overlaps.Of(new Claimant(PieceKinds.House), held.Kind) != Overlap.Shares) is { } taken)
+        if (First(Covered, cell => claims.At(cell.X, cell.Z) is { } held && !Overlaps.Share(PieceKinds.House, held.Kind)) is { } taken)
             return On(DressingRules.GroundTaken, taken, HeldBy(claims.At(taken.X, taken.Z)));
         if (Bare is { } column)
             return Said(DressingRules.NoGround, $"has no ground under ({column.X}, {column.Z}), a cell inside its footprint");

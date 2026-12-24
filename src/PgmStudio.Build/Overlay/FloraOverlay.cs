@@ -69,7 +69,7 @@ public static class FloraOverlay
     {
         if (site.Context.KeptClearAt(cell.X, cell.Z) is not (null or KeepOut.Beside)) return false;
         return claims.At(cell.X, cell.Z) is not { } holder
-            || (Overlaps.Of(new Claimant(PieceKinds.Flora), holder.Kind) == Overlap.Shares && StandingWater.In(site.World, cell.X, top, cell.Z) is not null);
+            || (Overlaps.Share(PieceKinds.Flora, holder.Kind) && StandingWater.In(site.World, cell.X, top, cell.Z) is not null);
     }
 
     private static IReadOnlyList<BlockState> CactusOf(uint seed, Column sample) =>

@@ -88,7 +88,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
         : Drawn ? Stood.Where(thing => asked.Piece is { } one ? thing.Subject.Piece == one : thing.Word == asked.Word).Select(thing => thing.Subject)
-        : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Word is { } kind ? thing.Kind == kind : !thing.OfTheGround))
+        : (asked.Piece is { } one ? [one] : Things.Where(thing => asked.Names(thing, asked.Part)))
             .Select(thing => new Subject(thing, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
     /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
@@ -167,7 +167,8 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>Which columns hold <paramref name="against"/>, and the piece there where it is no region.</summary>
     /// <param name="against">A region, stage, piece kind or part word.</param>
     /// <param name="seen">The courses asked, blind to anything over them or buried under them.</param>
-    public Func<Column, (bool Holds, PieceId? Piece)> Holding(string against, CourseSet seen)
+    /// <param name="but">The piece left out with all its images, or null.</param>
+    public Func<Column, (bool Holds, PieceId? Piece)> Holding(string against, CourseSet seen, PieceId? but = null)
     {
         if (Array.IndexOf(PlayRegions.All, against) >= 0)
             return Regions?.GetValueOrDefault(against) is { } region ? column => (region.Contains(column), null) : _ => default;
@@ -180,6 +181,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             var stack = before.StackAt(column.X, column.Z);
             foreach (var held in stack)
             {
+                if (but is { } own && Record.ThingOf(held.Piece) is var other && (other.Kind, other.Unit) == (own.Kind, own.Unit)) continue;
                 if (Record.ThingOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
                 var over = CourseSet.Span(courses.Highest + 1, seen.Lowest);

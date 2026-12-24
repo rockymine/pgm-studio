@@ -158,7 +158,7 @@ public static class DressingScope
     }
 
     /// <summary>How many blocks round a goal's structure stay free of cover.</summary>
-    public const int GoalClearance = TreeCriteria.GoalLeast - 1;
+    public const int GoalClearance = PropCriteria.GoalLeast - 1;
 
     /// <summary>The columns of every goal's structure and the <see cref="GoalClearance"/> round it, where no cover hides a player.</summary>
     public static Func<int, int, bool> GoalGroundAt(IReadOnlyDictionary<string, Columns> regions) =>
@@ -194,7 +194,7 @@ public static class DressingScope
     }
 
     /// <summary>How many blocks from a goal's marker a tree, boulder or building stands at least.</summary>
-    public const int GoalStandoff = TreeCriteria.GoalMarkerLeast;
+    public const int GoalStandoff = PropCriteria.GoalMarkerLeast;
 
     /// <summary>How many blocks ahead of a spawn room's door stay clear of props.</summary>
     public const int SpawnApproach = 20;

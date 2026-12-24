@@ -47,10 +47,14 @@ internal static class Readings
     }
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
-        Losing(space, subject).Where(loss => against?.Names(loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
+        subject.Kind == SubjectKind.Map ? Losers(space, subject).SelectMany(piece => (Lost(space, new Subject(piece), against, broken) ?? []).Select(lost => lost with { Subject = piece }))
+        : Losing(space, subject).Where(loss => against?.Names(loss.By.Piece) != false).ToList() is { Count: > 0 } lost ? [Of(lost, lost.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece)] : [];
+
+    private static IEnumerable<PieceId> Losers(Space space, Subject map) =>
+        space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal);
 
     internal static IEnumerable<Reading>? PropsShareLost(Space space, Subject map, Other? against, int broken) =>
-        from piece in space.Lost.Keys.Where(piece => map.Only?.Contains(piece.Kind) != false).OrderBy(piece => $"{piece}", StringComparer.Ordinal)
+        from piece in Losers(space, map)
         let subject = new Subject(piece, against?.Word)
         let lost = Losing(space, subject).Where(loss => !loss.By.Piece.OfTheGround).ToList()
         where lost.Count > 0

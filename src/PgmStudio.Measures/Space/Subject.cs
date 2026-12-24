@@ -25,7 +25,7 @@ public enum SubjectKind
 /// <param name="NotUnder">A piece kind no piece measured stands under, or null.</param>
 /// <param name="Number">Which region of the word, or null for each of them.</param>
 /// <param name="Without">The piece kinds left out of the whole map, or null.</param>
-/// <param name="Only">The only piece kinds the map is asked for, or null.</param>
+/// <param name="Only">The only piece kinds asked for, or null.</param>
 /// <param name="Face">The one side of its blocks meant, or null for all.</param>
 public readonly record struct Subject(SubjectKind Kind, string? Word = null, string? Part = null, PieceId? Piece = null, string? NotUnder = null, int? Number = null,
     IReadOnlyList<string>? Without = null, IReadOnlyList<string>? Only = null, BlockStep? Face = null)
@@ -38,6 +38,9 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Every piece of <paramref name="kind"/>, or every one but the ground where null.</summary>
     public static Subject Each(string? kind, string? part = null) => new(SubjectKind.Piece, kind, part);
+
+    /// <summary>Every piece of one of <paramref name="kinds"/>.</summary>
+    public static Subject EachOf(IReadOnlyList<string> kinds, string? part = null) => new(SubjectKind.Piece, Part: part, Only: kinds);
 
     /// <summary>The region called <paramref name="name"/>.</summary>
     public static Subject Region(string name) => new(SubjectKind.Region, name);
@@ -54,7 +57,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Whether the subject's word and part name <paramref name="piece"/> and the part of it given.</summary>
     public bool Names(PieceId piece, string? part = null) =>
-        Kind == SubjectKind.Piece && (Word is null ? !piece.OfTheGround : piece.Kind == Word) && (Part is null || part == Part);
+        Kind == SubjectKind.Piece && (Word is null ? Only?.Contains(piece.Kind) ?? !piece.OfTheGround : piece.Kind == Word) && (Part is null || part == Part);
 
     /// <summary>The blocks the subject owns, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> BlocksIn(WorldProvenance record) => Part is null ? record.WholeOf(Thing()) : record.BlocksOf(Thing(), Part);

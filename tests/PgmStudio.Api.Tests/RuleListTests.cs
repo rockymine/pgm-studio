@@ -42,7 +42,7 @@ public sealed class RuleListTests
         var text = await client.GetStringAsync("/api/rules?measure=distance&format=text");
 
         await Assert.That(listed.All(rule => rule.Criterion is { Measure: MeasureName.Distance, Limits.Count: > 0 })).IsTrue();
-        await Assert.That(listed.Select(rule => rule.Name)).Contains("tree back from road").And.Contains("wall back from wool room");
+        await Assert.That(listed.Select(rule => rule.Name)).Contains("prop back from road").And.Contains("wall back from wool room");
         await Assert.That(text).Contains("at least 10 blocks to woolRoom (distance, flat line, least), complaint: wall back from wool room");
     }
 

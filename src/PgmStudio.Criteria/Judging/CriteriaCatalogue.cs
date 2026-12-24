@@ -12,7 +12,7 @@ public static class CriteriaCatalogue
         .. RecordCriteria.All, .. BlockCriteria.All, .. PieceCriteria.All, .. HouseCriteria.All, .. ObserverCriteria.All,
         .. EnclosureCriteria.All, .. ChestCriteria.All, .. SymmetryCriteria.All, .. PathCriteria.All, .. WoolRoomCriteria.All,
         .. SpawnCriteria.All, .. ScoreBoxCriteria.All, .. WallCriteria.All, .. NeckCriteria.All, .. GroundCriteria.All, .. SurfaceCriteria.All, .. SlopeCriteria.All, .. PlacementCriteria.All,
-        .. TreeCriteria.All, .. BoulderCriteria.All, .. ClearanceCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
+        .. PropCriteria.All, .. TreeCriteria.All, .. BoulderCriteria.All, .. ClearanceCriteria.All, .. BuildZoneCriteria.All, .. StatementCriteria.All, .. SpacingCriteria.All, .. AlignmentCriteria.All,
         .. GoalSightCriteria.All, .. GoalPlaceCriteria.All, .. VoidGoalCriteria.All, .. LossCriteria.All, .. WalkCriteria.All, .. StepCriteria.All, .. PastCriteria.All,
         .. LayoutCriteria.All,
         .. GoalBlockCriteria.All, .. JointCriteria.All, .. DockCriteria.All, .. SizeCriteria.All, .. HeightCriteria.All, .. RoomPlaceCriteria.All,
@@ -30,7 +30,7 @@ public static class CriteriaCatalogue
 
     /// <summary>Every criterion <paramref name="piece"/> fails on a build that holds it, in the order they are asked.</summary>
     public static IEnumerable<Judgement> AtPlacement(Space space, Piece piece) =>
-        All.Where(criterion => !OverEveryPiece(criterion) && criterion.Subject.Kind == SubjectKind.Piece && criterion.Subject.Word == piece.Id.Kind)
+        All.Where(criterion => !OverEveryPiece(criterion) && criterion.Subject is { Kind: SubjectKind.Piece } asked && (asked.Word is not null || asked.Only is not null) && asked.Names(piece.Id, asked.Part))
             .SelectMany(criterion => Criteria.Judge.Ask(space, criterion, piece.Id)).Where(judgement => !judgement.Met);
 
     private static IEnumerable<Judgement> OnceAProp(IEnumerable<Judgement> judgements) =>

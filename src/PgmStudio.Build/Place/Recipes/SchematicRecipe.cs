@@ -8,8 +8,13 @@ namespace PgmStudio.Build;
 /// <summary>Builds a body of stated blocks.</summary>
 public static class SchematicRecipe
 {
-    /// <summary>The body as one part round its stated foot.</summary>
-    public static Stamp Build(SchematicStyle style) => new([new StampPart(StampParts.Body, [.. Blocks(style.BodyCells)])]);
+    /// <summary>The body round its stated foot, its lowest course a part of its own.</summary>
+    public static Stamp Build(SchematicStyle style)
+    {
+        var blocks = Blocks(style.BodyCells).ToList();
+        var lowest = blocks.Select(block => block.Y).DefaultIfEmpty().Min();
+        return Stamp.Of(blocks.Select(block => new PartBlock(block.Y == lowest ? StampParts.Foot : StampParts.Body, block)));
+    }
 
     /// <summary>Every stated block but air, the first of a place stated twice, with leaves kept from decaying.</summary>
     public static IEnumerable<LaidBlock> Blocks(IEnumerable<(int X, int Y, int Z, int Id, int Data)> body) =>

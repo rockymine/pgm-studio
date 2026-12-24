@@ -52,7 +52,8 @@ public sealed record CubeSettings(int Size, string? Layer = null) : IOnLayer;
 /// <param name="Items">What it holds.</param>
 /// <param name="Layer">The layer it stands on, or null for the ground.</param>
 /// <param name="Lid">Whether the block over it is cleared.</param>
-public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true) : IOnLayer;
+/// <param name="OnGround">Whether it stands on the ground, and is so asked what every prop is asked there.</param>
+public sealed record ChestSettings(IReadOnlyList<ChestItem> Items, string? Layer = null, bool Lid = true, bool OnGround = false) : IOnLayer;
 
 /// <summary>What a tree is built from.</summary>
 /// <param name="Style">Its species and size, or its copied blocks.</param>

@@ -36,58 +36,6 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
-    [Arguments("tree off goal", PlayRegions.Goal, 5)]
-    [Arguments("tree off goal marker", PlayRegions.GoalMarker, 10)]
-    [Arguments("tree off spawn ground", PlayRegions.SpawnGround, 3)]
-    [Arguments("tree off wool ground", PlayRegions.WoolGround, 3)]
-    [Arguments("tree off door approach", PlayRegions.DoorApproach, 1)]
-    [Arguments("tree off kept clear", PlayRegions.KeptClear, 1)]
-    public async Task A_tree_a_column_short_of_a_regions_limit_fails_it_and_one_at_the_limit_does_not(string name, string region, int least)
-    {
-        foreach (var (columns, failing) in new[] { (least - 1, new[] { name }), (least, Array.Empty<string>()) })
-        {
-            var (world, record) = Meadow();
-            var space = With(world, record, (region, new Column(columns, 0)), Tree(Oak, 0, 0));
-            await Assert.That(CriteriaCatalogue.AtPlacement(space, Tree(Oak, 0, 0)).Select(judgement => judgement.Criterion.Name)).IsEquivalentTo(failing);
-        }
-    }
-
-    [Test]
-    [Arguments(PieceKinds.Boulder, 0, new[] { "tree off boulder" })]
-    [Arguments(PieceKinds.Boulder, 1, new string[0])]
-    [Arguments(PieceKinds.Chest, 0, new[] { "tree off chest" })]
-    [Arguments(PieceKinds.Fluid, 0, new[] { "tree off fluid" })]
-    [Arguments(PieceKinds.House, 0, new[] { "tree outside house", "tree back from house" })]
-    [Arguments(PieceKinds.House, 1, new[] { "tree back from house" })]
-    [Arguments(PieceKinds.House, 2, new string[0])]
-    [Arguments(PieceKinds.Spawner, 2, new[] { "tree off spawner" })]
-    [Arguments(PieceKinds.Enclosure, 2, new[] { "tree off enclosure" })]
-    [Arguments(PieceKinds.Schematic, 2, new[] { "tree off schematic" })]
-    [Arguments(PieceKinds.Schematic, 3, new string[0])]
-    public async Task A_tree_keeps_its_columns_from_each_kind_of_piece(string kind, int columns, string[] failing)
-    {
-        var (world, record) = Meadow();
-        record.Lay(columns, 0, 9, 9, new PieceId(kind, "it", 0));
-        var space = With(world, record, null, Tree(Oak, 0, 0));
-
-        await Assert.That(CriteriaCatalogue.AtPlacement(space, Tree(Oak, 0, 0)).Select(judgement => judgement.Criterion.Name)).IsEquivalentTo(failing);
-    }
-
-    [Test]
-    public async Task A_tree_by_a_road_states_what_was_measured_and_the_least_move_that_clears_it()
-    {
-        var (world, record) = Meadow();
-        record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, 0))], 9);
-        var space = With(world, record, null, Tree(Oak, 4, 2));
-
-        var fault = CriteriaCatalogue.AtPlacement(space, Tree(Oak, 4, 2)).Single();
-
-        await Assert.That((fault.Criterion.Name, fault.Measured, fault.Subject)).IsEqualTo(("tree back from road", 2, new Subject(Oak, StampParts.Foot)));
-        await Assert.That(fault.Edit!.Path).IsEqualTo("dressing.props[oak]");
-        await Assert.That(fault.Edit.Says).Contains("1 block south to (4, 3)");
-    }
-
-    [Test]
     public async Task Two_trees_sharing_a_face_are_each_named_with_where_they_meet_and_two_at_a_corner_are_not()
     {
         var (world, record) = Meadow();

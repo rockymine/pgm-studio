@@ -12,11 +12,17 @@ public static class LossCriteria
     /// <summary>The share of its crown a tree may lose without a complaint.</summary>
     public const double CrownLoss = 0.5;
 
-    /// <summary>A boulder, house, schematic or cloud loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
+    /// <summary>A boulder, house or schematic loses at most the share <see cref="PropLoss"/> of its blocks to other pieces.</summary>
     public static readonly Criterion PropKeepsItsBlocks = new("prop keeps its blocks", CriteriaGroups.Pieces,
-        "A boulder, house, schematic or cloud loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic, PieceKinds.Cloud] },
+        "A boulder, house or schematic loses at most the share PropLoss of its blocks to other pieces.", Subject.Map with { Only = [PieceKinds.Boulder, PieceKinds.House, PieceKinds.Schematic] },
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp),
         Severity.Decline, [Limit.Most(nameof(PropLoss), PropLoss, MeasureUnit.Share)]);
+
+    /// <summary>A cloud hangs in open air.</summary>
+    public static readonly Criterion CloudInOpenAir = Whole("cloud in open air", "No block stands in the place of a block of a cloud.", PieceKinds.Cloud, DressingRules.PropCut);
+
+    /// <summary>A chest is set in a free place.</summary>
+    public static readonly Criterion ChestInAFreePlace = Whole("chest in a free place", "No block stands in the place of a chest.", PieceKinds.Chest, DressingRules.GroundTaken);
 
     /// <summary>A tree keeps every block of its trunk.</summary>
     public static readonly Criterion TreeKeepsItsTrunk = new("tree keeps its trunk", CriteriaGroups.Pieces,
@@ -48,8 +54,12 @@ public static class LossCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Foreign), Limit.Most("foreign blocks", 0, MeasureUnit.Count, "blocks"));
 
     /// <summary>The criteria on what a prop loses, asked at its placement too.</summary>
-    public static readonly IReadOnlyList<Criterion> OfProps = [PropKeepsItsBlocks, TreeKeepsItsTrunk, TrunkOverGround, TreeKeepsItsCrown, TreeKeepsItsFoot];
+    public static readonly IReadOnlyList<Criterion> OfProps = [CloudInOpenAir, ChestInAFreePlace, PropKeepsItsBlocks, TreeKeepsItsTrunk, TrunkOverGround, TreeKeepsItsCrown, TreeKeepsItsFoot];
 
     /// <summary>Every criterion on what one piece takes from another.</summary>
     public static readonly IReadOnlyList<Criterion> All = [.. OfProps, InsideKeptClear];
+
+    private static Criterion Whole(string name, string asks, string kind, string alias) =>
+        new(name, CriteriaGroups.Pieces, asks, Subject.Map with { Only = [kind] }, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Lost), Severity.Decline,
+            [Limit.Most("blocks taken", 0, MeasureUnit.Count, "blocks")], Alias: alias);
 }
