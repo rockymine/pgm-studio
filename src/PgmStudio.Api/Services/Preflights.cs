@@ -159,7 +159,7 @@ public static class Preflights
         static string WoolName(WoolIntent w) => string.IsNullOrWhiteSpace(w.Color) ? w.Owner : w.Color;
     }
 
-    // The build zone of an imported map, read off its scan. A drawn map's is asked by the criteria over the built world.
+    // The build zone of an imported map, read off its scan.
     private static (IReadOnlyList<Finding> Findings, ZoneFront.Reading? Reading) BuildZoneReach(
         Editability.Result zones, IReadOnlySet<Column> occupied, MapIntent intent, List<string> log, List<Finding> unasked)
     {
