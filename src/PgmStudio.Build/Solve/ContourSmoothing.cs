@@ -1,4 +1,6 @@
-namespace PgmStudio.Geom.Algorithms;
+using PgmStudio.Geom;
+
+namespace PgmStudio.Build.Solve;
 
 /// <summary>
 /// Contours smoothed: every height line of a ground is cleared of the arms too narrow to stand on, all heights at
@@ -30,15 +32,13 @@ public static class ContourSmoothing
 
     private static Dictionary<Column, int> Each(IReadOnlyDictionary<Column, int> tops, Func<int, int, int> pick)
     {
-        var reach = Width / 2;
         var result = new Dictionary<Column, int>(tops.Count);
-        foreach (var ((x, z), top) in tops)
+        foreach (var (cell, top) in tops)
         {
             var value = top;
-            for (var dx = -reach; dx <= reach; dx++)
-                for (var dz = -reach; dz <= reach; dz++)
-                    if (tops.TryGetValue((x + dx, z + dz), out var next)) value = pick(value, next);
-            result[(x, z)] = value;
+            foreach (var beside in cell.Within(Width / 2).Cells())
+                if (tops.TryGetValue(beside, out var next)) value = pick(value, next);
+            result[cell] = value;
         }
         return result;
     }
