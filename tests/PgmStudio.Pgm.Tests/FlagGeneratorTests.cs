@@ -197,6 +197,23 @@ public sealed class FlagGeneratorTests
     }
 
     [Test]
+    [Arguments("red post", "blue post")]
+    [Arguments("Terrace", "Terrace 2")]
+    public async Task The_post_of_a_fanned_flag_is_named_for_its_side(string stated, string image)
+    {
+        var flag = Base("red-team", -40);
+        var map = Written(new MapIntent
+        {
+            Teams = [.. Teams],
+            Symmetry = new Fold(FoldMode.Rot180),
+            Flags = [flag with { Posts = [flag.Posts[0] with { Name = stated }] }],
+        });
+
+        await Assert.That(map.Flags.Single(written => written.Owner == "red-team").Post!.Name).IsEqualTo(stated);
+        await Assert.That(map.Flags.Single(written => written.Owner == "blue-team").Post!.Name).IsEqualTo(image);
+    }
+
+    [Test]
     public async Task A_rebuild_writes_the_nets_and_the_pickup_filters_once()
     {
         var doc = new Dict();

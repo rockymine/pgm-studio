@@ -341,7 +341,7 @@ public static class SymmetryExpander
     {
         if (authored is null || fold.Order == 1) return authored;
         var names = new SideNames(authored.Select(flag => flag.Name), teams, fold);
-        var postNames = new SideNames(authored.Where(flag => !flag.Owned).SelectMany(flag => flag.Posts).Select(post => post.Name), teams, fold);
+        var postNames = new SideNames(authored.SelectMany(flag => flag.Posts).Select(post => post.Name), teams, fold);
         return Carried([.. authored.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) })],
             flag => flag.Team, teams, fold, (src, team, k) => src with
             {
@@ -349,7 +349,7 @@ public static class SymmetryExpander
                 Name = names.Owned(src.Name, team, k),
                 Color = null,
                 Net = src.Net?.Image(fold, k),
-                Posts = [.. src.Posts.Select(post => Turned(post, k))],
+                Posts = [.. src.Posts.Select(post => Turned(post, k) with { Name = postNames.Neutral(post.Name, k) })],
             });
 
         FlagPostIntent Turned(FlagPostIntent post, int k) => post with
