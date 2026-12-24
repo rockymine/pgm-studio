@@ -710,6 +710,16 @@ server's backups.
 
 ## The remainder: work no concept above has claimed
 
+- [ ] **WS109 — The ten small shapes of a ground are measures.** `GroundArtefacts` finds holes, lone blocks, spur tips, indents,
+      ridges, trenches, fingers, gullies, straight edges and even stairs, and only its text and its picture ask for them. Lips
+      and flat faces already stand in `GroundJoins`. Move the ten beside them once a criterion asks for one, so that a verdict and the
+      text cannot differ. Decide first which of the ten a map is ever judged by.
+- [ ] **WS110 — No reading answers a column made of other blocks than its image.** `Images.Unlike` compares air, fluid and solid
+      with the first image, and only `MirrorReport` compares the blocks, with every image. On 53 stored boards 43 hold such
+      columns, 7,544 together. Let `Images` answer both, every column named, and let the report ask it.
+- [ ] **WS111 — One member answers the highest step to a neighbour.** `SlopeGrid.Build` and the relief table of `SurfaceReport`
+      each loop over a column's four neighbours for the highest step between two heights of a surface. `Steps.Off` asks it of
+      walked places only. Give `GroundJoins` the reading over a surface and let both ask it.
 - [ ] **WS106 — A road beside a wall that took the whole column is read two ways.** `GET /stroke` prints the height the
   ground was shaped to under the wall, and `path walked along` judges no step there, because `HeightDifference.Standing`
   answers nothing where no ground is left. Give the station the word `wall`, as `GET /walk` does, and leave its step out

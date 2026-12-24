@@ -102,7 +102,8 @@ internal static class DebugAsks
             var roofs = word("roofs") is { Length: > 0 } hatch ? hatch is not ("0" or "false") : tone is null or "blocks";
             board = DebugBoards.Of(read, tone, roofs);
             if (contour is { } every) board.Contours(every);
-            if (Colored(read, word, tone) is { } tones)
+            var reach = tone == DebugTones.Reach ? WorldReads.Reach(read) : null;
+            if (Colored(read, word, tone, reach) is { } tones)
             {
                 var only = word("only")?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
                 if (only is { Count: > 0 } && only.Except(tones.Select(named => named.Label)).ToList() is { Count: > 0 } unknown)
@@ -110,7 +111,7 @@ internal static class DebugAsks
                 DebugTones.Paint(board, tones, only is { Count: > 0 } ? only : null);
             }
             else if (DebugTones.ByWalk.Contains(tone)) return Unreadable($"`tone={tone}` measures from `from`, an `x,z` near ground", "from");
-            if (tone == DebugTones.Reach) DebugBoards.AddCutOff(board, WorldReads.Reach(read));
+            if (tone == DebugTones.Reach) DebugBoards.AddCutOff(board, reach);
             if (tone == DebugTones.Mirror) DebugBoards.AddCentre(board, DebugBoards.Compared(read, word("mode")));
             DebugBoards.AddWalk(board, read, word("from"), word("to"), word("team"), aims);
             if (word("shapes") is "1" or "true") DebugBoards.AddShapes(board, layoutJson);
@@ -156,12 +157,12 @@ internal static class DebugAsks
         return null;
     }
 
-    private static IReadOnlyList<DebugTone>? Colored(BuiltRead read, Func<string, string?> word, string? tone)
+    private static IReadOnlyList<DebugTone>? Colored(BuiltRead read, Func<string, string?> word, string? tone, GroundReach.Result? reach)
     {
         if (DebugTones.ByOwner.Contains(tone)) return DebugTones.Of(read.Built, tone!);
         if (tone == DebugTones.Ground) return DebugTones.Painted(read.Built);
         if (tone == DebugTones.Angle) return DebugTones.Angled(read.Built.Surface);
-        if (tone == DebugTones.Reach) return WorldReads.Reach(read) is { } reached ? DebugTones.Joined(reached) : [];
+        if (tone == DebugTones.Reach) return reach is null ? [] : DebugTones.Reached(reach);
         if (tone == DebugTones.Mirror)
             return MirrorReport.Read(read.Built.World, DebugBoards.Compared(read, word("mode"))) is { } matched
                 ? DebugTones.Matched(matched) : [];

@@ -3,7 +3,6 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Render;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 
@@ -14,8 +13,7 @@ namespace PgmStudio.Export.Tests;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
-/// Which void columns a world's map document opens to bridging, answered once by <see cref="Editability"/>
-/// and drawn by the reach picture: the two cannot disagree, because the picture is handed the answer.
+/// Which void columns a world's map document opens to bridging, answered once by <see cref="Editability"/>.
 /// </summary>
 public sealed class BridgeableColumnsTests
 {
@@ -29,6 +27,8 @@ public sealed class BridgeableColumnsTests
                     world.SetBlock(x, y, z, Blocks.Stone);
         return world;
     }
+
+    private static HashSet<Column> Bridgeable(VoxelWorld world, Dict doc) => [.. BridgeableColumns.Zones(world, doc).BridgeableCells()];
 
     /// <summary>A document carrying a build area the way the template writes it — <c>block-place</c> =
     /// <c>not(void)</c> and the break exception beside it, over <c>not-build-area</c> — wired by the
@@ -44,45 +44,17 @@ public sealed class BridgeableColumnsTests
     }
 
     [Test]
-    public async Task A_template_build_area_over_the_gap_joins_the_platforms_and_opens_nothing_else()
+    public async Task A_template_build_area_over_the_gap_opens_the_gap_and_nothing_else()
     {
         var world = TwoPlatforms();
         var doc = TemplateBuildArea(new Rectangle(2, -1, 5, 3));
 
-        var bridgeable = BridgeableColumns.Of(world, doc);
-        var reach = GroundReach.Read(world, markers: [], bridgeable);
+        var bridgeable = Bridgeable(world, doc);
 
-        await Assert.That(reach).IsNotNull();
-        await Assert.That(reach!.ComponentCount).IsEqualTo(1);
         await Assert.That(bridgeable.Contains((3, 0))).IsTrue().Because("inside the drawn area");
         await Assert.That(bridgeable.Contains((10, 10))).IsFalse()
             .Because("outside it placing over the void is denied, whatever the break exception allows");
         await Assert.That(bridgeable.All(cell => cell is { X: >= 2 and <= 4, Z: >= -1 and <= 2 })).IsTrue();
-    }
-
-    [Test]
-    public async Task The_reach_picture_bridges_the_void_columns_editability_opens()
-    {
-        var world = TwoPlatforms();
-        var doc = TemplateBuildArea(new Rectangle(2, -1, 5, 3));
-
-        var zones = Editability.Compute(doc, [], new(-16, -16, 24, 24));
-        var reach = GroundReach.Read(world, markers: [], BridgeableColumns.Of(world, doc));
-
-        var ground = new HashSet<Column> { (0, 0), (0, 1), (1, 0), (1, 1), (5, 0), (5, 1), (6, 0), (6, 1) };
-        await Assert.That(reach!.BridgeableCount)
-            .IsEqualTo(zones.BridgeableCells().Count(cell => !ground.Contains(cell)));
-    }
-
-    [Test]
-    public async Task A_build_area_that_misses_the_gap_leaves_the_platforms_separate()
-    {
-        var world = TwoPlatforms();
-        var reach = GroundReach.Read(
-            world, markers: [], BridgeableColumns.Of(world, TemplateBuildArea(new Rectangle(50, 50, 55, 55))));
-
-        // The far-off area is its own small component; the two platforms stay apart.
-        await Assert.That(reach!.ComponentCount).IsEqualTo(3);
     }
 
     [Test]
@@ -96,10 +68,10 @@ public sealed class BridgeableColumnsTests
         rule.Remove("block_place");
         rule.Remove("block_break");
 
-        var placed = BridgeableColumns.Of(world, placeScoped);
+        var placed = Bridgeable(world, placeScoped);
 
         await Assert.That(placed.Count).IsGreaterThan(0);
-        await Assert.That(placed.SetEquals(BridgeableColumns.Of(world, bothScoped))).IsTrue();
+        await Assert.That(placed.SetEquals(Bridgeable(world, bothScoped))).IsTrue();
     }
 
     [Test]
@@ -110,6 +82,6 @@ public sealed class BridgeableColumnsTests
         var doc = TemplateBuildArea(new Rectangle(2, -1, 5, 3));
         doc["apply_rules"] = new List<object?>();
 
-        await Assert.That(BridgeableColumns.Of(TwoPlatforms(), doc)).IsEmpty();
+        await Assert.That(Bridgeable(TwoPlatforms(), doc)).IsEmpty();
     }
 }

@@ -9,12 +9,7 @@ namespace PgmStudio.Export;
 /// <summary>The columns a world's map document opens to bridging, as <see cref="Editability"/> answers them.</summary>
 public static class BridgeableColumns
 {
-    /// <summary>The bridgeable columns of a world the studio has just built, read off its blocks.</summary>
-    public static HashSet<Column> Of(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
-        => [.. Zones(world, doc, margin).BridgeableCells()];
-
-    /// <summary>The whole edit pass over a world the studio has just built, for a caller that asks more of a
-    /// column than whether it is bridged.</summary>
+    /// <summary>The whole edit pass over a world the studio has just built.</summary>
     public static Editability.Result Zones(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
     {
         var y0 = new HashSet<Column>();

@@ -1,121 +1,94 @@
-using PgmStudio.Minecraft.Movement;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom;
-using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Movement;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>Which ground of a built board joins up on foot, or over void the map opens to bridging.</summary>
+/// <summary>What the walk from the spawns says of the ground of a built board: walked on foot, reached with blocks, or not at all.</summary>
 public static class GroundReach
 {
     /// <summary>One place a player spawns at or plays for.</summary>
     public sealed record Marker(BlockCuboid Box, string Label);
 
-    /// <summary>One patch of standing ground no player can get to: its box, its lowest standing course and why.</summary>
-    public sealed record Stranded(int Cells, int MinX, int MinZ, int MaxX, int MaxZ, int Floor, string Reason);
+    /// <summary>Joined places not walked to on foot.</summary>
+    /// <param name="Cells">How many places.</param>
+    /// <param name="Bounds">The rectangle they lie in.</param>
+    /// <param name="Floor">The lowest course stood on.</param>
+    /// <param name="Blocks">The fewest blocks placed to reach it, or null where never reached.</param>
+    /// <param name="Reason">Why it is not reached or built up to, or null.</param>
+    public sealed record Patch(int Cells, ColumnRect Bounds, int Floor, int? Blocks, string? Reason);
 
-    public sealed record Result(int ComponentCount,
-        int NavigableCount, int BridgeableCount,
-        IReadOnlyList<Stranded> OutOfReach)
+    /// <summary>The places to stand of a board by how a player gets to them.</summary>
+    /// <param name="OnFoot">How many are walked to without placing a block.</param>
+    /// <param name="WithBlocks">How many are reached by placing blocks.</param>
+    /// <param name="NotAtAll">How many are never reached.</param>
+    public sealed record Result(int OnFoot, int WithBlocks, int NotAtAll)
     {
-        /// <summary>The largest stretch of ground that joins up, then every other, then the ground with no room to stand.</summary>
-        public required IReadOnlyList<IReadOnlyCollection<Column>> Stretches { get; init; }
+        /// <summary>The patches never reached, largest first, those a spawn or goal stands on left out.</summary>
+        public required IReadOnlyList<Patch> Unreached { get; init; }
+
+        /// <summary>The patches reached with blocks, largest first.</summary>
+        public required IReadOnlyList<Patch> Built { get; init; }
+
+        /// <summary>The fewest blocks placed to stand in each column, null where no place of it is reached.</summary>
+        public required IReadOnlyDictionary<Column, int?> Columns { get; init; }
+
+        /// <summary>The columns of ground with no room to stand.</summary>
+        public required IReadOnlyCollection<Column> NoRoom { get; init; }
 
         /// <summary>The columns over the void that players may bridge.</summary>
-        public required IReadOnlySet<Column> Bridged { get; init; }
+        public required IReadOnlyCollection<Column> Bridged { get; init; }
 
-        /// <summary>The spawns and goals that stand on another stretch than the largest.</summary>
+        /// <summary>The spawns and goals no walk reaches.</summary>
         public required IReadOnlyList<Marker> CutOff { get; init; }
     }
 
-    private static List<Stranded> Unreached(
-        IReadOnlyList<Columns> components, int main,
-        Dictionary<Column, int> labelOf, IReadOnlyList<Marker> markers,
-        IReadOnlySet<Column> bridged, IReadOnlyDictionary<Column, int> standing,
-        int? maxBuildHeight)
+    /// <summary>The ground by what <see cref="Space.Reached"/> says of it, or null where no spawn stands on ground.</summary>
+    public static Result? Read(Space space, IReadOnlyList<Marker> markers, int? maxBuildHeight = null)
     {
-        var navigableCells = new HashSet<Column>(labelOf.Keys);
-        var marked = new HashSet<int>();
-        foreach (var marker in markers)
+        if (space is not { Ground: { } ground, World: { } world, Reached: { Count: > 0 } reached }) return null;
+
+        var seats = markers.Select(marker => (Marker: marker, Seat: Walk.SeatBy(marker.Box, ground))).ToList();
+        var held = seats.Select(marker => marker.Seat).OfType<WalkPlace>().ToHashSet();
+        var patches = Patches(ground, reached);
+        var stood = ground.Ground.Select(place => (Column)place.Cell).ToHashSet();
+
+        return new Result(ground.Ground.Count(place => BlocksTo(place) == 0), ground.Ground.Count(place => BlocksTo(place) > 0),
+            ground.Ground.Count(place => BlocksTo(place) is null))
         {
-            var centre = marker.Box.Footprint.Centre;
-            var component = ComponentNear(navigableCells, labelOf, centre);
-            if (component >= 0) marked.Add(component);
-        }
-
-        var found = new List<Stranded>();
-        for (var index = 0; index < components.Count; index++)
-        {
-            if (index == main || marked.Contains(index)) continue;
-            var cells = components[index];
-            var standingCells = cells.Where(cell => standing.ContainsKey(cell)).ToList();
-            if (standingCells.Count == 0) continue;
-
-            var floor = standingCells.Min(cell => standing[cell]);
-            var reason = maxBuildHeight is { } ceiling && floor > ceiling ? "above-ceiling"
-                : cells.Any(cell => bridged.Contains(cell)) ? null
-                : "no-build-zone";
-            if (reason is null) continue;
-
-            var patch = Columns.Of(standingCells).Bounds;
-            found.Add(new Stranded(standingCells.Count, patch.MinX, patch.MinZ, patch.LastX, patch.LastZ, floor, reason));
-        }
-        return [.. found.OrderByDescending(patch => patch.Cells)];
-    }
-
-    /// <summary>Which ground joins up, <paramref name="bridgeable"/> naming the void open to bridging; null without ground.</summary>
-    public static Result? Read(VoxelWorld world, IReadOnlyList<Marker> markers,
-        IReadOnlySet<Column>? bridgeable = null, int? maxBuildHeight = null)
-    {
-        var ground = new Dictionary<Column, int?>();
-        foreach (var (x, z, runs) in WorldColumns.Of(world))
-            if (runs.Any(run => !Blocks.Is(run.BlockId, BlockTag.Liquid | BlockTag.OnGround))) ground[(x, z)] = Cover.LowestStanding(world, x, z);
-        if (ground.Count == 0) return null;
-
-        var bridged = (bridgeable ?? new HashSet<Column>()).Where(cell => !ground.ContainsKey(cell)).ToHashSet();
-
-        var navigable = ground.Where(entry => entry.Value is not null).Select(entry => entry.Key).Concat(bridged).ToList();
-
-        var standing = ground.Where(entry => entry.Value is not null)
-                             .ToDictionary(entry => entry.Key, entry => entry.Value!.Value);
-        bool Joins(Column here, Column there) =>
-            !standing.TryGetValue(here, out var a) || !standing.TryGetValue(there, out var b)
-            || Math.Abs(a - b) <= Step.MaxSlope;
-
-        var components = Columns.Of(navigable).Components(joins: (here, beside) => Joins(here, beside));
-        var labelOf = new Dictionary<Column, int>();
-        for (var index = 0; index < components.Count; index++)
-            foreach (var cell in components[index]) labelOf[cell] = index;
-
-        var main = components.Count == 0 ? -1
-            : Enumerable.Range(0, components.Count).OrderByDescending(index => components[index].Count).First();
-
-        var navigableCells = new HashSet<Column>(labelOf.Keys);
-        var cutOff = new List<Marker>();
-        foreach (var marker in markers)
-        {
-            var centre = marker.Box.Footprint.Centre;
-            var component = ComponentNear(navigableCells, labelOf, centre);
-            if (component != main) cutOff.Add(marker);
-        }
-
-        return new Result(components.Count, navigable.Count, bridged.Count,
-                          Unreached(components, main, labelOf, markers, bridged, standing, maxBuildHeight))
-        {
-            Stretches =
-            [
-                [.. standing.Keys.Where(cell => labelOf[cell] == main)],
-                [.. standing.Keys.Where(cell => labelOf[cell] != main)],
-                [.. ground.Where(entry => entry.Value is null).Select(entry => entry.Key)],
-            ],
-            Bridged = bridged,
-            CutOff = cutOff,
+            Unreached = Largest(patches.Where(patch => BlocksTo(patch.First()) is null && !patch.Overlaps(held))),
+            Built = Largest(patches.Where(patch => BlocksTo(patch.First()) is not null)),
+            Columns = ground.Ground.GroupBy(place => (Column)place.Cell).ToDictionary(column => column.Key, column => column.Min(BlocksTo)),
+            NoRoom = [.. WorldColumns.Of(world).Where(column => !stood.Contains((column.X, column.Z))
+                && column.Runs.Any(run => !Blocks.Is(run.BlockId, BlockTag.Liquid | BlockTag.OnGround))).Select(column => new Column(column.X, column.Z))],
+            Bridged = [.. ground.Bridgeable.Select(place => (Column)place.Cell).Where(cell => !stood.Contains(cell)).Distinct()],
+            CutOff = [.. seats.Where(marker => marker.Seat is not { } seat || BlocksTo(seat) is null).Select(marker => marker.Marker)],
         };
+
+        int? BlocksTo(WalkPlace place) => reached.TryGetValue(place, out var blocks) ? blocks : null;
+
+        List<Patch> Largest(IEnumerable<IReadOnlySet<WalkPlace>> found) => [.. found.Select(patch =>
+        {
+            var (floor, blocks) = (patch.Min(place => place.Y), patch.Min(BlocksTo));
+            return new Patch(patch.Count, ColumnRect.Around(patch.Select(place => (Column)place.Cell)), floor, blocks,
+                floor > maxBuildHeight ? "above-ceiling" : blocks is null ? "no-build-zone" : null);
+        }).OrderByDescending(patch => patch.Cells).ThenBy(patch => patch.Bounds.MinX).ThenBy(patch => patch.Bounds.MinZ).ThenBy(patch => patch.Floor)];
     }
 
-    private static int ComponentNear(IReadOnlySet<Column> navigableCells, Dictionary<Column, int> labelOf,
-        Column at, int snap = 6) =>
-        at.NearestWithin(snap, near => navigableCells.Contains(near)) is { } cell ? labelOf[cell] : -1;
+    private static List<IReadOnlySet<WalkPlace>> Patches(WalkGround ground, IReadOnlyDictionary<WalkPlace, int> reached)
+    {
+        var left = ground.Ground.Where(place => reached.GetValueOrDefault(place, -1) != 0).ToHashSet();
+        var patches = new List<IReadOnlySet<WalkPlace>>();
+        while (left.Count > 0)
+        {
+            var start = left.First();
+            var patch = Walk.Reached(start, ground, Step.MaxWalk, Step.MaxWalk,
+                place => left.Contains(place) && reached.ContainsKey(place) == reached.ContainsKey(start));
+            left.ExceptWith(patch);
+            patches.Add(patch);
+        }
+        return patches;
+    }
 }

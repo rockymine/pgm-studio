@@ -145,10 +145,9 @@ internal static class WorldReads
                 : $"the request names layer '{layer}', which is not one of {string.Join(", ", names)}")]));
     }
 
-    /// <summary>Which ground of the world joins up, over the void its map document opens to bridging, or null without ground.</summary>
+    /// <summary>How a player gets to the ground of the world, or null where no spawn stands on ground.</summary>
     public static GroundReach.Result? Reach(BuiltRead read) =>
-        GroundReach.Read(read.Built.World, DeclaredBoxes.Markers(read.Map),
-            read.Doc is { } doc ? BridgeableColumns.Of(read.Built.World, doc) : null, read.Map?.MaxBuildHeight);
+        GroundReach.Read(WalkReads.Space(read), DeclaredBoxes.Markers(read.Map), read.Map?.MaxBuildHeight);
 }
 
 /// <summary>One world read that answers a picture: the world is loaded once, the view is drawn, and a view
@@ -422,12 +421,15 @@ internal static class GridReads
     }
 }
 
-/// <summary>GET /api/map/{slug}/reach: the standing ground no player can get to, and why for each patch.</summary>
+/// <summary>GET /api/map/{slug}/reach: the standing ground no player can get to, and what is reached only with blocks.</summary>
 [Queued]
 [Operation(Area.World, "Find standing ground no player can reach")]
 internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
+    /// <summary>What is said of a world no walk can start on.</summary>
+    public const string NoStart = "no spawn stands on ground a walk can start from";
+
     public override void Configure()
     {
         Get("/map/{slug}/reach");
@@ -452,8 +454,7 @@ internal sealed class ReachReadEndpoint(MapRepository repo, MapReader reader, Ma
         if (walked is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to walk",
-                [new Vocabulary.Finding(RequestRules.NothingToRead,
-                    "the world has no ground column")], ct);
+                [new Vocabulary.Finding(RequestRules.NothingToRead, NoStart)], ct);
             return;
         }
 
