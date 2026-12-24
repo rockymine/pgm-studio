@@ -30,7 +30,7 @@ public sealed class SketchLayout
 
     /// <summary>Every piece drawn from layers, by id; an enclosure is derived and never stated here.</summary>
     [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<SketchPiece>? Pieces { get; set; }
+    public List<SketchPiece>? DrawnPieces { get; set; }
 
     /// <summary>The terrain themes this map paints with, id → the theme JSON the painter deserializes. Held
     /// as snapshots rather than library ids, so editing a library row never repaints a shipped map. Absent on

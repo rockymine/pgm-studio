@@ -1842,7 +1842,7 @@ public static class SketchRasterizer
     {
         var layers = ResolveLayers(state);
         var kinds = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var piece in state?.Pieces ?? [])
+        foreach (var piece in state?.DrawnPieces ?? [])
             if (piece.Id is { Length: > 0 } id) kinds.TryAdd(id, piece.Kind ?? PieceKinds.Object);
         var named = layers.Where(layer => layer.OfPiece).Select(layer => layer.Piece!);
         return [.. kinds.Keys.Concat(named).Distinct(StringComparer.Ordinal)

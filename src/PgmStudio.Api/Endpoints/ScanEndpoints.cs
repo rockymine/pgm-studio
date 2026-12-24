@@ -254,11 +254,8 @@ public sealed class ColumnFloorEndpoint(MapRepository repo, FeatureData feature)
     }
 }
 
-/// <summary>
-/// GET /api/map/{slug}/block-seat?x=&amp;y=&amp;z= — whether one block can hold a thing placed into it
-/// (<see cref="BlockSeats"/>), read off the same vertical segments <c>column-floor</c> takes.
-/// </summary>
-[Operation(Area.Configure, "Say whether one block can hold a placed thing")]
+/// <summary>GET /api/map/{slug}/block-seat?x=&amp;y=&amp;z=: whether the block there can be placed.</summary>
+[Operation(Area.Configure, "Say whether one block can hold a placed piece")]
 public sealed class BlockSeatEndpoint(MapRepository repo, FeatureData feature) : EndpointWithoutRequest<BlockSeatDto>
 {
     public override void Configure()

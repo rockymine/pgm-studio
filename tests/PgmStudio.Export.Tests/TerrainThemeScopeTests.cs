@@ -469,7 +469,7 @@ public sealed class TerrainThemeScopeTests
     private static string Piece(string mode, bool mirrors, params SketchShape[] shapes) => new SketchLayout
     {
         Symmetry = new Fold(FoldModes.Asked(mode), 0, 0),
-        Pieces = [new SketchPiece { Id = "thing", Kind = PieceKinds.Object }],
+        DrawnPieces = [new SketchPiece { Id = "thing", Kind = PieceKinds.Object }],
         Layers =
         [
             new SketchLayer

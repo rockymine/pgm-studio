@@ -58,7 +58,7 @@ public sealed record Refinement
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
 
     /// <summary>The pieces the board's layers draw, replacing those the layout held.</summary>
-    [JsonPropertyName("things")] public List<SketchPiece>? Pieces { get; init; }
+    [JsonPropertyName("things")] public List<SketchPiece>? DrawnPieces { get; init; }
 
     /// <summary>The modifier stack, as <c>SketchLayout.modifiers</c> takes it; it replaces what the layout held.</summary>
     [JsonPropertyName("modifiers")] public List<SketchModifierJson>? Modifiers { get; init; }

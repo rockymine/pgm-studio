@@ -85,11 +85,11 @@ public static class LayoutFields
         [.. SketchLayout.Stack(SketchLayout.Stated(layoutJson)).SelectMany(layer => layer.Shapes).Select(shape => shape.Id)];
 
     private static IEnumerable<FieldPlace<string?>> Pieces(SketchLayout layout, string field, Func<SketchPiece, string?> read) =>
-        (layout.Pieces ?? []).Select((piece, index) => new FieldPlace<string?>($"things[{index}].{field}", read(piece),
+        (layout.DrawnPieces ?? []).Select((piece, index) => new FieldPlace<string?>($"things[{index}].{field}", read(piece),
             piece.Id is { Length: > 0 } id ? $"thing '{id}'" : $"`things[{index}]`", Subject(piece.Id)));
 
     private static IEnumerable<string> PieceIds(SketchLayout layout) =>
-        (layout.Pieces ?? []).Select(piece => piece.Id).OfType<string>();
+        (layout.DrawnPieces ?? []).Select(piece => piece.Id).OfType<string>();
 
     private static IReadOnlyCollection<string> Palettes(SketchLayout layout) =>
         (IReadOnlyCollection<string>?)layout.Themes?.Keys ?? [];
