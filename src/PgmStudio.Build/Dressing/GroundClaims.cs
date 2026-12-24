@@ -73,9 +73,8 @@ public sealed class GroundClaims
     /// <summary>The sketch's pieces, whose claims hold no ground.</summary>
     public IReadOnlySet<PieceId> DrawnPieces { get; }
 
-    /// <summary>The claims as one layer sees them, for one piece asking, the top surface where a prop names no layer.</summary>
-    public LayerClaims On(string? layer, string kind, string unit, string? part = null) =>
-        new(this, layer ?? "", kind, unit, part, Surface(layer ?? "") ?? NoGround, []);
+    /// <summary>The claims as one layer sees them, the top surface where a prop names no layer.</summary>
+    public LayerClaims On(string? layer) => new(this, Surface(layer ?? "") ?? NoGround);
 
     /// <summary>What a claim of <paramref name="kind"/> and <paramref name="part"/> holds its ground as, or null where it stands on the ground.</summary>
     public static ClaimKind? KindOf(string kind, string? part) => kind switch
@@ -88,26 +87,11 @@ public sealed class GroundClaims
         _ => null,
     };
 
-    /// <summary>One layer's view of the claims, with the verbs bound to the layer and the piece asking.</summary>
+    /// <summary>One layer's view of the claims.</summary>
     /// <param name="Book">The claims.</param>
-    /// <param name="Layer">The layer the asking piece rests on.</param>
-    /// <param name="Kind">The asking piece's kind word.</param>
-    /// <param name="Unit">The asking piece's id.</param>
-    /// <param name="Part">The part the asking piece claims its blocks as.</param>
     /// <param name="Ground">The layer's surface tops.</param>
-    /// <param name="Own">The cells the asking piece holds before its claims land.</param>
-    public readonly record struct LayerClaims(GroundClaims Book, string Layer, string Kind, string Unit, string? Part,
-                                              IReadOnlyDictionary<Column, int> Ground, HashSet<Column> Own)
+    public readonly record struct LayerClaims(GroundClaims Book, IReadOnlyDictionary<Column, int> Ground)
     {
-        /// <summary>The authored piece that asks.</summary>
-        public PieceId Piece => new(Kind, Unit, 0);
-
-        /// <summary>Hold this cell for the asking piece where nothing holds it.</summary>
-        public void Claim(int x, int z)
-        {
-            if (At(x, z) is null) Own.Add((x, z));
-        }
-
         /// <summary>What holds the cell: its holder, else a building within the clearance, else null.</summary>
         public (ClaimKind Kind, string Owner)? At(int x, int z)
         {
@@ -127,10 +111,9 @@ public sealed class GroundClaims
         /// <summary>Whether anything holds the cell.</summary>
         public bool Holds(int x, int z) => At(x, z) is not null;
 
-        /// <summary>Who holds the ground at a cell: the asking piece, else the newest claim on the ground, else over it.</summary>
+        /// <summary>Who holds the ground at a cell: the newest claim on the ground, else over it.</summary>
         public (ClaimKind Kind, string Owner)? HolderAt(int x, int z)
         {
-            if (Own.Contains((x, z)) && KindOf(Kind, Part) is { } own) return (own, Unit);
             if (!Ground.TryGetValue((x, z), out var top)) return null;
             var stack = Book.Record.StackAt(x, z);
             (ClaimKind Kind, string Owner)? over = null;

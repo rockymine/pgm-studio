@@ -529,9 +529,21 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
   change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
 
-- [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
-  settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
+- [ ] **WE269 — The settings of a cave are data.** `CarveGround`, `CaveDressingSettings.SampleOf` and
+  `FluidSettings.SampleOf` are functions inside settings, so the record cannot say what a cave or a fluid was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.
+
+- [ ] **WE292 — The bank of the modifier stack's water mirrors.** `FluidSite.Of` for `StackedWater` samples every column of
+  the bank and the bed at its own place, so the two halves of a map get different blocks. On one board, turned half
+  about (0, 0), the bed at (-7, 3, -5) is sand and at (6, 3, 4) gravel. 18 stored boards have such water. Sample through
+  `MaskSurroundings.SampleOf`, as a drawn fluid does. The author has ruled that symmetry faults are not allowed. Blocks
+  move, so the pull request carries a picture. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE293 — Kept clear ground is a keeper that has a name.** A fluid that finds its bed kept clear raises "fluid held
+  dry" itself (`FluidOperations.HeldDry`), while a road that loses blocks is read off the record (`WithheldBlocks`). The
+  kept clear mask is a region grown by a margin, and it holds built cells too, so no piece or region of the record names it.
+  Give the mask a name in the record, then read the dry columns as blocks not laid and drop the complaint in the operation.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks clearance, approach lane, ground
   taken, no ground and not level by hand. Ask `PropCriteria` of a building too, so that the seat query (`ClaimRaster`)

@@ -45,8 +45,8 @@ public static class OperationTable
         new(PieceKinds.Paint, BuildStages.Paint, BuildOperations.Paint, typeof(MapPaint), PaintOperations.Themes),
         Laid<CarveSpec>(PieceKinds.Carve, BuildStages.Caves, BuildOperations.Change),
         Laid<CaveDressing>(PieceKinds.CaveDressing, BuildStages.Caves, BuildOperations.Change),
-        Each<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, (site, piece, water) => FluidOperations.StackWater(site.Dressing, piece, water)),
-        Dressed<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
+        Copied<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
+        Copied<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Covering<StrokeProp>(PieceKinds.Stroke, StrokeOverlay.Of),
         Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
         Seated<ChestProp>(PieceKinds.Chest),
@@ -100,8 +100,7 @@ public static class OperationTable
     private static OperationRow Covering<T>(string word, Func<DressingSite, PropCopies<T>, IEnumerable<GroundCover>> covers) where T : PlacedProp =>
         Overlaid<T>(word, (site, pieces) => covers(site.Dressing, new PropCopies<T>((T)pieces[0].Settings!, pieces)));
 
-    private static OperationRow Dressed<T>(string word, string stage, string operation, Action<DressingSite, PropCopies<T>> run) where T : PlacedProp =>
-        Together<T>(word, stage, operation, (site, copies) => run(site.Dressing, copies));
+    private static OperationRow Copied<T>(string word, string stage, string operation, Action<BuildSite, IReadOnlyList<Piece>> run) => new(word, stage, operation, typeof(T), run);
 
     private static OperationRow Seated<T>(string word) where T : PlacedProp =>
         Together<T>(word, BuildStages.Populate, BuildOperations.Place, PropOperations.Lay);

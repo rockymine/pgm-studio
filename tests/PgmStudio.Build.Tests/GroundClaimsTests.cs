@@ -29,10 +29,10 @@ public sealed class GroundClaimsTests
     {
         var book = Book();
         Lay(book, PieceKinds.Stroke, "road", Top - 1, Top - 1, StampParts.Paving, (5, 5));
-        await Assert.That(book.On(null, PieceKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
+        await Assert.That(book.On(null).At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
 
         Lay(book, PieceKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
-        await Assert.That(book.On(null, PieceKinds.Flora, "f").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
+        await Assert.That(book.On(null).At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
     }
 
     [Test]
@@ -43,22 +43,11 @@ public sealed class GroundClaimsTests
         Lay(book, PieceKinds.Tree, "crown", Top + 4, Top + 6, null, (5, 5));
         Lay(book, PieceKinds.Stroke, "paint", Top - 1, Top - 1, null, (6, 5));
 
-        await Assert.That(book.On(null, PieceKinds.Boulder, "rock").At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
-        await Assert.That(book.On(null, PieceKinds.Boulder, "rock").At(6, 5)).IsNull();
+        await Assert.That(book.On(null).At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
+        await Assert.That(book.On(null).At(6, 5)).IsNull();
 
         Lay(book, PieceKinds.Tree, "crown", Top + 4, Top + 6, null, (7, 5));
-        await Assert.That(book.On(null, PieceKinds.Boulder, "rock").At(7, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Tree, "crown"));
-    }
-
-    [Test]
-    public async Task A_thing_holds_its_own_cells_before_its_claims_land()
-    {
-        var book = Book();
-        var road = book.On(null, PieceKinds.Stroke, "road", StampParts.Paving);
-        road.Claim(5, 5);
-
-        await Assert.That(road.At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
-        await Assert.That(book.On(null, PieceKinds.Boulder, "rock").At(5, 5)).IsNull();
+        await Assert.That(book.On(null).At(7, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Tree, "crown"));
     }
 
     [Test]
@@ -67,9 +56,9 @@ public sealed class GroundClaimsTests
         var book = Book();
         Lay(book, PieceKinds.Fluid, "river", Top - 3, Top - 1, null, (7, 7));
 
-        await Assert.That(book.On("ground", PieceKinds.Tree, "t").Holds(7, 7)).IsTrue();
-        await Assert.That(book.On("sky", PieceKinds.Tree, "t").Holds(7, 7)).IsFalse();
-        await Assert.That(book.On("cave", PieceKinds.Tree, "t").Holds(7, 7)).IsFalse();
+        await Assert.That(book.On("ground").Holds(7, 7)).IsTrue();
+        await Assert.That(book.On("sky").Holds(7, 7)).IsFalse();
+        await Assert.That(book.On("cave").Holds(7, 7)).IsFalse();
     }
 
     [Test]
@@ -77,12 +66,11 @@ public sealed class GroundClaimsTests
     {
         var book = Book(clearance: 1);
         Lay(book, PieceKinds.House, "house", Top - 1, Top + 4, null, (5, 5), (6, 5));
-        var rock = book.On(null, PieceKinds.Boulder, "rock");
+        var rock = book.On(null);
 
         await Assert.That(rock.At(4, 4)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
         await Assert.That(rock.At(7, 6)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Structure, "house"));
         await Assert.That(rock.At(8, 5)).IsNull();
-        rock.Claim(4, 4);
         await Assert.That(rock.HolderAt(4, 4)).IsNull();
     }
 
@@ -92,8 +80,8 @@ public sealed class GroundClaimsTests
         var book = Book(clearance: 0);
         Lay(book, PieceKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
 
-        await Assert.That(book.On(null, PieceKinds.Tree, "t").Holds(5, 5)).IsTrue();
-        await Assert.That(book.On(null, PieceKinds.Tree, "t").Holds(6, 5)).IsFalse();
+        await Assert.That(book.On(null).Holds(5, 5)).IsTrue();
+        await Assert.That(book.On(null).Holds(6, 5)).IsFalse();
     }
 
     [Test]

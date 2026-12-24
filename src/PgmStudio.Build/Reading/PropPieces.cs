@@ -30,7 +30,7 @@ public static class PropPieces
         IPointPlacement point => point.ToFrame(),
         HouseProp house when house.Plan() is { } plan => new Frame(plan.Bounds.Centre),
         StrokeProp when line is not null => new Frame(ColumnOf(line[0])),
-        FluidProp { Points.Count: > 0 } fluid => new Frame(ColumnOf(fluid.Points[0])),
+        FluidProp fluid => fluid.ToFrame(),
         FloraProp { Points.Count: > 0 } flora => new Frame(ColumnOf(flora.Points[0])),
         _ => default,
     };
