@@ -49,6 +49,19 @@ public sealed class TreeCriteriaTests
     }
 
     [Test]
+    public async Task Two_trees_that_meet_are_told_the_shortest_move_that_parts_them()
+    {
+        var (world, record) = Meadow();
+        var ash = new PieceId(PieceKinds.Tree, "ash", 0);
+        record.Lay(ColumnRect.FromLast(-3, -5, 1, 5).Cells(), 12, 13, Oak);
+        var space = With(world, record, null, Tree(Oak, 0, 0), Tree(ash, 2, 0));
+
+        var fault = Failing.Of(space, [TreeCriteria.TreesApart]).Single(fault => fault.Subject.OnePiece() == ash);
+
+        await Assert.That(fault.Says).IsEqualTo("it meets tree:oak#0 there, and stands clear of every tree 1 block further east");
+    }
+
+    [Test]
     [Arguments(Blocks.Grass, new string[0])]
     [Arguments(Blocks.Stone, new[] { "tree on soil" })]
     public async Task A_tree_whose_own_column_holds_only_a_bough_is_read_by_the_ground_under_it(int ground, string[] failing)
