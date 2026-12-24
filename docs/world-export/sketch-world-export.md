@@ -50,8 +50,8 @@ dressing places, the snow a theme states, the observer platform and the soil und
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
 shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
-biome field. The ground is solved whole while the map is read, so its columns, its moves and what the `Ground` station
-says of them are known before a block is laid. `BuildGround.Of` takes solid runs no sketch drew.
+biome field. The ground is solved whole while the map is read, so its columns, its moves and what its
+checks (`GroundChecks`) say of them are known before a block is laid. `BuildGround.Of` takes solid runs no sketch drew.
 
 **A map's documents become one piece list before the first block is laid.** `PieceReader.Read` copies
 the intent's statements onto every team's side and runs `ReaderTable`, one row for each field a piece is stated in:
@@ -118,8 +118,10 @@ material, and `Removed` the blocks each part turned to air. A door of a house is
 
 **Every solid block has one owner, the piece that laid it last.** A later step that lays a block takes it, a step that
 removes one leaves it to nobody, and paint keeps the owner. A ground block belongs to the shape, modifier, fix or
-enclosure part that laid it, and snow and falling water are pieces as well. A block of the laid ground that no move
-names belongs to the piece `ground`.
+enclosure part that laid it, and snow and falling water are pieces as well. Ground cut away for a seated layer is removed
+by the piece seated there.
+
+**The piece `ground` owns the laid ground no move names.** That is the bedrock course put under a shape whose floor is 1.
 
 **A read asks a place in space.** `WorldProvenance.BlockAt` answers a block's piece and part, the step that laid it and
 the step that coloured it last. `StackAt` answers a column's pieces with their courses, `TopAt` the piece owning its
@@ -129,7 +131,12 @@ and `With(candidate)` as it would stand with one more step.
 **A sketch's ground arrives as moves.** `SketchRasterizer.GroundHistory` answers a `GroundMove` for the drawn layers
 (`shapes`), each standing shape, each modifier that ran, the rooms, each run of a fix, the seated things and each part of
 an enclosure, comparing the ground before and after (`docs/tools/sketch.md`, *What the rasterizer makes of it*).
-`GroundSteps` lays them through the commit, one step for each piece of each move.
+
+**Every piece of the ground carries the moves it lays.** `GroundPieces.Split` shares the solved moves out before a block
+is laid. Each `PieceMove` holds the courses one piece lays and takes away, and its turn among the moves of all pieces.
+They stand in the settings of the piece (`GroundSettings`, and `EnclosureSettings` for an enclosure).
+`GroundOperations.Ground` lays them by turn through the commit, one step each. `BuildGround.WholeMoves` puts them
+together again for a reader of the whole ground.
 
 **The log keeps what a shape drew where another one wins.** The first move holds every flat shape as it was drawn
 (`GroundMove.Drawn`). Each lays its own courses as a step, and a subtract removes the courses of its half as a step.
@@ -193,8 +200,9 @@ stage. The log of the row (`Staged.Record`) names the copy a block belongs to, a
 of the map that laid it.
 
 **The export runs one leg after the build, whatever the ground.** `MapExport.WriteBuilt(doc, built,
-intent, layoutJson?)` asks the `World` station of the world, projects the intent with every piece where the build log has it, asks the `Xml` station of
-the document and the `Walk` station of the world, asks the reader what it finds in the stored documents (`DocumentCheck`) and writes the XML. `BuildAndWrite` is
+intent, layoutJson?)` projects the intent with every piece where the build log has it, asks `MapFileCheck` of
+the document and the judge of the built map (`MapCriteria`), asks the reader what it finds in the stored documents
+(`DocumentCheck`) and writes the XML, which it reads back (`MapFileReadBack`). `BuildAndWrite` is
 the sketch's way in: it refuses a board past `SK2`, builds the layout and hands the world to `WriteBuilt`; a board script
 that built its own world with `BuildOn` calls `WriteBuilt` directly, with no layout.
 
@@ -221,6 +229,9 @@ Flat materials for now — a later task may add a surface palette. Handle stacke
 
 **Structures sit on top of the existing terrain** — a cube/monument base rests on the terrain surface Y at its
 footprint, never embedded in or floating above it.
+
+**The surfaces of the ground are read from the log**, layer by layer, once the ground stage has laid it
+(`TerrainBuilder.Read`). A layer cut down to nothing in a column keeps the height it was solved at there.
 
 ---
 

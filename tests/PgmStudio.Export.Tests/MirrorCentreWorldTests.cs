@@ -6,7 +6,6 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Library;
 using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;

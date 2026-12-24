@@ -1,6 +1,5 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
@@ -47,7 +46,7 @@ public sealed class SketchSubtractedGroundTests
             Rect("island", "add", 0, 0, 40, 40),
             Rect("hole", "subtract", 10, 10, 20, 20))));
 
-        await Assert.That(SketchRasterizer.AddsOverSubtracts(board)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
     }
 
     [Test]
@@ -58,7 +57,7 @@ public sealed class SketchSubtractedGroundTests
             Rect("hole", "subtract", 10, 10, 20, 20),
             Rect("pool", "add", 12, 12, 18, 18))));
 
-        var over = SketchRasterizer.AddsOverSubtracts(board).Single();
+        var over = SketchLayoutCheck.AddsOverSubtracts(board).Single();
         await Assert.That(over.Add).IsEqualTo("pool");
         await Assert.That(over.Subtract).IsEqualTo("hole");
         await Assert.That(over.Survives).IsFalse();
@@ -78,7 +77,7 @@ public sealed class SketchSubtractedGroundTests
             Rect("hole", "subtract", 10, 10, 20, 20),
             Rect("pool", "add", 12, 12, 18, 18, over: true))));
 
-        var over = SketchRasterizer.AddsOverSubtracts(board).Single();
+        var over = SketchLayoutCheck.AddsOverSubtracts(board).Single();
         await Assert.That(over.Survives).IsTrue();
 
         var finding = SketchLayoutCheck.Check(board).Single(f => f.Rule == SketchRules.DrawnOverSubtraction);
@@ -96,7 +95,7 @@ public sealed class SketchSubtractedGroundTests
             Layer("pool", Rect("water", "add", 12, 12, 18, 18)),
             Layer("ground", Rect("island", "add", 0, 0, 40, 40), Rect("hole", "subtract", 10, 10, 20, 20))));
 
-        var over = SketchRasterizer.AddsOverSubtracts(board).Single();
+        var over = SketchLayoutCheck.AddsOverSubtracts(board).Single();
         await Assert.That(over.Add).IsEqualTo("water");
         await Assert.That(over.AddLayer).IsEqualTo("pool");
         await Assert.That(over.SubtractLayer).IsEqualTo("ground");
@@ -113,7 +112,7 @@ public sealed class SketchSubtractedGroundTests
             Rect("gullet", "subtract", 10, 10, 20, 20),
             Rect("deck", "add", 12, 12, 18, 18, over: true, floor: 13))));
 
-        await Assert.That(SketchRasterizer.AddsOverSubtracts(board)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
     }
 
     [Test]
@@ -126,7 +125,7 @@ public sealed class SketchSubtractedGroundTests
             Rect("gullet", "subtract", 10, 10, 20, 20),
             Rect("deck", "add", 12, 12, 18, 18, over: true))));
 
-        await Assert.That(SketchRasterizer.AddsOverSubtracts(board).Single().Survives).IsTrue();
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board).Single().Survives).IsTrue();
     }
 
     [Test]
@@ -141,7 +140,7 @@ public sealed class SketchSubtractedGroundTests
             Layer("slab", Rect("floor", "add", 12, 12, 20, 20, height: 4)),
             Layer("cap",  Rect("ceil", "add", 12, 12, 20, 20, floor: 11, height: 19))));
 
-        await Assert.That(SketchRasterizer.AddsOverSubtracts(board)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
         await Assert.That(SketchLayoutCheck.Check(board)
                           .Where(f => f.Rule == SketchRules.DrawnOverSubtraction)).IsEmpty();
     }
@@ -156,7 +155,7 @@ public sealed class SketchSubtractedGroundTests
                           Rect("room", "subtract", 10, 10, 22, 22, floor: 4, height: 7)),
             Layer("slab", Rect("floor", "add", 12, 12, 20, 20, height: 6))));
 
-        var over = SketchRasterizer.AddsOverSubtracts(board).Single();
+        var over = SketchLayoutCheck.AddsOverSubtracts(board).Single();
         await Assert.That(over.Add).IsEqualTo("floor");
         await Assert.That(over.Subtract).IsEqualTo("room");
         await Assert.That(over.Survives).IsTrue();          // another layer, so the ground is back
@@ -174,7 +173,7 @@ public sealed class SketchSubtractedGroundTests
                           Rect("room", "subtract", 10, 10, 22, 22, floor: 4, height: 7)),
             Layer("cap", 11, Rect("ceil", "add", 12, 12, 20, 20, height: 19))));
 
-        await Assert.That(SketchRasterizer.AddsOverSubtracts(board)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
     }
 
     [Test]
@@ -185,6 +184,6 @@ public sealed class SketchSubtractedGroundTests
             Rect("hole", "subtract", 10, 10, 20, 20),
             Rect("shed", "add", 30, 30, 35, 35))));
 
-        await Assert.That(SketchRasterizer.AddsOverSubtracts(board)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.AddsOverSubtracts(board)).IsEmpty();
     }
 }

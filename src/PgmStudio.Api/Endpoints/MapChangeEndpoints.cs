@@ -14,7 +14,6 @@ using PgmStudio.Export;
 using PgmStudio.Build.Render;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 

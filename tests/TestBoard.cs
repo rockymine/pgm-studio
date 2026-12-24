@@ -3,7 +3,6 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.World;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Tests;
 

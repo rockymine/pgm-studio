@@ -25,7 +25,7 @@ using Dict = Dictionary<string, object?>;
 /// answers and the report reads, and the export verdict they come to.</summary>
 public static class Preflights
 {
-    /// <summary>What the gates of the export of <paramref name="map"/> find, narrowed to <paramref name="filter"/>; empty without an intent.</summary>
+    /// <summary>What an export of <paramref name="map"/> finds, narrowed to <paramref name="filter"/>; empty without an intent.</summary>
     public static async Task<PreflightDto> OfAsync(
         MapRow map, MapReader reader, FeatureData feature, MapArtifactStore artifacts, CancellationToken ct, FindingFilter? filter = null)
     {
@@ -35,7 +35,7 @@ public static class Preflights
             return new PreflightDto(false, false, [], [], ["this map was not authored from intent, so nothing is checked"], null);
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
-        ExportGates gates;
+        ExportAnswer answer;
         WalkGround? ground;
         MapWalk? walk = null;
         var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
@@ -47,40 +47,35 @@ public static class Preflights
             try { built = (await feature.BuiltAsync(map.Id, ct))!.Value.World; }
             catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "dressing document invalid", [fault.Finding])); }
 
-            gates = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
+            answer = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
-            walk = gates.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc));
+            walk = answer.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc));
             ground = walk?.Ground;
         }
         else
         {
-            gates = new ExportGates(CheckStation.Xml, CheckStation.Walk);
             ground = (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground;
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
-            gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(intent), Authored: true,
-                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))));
-            gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
+            answer = new ExportAnswer([], Findings.None, MapFileCheck.Of(new ComposedMap(doc, Standing.Stated(intent), Authored: true,
+                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))), ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 
         var played = intent.Played();
         var log = new List<string> { Written(doc, played) };
-        if (gates.Each.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
-            log.Add($"Nothing found by: {string.Join(", ", passed)}.");
 
         var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
-        var unasked = gates.NotAsked is { } stations ? new List<Finding> { stations } : [];
+        var unasked = answer.NotAsked is { } missing ? new List<Finding> { missing } : [];
         var overVoid = OverTheVoid(zones, played, log, unasked);
         var (reach, buildZone) = layout is not null
             ? ([], walk?.Space is { } space ? BuildZones.Front(space) : null)
             : BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
         if (buildZone is { Pieces: 0 }) buildZone = null;
         if (buildZone is not null) log.Add(Line(buildZone));
-        IReadOnlyList<Finding> found = [.. gates.Build, .. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
-            finding.Refuses ? finding with { Gate = entry.Gate } : finding)), .. overVoid, .. reach];
+        IReadOnlyList<Finding> found = [.. answer.Raised, .. overVoid, .. reach];
         found = (filter ?? new FindingFilter()).Of(found);
 
-        return new PreflightDto(true, gates.Refusal is null, found, unasked, log,
+        return new PreflightDto(true, answer.Refusal is null, found, unasked, log,
             ground is null ? null : Connected(doc, ground, DeclaredGoals.Of(doc, intent)), buildZone is null ? null : Dto(buildZone));
     }
 
@@ -90,13 +85,12 @@ public static class Preflights
         List<string> lines = [.. preflight.Log, .. preflight.Unasked.Concat(preflight.Findings).Select(finding => finding.Line)];
         if (preflight.IntentMap)
             lines.Add(preflight.ExportReady ? "Export is open."
-                : $"Export is blocked: {string.Join("; ", preflight.Findings.Where(finding => finding.Refuses).Select(finding => finding.Gate).Distinct())}.");
+                : $"Export is blocked, {ExportAnswer.RefusedBy(preflight.Findings)}.");
         return string.Join('\n', lines) + "\n";
     }
 
     private static PreflightDto Unbuilt(Refusal refusal) =>
-        new(true, false, [.. refusal.Findings.Select(finding => finding with { Gate = refusal.Error })],
-            [new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk).NotAsked!], [], null);
+        new(true, false, refusal.Findings, [new ExportAnswer([]).NotAsked!], [], null);
 
     private static string Written(Dict doc, MapIntent intent)
     {

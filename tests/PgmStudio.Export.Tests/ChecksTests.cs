@@ -31,14 +31,6 @@ public sealed class ChecksTests
     };
 
     [Test]
-    public async Task A_world_check_is_registered_at_its_station_and_nowhere_else()
-    {
-        await Assert.That(Checks.At(CheckStation.World)).Contains("WorldChecks.PropsStandWhole");
-        await Assert.That(Checks.At(CheckStation.Walk)).DoesNotContain("WorldChecks.PropsStandWhole");
-        await Assert.That(Checks.At(CheckStation.Document)).IsEmpty().Because("the reader answers for the documents");
-    }
-
-    [Test]
     public async Task A_built_wool_whose_capturer_has_no_spawn_room_is_complained_of_by_the_composed_map()
     {
         var raised = ComposedOf(WorldBuilder.Build(Layout, Intent(blueSpawns: false)));
@@ -69,12 +61,12 @@ public sealed class ChecksTests
         await Assert.That(asked.Where(fault => !fault.Met && fault.Criterion.Verdict == Severity.Decline)).IsEmpty();
     }
 
-    /// <summary>The Xml station over the document a built board composes, as the export asks it.</summary>
+    /// <summary>The map file check over the document a built board composes, as the export asks it.</summary>
     private static Findings ComposedOf(BuiltWorld built)
     {
         var doc = new Dictionary<string, object?>();
         IntentGenerator.Apply(doc, built.Intent, built.Standing);
-        return Checks.Run(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true));
+        return MapFileCheck.Of(new ComposedMap(doc, built.Standing, Authored: true));
     }
 
     [Test]

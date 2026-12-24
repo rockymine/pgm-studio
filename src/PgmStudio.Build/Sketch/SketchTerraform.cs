@@ -1,4 +1,5 @@
 using PgmStudio.Build.Brushes;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom.Relief;
@@ -35,12 +36,11 @@ namespace PgmStudio.Build.Sketch;
 internal static class SketchTerraform
 {
     /// <summary>Apply every enabled modifier, in list order, to the segments, filling the moved columns and courses, and answer the water.</summary>
-    public static Dictionary<Column, WetColumn> Run(SketchLayout? state, List<ColumnSegment> segments,
-                                                      Fold fold,
+    public static Dictionary<Column, WetColumn> Run(SketchImages sketch, List<ColumnSegment> segments,
                                                       IReadOnlySet<Column> lofted,
                                                       List<int>? changed = null,
                                                       List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
-        RunStack(state, segments, fold, lofted, changed, moves);
+        RunStack(sketch, segments, lofted, changed, moves);
 
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
     internal static Dictionary<Column, int> TopsOf(SketchLayout? state, List<ColumnSegment> segments)
@@ -57,8 +57,7 @@ internal static class SketchTerraform
         return topOf;
     }
 
-    private static Dictionary<Column, WetColumn> RunStack(SketchLayout? state, List<ColumnSegment> segments,
-                                                                  Fold fold,
+    private static Dictionary<Column, WetColumn> RunStack(SketchImages sketch, List<ColumnSegment> segments,
                                                                   IReadOnlySet<Column> lofted,
                                                                   List<int>? changed,
                                                                   List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>? moves)
@@ -66,16 +65,17 @@ internal static class SketchTerraform
         var wet = new Dictionary<Column, WetColumn>();
         moves?.Clear();
         changed?.Clear();
+        var state = sketch.Layout;
         changed?.AddRange(new int[state?.Modifiers?.Count ?? 0]);
         if (state?.Modifiers is not { Count: > 0 } modifiers) return wet;
         var steps = new List<(int At, SketchModifierJson Modifier, ModifierSpec Spec)>();
         for (var at = 0; at < modifiers.Count; at++)
-            if (!modifiers[at].Off && SpecOf(modifiers[at], fold) is { } spec)
+            if (!modifiers[at].Off && SpecOf(modifiers[at], sketch.Of(modifiers[at].Mask)) is { } spec)
                 steps.Add((at, modifiers[at], spec));
         if (steps.Count == 0) return wet;
 
         var topOf = TopsOf(state, segments);
-        var (holding, riders) = SketchRasterizer.StackRelations(state);
+        var (holding, riders) = SketchRasterizer.StackRelations(sketch);
         holding.UnionWith(lofted);
         var moving = topOf.Where(entry => !holding.Contains(entry.Key)).ToArray();
         if (moving.Length == 0) return wet;
@@ -90,9 +90,9 @@ internal static class SketchTerraform
         var surfaces = new double[moving.Length];
         Array.Fill(surfaces, double.NaN);
         var owners = new int[moving.Length];
-        var weights = FadeIn(moving, holding, SketchRasterizer.MeshCells(state));
+        var weights = FadeIn(moving, holding, SketchRasterizer.MeshCells(sketch));
         var previous = changed is null && moves is null && weights is null ? null : (double[])heights.Clone();
-        var leftCells = SketchRasterizer.ShapeCells(state, steps.SelectMany(step => step.Modifier.Mask.Leaves ?? [])
+        var leftCells = SketchRasterizer.ShapeCells(sketch, steps.SelectMany(step => step.Modifier.Mask.Leaves ?? [])
                                                                   .ToHashSet(StringComparer.Ordinal));
         var beforeLast = moves is null ? null : new double[heights.Length];
         foreach (var step in steps)
@@ -289,11 +289,6 @@ internal static class SketchTerraform
     private static bool Higher(ColumnSegment segment, ColumnSegment other) =>
         segment.YTop > other.YTop || (segment.YTop == other.YTop && segment.YFloor < other.YFloor);
 
-    /// <summary>A modifier's mask outlines, fanned as the modifier is; none for a modifier that states too little
-    /// to draw.</summary>
-    internal static IReadOnlyList<MaskArea> AreasOf(SketchModifierJson modifier, Fold fold) =>
-        SpecOf(modifier, fold) is { Areas: { Count: > 0 } areas } ? areas : [];
-
     /// <summary>The <paramref name="cells"/> inside or within <paramref name="width"/> blocks of any of <paramref name="areas"/>.</summary>
     internal static HashSet<Column> Near(IReadOnlyList<MaskArea> areas, IEnumerable<Column> cells,
                                                  double width)
@@ -308,33 +303,8 @@ internal static class SketchTerraform
         return near;
     }
 
-    /// <summary>A carving modifier as the world build cuts it, or null where it carves nothing.</summary>
-    internal static CarveSpec? CarveOf(SketchModifierJson modifier, Fold fold)
-    {
-        if (modifier.Off) return null;
-        CarveOp? op = modifier.Op switch
-        {
-            ModifierOps.Tunnel => CarveOp.Tunnel,
-            ModifierOps.Chamber => CarveOp.Chamber,
-            ModifierOps.Shaft => CarveOp.Shaft,
-            _ => null,
-        };
-        if (op is null) return null;
-        var areas = (modifier.Mask?.Areas ?? []).Select(AreaOf).OfType<MaskArea>()
-            .Select(area => new CarveArea(area, modifier.Mask?.Mirror == true ? area.OwnImages(fold) : [0])).ToList();
-        if (areas.Count == 0) return null;
-        return new CarveSpec
-        {
-            Op = op.Value, Areas = areas, Floor = modifier.Floor, Height = modifier.Height,
-            Cover = modifier.Cover, Mouth = modifier.Mouth, Sag = modifier.Sag, Wander = modifier.Wander, Jag = modifier.Jag,
-            Weave = modifier.Weave, WeaveWaves = modifier.WeaveWaves, Undulation = modifier.Undulation,
-            MaxClimb = modifier.MaxClimb, LevelMouths = modifier.LevelMouths ?? false,
-            Brush = modifier.Brush == CarveBrushes.Tube ? CarveBrush.Tube : CarveBrush.Boulder,
-            Ladder = modifier.Ladder ?? true, Dress = modifier.Dress ?? true, Seed = modifier.Seed,
-        };
-    }
-
-    private static ModifierSpec? SpecOf(SketchModifierJson modifier, Fold fold)
+    /// <summary>A modifier as the ground solve runs it over <paramref name="areas"/>, or null where it moves no ground.</summary>
+    internal static ModifierSpec? SpecOf(SketchModifierJson modifier, IReadOnlyList<MaskArea> areas)
     {
         ModifierOp? op = modifier.Op switch
         {
@@ -359,9 +329,6 @@ internal static class SketchTerraform
             _ => null,
         };
         if (op is null) return null;
-
-        var areas = (modifier.Mask?.Areas ?? []).Select(AreaOf).OfType<MaskArea>().ToList();
-        if (modifier.Mask?.Mirror == true) areas = MaskArea.Fanned(areas, fold);
 
         return new ModifierSpec
         {
@@ -399,10 +366,8 @@ internal static class SketchTerraform
         _ => null,
     };
 
-    /// <summary>One outline as the operations measure it, or null where the document states too little to draw
-    /// one: an ellipse without a centre or a positive radius, a polygon under three points, a line under two
-    /// points or without a positive width.</summary>
-    private static MaskArea? AreaOf(MaskAreaJson area)
+    /// <summary>One outline as the operations measure it, or null where the document states too little to draw one.</summary>
+    internal static MaskArea? AreaOf(MaskAreaJson area)
     {
         switch (area.Kind)
         {

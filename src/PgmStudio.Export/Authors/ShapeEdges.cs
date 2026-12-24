@@ -1,9 +1,11 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Build.Sketch;
 using System.Globalization;
 using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// A shape's outline as the edges a point edit names: each edge by the vertex it leaves, its two corners, its

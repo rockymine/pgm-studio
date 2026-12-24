@@ -1,3 +1,4 @@
+using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Movement;
 ﻿using System.Text.Json;
 using PgmStudio.Geom;
@@ -5,6 +6,26 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
+
+/// <summary>Two shapes on one layer of which the world holds only the upper.</summary>
+public readonly record struct StackedShapes(string Layer, string Lost, string Kept);
+
+/// <summary>A polyline whose band crosses itself, with a cell of the crossing.</summary>
+public readonly record struct LappedStroke(string Layer, string Shape, int X, int Z);
+
+/// <summary>Two layers driven into each other: how deep, over how many columns, and the first of them.</summary>
+public readonly record struct OverlappingLayers(string Lower, string Upper, int Courses, int X, int Z, int Cells);
+
+/// <summary>An add over ground a subtract takes away, whether it still stands, and the first of the columns they share.</summary>
+public readonly record struct AddOverSubtract(string Add, string AddLayer, string Subtract, string SubtractLayer,
+                                              bool Survives, int Cells, int X, int Z);
+
+/// <summary>A mass of ground nothing joins to the main one: how many places it holds and the lowest of them.</summary>
+public readonly record struct DetachedMass(int Places, int X, int Z, int Y);
+
+/// <summary>Two shapes on one layer of which the lower shows its theme on none of the columns they share.</summary>
+public readonly record struct ThemeHidden(string Layer, string Standing, string Hidden,
+                                          string StandingTheme, string HiddenTheme, int Cells, int X, int Z);
 
 /// <summary>
 /// What a sketch layout says that the build cannot honour.
@@ -93,34 +114,34 @@ public static class SketchLayoutCheck
         if (reading is LayoutReading.Ground)
         {
             // SK9 — a layer holds one span per column, so a second one drawn over the first is not in the world.
-            foreach (var (layerId, lost, kept) in SketchRasterizer.StackedInOneLayer(layout))
+            foreach (var (layerId, lost, kept) in StackedInOneLayer(layout))
                 findings.Add(new Finding(SketchRules.StackedInOneLayer,
                     $"shapes '{lost}' and '{kept}' overlap on layer '{layerId}'",
                     Severity.Decline, Subjects: [lost, kept]));
 
             // SK25 — the band is one ring and a ring is filled even-odd, so a stroke that laps itself
             // cancels the lap and builds a hole where the two windings cross.
-            foreach (var (layerId, shape, x, z) in SketchRasterizer.StrokesLappingThemselves(layout))
+            foreach (var (layerId, shape, x, z) in StrokesLappingThemselves(layout))
                 findings.Add(new Finding(SketchRules.StrokeLapsItself,
                     $"the band of shape '{shape}' on layer '{layerId}' overlaps itself near ({x}, {z})",
                     Severity: null, Subjects: [shape]));
 
             // SK33 — a flat entry plate is levelled whatever stands there, so a shape laid in its way is cut down to it.
-            foreach (var (shape, edge, cut, columns, removed, x, z) in SketchRasterizer.PlacesCuttingShapes(layout))
+            foreach (var (shape, edge, cut, columns, removed, x, z) in PlacesCuttingShapes(layout))
                 findings.Add(new Finding(SketchRules.PlaceCutsShape,
                     $"the flat entry plate of shape '{shape}' at its edge {edge} removes {Wording.Count(removed, "block")} at "
                     + $"({x}, {z}) from shape '{cut}', and cuts {Wording.Count(columns, "column")} of it",
                     Severity.Complaint, Subjects: [shape, cut]));
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
-            foreach (var (lower, upper, courses, x, z, cells) in SketchRasterizer.OverlappingLayerSpans(layout))
+            foreach (var (lower, upper, courses, x, z, cells) in OverlappingLayerSpans(layout))
                 findings.Add(new Finding(SketchRules.LayersOverlap,
                     $"layers '{lower}' and '{upper}' overlap over {Wording.Count(cells, "column")} and share "
                     + $"{Wording.Count(courses, "course")} at ({x}, {z}), more than 1 course",
                     Severity.Complaint, Subjects: [lower, upper]));
 
             // SK11 — ground with sky over it and no way onto it. Roofed ground is a room and stays silent.
-            foreach (var (places, x, z, y) in SketchRasterizer.DetachedMasses(layout))
+            foreach (var (places, x, z, y) in DetachedMasses(layout))
                 findings.Add(new Finding(SketchRules.MassUnreached,
                     $"island of {places} places at ({x}, {y}, {z}) has open sky over it and no route onto it "
                     + "from the largest island",
@@ -129,7 +150,7 @@ public static class SketchLayoutCheck
             // SK15 — the taller add wins the column and the paint follows what forms the surface, so where the
             // smaller shape is also the shorter its theme lands on none of the ground the two share.
             foreach (var (layerId, standing, hidden, standingTheme, hiddenTheme, cells, x, z) in
-                     SketchRasterizer.ThemesHiddenUnderAnother(layout))
+                     ThemesHiddenUnderAnother(layout))
                 findings.Add(new Finding(SketchRules.ThemeHiddenUnderAnother,
                     $"override add '{hidden}' on layer '{layerId}' overlaps taller override add '{standing}' "
                     + $"over {Wording.Count(cells, "column")} from ({x}, {z}), and states palette '{hiddenTheme}' "
@@ -140,7 +161,7 @@ public static class SketchLayoutCheck
             // lands: it draws nothing, or it puts the ground back. A complaint either way, since a carve is the
             // way under the ground and a lid over a hole is no longer the only one.
             foreach (var (add, addLayer, subtract, subtractLayer, survives, cells, x, z) in
-                     SketchRasterizer.AddsOverSubtracts(layout))
+                     AddsOverSubtracts(layout))
                 findings.Add(new Finding(SketchRules.DrawnOverSubtraction,
                     survives
                         ? $"add '{add}' on layer '{addLayer}' fills {Wording.Count(cells, "column")} from ({x}, {z}) "
@@ -393,4 +414,251 @@ public static class SketchLayoutCheck
         if (judged.Refuses) return judged;
         return Unfinished(stated) is { } bare ? new Findings([.. judged, bare]) : judged;
     }
+
+    private const int SeamCourses = 1;
+
+    private const int JoinedRise = 2;
+
+    /// <summary>Every pair of overriding adds on one layer where one shape's theme shows on none of the ground they share.</summary>
+    public static List<ThemeHidden> ThemesHiddenUnderAnother(SketchLayout? state)
+    {
+        var found = new List<ThemeHidden>();
+        var sketch = new SketchImages(state);
+        foreach (var layer in sketch.Layers)
+        {
+            var fanned = new HashSet<string>(layer.Groups.Where(group => group.Mirrors)
+                                                          .SelectMany(group => group.ShapeIds),
+                                             StringComparer.Ordinal);
+            var adds = layer.Shapes
+                .Where(shape => shape.Override && shape.Operation != ShapeOperations.Subtract
+                             && shape.Role is null && shape.Theme is { Length: > 0 })
+                .Select(shape => (shape.Id, shape.Theme!,
+                                  Top: Math.Max(0, (int)Math.Round(shape.Floor ?? 0))
+                                     + Math.Max(1, (int)Math.Round(shape.Height ?? 1)),
+                                  Cells: Placed(shape, fanned.Contains(shape.Id))))
+                .Where(entry => entry.Cells.Count > 0)
+                .ToList();
+
+            HashSet<Column> Placed(SketchShape shape, bool mirrors) =>
+                [.. (mirrors ? sketch.Further.Prepend(0) : [0]).SelectMany(image => SketchRasterizer.RasterShape(sketch.Of(shape, image))).Select(cell => new Column(cell.X, cell.Z))];
+
+            for (var i = 0; i < adds.Count; i++)
+            for (var j = i + 1; j < adds.Count; j++)
+            {
+                var (tall, low) = adds[i].Top >= adds[j].Top ? (adds[i], adds[j]) : (adds[j], adds[i]);
+                if (tall.Top == low.Top || tall.Item2 == low.Item2) continue;
+                if (low.Cells.Count >= tall.Cells.Count) continue;
+                var shared = tall.Cells.Where(low.Cells.Contains).ToList();
+                if (shared.Count == 0) continue;
+                var (x, z) = shared.OrderBy(cell => cell.Z).ThenBy(cell => cell.X).First();
+                found.Add(new ThemeHidden(layer.Id ?? "", tall.Id, low.Id, tall.Item2, low.Item2,
+                                               shared.Count, x, z));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Every polyline whose band crosses itself, which builds as a hole at the crossing.</summary>
+    public static List<LappedStroke> StrokesLappingThemselves(SketchLayout? state)
+    {
+        var found = new List<LappedStroke>();
+        foreach (var layer in SketchLayout.Stack(state))
+            foreach (var shape in layer.Shapes)
+            {
+                if (shape.Type != ShapeKinds.Polyline || shape.Role is not null) continue;
+                var ring = SketchRasterizer.ShapeOf(shape).Outline;
+                if (ring.Count < 6) continue;
+                if (Polygon.SelfCrossing(ring) is not { } at) continue;
+                var (x, z) = Column.Holding(at.X, at.Z);
+                found.Add(new LappedStroke(layer.Id ?? "", shape.Id, x, z));
+            }
+        return found;
+    }
+
+    /// <summary>Every two adds on one layer that stand over each other, where the world holds only the upper.</summary>
+    public static List<StackedShapes> StackedInOneLayer(SketchLayout? state)
+    {
+        var found = new List<StackedShapes>();
+        foreach (var layer in SketchLayout.Stack(state))
+        {
+            var adds = layer.Shapes
+                .Where(shape => shape.Role is null && shape.Operation != ShapeOperations.Subtract && !SketchRasterizer.IsErected(shape)
+                                && !SketchSolids.Is(shape))
+                .ToList();
+            var kept = new HashSet<string>(adds.Where(shape => shape.Override).Select(shape => shape.Id),
+                                           StringComparer.Ordinal);
+            if (adds.Count < 2) continue;
+
+            var byCell = new Dictionary<Column, List<(string Id, int Floor, int Top)>>();
+            foreach (var shape in adds)
+                foreach (var (x, z, top, floor) in SketchRasterizer.RasterShape(shape))
+                {
+                    if (!byCell.TryGetValue((x, z), out var here)) byCell[(x, z)] = here = [];
+                    here.Add((shape.Id, floor, top));
+                }
+
+            var seen = new HashSet<(string, string)>();
+            foreach (var spans in byCell.Values)
+            {
+                if (spans.Count < 2) continue;
+                for (var i = 0; i < spans.Count; i++)
+                for (var j = 0; j < spans.Count; j++)
+                {
+                    if (i == j) continue;
+                    if (spans[j].Floor < spans[i].Top) continue;
+                    if (kept.Contains(spans[i].Id)) continue;
+                    if (seen.Add((spans[i].Id, spans[j].Id)))
+                        found.Add(new StackedShapes(layer.Id!, spans[i].Id, spans[j].Id));
+                }
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Every add that shares a course with a subtract on another layer, or drawn before it on its own.</summary>
+    public static List<AddOverSubtract> AddsOverSubtracts(SketchLayout? state)
+    {
+        var subtracts = new List<Cut>();
+        var adds = new List<Cut>();
+        var index = 0;
+        foreach (var layer in SketchLayout.Stack(state))
+        {
+            var baseY = (int)Math.Round(layer.BaseY);
+            foreach (var shape in layer.Shapes)
+            {
+                index++;
+                if (shape.Role is not null) continue;
+                var spans = new Dictionary<Column, (int Floor, int Top)>();
+                foreach (var (x, z, top, floor) in SketchRasterizer.RasterShape(shape))
+                    spans[(x, z)] = spans.TryGetValue((x, z), out var held)
+                        ? (Math.Min(held.Floor, floor + baseY), Math.Max(held.Top, top + baseY))
+                        : (floor + baseY, top + baseY);
+                if (spans.Count == 0) continue;
+                (shape.Operation == ShapeOperations.Subtract ? subtracts : adds)
+                    .Add(new Cut(shape.Id, layer.Id!, shape.Override, index, spans));
+            }
+        }
+
+        var found = new List<AddOverSubtract>();
+        foreach (var subtract in subtracts)
+            foreach (var add in adds)
+            {
+                var sameLayer = add.Layer == subtract.Layer;
+                if (sameLayer && add.Index < subtract.Index) continue;
+
+                var contested = new List<Column>();
+                foreach (var (cell, span) in add.Spans)
+                {
+                    if (!subtract.Spans.TryGetValue(cell, out var hole)) continue;
+                    if (sameLayer && add.Override && span.Floor > hole.Floor) continue;
+                    if (span.Top <= hole.Floor || span.Floor >= hole.Top) continue;
+                    contested.Add(cell);
+                }
+                if (contested.Count == 0) continue;
+
+                var survives = !sameLayer || (add.Override && !subtract.Override);
+                var first = contested.MinBy(cell => (cell.Z, cell.X));
+                found.Add(new AddOverSubtract(add.Id, add.Layer, subtract.Id, subtract.Layer,
+                                              survives, contested.Count, first.X, first.Z));
+            }
+        return found;
+    }
+
+    /// <summary>Every two layers that share more than the course they meet in.</summary>
+    public static List<OverlappingLayers> OverlappingLayerSpans(SketchLayout? state)
+    {
+        var pieces = SketchRasterizer.PieceLayers(state);
+        var byCell = new Dictionary<Column, List<ColumnSegment>>();
+        foreach (var segment in SketchRasterizer.RasterizeColumns(state))
+        {
+            if (pieces.Contains(segment.Layer)) continue;
+            if (!byCell.TryGetValue(segment.Cell, out var here)) byCell[segment.Cell] = here = [];
+            here.Add(segment);
+        }
+
+        var found = new Dictionary<(string, string), (int Courses, int X, int Z, int Cells)>();
+        foreach (var (cell, spans) in byCell.OrderBy(entry => entry.Key.X).ThenBy(entry => entry.Key.Z))
+        {
+            if (spans.Count < 2) continue;
+            var ordered = spans.OrderBy(span => span.YFloor).ToList();
+            for (var i = 0; i < ordered.Count; i++)
+            for (var j = i + 1; j < ordered.Count; j++)
+            {
+                if (ordered[i].Layer == ordered[j].Layer) continue;
+                var shared = Math.Min(ordered[i].YTop, ordered[j].YTop) - ordered[j].YFloor + 1;
+                if (shared <= SeamCourses) continue;
+                var pair = (ordered[i].Layer, ordered[j].Layer);
+                found[pair] = found.TryGetValue(pair, out var known)
+                    ? (Math.Max(known.Courses, shared), known.X, known.Z, known.Cells + 1)
+                    : (shared, cell.X, cell.Z, 1);
+            }
+        }
+        return [.. found.Select(entry =>
+            new OverlappingLayers(entry.Key.Item1, entry.Key.Item2, entry.Value.Courses,
+                                  entry.Value.X, entry.Value.Z, entry.Value.Cells))];
+    }
+
+    /// <summary>Every mass of open ground that stands over other ground with no way onto it.</summary>
+    public static List<DetachedMass> DetachedMasses(SketchLayout? state, int floor = 16)
+    {
+        var pieces = SketchRasterizer.PieceLayers(state);
+        var ground = WalkGround.OfSpans(
+            SketchRasterizer.RasterizeColumns(state).Where(segment => !pieces.Contains(segment.Layer))
+                                   .Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop)), []);
+        if (ground.Ground.Count == 0) return [];
+
+        var components = Walk.Components(ground, JoinedRise);
+        var sizes = components.GroupBy(entry => entry.Value)
+                              .ToDictionary(group => group.Key, group => group.Count());
+        var main = sizes.OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key).First().Key;
+
+        var massesAt = new Dictionary<Column, HashSet<int>>();
+        foreach (var (place, id) in components)
+        {
+            if (!massesAt.TryGetValue(place.Cell, out var here)) massesAt[place.Cell] = here = [];
+            here.Add(id);
+        }
+
+        var found = new List<DetachedMass>();
+        foreach (var (id, size) in sizes.OrderBy(entry => entry.Key))
+        {
+            if (id == main || size < floor) continue;
+            var places = components.Where(entry => entry.Value == id).Select(entry => entry.Key).ToList();
+            if (!places.Any(ground.UnderSky)) continue;
+            if (!places.Any(place => massesAt[place.Cell].Count > 1)) continue;
+            var seat = places.OrderBy(place => place.Y).ThenBy(place => place.Z).ThenBy(place => place.X).First();
+            found.Add(new DetachedMass(size, seat.X, seat.Z, seat.Y));
+        }
+        return [.. found.OrderByDescending(mass => mass.Places)];
+    }
+
+    /// <summary>Each shape a flat entry of an enclosure cuts on the drawn half, meshes left out.</summary>
+    public static IEnumerable<(string Shape, int Edge, string Cut, int Columns, int Removed, int X, int Z)> PlacesCuttingShapes(
+        SketchLayout? state)
+    {
+        var enclosures = SketchRasterizer.DrawnEnclosures(state);
+        if (state is null || enclosures.Count == 0) yield break;
+        var history = SketchRasterizer.GroundHistory(state.ToJson());
+        var owners = SketchRasterizer.ShapeScopeOwners(state.ToJson(), shape => !ShapeMesh.Is(shape));
+        foreach (var enclosure in enclosures)
+        {
+            var stage = enclosure.MoveOf(StampParts.Plates).Name;
+            if (history.FirstOrDefault(made => made.Name == stage)?.Removed is not { } removed) continue;
+            foreach (var entry in enclosure.Entries)
+                foreach (var cuts in entry.Place.Keys
+                             .Where(cell => removed.ContainsKey(cell)
+                                            && owners.TryGetValue((enclosure.Layer, cell.X, cell.Z), out var owner)
+                                            && owner.Image == 0)
+                             .Select(cell => (Cell: cell, Removed: removed[cell].Count,
+                                              Owner: owners[(enclosure.Layer, cell.X, cell.Z)].Shape))
+                             .GroupBy(cut => cut.Owner))
+                {
+                    var most = cuts.OrderByDescending(cut => cut.Removed).ThenBy(cut => cut.Cell.X).ThenBy(cut => cut.Cell.Z).First();
+                    yield return (entry.Shape, entry.Edge, cuts.Key, cuts.Count(), most.Removed, most.Cell.X, most.Cell.Z);
+                }
+        }
+    }
+
+    private sealed record Cut(string Id, string Layer, bool Override, int Index,
+                              Dictionary<Column, (int Floor, int Top)> Spans);
 }

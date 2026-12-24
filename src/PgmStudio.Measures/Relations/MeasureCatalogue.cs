@@ -123,6 +123,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.Lost), MeasureUnit.Share, typeof(Losses), nameof(Losses.Share), Readings.ShareLost, EveryPiece: true),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.LostByAProp), MeasureUnit.Share, typeof(Losses), nameof(Losses.Share), Readings.PropsShareLost, EveryPiece: true),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Foreign), MeasureUnit.Count, typeof(Contents), nameof(Contents.Foreign), Readings.Foreign, Counts: "blocks"),
+        new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Missing), MeasureUnit.Count, typeof(Contents), nameof(Contents.Missing), Readings.Missing, EveryPiece: true, Counts: "blocks"),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.OwnMaterial), MeasureUnit.Count, typeof(Extent), nameof(Extent.Selected), GoalReadings.OwnMaterial, Counts: "blocks"),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LostToAGoal), MeasureUnit.Count, typeof(Losses), nameof(Losses.Of), GoalReadings.LostToGoal, EveryPiece: true, Counts: "blocks"),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.LostByAGoal), MeasureUnit.Count, typeof(Losses), nameof(Losses.Of), GoalReadings.LostToOther, EveryPiece: true, Counts: "blocks"),

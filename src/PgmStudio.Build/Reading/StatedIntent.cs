@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 

@@ -17,16 +17,10 @@ public sealed class MapCriteriaTests
 
     private static readonly string[] Pinned = 
     [
-        "PgmStudio.Build/Place/HouseOperations.cs", "PgmStudio.Build/Place/HouseSite.cs", "PgmStudio.Build/Place/PropLanding.cs", "PgmStudio.Export/WorldChecks.cs",
+        "PgmStudio.Build/Place/HouseOperations.cs", "PgmStudio.Build/Place/HouseSite.cs", "PgmStudio.Build/Place/PropLanding.cs",
         "PgmStudio.Export/ClaimRaster.cs", "PgmStudio.Analysis/Playability/Traversability.cs", "PgmStudio.Analysis/Playability/KitReach.cs",
         "PgmStudio.Analysis/Playability/DeadGround.cs", "PgmStudio.Analysis/Scan/ImportedWalk.cs",
     ];
-
-    [Test]
-    public async Task The_criteria_are_asked_at_the_walk_station()
-    {
-        await Assert.That(Checks.At(CheckStation.Walk)).Contains($"{nameof(MapCriteria)}.{nameof(MapCriteria.Failing)}");
-    }
 
     [Test]
     public async Task A_failing_criterion_names_itself_and_cites_the_rule_it_stands_for_where_it_has_one()
