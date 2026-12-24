@@ -568,6 +568,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   zone (`build-17`) or a coordinate (`8,-33`). A reader who sorts findings by piece therefore sees one piece under two names.
   `PieceNames.Called` joins the two names for the filter only. `docs/refusals.md`.
 
+- [ ] **WE282 — A finding about a build zone without an id says which zone.** `ZoneAt` in `RegionReadings` names a zone by its
+  id, and an empty id gives an empty subject. "zone ends with land" on `tour-crossing` reads "fails , 20 blocks from
+  (-31, 0, -32) to (-31, 0, -13)", three times for three zones, and the filter by piece cannot reach them. Either the reader
+  gives every zone an id, or the finding names the zone by its place in the list. Ask it of every finding about a zone.
+  `docs/refusals.md`.
+
 - [ ] **WE279 — The size of a board is asked once.** An export and a pre-flight call `SketchLayoutCheck.Check` twice for one
   layout: `MapExport.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
   documents. Each call walks the ground of the whole layout. What the second walk costs is not measured. The project thread

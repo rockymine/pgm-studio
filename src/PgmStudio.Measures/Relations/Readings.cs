@@ -25,7 +25,8 @@ internal static class Readings
         return
         [
             new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!.Word),
-                Says: $"{near.Columns} blocks from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"),
+                Says: $"{near.Columns} blocks from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"
+                    + (against!.Word == PlayRegions.DoorApproach && RoomFloor.ApproachAt(space.Record, space.Regions![against.Word], near.At) is { } strip ? $", {strip}" : "")),
         ];
     }
 

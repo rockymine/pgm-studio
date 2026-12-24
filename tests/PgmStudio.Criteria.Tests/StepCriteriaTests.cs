@@ -100,7 +100,18 @@ public sealed class StepCriteriaTests
     }
 
     /// <summary>Land 13 wide with a room at x 0 to 4 whose door at x 4 leads east; the land is at 10 until <paramref name="height"/> says other.</summary>
-    private static IReadOnlyList<double?> Doors(Criterion criterion, Func<int, int, int?> height, int clear = int.MaxValue)
+    private static IReadOnlyList<Judgement> Doors(Criterion criterion, Func<int, int, int?> height, int clear = int.MaxValue)
+    {
+        var record = Room();
+        var places = new HashSet<WalkPlace> { new(4, 2, 10) };
+        for (var x = 4; x <= 40; x++)
+            for (var z = -4; z <= 8; z++)
+                if ((x > 4 || z is < 0 or > 4) && height(x - 4, z) is { } y) places.Add(new WalkPlace(x, z, y));
+        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new ColumnRect(0, -4, 41, 9), Clear: places.ToDictionary(place => place, _ => clear));
+        return [.. Failing.Of(new Space(record, Ground: ground), [criterion])];
+    }
+
+    private static WorldProvenance Room()
     {
         var room = new PieceId(PieceKinds.WoolRoom, "wool", 0);
         var record = new WorldProvenance();
@@ -110,16 +121,11 @@ public sealed class StepCriteriaTests
         record.LayRect(0, 1, 0, 3, 10, 12, room, StampParts.HouseRing[0]);
         record.LayRect(4, 1, 4, 3, 10, 12, room, StampParts.HouseRing[0]);
         record.Clear([(4, 2)], 10, 12, room, StampParts.HouseDoor);
-        var places = new HashSet<WalkPlace> { new(4, 2, 10) };
-        for (var x = 4; x <= 40; x++)
-            for (var z = -4; z <= 8; z++)
-                if ((x > 4 || z is < 0 or > 4) && height(x - 4, z) is { } y) places.Add(new WalkPlace(x, z, y));
-        var ground = new WalkGround(places, new HashSet<WalkPlace>(), new ColumnRect(0, -4, 41, 9), Clear: places.ToDictionary(place => place, _ => clear));
-        return [.. Failing.Of(new Space(record, Ground: ground), [criterion]).Select(fault => fault.Measured)];
+        return record;
     }
 
-    private static async Task Measured(IReadOnlyList<double?> faults, int named) =>
-        await Assert.That(faults).IsEquivalentTo(named == 0 ? Array.Empty<double?>() : [named]);
+    private static async Task Measured(IReadOnlyList<Judgement> faults, int named) =>
+        await Assert.That(faults.Select(fault => fault.Measured)).IsEquivalentTo(named == 0 ? Array.Empty<double?>() : [named]);
 
     [Test]
     [Arguments(2, 4, 4)]
@@ -146,6 +152,19 @@ public sealed class StepCriteriaTests
     [Arguments(3, 2)]
     [Arguments(4, null)]
     public async Task A_stair_starts_after_three_level_blocks(int first, int? level) =>
-        await Assert.That(Doors(StepCriteria.DoorLevel, (ahead, _) => ahead < first ? 10 : 11 + ahead - first))
+        await Assert.That(Doors(StepCriteria.DoorLevel, (ahead, _) => ahead < first ? 10 : 11 + ahead - first).Select(fault => fault.Measured))
             .IsEquivalentTo(level is { } blocks ? [blocks] : Array.Empty<double?>());
+
+    [Test]
+    public async Task A_stair_right_at_a_door_is_told_with_the_side_and_both_heights() =>
+        await Assert.That(Doors(StepCriteria.DoorLevel, (ahead, _) => ahead < 2 ? 10 : 11).Single().Says)
+            .StartsWith("1 level block lies between its east door and a step up, where the ground outside is higher, y 10 over y 9");
+
+    [Test]
+    public async Task The_strip_before_a_door_is_told_with_its_door_and_its_reach()
+    {
+        var strip = Columns.Of([ColumnRect.FromLast(5, 0, 14, 4)]);
+        await Assert.That(RoomFloor.ApproachAt(Room(), strip, new Column(5, 0))).IsEqualTo("the strip before the east door of woolRoom:wool#0 reaches 10 blocks out");
+        await Assert.That(RoomFloor.ApproachAt(Room(), strip, new Column(15, 2))).IsNull();
+    }
 }
