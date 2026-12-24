@@ -95,6 +95,49 @@ public sealed class WayCriteriaTests
         await Assert.That(CriteriaCatalogue.Judge(Context(Lane()), LayoutCriteria.GroundOffWays)).IsEmpty().Because("the board states no goal");
     }
 
+    [Test]
+    public async Task A_control_point_draws_ways_as_a_wool_does()
+    {
+        var board = Context(Lane().Land(10, 10, 50, 40, 9).Spawn(LaneRoom, new Pt(5, 9, 2.5), 270, Side.East)
+            .With(intent => intent with { ControlPoints = [new ControlPointIntent { Stamp = new PieceId(PieceKinds.ControlPoint, "0", 0), Anchor = new Pt(45, 9, 25) }] }));
+
+        var ways = WayGround.Between(board)!;
+        await Assert.That(ways.Places.Select(place => place.Kind)).IsEquivalentTo([PieceKinds.Spawn, PieceKinds.ControlPoint]);
+        await Assert.That(WayGround.Off(board)!.Value.Off.Contains(45, 25)).IsFalse();
+        await Assert.That(WayGround.Off(board)!.Value.Off.Contains(5, 47)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_board_with_a_score_box_for_its_only_goal_has_ways()
+    {
+        var board = Context(Lane().Land(10, 10, 50, 40, 9).Spawn(LaneRoom, new Pt(5, 9, 2.5), 270, Side.East)
+            .With(intent => intent with { ScoreBoxes = [new ScoreBoxIntent { Stamp = new PieceId(PieceKinds.ScoreBox, "0", 0), Box = new BlockCuboid(43, 9, 23, 47, 11, 27) }] }));
+
+        await Assert.That(WayGround.Between(board)!.Places.Select(place => place.Kind)).IsEquivalentTo([PieceKinds.Spawn, PieceKinds.ScoreBox]);
+        await Assert.That(WayGround.Off(board)!.Value.Off.Contains(45, 25)).IsFalse();
+        await Assert.That(WayGround.Off(board)!.Value.Off.Contains(5, 47)).IsTrue();
+    }
+
+    [Test]
+    [Arguments(PieceKinds.Tree)]
+    [Arguments(PieceKinds.Boulder)]
+    [Arguments(PieceKinds.House)]
+    [Arguments(PieceKinds.Object)]
+    [Arguments(PieceKinds.Stroke)]
+    public async Task Ground_under_something_placed_is_not_off_every_way(string kind)
+    {
+        var record = new WorldProvenance();
+        record.Lay(40, 25, 9, 12, new PieceId(kind, "0", 0));
+        var bare = Context(Lane().Land(10, 10, 50, 40, 9).Spawn(LaneRoom, new Pt(5, 9, 2.5), 270, Side.East).Wool(LaneRoom, new Pt(5, 9, 47.5)));
+        var dressed = bare with { Record = record, Layout = null };
+
+        var (off, ground) = WayGround.Off(bare)!.Value;
+        var (left, still) = WayGround.Off(dressed)!.Value;
+        await Assert.That(off.Contains(40, 25)).IsTrue();
+        await Assert.That(left.Contains(40, 25)).IsFalse();
+        await Assert.That((left.Count, still)).IsEqualTo((off.Count - 1, ground));
+    }
+
     // A lane from the crossing to a spawn, its wool room beside the lane, turned half round for the other team.
     private static TestBoard Rooms(bool backRoad)
     {
