@@ -16,9 +16,13 @@ public readonly record struct CourseSet
     /// <summary>Every course from <paramref name="floor"/> to <paramref name="top"/>, both included.</summary>
     public static CourseSet Span(int floor, int top)
     {
-        var set = default(CourseSet);
-        for (var course = Math.Max(floor, 0); course <= Math.Min(top, Height - 1); course++) set = set.With(course);
-        return set;
+        return new CourseSet(Bits(0), Bits(64), Bits(128), Bits(192));
+
+        ulong Bits(int start)
+        {
+            var (from, to) = (Math.Max(floor - start, 0), Math.Min(top - start, 63));
+            return from > to ? 0 : (ulong.MaxValue << from) & (ulong.MaxValue >> (63 - to));
+        }
     }
 
     /// <summary>This set with <paramref name="course"/> added.</summary>

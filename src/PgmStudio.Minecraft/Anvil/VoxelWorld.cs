@@ -216,8 +216,19 @@ public sealed class VoxelWorld : IBlockSource
         foreach (var ((x, z), kept) in columns)
         {
             if (ChunkAt(x, z, create: false) is not { } chunk) continue;
-            foreach (var y in kept.Courses())
-                if (chunk.Ids[y >> 4] is not null && GetBlock(x, y, z) is { Id: not 0 } block) Put(cut.ChunkAt(x, z, create: true)!, x, y, z, block.Id, block.Data);
+            ChunkData? target = null;
+            var column = ((z & 15) << 4) | (x & 15);
+            for (var y = 0; y < MaxHeight; y++)
+            {
+                if (chunk.Ids[y >> 4] is not { } ids)
+                {
+                    y |= 15;
+                    continue;
+                }
+
+                var idx = ((y & 15) << 8) | column;
+                if (ids[idx] != 0 && kept.Contains(y)) Put(target ??= cut.ChunkAt(x, z, create: true)!, x, y, z, ids[idx], chunk.Data[y >> 4]?[idx] ?? 0);
+            }
         }
 
         foreach (var ((x, z), _) in columns) cut.SetBiome(x, z, GetBiome(x, z));
