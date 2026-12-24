@@ -37,6 +37,41 @@ public sealed class DressingScopeTests
     }
 
     [Test]
+    public async Task The_goals_a_house_keeps_off_hold_no_wool_and_no_monument_of_a_wool()
+    {
+        var intent = new MapIntent
+        {
+            Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }],
+            Wools = [new WoolIntent { Owner = "red", Color = "red", Spawn = new Pt(20, 8, 20), Monuments = [new MonumentIntent { Team = "red", Location = new(6, 9, 6) }] }],
+            Destroyables = [new DestroyableIntent { Owner = "red", Name = "Monument", Anchor = new Pt(-20, 8, -20) }],
+        };
+
+        var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
+
+        foreach (var goals in new[] { regions[PlayRegions.GoalNoSeal], regions[PlayRegions.GoalMarkerNoSeal] })
+        {
+            await Assert.That(goals.Contains(-20, -20)).IsTrue();
+            await Assert.That(goals.Contains(20, 20) || goals.Contains(6, 6)).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task A_seal_is_a_goal_props_keep_off_and_none_a_house_keeps_off()
+    {
+        DestroyableIntent Goal(int at, bool seal) => new() { Owner = "red", Name = $"Monument {at}", Anchor = new Pt(at, 8, at), Seal = seal };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }], Destroyables = [Goal(-20, seal: true), Goal(40, seal: false)] };
+
+        var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
+
+        foreach (var region in new[] { PlayRegions.Goal, PlayRegions.GoalMarker }) await Assert.That(regions[region].Contains(-20, -20)).IsTrue();
+        foreach (var region in new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal })
+        {
+            await Assert.That(regions[region].Contains(-20, -20)).IsFalse();
+            await Assert.That(regions[region].Contains(40, 40)).IsTrue();
+        }
+    }
+
+    [Test]
     public async Task An_undressed_sketch_places_nothing()
     {
         // The map that never opened the phase exports exactly as it did before the stage existed.

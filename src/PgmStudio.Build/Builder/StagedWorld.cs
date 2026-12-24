@@ -48,13 +48,14 @@ public static class StagedWorld
             if (built.World.ChunkBounds is not { } bounds) continue;
             var offset = last is { } before ? new Span(bounds.MinX, before.Strip(Side.East, Gap).MaxX).Length : 0;
             var frame = new Frame((offset, 0));
+            var piece = new PieceId(PieceKinds.Object, stage, copies.Count);
             Placer.Place(world, record, StageCopyRecipe.Build(new(built.World, copies.Count + 1, stage)),
-                new Placement(frame, new Height.Absolute(0)), new PieceId(PieceKinds.Object, stage, copies.Count));
-            foreach (var cell in bounds.Cells())
+                new Placement(frame, new Height.Absolute(0)), piece);
+            Commit.Tint(world, record, piece, frame.ToMap(bounds).Cells(), column =>
             {
-                var (x, z) = frame.ToMap(cell);
-                world.SetBiome(x, z, built.World.GetBiome(cell.X, cell.Z));
-            }
+                var (x, z) = frame.ToLocal(column);
+                return built.World.GetBiome(x, z);
+            });
             copies.Add(new Copy(stage, offset));
             spawn ??= (built.SpawnX, built.SpawnY, built.SpawnZ);
             last = frame.ToMap(bounds);

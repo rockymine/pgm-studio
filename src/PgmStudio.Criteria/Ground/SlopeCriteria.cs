@@ -29,7 +29,7 @@ public static class SlopeCriteria
 
     /// <summary>A house stands on ground of at most 20 degrees; a report only.</summary>
     public static readonly Criterion HouseOnGentleGround = new("house on gentle ground", CriteriaGroups.Pieces,
-        "The ground under a house that is no spawn or wool room is inclined at most 20 degrees.", Subject.Building, GroundUnder, null,
+        "The ground under a house is inclined at most 20 degrees.", Subject.Each(PieceKinds.House), GroundUnder, null,
         [Limit.Most(nameof(HouseMost), HouseMost, MeasureUnit.Degrees)]);
 
     /// <summary>Every slope criterion.</summary>

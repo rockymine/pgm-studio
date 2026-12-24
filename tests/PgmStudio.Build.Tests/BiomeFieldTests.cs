@@ -1,3 +1,5 @@
+using PgmStudio.World;
+using PgmStudio.Vocabulary;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
@@ -13,16 +15,6 @@ namespace PgmStudio.Build.Tests;
 /// </summary>
 public sealed class BiomeFieldTests
 {
-    [Test]
-    public async Task An_unstated_field_leaves_every_chunk_plains()
-    {
-        var world = new VoxelWorld();
-        world.SetBlock(0, 64, 0, Blocks.Stone);
-        BiomeScopeStandIn.Paint(world, field: null);
-
-        await Assert.That(BiomeOf(world, 0, 0)).IsEqualTo(Biome.Plains);
-    }
-
     /// <summary>Every one of a chunk's 256 bytes is the field's answer — the assertion that the bytes reach
     /// the region file, rather than the plains the array was filled with before there was a field.</summary>
     [Test]
@@ -30,7 +22,7 @@ public sealed class BiomeFieldTests
     {
         var world = new VoxelWorld();
         world.SetBlock(0, 64, 0, Blocks.Stone);
-        BiomeScopeStandIn.Paint(world, new SolidBiome(Biome.Mesa));
+        Tint(world, new SolidBiome(Biome.Mesa));
 
         var biomes = BiomesOf(world, 0, 0);
         await Assert.That(biomes.Length).IsEqualTo(256);
@@ -46,7 +38,7 @@ public sealed class BiomeFieldTests
         var world = new VoxelWorld();
         world.SetBlock(0, 64, 0, Blocks.Stone);
         // Cells eight blocks across: a sixteen-block chunk cannot hold only one of them.
-        BiomeScopeStandIn.Paint(world, new CellBiome(7, CellSize: 8, Jitter: 100,
+        Tint(world, new CellBiome(7, CellSize: 8, Jitter: 100,
             [Biome.Forest, Biome.Desert, Biome.River]));
 
         await Assert.That(BiomesOf(world, 0, 0).Distinct().Count()).IsGreaterThan(1);
@@ -61,7 +53,7 @@ public sealed class BiomeFieldTests
         var world = new VoxelWorld();
         world.SetBlock(0, 64, 0, Blocks.Stone);
         // A field that answers desert on one column of the chunk and taiga everywhere else.
-        BiomeScopeStandIn.Paint(world, new OneColumn(X: 3, Z: 5, Biome.Desert, Biome.Taiga));
+        Tint(world, new OneColumn(X: 3, Z: 5, Biome.Desert, Biome.Taiga));
 
         var biomes = BiomesOf(world, 0, 0);
         await Assert.That(biomes[(5 << 4) | 3]).IsEqualTo(Biome.Desert);
@@ -133,20 +125,6 @@ public sealed class BiomeFieldTests
         => AnvilRegion.FromWorld(world).First(c => c.ChunkX == cx && c.ChunkZ == cz)
             .Level.Get<NbtByteArray>("Biomes")!.Value;
 
-    private static byte BiomeOf(VoxelWorld world, int cx, int cz) => BiomesOf(world, cx, cz)[0];
-
-    /// <summary>The export's own pass lives in <c>PgmStudio.Export</c>, which the Minecraft tests do not
-    /// reference — so the walk is restated here in the few lines it is, over the same public surface the real
-    /// one uses and with no fold, which is the export's own concern.</summary>
-    private static class BiomeScopeStandIn
-    {
-        public static void Paint(VoxelWorld world, BiomeField? field)
-        {
-            if (field is null) return;
-            foreach (var (cx, cz) in world.ChunkCoords.ToList())
-                for (var dz = 0; dz < 16; dz++)
-                    for (var dx = 0; dx < 16; dx++)
-                        world.SetBiome((cx << 4) + dx, (cz << 4) + dz, field.At((cx << 4) + dx, (cz << 4) + dz));
-        }
-    }
+    private static void Tint(VoxelWorld world, BiomeField field) =>
+        Commit.Tint(world, new WorldProvenance(), new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0), world.Columns, field.At);
 }

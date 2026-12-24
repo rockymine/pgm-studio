@@ -551,6 +551,30 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   from `Contents.LaidMost`, while a finding names its causes through `Causes`, copies folded and with shares. Let the goal
   read answer the same causes, then `Contents.LaidMost` goes. `docs/refusals.md`.
 
+- [ ] **WE288 — A road that ends at a door under the eaves counts as inside the building.** `stroke outside buildings`
+  leaves out only the outermost row of a house's columns, so a roof two blocks past the wall puts the doorstep inside.
+  Michael: a road that paints neither the roof nor the inside is fine. Spawns and wool rooms are left out of the rule
+  for this. Part of the task that folds it with `road laid whole` (architecture page, tab "Feature by feature").
+
+- [ ] **WE289 — `house stands out` counts the roof with the walls.** The spawn of `spec-opus5c-culvergate` at (0, 57) has
+  walls of brick and white under a roof as grey as its ground, and is reported at 68 percent, 65 being the most. Michael:
+  walls of another colour are enough. This is likely a double: Michael says a check that reads
+  the ground beside a floor and the blocks against it exists already. Look for it first, and drop this task if it answers.
+
+- [ ] **WE290 — A house sunk behind a wall of ground is found by the wrong reading.** `house on gentle ground` takes an
+  angle half the shorter side from the middle. It finds spawns that stand in a pit: on `spec-opus5-garsdale` the floor at
+  (55, 83) is at 9 and the hill at (51, 83) at 18, on `spec-fable-millrace-revamp` the floor at (-91, 112) is at 30 and
+  the terrace at (-80, 112) at 40. Michael calls both a fault of the map. It also reports a level floor beside a dyke
+  three blocks high, (32, -81) on `spec-opus5-gallowsholt`. Read how far the ground beside the walls stands over the
+  floor, and say that in the finding. Start from `StepReadings.SunkFloors`, which `floor not sunk` asks of objects, and
+  widen it to houses and to more than one block. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE291 — The distance of a house to a goal is asked per kind of goal.** One limit holds for monuments, cores, control
+  points and flags, and a seal is left out by two region words of its own (`PlayRegions.GoalNoSeal`, `GoalMarkerNoSeal`).
+  Michael expects other numbers per objective. Ask each kind with its own limit, a seal being a kind without one, and
+  take the two words away. Until then no third word joins them. `prop off goal` asks an
+  ordinary house too and refuses to place it beside a seal, so the limit per kind covers the prop rules as well. `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
   has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.
