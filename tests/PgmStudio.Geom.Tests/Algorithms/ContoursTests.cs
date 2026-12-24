@@ -13,17 +13,16 @@ public sealed class ContoursTests
     // A field built by hand, so what the contour should do is known independently of the solver.
     private static HeightField Field(int width, int depth, Func<int, int, double> height)
     {
-        var footprint = new Footprint(0, 0, width, depth);
-        footprint.Add(Enumerable.Range(0, width).SelectMany(x => Enumerable.Range(0, depth).Select(z => new Column(x, z))));
-        var continuous = new double[footprint.Cells];
-        var blocks = new int[footprint.Cells];
-        foreach (var (x, z) in footprint.Land())
+        var over = ColumnRect.FromSize(0, 0, width, depth);
+        var continuous = new double[over.Area];
+        var blocks = new int[over.Area];
+        foreach (var (x, z) in over.Cells())
         {
-            var index = footprint.Index(x, z);
+            var index = over.IndexOf((x, z));
             continuous[index] = height(x, z);
             blocks[index] = (int)Math.Round(continuous[index]);
         }
-        return new HeightField(footprint, continuous, blocks);
+        return new HeightField(Columns.Of(over), continuous, blocks);
     }
 
     [Test]
@@ -98,11 +97,11 @@ public sealed class ContoursTests
     public async Task A_contour_stops_at_the_edge_of_the_land()
     {
         // The right half is void. A contour crossing it would be a line over water.
-        var footprint = new Footprint(0, 0, 40, 20);
-        footprint.Add(Enumerable.Range(0, 20).SelectMany(x => Enumerable.Range(0, 20).Select(z => new Column(x, z))));
-        var continuous = new double[footprint.Cells];
-        foreach (var (x, z) in footprint.Land()) continuous[footprint.Index(x, z)] = z * 0.5;
-        var field = new HeightField(footprint, continuous, new int[footprint.Cells]);
+        var left = ColumnRect.FromSize(0, 0, 20, 20);
+        var land = Columns.Of([left, ColumnRect.FromSize(39, 19, 1, 1)]);
+        var continuous = new double[land.Bounds.Area];
+        foreach (var column in left.Cells()) continuous[land.Bounds.IndexOf(column)] = column.Z * 0.5;
+        var field = new HeightField(land, continuous, new int[land.Bounds.Area]);
 
         var lines = Contours.Of(field);
         await Assert.That(lines.Count).IsGreaterThan(0);

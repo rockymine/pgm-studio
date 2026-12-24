@@ -22,12 +22,12 @@ public static class Contours
     /// slope where there is none.</summary>
     public static IReadOnlyList<ContourLine> Of(HeightField field, double interval = 1)
     {
-        if (interval <= 0 || field.Footprint.Cells == 0) return [];
+        if (interval <= 0 || field.Land.IsEmpty) return [];
 
         double low = double.MaxValue, high = double.MinValue;
-        foreach (var (x, z) in field.Footprint.Land())
+        foreach (var cell in field.Land)
         {
-            var height = field.Continuous[field.Footprint.Index(x, z)];
+            var height = field.Continuous[field.Land.Bounds.IndexOf(cell)];
             if (height < low) low = height;
             if (height > high) high = height;
         }
@@ -46,7 +46,7 @@ public static class Contours
     public static IReadOnlyList<ContourLine> Trace(HeightField field, double level)
     {
         var segments = new List<((double X, double Z) From, (double X, double Z) To)>();
-        var footprint = field.Footprint;
+        var (over, land) = (field.Land.Bounds, field.Land);
 
         // A contour running exactly through a sampled height leaves both of that corner's edges crossing at
         // the corner itself, so the square emits a segment of no length. It is not a piece of the line — the
@@ -57,18 +57,18 @@ public static class Contours
             if (Math.Abs(from.X - to.X) > 1e-9 || Math.Abs(from.Z - to.Z) > 1e-9) segments.Add((from, to));
         }
 
-        for (var z = footprint.MinZ; z < footprint.MinZ + footprint.Depth - 1; z++)
-            for (var x = footprint.MinX; x < footprint.MinX + footprint.Width - 1; x++)
+        for (var z = over.MinZ; z < over.LastZ; z++)
+            for (var x = over.MinX; x < over.LastX; x++)
             {
                 // All four corners must be land: a square with one corner over the void has no fourth value
                 // to interpolate against, and inventing one draws a contour out into the sea.
-                if (!footprint.Inside(x, z) || !footprint.Inside(x + 1, z) ||
-                    !footprint.Inside(x + 1, z + 1) || !footprint.Inside(x, z + 1)) continue;
+                if (!land.Contains(x, z) || !land.Contains(x + 1, z) ||
+                    !land.Contains(x + 1, z + 1) || !land.Contains(x, z + 1)) continue;
 
-                var a = field.Continuous[footprint.Index(x, z)];
-                var b = field.Continuous[footprint.Index(x + 1, z)];
-                var c = field.Continuous[footprint.Index(x + 1, z + 1)];
-                var d = field.Continuous[footprint.Index(x, z + 1)];
+                var a = field.Continuous[over.IndexOf((x, z))];
+                var b = field.Continuous[over.IndexOf((x + 1, z))];
+                var c = field.Continuous[over.IndexOf((x + 1, z + 1))];
+                var d = field.Continuous[over.IndexOf((x, z + 1))];
 
                 var code = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
                 if (code == 0 || code == 15) continue;
