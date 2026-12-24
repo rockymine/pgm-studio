@@ -239,13 +239,11 @@ public static class BlockShape
         _ => Side.West,
     };
 
-    /// <summary>A standing sign: a post under a board, the board turned to the nearest of the four axes its
-    /// sixteen rotations point along — 0 south, 4 west, 8 north, 12 east.</summary>
     private static CellBox[] StandingSign(int data) => OnPost(data, 8);
 
-    /// <summary>A standing banner, its cloth hanging over its post as far as its cell reaches.</summary>
     private static CellBox[] StandingBanner(int data) => OnPost(data, 3);
 
+    // The low bits of the data are a rotation in sixteenths: 0 south, 4 west, 8 north, 12 east.
     private static CellBox[] OnPost(int data, double boardLow)
     {
         var acrossX = (((data & 15) + 2) / 4 & 1) == 0;

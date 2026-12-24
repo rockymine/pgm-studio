@@ -48,7 +48,7 @@ public sealed record EyePicture(int Width, int Height, byte[] Rgb, IReadOnlyList
 /// stair, a fence, a pane, a wall or a chest fills only the boxes <see cref="BlockShape"/> names for it, a
 /// fence, a pane or a wall reaching out to the neighbours it meets, and a chest wearing its front on the side
 /// it looks toward. A torch is crossed quads like a plant; a carpet, a wire, a ladder, a vine, a lily pad, a
-/// rail and a pressure plate are sheets, and a door, a trapdoor, a sign, a banner, a button, a lever and a flower pot are
+/// rail and a pressure plate are sheets, and a door, a trapdoor, a sign, a button, a lever and a flower pot are
 /// boards and boxes of their own, all drawn but neither stood on nor in the way of a line of sight. A hopper,
 /// a cauldron, an anvil, a bed, a cake, a snow layer and the like are boxes with body to them. Far ground fades into the sky,
 /// and a block no sprite is named for is drawn in its palette colour and counted as such.</para>

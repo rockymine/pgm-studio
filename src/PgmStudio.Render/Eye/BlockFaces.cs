@@ -14,8 +14,7 @@ public enum FaceForm
     /// <summary>Two crossed quads through the cell's centre, the way a plant or a torch is drawn.</summary>
     Cross,
 
-    /// <summary>Not drawn at all — a repeater, a comparator, a brewing stand, a tripwire, a fire, a
-    /// portal: a block no shape here is named for, so the ray passes through it.</summary>
+    /// <summary>Not drawn at all, such as a repeater or a tripwire: the ray passes through it.</summary>
     Hidden,
 }
 
