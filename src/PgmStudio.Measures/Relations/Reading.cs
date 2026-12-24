@@ -9,9 +9,9 @@ namespace PgmStudio.Measures;
 /// <param name="Says">The reading in words.</param>
 /// <param name="Against">What the subject was measured to.</param>
 /// <param name="Subject">The piece found, where the whole map was asked.</param>
-/// <param name="Step">The build step that laid most of the blocks.</param>
+/// <param name="InTheWay">The blocks hiding the subject or climbed to it, or null.</param>
 public sealed record Reading(bool Holds = true, double? Value = null, IReadOnlyList<BlockPlace>? Where = null,
-    string? Says = null, Subject? Against = null, Subject? Subject = null, string? Step = null)
+    string? Says = null, Subject? Against = null, Subject? Subject = null, IReadOnlyList<BlockPlace>? InTheWay = null)
 {
     /// <summary>The bare answer of a relation.</summary>
     public static implicit operator Reading(bool holds) => new(holds);

@@ -298,7 +298,7 @@ public sealed class PlainCriteriaTests
 
         await Assert.That(faults.Select(fault => fault.Measured)).IsEquivalentTo(gap == 0 ? new double?[0] : [gap]);
         if (gap > 0 && kind == PieceKinds.ControlPoint)
-            await Assert.That(faults[0].Raised().Message).Contains($"short of {place} at (2, ").And.Contains("a road ends at house, spawn");
+            await Assert.That(faults[0].Raised().Message).Contains($"short of {place.Stated} at (2, ").And.Contains("a road ends at house, spawn");
     }
 
     /// <summary>A road meets another by its band, and runs short of the void one column before the edge.</summary>

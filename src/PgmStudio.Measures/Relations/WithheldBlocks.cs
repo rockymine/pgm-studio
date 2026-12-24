@@ -22,7 +22,7 @@ internal static class WithheldBlocks
                 var blocks = ofWater ? [.. by.Where(at => !Bridged(space, at))] : by.ToList();
                 if (blocks.Count > 0)
                     yield return new Reading(Value: blocks.Count, Where: blocks, Subject: stated.Piece, Against: new Subject(by.Key),
-                        Says: $"{Wording.Count(blocks.Count, "block")} not laid where {by.Key} holds the place, first at ({blocks[0].X}, {blocks[0].Y}, {blocks[0].Z})"
+                        Says: $"{Wording.Count(blocks.Count, "block")} not laid where {by.Key.Stated} holds the place, first at ({blocks[0].X}, {blocks[0].Y}, {blocks[0].Z})"
                             + (ofWater ? $"; the road would take away {blocks.Count} of its {Wording.Count(Wide(space, by.Key), "column")}" : ""));
             }
         }

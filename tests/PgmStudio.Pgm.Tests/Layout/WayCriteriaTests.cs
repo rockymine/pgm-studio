@@ -91,7 +91,7 @@ public sealed class WayCriteriaTests
         var off = CriteriaCatalogue.Judge(spur, LayoutCriteria.GroundOffWays).Single();
         await Assert.That(off.Met).IsFalse();
         await Assert.That(off.Where.All(block => block.X >= 10)).IsTrue();
-        await Assert.That(off.Says).Contains("all in one patch, widest round (");
+        await Assert.That(off.Raised().Blocks!.PlaceCount).IsEqualTo(1);
         await Assert.That(CriteriaCatalogue.Judge(Context(Lane()), LayoutCriteria.GroundOffWays)).IsEmpty().Because("the board states no goal");
     }
 

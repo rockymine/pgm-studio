@@ -38,7 +38,7 @@ internal static class BuiltReadings
         var least = air.Values.Min();
         var low = air.Where(over => over.Value == least).Select(over => over.Key).Order().ToList();
         return [new(Value: least, Where: [.. low.Select(cell => (cell.X, own[cell].Highest, cell.Z))],
-            Says: $"{least} blocks of air over it at ({low[0].X}, {low[0].Z}) up to {Cover.Roof(space.Record, low[0].X, own[low[0]].Highest, low[0].Z, held => Distance.Carries(space.Record, held.Piece, against!))?.Held.Piece}")];
+            Says: $"{least} blocks of air over it at ({low[0].X}, {low[0].Z}) up to {Cover.Roof(space.Record, low[0].X, own[low[0]].Highest, low[0].Z, held => Distance.Carries(space.Record, held.Piece, against!))?.Held.Piece.Stated}")];
     }
 
     internal static IEnumerable<Reading>? Slope(Space space, Subject subject, Other? against, int broken)

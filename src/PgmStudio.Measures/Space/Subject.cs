@@ -55,6 +55,9 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     public override string ToString() => Piece?.ToString()
         ?? (Kind == SubjectKind.Region ? Word + (Number is { } number ? $" {number}" : "") + (Part is { } team ? $" of {team}" : "") : Word ?? "map");
 
+    /// <summary>The subject as a sentence names it, a piece by its <see cref="PieceId.Stated"/> id.</summary>
+    public string Stated => Piece?.Stated ?? ToString();
+
     /// <summary>Whether the subject's word and part name <paramref name="piece"/> of <paramref name="record"/> and the part of it given.</summary>
     public bool Names(WorldProvenance record, PieceId piece, string? part = null) =>
         Kind == SubjectKind.Piece && (Word is null ? Only is not null || !piece.OfTheGround : record.Is(piece, Word)) && Takes(record, piece) && (Part is null || part == Part);

@@ -1,3 +1,5 @@
+using PgmStudio.Geom.Algorithms;
+
 namespace PgmStudio.Geom.Tests;
 
 public sealed class ColumnsTests
@@ -471,5 +473,12 @@ public sealed class ColumnsTests
 
         await Assert.That(Columns.Groups(sets).Select(group => string.Join(",", group))).IsEquivalentTo(["0,2,3", "1", "4"]);
         await Assert.That(Columns.Groups(sets, Neighbours.Eight).Select(group => string.Join(",", group))).IsEquivalentTo(["0,2,3,4", "1"]);
+    }
+
+    [Test]
+    public async Task The_inmost_column_lies_in_the_widest_part_and_in_the_middle_of_a_line()
+    {
+        await Assert.That(DistanceTransform.Inmost(Columns.Of([ColumnRect.FromSize(0, 0, 30, 1), ColumnRect.FromSize(0, 0, 5, 5)]))).IsEqualTo(new Column(2, 2));
+        await Assert.That(DistanceTransform.Inmost(Columns.Of(ColumnRect.FromSize(10, 7, 5, 1)))).IsEqualTo(new Column(12, 7));
     }
 }

@@ -36,7 +36,7 @@ public sealed class WordSetSchemaTests
         typeof(NoteStatuses), typeof(NoteAnchors), typeof(DocumentNames), typeof(SymmetryModes),
         typeof(RuleLevels), typeof(RuleLevelSources), typeof(FlagCarriers), typeof(PieceKinds), typeof(PieceSettings), typeof(PlaceShapes), typeof(PlaceKinds), typeof(PlaceVerdicts),
         typeof(ControlPointShapes), typeof(CaptureModes), typeof(HouseFootprints), typeof(ArtefactKinds),
-        typeof(FieldFaults), typeof(CriteriaGroups), typeof(BuildStages),
+        typeof(FieldFaults), typeof(CauseDeeds), typeof(CriteriaGroups), typeof(BuildStages),
         typeof(Verdicts), typeof(RuleMoments), typeof(RuleQuestions),
     ];
 
@@ -49,7 +49,7 @@ public sealed class WordSetSchemaTests
     /// fields carries the mark once, on the base, and publishes it through <c>allOf</c> — so consolidating
     /// two records into one lowers this while the wire gains nothing and loses nothing. Lower it only for
     /// that reason, and never because a mark went missing.</para></summary>
-    private const int Published = 42;
+    private const int Published = 43;
 
     [Test]
     public async Task A_placed_piece_publishes_the_turns_it_takes()

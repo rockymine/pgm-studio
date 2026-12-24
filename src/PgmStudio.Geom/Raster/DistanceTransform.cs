@@ -8,6 +8,14 @@ namespace PgmStudio.Geom.Algorithms;
 /// </summary>
 public static class DistanceTransform
 {
+    /// <summary>The column of <paramref name="held"/> farthest from every column outside it, of several the one nearest the middle.</summary>
+    public static Column Inmost(Columns held)
+    {
+        var (grid, middle) = (held.Bounds.Grown(1), held.Middle);
+        return grid.Cells().Zip(ToNearest(grid, cell => !held.Contains(cell)))
+            .Where(cell => held.Contains(cell.First)).OrderByDescending(cell => cell.Second).ThenBy(cell => cell.First.StepsTo(middle)).First().First;
+    }
+
     private const double Far = 1e20;
 
     /// <summary>The distance, in cells, from each cell of the <paramref name="width"/> by

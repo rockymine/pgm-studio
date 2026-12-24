@@ -164,9 +164,9 @@ public sealed class DecoratorTests
         // Neither a refusal nor a remark: the world is built and this tree is not in it, which is the one
         // thing a caller reading the 2xx cannot learn any other way.
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
-        await Assert.That(drop.Message).Contains("prop off paving fails tree:t#0");
+        await Assert.That(drop.Message).Contains("prop off paving fails tree:t");
         await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("prop off paving", (string?)BuildStages.Populate));
-        await Assert.That(drop.Message).Contains("0 blocks from stroke:p#0 at (30, 20), at least 1");
+        await Assert.That(drop.Message).Contains("0 blocks from stroke:p at (30, 20), at least 1");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);
         await Assert.That(world.GetBlock(6, 7, 20).Id).IsNotEqualTo(Blocks.Gravel);
@@ -284,7 +284,7 @@ public sealed class DecoratorTests
         await Assert.That(refused.Trees).IsEqualTo(0);
         var drop = refused.Declines.Single(d => d.SubjectIds.Contains("t"));
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.RoadStandoff);
-        await Assert.That(drop.Message).Contains("2 blocks from stroke:p#0 at (");
+        await Assert.That(drop.Message).Contains("2 blocks from stroke:p at (");
         // The decline states the move that clears the standoff: the tree's own anchor carried away from the
         // road, on the layout's props by the tree's id, to a cell three or more off the pavement's z 18–21.
         var edit = drop.Edit;
@@ -330,7 +330,7 @@ public sealed class DecoratorTests
         var drop = dropped.Declines.Single(d => d.SubjectIds.Contains("t-off"));
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.NoGround);
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
-        await Assert.That(drop.Message).Contains("prop over ground fails tree:t-off#0");
+        await Assert.That(drop.Message).Contains("prop over ground fails tree:t-off");
     }
 
     /// <summary>A hand-built tree carried as its own blocks: three logs up, a stair laid across the top climbing
@@ -1622,10 +1622,10 @@ public sealed class DecoratorTests
 
         var second = tally.Declines.Single(finding => finding.SubjectIds.Contains("b2"));
         await Assert.That(second.Rule).IsEqualTo(DressingRules.GroundTaken);
-        await Assert.That(second.Message).Contains("boulder:b1#0");
+        await Assert.That(second.Message).Contains("boulder:b1");
         var tree = tally.Declines.Single(finding => finding.SubjectIds.Contains("t"));
         await Assert.That(tree.Rule).IsEqualTo(DressingRules.GroundTaken);
-        await Assert.That(tree.Message).Contains("prop off fluid fails tree:t#0");
+        await Assert.That(tree.Message).Contains("prop off fluid fails tree:t");
     }
 
     [Test]
@@ -2867,7 +2867,7 @@ public sealed class DecoratorTests
         await Assert.That(decline.Rule).IsEqualTo(ObjectiveRules.PropInClearance);
         await Assert.That(decline.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(decline.SubjectIds).IsEquivalentTo(new[] { "t-goal" });
-        await Assert.That(decline.Message).Contains("prop off goal fails tree:t-goal#0");
+        await Assert.That(decline.Message).Contains("prop off goal fails tree:t-goal");
     }
 
     /// <summary>A building is judged on the whole floor it stamps, so a footprint whose corner reaches the

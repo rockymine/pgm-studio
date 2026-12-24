@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Vocabulary;
 
@@ -45,22 +44,6 @@ public static class WayGround
     /// <summary>The ground on no way that nothing is placed on, beside all of it, or null without a goal.</summary>
     public static (Columns Off, int Ground)? Off(Space space) =>
         Between(space) is { } ways && ways.Places.Any(place => place.Role != PlayRole.Start) ? (ways.Off, ways.Land.Count) : null;
-
-    /// <summary>The three largest patches of <paramref name="columns"/> in words, each with its count, its box and where it is widest.</summary>
-    public static string Patches(Columns columns)
-    {
-        var (patches, _) = columns.Stretches(1);
-        if (patches.Count == 1) return $"all in one patch, widest round {Widest(patches[0])}";
-        var most = patches.Take(3).Select(patch => $"{Wording.Count(patch.Count, "column")} from ({patch.Bounds.MinX}, {patch.Bounds.MinZ}) to ({patch.Bounds.LastX}, {patch.Bounds.LastZ}), widest round {Widest(patch)}");
-        return $"the largest of {patches.Count} patches: {string.Join("; ", most)}";
-
-        static string Widest(Columns patch)
-        {
-            var grid = patch.Bounds.Grown(1);
-            var (at, _) = grid.Cells().Zip(DistanceTransform.ToNearest(grid, cell => !patch.Contains(cell))).MaxBy(cell => cell.Second);
-            return $"({at.X}, {at.Z})";
-        }
-    }
 
     /// <summary>For each authored <paramref name="word"/>, the cells of the defenders' way, and those the attackers walk too.</summary>
     public static IReadOnlyList<(Seated Goal, Columns Defence, Columns Shared)>? Shared(Space space, string word)

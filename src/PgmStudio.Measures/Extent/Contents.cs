@@ -43,8 +43,7 @@ public static class Contents
     public static (string Step, BlockPlace Block)? LaidMost(WorldProvenance record, IEnumerable<BlockPlace> blocks) =>
         MostOf(blocks.Select(block => (record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name, block)));
 
-    /// <summary>The build step named for most blocks with its first block, by name on a tie, or null without one.</summary>
-    public static (string Step, BlockPlace Block)? MostOf(IEnumerable<(string? Step, BlockPlace Block)> blocks) =>
+    private static (string Step, BlockPlace Block)? MostOf(IEnumerable<(string? Step, BlockPlace Block)> blocks) =>
         blocks.Where(laid => laid.Step is not null).GroupBy(laid => laid.Step!)
             .OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal)
             .Select(group => ((string, BlockPlace)?)(group.Key, group.First().Block)).FirstOrDefault();

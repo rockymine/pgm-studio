@@ -547,6 +547,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
   clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE287 — The goal read names what laid blocks in its own words.** `GoalAnswer` writes "mostly by <step>, such as (x, y, z)"
+  from `Contents.LaidMost`, while a finding names its causes through `Causes`, copies folded and with shares. Let the goal
+  read answer the same causes, then `Contents.LaidMost` goes. `docs/refusals.md`.
+
 - [ ] **WE288 — A road that ends at a door under the eaves counts as inside the building.** `stroke outside buildings`
   leaves out only the outermost row of a house's columns, so a roof two blocks past the wall puts the doorstep inside.
   Michael: a road that paints neither the roof nor the inside is fine. Spawns and wool rooms are left out of the rule

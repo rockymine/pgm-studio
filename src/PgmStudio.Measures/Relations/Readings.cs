@@ -26,7 +26,7 @@ internal static class Readings
         return
         [
             new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!.Word),
-                Says: $"{near.Columns} blocks from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"
+                Says: $"{Wording.Count(near.Columns, "block")} from {near.Piece?.Stated ?? against!.Word} at ({near.At.X}, {near.At.Z})"
                     + (against!.Word == PlayRegions.DoorApproach && RoomFloor.ApproachAt(space.Record, space.Regions![against.Word], near.At) is { } strip ? $", {strip}" : "")),
         ];
     }
@@ -48,7 +48,7 @@ internal static class Readings
           from taken in (RoadWidths.Of(space, stated, against!) ?? []).GroupBy(width => width.By)
           let narrowest = taken.MinBy(width => width.Left)
           select new Reading(Value: narrowest.Left, Where: [.. taken.SelectMany(width => width.Taken).Distinct().Order()], Subject: stated.Piece, Against: taken.Key,
-              Says: $"{taken.Key} stands on {narrowest.Taken.Count} of the {Wording.Count(narrowest.Drawn, "column")} across the road at ({narrowest.Taken[0].X}, {narrowest.Taken[0].Z})");
+              Says: $"{taken.Key.Stated} stands on {narrowest.Taken.Count} of the {Wording.Count(narrowest.Drawn, "column")} across the road at ({narrowest.Taken[0].X}, {narrowest.Taken[0].Z})");
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
         subject.Kind == SubjectKind.Map ? Losers(space, subject).SelectMany(piece => (Lost(space, space.Whole(piece), against, broken) ?? []).Select(lost => lost with { Subject = space.Whole(piece) }))
@@ -102,7 +102,7 @@ internal static class Readings
     {
         var own = subject.BlocksIn(space.Record);
         return pieces.Select(shared => new Reading(Value: shared.Value.Count, Against: shared.Key,
-            Where: [.. shared.Value.Select(cell => (cell.X, own[cell].Highest, cell.Z))], Says: $"{shared.Value.Count} columns inside {shared.Key}"));
+            Where: [.. shared.Value.Select(cell => (cell.X, own[cell].Highest, cell.Z))], Says: $"{shared.Value.Count} columns inside {shared.Key.Stated}"));
     }
 
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
@@ -113,7 +113,7 @@ internal static class Readings
         var others = losses.GroupBy(other).Select(group => (Piece: group.Key, Blocks: group.Sum(loss => loss.Courses.Count)))
             .OrderByDescending(group => group.Blocks).ThenBy(group => group.Piece.ToString(), StringComparer.Ordinal).ToList();
         return new(Value: value, Where: [.. losses.SelectMany(loss => loss.Blocks).Order()], Against: others[0].Piece,
-            Says: string.Join(", ", others.Select(group => $"{group.Blocks} blocks {words} {group.Piece}")));
+            Says: string.Join(", ", others.Select(group => $"{group.Blocks} blocks {words} {group.Piece.Stated}")));
     }
 
     internal static IEnumerable<Reading>? Lips(Space space, Subject subject, Other? against, int broken) =>
@@ -152,7 +152,7 @@ internal static class Readings
                 .OrderByDescending(group => group.Count()).ThenBy(group => $"{group.Key}", StringComparer.Ordinal).ToList();
             var side = owners[0].GroupBy(cell => (unlike[cell].At.X, unlike[cell].At.Z) == (cell.X, cell.Z)).MaxBy(group => group.Count())!.Select(cell => unlike[cell]).ToList();
             return new Reading(Value: patch.Count, Where: [.. side.Select(block => block.At)], Subject: owners[0].Key is { } owner ? owner : null,
-                Says: $"{patch.Count} columns differ from their image, {string.Join(", ", owners.Select(group => $"{group.Count()} of {group.Key?.ToString() ?? "no piece"}"))}, the first at ({side[0].At.X}, {side[0].At.Z}) without its image at ({side[0].Image.X}, {side[0].Image.Z})");
+                Says: $"{patch.Count} columns differ from their image, {string.Join(", ", owners.Select(group => $"{group.Count()} of {group.Key?.Stated ?? "no piece"}"))}, the first at ({side[0].At.X}, {side[0].At.Z}) without its image at ({side[0].Image.X}, {side[0].Image.Z})");
         });
     }
 
@@ -212,13 +212,11 @@ internal static class Readings
     private static IEnumerable<Reading> Runs(Space space, IReadOnlyDictionary<Column, int> joins, int broken)
     {
         var surface = space.Surface!;
-        var shapedBy = space.Once(nameof(WorldProvenance.ShapedBy), space.Record.ShapedBy);
         return Columns.Of(joins.Keys).Components(Neighbours.Eight).Where(run => run.Count >= broken)
             .OrderByDescending(run => run.Count)
             .Select(run => new Reading(Value: run.Count, Where: [.. run.Select(cell => (cell.X, surface[cell] - 1, cell.Z))],
                 Says: $"{run.Count} columns in one run, up to {run.Max(cell => joins[cell])} blocks high",
-                Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece)),
-                Step: Contents.MostOf(run.Select(cell => (shapedBy(cell)?.Name, new BlockPlace(cell.X, surface[cell] - 1, cell.Z))))?.Step));
+                Subject: Most(run.Select(cell => space.Record.BlockAt(cell.X, surface[cell] - 1, cell.Z)?.Piece))));
     }
 
     private static IEnumerable<Reading>? Loose(Space space, Other carrying, bool touching)
@@ -227,8 +225,7 @@ internal static class Readings
         return space.Once($"{nameof(Distance.Unheld)} {carrying}", () => Distance.Unheld(world, record, block => block is { } held && Distance.Carries(record, held.Piece, carrying)))
             .Where(group => group.Touches == touching).OrderByDescending(group => group.Blocks.Count)
             .Select(group => new Reading(false, Where: group.Blocks,
-                Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece)),
-                Step: Contents.LaidMost(record, group.Blocks)?.Step));
+                Subject: Most(group.Blocks.Select(block => record.BlockAt(block.X, block.Y, block.Z)?.Piece))));
     }
 
     private static Subject? Most(IEnumerable<PieceId?> pieces) =>

@@ -105,7 +105,7 @@ public sealed class PathCriteriaTests
 
             await Assert.That(faults.Count).IsEqualTo(narrow ? 1 : 0);
             if (!narrow) continue;
-            await Assert.That(faults[0].Raised().Message).Contains($"{piece} stands on {rows} of the 5 columns across the road");
+            await Assert.That(faults[0].Raised().Message).Contains($"{piece.Stated} stands on {rows} of the 5 columns across the road");
             await Assert.That(faults[0].Where.Count).IsEqualTo(3 * rows);
         }
     }
@@ -195,7 +195,7 @@ public sealed class PathCriteriaTests
         await Assert.That(faults.Count).IsEqualTo(kept == 0 ? 0 : 1);
         if (kept == 0) return;
         await Assert.That(faults[0].Criterion).IsEqualTo(PathCriteria.RoadStaysDry);
-        await Assert.That(faults[0].Raised().Message).Contains($"{kept} blocks not laid where {stream} holds the place").And.Contains($"take away {kept} of its 98 columns");
+        await Assert.That(faults[0].Raised().Message).Contains($"{kept} blocks not laid where {stream.Stated} holds the place").And.Contains($"take away {kept} of its 98 columns");
     }
 
     [Test]
@@ -214,7 +214,7 @@ public sealed class PathCriteriaTests
 
         await Assert.That(faults.Count).IsEqualTo(1);
         await Assert.That(faults[0].Criterion.Verdict).IsNull();
-        await Assert.That(faults[0].Raised().Message).Contains($"3 blocks not laid where {room.For(PieceKinds.House)} holds the place");
+        await Assert.That(faults[0].Raised().Message).Contains($"3 blocks not laid where {room.For(PieceKinds.House).Stated} holds the place");
     }
 
     [Test]

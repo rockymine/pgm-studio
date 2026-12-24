@@ -28,7 +28,7 @@ public static class EndsOfLine
         var pieces = space.Once($"{nameof(EndsOfLine)} {other}", () => Pieces(space, surface.Keys, other));
         var open = space.Once(nameof(EndsOfLine), () => Open(space, surface));
         var roads = Readings.Paths(space).Where(path => path != road.Piece)
-            .SelectMany(path => new Subject(path).BlocksIn(space.Record).Keys.Select(cell => (At: cell, Place: $"{path}"))).ToList();
+            .SelectMany(path => new Subject(path).BlocksIn(space.Record).Keys.Select(cell => (At: cell, Place: path.Stated))).ToList();
         var places = pieces.Concat(roads).Concat(open).ToLookup(place => place.Place, place => place.At);
         return [.. new[] { Paving(line, paved), Paving([.. line.Reverse()], paved) }.Select(end =>
             places.Select(place => Meeting(end, [.. place], place.Key))
@@ -60,7 +60,7 @@ public static class EndsOfLine
             from held in space.Record.StackAt(cell.X, cell.Z)
             let piece = space.Record.WholePieceOf(held.Piece)
             where other.Names(space.Record, piece, held.Part)
-            select (cell, $"{piece}")];
+            select (cell, piece.Stated)];
 
     private static List<(Column At, string Place)> Open(Space space, IReadOnlyDictionary<Column, int> surface)
     {
