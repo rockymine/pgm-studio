@@ -2,6 +2,8 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Reading;
+using PgmStudio.Criteria;
+using PgmStudio.Tests;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
@@ -38,7 +40,7 @@ public sealed class HouseSiteTests
         var site = HouseSite.Of(new DressingContext(ground, [Hut]), Copy)!;
         var dig = site.Digs(world);
 
-        await Assert.That((site.FloorY, site.Rise, site.Bare)).IsEqualTo((7, 2, (Column?)null));
+        await Assert.That((site.FloorY, site.Rise)).IsEqualTo((7, 2));
         await Assert.That(dig.Removed.Count).IsEqualTo(3 * 5 * 2);
         await Assert.That((dig.Deepest, dig.Complaint)).IsEqualTo((2, (Finding?)null));
         await Assert.That(world.GetBlock(14, 9, 12).Id).IsEqualTo(Blocks.Dirt);
@@ -55,12 +57,52 @@ public sealed class HouseSiteTests
     }
 
     [Test]
-    public async Task A_column_without_ground_is_named_and_the_recipe_is_not_told_a_floor()
+    [Arguments(null)]
+    [Arguments(1)]
+    public async Task A_house_with_one_column_over_no_ground_or_the_bottom_course_alone_is_declined_and_nothing_is_dug(int? top)
     {
         var ground = Ground(_ => 8);
         ground.Remove((12, 12));
+        if (top is { } course) ground[(12, 12)] = course;
+        var world = Filled(ground);
 
-        await Assert.That(HouseSite.Of(new DressingContext(ground, [Hut]), Copy)!.Bare).IsEqualTo(new Column(12, 12));
+        var placed = Decorator.Decorate(world, new DressingContext(ground, [Hut]), new WorldProvenance());
+
+        await Assert.That((placed.Houses, placed.Declines.Single().Name)).IsEqualTo((0, PropCriteria.PropOverGround.Name));
+        await Assert.That(placed.Declines.Single().Message).Contains("(12, 12)");
+        await Assert.That(world.GetBlock(11, 7, 12).Id).IsEqualTo(Blocks.Dirt);
+    }
+
+    [Test]
+    [Arguments(17, true)]
+    [Arguments(18, false)]
+    public async Task A_house_keeps_the_columns_under_its_eaves_from_water_and_its_walls_from_a_doors_lane(int column, bool crowded)
+    {
+        var ground = Ground(_ => 8);
+        var record = new WorldProvenance();
+        record.Lay([(column, 12)], 7, 7, new PieceId(PieceKinds.Fluid, "pond", 0));
+        var byWater = Decorator.Decorate(Filled(ground), new DressingContext(ground, [Hut]), record);
+        var lane = new Dictionary<string, Columns> { [PlayRegions.DoorApproach] = Columns.Of([new Column(column - 1, 12)]) };
+        var byLane = Decorator.Decorate(Filled(ground), new DressingContext(ground, [Hut]) { Regions = lane }, new WorldProvenance());
+
+        await Assert.That(byWater.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropOffFluid.Name] : Array.Empty<string>());
+        await Assert.That(byLane.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropOffDoorApproach.Name] : Array.Empty<string>());
+    }
+
+    [Test]
+    [Arguments(18, true)]
+    [Arguments(19, false)]
+    public async Task A_house_keeps_a_free_column_between_its_eaves_and_a_spawn_room(int column, bool crowded)
+    {
+        var ground = Ground(_ => 8);
+        var record = new WorldProvenance();
+        var room = new PieceId(PieceKinds.House, "spawn:red", 0);
+        record.List(new Piece(room, new Placement(new Frame((column, 12)), Height.OnGround), Use: PieceKinds.Spawn));
+        record.Lay([(column, 12)], 8, 11, room);
+
+        var placed = Decorator.Decorate(Filled(ground), new DressingContext(ground, [Hut]), record);
+
+        await Assert.That(placed.Declines.Select(said => said.Name)).IsEquivalentTo(crowded ? [PropCriteria.PropBackFromHouse.Name] : Array.Empty<string>());
     }
 
     [Test]

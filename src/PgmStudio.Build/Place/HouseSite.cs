@@ -16,8 +16,7 @@ namespace PgmStudio.Build;
 /// <param name="Plan">The plan of its walls where the copy stands.</param>
 /// <param name="Ground">The first course of air over each column of its layer.</param>
 /// <param name="Rise">How far the ground rises across its walls.</param>
-/// <param name="Bare">The first column under its walls without ground, or null.</param>
-public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Plan, IReadOnlyDictionary<Column, int> Ground, int Rise, Column? Bare)
+public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Plan, IReadOnlyDictionary<Column, int> Ground, int Rise)
 {
     /// <summary>The word its answers call it by.</summary>
     public const string Word = "building";
@@ -30,8 +29,10 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
         var stated = new StatedHouse(authored, 0, house.Style, Doors: house.Front is { } front ? Doorway(house.Style, authored, front) : null);
         var plan = authored.CarriedBy(stated.Middle.Inverse().Then(piece.Placement.Frame));
         var ground = context.GroundFor(house);
-        var (lowest, highest, bare) = SiteLevel.Read(ground, plan.Cells);
-        return new HouseSite(piece, stated with { FloorY = lowest - 1 }, plan, ground, highest - lowest, bare);
+        var standing = plan.Cells.Where(cell => ground.ContainsKey(cell)).ToList();
+        if (standing.Count == 0) return new HouseSite(piece, stated with { FloorY = Placer.NoGround }, plan, ground, 0);
+        var (lowest, highest, _) = SiteLevel.Read(ground, standing);
+        return new HouseSite(piece, stated with { FloorY = lowest - 1 }, plan, ground, highest - lowest);
     }
 
     /// <summary>The course of its floor, the lowest ground under its walls.</summary>
@@ -41,20 +42,9 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
     public IReadOnlyList<Column> Covered { get; } =
         [.. Plan.Wings.SelectMany(wing => HouseStamper.StampedCells(wing.Rect, Stated.Style).Cells()).Distinct()];
 
-    /// <summary>Why the building may not stand here, or null; <paramref name="remarks"/> takes what only complains.</summary>
-    public Finding? Declines(DressingContext context, WorldProvenance record, GroundClaims.LayerClaims claims, List<Finding> remarks)
+    /// <summary>Why the ground rises too far for the building, or null; <paramref name="remarks"/> takes what only complains.</summary>
+    public Finding? Declines(List<Finding> remarks)
     {
-        if (First(Plan.Cells, cell => !context.AllowsProp(cell.X, cell.Z)) is { } crowded
-            && TurnsAway(On(ObjectiveRules.PropInClearance, crowded, "inside the clearance of an objective"), remarks, out var inClearance))
-            return inClearance;
-        if (First(Plan.Cells, cell => context.KeptClearAt(cell.X, cell.Z) == KeepOut.Approach) is { } lane
-            && TurnsAway(On(DressingRules.KeptClear, lane, KeptFor(KeepOut.Approach) + (context.Regions?.GetValueOrDefault(PlayRegions.DoorApproach) is { } approaches && RoomFloor.ApproachAt(record, approaches, lane) is { } strip ? $": {strip}" : "")), remarks, out var inApproach))
-            return inApproach;
-        if (First(Covered, cell => claims.At(cell.X, cell.Z) is { } held && !Overlaps.Share(PieceKinds.House, held.Kind)) is { } taken)
-            return On(DressingRules.GroundTaken, taken, HeldBy(claims.At(taken.X, taken.Z)));
-        if (Bare is { } column)
-            return Said(DressingRules.NoGround, $"has no ground under ({column.X}, {column.Z}), a cell inside its footprint");
-        if (FloorY < 1) return Said(DressingRules.NoGround, "has no ground under any of its cells");
         var buries = SiteLevel.Limit(Stated.Style);
         return Rise >= buries && TurnsAway(Said(DressingRules.SiteNotLevel,
                 $"stands on ground that rises {Wording.Count(Rise, "block", "blocks")} across "
@@ -75,11 +65,6 @@ public sealed record HouseSite(Piece Piece, StatedHouse Stated, BuildingPlan Pla
 
     private IEnumerable<BlockPlace> OverFloor(BlockPlace top) =>
         Enumerable.Range(FloorY + 1, Math.Max(0, Math.Min(top.Y, VoxelWorld.MaxHeight - 1) - FloorY)).Select(y => top with { Y = y });
-
-    private Finding On(string rule, Column cell, string what) => Said(rule, $"stands on ({cell.X}, {cell.Z}), {what}");
-
-    private static Column? First(IEnumerable<Column> cells, Func<Column, bool> among) =>
-        cells.Where(among).Select(cell => (Column?)cell).FirstOrDefault();
 
     private static IReadOnlyList<RoomDoor> Doorway(HouseStyle style, BuildingPlan plan, Side front)
     {

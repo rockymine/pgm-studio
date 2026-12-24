@@ -15,7 +15,6 @@ namespace PgmStudio.Build;
 /// <param name="KeptClearAt">What keeps a cell clear of every prop, or null.</param>
 /// <param name="Symmetry">How the map is mirrored, placing and turning each prop's images.</param>
 /// <param name="IsGoalGround">A goal's ground grown by its clearance, kept free of cover.</param>
-/// <param name="IsGoalClearance">A goal's ground and standoff, declining a placed prop (<c>OB19</c>).</param>
 /// <param name="SurfaceByLayer">Each layer's surface tops, where a prop naming the layer seats.</param>
 /// <param name="Waypoints">The points a route is traced between.</param>
 /// <param name="CliffAngleAt">The angle a cell's theme calls a face, by layer and cell.</param>
@@ -29,7 +28,6 @@ public sealed record DressingContext(
     Func<int, int, KeepOut?> KeptClearAt,
     Fold Symmetry,
     Func<int, int, bool>? IsGoalGround = null,
-    Func<int, int, bool>? IsGoalClearance = null,
     IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? SurfaceByLayer = null,
     IReadOnlyList<Column>? Waypoints = null,
     Func<string?, int, int, int>? CliffAngleAt = null,
@@ -48,7 +46,7 @@ public sealed record DressingContext(
         var regions = DressingScope.Regions(site.Standing, options.Shells, options.KeepClear, site.Enclosures, terrain.SurfaceTop.Keys, site.Ground,
             DressingScope.Over(site.Log, terrain.Ground, PieceKinds.Object));
         return new DressingContext(terrain.Ground, options.Props, DressingScope.KeptClearAt(site.Log, terrain.Ground, intent, regions), site.Map.Fold,
-            DressingScope.GoalGroundAt(regions), DressingScope.GoalClearanceAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
+            DressingScope.GoalGroundAt(regions), terrain.SurfaceByLayer, DressingScope.WaypointsOf(intent),
             (layer, x, z) => Materials.CliffAngle(options.Paint.Over(layer, x, z).Theme.Surface.Material),
             options.StackWater, site.Held, site.Ground.DrawnPieceIds, regions);
     }
@@ -75,9 +73,6 @@ public sealed record DressingContext(
 
     /// <summary>Whether tall cover may stand on a cell; a goal's ground takes none.</summary>
     public bool AllowsCover(int x, int z) => IsGoalGround is null || !IsGoalGround(x, z);
-
-    /// <summary>Whether a prop may rest on a cell; a goal's clearance takes none.</summary>
-    public bool AllowsProp(int x, int z) => IsGoalClearance is null || !IsGoalClearance(x, z);
 
     /// <summary>The ways between the waypoints, or null on ground without any.</summary>
     public WayThrough? Ways() => Waypoints is { Count: > 1 } points ? WayThrough.Of(SurfaceTop, points) : null;

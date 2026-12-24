@@ -290,13 +290,13 @@ public sealed class HousePropTests
         // The lane in front of a door is the exception, and the one piece of played-through ground a building
         // is big enough to close entirely. Declined and named, rather than refusing the whole export.
         var (lane, laneTop) = Plateau();
-        var blocked = Decorator.Decorate(lane, Context(laneTop, [House(2, 3, 10, 9)],
-            keptClear: (_, z) => z >= 3 ? KeepOut.Approach : null));
+        var approach = new Dictionary<string, Columns> { [PlayRegions.DoorApproach] = Columns.Of([ColumnRect.FromSize(0, 3, 40, 20)]) };
+        var blocked = Decorator.Decorate(lane, Context(laneTop, [House(2, 3, 10, 9)], keptClear: (_, _) => KeepOut.Spawn) with { Regions = approach });
 
         await Assert.That(blocked.Houses).IsEqualTo(0);
         var decline = blocked.Declines.Single();
         await Assert.That(decline.Rule).IsEqualTo(DressingRules.KeptClear);
-        await Assert.That(decline.Message).Contains("kept clear in front of a door");
+        await Assert.That(decline.Message).Contains("prop off door approach fails house:h1");
         await Assert.That(decline.SubjectIds).IsEquivalentTo(new[] { "h1" });
     }
 

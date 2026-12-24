@@ -47,9 +47,8 @@ public sealed class DecoratorTests
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
         Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None, double centerX = 0, double centerZ = 0,
-        Func<int, int, bool>? goalClearance = null, (string Word, Columns Ground)? region = null)
+        (string Word, Columns Ground)? region = null)
         => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centerX, centerZ),
-               IsGoalClearance: goalClearance,
                Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
 
     /// <summary><b>A stroke is turned away by ground somebody drew, and by nothing else.</b> The keep-out mask
@@ -93,11 +92,6 @@ public sealed class DecoratorTests
         await Assert.That(world.GetBlock(30, 7, 12).Id).IsNotEqualTo(Blocks.Gravel);
         await Assert.That(world.GetBlock(34, 7, 12).Id).IsEqualTo(Blocks.Gravel);
     }
-
-    /// <summary>A goal's clearance over the square [16,24]² — the shape `DressingScope.GoalClearanceAt`
-    /// derives from a goal at (20, 20), stated here as the literal it is so these tests read the pass rather
-    /// than the derivation.</summary>
-    private static bool ClearanceAt20(int x, int z) => x is >= 16 and <= 24 && z is >= 16 and <= 24;
 
     private static (string Word, Columns Ground) GoalAt20 => (PlayRegions.Goal, Columns.Of([new Column(20, 20)]));
 
@@ -2432,7 +2426,7 @@ public sealed class DecoratorTests
         var flush = Decorator.Decorate(world, Context(top, [At("h1", 10, 18), At("h2", 21, 29)]));
         await Assert.That(flush.Houses).IsEqualTo(1);
         var drop = flush.Declines.Single(d => d.SubjectIds.Contains("h2"));
-        await Assert.That(drop.Rule).IsEqualTo(DressingRules.GroundTaken);
+        await Assert.That(drop.Name).IsEqualTo(PropCriteria.PropBackFromHouse.Name);
 
         for (var apart = 3; apart <= 16; apart++)
         {
@@ -2878,7 +2872,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60);
         var dropped = Decorator.Decorate(world, Context(top,
             [new HouseProp { Id = "h-goal", Wings = [new AuthoredWing([[23, 23], [29, 29]])] }],
-            goalClearance: ClearanceAt20));
+            region: GoalAt20));
 
         await Assert.That(dropped.Houses).IsEqualTo(0);
         await Assert.That(dropped.Declines.Single().Rule).IsEqualTo(ObjectiveRules.PropInClearance);
@@ -2911,7 +2905,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60);
         var covered = Decorator.Decorate(world, Context(top,
             [new FloraProp { Id = "f1", Seed = 1, Points = [[16, 16], [24, 16], [24, 24], [16, 24]] }],
-            goalClearance: ClearanceAt20));
+            region: GoalAt20));
 
         await Assert.That(covered.Declines).IsEmpty();
         await Assert.That(covered.Plants).IsGreaterThan(0);

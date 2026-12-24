@@ -574,10 +574,9 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   Give the mask a name in the record, then read the dry columns as blocks not laid and drop the complaint in the operation.
   `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks clearance, approach lane, ground
-  taken, no ground and not level by hand. Ask `PropCriteria` of a building too, so that the seat query (`ClaimRaster`)
-  and the build ask one list. The proof is the count per check on the stored
-  boards: today site dug 9, ground taken 5 and not level 1 for buildings. `PropLanding.Cut` reports by hand what
+- [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks whether the site is level by hand,
+  and `SiteDig` how deep it is dug. The seat query (`ClaimRaster`) reads its own mask, where ground kept for a spawn hides
+  the lane before its door, so it offers a building a seat the build declines. Let both ask one list. `PropLanding.Cut` reports by hand what
   `prop keeps its blocks` measures, and `PropOperations` still asks for the kind to leave a boulder and a house out of it. The region `drawn object` goes once drawn
   structures are pieces of a recipe. `docs/world-export/sketch-world-export.md`.
 

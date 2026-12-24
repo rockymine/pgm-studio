@@ -5,6 +5,7 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -30,6 +31,24 @@ public static class PropChecks
         if (stopped is null) dressing.Answers.AddRange(remarks);
         return stopped;
     }
+
+    /// <summary>Why the copies of a building may not stand, asked by its walls and its eaves, or null.</summary>
+    public static Finding? Declines(BuildSite site, IReadOnlyList<HouseSite> seats, List<Finding> remarks)
+    {
+        var space = new Space(site.Log, site.World, Regions: site.Dressing.Context.Regions, Surface: seats[0].Ground);
+        var overBottom = seats.SelectMany(seat => seat.Plan.Cells).Distinct().Where(cell => seats[0].Ground.GetValueOrDefault(cell) > Placer.NoGround)
+            .ToDictionary(cell => cell, cell => seats[0].Ground[cell]);
+        var built = seats.Select(seat => (Seat: seat, Ready: new PropSite((HouseProp)seat.Piece.Settings!, site.Read(seat.Piece)!))).ToList();
+        List<(Piece, BuildStep)> Footed(Func<HouseSite, IEnumerable<Column>> foot) => [.. built.Select(at => (at.Seat.Piece, OnFoot(site, at.Ready, [.. foot(at.Seat)])))];
+        return Asking.Stops(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), remarks, PropCriteria.OfHouseWalls)
+            ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, PropCriteria.OfHouseEaves);
+    }
+
+    private static BuildStep OnFoot(BuildSite site, PropSite seat, HashSet<Column> foot) => Commit.Step(site.Log, BuildOperations.Place, seat.Ready.Piece.Id,
+    [
+        (StampParts.Foot, [.. foot.Select(cell => new LaidBlock(cell.X, Math.Max(seat.Course, 0), cell.Z, Blocks.Dirt, 0))]),
+        (null, [.. seat.Wanted.Select(at => at.Block).Where(block => block.Y != seat.Course || !foot.Contains((block.X, block.Z)))]),
+    ]);
 
     private static Finding? Lies(DressingSite site, PlacedProp prop, Piece piece)
     {
