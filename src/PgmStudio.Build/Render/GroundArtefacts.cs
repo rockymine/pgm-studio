@@ -96,50 +96,48 @@ public static class GroundArtefacts
         if (surface.Count == 0) return found;
         var grid = Grid.Of(surface, isGround);
         var marks = new Dictionary<GroundArtefactKind, Dictionary<Column, int>>();
-        void Mark(GroundArtefactKind kind, int x, int z, int measure)
+        void Mark(GroundArtefactKind kind, Column cell, int measure)
         {
             if (!marks.TryGetValue(kind, out var cells)) marks[kind] = cells = [];
-            var cell = (grid.MinX + x, grid.MinZ + z);
             cells[cell] = Math.Max(measure, cells.GetValueOrDefault(cell));
         }
 
-        var single = new bool[grid.Width * grid.Depth];
-        for (var z = 0; z < grid.Depth; z++)
-            for (var x = 0; x < grid.Width; x++)
+        var single = new HashSet<Column>();
+        foreach (var cell in grid.Bounds.Cells())
+        {
+            if (grid.At(cell) is not { } here) continue;
+            if (Orthogonal(grid, cell) is not { } around)
             {
-                if (grid.At(x, z) is not { } here) continue;
-                if (Orthogonal(grid, x, z) is not { } around)
-                {
-                    if (Outline(grid, x, z) is not { } edge) continue;
-                    var edgeKind = edge.All(next => here > next) ? GroundArtefactKind.SpurTip
-                        : edge.All(next => here < next) ? GroundArtefactKind.Indent : (GroundArtefactKind?)null;
-                    if (edgeKind is not { } onEdge) continue;
-                    Mark(onEdge, x, z, 1);
-                    single[z * grid.Width + x] = true;
-                    continue;
-                }
-                int higher = 0, lower = 0;
-                foreach (var next in around) { if (here > next) higher++; else if (here < next) lower++; }
-                var kind = (GroundArtefactKind?)null;
-                var measure = 1;
-                if (lower == 4) (kind, measure) = (GroundArtefactKind.Hole, around.Min() - here);
-                else if (higher == 4 && Diagonal(grid, x, z).All(next => next is not { } corner || corner < here))
-                    (kind, measure) = (GroundArtefactKind.LoneBlock, here - around.Max());
-                else if (higher >= 3) kind = GroundArtefactKind.SpurTip;
-                else if (lower == 3) kind = GroundArtefactKind.Indent;
-                else if (here > around[0] && here > around[1] || here > around[2] && here > around[3])
-                    kind = GroundArtefactKind.Ridge;
-                else if (here < around[0] && here < around[1] || here < around[2] && here < around[3])
-                    kind = GroundArtefactKind.Trench;
-                if (kind is not { } named) continue;
-                Mark(named, x, z, measure);
-                single[z * grid.Width + x] = true;
+                if (Outline(grid, cell) is not { } edge) continue;
+                var edgeKind = edge.All(next => here > next) ? GroundArtefactKind.SpurTip
+                    : edge.All(next => here < next) ? GroundArtefactKind.Indent : (GroundArtefactKind?)null;
+                if (edgeKind is not { } onEdge) continue;
+                Mark(onEdge, cell, 1);
+                single.Add(cell);
+                continue;
             }
+            int higher = 0, lower = 0;
+            foreach (var next in around) { if (here > next) higher++; else if (here < next) lower++; }
+            var kind = (GroundArtefactKind?)null;
+            var measure = 1;
+            if (lower == 4) (kind, measure) = (GroundArtefactKind.Hole, around.Min() - here);
+            else if (higher == 4 && cell.Beside(Neighbours.Eight).All(next => grid.At(next) is not { } top || top < here))
+                (kind, measure) = (GroundArtefactKind.LoneBlock, here - around.Max());
+            else if (higher >= 3) kind = GroundArtefactKind.SpurTip;
+            else if (lower == 3) kind = GroundArtefactKind.Indent;
+            else if (here > around[0] && here > around[1] || here > around[2] && here > around[3])
+                kind = GroundArtefactKind.Ridge;
+            else if (here < around[0] && here < around[1] || here < around[2] && here < around[3])
+                kind = GroundArtefactKind.Trench;
+            if (kind is not { } named) continue;
+            Mark(named, cell, measure);
+            single.Add(cell);
+        }
 
-        Arms(grid, single, raised: true, (x, z, width) => Mark(GroundArtefactKind.Finger, x, z, width));
-        Arms(grid, single, raised: false, (x, z, width) => Mark(GroundArtefactKind.Gully, x, z, width));
-        StraightEdges(grid, (x, z, length) => Mark(GroundArtefactKind.StraightEdge, x, z, length));
-        EvenStairs(grid, (x, z, tread) => Mark(GroundArtefactKind.EvenStairs, x, z, tread));
+        Arms(grid, single, raised: true, (cell, width) => Mark(GroundArtefactKind.Finger, cell, width));
+        Arms(grid, single, raised: false, (cell, width) => Mark(GroundArtefactKind.Gully, cell, width));
+        StraightEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
+        EvenStairs(grid, (cell, tread) => Mark(GroundArtefactKind.EvenStairs, cell, tread));
         var ground = isGround is null ? surface
             : surface.Where(column => isGround(column.Key.X, column.Key.Z)).ToDictionary(column => column.Key, column => column.Value);
         marks[GroundArtefactKind.Lip] = new(GroundJoins.Lips(ground));
@@ -162,29 +160,23 @@ public static class GroundArtefacts
         return found;
     }
 
-    /// <summary>Every seam: the upper column of each block edge between ground two different build steps laid
-    /// whose tops differ by a step no walk takes, grouped by the two steps and the step's height.</summary>
     private static IEnumerable<GroundArtefact> Seams(Grid grid, Func<int, int, string?> laidBy,
         IReadOnlyDictionary<Column, int> surface)
     {
         var runs = new Dictionary<(string Upper, string Lower, int Step), Dictionary<Column, int>>();
-        IReadOnlyList<(int X, int Z)> beside = Column.Steps(Neighbours.Four);
-        for (var z = 0; z < grid.Depth; z++)
-            for (var x = 0; x < grid.Width; x++)
+        foreach (var cell in grid.Bounds.Cells())
+        {
+            if (grid.At(cell) is not { } here || laidBy(cell.X, cell.Z) is not { } upper) continue;
+            foreach (var beside in cell.Beside())
             {
-                if (grid.At(x, z) is not { } here) continue;
-                var (cellX, cellZ) = (grid.MinX + x, grid.MinZ + z);
-                if (laidBy(cellX, cellZ) is not { } upper) continue;
-                foreach (var (stepX, stepZ) in beside)
-                {
-                    if (grid.At(x + stepX, z + stepZ) is not { } next || next >= here) continue;
-                    var step = Step.Of(here, [next]);
-                    if (Step.IsWalked(step) || laidBy(cellX + stepX, cellZ + stepZ) is not { } lower || lower == upper) continue;
-                    var key = (upper, lower, step);
-                    if (!runs.TryGetValue(key, out var cells)) runs[key] = cells = [];
-                    cells[(cellX, cellZ)] = step;
-                }
+                if (grid.At(beside) is not { } next || next >= here) continue;
+                var step = Step.Of(here, [next]);
+                if (Step.IsWalked(step) || laidBy(beside.X, beside.Z) is not { } lower || lower == upper) continue;
+                var key = (upper, lower, step);
+                if (!runs.TryGetValue(key, out var cells)) runs[key] = cells = [];
+                cells[cell] = step;
             }
+        }
         return runs
             .SelectMany(run => Columns.Of(run.Value.Keys).Components(Neighbours.Eight)
                 .Select(piece => Artefact(GroundArtefactKind.Seam, piece, run.Value, surface) with { Beside = run.Key.Lower }))
@@ -196,152 +188,112 @@ public static class GroundArtefacts
         Dictionary<Column, int> measures, IReadOnlyDictionary<Column, int> surface)
     {
         List<Column> piece = [.. part.Select(cell => (cell.X, cell.Z)).Order()];
-        double meanX = piece.Average(cell => cell.X), meanZ = piece.Average(cell => cell.Z);
-        var at = piece.MinBy(cell => (cell.X - meanX) * (cell.X - meanX) + (cell.Z - meanZ) * (cell.Z - meanZ));
+        var mean = new Vec3(piece.Average(cell => cell.X), 0, piece.Average(cell => cell.Z));
+        var at = piece.MinBy(cell =>
+        {
+            var off = new Vec3(cell.X, 0, cell.Z) - mean;
+            return off.Dot(off);
+        });
         var bounds = part.Bounds;
         return new GroundArtefact(kind, piece, at, surface[at], bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ,
             piece.Max(cell => measures[cell]));
     }
 
-    /// <summary>The four orthogonal neighbours' tops in the order +x, −x, +z, −z, or null where one is not
-    /// ground.</summary>
-    private static int[]? Orthogonal(Grid grid, int x, int z)
-        => grid.At(x + 1, z) is { } east && grid.At(x - 1, z) is { } west
-           && grid.At(x, z + 1) is { } south && grid.At(x, z - 1) is { } north
-            ? [east, west, south, north] : null;
+    private static int[]? Orthogonal(Grid grid, Column cell) => Tops(grid, cell.Beside());
 
-    /// <summary>The tops of an outline column's three neighbours: those of a column whose fourth neighbour is off
-    /// the surface altogether, not a column the caller does not count as ground; null for any other column.</summary>
-    private static int[]? Outline(Grid grid, int x, int z)
-    {
-        Column[] around = [(x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)];
-        if (around.Count(cell => !grid.Holds(cell.X, cell.Z)) != 1) return null;
-        var tops = around.Where(cell => grid.Holds(cell.X, cell.Z)).Select(cell => grid.At(cell.X, cell.Z)).ToArray();
-        return tops.All(top => top is not null) ? [.. tops.Select(top => top!.Value)] : null;
-    }
+    private static int[]? Outline(Grid grid, Column cell)
+        => cell.Beside().Where(grid.Holds).ToList() is { Count: 3 } held ? Tops(grid, held) : null;
 
-    private static IEnumerable<int?> Diagonal(Grid grid, int x, int z)
+    private static int[]? Tops(Grid grid, IEnumerable<Column> cells)
     {
-        yield return grid.At(x + 1, z + 1);
-        yield return grid.At(x + 1, z - 1);
-        yield return grid.At(x - 1, z + 1);
-        yield return grid.At(x - 1, z - 1);
-    }
-
-    /// <summary>The arms one or two blocks wide at each height: the cells of a level set that a 3×3 opening
-    /// removes, standing at that level (raised) or at the level of a sunk set (not raised). A cell already
-    /// marked as a one-cell artefact is left to that mark. The measure is how far the arm stands out.</summary>
-    private static void Arms(Grid grid, bool[] single, bool raised, Action<int, int, int> mark)
-    {
-        var levels = new SortedSet<int>();
-        for (var index = 0; index < grid.Tops.Length; index++)
-            if (grid.Tops[index] is { } top) levels.Add(top);
-        foreach (var level in levels)
+        var tops = new List<int>(4);
+        foreach (var cell in cells)
         {
-            var set = new bool[grid.Tops.Length];
-            for (var index = 0; index < set.Length; index++)
-                set[index] = grid.Tops[index] is { } top && (raised ? top >= level : top <= level);
-            var opened = Square(Square(set, grid.Width, grid.Depth, grow: false), grid.Width, grid.Depth, grow: true);
-            for (var z = 0; z < grid.Depth; z++)
-                for (var x = 0; x < grid.Width; x++)
-                {
-                    var index = z * grid.Width + x;
-                    if (!set[index] || opened[index] || single[index] || grid.Tops[index] != level
-                        || Orthogonal(grid, x, z) is not { } around) continue;
-                    var standsOut = raised ? level - around.Min() : around.Max() - level;
-                    if (standsOut > 0) mark(x, z, standsOut);
-                }
+            if (grid.At(cell) is not { } top) return null;
+            tops.Add(top);
+        }
+        return [.. tops];
+    }
+
+    private static void Arms(Grid grid, HashSet<Column> single, bool raised, Action<Column, int> mark)
+    {
+        int LevelUpward(Column cell) => grid.At(cell) is { } top ? raised ? top : -top : int.MinValue;
+        var bounds = grid.Bounds;
+        var lowest = new int[bounds.Area];
+        foreach (var middle in bounds.Cells())
+        {
+            var least = LevelUpward(middle);
+            if (least != int.MinValue)
+                foreach (var cell in middle.Within(1).Cells()) least = Math.Min(least, LevelUpward(cell));
+            lowest[bounds.IndexOf(middle)] = least;
+        }
+        foreach (var cell in bounds.Cells())
+        {
+            if (grid.At(cell) is not { } top || lowest[bounds.IndexOf(cell)] == LevelUpward(cell) || single.Contains(cell)) continue;
+            if (cell.Within(1).Cells().Any(middle => bounds.Contains(middle) && lowest[bounds.IndexOf(middle)] >= LevelUpward(cell))) continue;
+            if (Orthogonal(grid, cell) is not { } around) continue;
+            var standsOut = raised ? top - around.Min() : around.Max() - top;
+            if (standsOut > 0) mark(cell, standsOut);
         }
     }
 
-    /// <summary>A 3×3 erosion or dilation, a cell past the grid counted as unset.</summary>
-    private static bool[] Square(bool[] mask, int width, int depth, bool grow)
+    private static void StraightEdges(Grid grid, Action<Column, int> mark)
     {
-        var result = new bool[mask.Length];
-        for (var z = 0; z < depth; z++)
-            for (var x = 0; x < width; x++)
-            {
-                var hit = !grow;
-                for (var dz = -1; dz <= 1 && hit != grow; dz++)
-                    for (var dx = -1; dx <= 1 && hit != grow; dx++)
-                    {
-                        int nx = x + dx, nz = z + dz;
-                        var on = nx >= 0 && nz >= 0 && nx < width && nz < depth && mask[nz * width + nx];
-                        if (grow ? on : !on) hit = grow;
-                    }
-                result[z * width + x] = hit;
-            }
-        return result;
-    }
-
-    /// <summary>The upper cells of terrace edges that keep one line: along an axis, the pair of heights across
-    /// the edge unchanged for <see cref="StraightRun"/> blocks; along a diagonal, a cell at one height whose two
-    /// neighbours on the same side are both lower, for <see cref="DiagonalRun"/> cells in a row.</summary>
-    private static void StraightEdges(Grid grid, Action<int, int, int> mark)
-    {
-        foreach (var (alongX, alongZ, acrossX, acrossZ) in new[] { (1, 0, 0, 1), (1, 0, 0, -1), (0, 1, 1, 0), (0, 1, -1, 0) })
-            Runs(grid, alongX, alongZ, StraightRun,
-                (x, z) => grid.At(x, z) is { } upper && grid.At(x + acrossX, z + acrossZ) is { } lower && upper > lower
+        foreach (var (along, across) in new[] { (Side.East, Side.South), (Side.East, Side.North), (Side.South, Side.East), (Side.South, Side.West) })
+            Runs(Lines(grid.Bounds, along.Outward()), StraightRun,
+                cell => grid.At(cell) is { } upper && grid.At(cell.Toward(across)) is { } lower && upper > lower
                     ? (upper, lower) : null, mark);
-        foreach (var (alongX, alongZ, sideX, sideZ) in new[] { (1, 1, 1, -1), (1, 1, -1, 1), (1, -1, 1, 1), (1, -1, -1, -1) })
-            Runs(grid, alongX, alongZ, DiagonalRun,
-                (x, z) => grid.At(x, z) is { } upper && grid.At(x + sideX, z) is { } one && grid.At(x, z + sideZ) is { } other
-                    && one < upper && other < upper ? (upper, 0) : null, mark);
+        foreach (var (toX, toZ) in new[] { (Side.East, Side.South), (Side.East, Side.North) })
+            foreach (var (sideX, sideZ) in new[] { (toX, toZ.Opposite()), (toX.Opposite(), toZ) })
+                Runs(Lines(grid.Bounds, default(Column).Toward(toX).Toward(toZ)), DiagonalRun,
+                    cell => grid.At(cell) is { } upper && grid.At(cell.Toward(sideX)) is { } one && grid.At(cell.Toward(sideZ)) is { } other
+                        && one < upper && other < upper ? (upper, 0) : null, mark);
     }
 
-    /// <summary>Walk every line of the grid in one direction and mark each run of cells whose key is the same
-    /// and not null, <paramref name="least"/> cells long or more, with the run's length.</summary>
-    private static void Runs(Grid grid, int alongX, int alongZ, int least,
-        Func<int, int, (int, int)?> key, Action<int, int, int> mark)
+    private static void Runs(IEnumerable<IEnumerable<Column>> lines, int least,
+        Func<Column, (int, int)?> key, Action<Column, int> mark)
     {
-        foreach (var (startX, startZ) in Starts(grid, alongX, alongZ))
+        foreach (var line in lines)
         {
             var run = new List<Column>();
             (int, int)? held = null;
             void Close()
             {
-                if (run.Count >= least) foreach (var (x, z) in run) mark(x, z, run.Count);
+                if (run.Count >= least) foreach (var cell in run) mark(cell, run.Count);
                 run.Clear();
             }
-            for (int x = startX, z = startZ; x >= 0 && z >= 0 && x < grid.Width && z < grid.Depth; x += alongX, z += alongZ)
+            foreach (var cell in line)
             {
-                var here = key(x, z);
+                var here = key(cell);
                 if (here is null || here != held) Close();
                 held = here;
-                if (here is not null) run.Add((x, z));
+                if (here is not null) run.Add(cell);
             }
             Close();
         }
     }
 
-    private static IEnumerable<Column> Starts(Grid grid, int alongX, int alongZ)
+    private static IEnumerable<IEnumerable<Column>> Lines(ColumnRect bounds, Column step)
     {
-        if (alongZ == 0) { for (var z = 0; z < grid.Depth; z++) yield return (0, z); yield break; }
-        if (alongX == 0) { for (var x = 0; x < grid.Width; x++) yield return (x, 0); yield break; }
-        var startZ = alongZ > 0 ? 0 : grid.Depth - 1;
-        for (var x = 0; x < grid.Width; x++) yield return (x, startZ);
-        for (var z = 0; z < grid.Depth; z++)
-            if (z != startZ) yield return (0, z);
+        return bounds.Cells().Where(cell => !bounds.Contains(cell.Shifted(-step.X, -step.Z))).Select(From);
+
+        IEnumerable<Column> From(Column start)
+        {
+            for (var cell = start; bounds.Contains(cell); cell = cell.Shifted(step.X, step.Z)) yield return cell;
+        }
     }
 
-    /// <summary>The treads of even staircases along x and along z: runs of one height bounded on both sides by
-    /// a rise or fall of one block in the same direction, <see cref="StairTreads"/> or more of one length in a
-    /// row, each <see cref="StairShortestTread"/> or longer.</summary>
-    private static void EvenStairs(Grid grid, Action<int, int, int> mark)
+    private static void EvenStairs(Grid grid, Action<Column, int> mark)
     {
-        foreach (var alongX in new[] { true, false })
-        {
-            var lines = alongX ? grid.Depth : grid.Width;
-            var length = alongX ? grid.Width : grid.Depth;
-            for (var line = 0; line < lines; line++)
+        foreach (var along in new[] { Side.East, Side.South })
+            foreach (var line in Lines(grid.Bounds, along.Outward()).Select(cells => cells.ToList()))
             {
-                Column Cell(int at) => alongX ? (at, line) : (line, at);
                 var flats = new List<(int From, int To, int? Top)>();
                 var from = 0;
-                for (var at = 1; at <= length; at++)
-                    if (at == length || grid.At(Cell(at).X, Cell(at).Z) != grid.At(Cell(from).X, Cell(from).Z))
+                for (var at = 1; at <= line.Count; at++)
+                    if (at == line.Count || grid.At(line[at]) != grid.At(line[from]))
                     {
-                        flats.Add((from, at - 1, grid.At(Cell(from).X, Cell(from).Z)));
+                        flats.Add((from, at - 1, grid.At(line[from])));
                         from = at;
                     }
                 for (var first = 0; first + 1 < flats.Count;)
@@ -363,43 +315,39 @@ public static class GroundArtefacts
                         if (end - lead + 1 >= StairTreads && tread >= StairShortestTread)
                             for (var index = lead; index <= end; index++)
                                 for (var at = treads[index].From; at <= treads[index].To; at++)
-                                    mark(Cell(at).X, Cell(at).Z, tread);
+                                    mark(line[at], tread);
                         lead = end + 1;
                     }
                     first = last;
                 }
             }
-        }
     }
 
-    /// <summary>The surface as a dense grid over its bounds, a column that is not ground left empty.</summary>
     private sealed class Grid
     {
-        public required int MinX { get; init; }
-        public required int MinZ { get; init; }
-        public required int Width { get; init; }
-        public required int Depth { get; init; }
-        public required int?[] Tops { get; init; }
+        private readonly int?[] _tops;
+        private readonly bool[] _held;
 
-        /// <summary>Whether the surface holds a column at each cell, ground or not.</summary>
-        public required bool[] Held { get; init; }
+        private Grid(ColumnRect bounds) => (Bounds, _tops, _held) = (bounds, new int?[bounds.Area], new bool[bounds.Area]);
 
-        public int? At(int x, int z) => x < 0 || z < 0 || x >= Width || z >= Depth ? null : Tops[z * Width + x];
+        public ColumnRect Bounds { get; }
 
-        public bool Holds(int x, int z) => x >= 0 && z >= 0 && x < Width && z < Depth && Held[z * Width + x];
+        /// <summary>The top of a column of ground, or null for any other.</summary>
+        public int? At(Column cell) => Bounds.Contains(cell) ? _tops[Bounds.IndexOf(cell)] : null;
+
+        /// <summary>Whether the surface holds the column, ground or not.</summary>
+        public bool Holds(Column cell) => Bounds.Contains(cell) && _held[Bounds.IndexOf(cell)];
 
         public static Grid Of(IReadOnlyDictionary<Column, int> surface, Func<int, int, bool>? isGround)
         {
-            var bounds = ColumnRect.Around(surface.Keys);
-            int minX = bounds.MinX, minZ = bounds.MinZ, width = bounds.Width, depth = bounds.Depth;
-            var tops = new int?[width * depth];
-            var held = new bool[width * depth];
-            foreach (var ((x, z), top) in surface)
+            var grid = new Grid(ColumnRect.Around(surface.Keys));
+            foreach (var (cell, top) in surface)
             {
-                held[(z - minZ) * width + (x - minX)] = true;
-                if (isGround is null || isGround(x, z)) tops[(z - minZ) * width + (x - minX)] = top;
+                var index = grid.Bounds.IndexOf(cell);
+                grid._held[index] = true;
+                if (isGround is null || isGround(cell.X, cell.Z)) grid._tops[index] = top;
             }
-            return new Grid { MinX = minX, MinZ = minZ, Width = width, Depth = depth, Tops = tops, Held = held };
+            return grid;
         }
     }
 }

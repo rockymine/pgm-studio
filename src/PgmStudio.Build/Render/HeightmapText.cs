@@ -6,10 +6,79 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
+/// <summary>The board sampled one block per square of <see cref="Every"/> blocks, its top-left corner, as a text grid prints it.</summary>
+public sealed record SampledCells
+{
+    private const int Coarsest = 8;
+
+    private readonly Frame _frame;
+
+    private SampledCells(ColumnRect extent, int every)
+    {
+        (Every, _frame) = (Math.Clamp(every, 1, Coarsest), new Frame((extent.MinX, extent.MinZ)));
+        Cells = ColumnRect.Around([CellOf((extent.MinX, extent.MinZ)), CellOf((extent.LastX, extent.LastZ))]);
+    }
+
+    /// <summary>The cells over a surface that holds at least one column.</summary>
+    public static SampledCells Of(IReadOnlyDictionary<Column, int> surface, int every) => new(ColumnRect.Around(surface.Keys), every);
+
+    /// <summary>The blocks a cell is across.</summary>
+    public int Every { get; }
+
+    /// <summary>The cells, counted from 0, 0.</summary>
+    public ColumnRect Cells { get; }
+
+    /// <summary>The block the first cell samples.</summary>
+    public Column First => _frame.Origin;
+
+    /// <summary>The first and last block sampled on each axis, as the title of a text grid ends.</summary>
+    public string Extent
+    {
+        get
+        {
+            var last = Block((Cells.LastX, Cells.LastZ));
+            return $"x {First.X}..{last.X} across, z {First.Z}..{last.Z} down\n";
+        }
+    }
+
+    /// <summary>The block a cell samples.</summary>
+    public Column Block(Column cell) => _frame.ToMap(cell.FirstBlock(Every));
+
+    /// <summary>The cell a block lies in, inside <see cref="Cells"/> or not.</summary>
+    public Column CellOf(Column block)
+    {
+        var local = _frame.ToLocal(block);
+        return Column.CellHolding(local.X, local.Z, Every);
+    }
+
+    /// <summary>Prints the spawn point and the goals over the cells they lie in.</summary>
+    public void Mark(char[] glyphs, IReadOnlyList<(string Kind, int X, int Z)> markers)
+    {
+        foreach (var marker in markers)
+            if (CellOf((marker.X, marker.Z)) is var cell && Cells.Contains(cell))
+                glyphs[Cells.IndexOf(cell)] = marker.Kind == PieceKinds.Spawn ? '@' : '!';
+    }
+
+    /// <summary>Writes one character a cell under a ruler, each row opened with its z.</summary>
+    public void Write(System.Text.StringBuilder text, char[] glyphs) =>
+        TextGrid.Frame(text, First.X, First.Z, Cells.Width, Cells.Depth, Every, (col, row) => glyphs[Cells.IndexOf((col, row))]);
+
+    /// <summary>What a text grid prints over ground that carries a house or a fluid, or null for open ground.</summary>
+    public static Func<Column, char?> Standing(WorldProvenance provenance)
+    {
+        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
+        return block => topOnGround(block.X, block.Z)?.Piece switch
+        {
+            { Built: true } => 'H',
+            { Kind: PieceKinds.Fluid } => '~',
+            _ => null,
+        };
+    }
+}
+
 /// <summary>The ground height as characters, one band per sampled cell, with houses, fluids, spawns and goals printed over it.</summary>
 public static class HeightmapText
 {
-    /// <summary><c>0-9a-z</c> — the alphabet a height band is spelled in.</summary>
     private const int Bands = 36;
 
     /// <summary>The heights as text, or null where the board has no ground column.</summary>
@@ -17,50 +86,26 @@ public static class HeightmapText
         IReadOnlyList<(string Kind, int X, int Z)> markers, int every)
     {
         if (surface.Count == 0) return null;
-        every = Math.Clamp(every, 1, 8);
-
-        var extent = ColumnRect.Around(surface.Keys);
-        int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
+        var sampled = SampledCells.Of(surface, every);
         int low = surface.Values.Min(), high = surface.Values.Max();
         var band = Math.Max(1, (int)Math.Ceiling((high - low + 1) / (double)Bands));
 
-        var width = (maxX - minX) / every + 1;
-        var height = (maxZ - minZ) / every + 1;
-        var glyph = new char[width, height];
-
-        var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
-        for (var row = 0; row < height; row++)
-            for (var col = 0; col < width; col++)
-            {
-                int x = minX + col * every, z = minZ + row * every;
-                glyph[col, row] = surface.TryGetValue((x, z), out var elevation)
-                    ? TextGrid.Base36(Math.Min(Bands - 1, (elevation - low) / band)) : ' ';
-
-                var owner = topOnGround(x, z)?.Piece;
-                if (owner?.Built == true)
-                    glyph[col, row] = 'H';
-                else if (owner?.Kind == PieceKinds.Fluid)
-                    glyph[col, row] = '~';
-            }
-
-        foreach (var marker in markers)
-        {
-            var col = FloorDiv(marker.X - minX, every);
-            var row = FloorDiv(marker.Z - minZ, every);
-            if (col < 0 || col >= width || row < 0 || row >= height) continue;
-            glyph[col, row] = marker.Kind == PieceKinds.Spawn ? '@' : '!';
-        }
+        var standing = SampledCells.Standing(provenance);
+        char[] glyphs =
+        [
+            .. sampled.Cells.Cells().Select(sampled.Block).Select(block => standing(block)
+                ?? (surface.TryGetValue(block, out var elevation) ? TextGrid.Base36(Math.Min(Bands - 1, (elevation - low) / band)) : ' ')),
+        ];
+        sampled.Mark(glyphs, markers);
 
         var text = new System.Text.StringBuilder();
-        text.Append($"HEIGHTMAP  1 char = {every}x{every} blocks (the top-left block of each)  ")
-            .Append($"x {minX}..{minX + (width - 1) * every} across, z {minZ}..{minZ + (height - 1) * every} down\n");
+        text.Append($"HEIGHTMAP  1 char = {sampled.Every}x{sampled.Every} blocks (the top-left block of each)  ")
+            .Append(sampled.Extent);
         text.Append($"KEY  char = ground height above y{low} in bands of {band} block(s): ")
             .Append($"0 = y{low}..{low + band - 1}, 1 = …; H house or hall  ~ water or lava  @ spawn point  ")
             .Append("! goal  space = void\n");
-        TextGrid.Frame(text, minX, minZ, width, height, every, (col, row) => glyph[col, row]);
+        sampled.Write(text, glyphs);
         text.Append($"low y{low}, high y{high}, range {high - low}\n");
         return text.ToString();
     }
-
-    private static int FloorDiv(int value, int by) => (int)Math.Floor(value / (double)by);
 }
