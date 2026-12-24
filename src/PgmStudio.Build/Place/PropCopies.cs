@@ -1,4 +1,5 @@
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.World;
 
@@ -20,13 +21,13 @@ public sealed record PropCopies<T>(T Prop, IReadOnlyList<Piece> Pieces) where T 
 /// <summary>Finds the copies of a statement in the piece list.</summary>
 public static class PropCopies
 {
-    /// <summary>The pieces in runs that share one statement and one operation, in their order.</summary>
+    /// <summary>The pieces in runs of one statement and one operation, the pieces of a ground being one run.</summary>
     public static IEnumerable<IReadOnlyList<Piece>> Runs(IEnumerable<Piece> pieces, Func<Piece, object> operation)
     {
         List<Piece> run = [];
         foreach (var piece in pieces)
         {
-            if (run.Count > 0 && (!operation(run[0]).Equals(operation(piece)) || !ReferenceEquals(run[0].Settings, piece.Settings)))
+            if (run.Count > 0 && (!operation(run[0]).Equals(operation(piece)) || !OneStatement(run[0], piece)))
             {
                 yield return run;
                 run = [];
@@ -35,6 +36,9 @@ public static class PropCopies
         }
         if (run.Count > 0) yield return run;
     }
+
+    private static bool OneStatement(Piece one, Piece other) =>
+        ReferenceEquals(one.Settings, other.Settings) || one.Settings is GroundSettings && other.Settings is GroundSettings;
 
     /// <summary>The props of one kind among <paramref name="pieces"/>, each with its copies.</summary>
     public static IEnumerable<PropCopies<T>> Among<T>(IEnumerable<Piece> pieces) where T : PlacedProp =>

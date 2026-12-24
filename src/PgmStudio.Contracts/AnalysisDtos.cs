@@ -207,10 +207,10 @@ public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] stri
 
 /// <summary>What the checks of the Export phase of Configure found on one map, and whether it exports.</summary>
 /// <param name="IntentMap">False for a map imported with its own <c>map.xml</c>.</param>
-/// <param name="ExportReady">Whether no gate of the export refuses.</param>
-/// <param name="Findings">Every finding of the checks; a refusal names its gate.</param>
+/// <param name="ExportReady">Whether nothing refuses the export.</param>
+/// <param name="Findings">Every finding of the checks.</param>
 /// <param name="Unasked">The checks that did not answer, each with why.</param>
-/// <param name="Log">What the map holds and which checks found nothing.</param>
+/// <param name="Log">What the map holds, in words.</param>
 /// <param name="Traversability">The connectivity read the mini-map draws.</param>
 /// <param name="BuildZone">The middle build zone against the front, or null where unread.</param>
 public sealed record PreflightDto(

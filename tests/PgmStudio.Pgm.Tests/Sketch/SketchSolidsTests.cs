@@ -137,7 +137,7 @@ public sealed class SketchSolidsTests
         var column = Of(layout, "ground").Where(segment => segment.X == 20 && segment.Z == 20)
                                          .OrderBy(segment => segment.YFloor).Select(segment => (segment.YFloor, segment.YTop)).ToList();
         await Assert.That(column).IsEquivalentTo([(0, 10), (14, 20)]);
-        await Assert.That(SketchRasterizer.StackedInOneLayer(layout)).IsEmpty().Because("a solid loses nothing to a taller shape");
+        await Assert.That(SketchLayoutCheck.StackedInOneLayer(layout)).IsEmpty().Because("a solid loses nothing to a taller shape");
     }
 
     [Test]

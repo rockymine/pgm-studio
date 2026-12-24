@@ -7,7 +7,6 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Criteria;
 
 namespace PgmStudio.Export.Tests;

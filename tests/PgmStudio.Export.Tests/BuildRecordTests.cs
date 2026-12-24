@@ -225,4 +225,38 @@ public sealed class BuildRecordTests
         await Assert.That(built.World.GetBlock(0, 7, 0).Id).IsEqualTo(0);
         await Assert.That(built.Provenance.BlockAt(0, 7, 0)).IsNull();
     }
+
+    private static string OnField(string shapes, string layer) => $$$"""
+        {"things":[{"id":"kiln","kind":"object"}],"layers":[
+          {"id":"ground","base_y":0,"layout":{"shapes":[
+            {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":9}{{{shapes}}}],
+           "groups":[{"id":"land","mirrors":false,"shapeIds":["field"]}]}},
+          {"id":"kiln-base",{{{layer}}},"layout":{"shapes":[
+            {"id":"base","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":4,"max_z":4,"floor":4,"height":8}],
+           "groups":[{"id":"kiln","mirrors":false,"shapeIds":["base"]}]}}]}
+        """;
+
+    [Test]
+    public async Task A_shape_that_lowers_its_layer_leaves_the_courses_another_layer_holds()
+    {
+        const string Dock = """,{"id":"dock","type":"rectangle","operation":"add","min_x":-6,"min_z":-6,"max_x":10,"max_z":10,"height_mode":"level","height":3}""";
+        var record = WorldBuilder.Build(OnField(Dock, "\"base_y\":0,\"thing\":\"kiln\""), new MapIntent()).Provenance;
+
+        await Assert.That(record.BlockAt(-4, 5, -4)).IsNull();
+        for (var y = 4; y < 12; y++)
+            await Assert.That(record.BlockAt(2, y, 2)?.Piece).IsEqualTo(new PieceId(PieceKinds.Object, "kiln", 0));
+    }
+
+    [Test]
+    [Arguments("\"base_y\":0,\"seat\":\"ground\",\"thing\":\"kiln\"", PieceKinds.Object, "kiln")]
+    [Arguments("\"base_y\":20,\"seat\":\"ground\"", PieceKinds.Shape, "base")]
+    public async Task Ground_cut_for_a_seated_layer_is_cut_by_what_is_seated(string layer, string kind, string unit)
+    {
+        const string Rise = """,{"id":"rise","type":"rectangle","operation":"add","min_x":2,"min_z":0,"max_x":10,"max_z":4,"height":20}""";
+        var record = WorldBuilder.Build(OnField(Rise, layer), new MapIntent()).Provenance;
+
+        var cut = record.Steps.Where(step => step.Stage == BuildStages.Ground && step.Removed.Any(part => part.Columns.GetValueOrDefault((2, 2)).Contains(18))).ToList();
+        await Assert.That(cut.Select(step => step.Piece)).IsEquivalentTo([new PieceId(kind, unit, 0)]);
+        await Assert.That(record.Steps.Select(step => step.Piece.Kind)).DoesNotContain(PieceKinds.Ground);
+    }
 }

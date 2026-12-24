@@ -23,7 +23,7 @@ public static class HouseOperations
         dressing.Answers.AddRange(house.Check().Select(finding => finding with { Message = $"{HouseSite.Word} '{house.Id}': {finding.Message}", Subjects = [house.Id] }));
         var claims = dressing.Claims(copies);
         var seats = copies.Pieces.Select(piece => HouseSite.Of(dressing.Context, piece)!).ToList();
-        if ((seats.Select(seat => seat.Declines(dressing.Context, claims, dressing.Answers)).FirstOrDefault(decline => decline is not null)
+        if ((seats.Select(seat => seat.Declines(dressing.Context, site.Log, claims, dressing.Answers)).FirstOrDefault(decline => decline is not null)
             ?? Closes(dressing, house, seats)) is { } declined)
         {
             dressing.Answers.Add(declined);
@@ -70,7 +70,7 @@ public static class HouseOperations
         if (dig.Cleared.Count > 0)
             Commit.Write(site.World, site.Log, BuildOperations.Change, house, [(null, [.. dig.Cleared.Select(place => new LaidBlock(place.X, place.Y, place.Z, Blocks.Air, 0))])]);
         site.Lay(seat.Piece);
-        dressing.Stamps.Add(new PropStamp(house, [.. BlockRead.Among(site.World, site.Log.BlocksOf(house)
+        dressing.Stamps.Add(new StatedPiece(house, [.. BlockRead.Among(site.World, site.Log.BlocksOf(house)
             .SelectMany(column => column.Value.Courses().Select(y => new BlockPlace(column.Key.X, y, column.Key.Z))), _ => true)
             .Select(block => new LaidBlock(block.At.X, block.At.Y, block.At.Z, block.Id, block.Data))]));
         dressing.Raise(seat.Piece, listed: false);

@@ -1,7 +1,8 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Export.Authors;
 
 /// <summary>
 /// Simplifies a real island's outline into an editable <see cref="SketchLayout"/>: the <b>Douglas-Peucker

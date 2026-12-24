@@ -50,7 +50,7 @@ public sealed class MeasureCatalogueTests
     {
         var found = MeasureCatalogue.All.Select(row => row.Asked.Found).OfType<string>().ToHashSet();
         await Assert.That(found.SetEquals(MeasuredPlaces.All)).IsTrue();
-        await Assert.That(MeasuredPlaces.All.Length).IsEqualTo(69);
+        await Assert.That(MeasuredPlaces.All.Length).IsEqualTo(70);
     }
 
     [Test]

@@ -16,10 +16,13 @@ public static class Distance
     /// <summary>How much farther from the mirror's centre a piece stands than a region's middle, along its longer side.</summary>
     public static double Behind(StatedRect piece, StatedRect region, Fold mirror)
     {
-        var (at, middle, centre) = region.Rect.Depth >= region.Rect.Width
+        var (at, middle, centre) = LongerAlongZ(region)
             ? (piece.Middle.Z, region.Middle.Z, mirror.CenterZ) : (piece.Middle.X, region.Middle.X, mirror.CenterX);
         return Math.Abs(at - centre) - Math.Abs(middle - centre);
     }
+
+    /// <summary>Whether the longer side of <paramref name="region"/> runs along z, as for a square.</summary>
+    public static bool LongerAlongZ(StatedRect region) => region.Rect.Depth >= region.Rect.Width;
 
     /// <summary>How two pieces lie to each other: the steps, the straight distance and the faces between their blocks.</summary>
     public static BlockRelation Between(WorldProvenance record, PieceId first, PieceId second) =>
@@ -83,19 +86,35 @@ public static class Distance
         return nearest;
     }
 
+    /// <summary>The farthest move <see cref="Clear"/> looks for, in blocks.</summary>
+    public const int ClearReach = 32;
+
+    /// <summary>The shortest straight move at the same height that parts a piece from every other of <paramref name="kind"/>, or null.</summary>
+    public static (Side Side, int Blocks)? Clear(Space space, PieceId piece, string kind) =>
+        Enumerable.Range(1, ClearReach).SelectMany(blocks => Sides.All.Select(side => (Side: side, Blocks: blocks)))
+            .Where(move => Touching(space, piece, kind, new Column(0, 0).Toward(move.Side, move.Blocks)) is null)
+            .Select(move => ((Side, int)?)move).FirstOrDefault();
+
     /// <summary>The first piece of <paramref name="kind"/> that <paramref name="piece"/> shares a block or a face with, and where, or null.</summary>
-    public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId piece, string kind)
+    /// <param name="space">What may be read.</param>
+    /// <param name="piece">The piece asked.</param>
+    /// <param name="kind">The kind of the other piece.</param>
+    /// <param name="moved">How far the piece is read from where it stands.</param>
+    public static (PieceId Piece, BlockPlace At)? Touching(Space space, PieceId piece, string kind, Column moved = default)
     {
         var (record, before) = (space.Record, space.Record.Before);
-        foreach (var (cell, own) in record.WholeOf(piece).OrderBy(column => column.Key))
+        foreach (var (stood, own) in record.WholeOf(piece).OrderBy(column => column.Key))
+        {
+            var cell = stood.Shifted(moved.X, moved.Z);
             foreach (var near in cell.Beside().Prepend(cell))
             {
-                var reach = near == (Column)cell ? own.Union(own.Up()).Union(own.Down()) : own;
+                var reach = near == cell ? own.Union(own.Up()).Union(own.Down()) : own;
                 var standing = record.StackAt(near.X, near.Z).Concat(before == record ? [] : before.StackAt(near.X, near.Z));
                 foreach (var held in standing)
                     if (record.WholePieceOf(held.Piece) is var other && other.Kind == kind && other != piece && held.Courses.Intersect(reach) is { IsEmpty: false } met)
                         return (other, (near.X, met.Lowest, near.Z));
             }
+        }
         return null;
     }
 

@@ -5,8 +5,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Sketch;
 
-/// <summary>The rules of a sketch ground's making, asked of every stage of its history at the <c>Ground</c>
-/// station. Served by <c>GET /api/rules</c> from the docstrings here, the way every gate family's are.</summary>
+/// <summary>The rules of a sketch ground's making, asked of every stage of its history.</summary>
 public static class GroundRules
 {
     /// <summary>A stage of the ground cuts ground it may not cut: a mesh any ground, a lofted side the ground of
@@ -31,7 +30,7 @@ public static class GroundRules
     public const string OffTheLand = "GS3";
 }
 
-/// <summary>One step of a sketch ground's history as the <see cref="CheckStation.Ground"/> station reads it, with what it cut and the land.</summary>
+/// <summary>One step of a sketch ground's history as its checks read it, with what it cut and the land.</summary>
 public sealed record GroundStage(GroundMove Step)
 {
     private static readonly IReadOnlyDictionary<Column, IReadOnlyList<GroundMove>> NoCut =

@@ -38,7 +38,7 @@ public sealed record StageWool(IReadOnlySet<Column> Overriding)
     public void Paint(BuildSite site)
     {
         var lastBy = new Dictionary<Column, string>();
-        foreach (var move in site.Ground.Moves)
+        foreach (var move in site.Ground.WholeMoves())
             foreach (var cell in move.Columns) lastBy[cell] = move.Kind;
 
         var painted = new OrderedDictionary<string, List<LaidBlock>>();

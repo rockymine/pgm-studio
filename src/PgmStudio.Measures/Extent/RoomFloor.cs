@@ -1,4 +1,5 @@
 using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Minecraft.Palette;
@@ -39,6 +40,22 @@ public static class RoomFloor
 
     /// <summary>How many blocks ahead of a door a wall across the way is looked for.</summary>
     public const int AheadReach = 10;
+
+    /// <summary>The strip before a door that holds <paramref name="column"/>, with its reach, in words, or null for none.</summary>
+    /// <param name="record">The record the doors are read from.</param>
+    /// <param name="approaches">The columns of every strip.</param>
+    /// <param name="column">The column asked.</param>
+    public static string? ApproachAt(WorldProvenance record, Columns approaches, Column column)
+    {
+        var strips = Fronts(record).Select(front =>
+        {
+            var end = column;
+            while (approaches.Contains(end)) end = end.Toward(front.Side, 1);
+            return (Front: front, Reach: -front.Face.InFrom(front.Side, end) - 1);
+        });
+        return strips.Where(strip => strip.Front.Lane(new DoorReach(Math.Max(0, strip.Reach), 0)).Contains(column)).OrderBy(strip => strip.Reach).FirstOrDefault()
+            is { Front: { } front, Reach: var reach } ? $"the strip before the {front.Side.Word()} door of {front.Room} reaches {reach} blocks out" : null;
+    }
 
     /// <summary>How far to each side of a room a way round a wall is followed.</summary>
     public const int BesideReach = 20;

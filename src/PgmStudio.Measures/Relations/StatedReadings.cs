@@ -30,7 +30,13 @@ internal static class StatedReadings
 
     internal static IEnumerable<Reading>? Behind(Space space, Subject subject, Other? against, int broken) =>
         space.Mirror is not { } mirror ? null
-            : Between(space, subject, against, (rect, other) => Distance.Behind(rect, other, mirror), "{0} blocks behind the middle of the {1}");
+            : Between(space, subject, against, (rect, other) => Distance.Behind(rect, other, mirror), "")?.Select(read => read with { Says = Behind(space.Layout!.At(read.Against!.Value), read) });
+
+    private static string Behind(StatedRect region, Reading read)
+    {
+        var middle = Distance.LongerAlongZ(region) ? $"z {region.Middle.Z}" : $"x {region.Middle.X}";
+        return FormattableString.Invariant($"{Math.Abs(Math.Round(read.Value!.Value, 2))} blocks {(read.Value < 0 ? "in front of" : "behind")} the middle of the {read.Against?.Word}, which is taken along its longer side at {middle}");
+    }
 
     private static IEnumerable<Reading>? Of(Space space, Subject subject, Func<StatedRect, double> read, string words) =>
         space.Layout is { } layout && subject.Number is not null ? [Taken(read(layout.At(subject)), words, null)] : null;

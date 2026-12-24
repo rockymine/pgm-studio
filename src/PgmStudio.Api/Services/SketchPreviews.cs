@@ -4,7 +4,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Export;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Services;
 

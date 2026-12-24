@@ -473,11 +473,11 @@ public sealed class SketchRasterizerTests
         var storeys = SketchLayout.Parse(Board(""));
         var made = SketchLayout.Parse(Board("\"thing\":\"thing\","));
 
-        await Assert.That(SketchRasterizer.OverlappingLayerSpans(storeys).Count).IsGreaterThan(0);
-        await Assert.That(SketchRasterizer.OverlappingLayerSpans(made)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(storeys).Count).IsGreaterThan(0);
+        await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(made)).IsEmpty();
 
-        await Assert.That(SketchRasterizer.DetachedMasses(storeys).Count).IsGreaterThan(0);
-        await Assert.That(SketchRasterizer.DetachedMasses(made)).IsEmpty();
+        await Assert.That(SketchLayoutCheck.DetachedMasses(storeys).Count).IsGreaterThan(0);
+        await Assert.That(SketchLayoutCheck.DetachedMasses(made)).IsEmpty();
     }
 
     /// <summary>A shape held against the modifier stack keeps its own top on <b>both</b> sides of a mirrored

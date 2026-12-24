@@ -21,7 +21,7 @@ public static class Decorator
         var map = PieceReader.Read(new MapIntent { Symmetry = context.Symmetry }, options, BuildGround.Of([]));
         var terrain = new BuiltTerrain(world, record ?? new WorldProvenance(), context.SurfaceTop, new Dictionary<string, IReadOnlyDictionary<Column, int>>(),
             new Dictionary<string, IReadOnlyDictionary<Column, int>>());
-        var site = new BuildSite(map, terrain, new Standing(map.Intent, terrain.Record));
+        var site = new BuildSite(map, world, terrain.Record, new Standing(map.Intent, terrain.Record)) { Terrain = terrain };
         site.Dress(context);
         BuildLoop.Run(site, BuildStages.Fluids);
         BuildLoop.Run(site, BuildStages.Populate);

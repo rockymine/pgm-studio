@@ -12,15 +12,10 @@ src/PgmStudio.Api/Services/PartBands.cs	PartBands.Of(IEnumerable<RoofStyleBandRo
 src/PgmStudio.Api/Services/PartBands.cs	PartBands.Of(IEnumerable<RoomStyleBandRow>,IReadOnlyDictionary<long,StyleRow>)	1
 src/PgmStudio.Api/Services/PartBands.cs	PartBands.Of(IEnumerable<StoreyStyleBandRow>,IReadOnlyDictionary<long,StyleRow>)	1
 src/PgmStudio.Api/Services/PlayerLookup.cs	PlayerLookup.LooksLikeUuid(string)	1
-src/PgmStudio.Api/Services/SketchFinishWrite.cs	SketchFinishWrite.Root(string?)	1
-src/PgmStudio.Api/Services/SketchThemeWrite.cs	SketchThemeWrite.Root(string?)	1
 src/PgmStudio.Api/Services/WorldFolderImport.cs	WorldFolderImport.Refuse(int,string,string,string,string?)	1
 src/PgmStudio.Api/Services/WorldUrlImport.cs	WorldUrlImport.Refuse(int,string,string,string,string?)	1
 src/PgmStudio.Build/Painting/BiomeField.cs	BiomeHash.Of(IEnumerable<byte>)	1
 src/PgmStudio.Build/Painting/TerrainTheme.cs	MaterialHash.Of(IEnumerable<T>)	1
-src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
-src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1
-src/PgmStudio.Build/Sketch/SketchGeometryEdit.cs	SketchGeometryEdit.Root(string?)	1
 src/PgmStudio.Client/Components/Forms/AuthorsEditor.razor.cs	AuthorsEditor.LooksLikeUuid(string)	1
 src/PgmStudio.Client/Features/Configure/AuthoringContext.cs	AuthoringContext.D(JsonObject?,string)	1
 src/PgmStudio.Client/Features/Configure/CoreAuthoring.cs	CoreAuthoring.Identity(JsonObject)	1
@@ -73,3 +68,5 @@ src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateBoulderAsync(Bou
 src/PgmStudio.Data/Theme/PropStyleStore.cs	PropStyleStore.CreateTreeAsync(TreeStyleRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateBiomeAsync(BiomePatternRow,CancellationToken)	1
 src/PgmStudio.Data/Theme/ThemeStore.cs	ThemeStore.CreateStyleAsync(StyleRow,CancellationToken)	1
+src/PgmStudio.Export/Authors/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfGroup(JsonArray,string)	1
+src/PgmStudio.Export/Authors/SketchGeometryEdit.cs	SketchGeometryEdit.IndexOfShape(JsonArray,string)	1

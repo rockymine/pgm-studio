@@ -1,3 +1,4 @@
+using PgmStudio.Build.Sketch;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -5,7 +6,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// The sketch layout wire model — the authoring blob (<c>{setup, layers:[{id, name, base_y,
@@ -31,6 +32,9 @@ public sealed class SketchLayout
     /// <summary>Every piece drawn from layers, by id; an enclosure is derived and never stated here.</summary>
     [JsonPropertyName("things"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SketchPiece>? DrawnPieces { get; set; }
+
+    /// <summary>The kind stated for the piece <paramref name="id"/>, an object where none is stated.</summary>
+    public string KindOf(string id) => DrawnPieces?.Find(piece => piece.Id == id)?.Kind ?? PieceKinds.Object;
 
     /// <summary>The terrain themes this map paints with, id → the theme JSON the painter deserializes. Held
     /// as snapshots rather than library ids, so editing a library row never repaints a shipped map. Absent on
