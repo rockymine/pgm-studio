@@ -2,5 +2,3 @@
 # file	member	count: the hits this rule still owes; written by codecheck debts words, and a line may only fall
 src/PgmStudio.Client/Features/Sketch/SketchTool.Layout.cs	SketchTool.DrawSteps	1
 src/PgmStudio.Client/Pages/Design.razor.cs	Design.FlowSteps	1
-src/PgmStudio.Render/Eye/BlockFaces.cs	BlockFaces.Dyes	1
-src/PgmStudio.Vocabulary/Words/WoolColors.cs	WoolColors.All	1

@@ -35,9 +35,10 @@ public static class WorldViews
     public static CellRaster PlanRaster(VoxelWorld world, BlockCuboid box, int cell = 9)
         => new(box.Width, box.Depth, cell, (column, row) =>
         {
+            var (x, z) = new Column(box.MinX, box.MinZ).Shifted(column, row);
             for (var y = box.LastY; y >= box.MinY; y--)
             {
-                var (id, data) = world.GetBlock(box.MinX + column, y, box.MinZ + row);
+                var (id, data) = world.GetBlock(x, y, z);
                 if (id != Blocks.Air) return Blocks.Hex(id, data);
             }
             return null;
@@ -48,7 +49,8 @@ public static class WorldViews
     public static string Slice(VoxelWorld world, BlockCuboid box, int y, int cell = 9)
         => SvgRaster.Raster(box.Width, box.Depth, cell, (column, row) =>
         {
-            var (id, data) = world.GetBlock(box.MinX + column, y, box.MinZ + row);
+            var (x, z) = new Column(box.MinX, box.MinZ).Shifted(column, row);
+            var (id, data) = world.GetBlock(x, y, z);
             return id == Blocks.Air ? null : Blocks.Hex(id, data);
         });
 
@@ -86,11 +88,11 @@ public static class WorldViews
            .Append($"width='{columns * cell}' height='{rows * cell}' shape-rendering='crispEdges' role='img'>");
 
         for (var y = box.LastY; y >= box.MinY; y--)
-            for (var x = box.MinX; x < box.MaxX; x++)
+            foreach (var (x, _) in box.Footprint.Strip(Side.North, -1).Cells())
             {
                 var (id, data) = world.GetBlock(x, y, z);
                 if (id == Blocks.Air) continue;
-                int column = x - box.MinX, row = box.LastY - y;
+                int column = box.Footprint.X.Offset(x), row = box.LastY - y;
                 var fill = Blocks.Hex(id, data);
                 foreach (var piece in BlockShapes.Of(id, data))
                     svg.Append(string.Create(CultureInfo.InvariantCulture,

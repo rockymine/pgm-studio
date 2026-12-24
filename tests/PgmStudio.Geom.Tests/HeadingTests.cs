@@ -109,4 +109,14 @@ public sealed class HeadingTests
             }
         await Assert.That(Heading.Turned(90, Turn.FlipX)).IsEqualTo(270.0).Within(1e-9);
     }
+
+    [Test]
+    public async Task Two_directions_cross_in_the_one_square_to_both()
+    {
+        await Assert.That(new Vec3(1, 0, 0).Cross(new Vec3(0, 1, 0))).IsEqualTo(new Vec3(0, 0, 1));
+        await Assert.That(new Vec3(0, 2, 0).Cross(new Vec3(3, 0, 0))).IsEqualTo(new Vec3(0, 0, -6));
+        var (one, other) = (new Vec3(1, 2, 3), new Vec3(-4, 5, 0.5));
+        await Assert.That(one.Cross(other).Dot(one)).IsEqualTo(0).Within(1e-12);
+        await Assert.That(one.Cross(other).Dot(other)).IsEqualTo(0).Within(1e-12);
+    }
 }

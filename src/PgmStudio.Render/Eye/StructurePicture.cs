@@ -37,22 +37,11 @@ public static class StructurePicture
     /// bounding sphere fits the frame's narrower side.</summary>
     public static EyeCamera Camera(BlockCuboid box, int pixelsWide, int pixelsHigh)
     {
-        double middleX = (box.MinX + box.MaxX) / 2.0, middleY = (box.MinY + box.MaxY) / 2.0,
-               middleZ = (box.MinZ + box.MaxZ) / 2.0;
-        var radius = 0.5 * Math.Sqrt((double)box.Width * box.Width + (double)box.Height * box.Height
-                                     + (double)box.Depth * box.Depth) * Breathing;
-
-        var halfAcross = Fov * Math.PI / 360;
-        var halfDown = Math.Atan(Math.Tan(halfAcross) * pixelsHigh / pixelsWide);
-        var distance = radius / Math.Sin(Math.Min(halfAcross, halfDown));
-
-        var yaw = Yaw * Math.PI / 180;
-        var pitch = Pitch * Math.PI / 180;
-        return new EyeCamera(
-            middleX + Math.Sin(yaw) * Math.Cos(pitch) * distance,
-            middleY + Math.Sin(pitch) * distance,
-            middleZ - Math.Cos(yaw) * Math.Cos(pitch) * distance,
-            Yaw, Pitch, Fov);
+        var radius = new Vec3(box.Width, box.Height, box.Depth).Length * 0.5 * Breathing;
+        var camera = new EyeCamera(0, 0, 0, Yaw, Pitch, Fov);
+        var distance = EyeScene.Lens.Of(camera, pixelsWide, Math.Min(pixelsWide, pixelsHigh)).DistanceToHold(radius);
+        var (x, y, z) = box.Middle() - Heading.Direction(Yaw, Pitch) * distance;
+        return camera with { X = x, Y = y, Z = z };
     }
 
     /// <summary>A copy holding only what stands inside <paramref name="box"/>, so the scene's own extent is the
@@ -60,8 +49,7 @@ public static class StructurePicture
     private static VoxelWorld Clipped(VoxelWorld world, BlockCuboid box)
     {
         var clipped = new VoxelWorld();
-        for (var x = box.MinX; x < box.MaxX; x++)
-        for (var z = box.MinZ; z < box.MaxZ; z++)
+        foreach (var (x, z) in box.Footprint.Cells())
             for (var y = Math.Max(0, box.MinY); y <= Math.Min(VoxelWorld.MaxHeight - 1, box.LastY); y++)
             {
                 var (id, data) = world.GetBlock(x, y, z);
@@ -69,8 +57,7 @@ public static class StructurePicture
             }
 
         // A biome is only kept for a chunk that holds a block, so the columns are tinted once every block is down.
-        for (var x = box.MinX; x < box.MaxX; x++)
-        for (var z = box.MinZ; z < box.MaxZ; z++)
+        foreach (var (x, z) in box.Footprint.Cells())
             clipped.SetBiome(x, z, world.GetBiome(x, z));
         return clipped;
     }

@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Render.Eye;
 
@@ -37,12 +38,6 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
                                          string? Front = null, Side Facing = Side.North)
 {
     private static readonly string[] Woods = ["oak", "spruce", "birch", "jungle", "acacia", "big_oak"];
-
-    private static readonly string[] Dyes =
-    [
-        "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
-        "silver", "cyan", "purple", "blue", "brown", "green", "red", "black",
-    ];
 
     private static readonly string[] Flowers =
     [
@@ -129,9 +124,9 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
         Blocks.Log or Blocks.Log2 => Log(id, data),
         Blocks.Leaves or Blocks.Leaves2 => Leaves(id, data),
         Blocks.Glass or Blocks.GlassPane => Cube("glass", "glass"),
-        Blocks.StainedGlass or Blocks.StainedGlassPane => Cube($"glass_{Dyes[data & 15]}", $"glass_{Dyes[data & 15]}"),
-        Blocks.Wool => Cube($"wool_colored_{Dyes[data & 15]}", $"wool_colored_{Dyes[data & 15]}"),
-        Blocks.StainedClay => Cube($"hardened_clay_stained_{Dyes[data & 15]}", $"hardened_clay_stained_{Dyes[data & 15]}"),
+        Blocks.StainedGlass or Blocks.StainedGlassPane => Cube($"glass_{WoolColors.All[data & 15]}", $"glass_{WoolColors.All[data & 15]}"),
+        Blocks.Wool => Cube($"wool_colored_{WoolColors.All[data & 15]}", $"wool_colored_{WoolColors.All[data & 15]}"),
+        Blocks.StainedClay => Cube($"hardened_clay_stained_{WoolColors.All[data & 15]}", $"hardened_clay_stained_{WoolColors.All[data & 15]}"),
         Blocks.DoubleStoneSlab or Blocks.StoneSlab => Slab(data),
         Blocks.DoubleWoodenSlab or Blocks.WoodenSlab => Cube($"planks_{Woods[(data & 7) % Woods.Length]}", $"planks_{Woods[(data & 7) % Woods.Length]}"),
         Blocks.DoubleRedSandstoneSlab or Blocks.RedSandstoneSlab => Cube("red_sandstone_top", (id, data) == (Blocks.DoubleRedSandstoneSlab, 8) ? "red_sandstone_top" : "red_sandstone_normal"),
@@ -151,7 +146,7 @@ public readonly record struct BlockFaces(string Top, string Side, FaceForm Form,
         Blocks.Ladder => Cube("ladder", "ladder"),
         Blocks.Vine => Cube("vine", "vine"),
         Blocks.LilyPad => Cube("waterlily", "waterlily", LilyPadGreen),
-        Blocks.Carpet => Cube($"wool_colored_{Dyes[data & 15]}", $"wool_colored_{Dyes[data & 15]}"),
+        Blocks.Carpet => Cube($"wool_colored_{WoolColors.All[data & 15]}", $"wool_colored_{WoolColors.All[data & 15]}"),
         Blocks.CobblestoneStairs => Cube("cobblestone", "cobblestone"),
         Blocks.BrickStairs => Cube("brick", "brick"),
         Blocks.StoneBrickStairs => Cube("stonebrick", "stonebrick"),

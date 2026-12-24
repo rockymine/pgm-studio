@@ -70,8 +70,8 @@ public static class BoardIsometric
         var air = found.Where(entry => entry.Cavity.Underground).SelectMany(entry => entry.Air).ToHashSet();
 
         var lining = new Dictionary<BlockPlace, int>();
-        foreach (var (x, y, z) in air)
-            foreach (var cell in Around(x, y, z))
+        foreach (var hollow in air)
+            foreach (var cell in BlockStep.Faces.Select(face => face.From(hollow)))
                 if (blocks.TryGetValue(cell, out var rgb)
                     && (within is not { } box || box.Contains(cell.X, cell.Y, cell.Z))
                     && !(air.Contains((cell.X, cell.Y - 1, cell.Z)) && !air.Contains((cell.X, cell.Y + 1, cell.Z))))
@@ -155,22 +155,24 @@ public static class BoardIsometric
 
     private static Dictionary<BlockPlace, int> Turn(Dictionary<BlockPlace, int> blocks, int quarter)
     {
+        var turn = Turns.Quarters(quarter);
         var turned = new Dictionary<BlockPlace, int>(blocks.Count);
         foreach (var ((x, y, z), rgb) in blocks)
         {
-            var (turnedX, turnedZ) = (x, z);
-            for (var turn = 0; turn < Quarter(quarter); turn++) (turnedX, turnedZ) = (-turnedZ, turnedX);
+            var (turnedX, turnedZ) = turn.Direction(x, z);
             turned[(turnedX, y, turnedZ)] = rgb;
         }
         return turned;
     }
 
-    private static bool Shows<T>(Dictionary<BlockPlace, T> blocks, BlockPlace cell) =>
-        !blocks.ContainsKey((cell.X + 1, cell.Y, cell.Z)) || !blocks.ContainsKey((cell.X, cell.Y + 1, cell.Z))
-        || !blocks.ContainsKey((cell.X, cell.Y, cell.Z + 1));
+    private static readonly BlockStep[] SeenFaces = [new(1, 0, 0), new(0, 1, 0), new(0, 0, 1)];
 
-    private static BlockPlace[] Around(int x, int y, int z) =>
-        [(x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)];
+    private static bool Shows<T>(Dictionary<BlockPlace, T> blocks, BlockPlace cell)
+    {
+        foreach (var face in SeenFaces)
+            if (!blocks.ContainsKey(face.From(cell))) return true;
+        return false;
+    }
 
     // ── painting ───────────────────────────────────────────────────────────────────
 
@@ -178,12 +180,13 @@ public static class BoardIsometric
     {
         int across = scale, down = Math.Max(1, scale / 2), up = scale;
         int leftmost = int.MaxValue, rightmost = int.MinValue, topmost = int.MaxValue, bottommost = int.MinValue;
-        foreach (var (x, y, z) in shown.Keys)
+        foreach (var cell in shown.Keys)
         {
-            leftmost = Math.Min(leftmost, (x - z) * across);
-            rightmost = Math.Max(rightmost, (x - z) * across);
-            topmost = Math.Min(topmost, (x + z) * down - y * up);
-            bottommost = Math.Max(bottommost, (x + z) * down - y * up);
+            var (x, y) = Drawn(cell);
+            leftmost = Math.Min(leftmost, x);
+            rightmost = Math.Max(rightmost, x);
+            topmost = Math.Min(topmost, y);
+            bottommost = Math.Max(bottommost, y);
         }
         (leftmost, rightmost, topmost, bottommost) = (leftmost - across, rightmost + across, topmost - up, bottommost + 2 * down);
 
@@ -204,8 +207,8 @@ public static class BoardIsometric
         int originX = Margin - leftmost, originY = Margin - topmost;
         foreach (var cell in shown.Keys.OrderBy(cell => cell.X + cell.Y + cell.Z))
         {
-            var anchorX = originX + (cell.X - cell.Z) * across;
-            var anchorY = originY + (cell.X + cell.Z) * down - cell.Y * up;
+            var (drawnX, drawnY) = Drawn(cell);
+            int anchorX = originX + drawnX, anchorY = originY + drawnY;
             foreach (var (light, spans) in faces)
             {
                 var face = Shade(shown[cell], light);
@@ -220,6 +223,8 @@ public static class BoardIsometric
         }
         Raster.DrawText(pixels, width, height, Margin, height - Foot + 6, caption, CaptionRgb, captionPixel);
         return PngWriter.Encode(width, height, pixels);
+
+        (int X, int Y) Drawn(BlockPlace cell) => ((cell.X - cell.Z) * across, (cell.X + cell.Z) * down - cell.Y * up);
     }
 
     /// <summary>The rows and runs a polygon fills, relative to its own origin, the right end exclusive — a cube
@@ -268,20 +273,19 @@ public static class BoardIsometric
         foreach (var heights in columns.Values) heights.Sort();
 
         var plan = ColumnRect.Around(columns.Keys).Grown(1);
-        int lowX = plan.MinX, lowZ = plan.MinZ, spanX = plan.Width, spanZ = plan.Depth;
         var lowY = columns.Values.Min(heights => heights[0]) - 1;
-        var spanY = columns.Values.Max(heights => heights[^1]) - lowY + 2;
-        long plane = (long)spanX * spanZ, size = plane * spanY;
+        var box = plan.Box(lowY, columns.Values.Max(heights => heights[^1]) + 1);
+        int plane = plan.Area, size = box.Size.Volume;
 
         const byte Solid = 1, Roofed = 2, Held = 3;
         var state = new byte[size];
         var sky = new byte[size];
         Array.Fill(sky, (byte)1);
-        var hollow = new List<long>();
-        var roofed = new List<long>();
+        var hollow = new List<int>();
+        var roofed = new List<int>();
         foreach (var ((x, z), heights) in columns)
         {
-            var column = (long)(z - lowZ) * spanX + (x - lowX);
+            var column = plan.IndexOf((x, z));
             int low = heights[0], high = heights[^1];
             for (var y = low; y <= high; y++) sky[(y - lowY) * plane + column] = 0;
             foreach (var y in heights) state[(y - lowY) * plane + column] = Solid;
@@ -301,8 +305,9 @@ public static class BoardIsometric
             }
         }
 
-        long[] steps = [1, -1, spanX, -spanX, plane, -plane];
-        var flooding = new Stack<long>(hollow.Where(index => steps.Any(step => sky[index + step] == 1)).ToList());
+        var corner = new BlockPlace(box.MinX, box.MinY, box.MinZ);
+        int[] steps = [.. BlockStep.Faces.Select(face => box.IndexOf(face.From(corner)) - box.IndexOf(corner))];
+        var flooding = new Stack<int>(hollow.Where(index => steps.Any(step => sky[index + step] == 1)).ToList());
         foreach (var index in flooding) sky[index] = 1;
         while (flooding.Count > 0)
         {
@@ -324,8 +329,8 @@ public static class BoardIsometric
         {
             if (state[start] != Roofed) continue;
             state[start] = Held;
-            var pending = new Stack<long>([start]);
-            var held = new List<long>();
+            var pending = new Stack<int>([start]);
+            var held = new List<int>();
             while (pending.Count > 0)
             {
                 var index = pending.Pop();
@@ -340,12 +345,7 @@ public static class BoardIsometric
             }
             if (held.Count < SmallestCavity) continue;
 
-            var air = held.Select(BlockPlace (index) =>
-            {
-                var (rest, x) = Math.DivRem(index, spanX);
-                var (y, z) = Math.DivRem(rest, spanZ);
-                return ((int)x + lowX, (int)y + lowY, (int)z + lowZ);
-            }).ToHashSet();
+            var air = held.Select(box.At).ToHashSet();
             found.Add((new Cavity(air.Count,
                 (air.Min(cell => cell.X), air.Min(cell => cell.Y), air.Min(cell => cell.Z)),
                 (air.Max(cell => cell.X), air.Max(cell => cell.Y), air.Max(cell => cell.Z)),
