@@ -11,7 +11,7 @@ public static class SingleBlocks
     /// <summary>How many times the surface is evened.</summary>
     public const int Passes = 2;
 
-    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
+    private static readonly Side[] Around = [Side.East, Side.West, Side.South, Side.North];
 
     /// <summary>The columns evened against the neighbours the surface holds, each with its new top.</summary>
     public static Dictionary<Column, int> Even(
@@ -27,8 +27,8 @@ public static class SingleBlocks
             {
                 if (!movable(cell)) continue;
                 neighbours.Clear();
-                foreach (var (dx, dz) in Around)
-                    if (current.TryGetValue((cell.X + dx, cell.Z + dz), out var next)) neighbours.Add(next);
+                foreach (var side in Around)
+                    if (current.TryGetValue(cell.Toward(side), out var next)) neighbours.Add(next);
                 if (neighbours.Count < StandsOutFrom) continue;
                 int higher = neighbours.Count(next => next > here), lower = neighbours.Count(next => next < here);
                 if (higher < StandsOutFrom && lower < StandsOutFrom) continue;
