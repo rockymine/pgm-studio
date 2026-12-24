@@ -52,6 +52,17 @@ public sealed class WritersTests
     }
 
     [Test]
+    public async Task The_reader_names_the_sketch_document_and_the_builder_beside_it_does_not()
+    {
+        using var fixture = Fixture.Of(
+            ("src/PgmStudio.Build/Reading/Ground.cs", "namespace PgmStudio.Build;\npublic static class Ground { public static int Count(SketchLayout layout) => 0; }\n"),
+            ("src/PgmStudio.Build/Builder/Loop.cs", "namespace PgmStudio.Build;\npublic static class Loop { public static int Count(SketchLayout layout) => 0; }\n"));
+        var hits = new Writers().Find(fixture.Read()).Hits.Where(hit => hit.Rule == CodeShape.ReadsSketch).Select(hit => hit.Member);
+
+        await Assert.That(hits).IsEquivalentTo(new[] { "Loop.Count" });
+    }
+
+    [Test]
     public async Task A_stamp_built_outside_its_folder_is_a_hit()
     {
         using var fixture = Fixture.Of(
