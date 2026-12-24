@@ -68,7 +68,7 @@ public static class Images
         return own.Select(column => (Column: column, Image: FirstWithout(column))).Where(found => found.Image > 0).ToDictionary(found => found.Column, found => found.Image);
 
         int FirstWithout(Column column) => Enumerable.Range(1, fold.Order - 1)
-            .FirstOrDefault(k => PartsAt(column, subject.Piece).Except(PartsAt(fold.ImageCell(column.X, column.Z, k), null)).Any());
+            .FirstOrDefault(k => PartsAt(column, subject.Piece).Except(PartsAt(fold.Copies[k - 1].ToMap(column), null)).Any());
 
         IEnumerable<string?> PartsAt(Column column, PieceId? piece) => space.Record.StackAt(column.X, column.Z)
             .Where(held => piece is { } one ? held.Piece == one : held.Piece.Kind == kind).Select(held => held.Part);
