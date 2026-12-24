@@ -116,6 +116,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.ZoneOverVoid), MeasureUnit.Columns, typeof(BuildZones), nameof(BuildZones.OverVoid), ZoneReadings.OverVoid),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.ClosedVoid), MeasureUnit.Columns, typeof(EnclosureVoids), nameof(EnclosureVoids.Of), Readings.VoidClosed),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnlikeItsImage), MeasureUnit.Columns, typeof(Images), nameof(Images.Unlike), Readings.UnlikeItsImage),
+        new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Copy), MeasureUnit.Columns, typeof(Images), nameof(Images.Unmet), Readings.WithoutACopy),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.UnlikeItsImage), MeasureUnit.Share, typeof(Images), nameof(Images.Alone), BuiltReadings.Alone),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Uneditable), MeasureUnit.Columns, typeof(Uneditable), nameof(Uneditable.Patches), TeamReadings.Uneditable),
         new(new(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.FacesOnVoid), MeasureUnit.Count, typeof(Extent), nameof(Extent.Faces), PlacedReadings.FacesOnVoid, Counts: "faces"),

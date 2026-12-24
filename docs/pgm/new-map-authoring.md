@@ -121,6 +121,12 @@ and the map is a block asymmetric in play. That is what a goal's anchor and a bu
 did until `B250`; both now convert to the cell first and turn the cell, and `ObjectiveFootprint.AnchorCell` is
 the one conversion the compiler's fan and the world's stamper share so the two cannot round apart.
 
+**A goal's anchor names the block that holds it.** 31 and 31.5 are both block 31, and −31.5 is block −32, its image.
+A wool or a spawn stated without a region is different: its marker is a point, and its default room stands round the
+block corner nearest to it (`RoomFrames.MarkerCorner`). The criterion `goal mirrored` complains where a monument, a core, a capture
+point or a flag has no copy at its image. Where the middle is a block edge, a capture point
+on it needs an even size and an anchor one block before that edge: size 8 on −1 covers −4..3.
+
 **The expander turns each field by what it names.** A position turns as a point: a spawn's point, a wool's spawn
 (the middle of its pad), a generator's drop point, a rectangle's edges. A block box turns cell by cell (`Fold.Image`): a goal's
 resolved box, a score box, a flag's net and banner, a capture point's pad. A goal's anchor turns by its
