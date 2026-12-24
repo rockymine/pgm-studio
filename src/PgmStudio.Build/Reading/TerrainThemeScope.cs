@@ -273,9 +273,7 @@ public static class TerrainThemeScope
         return beds;
     }
 
-    /// <summary>Every theme a layout carries, by the id it is registered under. What a gate reading the
-    /// registry walks — the same deserialization the painter does, so a theme that will not parse as one is
-    /// left out here exactly as it is dropped there.</summary>
+    /// <summary>Every readable theme a layout carries, by the id it is registered under.</summary>
     public static IEnumerable<(string Id, TerrainTheme Theme)> ThemesOf(string layoutJson)
     {
         var layout = SketchLayout.Parse(layoutJson);

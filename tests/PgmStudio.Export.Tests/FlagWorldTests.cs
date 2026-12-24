@@ -85,7 +85,7 @@ public sealed class FlagWorldTests
     public async Task The_image_banner_faces_the_way_its_post_was_turned()
     {
         var built = Build(Flag(Centre, East));
-        var image = built.Intent.Flags!.Single().Posts.Single(post => post.Name == "East 2");
+        var image = built.Intent.Flags!.Single().Posts.Single(post => post.Name == "West");
 
         await Assert.That(image.Yaw).IsEqualTo(90.0);
         var box = built.Standing.BannerOf(image)!.Value;

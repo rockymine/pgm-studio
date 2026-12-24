@@ -161,18 +161,14 @@ public sealed record MapIntent
     /// centre). Persisted with the intent.</summary>
     public Dictionary<string, string> IslandTeams { get; init; } = new();
 
-    /// <summary>Block-coordinate structure directives the world-export path stamps into the synthesised world
-    /// (docs/generator/rules-history.md ST1–ST4): entrance redstone lines, iron cubes, and
-    /// pre-built approach walls. Filled only by the plan compiler (all coordinates already resolved and fanned
-    /// across the symmetry orbit); null on hand-authored / imported intents, which behave exactly as before.</summary>
+    /// <summary>The walls, chests, iron cubes and redstone lines the world is built with.</summary>
     public StructureIntent? Structures { get; init; }
 
     // Terrain-paint theming is not carried on the intent: it lives on the sketch model (a theme registry
     // + per-shape override on SketchLayout), resolved at export by TerrainThemeScope from the sketch geometry.
 }
 
-/// <summary>The plan-compiled layout structures, in absolute world block coordinates already fanned across the
-/// symmetry orbit (docs/generator/rules-history.md ST1–ST4). Consumed by the sketch world-export path.</summary>
+/// <summary>The structures stated in absolute world block coordinates, on one side of the map or on every side.</summary>
 public sealed record StructureIntent
 {
     /// <summary>Wool-room entrance redstone lines: a wire row with an end torch each side (ST1).</summary>
@@ -547,11 +543,10 @@ public sealed record WoolIntent
 }
 
 /// <summary>
-/// A door a room states: the wall it is cut in, named by the way it faces, and the point on that wall it is
-/// centred on, in blocks. A door stating no point is centred on its wall.
+/// A door a room states: the wall it is cut in and the point it is centred on, in blocks.
 /// </summary>
-/// <param name="Edge">The way the wall faces, as an edge word (<c>-z</c>, <c>+z</c>, <c>-x</c>, <c>+x</c>).</param>
-/// <param name="X">The point's x, or null for a door centred on its wall.</param>
+/// <param name="Edge">Where its wall faces: <c>north</c>, <c>south</c>, <c>west</c> or <c>east</c>.</param>
+/// <param name="X">The point's x; without one it stands mid-wall.</param>
 /// <param name="Z">The point's z, stated with <paramref name="X"/>.</param>
 [method: JsonConstructor]
 public readonly record struct StatedDoor(

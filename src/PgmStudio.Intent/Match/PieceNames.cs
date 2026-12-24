@@ -44,7 +44,7 @@ public static class PieceNames
     public static IReadOnlyList<PieceWord> Called(MapIntent intent, IReadOnlyList<PieceWord> asked) =>
     [
         .. asked,
-        .. Both(PlayIds.Assign(Assign(SymmetryExpander.Expand(intent)))).Where(piece => piece.Id.Length > 0)
+        .. Both(intent.Played()).Where(piece => piece.Id.Length > 0)
             .Select(piece => (Given: new PieceWord(piece.Log.Kind, piece.Id, null), Logged: PieceWord.Of(piece.Log.ToString())))
             .Where(piece => asked.Any(word => word.Meets(piece.Given) || word.Meets(piece.Logged)))
             .SelectMany(piece => new[] { piece.Given, piece.Logged }),

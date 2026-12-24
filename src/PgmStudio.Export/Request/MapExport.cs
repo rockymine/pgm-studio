@@ -150,7 +150,7 @@ public static class MapExport
         gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
         (gates.Walk, var answers) = KeptAnswers.Walk(built, doc, documents);
-        gates.Asked(CheckStation.Walk, answers);
+        gates.Walked(answers);
     }
 
     private static (string Gate, Findings Findings) Played(MapDocuments documents)

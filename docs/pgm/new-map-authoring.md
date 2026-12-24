@@ -86,6 +86,18 @@ map. It maps orbit position to team *in list order*, which is the weaker rule, s
 authored or already-assigned team is left alone. On a plan-built or fully-configured map it therefore does
 nothing at all.
 
+**A team left out is filled whole.** A team stating none of a kind has the image of every piece of the team that does:
+every spawn, wool, monument, core, flag and score box. A team stating any piece of a kind keeps only its own. An
+image wool takes its team's colour, and a further one the next dye no wool has.
+
+**A wall, chest, iron cube or redstone line belongs to no team, so it is filled by place.** One stated on one side
+stands on every side, unless a stated one is within a block of the image already. One placed in the Sketch tool is
+stored with its images, so an image deleted there stays deleted.
+
+**An image is named for its side.** A team or a side of the compass in the name turns with it: "East Barrow" gives
+"West Barrow" under a half turn, "Red Monument" gives "Blue Monument". A monument or flag naming neither has its team
+put in front, and a capture point or flag post is numbered.
+
 **A fanned room records whether its image is a reflection.** Both fans — the plan's and the expander's — set
 `reflected` on every spawn and wool they produce, from `Fold.Reflects(image)`: true on the far image
 of a `mirror_*` board, false under a rotation and on the authored unit. A room's stamp takes each choice its

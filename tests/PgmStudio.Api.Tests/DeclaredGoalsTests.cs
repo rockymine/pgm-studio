@@ -72,4 +72,17 @@ public sealed class DeclaredGoalsTests
         await Assert.That(goals.Single(g => g.Kind == "core").Cell).IsEqualTo((30, -40));
         await Assert.That(goals.All(g => g.Owner == "red-team")).IsTrue();
     }
+
+    [Test]
+    public async Task A_goal_stated_on_one_side_is_declared_on_every_side()
+    {
+        var goals = DeclaredGoals.Of([], new MapIntent
+        {
+            Symmetry = new Fold(FoldMode.Rot180),
+            Teams = [new TeamDef { Id = "red", Name = "Red" }, new TeamDef { Id = "blue", Name = "Blue" }],
+            ControlPoints = [new ControlPointIntent { Name = "Middle", Anchor = new Pt(0, 0, 0) }, new ControlPointIntent { Name = "East Barrow", Anchor = new Pt(40, 0, 0) }],
+        });
+
+        await Assert.That(goals.Select(goal => goal.Name)).IsEquivalentTo(new[] { "Middle", "East Barrow", "West Barrow" });
+    }
 }
