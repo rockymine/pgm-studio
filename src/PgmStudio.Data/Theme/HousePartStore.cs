@@ -34,16 +34,12 @@ public sealed class HousePartStore(PgmDb db)
 
     public Task<long> CreateRoofAsync(
         RoofStyleRow roof, IEnumerable<RoofStyleBandRow> bands, CancellationToken ct = default)
-    {
-        roof.CreatedAt = DateTime.UtcNow;
-        return db.InOneWriteAsync(async () =>
+        => db.InOneWriteAsync(async () =>
         {
-            roof.OwnerUuid ??= db.Writer;
-            var id = await db.InsertWithInt64IdentityAsync(roof, token: ct);
+            var id = await db.InsertMadeAsync(roof, ct);
             foreach (var band in bands) { band.RoofStyleId = id; await db.InsertAsync(band, token: ct); }
             return id;
         }, ct);
-    }
 
     public Task<bool> UpdateRoofAsync(
         long id, RoofStyleRow roof, IEnumerable<RoofStyleBandRow> bands, CancellationToken ct = default) =>
@@ -105,16 +101,12 @@ public sealed class HousePartStore(PgmDb db)
 
     public Task<long> CreateStoreyAsync(
         StoreyStyleRow storey, IEnumerable<StoreyStyleBandRow> bands, CancellationToken ct = default)
-    {
-        storey.CreatedAt = DateTime.UtcNow;
-        return db.InOneWriteAsync(async () =>
+        => db.InOneWriteAsync(async () =>
         {
-            storey.OwnerUuid ??= db.Writer;
-            var id = await db.InsertWithInt64IdentityAsync(storey, token: ct);
+            var id = await db.InsertMadeAsync(storey, ct);
             foreach (var band in bands) { band.StoreyStyleId = id; await db.InsertAsync(band, token: ct); }
             return id;
         }, ct);
-    }
 
     public Task<bool> UpdateStoreyAsync(
         long id, StoreyStyleRow storey, IEnumerable<StoreyStyleBandRow> bands, CancellationToken ct = default) =>
@@ -159,12 +151,7 @@ public sealed class HousePartStore(PgmDb db)
     public Task<PorchStyleRow?> GetPorchAsync(long id, CancellationToken ct = default)
         => db.PorchStyles.FirstOrDefaultAsync(r => r.Id == id, ct);
 
-    public async Task<long> CreatePorchAsync(PorchStyleRow porch, CancellationToken ct = default)
-    {
-        porch.CreatedAt = DateTime.UtcNow;
-        porch.OwnerUuid ??= db.Writer;
-        return await db.InsertWithInt64IdentityAsync(porch, token: ct);
-    }
+    public Task<long> CreatePorchAsync(PorchStyleRow porch, CancellationToken ct = default) => db.InsertMadeAsync(porch, ct);
 
     public async Task<bool> UpdatePorchAsync(long id, PorchStyleRow porch, CancellationToken ct = default)
         => await db.PorchStyles.Where(r => r.Id == id)

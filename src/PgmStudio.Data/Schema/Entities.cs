@@ -1126,7 +1126,7 @@ public sealed class ChestLoadoutRow : ILibraryRow
 /// <c>gable</c>. <see cref="RoomStyleBandRow"/>'s shape exactly — a band is one block or one pattern; its
 /// own table so it keeps a real foreign key to the roof it belongs to and dies with it.</summary>
 [Table("roof_style_band")]
-public sealed class RoofStyleBandRow
+public sealed class RoofStyleBandRow : IBandRow
 {
     [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
     [Column("roof_style_id"), NotNull] public long RoofStyleId { get; set; }
@@ -1142,7 +1142,7 @@ public sealed class RoofStyleBandRow
 /// <summary>One band of a <see cref="StoreyStyleRow"/>'s part (M0018) — <c>wall</c>, <c>post</c>,
 /// <c>field</c>, <c>border</c> or <c>inlay</c>.</summary>
 [Table("storey_style_band")]
-public sealed class StoreyStyleBandRow
+public sealed class StoreyStyleBandRow : IBandRow
 {
     [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
     [Column("storey_style_id"), NotNull] public long StoreyStyleId { get; set; }
@@ -1176,7 +1176,7 @@ public sealed class RoomStyleStoreyRow
 /// <see cref="BlockLaid"/> for a log lying along the run) or a <see cref="StyleRow"/> pattern, never both.
 /// Unique per (room style, part, ordinal); cascades with its room style, restricts its style.</summary>
 [Table("room_style_band")]
-public sealed class RoomStyleBandRow
+public sealed class RoomStyleBandRow : IBandRow
 {
     [PrimaryKey, Identity, Column("id")] public long Id { get; set; }
     [Column("room_style_id"), NotNull] public long RoomStyleId { get; set; }
@@ -1211,4 +1211,32 @@ public interface ILibraryRow
 
     /// <summary>The account that made the row, or null where nothing recorded one.</summary>
     string? OwnerUuid { get; set; }
+
+    /// <summary>When the row was made.</summary>
+    DateTime CreatedAt { get; set; }
+}
+
+/// <summary>One band of a part's stack, whichever style's table holds it.</summary>
+public interface IBandRow
+{
+    /// <summary>The part the band belongs to.</summary>
+    string Part { get; }
+
+    /// <summary>Its place in that part's stack, 0 nearest the part's own base.</summary>
+    int Ordinal { get; }
+
+    /// <summary>The pattern it is laid in, or null where it is laid in one block.</summary>
+    long? StyleId { get; }
+
+    /// <summary>The block it is laid in, or null where it is laid in a pattern.</summary>
+    int? BlockId { get; }
+
+    /// <summary>The data value of that block.</summary>
+    int BlockData { get; }
+
+    /// <summary>Whether a log lies along the run.</summary>
+    bool BlockLaid { get; }
+
+    /// <summary>How many courses it runs.</summary>
+    int Thickness { get; }
 }

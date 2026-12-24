@@ -96,8 +96,8 @@ internal static class DebugBoards
         var tones = blocks ? new Dictionary<Column, int>() : null;
         var owned = new List<Column>();
         var frame = crop.Value;
-        for (var across = frame.MinX; across < frame.MaxX; across++)
-            for (var y = Math.Max(frame.MinZ, 0); y < Math.Min(frame.MaxZ, VoxelWorld.MaxHeight); y++)
+        if (frame.Intersect(new ColumnRect(frame.MinX, 0, frame.MaxX, VoxelWorld.MaxHeight)) is { } shown)
+            foreach (var (across, y) in shown.CellsAlongZ())
             {
                 var (x, z) = plane == DebugPlane.CutAlongX ? (across, at) : (at, across);
                 var block = BlockRead.Of(world, x, y, z);

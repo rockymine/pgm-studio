@@ -89,9 +89,7 @@ public static class StylePreview
     private static (Dictionary<Column, int> Arc, Dictionary<Column, int> Turn,
                     Dictionary<Column, int> Run, Dictionary<Column, int> Inset) Geometry(int columns)
     {
-        var cells = new HashSet<Column>();
-        for (var x = 0; x < columns; x++)
-            for (var z = 0; z < columns; z++) cells.Add((x, z));
+        var cells = ColumnRect.FromSize(0, 0, columns, columns).CellsAlongZ().ToHashSet();
 
         var arc = Geom.Algorithms.GridBoundary.TracePerimeter(cells);
         var window = Geom.Algorithms.GridBoundary.CornerWindow;
@@ -119,6 +117,7 @@ public static class StylePreview
         int columns = 32, int courses = 10)
     {
         var level = new SmoothedGround(Enumerable.Range(0, columns).ToDictionary(x => new Column(x, 0), _ => courses));
+        var wall = ColumnRect.FromSize(0, 0, columns, 1);
         return new(columns, courses, (x, depth) =>
         {
             // A section is a straight wall seen face on, so its geometry is honest by construction: walking
@@ -130,7 +129,7 @@ public static class StylePreview
                 x, courses - 1 - depth, 0, bucket, depth, TeamOf(x, columns),
                 PerimeterArc: x, HeightFromBottom: courses - 1 - depth,
                 PerimeterTurn: 0, PerimeterRun: Geom.Algorithms.GridBoundary.RunAlongX,
-                Inset: Math.Min(x, columns - 1 - x)) { Ground = level });
+                Inset: Math.Min(wall.InFrom(Side.West, (x, 0)), wall.InFrom(Side.East, (x, 0)))) { Ground = level });
             return new GridBlock(id, data);
         });
     }
@@ -238,11 +237,11 @@ public static class StylePreview
     public static BlockGrid ThemeGrid(TerrainTheme theme)
     {
         var courses = new GridBlock?[SampleTerrain.Width, SampleTerrain.Height];
-        for (var x = 0; x < SampleTerrain.Width; x++)
+        foreach (var (x, z) in SampleTerrain.Section.Cells())
         {
-            if (!SampleTerrain.Profile.TryGetColumn((x, SampleTerrain.SectionRow), out var column)) continue;
+            if (!SampleTerrain.Profile.TryGetColumn((x, z), out var column)) continue;
             foreach (var (y, id, data) in TerrainPainter.ColumnBlocks(
-                         x, SampleTerrain.SectionRow, column, theme, TeamOf(x, SampleTerrain.Width),
+                         x, z, column, theme, TeamOf(x, SampleTerrain.Width),
                          ground: SampleTerrain.Profile.Ground))
                 if (y >= 0 && y < SampleTerrain.Height) courses[x, y] = new GridBlock(id, data);
         }
@@ -290,7 +289,7 @@ public static class StylePreview
     public static readonly string[] ThemePngViews = ["section", .. ThemeBuckets.All];
 
     // The right half of any preview is team-owned land, the left neutral.
-    private static int TeamOf(int x, int columns) => x < columns / 2 ? -1 : SampleTeam;
+    private static int TeamOf(int x, int columns) => new Span(0, columns / 2).Contains(x) ? -1 : SampleTeam;
 
     /// <summary>
     /// The terrain every theme preview is cut from: two plateaus at different heights, void on both sides, five
@@ -308,21 +307,18 @@ public static class StylePreview
         /// <summary>The tallest course drawn — the high plateau's surface top.</summary>
         public const int Height = 13;
         private const int LowTop = 8;
-        private const int StepAt = Width / 2;
+        private static readonly ColumnRect High = ColumnRect.FromSize(0, 0, Width / 2, Depth);
+        private static readonly ColumnRect Low = High.Strip(Side.East, Width / 2);
         /// <summary>The row the section cuts along: the middle, so every neighbour it reads exists.</summary>
-        public const int SectionRow = Depth / 2;
+        public static readonly ColumnRect Section = ColumnRect.FromSize(0, Depth / 2, Width, 1);
 
         public static TerrainProfile Profile { get; } = Build();
 
         private static TerrainProfile Build()
         {
             var world = new VoxelWorld();
-            var surfaceTop = new Dictionary<Column, int>();
-            for (var x = 0; x < Width; x++)
-            {
-                var top = x < StepAt ? Height : LowTop;
-                for (var z = 0; z < Depth; z++) surfaceTop[(x, z)] = top;
-            }
+            var surfaceTop = High.CellsAlongZ().Select(column => (column, Height))
+                .Concat(Low.CellsAlongZ().Select(column => (column, LowTop))).ToDictionary();
             PreviewGround.Lay(world, new WorldProvenance(), surfaceTop, _ => Blocks.Stone);
             return new TerrainProfile(world, surfaceTop);
         }

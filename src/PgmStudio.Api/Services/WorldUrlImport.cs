@@ -41,8 +41,8 @@ public static partial class WorldUrlImport
         // slug is suffixed past one already taken (rockymine → rockymine-2) rather than refused.
         var baseSlug = Sanitize(statedSlug ?? LastSegment(uri));
         if (baseSlug.Length == 0)
-            return Refuse(400, "no slug in the url", RequestRules.Unreadable,
-                "the last segment of the request's `url` leaves nothing a slug can be made of");
+            return WorldImported.Refused(400, "no slug in the url", RequestRules.Unreadable,
+                "the last segment of the request's `url` leaves nothing a slug can be made of", "url");
         var slug = await repo.UniqueSlugAsync(baseSlug, ct);
 
         var worldDir = Path.Combine(policy.Root, slug);
@@ -62,7 +62,7 @@ public static partial class WorldUrlImport
             if (mapId is { } id) { try { await repo.DeleteMapAsync(id, ct); } catch { /* best effort */ } }
             TryDeleteDir(worldDir);
             logger.LogError(fault, "import-url failed for {Slug}", slug);
-            return Refuse(500, "import failed", RequestRules.Unhandled,
+            return WorldImported.Refused(500, "import failed", RequestRules.Unhandled,
                 $"the import of map '{slug}' failed, and what it had written was rolled back", field: null);
         }
     }
@@ -83,13 +83,13 @@ public static partial class WorldUrlImport
         MapsRoots roots, IHttpClientFactory http, ILogger logger, string? url, CancellationToken ct)
     {
         if (await artifacts.HasAsync(map.Id, ArtifactKind.SketchLayoutJson, ct))
-            return Refuse(409, "the map is drawn", ImportRules.NotImported,
+            return WorldImported.Refused(409, "the map is drawn", ImportRules.NotImported,
                 $"map '{map.Slug}' is a sketch, and its world is built from its layout", field: null);
 
         var worldDir = Path.Combine(policy.Root, map.Slug);
         var regionDir = Path.Combine(worldDir, "region");
         if (roots.RegionDir(map.Slug) is { } heldAt && Path.GetFullPath(heldAt) != Path.GetFullPath(regionDir))
-            return Refuse(409, "the world is not an import", ImportRules.NotImported,
+            return WorldImported.Refused(409, "the world is not an import", ImportRules.NotImported,
                 $"the world of map '{map.Slug}' sits in a corpus folder, not under the imports root", field: null);
 
         var (uri, unaddressable) = Address(url, policy);
@@ -114,7 +114,7 @@ public static partial class WorldUrlImport
         catch (Exception fault)
         {
             logger.LogError(fault, "re-import failed for {Slug}", map.Slug);
-            return Refuse(500, "import failed", RequestRules.Unhandled,
+            return WorldImported.Refused(500, "import failed", RequestRules.Unhandled,
                 $"the import into map '{map.Slug}' failed, and the map keeps the world it had", field: null);
         }
         finally { TryDeleteDir(staging); }
@@ -251,7 +251,4 @@ public static partial class WorldUrlImport
     {
         try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); } catch { /* ignore */ }
     }
-
-    private static WorldImported Refuse(int status, string error, string rule, string message, string? field = "url") =>
-        new(Refusal.At(status, error, new Finding(rule, message, Field: field)));
 }
