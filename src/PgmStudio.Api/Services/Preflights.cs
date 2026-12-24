@@ -25,7 +25,7 @@ using Dict = Dictionary<string, object?>;
 /// answers and the report reads, and the export verdict they come to.</summary>
 public static class Preflights
 {
-    /// <summary>What an export of <paramref name="map"/> find, narrowed to <paramref name="filter"/>; empty without an intent.</summary>
+    /// <summary>What an export of <paramref name="map"/> finds, narrowed to <paramref name="filter"/>; empty without an intent.</summary>
     public static async Task<PreflightDto> OfAsync(
         MapRow map, MapReader reader, FeatureData feature, MapArtifactStore artifacts, CancellationToken ct, FindingFilter? filter = null)
     {

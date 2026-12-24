@@ -137,7 +137,7 @@ public sealed class PreflightsTests
 
         var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/huge/preflight");
 
-        await Assert.That(Refusing(preflight)).IsNotEmpty();
+        await Assert.That(Refusing(preflight).Select(finding => finding.Name)).IsEquivalentTo(["board too large"]);
         await Assert.That(preflight.GetProperty("unasked")[0].GetProperty("subjects").EnumerateArray().Select(subject => subject.GetString()!)).Contains("the built map");
     }
 

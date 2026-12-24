@@ -37,7 +37,7 @@ public static class MapExport
     /// <param name="accounts">The layout's builders resolved to accounts.</param>
     /// <param name="banners">The block each scanned banner stands in.</param>
     /// <param name="placesJson">The map's places document.</param>
-    /// <param name="overrideRefusals">Exports despite what the stations refuse.</param>
+    /// <param name="overrideRefusals">Exports despite what refuses it.</param>
     public static MapExportResult Write(
         Dict doc, byte[]? layoutBytes, bool isIntent, Findings? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,

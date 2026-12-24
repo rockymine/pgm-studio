@@ -10,6 +10,12 @@ namespace PgmStudio.Export;
 /// <param name="Walk">The walk over the built world, or null where none was judged.</param>
 public sealed record ExportAnswer(IReadOnlyList<Finding> Stage, Findings? List = null, Findings? File = null, Findings? Map = null, MapWalk? Walk = null)
 {
+    /// <summary>The build in words, as a report names it where it was not asked.</summary>
+    public const string OfBuild = "the build";
+
+    /// <summary>The checks of the stored documents in words, as a report names them where they were not asked.</summary>
+    public const string OfDocuments = "the stored documents";
+
     /// <summary>The checks of the map file in words, as a report names them where they were not asked.</summary>
     public const string OfFile = "the map file";
 
@@ -31,7 +37,7 @@ public sealed record ExportAnswer(IReadOnlyList<Finding> Stage, Findings? List =
     {
         get
         {
-            var open = new (string Of, Findings? Asked)[] { ("the stored documents", List), (OfFile, File), (OfMap, Map) }.Where(moment => moment.Asked is null).Select(moment => moment.Of).ToList();
+            var open = new (string Of, Findings? Asked)[] { (OfDocuments, List), (OfFile, File), (OfMap, Map) }.Where(moment => moment.Asked is null).Select(moment => moment.Of).ToList();
             return open.Count == 0 ? null : Finding.NotAsked($"the checks of {string.Join(", ", open)} did not answer, and may refuse the map as well", open);
         }
     }

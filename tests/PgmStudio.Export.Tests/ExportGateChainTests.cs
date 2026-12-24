@@ -97,10 +97,10 @@ public sealed class ExportGateChainTests
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX1");
     }
 
-    /// <summary>A board refused by several answer hears all of them at once, each named in the error and each with its
+    /// <summary>A board refused by several rules hears all of them at once, each named in the error and each with its
     /// own findings.</summary>
     [Test]
-    public async Task A_board_several_answer_refuse_names_every_one()
+    public async Task A_board_several_rules_refuse_names_every_one()
     {
         var result = MapExport.BuildAndWrite(Doc("not-a-real-mode"), TwoIslands, Intent());
 
@@ -259,9 +259,9 @@ public sealed class ExportGateChainTests
         await Assert.That(lost.Refusal.Findings.Single().Message).Contains("build areas");
     }
 
-    /// <summary>And a fault with no refusal behind it is the studio's own, so it propaanswer.</summary>
+    /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
     [Test]
-    public async Task A_fault_no_refusal_explains_propaanswer_from_an_overriding_export()
+    public async Task A_fault_no_refusal_explains_propagates_from_an_overriding_export()
     {
         await Assert.That(() => MapExport.BuildAndWrite(Doc(), OneIsland, Intent(),
                 decorate: _ => throw new InvalidOperationException("a studio fault"), overrideRefusals: true))
