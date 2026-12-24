@@ -29,6 +29,22 @@ public sealed class SketchRasterizerTests
     }
 
     [Test]
+    [Arguments("[]")]
+    [Arguments("""[{"id":"i1","name":"A","mirrors":true,"shapeIds":["a","h"]}]""")]
+    public async Task A_hole_across_the_seam_is_a_hole_in_both_halves(string groups)
+    {
+        // The island reaches ten blocks over the seam at x = 0 and the hole six, so each half covers what the other cuts.
+        var cells = Raster($$"""
+        {"symmetry":{"mode":"mirror_x","centerX":0,"centerZ":0},"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+            {"id":"a","type":"rectangle","operation":"add","override":false,"min_x":-10,"max_x":30,"min_z":0,"max_z":20},
+            {"id":"h","type":"rectangle","operation":"subtract","override":false,"min_x":-6,"max_x":8,"min_z":5,"max_z":15}],
+            "groups":{{groups}} } }]}
+        """);
+        await Assert.That(cells.Where(cell => cell.Z is >= 5 and < 15 && cell.X is >= -8 and < 8)).IsEmpty();
+        await Assert.That(cells.Count).IsEqualTo(60 * 20 - 16 * 10);
+    }
+
+    [Test]
     public async Task A_round_ended_path_covers_past_its_ends_where_a_square_one_stops()
     {
         static string Path(string ends) => $$$"""

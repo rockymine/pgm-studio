@@ -23,7 +23,7 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 public static class DeclaredGoals
 {
-    /// <summary>Every wool, destroyable, core and control point the intent states, named and owned the way
+    /// <summary>Every wool, destroyable, core and control point the intent states on any side, named and owned the way
     /// the document would name and own them — through the generators' own naming, so a goal the document also
     /// carries is recognised as the same goal rather than counted twice. Spawns are not here: a spawn is in
     /// the document from the start.</summary>
@@ -33,6 +33,7 @@ public static class DeclaredGoals
     {
         var goals = new List<NavPoint>();
         if (intent is null) return goals;
+        intent = SymmetryExpander.Expand(intent);
 
         foreach (var wool in intent.Wools ?? [])
             goals.Add(new NavPoint("wool", WoolGenerator.ColorSlug(doc, wool), IntentNaming.TeamId(wool.Owner),

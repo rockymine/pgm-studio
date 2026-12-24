@@ -4,10 +4,11 @@ using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-/// <summary>Fills the teams an author left out with images of the unit they authored.</summary>
+/// <summary>Lays every piece an author stated on the sides they left out.</summary>
 public static class SymmetryExpander
 {
-    /// <summary>The intent with a unit for every team, and its areas laid on every side.</summary>
+    /// <summary>The intent as every side plays it. A team stating none of a kind has the image of every piece of the
+    /// team that does; a team stating any keeps its own.</summary>
     public static MapIntent Expand(MapIntent intent)
     {
         if (intent.Symmetry is not { Order: > 1 } fold) return intent;
@@ -18,9 +19,10 @@ public static class SymmetryExpander
         if (teams.Count <= 1)
             return intent with
             {
-                ControlPoints = FillControlPoints(intent.ControlPoints, fold),
+                ControlPoints = FillControlPoints(intent.ControlPoints, teams, fold),
                 Flags = FillFlags(intent.Flags, teams, fold),
             };
+        var structures = intent.Structures;
         intent = PieceNames.Assign(intent);
 
         // `with`, never a fresh MapIntent: a rebuild that names its fields drops every slice added after it
@@ -35,8 +37,9 @@ public static class SymmetryExpander
             Wools = FillWools(intent.Wools, teams, fold),
             Destroyables = FillDestroyables(intent.Destroyables, teams, fold),
             Cores = FillCores(intent.Cores, teams, fold),
-            ControlPoints = FillControlPoints(intent.ControlPoints, fold),
+            ControlPoints = FillControlPoints(intent.ControlPoints, teams, fold),
             Flags = FillFlags(intent.Flags, teams, fold),
+            Structures = FillStructures(structures, intent.Structures, fold),
             ScoreBoxes = FillScoreBoxes(intent.ScoreBoxes, teams, fold),
             Zones = FillZones(intent.Zones, teams, fold),
         };
@@ -114,79 +117,79 @@ public static class SymmetryExpander
         return held;
     }
 
-    // ── spawns ──────────────────────────────────────────────────────────────────────────
+    // ── what a team owns ────────────────────────────────────────────────────────────────
 
-    private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, Fold fold)
+    // Every piece of a team, laid on each team that states none of the kind.
+    private static List<T> Carried<T>(List<T> stated, Func<T, string> ownerOf, List<TeamDef> teams, Fold fold, Func<T, TeamDef, int, T> image)
     {
-        var result = new List<SpawnIntent>(authored);
-        var have = new HashSet<string>(authored.Select(s => s.Team));
-        foreach (var src in authored)
+        var result = new List<T>(stated);
+        var have = new HashSet<string>(stated.Select(piece => IntentNaming.TeamId(ownerOf(piece))));
+        foreach (var unit in stated.GroupBy(ownerOf))
         {
-            var i = IndexOfTeam(teams, src.Team);
-            if (i < 0) continue;
+            var index = IndexOfTeam(teams, unit.Key);
+            if (index < 0) continue;
             for (var k = 1; k < fold.Order; k++)
             {
-                var target = teams[(i + k) % teams.Count].Id;
-                if (!have.Add(target)) continue;   // authored or already filled — keep the existing one
-                result.Add(src with
-                {
-                    Team = target,
-                    Id = "", Stamp = src.Stamp.At(k),
-                    Reflected = src.Reflected != fold.Reflects(k),
-                    Point = src.Point.Image(fold, k),
-                    Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
-                    Yaw = fold.YawImage(src.Yaw, k),
-                    House = src.House?.Image(fold, k),
-                    Iron = [.. src.Iron.Select(iron => iron.Image(fold, k))],
-                    Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
-                });
+                var team = teams[(index + k) % teams.Count];
+                if (have.Add(IntentNaming.TeamId(team.Id))) result.AddRange(unit.Select(piece => image(piece, team, k)));
             }
         }
         return result;
     }
 
-    // ── wools ───────────────────────────────────────────────────────────────────────────
+    private static List<SpawnIntent> FillSpawns(List<SpawnIntent> authored, List<TeamDef> teams, Fold fold) =>
+        Carried(authored, spawn => spawn.Team, teams, fold, (src, team, k) => src with
+        {
+            Team = team.Id,
+            Id = "", Stamp = src.Stamp.At(k),
+            Reflected = src.Reflected != fold.Reflects(k),
+            Point = src.Point.Image(fold, k),
+            Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
+            Yaw = fold.YawImage(src.Yaw, k),
+            House = src.House?.Image(fold, k),
+            Iron = [.. src.Iron.Select(iron => iron.Image(fold, k))],
+            Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
+        });
+
     private static List<WoolIntent>? FillWools(List<WoolIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var result = new List<WoolIntent>(authored);
-        var have = new HashSet<string>(authored.Select(w => w.Owner));
-        foreach (var src in authored)
+        var carried = Carried(authored, wool => wool.Owner, teams, fold, (src, owner, k) => src with
         {
-            var i = IndexOfTeam(teams, src.Owner);
-            if (i < 0) continue;
-            for (var k = 1; k < fold.Order; k++)
+            Owner = owner.Id,
+            Id = "", Stamp = src.Stamp.At(k),
+            Reflected = src.Reflected != fold.Reflects(k),
+            Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
+            House = src.House?.Image(fold, k),
+            Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
+            Spawn = src.Spawn.Image(fold, k),
+            Monuments = [.. src.Monuments.Select(m => m with
             {
-                var owner = teams[(i + k) % teams.Count];
-                if (!have.Add(owner.Id)) continue;
-                result.Add(src with
-                {
-                    Owner = owner.Id,
-                    Id = "", Stamp = src.Stamp.At(k),
-                    Reflected = src.Reflected != fold.Reflects(k),
-                    Color = "",   // orbit copies default to the new owner team's colour (WoolGenerator.ColorSlug)
-                    Protection = [.. src.Protection.Select(ring => ring.Image(fold, k))],
-                    House = src.House?.Image(fold, k),
-                    Doors = [.. src.Doors.Select(door => door.Image(fold, k))],
-                    Spawn = src.Spawn.Image(fold, k),
-                    Monuments = [.. src.Monuments.Select(m => m with
-                    {
-                        // shift the capturing team by the same orbit step; transform its capture block
-                        Team = RemapTeam(teams, m.Team, k),
-                        Location = m.Location.BlockImage(fold, k),
-                    })],
-                });
-            }
-        }
-        return result;
+                // shift the capturing team by the same orbit step; transform its capture block
+                Team = RemapTeam(teams, m.Team, k),
+                Location = m.Location.BlockImage(fold, k),
+            })],
+        });
+        return [.. authored, .. Coloured(authored, [.. carried.Skip(authored.Count)], teams)];
     }
 
-    // ── destroyables + cores ─────────────────────────────────────────────────────────────
-    // The wool fill without the parts a wool has and these do not: no colour, and no per-capturing-team
-    // monuments, because every other team breaks the same structure. What does carry is the whole shape of
-    // it — style, material, casing size and the float/leak pair — so a goal authored once is the same goal
-    // for every team. A map whose two cores differ is not a symmetric map.
-    //
+    /// <summary>The wools <paramref name="added"/> to <paramref name="standing"/>, each in a colour of its own: a
+    /// team's first takes the team's, stated as none, and every other the next dye no wool has.</summary>
+    public static IEnumerable<WoolIntent> Coloured(List<WoolIntent> standing, List<WoolIntent> added, List<TeamDef> teams)
+    {
+        string TeamColor(string owner) => WoolColors.Nearest(teams.FirstOrDefault(team => team.Id == owner)?.Color ?? "");
+        var taken = new HashSet<string>(standing.Select(wool => wool.Color.Length > 0 ? WoolColors.Nearest(wool.Color) : TeamColor(wool.Owner)));
+        var owners = new HashSet<string>(standing.Select(wool => wool.Owner));
+        foreach (var wool in added)
+        {
+            var own = TeamColor(wool.Owner);
+            if (owners.Add(wool.Owner) && (own.Length == 0 || taken.Add(own))) { yield return wool with { Color = "" }; continue; }
+            var dye = PieceDefaults.Dyes.FirstOrDefault(candidate => !taken.Contains(candidate)) ?? PieceDefaults.Dyes[0];
+            taken.Add(dye);
+            yield return wool with { Color = dye };
+        }
+    }
+
     // The resolved box orbits with the anchor. It is the region the goal is scoped by (OB8), and on a
     // symmetric world the mirrored structure stands in the mirrored volume; leaving it unmapped would scope
     // one team's goal to the other team's blocks.
@@ -195,82 +198,77 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var result = new List<DestroyableIntent>(authored);
-        var have = new HashSet<string>(authored.Select(d => d.Owner));
-        foreach (var src in authored)
+        var names = new SideNames(authored.Select(goal => goal.Name), teams, fold);
+        return Carried(authored, goal => goal.Owner, teams, fold, (src, owner, k) => src with
         {
-            var index = IndexOfTeam(teams, src.Owner);
-            if (index < 0) continue;
-            for (var k = 1; k < fold.Order; k++)
-            {
-                var owner = teams[(index + k) % teams.Count];
-                if (!have.Add(owner.Id)) continue;
-                result.Add(src with
-                {
-                    Owner = owner.Id,
-                    Id = "", Stamp = src.Stamp.At(k),
-                    // PGM rejects a nameless destroyable, and one name for both teams reads as one goal —
-                    // so the copy takes its new owner's, the same form the plan compiler mints.
-                    Name = $"{owner.Name} Monument",
-                    Anchor = src.Anchor.AnchorImage((src.Extent.Width, src.Extent.Depth), fold, k),
-                    Size = src.Size?.Image(fold, k),
-                    Core = src.Core?.Image(fold, k),
-                    Box = src.Box?.Image(fold, k),
-                });
-            }
-        }
-        return result;
+            Owner = owner.Id,
+            Id = "", Stamp = src.Stamp.At(k),
+            Name = names.Monument(src.Name, owner, k),
+            Anchor = src.Anchor.AnchorImage((src.Extent.Width, src.Extent.Depth), fold, k),
+            Size = src.Size?.Image(fold, k),
+            Core = src.Core?.Image(fold, k),
+            Box = src.Box?.Image(fold, k),
+        });
     }
 
-    private static List<CoreIntent>? FillCores(
-        List<CoreIntent>? authored, List<TeamDef> teams, Fold fold)
-    {
-        if (authored is null) return null;
-        var result = new List<CoreIntent>(authored);
-        var have = new HashSet<string>(authored.Select(core => core.Owner));
-        foreach (var src in authored)
+    // The name rides through as authored: PGM names a core per team itself, so an empty one is correct and a
+    // chosen one is the author's word for the pair.
+    private static List<CoreIntent>? FillCores(List<CoreIntent>? authored, List<TeamDef> teams, Fold fold) =>
+        authored is null ? null : Carried(authored, core => core.Owner, teams, fold, (src, owner, k) => src with
         {
-            var index = IndexOfTeam(teams, src.Owner);
-            if (index < 0) continue;
-            for (var k = 1; k < fold.Order; k++)
-            {
-                var owner = teams[(index + k) % teams.Count];
-                if (!have.Add(owner.Id)) continue;
-                // The name rides through as authored: PGM names a core per team itself, so an empty one is
-                // correct and a chosen one is the author's word for the pair.
-                result.Add(src with
-                {
-                    Owner = owner.Id,
-                    Id = "", Stamp = src.Stamp.At(k),
-                    Anchor = src.Anchor.AnchorImage(ObjectiveFootprint.Core(src.Size), fold, k),
-                    Box = src.Box?.Image(fold, k),
-                });
-            }
-        }
-        return result;
-    }
+            Owner = owner.Id,
+            Id = "", Stamp = src.Stamp.At(k),
+            Anchor = src.Anchor.AnchorImage(ObjectiveFootprint.Core(src.Size), fold, k),
+            Box = src.Box?.Image(fold, k),
+        });
 
-    private static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, Fold fold)
-    {
-        if (authored is null || fold.Order == 1) return authored;
-        var result = new List<ScoreBoxIntent>(authored);
-        var have = new HashSet<string>(authored.Select(box => box.Team));
-        foreach (var src in authored)
+    private static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, Fold fold) =>
+        authored is null ? null : Carried(authored, box => box.Team, teams, fold, (src, team, k) => src with
         {
-            var index = IndexOfTeam(teams, src.Team);
-            if (index < 0) continue;
-            for (var k = 1; k < fold.Order; k++)
+            Stamp = src.Stamp.At(k), Team = team.Id, Box = src.Box.Image(fold, k),
+            Door = src.Door is { } edge ? new StatedDoor(edge).Image(fold, k).Edge : null,
+        });
+
+    // ── structures ──────────────────────────────────────────────────────────────────────
+
+    // A stamped structure was placed with its images, so one missing was taken out by hand.
+    private static StructureIntent? FillStructures(StructureIntent? stated, StructureIntent? named, Fold fold)
+    {
+        if (stated is null || named is null) return named;
+        return named with
+        {
+            RedstoneLines = Laid(stated.RedstoneLines, named.RedstoneLines, line => line.Stamp, (line, k) => line.Image(fold, k),
+                line => [new(line.X1, line.Z1), new(line.X2, line.Z2)]),
+            IronCubes = Laid(stated.IronCubes, named.IronCubes, cube => cube.Stamp, (cube, k) => cube.Image(fold, k) with { Id = "" },
+                cube => [new(cube.MinX, cube.MinZ)]),
+            Walls = Laid(stated.Walls, named.Walls, wall => wall.Stamp, (wall, k) => wall.Image(fold, k) with { Id = "" },
+                wall => [.. wall.Corners().Select(corner => (Column)corner)]),
+            Chests = Laid(stated.Chests, named.Chests, chest => chest.Stamp, (chest, k) => chest.Image(fold, k) with { Id = "" },
+                chest => [new(chest.X, chest.Z)]),
+        };
+
+        // An image within a block of a stated piece, or of its own piece's earlier image, is that piece.
+        List<T> Laid<T>(List<T> written, List<T> pieces, Func<T, PieceId> stampOf, Func<T, int, T> image, Func<T, Column[]> corners)
+        {
+            var result = new List<T>(pieces);
+            for (var at = 0; at < pieces.Count; at++)
             {
-                var team = teams[(index + k) % teams.Count];
-                if (!have.Add(team.Id)) continue;
-                result.Add(src with
+                if (!string.IsNullOrEmpty(stampOf(written[at]).Kind)) continue;
+                var standing = pieces.Select(corners).ToList();
+                for (var k = 1; k < fold.Order; k++)
                 {
-                    Stamp = src.Stamp.At(k), Team = team.Id, Box = src.Box.Image(fold, k),
-                    Door = src.Door is { } edge ? new StatedDoor(edge).Image(fold, k).Edge : null,
-                });
+                    var laid = image(pieces[at], k);
+                    var ends = corners(laid);
+                    if (standing.Any(other => Beside(other, ends) || Beside(other, [.. ends.Reverse()]))) continue;
+                    standing.Add(ends);
+                    result.Add(laid);
+                }
             }
+            return result;
         }
-        return result;
+
+        static bool Beside(Column[] first, Column[] second) =>
+            first.Length == second.Length && first.Zip(second).All(pair => pair.First.StepsTo(pair.Second) <= 1);
     }
 
     private static List<ZoneIntent>? FillZones(List<ZoneIntent>? authored, List<TeamDef> teams, Fold fold)
@@ -314,10 +312,11 @@ public static class SymmetryExpander
         return result;
     }
 
-    /// <summary>Capture points copied by <paramref name="fold"/>, each image named and numbered on.</summary>
-    public static List<ControlPointIntent>? FillControlPoints(List<ControlPointIntent>? authored, Fold fold)
+    /// <summary>Capture points copied by <paramref name="fold"/>, each image under the name of its side.</summary>
+    public static List<ControlPointIntent>? FillControlPoints(List<ControlPointIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
+        var names = new SideNames(authored.Select(point => point.Name), teams, fold);
         var result = PieceNames.Assign(authored);
         var placed = result.Select(p => ObjectiveFootprint.Anchored(p.Anchor, ObjectiveFootprint.ControlPoint(p.PadSize))).ToList();
 
@@ -334,7 +333,7 @@ public static class SymmetryExpander
                 {
                     Id = src.Id.Length > 0 ? $"{src.Id}-{k + 1}" : "",
                     Stamp = src.Stamp.At(k),
-                    Name = src.Name.Length > 0 ? $"{src.Name} {k + 1}" : "",
+                    Name = names.Neutral(src.Name, k),
                     Anchor = anchor,
                 });
             }
@@ -344,27 +343,17 @@ public static class SymmetryExpander
     private static List<FlagIntent>? FillFlags(List<FlagIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null || fold.Order == 1) return authored;
-        var result = authored.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) }).ToList();
-        var have = new HashSet<string>(authored.Where(flag => flag.Owned).Select(flag => IntentNaming.TeamId(flag.Team)));
-        foreach (var src in authored.Where(flag => flag.Owned))
-        {
-            var index = IndexOfTeam(teams, src.Team);
-            if (index < 0) continue;
-            for (var k = 1; k < fold.Order; k++)
+        var names = new SideNames(authored.Select(flag => flag.Name), teams, fold);
+        var postNames = new SideNames(authored.Where(flag => !flag.Owned).SelectMany(flag => flag.Posts).Select(post => post.Name), teams, fold);
+        return Carried([.. authored.Select(flag => flag.Owned ? flag : flag with { Posts = FillPosts(flag.Posts) })],
+            flag => flag.Team, teams, fold, (src, team, k) => src with
             {
-                var team = teams[(index + k) % teams.Count];
-                if (!have.Add(IntentNaming.TeamId(team.Id))) continue;
-                result.Add(src with
-                {
-                    Team = team.Id,
-                    Name = "",
-                    Color = null,
-                    Net = src.Net?.Image(fold, k),
-                    Posts = [.. src.Posts.Select(post => Turned(post, k) with { Name = post.Name })],
-                });
-            }
-        }
-        return result;
+                Team = team.Id,
+                Name = names.Owned(src.Name, team, k),
+                Color = null,
+                Net = src.Net?.Image(fold, k),
+                Posts = [.. src.Posts.Select(post => Turned(post, k))],
+            });
 
         FlagPostIntent Turned(FlagPostIntent post, int k) => post with
         {
@@ -386,7 +375,7 @@ public static class SymmetryExpander
                     var cell = Cell(image.At);
                     if (placed.Any(seen => seen.StepsTo(cell) <= 1)) continue;
                     placed.Add(cell);
-                    filled.Add(image with { Name = src.Name.Length > 0 ? $"{src.Name} {k + 1}" : "" });
+                    filled.Add(image with { Name = postNames.Neutral(src.Name, k) });
                 }
             return filled;
         }

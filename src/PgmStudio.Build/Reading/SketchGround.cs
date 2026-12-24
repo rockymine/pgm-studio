@@ -48,6 +48,7 @@ public static class SketchGround
     {
         var footprint = SketchRasterizer.Rasterize(layoutJson);
         if (footprint.Count == 0) return null;
+        intent = PlayIds.Assign(SymmetryExpander.Expand(intent));
         var groups = SketchRasterizer.GroupOwners(layoutJson);
         var spawns = intent.Spawns.Where(spawn => spawn.Protection.Count > 0).ToList();
         int TeamOf(double x, double z) => spawns.Count == 0 ? 0

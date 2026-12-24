@@ -60,13 +60,14 @@ public static class Preflights
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }
 
-        var log = new List<string> { Written(doc, intent) };
+        var played = SymmetryExpander.Expand(intent);
+        var log = new List<string> { Written(doc, played) };
         if (gates.Each.Where(entry => entry.Findings.Count == 0).Select(entry => entry.Gate).ToList() is { Count: > 0 } passed)
             log.Add($"Nothing found by: {string.Join(", ", passed)}.");
 
         var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
         var unasked = gates.NotAsked is { } stations ? new List<Finding> { stations } : [];
-        var overVoid = OverTheVoid(zones, intent, log, unasked);
+        var overVoid = OverTheVoid(zones, played, log, unasked);
         var (reach, buildZone) = BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
         IReadOnlyList<Finding> found = [.. gates.Build, .. gates.Each.SelectMany(entry => entry.Findings.Select(finding =>
             finding.Refuses ? finding with { Gate = entry.Gate } : finding)), .. overVoid, .. reach];
