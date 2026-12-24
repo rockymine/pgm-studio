@@ -94,7 +94,7 @@ public sealed class PreflightsTests
 
         await Assert.That(preflight.GetProperty("exportReady").GetBoolean()).IsFalse();
         var gates = Refusing(preflight);
-        await Assert.That(gates.Any(finding => finding.Gate == "the map cannot be played" && finding.Message!.StartsWith("wool monument over ground fails", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(gates.Any(finding => finding.Gate == "wool monument over ground" && finding.Message!.StartsWith("wool monument over ground fails", StringComparison.Ordinal))).IsTrue();
         await Assert.That(gates).IsEquivalentTo(Refusing(export));
     }
 
