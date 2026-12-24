@@ -74,13 +74,10 @@ public static class XmlChecks
         ? [.. MapValidity.Check(map.Doc), .. map.Standing is { } standing ? WoolTeams.Monuments(standing.Intent, standing) : []]
         : Findings.None;
 
-    /// <summary><b><c>ED5</c> — every include the map names has a body the studio holds.</b> PGM reads a fragment
-    /// out of the server's includes directory, which ships with neither the map nor the studio, so each distinct id
-    /// the map names is one the studio reads the map without. A complaint, never a refusal: PGM loads the map and
-    /// the studio reads it incompletely (<c>docs/pgm/include-resolution.md</c>).</summary>
+    /// <summary>Every include the map names has a body the studio knows, asked of all but those the export wrote itself.</summary>
     [Check(CheckStation.Xml, Gate = "unresolved include", Order = 7)]
     public static IEnumerable<Finding> UnresolvedIncludes(ComposedMap map) =>
-        XmlFields.Include.Of(map.Includes ?? []);
+        XmlFields.Include.Of([.. (map.Includes ?? []).Except(map.Authored ? MapXmlFile.WrittenIncludes : [])]);
 
     /// <summary>PGM loads the finished file (<see cref="LoadCheck"/>), asked of every map whatever its origin.</summary>
     [Check(CheckStation.Xml, Gate = "PGM does not load the map", Order = 8)]

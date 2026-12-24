@@ -133,17 +133,18 @@ public sealed class XmlChecksTests
     }
 
     [Test]
-    public async Task The_station_asks_the_include_check_and_the_composition_names_the_standard_includes()
+    public async Task An_include_the_export_wrote_is_complained_of_only_on_a_map_from_elsewhere()
     {
         var doc = Generated(FullIntent());
         var includes = MapXmlFile.Includes(doc, isIntent: true, null);
-        var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml,
-            new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: true, Includes: includes));
+        IReadOnlyList<Finding> Asked(bool authored, params string[] more) => [.. PgmStudio.Export.Checks.Each(CheckStation.Xml,
+                new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: authored, Includes: [.. includes, .. more]))
+            .Single(entry => entry.Gate == "unresolved include").Findings];
 
         await Assert.That(includes).IsNotEmpty();
-        var findings = asked.Single(entry => entry.Gate == "unresolved include").Findings;
-        await Assert.That(findings.Refuses).IsFalse();
-        await Assert.That(findings.Select(finding => finding.Subjects!.Single())).IsEquivalentTo(includes.Distinct());
+        await Assert.That(Asked(authored: true)).IsEmpty();
+        await Assert.That(Asked(authored: true, "global").Select(finding => finding.Subjects!.Single())).IsEquivalentTo(new[] { "global" });
+        await Assert.That(Asked(authored: false).Select(finding => finding.Subjects!.Single())).IsEquivalentTo(includes.Distinct());
     }
 
     [Test]
