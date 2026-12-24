@@ -39,14 +39,11 @@ public static class WorldColumns
 
         foreach (var ((chunkX, chunkZ), chunk) in chunks)
         {
-            for (var localX = 0; localX < 16; localX++)
-            for (var localZ = 0; localZ < 16; localZ++)
+            var held = ColumnRect.FromSize(chunkX, chunkZ, 1, 1).Scaled(16);
+            if ((within is { } box ? held.Intersect(box.Footprint) : held) is not { } read) continue;
+            foreach (var (x, z) in read.CellsAlongZ())
             {
-                var x = (chunkX << 4) | localX;
-                var z = (chunkZ << 4) | localZ;
-                if (within is { } box && (x < box.MinX || x > box.LastX || z < box.MinZ || z > box.LastZ)) continue;
-
-                var runs = ColumnRuns(chunk, localX, localZ, within);
+                var runs = ColumnRuns(chunk, x & 15, z & 15, within);
                 if (runs.Count > 0) yield return (x, z, runs);
             }
         }

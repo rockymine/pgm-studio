@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using fNbt;
 using static PgmStudio.Minecraft.Anvil.Nbt;
@@ -104,7 +103,7 @@ public static class MonumentSliceExtractor
                     {
                         tileId = Str(te.Get("id"));
                         tileJson = NbtToJson(te);
-                        if (tileId == "Sign") signText = ReadSignText(te);
+                        if (tileId == "Sign") signText = SignText.Of(te);
                     }
 
                     string? entityIds = null, entityJson = null;
@@ -126,44 +125,6 @@ public static class MonumentSliceExtractor
     }
 
     private static ColumnRect Beside(MonumentTarget monument) => new Column(monument.CenterX, monument.CenterZ).Within(1);
-
-    /// <summary>Decode a sign's four text lines (1.8 JSON text components) into newline-joined plain
-    /// text — this is where authors write the wool colour (e.g. "Green Wool"). Legacy raw strings pass
-    /// through unchanged.</summary>
-    public static string ReadSignText(NbtCompound sign)
-    {
-        var lines = new string[4];
-        for (var i = 0; i < 4; i++)
-            lines[i] = PlainTextComponent(Str(sign.Get($"Text{i + 1}")) ?? "");
-        return string.Join("\n", lines);
-    }
-
-    private static string PlainTextComponent(string raw)
-    {
-        raw = raw.Trim();
-        if (raw.Length == 0 || (raw[0] != '{' && raw[0] != '[' && raw[0] != '"')) return raw;   // legacy / plain
-        try
-        {
-            using var doc = JsonDocument.Parse(raw);
-            var sb = new StringBuilder();
-            CollectText(doc.RootElement, sb);
-            return sb.ToString();
-        }
-        catch { return raw; }
-    }
-
-    private static void CollectText(JsonElement el, StringBuilder sb)
-    {
-        switch (el.ValueKind)
-        {
-            case JsonValueKind.String: sb.Append(el.GetString()); break;
-            case JsonValueKind.Array: foreach (var c in el.EnumerateArray()) CollectText(c, sb); break;
-            case JsonValueKind.Object:
-                if (el.TryGetProperty("text", out var t) && t.ValueKind == JsonValueKind.String) sb.Append(t.GetString());
-                if (el.TryGetProperty("extra", out var ex)) CollectText(ex, sb);
-                break;
-        }
-    }
 
     // --- NBT → JSON (preserves the full tile-entity / entity payload as a string column) ---
 

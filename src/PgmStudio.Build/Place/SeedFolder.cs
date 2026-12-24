@@ -6,9 +6,9 @@ using PgmStudio.Build.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Library;
+namespace PgmStudio.Build;
 
-/// <summary>What a fresh library holds, read from the data beside this file, each entry in its own document's form.</summary>
+/// <summary>What a fresh library holds, read from the project's folder Library, each entry in its own document's form.</summary>
 public static class SeedFolder
 {
     private const string Prefix = "library/";

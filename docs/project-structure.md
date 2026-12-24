@@ -110,7 +110,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Footprint/` · `Playability/` · `Region/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Library/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` · `Suggest/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Dressing/` · `Lay/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Sketch/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -163,14 +163,14 @@ composer lays its boards out of them.
 part, windows, roofs, wing joints); **`Paint/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;
-**`Library/`** is the seed folder.
+**`Library/`** is the data a fresh library is seeded with, read by `Place/SeedFolder`.
 
 Its reading folders follow. **`Scan/`** reads a built world back against what the studio
 laid (layers, features, monument slices, the runs a walk stands on); **`Render/`** writes the reads as text.
 
-**`Suggest/`** reads a built world back into the plain facts a derivation needs, blocks by position and the
-signs, armour stands and wool-bearing item frames that carry an author's words. What those facts *mean* is
-`Analysis/Suggest/`, because a derivation does not belong beside the format it happened to be read out of.
+**`Analysis/Scan/`** reads the chunks of an imported world into the plain facts a derivation needs (`WorldReader`): blocks by
+position and the signs, armour stands and wool-bearing item frames that carry an author's words. `Analysis/Suggest/`
+says what those facts mean.
 
 The block vocabulary folder is `Palette/` because `Blocks.cs` declares a class called `Blocks`, and a
 namespace of that name shadows it: `Blocks.Gravel` stops compiling the moment `PgmStudio.Minecraft.Blocks`

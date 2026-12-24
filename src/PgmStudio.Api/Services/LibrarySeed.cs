@@ -11,7 +11,7 @@ using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Library;
+using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 

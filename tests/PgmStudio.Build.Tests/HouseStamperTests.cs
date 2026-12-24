@@ -2083,7 +2083,7 @@ public sealed class HouseStamperTests
     /// a map binds to its rooms, which are fanned across the orbit.</summary>
     public static IEnumerable<Func<(string Name, HouseStyle Style)>> RoomStyles()
     {
-        var styles = PgmStudio.Build.Library.SeedFolder.Houses.ToList();
+        var styles = PgmStudio.Build.SeedFolder.Houses.ToList();
         styles.Add(("spawn", HouseStyle.Spawn));
         styles.Add(("wool", HouseStyle.Wool));
         foreach (var (name, style) in styles.ToList())

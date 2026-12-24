@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Build;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -10,7 +11,7 @@ using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Suggest;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Suggest;
 using PgmStudio.Build.Scan;
 

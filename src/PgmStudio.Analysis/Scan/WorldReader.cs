@@ -3,9 +3,8 @@ using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using static PgmStudio.Minecraft.Anvil.Nbt;
-using PgmStudio.Build.Scan;
 
-namespace PgmStudio.Build.Suggest;
+namespace PgmStudio.Analysis.Scan;
 
 /// <summary>
 /// Turning Anvil chunks into a <see cref="WorldReading"/> — the one place the format is understood on the
@@ -26,7 +25,7 @@ public static class WorldReader
 
         var signs = tiles
             .Where(tile => Str(tile.Te.Get("id")) == "Sign")
-            .Select(tile => new ReadSign(tile.X, tile.Y, tile.Z, MonumentSliceExtractor.ReadSignText(tile.Te)))
+            .Select(tile => new ReadSign(tile.X, tile.Y, tile.Z, SignText.Of(tile.Te)))
             .ToList();
 
         var stands = entities
@@ -45,15 +44,11 @@ public static class WorldReader
         return new WorldReading(blocks, signs, stands, frames);
     }
 
-    /// <summary>Which cell an item frame's monument sits over, by the direction it faces.</summary>
-    private static readonly IReadOnlyDictionary<int, (int dx, int dz)> FrameSupport = new Dictionary<int, (int, int)>
+    private static readonly IReadOnlyDictionary<int, Side> FrameSupport = new Dictionary<int, Side>
     {
-        [0] = (0, -1), [1] = (1, 0), [2] = (0, 1), [3] = (-1, 0),
+        [0] = Side.North, [1] = Side.East, [2] = Side.South, [3] = Side.West,
     };
 
-    /// <summary>An item frame entity holding a wool item → the support block it is mounted on and the wool
-    /// colour, or null when it is not a wool-bearing item frame. The monument sits directly above or below
-    /// the support.</summary>
     private static ReadFrame? FrameWool(NbtCompound frame)
     {
         if (Str(frame.Get("id")) is not ("ItemFrame" or "minecraft:item_frame")) return null;
@@ -63,13 +58,12 @@ public static class WorldReader
             || Int(frame.Get("TileZ")) is not { } tileZ || Int(frame.Get("Facing")) is not { } facing
             || !FrameSupport.TryGetValue(facing, out var support)) return null;
 
-        return new ReadFrame(tileX + support.dx, tileY, tileZ + support.dz,
+        var (x, z) = new Column(tileX, tileZ).Toward(support);
+        return new ReadFrame(x, tileY, z,
             WoolColors.AtDamage(Int(item.Get("Damage")) ?? 0) ?? "white");
     }
 
-    /// <summary>The wool colour on an armour stand's head, where it wears one. A 1.8 world keeps equipment
-    /// in <c>Equipment[4]</c> and a 1.9 one in <c>ArmorItems[3]</c>; both are read, since a corpus holds
-    /// worlds from either.</summary>
+    // Minecraft 1.8 keeps the head in Equipment[4], 1.9 in ArmorItems[3].
     private static string? HeadWool(NbtCompound stand)
     {
         foreach (var (list, head) in new[] { ("Equipment", 4), ("ArmorItems", 3) })

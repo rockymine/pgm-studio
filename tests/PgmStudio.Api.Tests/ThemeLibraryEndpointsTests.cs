@@ -307,7 +307,7 @@ public sealed class ThemeLibraryEndpointsTests
         await ApiTestFactory.ResetSchemaAsync();
         using var client = ApiTestFactory.Shared.CreateClient();
 
-        var themeJson = TerrainThemeJson.Serialize(PgmStudio.Build.Library.SeedFolder.Meadow);
+        var themeJson = TerrainThemeJson.Serialize(PgmStudio.Build.SeedFolder.Meadow);
         var first = await (await client.PostAsJsonAsync("/api/themes/import", new ThemeImportRequest("meadow", themeJson)))
             .Content.ReadFromJsonAsync<ImportResponse>();
         var patterns = await client.GetFromJsonAsync<List<StyleDto>>("/api/styles");

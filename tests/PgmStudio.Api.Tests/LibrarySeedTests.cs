@@ -5,7 +5,7 @@ using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Library;
+using PgmStudio.Build;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 

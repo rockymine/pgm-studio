@@ -93,9 +93,9 @@ public partial class AuthorsEditor
         if (p.Error) { p.Uuid = ""; NotifyChanged(); StateHasChanged(); return; }
 
         p.Uuid = "";
-        if (AuthorNames.IsAccountName(typed) || LooksLikeUuid(typed))
+        if (AuthorNames.IsAccountName(typed) || AuthorNames.IsAccountUuid(typed))
         {
-            var query = LooksLikeUuid(typed) ? $"uuid={Uri.EscapeDataString(typed)}" : $"name={Uri.EscapeDataString(typed)}";
+            var query = AuthorNames.IsAccountUuid(typed) ? $"uuid={Uri.EscapeDataString(typed)}" : $"name={Uri.EscapeDataString(typed)}";
             try
             {
                 var player = await Http.GetFromJsonAsync<PlayerDto>($"api/minecraft/player?{query}");
@@ -105,11 +105,5 @@ public partial class AuthorsEditor
         }
         NotifyChanged();
         StateHasChanged();
-    }
-
-    private static bool LooksLikeUuid(string value)
-    {
-        var bare = value.Replace("-", "");
-        return bare.Length == 32 && bare.All(Uri.IsHexDigit);
     }
 }
