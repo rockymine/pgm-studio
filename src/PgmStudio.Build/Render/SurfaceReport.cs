@@ -179,17 +179,19 @@ public static class SurfaceReport
         foreach (var group in ground.GroupBy(entry => ToneName(entry.Value.Id, entry.Value.Data))
                      .OrderByDescending(group => group.Count()))
         {
-            var cells = new HashSet<Column>(group.Select(entry => entry.Key));
+            var cells = group.Select(entry => entry.Key).ToList();
             var share = cells.Count / (double)ground.Count;
-            var same = 0;
-            foreach (var cell in cells)
-                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
-                    if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
-            var neighbourly = same / (4.0 * cells.Count);
-            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
+            var (neighbourly, sizes) = Fields(cells);
             Console.WriteLine($"  {group.Key,-12} {share * 100,5:0.0}% {neighbourly * 100,14:0.0}% " +
                 $"{neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,7} {sizes[sizes.Count / 2],7} {sizes[^1],8}");
         }
+    }
+
+    private static (double Neighbourly, List<int> Sizes) Fields(IReadOnlyList<Column> cells)
+    {
+        var held = Columns.Of(cells);
+        return (held.Sum(cell => cell.Beside().Count(held.Contains)) / (4.0 * held.Count),
+            [.. held.Components().Select(part => part.Count).Order()]);
     }
 
     private static void ReportRelief(Dictionary<Column, Cell> columns)
@@ -211,8 +213,8 @@ public static class SurfaceReport
             foreach (var entry in group)
             {
                 var steepest = 0;
-                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
-                    if (height.TryGetValue((entry.Key.X + dx, entry.Key.Z + dz), out var other))
+                foreach (var beside in entry.Key.Beside())
+                    if (height.TryGetValue(beside, out var other))
                         steepest = Math.Max(steepest, Math.Abs(other - entry.Value.GroundY));
                 slopes.Add(steepest);
             }
@@ -261,16 +263,9 @@ public static class SurfaceReport
         foreach (var group in ground.GroupBy(entry => Material(entry.Value.Id, entry.Value.Data))
                      .OrderByDescending(group => group.Count()).Take(top))
         {
-            var cells = new HashSet<Column>(group.Select(entry => entry.Key));
+            var cells = group.Select(entry => entry.Key).ToList();
             var share = cells.Count / (double)ground.Count;
-
-            var same = 0;
-            foreach (var cell in cells)
-                foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
-                    if (cells.Contains((cell.X + dx, cell.Z + dz))) same++;
-            var neighbourly = same / (4.0 * cells.Count);
-
-            var sizes = Columns.Of(cells).Components().Select(part => part.Count).Order().ToList();
+            var (neighbourly, sizes) = Fields(cells);
             Console.WriteLine($"  {group.Key,-26} {share * 100,5:0.0}% " +
                 $"{neighbourly * 100,14:0.0}% {neighbourly / Math.Max(1e-9, share),9:0.0}x {sizes.Count,8} " +
                 $"{sizes[sizes.Count / 2],7}");

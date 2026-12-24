@@ -1,6 +1,7 @@
 using PgmStudio.Minecraft.Movement;
 using fNbt;
 using static PgmStudio.Minecraft.Anvil.Nbt;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -190,13 +191,13 @@ public static class FeatureExtractors
     public static IEnumerable<DoorRunFeature> DoorRuns(IEnumerable<AnvilRegion.Chunk> chunks)
     {
         var volumes = chunks.ToDictionary(chunk => (chunk.ChunkX, chunk.ChunkZ), AnvilRegion.FullVolume);
-        bool Open(int x, int y, int z) =>
-            !volumes.TryGetValue((x >> 4, z >> 4), out var full) || !IsSolid(full[(y << 8) | ((z & 15) << 4) | (x & 15)], y);
+        bool Open(Column at, int y) =>
+            !volumes.TryGetValue((at.X >> 4, at.Z >> 4), out var full) || !IsSolid(full[(y << 8) | ((at.Z & 15) << 4) | (at.X & 15)], y);
 
         foreach (var ((chunkX, chunkZ), full) in volumes)
             for (var col = 0; col < 256; col++)
             {
-                int x = chunkX * 16 + (col & 15), z = chunkZ * 16 + (col >> 4);
+                var here = new Column(chunkX * 16 + (col & 15), chunkZ * 16 + (col >> 4));
                 var runStart = -1;
                 for (var y = 1; y < 256; y++)
                 {
@@ -209,10 +210,10 @@ public static class FeatureExtractors
                     }
                     else if (!door && runStart >= 0)
                     {
-                        var through = (Open(x - 1, runStart, z) && Open(x + 1, runStart, z))
-                                      || (Open(x, runStart, z - 1) && Open(x, runStart, z + 1));
+                        var through = (Open(here.Toward(Side.West), runStart) && Open(here.Toward(Side.East), runStart))
+                                      || (Open(here.Toward(Side.North), runStart) && Open(here.Toward(Side.South), runStart));
                         if (through && (y - runStart >= 2 || IsSolid(id, y)))
-                            yield return new DoorRunFeature(x, z, runStart, y - 1);
+                            yield return new DoorRunFeature(here.X, here.Z, runStart, y - 1);
                         runStart = -1;
                     }
                 }

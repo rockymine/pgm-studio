@@ -94,10 +94,6 @@ public static class LibraryCards
     public static string ContentTypeOf(ReadOnlySpan<byte> picture) =>
         picture.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47]) ? "image/png" : "image/svg+xml";
 
-    /// <summary>Whether <paramref name="name"/> is shaped like a card's name: 64 lowercase hex digits.</summary>
-    public static bool IsName(string? name) =>
-        name is { Length: 64 } && name.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
-
     /// <summary>SVG text as the bytes a card keeps.</summary>
     public static byte[]? Svg(string svg) => svg.Length == 0 ? null : Encoding.UTF8.GetBytes(svg);
 

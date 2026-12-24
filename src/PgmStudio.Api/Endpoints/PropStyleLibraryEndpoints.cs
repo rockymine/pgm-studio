@@ -105,12 +105,20 @@ public sealed class TreeStyleUpdateEndpoint(PropStyleStore store) : Endpoint<Tre
 }
 
 [Operation(Area.Library, "Preview a draft tree style without saving it")]
-public sealed class TreeStyleDraftPreviewEndpoint(BlockTextureStore textures) : Endpoint<TreeStyleSaveRequest, StyleCardDto>
+public sealed class TreeStyleDraftPreviewEndpoint(BlockTextureStore textures)
+    : PropDraftPreviewEndpoint<TreeStyleSaveRequest>(textures, PropStyleLibrary.CardOf)
 {
     public override void Configure() { Post("/tree-styles/preview"); }
+}
 
-    public override async Task HandleAsync(TreeStyleSaveRequest req, CancellationToken ct)
-        => await Send.OkAsync(new StyleCardDto(PropStyleLibrary.CardOf(req, await textures.ForPicturesAsync(ct))), ct);
+/// <summary>Answers the card of a prop style as posted, storing nothing.</summary>
+/// <param name="textures">Where the sprites come from.</param>
+/// <param name="card">What draws the card of a draft.</param>
+public abstract class PropDraftPreviewEndpoint<TDraft>(BlockTextureStore textures, Func<TDraft, PictureSprites, string> card)
+    : Endpoint<TDraft, StyleCardDto> where TDraft : notnull
+{
+    public override async Task HandleAsync(TDraft req, CancellationToken ct)
+        => await Send.OkAsync(new StyleCardDto(card(req, await textures.ForPicturesAsync(ct))), ct);
 }
 
 /// <summary>DELETE /api/tree-styles/{id}. No question is asked, because nothing binds a recipe: a placement
@@ -208,12 +216,10 @@ public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
 }
 
 [Operation(Area.Library, "Preview a draft boulder style without saving it")]
-public sealed class BoulderStyleDraftPreviewEndpoint(BlockTextureStore textures) : Endpoint<BoulderStyleSaveRequest, StyleCardDto>
+public sealed class BoulderStyleDraftPreviewEndpoint(BlockTextureStore textures)
+    : PropDraftPreviewEndpoint<BoulderStyleSaveRequest>(textures, PropStyleLibrary.CardOf)
 {
     public override void Configure() { Post("/boulder-styles/preview"); }
-
-    public override async Task HandleAsync(BoulderStyleSaveRequest req, CancellationToken ct)
-        => await Send.OkAsync(new StyleCardDto(PropStyleLibrary.CardOf(req, await textures.ForPicturesAsync(ct))), ct);
 }
 
 [OwnedRow]

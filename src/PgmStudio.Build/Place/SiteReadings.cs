@@ -207,6 +207,10 @@ public static class SiteReadings
             (x, z) => frame.ToMap((x, z)) is var at ? site.Map.Fold.Canonical(at.X, at.Z) : default));
     }
 
+    /// <summary>The columns, level and bank of a fluid, or nothing where it finds no ground.</summary>
+    public static SiteReading? Fluid(BuildSite site, Piece piece) =>
+        (piece.Settings is StackedWater water ? FluidSite.Of(site, piece, water) : FluidSite.Of(site, piece, (FluidProp)piece.Settings!)) is { } fluid ? At(piece, 0, fluid) : null;
+
     /// <summary>The lowest course from <paramref name="wanted"/> up with nothing standing in it or over it within <paramref name="footprint"/>.</summary>
     public static int ClearFloorAt(VoxelWorld world, ColumnRect footprint, int wanted) =>
         Columns.Of(footprint).Select(cell => BlockRead.Top(world, cell.X, cell.Z)?.At.Y + 1 ?? wanted).Append(wanted).Max();

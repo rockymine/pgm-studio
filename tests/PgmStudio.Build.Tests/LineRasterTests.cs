@@ -1,3 +1,4 @@
+using PgmStudio.Build.Brushes;
 using System.Reflection;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Dressing;
@@ -12,12 +13,12 @@ public class LineRasterTests
 {
     private static readonly string[] Named =
     [
-        "PgmStudio.Build.Dressing.FluidBed.BasinCells",
-        "PgmStudio.Build.Dressing.FluidBed.Cells",
-        "PgmStudio.Build.Dressing.FluidBed.PoolCells",
-        "PgmStudio.Build.Dressing.FluidBed.PoolShoreCells",
-        "PgmStudio.Build.Dressing.FluidBed.RingCells",
-        "PgmStudio.Build.Dressing.FluidBed.ShoreCells",
+        "PgmStudio.Build.Brushes.FluidBed.BasinCells",
+        "PgmStudio.Build.Brushes.FluidBed.Cells",
+        "PgmStudio.Build.Brushes.FluidBed.PoolCells",
+        "PgmStudio.Build.Brushes.FluidBed.PoolShoreCells",
+        "PgmStudio.Build.Brushes.FluidBed.RingCells",
+        "PgmStudio.Build.Brushes.FluidBed.ShoreCells",
         "PgmStudio.Build.Render.Transect.Beside",
         "PgmStudio.Build.Render.Transect.Sampled",
         "PgmStudio.Build.Scan.LaidColumns.Attributed",

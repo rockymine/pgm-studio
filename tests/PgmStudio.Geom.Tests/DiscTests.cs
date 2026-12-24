@@ -16,6 +16,10 @@ public sealed class DiscTests
     }
 
     [Test]
+    public async Task The_radius_of_an_area_is_the_one_of_the_disc_that_covers_it() =>
+        await Assert.That(Disc.RadiusOf(9 * Math.PI)).IsEqualTo(3).Within(1e-12);
+
+    [Test]
     public async Task The_source_of_a_moved_point_is_the_point_before_the_move() =>
         await Assert.That(new Translation(2.5, -3).Source(4, 1)).IsEqualTo((1.5, 4.0));
 }

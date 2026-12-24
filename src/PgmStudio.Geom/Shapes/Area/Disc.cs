@@ -14,6 +14,9 @@ public readonly record struct Disc(double CentreX, double CentreZ, double Radius
     public static bool Holds(double radius, double across, double up, bool edge = true) =>
         up * up + across * across is var squared && (edge ? squared <= radius * radius : squared < radius * radius);
 
+    /// <summary>The radius of a disc of that <paramref name="area"/>.</summary>
+    public static double RadiusOf(double area) => Math.Sqrt(area / Math.PI);
+
     /// <summary>Half the length of the chord <paramref name="across"/> from the centre.</summary>
     public static double HalfChord(double radius, double across) => Math.Sqrt(radius * radius - across * across);
 }

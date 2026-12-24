@@ -529,7 +529,7 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground, the paint and the fluids commit their blocks themselves. A dressing prop gathers its blocks
+ground and the paint commit their blocks themselves. A dressing prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
 
@@ -537,6 +537,12 @@ stamper sets no block in a world: it answers a stamp, and the placer lays it.
 lands, one part after the other, so a later part sees the earlier ones. A carve leaves water, bedrock and held blocks
 this way, and a ladder hangs only where the wall behind it stands. A part that `Colours` gives a standing block another
 material, and the block keeps its owner.
+
+**A fluid is a stamp of up to five parts.** `opened` is the ground it takes away, `bed` the floor it lies on, `fluid` the
+water or lava, `bank` the shore, and `fall` the water that runs off the edge of the ground. `FluidSite` reads the columns,
+the level and the shore off the ground, and `FluidRecipe` builds the parts. Every copy is a piece of its own, and no bank
+lies where another copy of the same fluid takes the ground. The water of the
+modifier stack is one piece over the whole map, and its bed and bank are their own mirror image.
 
 **Flora, snow and strokes are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A

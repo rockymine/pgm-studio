@@ -19,93 +19,60 @@ public static class SlopeGrid
     public sealed record Face(int Cells, int MinX, int MinZ, int MaxX, int MaxZ);
 
     /// <summary>The grid, its tallies and its faces, largest first and capped at twenty.</summary>
-    public sealed record Result(int MinX, int MinZ, int Every, int Width, int Height,
-        StepKind?[] Classes, int Walked, int Scrambled, int Barrier, IReadOnlyList<Face> Faces)
+    public sealed record Result(SampledCells Sampled, StepKind?[] Classes, int Walked, int Scrambled, int Barrier, IReadOnlyList<Face> Faces)
     {
-        public StepKind? At(int col, int row) => Classes[row * Width + col];
+        public int MinX => Sampled.First.X;
+
+        public int MinZ => Sampled.First.Z;
+
+        public int Every => Sampled.Every;
+
+        public int Width => Sampled.Cells.Width;
+
+        public int Height => Sampled.Cells.Depth;
+
+        public StepKind? At(int col, int row) => Classes[Sampled.Cells.IndexOf((col, row))];
     }
 
     /// <summary>The slope of every sampled cell, or null for a board without ground.</summary>
     public static Result? Build(IReadOnlyDictionary<Column, int> surface, int every)
     {
         if (surface.Count == 0) return null;
-        every = Math.Clamp(every, 1, 8);
+        var sampled = SampledCells.Of(surface, every);
 
-        var extent = ColumnRect.Around(surface.Keys);
-        int minX = extent.MinX, maxX = extent.MaxX - 1, minZ = extent.MinZ, maxZ = extent.MaxZ - 1;
-        var width = (maxX - minX) / every + 1;
-        var height = (maxZ - minZ) / every + 1;
+        int? HeightAt(Column cell) => surface.TryGetValue(sampled.Block(cell), out var elevation) ? elevation : null;
 
-        int? HeightAt(int col, int row) =>
-            col < 0 || col >= width || row < 0 || row >= height ? null
-            : surface.TryGetValue((minX + col * every, minZ + row * every), out var elevation) ? elevation : null;
-
-        var classes = new StepKind?[width * height];
+        var classes = new StepKind?[sampled.Cells.Area];
         int walked = 0, scrambled = 0, barrier = 0;
-        var offsets = Column.Steps(Neighbours.Four);
-        for (var row = 0; row < height; row++)
-            for (var col = 0; col < width; col++)
+        foreach (var cell in sampled.Cells.Cells())
+        {
+            if (HeightAt(cell) is not { } here) continue;
+
+            var worst = 0;
+            foreach (var beside in cell.Beside())
+                if (HeightAt(beside) is { } neighbour)
+                    worst = Math.Max(worst, Math.Abs(here - neighbour));
+
+            var stepClass = Step.KindOf(worst);
+            classes[sampled.Cells.IndexOf(cell)] = stepClass;
+            switch (stepClass)
             {
-                if (HeightAt(col, row) is not { } here) continue;
-
-                var worst = 0;
-                foreach (var (dCol, dRow) in offsets)
-                    if (HeightAt(col + dCol, row + dRow) is { } neighbour)
-                        worst = Math.Max(worst, Math.Abs(here - neighbour));
-
-                var stepClass = Step.KindOf(worst);
-                classes[row * width + col] = stepClass;
-                switch (stepClass)
-                {
-                    case StepKind.Walk: walked++; break;
-                    case StepKind.Climb: scrambled++; break;
-                    default: barrier++; break;
-                }
+                case StepKind.Walk: walked++; break;
+                case StepKind.Climb: scrambled++; break;
+                default: barrier++; break;
             }
+        }
 
-        return new Result(minX, minZ, every, width, height, classes, walked, scrambled, barrier,
-            Faces(classes, width, height, minX, minZ, every));
+        return new Result(sampled, classes, walked, scrambled, barrier, Faces(sampled, classes));
     }
 
-    /// <summary>The connected runs of barrier cells, 8-connected over the sampled grid, largest first, capped
-    /// at twenty — the read that names <b>where</b> a relief is overdone rather than merely that it is.</summary>
-    private static List<Face> Faces(StepKind?[] classes, int width, int height, int minX, int minZ, int every)
-    {
-        var seen = new bool[classes.Length];
-        var faces = new List<Face>();
-        for (var seedRow = 0; seedRow < height; seedRow++)
-            for (var seedCol = 0; seedCol < width; seedCol++)
+    private static List<Face> Faces(SampledCells sampled, StepKind?[] classes) =>
+        [.. Columns.Where(sampled.Cells, cell => classes[sampled.Cells.IndexOf(cell)] == StepKind.Wall)
+            .Components(Neighbours.Eight).OrderByDescending(part => part.Count).Take(20).Select(part =>
             {
-                var seedIndex = seedRow * width + seedCol;
-                if (seen[seedIndex] || classes[seedIndex] != StepKind.Wall) continue;
-
-                var component = new List<(int Col, int Row)>();
-                var queue = new Queue<(int Col, int Row)>();
-                seen[seedIndex] = true;
-                queue.Enqueue((seedCol, seedRow));
-                while (queue.Count > 0)
-                {
-                    var (col, row) = queue.Dequeue();
-                    component.Add((col, row));
-                    for (var dRow = -1; dRow <= 1; dRow++)
-                        for (var dCol = -1; dCol <= 1; dCol++)
-                        {
-                            if (dCol == 0 && dRow == 0) continue;
-                            int neighbourCol = col + dCol, neighbourRow = row + dRow;
-                            if (neighbourCol < 0 || neighbourCol >= width || neighbourRow < 0 || neighbourRow >= height) continue;
-                            var index = neighbourRow * width + neighbourCol;
-                            if (seen[index] || classes[index] != StepKind.Wall) continue;
-                            seen[index] = true;
-                            queue.Enqueue((neighbourCol, neighbourRow));
-                        }
-                }
-
-                faces.Add(new Face(component.Count,
-                    minX + component.Min(cell => cell.Col) * every, minZ + component.Min(cell => cell.Row) * every,
-                    minX + component.Max(cell => cell.Col) * every, minZ + component.Max(cell => cell.Row) * every));
-            }
-        return [.. faces.OrderByDescending(face => face.Cells).Take(20)];
-    }
+                var (first, last) = (sampled.Block((part.Bounds.MinX, part.Bounds.MinZ)), sampled.Block((part.Bounds.LastX, part.Bounds.LastZ)));
+                return new Face(part.Count, first.X, first.Z, last.X, last.Z);
+            })];
 
     /// <summary>One digit string per row — <c>0</c> walked, <c>1</c> scrambled, <c>2</c> barrier, space void —
     /// the convention <c>CoverageDto.Rows</c> already answers a class grid in.</summary>
@@ -129,8 +96,7 @@ public static class SlopeGrid
     {
         var text = new System.Text.StringBuilder();
         text.Append($"SLOPES  1 char = {grid.Every}x{grid.Every} blocks, the worst step to a neighbour inside it  ")
-            .Append($"x {grid.MinX}..{grid.MinX + (grid.Width - 1) * grid.Every} across, ")
-            .Append($"z {grid.MinZ}..{grid.MinZ + (grid.Height - 1) * grid.Every} down\n");
+            .Append(grid.Sampled.Extent);
 
         static string Range(int lowInclusive, int highInclusive) =>
             lowInclusive == highInclusive ? lowInclusive.ToString() : $"{lowInclusive}-{highInclusive}";
@@ -138,11 +104,10 @@ public static class SlopeGrid
             .Append($": scrambled with a block (rise {Range(Step.MaxWalk + 1, Step.MaxClimb)})  ")
             .Append($"# barrier (rise {Step.MaxClimb + 1}+)  space void\n");
 
-        TextGrid.Frame(text, grid.MinX, grid.MinZ, grid.Width, grid.Height, grid.Every,
-            (col, row) => grid.At(col, row) switch
-            {
-                StepKind.Walk => '.', StepKind.Climb => ':', StepKind.Wall => '#', _ => ' ',
-            });
+        grid.Sampled.Write(text, [.. grid.Classes.Select(kind => kind switch
+        {
+            StepKind.Walk => '.', StepKind.Climb => ':', StepKind.Wall => '#', _ => ' ',
+        })]);
 
         var faceLine = grid.Faces.Count == 0 ? "faces: 0"
             : $"faces: {grid.Faces.Count}, largest {grid.Faces[0].Cells} at "

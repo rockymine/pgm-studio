@@ -76,10 +76,10 @@ internal sealed record EyeAim(
             return scene.Frame(target.X, target.Z, fov: Fov) is { } framed
                 ? (framed, $"placed to see {target.X},{target.Z}")
                 : null;
-        var (x, z) = From!.Value;
-        return (Y ?? scene.EyeAt(x, z)) is { } height
-            ? (new EyeCamera(x + 0.5, height, z + 0.5, Yaw ?? 0, Pitch ?? 10, Fov), $"standing at {x},{z}")
-            : null;
+        var column = From!.Value;
+        if ((Y ?? scene.EyeAt(column.X, column.Z)) is not { } height) return null;
+        var at = column.At(height);
+        return (new EyeCamera(at.X, at.Y, at.Z, Yaw ?? 0, Pitch ?? 10, Fov), $"standing at {column.X},{column.Z}");
     }
 
     /// <summary>The query words that draw <paramref name="camera"/> again exactly, at this aim's size.</summary>
@@ -106,7 +106,7 @@ internal sealed record EyeAim(
             && double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
             && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y)
             && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var z)
-            && double.IsFinite(x + y + z))
+            && double.IsFinite(x) && double.IsFinite(y) && double.IsFinite(z))
             return (x, y, z);
         throw new ArgumentException($"`{name}` '{asked}' is not three numbers");
     }

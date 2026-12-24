@@ -492,6 +492,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       both answer the rectangle round a region, one over the document and one over the typed regions. Let the boxes ask
       the footprint, keep one rectangle, and list every stored map whose declared places or erased blocks change. A sphere
       is read at its widest: in 74 published ones, 488 rim columns hold no block centre, since the centre lies between courses.
+- [ ] **RP180 — The middle cell of a ground artefact asks Geom.** `GroundArtefacts.Artefact` takes the cell nearest the
+      mean of the artefact's cells by summing squares in place, the one geometry hit left in `Build/Render`. `Columns.Middle`
+      rounds that mean to a block, so of two cells side by side it names the second, where the read names the first. Let one
+      member of `Columns` answer the held column nearest the mean, or let the read take the other cell, and count the
+      artefacts on the stored boards whose named cell changes.
 - [ ] **RP176 — The outlines of a map with many open regions take seconds.** The editor's region tree of `the_funky_queen`
       (559 regions, 1.5 million columns in its frame) takes about 4 s, where the median map takes 7 ms. It reads 238 regions
       that cover 22 million columns: 1 s goes into the reading and 2.5 s into `RectilinearUnion.Rings`, which walks the rim block
@@ -529,9 +534,15 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   reach report asks the first, the walk the second. Give both one answer and list the columns of the reach report that
   change on the stored boards. Evidence: `GroundReach.Read` and `Walk.cs` line 223.
 
-- [ ] **WE269 — The settings of a cave are data.** `CarveGround` and `CaveDressingSettings.SampleOf` are functions inside
-  settings, so the record cannot say what a cave was built from. Hand over columns with courses, as a wall does with
+- [ ] **WE269 — The settings of a cave are data.** `CarveGround`, `CaveDressingSettings.SampleOf` and
+  `FluidSettings.SampleOf` are functions inside settings, so the record cannot say what a cave or a fluid was built from. Hand over columns with courses, as a wall does with
   `ColumnCourse`.
+
+- [ ] **WE293 — Kept clear ground is a keeper that has a name.** A fluid that finds its bed kept clear raises "fluid held
+  dry" itself (`FluidOperations.HeldDry`), while a road that loses blocks is read off the record (`WithheldBlocks`). The
+  kept clear mask is a region grown by a margin, and it holds built cells too, so no piece or region of the record names it.
+  Give the mask a name in the record, then read the dry columns as blocks not laid and drop the complaint in the operation.
+  `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE253 — The site checks of a building are criteria.** `HouseSite.Declines` asks clearance, approach lane, ground
   taken, no ground and not level by hand. Ask `PropCriteria` of a building too, so that the seat query (`ClaimRaster`)
@@ -651,6 +662,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the paint asks it: such a mask says what it needs. `DressingPalette.Stamped` is a block list made by a predicate over
   ids and belongs with the named block groups. `SnowOverlay.LayerAt` and `SnowOverlay.OpenGround` are readings of the site
   written in the cover. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WS108 — The isometric's faces ask `Shape.Area` for their pixels.** `BoardIsometric.Spans` fills a face by hand.
+  Both test a pixel at its centre and differ only where a centre lies exactly on an edge: at scales 1, 3, 7, 11 and 15 of
+  1 to 16, by a few pixels a face. 3 is the default scale, so every picture changes slightly. Look at one before and after,
+  and check that two adjoining faces leave no gap. `docs/world-scan/read-backs.md`.
 
 - [ ] **RP130 — A scale word is read once.** The isometric reads
   (`BoardIsometricEndpoint`) and the terrain preview (`TerrainPreviewEndpoints`) each clamp `scale` by hand. Give them one

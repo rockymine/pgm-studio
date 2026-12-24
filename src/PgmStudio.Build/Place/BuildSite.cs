@@ -110,7 +110,7 @@ public sealed class BuildSite
     {
         var recipe = RecipeCatalogue.Of(piece);
         if ((recipe.Reads is { } reads ? reads(this, piece) : new SiteReading(piece.Settings!)) is not { } read) return null;
-        return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground);
+        return new ReadyPiece(read.Built ?? RecipeCatalogue.Build(piece, read.Settings), piece with { Placement = read.At ?? piece.Placement }, (read.Settings as IOnLayer)?.Layer, read.Ground, read.Settings);
     }
 
     /// <summary>Lays a piece as it was read, in steps of <paramref name="operation"/>.</summary>
@@ -139,4 +139,5 @@ public sealed class BuildSite
 /// <param name="Piece">The piece at the height its site gives it.</param>
 /// <param name="Layer">The layer, or null.</param>
 /// <param name="Ground">The log its ground is read in, or null.</param>
-public sealed record ReadyPiece(Stamp Stamp, Piece Piece, string? Layer = null, WorldProvenance? Ground = null);
+/// <param name="Settings">What it was built from, or null where nobody read its site.</param>
+public sealed record ReadyPiece(Stamp Stamp, Piece Piece, string? Layer = null, WorldProvenance? Ground = null, object? Settings = null);
