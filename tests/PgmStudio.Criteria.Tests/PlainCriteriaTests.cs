@@ -164,7 +164,9 @@ public sealed class PlainCriteriaTests
     [Arguments(Blocks.Chest, true)]
     [Arguments(Blocks.Log, false)]
     [Arguments(Blocks.StationaryWater, false)]
-    public async Task What_a_player_walks_through_under_a_goal_counts_as_air(int standing, bool holds)
+    [Arguments(Blocks.Vine, false)]
+    [Arguments(Blocks.Ladder, false)]
+    public async Task Ground_cover_and_a_chest_under_a_goal_count_as_air(int standing, bool holds)
     {
         var monument = new PieceId(PieceKinds.Destroyable, "m", 0);
         var (world, record) = (new VoxelWorld(), new WorldProvenance());

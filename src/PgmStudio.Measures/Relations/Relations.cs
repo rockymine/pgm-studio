@@ -96,7 +96,7 @@ public static class Relations
                 Says: $"its room shares {Wording.Count(shared.EdgeLength, "block")} of edge with the room of '{room.Id}'");
     }
 
-    /// <summary>Whether a goal keeps its float in air, a chest and what a player walks through included, or null.</summary>
+    /// <summary>Whether a goal keeps its float in air, a chest and ground cover included, or null.</summary>
     public static Reading? KeepsItsFloat(Space space, Subject goal)
     {
         if (space.World is not { } world) return null;
@@ -106,7 +106,7 @@ public static class Relations
         if (asked is not [var (_, wanted, _), ..]) return null;
         var own = goal.BlocksIn(space.Record);
         var air = own.ToDictionary(column => column.Key, column =>
-            Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => !block.InTheWay || block.Id == Blocks.Chest).Count);
+            Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.IsAir || block.Id == Blocks.Chest || Blocks.IsGroundCover(block.Id)).Count);
         var least = air.Values.Min();
         return new Reading(least >= wanted, Where: [.. air.Where(column => column.Value == least).Select(column => (column.Key.X, own[column.Key].Lowest, column.Key.Z)).Order()],
             Says: $"{least} blocks of air under it, its float is {wanted}");
