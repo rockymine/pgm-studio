@@ -58,11 +58,7 @@ public partial class StyleEditor
 
     private string Footnote => $"{Outline.Count} material{(Outline.Count == 1 ? "" : "s")} · {Schema.NameOf(DraftKind)}";
 
-    protected override async Task OnInitializedAsync()
-    {
-        blocks = await Library.BlocksAsync();
-        styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
-    }
+    protected override async Task OnInitializedAsync() => (blocks, styles) = await Library.BlocksAndStylesAsync();
 
     /// <summary>The styles a slot here may be filled from — every one but the row being edited. A style
     /// filled into itself would land the saved version inside the draft of the same thing, which is a copy
