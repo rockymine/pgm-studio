@@ -294,7 +294,8 @@ a floating goal over columns with nothing at y=0, under a void rule, is both. Th
 y=0 or a build region over them. A goal that cannot be completed that way refuses the export. How PGM reaches the answer is `../pgm/filter-region-wiring.md`.
 
 **A coast has to reach the build zone beside it.** On a drawn map the criterion *no void slit* says where one
-does not, on a map read from a world the rule *gap between coast and zone* (`EZ2`). A bridge is placed
+does not, on a map read from a world the rule *gap between coast and zone* (`EZ2`). The
+region of a wool's room counts there as a zone does, so land that stops short of the room is named too. A bridge is placed
 against a block, so the first column out from a coast has to take one. A strip of void between a coast and a
 zone that nobody may build across leaves the zone in sight and out of reach, and the zone grid shows nothing
 wrong, since the ground and the zone both read editable. The typical case is a coast reshaped away from the
@@ -330,6 +331,12 @@ every run of rows facing each other at about the zone's own gap that meets the z
 **On a drawn map the criterion *front is crossed* judges the front.** The ground and the zones that cross it have to
 span at least 60 percent of it, from the first crossed row to the last. Two zones at the two ends of a front meet it
 with open void between them.
+
+**The criterion *straight front covered* judges each straight coast a middle zone meets.** The coast faces the
+land ahead across a zone for its whole length, save 3 blocks in a row. Where the land steps back, the straight coast ends and
+the zone may end with it, so two arms with a zone each leave the hole between them open. Only coast that
+looks across the front, with land at most 40 blocks straight ahead, counts, and halves joined by ground
+need no zone.
 
 **On a map read from a world two complaints come off the front.** `EZ8` names 5 or more rows of the front whose coasts are at most 40 blocks
 apart with more than half of the void between them covered by neither a build region nor a stepping stone.
@@ -563,7 +570,7 @@ refuses blocks the export, as it blocks the export itself; every other finding a
 | Goals are found | on a board the studio built, is every wool room within a 20 block walk of open sky, a wool room whose roof an enclosure laid excepted (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`), and not raised 8 or more blocks over the ground round it with fewer than 40 columns within 4 blocks level with where a player stands at it (`OB50`); every walk these checks take is the one placing the fewest blocks; each finding names the build step whose blocks roof or hide the room. Monuments and cores are asked the same under *Criteria* | no |
 | Criteria | on a board the studio built, does every criterion of the catalogue hold (`GET /api/map/{slug}/criteria` lists them, with what each reads and its limits); a failing criterion cites the rule it stands for (`OB40`–`OB42`, `OB50`, `OB51` for monuments and cores, `WL14`, `WL21`, `WL23`, `PL13`, `PL17`) where one does, and names the blocks it fails at. *Reachability*, *Kit reach* and *Dead ground* are criteria here | `PL13`, `EX1` |
 | Solid ground | on a map built on over the void, does every spawn, wool source and monument sit over solid ground — `EZ5` | no |
-| Build areas | asked of a map read from a world; a drawn map answers under *Criteria* (*no void slit*, *front is crossed*). Does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan; does the mid build region close the front between the teams — `EZ8` per offered crossing, `EZ9` for a zone short of the front at both ends; *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
+| Build areas | asked of a map read from a world; a drawn map answers under *Criteria* (*no void slit*, *front is crossed*, *straight front covered*). Does every coast reach the build zone beside it — `EZ2` per gap, with its box and width, read off the scan; does the mid build region close the front between the teams — `EZ8` per offered crossing, `EZ9` for a zone short of the front at both ends; *skip* on a map nobody builds over the void on, or one without a Y=0 layer | no |
 
 **Every written map file is read back** (`MapFileReadBack`). A file that changes when it is read, or lacks a spawn
 protection, a wool room or the build areas the phases set, is the studio's fault. The export answers 500 and names it.

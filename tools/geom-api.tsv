@@ -228,6 +228,7 @@ DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distanc
 DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
 EdgeRun	O8	Block edges in one straight line with their inside on one side, from corner to corner.	
 EdgeRun.Inside	O8	The row of blocks along its inner side.	
+EdgeRun.Side	O8	The side of its inner row it runs along.	
 EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joins into, those along z first.	
 EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
 EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
@@ -838,6 +839,7 @@ ZoneFront.JoinedColumns	out	The narrowest joined run, in rows, that joins the ha
 ZoneFront.Read(Grid,IReadOnlyList<(doubleX,doubleZ)>,IReadOnlyList<(doubleX,doubleZ)>)	out	The middle zone against the front between two teams' things, or null.	
 ZoneFront.Reading	out	The middle zone against the front, in world blocks, every span half-open.	
 ZoneFront.Reading.At(int)	out	The world column at across on the centre line.	
+ZoneFront.Reading.Faces(Side)	out	Whether a coast on this side of its land looks across the front.	
 ZoneFront.Reading.Words(Span,string)	out	Where a span of rows lies, in words.	
 ZoneGaps	out	Finds the void a build zone stops short of a coast by.	
 ZoneGaps.Gap	out	One gap: its box in blocks, the columns it covers and its widest run across.	

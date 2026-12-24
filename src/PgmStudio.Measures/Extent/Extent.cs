@@ -98,6 +98,13 @@ public static class Extent
     /// <summary>Whether a column of a built map is void from its floor course or kill height up.</summary>
     public static bool Void(Space space, Column column) => Void(space.World!, space.Record, column.X, column.Z, space.Zones.Floor);
 
+    /// <summary>Every column of a built map that is no void, from its floor course or kill height up.</summary>
+    public static Columns Land(Space space) => space.Once("land of the world", () =>
+    {
+        var grid = GridOf(space.World!, space.Record, new HashSet<Column>(), space.Zones.Floor);
+        return Matching(grid, index => !grid.Void[index]);
+    });
+
     /// <summary>Whether a column of a built map is land with void on one of its four sides.</summary>
     public static bool Rim(Space space, Column column) => !Void(space, column) && column.Beside().Any(beside => Void(space, beside));
 
