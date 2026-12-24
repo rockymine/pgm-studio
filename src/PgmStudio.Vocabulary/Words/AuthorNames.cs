@@ -40,6 +40,13 @@ public static class AuthorNames
         name is { Length: >= AccountMin and <= AccountMax }
         && name.All(c => c is '_' || (c < 128 && char.IsLetterOrDigit(c)));
 
+    /// <summary>Whether <paramref name="value"/> is a uuid, 32 hex digits with or without dashes.</summary>
+    public static bool IsUuid(string value)
+    {
+        var bare = value.Replace("-", "");
+        return bare.Length == 32 && bare.All(char.IsAsciiHexDigit);
+    }
+
     /// <summary>Whether <paramref name="name"/> may be stored as a person's name — an account name or a
     /// pseudonym. Letters, digits, single interior spaces and <c>.,-_'</c>, up to
     /// <see cref="MaxLength"/>, with no leading or trailing space and no run of two.</summary>

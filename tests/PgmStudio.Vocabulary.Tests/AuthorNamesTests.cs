@@ -61,4 +61,13 @@ public class AuthorNamesTests
         await Assert.That(AuthorNames.IsWritable(new string('a', AuthorNames.MaxLength))).IsTrue()
             .Because("the cap itself is allowed");
     }
+
+    [Test]
+    [Arguments("069a79f4-44e9-4726-a5be-fca90e38aaf5", true)]
+    [Arguments("069A79F444E94726A5BEFCA90E38AAF5", true)]
+    [Arguments("069a79f444e94726a5befca90e38aaf", false)]
+    [Arguments("069a79f444e94726a5befca90e38aafg", false)]
+    [Arguments("", false)]
+    public async Task A_uuid_is_32_hex_digits_with_or_without_dashes(string value, bool uuid) =>
+        await Assert.That(AuthorNames.IsUuid(value)).IsEqualTo(uuid);
 }
