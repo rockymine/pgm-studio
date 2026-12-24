@@ -49,13 +49,15 @@ public sealed class SymmetryCriteriaTests
     }
 
     [Test]
-    [Arguments(-32, 0)]
-    [Arguments(-31, 2)]
-    public async Task A_goal_one_block_off_its_partners_image_breaks_the_fold(int partner, int faults)
+    [Arguments(PieceKinds.Destroyable, -32, 0)]
+    [Arguments(PieceKinds.Destroyable, -31, 2)]
+    [Arguments(PieceKinds.WoolMonument, -31, 2)]
+    [Arguments(PieceKinds.ScoreBox, -31, 2)]
+    public async Task A_goal_one_block_off_its_partners_image_breaks_the_fold(string kind, int partner, int faults)
     {
         var record = new WorldProvenance();
-        record.LayRect(31, 10, 31, 10, 5, 7, new PieceId(PieceKinds.Destroyable, "red", 0));
-        record.LayRect(partner, 10, partner, 10, 5, 7, new PieceId(PieceKinds.Destroyable, "blue", 0));
+        record.LayRect(31, 10, 31, 10, 5, 7, new PieceId(kind, "red", 0));
+        record.LayRect(partner, 10, partner, 10, 5, 7, new PieceId(kind, "blue", 0));
 
         await Assert.That(Failing.Of(new Space(record, Mirror: new Fold(FoldMode.MirrorX)), SymmetryCriteria.GoalMirrored).Count).IsEqualTo(faults);
         await Assert.That(Failing.Of(new Space(record), SymmetryCriteria.GoalMirrored)).IsEmpty();

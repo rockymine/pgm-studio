@@ -129,10 +129,9 @@ internal static class Readings
         Copies.Unused(space, subject.OnePiece()) is { } unused && space.Record.Listed(subject.OnePiece()) is { } piece
             ? [new(Value: unused, Where: Copies.At(space, piece), Says: $"{Copies.Words(piece)}, {unused} turns unused by its copies")] : null;
 
-    internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject subject, Other? against, int broken)
+    internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {
-        if (subject.Kind != SubjectKind.Map) return Unmet(space, subject);
-        if (Images.Unlike(space, subject.Without ?? []) is not { } unlike) return null;
+        if (Images.Unlike(space, map.Without ?? []) is not { } unlike) return null;
         return Columns.Of(unlike.Keys).Components().Where(patch => patch.Count >= broken).Select(patch =>
         {
             var owners = patch.GroupBy(cell => space.Record.BlockAt(unlike[cell].At.X, unlike[cell].At.Y, unlike[cell].At.Z)?.Piece)
@@ -143,7 +142,7 @@ internal static class Readings
         });
     }
 
-    private static IEnumerable<Reading>? Unmet(Space space, Subject subject)
+    internal static IEnumerable<Reading>? WithoutACopy(Space space, Subject subject, Other? against, int broken)
     {
         if (Images.Unmet(space, subject) is not { } unmet) return null;
         if (unmet.Count == 0) return [];

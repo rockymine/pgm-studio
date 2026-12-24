@@ -6,7 +6,7 @@ namespace PgmStudio.Criteria;
 /// <summary>The criterion that the built blocks fold onto their symmetry image.</summary>
 public static class SymmetryCriteria
 {
-    private static readonly string[] Goals = [PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.FlagPost];
+    private static readonly string[] Goals = [PieceKinds.Destroyable, PieceKinds.Core, PieceKinds.ControlPoint, PieceKinds.FlagPost, PieceKinds.WoolMonument, PieceKinds.ScoreBox];
 
     /// <summary>No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.</summary>
     public static readonly Criterion SymmetryHeld = Criterion.Complaint("symmetry held", CriteriaGroups.Layout,
@@ -18,12 +18,12 @@ public static class SymmetryCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Ratio, MeasuredPlaces.UnlikeItsImage), null,
         [Limit.Most(nameof(AloneMost), AloneMost, MeasureUnit.Share)], Alias: SketchRules.ShapeInNoGroup);
 
-    /// <summary>Every column of a monument, a core, a capture point or a flag has a copy at its image.</summary>
+    /// <summary>Every column of a monument, a core, a capture point, a flag or a score box has a copy.</summary>
     public static readonly Criterion GoalMirrored = Criterion.Complaint("goal mirrored", CriteriaGroups.Layout,
-        "Every column of a monument, a core, a capture point or a flag has a copy at its image.", Subject.EachOf(Goals),
-        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnlikeItsImage), Limit.Most(nameof(GoalColumns), GoalColumns, MeasureUnit.Columns)) with
+        "Every column of a monument, a core, a capture point, a flag or a score box has a copy at its image.", Subject.EachOf(Goals),
+        new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Copy), Limit.Most(nameof(GoalColumns), GoalColumns, MeasureUnit.Columns)) with
         {
-            Fix = "Move it or its partner onto the image. Where the middle of the map is a block edge, a goal on it needs an even side and an anchor one block before that edge.",
+            Fix = "Move it or its partner onto the image. Where the middle of the map is a block edge, a goal on it needs an even side and an anchor one block before that edge. A wool's monument in a spawn moves with that spawn.",
         };
 
     /// <summary>Every symmetry criterion.</summary>
