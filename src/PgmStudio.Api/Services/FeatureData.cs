@@ -45,8 +45,7 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
     public Task<bool> HasScanAsync(long mapId, CancellationToken ct = default)
         => artifacts.HasAsync(mapId, ArtifactKind.SurfaceParquet, ct);
 
-    /// <summary>The canonical map bounding box (surface-layer extent saved at scan, islands-AABB fallback) —
-    /// the finite clip box for unbounded <c>half</c>/<c>negative</c> regions. Null when neither is available.</summary>
+    /// <summary>The columns of a map's scan, with the box as it is stored, which names its last column; or null.</summary>
     public async Task<(ColumnRect Columns, Dict dict)?> MapBboxAsync(long mapId, CancellationToken ct = default)
     {
         await CurrentAsync(mapId, ct);

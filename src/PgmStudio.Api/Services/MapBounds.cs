@@ -9,13 +9,7 @@ namespace PgmStudio.Api.Services;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// The canonical map bounding box. The real extent is the <b>surface layer</b>'s, computed once at scan
-/// and saved in <c>map_config.json</c> (<c>bounding_box</c>); this reads it back. Falls back to the
-/// detected-islands AABB for maps scanned before it was stored (or xml-only maps with no surface scan).
-/// Used as both the canvas frame and the analysis clip box (the finite map box that <c>half</c>/<c>negative</c>
-/// regions are clipped against). Returns null when neither is available. The stored box names its last column.
-/// </summary>
+/// <summary>The columns of a map's scanned surface, or those of its islands where none is stored, or null.</summary>
 internal static class MapBounds
 {
     public static async Task<(ColumnRect Columns, Dict dict)?> ResolveAsync(
@@ -34,7 +28,6 @@ internal static class MapBounds
         return await IslandsBboxAsync(artifacts, mapId, ct);
     }
 
-    /// <summary>Bounding box over the map's detected islands (from the islands_json artifact), or null.</summary>
     private static async Task<(ColumnRect Columns, Dict dict)?> IslandsBboxAsync(
         MapArtifactStore artifacts, long mapId, CancellationToken ct)
     {

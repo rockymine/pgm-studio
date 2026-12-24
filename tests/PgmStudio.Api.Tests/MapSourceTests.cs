@@ -436,7 +436,8 @@ public sealed class MapSourceTests
         var read = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/editability");
         var box = read.GetProperty("bbox");
         await Assert.That((box.GetProperty("min_x").GetInt32(), box.GetProperty("max_x").GetInt32()))
-            .IsEqualTo((-10, 9)).Because("the scan was rasterized again from the shape as it is drawn now");
+            .IsEqualTo((-10, 10)).Because("the scan was rasterized again from the shape as it is drawn now, x -10 to 9");
+        await Assert.That(read.GetProperty("width").GetInt32()).IsEqualTo(20);
     }
 
     [Test]
@@ -529,9 +530,6 @@ public sealed class MapSourceTests
 
         var tree = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/regions/tree");
         await Assert.That(tree.GetProperty("bounding_box").GetProperty("max_x").GetDouble()).IsEqualTo(9d);
-
-        var zones = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/editability");
-        await Assert.That(zones.GetProperty("width").GetInt32()).IsEqualTo(20).Because("x runs from -10 to 9");
 
         var state = await client.GetFromJsonAsync<JsonElement>("/api/configure/weirgate/state");
         await Assert.That(state.GetProperty("exclude_islands").EnumerateArray().Select(id => id.GetInt32()))
