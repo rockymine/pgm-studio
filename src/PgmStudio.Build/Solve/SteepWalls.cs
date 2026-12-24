@@ -27,7 +27,7 @@ public static class SteepWalls
     /// <summary>The most passes the ground settles over.</summary>
     public const int Passes = 6;
 
-    private static readonly IReadOnlyList<(int X, int Z)> Around = Column.Steps(Neighbours.Four);
+    private static readonly Side[] Around = [Side.East, Side.West, Side.South, Side.North];
 
     /// <summary>The columns moved to lower a steep wall, at most one block a pass, each with its new top.</summary>
     public static Dictionary<Column, int> Grade(
@@ -35,13 +35,11 @@ public static class SteepWalls
     {
         var near = new HashSet<Column>();
         foreach (var (cell, top) in tops)
-            foreach (var (dx, dz) in Around)
+            foreach (var side in Around)
             {
-                var next = (cell.X + dx, cell.Z + dz);
+                var next = cell.Toward(side);
                 if (!tops.TryGetValue(next, out var other) || top - other < Wall || !movable(cell) || !movable(next)) continue;
-                for (var x = -Reach; x <= Reach; x++)
-                    for (var z = -Reach; z <= Reach; z++)
-                        if (Math.Abs(x) + Math.Abs(z) <= Reach) near.Add((cell.X + x, cell.Z + z));
+                near.UnionWith(cell.Within(Reach).CellsAlongZ().Where(around => cell.SideStepsTo(around) <= Reach));
             }
 
         var current = new Dictionary<Column, int>(tops);
@@ -52,9 +50,9 @@ public static class SteepWalls
             foreach (var cell in near)
             {
                 if (!current.TryGetValue(cell, out var top)) continue;
-                foreach (var (dx, dz) in Around)
+                foreach (var side in Around)
                 {
-                    var foot = (cell.X + dx, cell.Z + dz);
+                    var foot = cell.Toward(side);
                     if (!near.Contains(foot) || !current.TryGetValue(foot, out var low)) continue;
                     var step = top - low;
                     if (step <= Talus) continue;
