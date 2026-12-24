@@ -12,7 +12,7 @@ using Dict = Dictionary<string, object?>;
 /// <summary>What a finished map is judged from.</summary>
 /// <param name="Doc">The map document, or null.</param>
 /// <param name="Ground">The ground the walk runs over.</param>
-/// <param name="Uneditable">The columns no player may edit, or null where not read.</param>
+/// <param name="Uneditable">The columns without a block at y=0 that no player may edit, or null where not read.</param>
 /// <param name="BuiltWorld">The world the studio built, or null.</param>
 /// <param name="Unbreakable">The goals the block rules keep from being broken, or null.</param>
 /// <param name="Documents">The stored documents the board is read from, or null.</param>

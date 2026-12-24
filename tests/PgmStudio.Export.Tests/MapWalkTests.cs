@@ -73,6 +73,25 @@ public sealed class MapWalkTests
         await Assert.That(found.Select(finding => finding.Rule)).DoesNotContain(ObjectiveRules.GoalHidden);
     }
 
+    /// <summary>The blocks kept whole round a flag stand on the ground, so no fault names their columns as void.</summary>
+    [Test]
+    public async Task The_guarded_post_of_a_flag_on_solid_ground_is_no_ground_a_player_misses()
+    {
+        var intent = Intent() with
+        {
+            Wools = [],
+            Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { At = new Pt(0.5, 1, 0.5) }] }],
+            Build = new BuildIntent { Mode = BuildModes.Void },
+        };
+        var built = WorldBuilder.Build(OnePlate, intent);
+        var doc = new Dict { ["name"] = "m", ["version"] = "1.0.0" };
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
+
+        await Assert.That(((Dict)doc["regions"]!).Keys.Any(id => id.StartsWith(GoalGuardGenerator.RegionId, StringComparison.Ordinal))).IsTrue();
+        await Assert.That(built.World.GetBlock(0, 0, 0).Id).IsNotEqualTo(0);
+        await Assert.That(MapCriteria.Of(MapWalk.Built(built, doc)).Select(finding => finding.Rule)).DoesNotContain(EditZoneRules.DeadGround);
+    }
+
     /// <summary>A house at x 0 to 10 and a copied tree at x -6 whose crown of eight leaves has seven inside the house.</summary>
     private const string TreeIntoHouse =
         """
