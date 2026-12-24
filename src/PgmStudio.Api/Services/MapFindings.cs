@@ -28,19 +28,8 @@ public static class MapFindings
 
     private static readonly Finding[] Unasked =
     [
-        .. Checks.Gates()
-            .Select(entry => Finding.NotAsked(
-                $"{string.Join(", ", entry.Gates)}: {Reads(entry.Station)}; ask GET /api/map/{{slug}}/{(entry.Station == CheckStation.Ground ? "export" : "preflight")}", entry.Gates)),
-        Finding.NotAsked("dressing: the build decides which props it cannot seat; ask GET /api/map/{slug}/export", "dressing"),
+        Finding.NotAsked("the map file: it is written from the built map; ask GET /api/map/{slug}/preflight", ExportAnswer.OfFile),
+        Finding.NotAsked("the build: which props it cannot seat, and what its ground cuts, is known once the layout is built; ask GET /api/map/{slug}/preflight", ExportAnswer.OfBuild),
+        Finding.NotAsked("the built map: it is judged once the layout is built, its criteria and the walk with it; ask GET /api/map/{slug}/preflight", ExportAnswer.OfMap),
     ];
-
-    /// <summary>What a station reads that a stored document does not hold.</summary>
-    private static string Reads(CheckStation station) => station switch
-    {
-        CheckStation.Ground => "each a check of the ground after a step of its making, which does not exist until the layout is built",
-        CheckStation.World => "each a check of the world the build writes, which does not exist until the layout is built",
-        CheckStation.Xml => "each a check of the map document the export composes, with the intent the build resolved projected onto it",
-        CheckStation.Walk => "each a check of the walk over the world the export writes, which does not exist until the layout is built",
-        _ => throw new ArgumentOutOfRangeException(nameof(station), station, "a station a read asks"),
-    };
 }

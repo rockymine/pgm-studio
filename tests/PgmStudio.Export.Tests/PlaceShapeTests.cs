@@ -1,10 +1,11 @@
+using PgmStudio.Export.Authors;
 using System.Text.Json;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Sketch;
 
-namespace PgmStudio.Pgm.Tests.Sketch;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>A place taken over as a shape of the layout: its own geometry under its own id, its heights as
 /// thicknesses over the shape's floor.</summary>

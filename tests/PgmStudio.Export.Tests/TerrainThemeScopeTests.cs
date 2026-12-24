@@ -647,7 +647,7 @@ public sealed class TerrainThemeScopeTests
     [Test]
     public async Task A_rule_held_to_a_place_lays_inside_its_area()
     {
-        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Sketch.PlaceAreas.Of(HeldPlaces))![0]
+        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Reading.PlaceAreas.Of(HeldPlaces))![0]
             .Masks.OfType<CellsMask>().Single().Cells;
 
         await Assert.That(cells.Contains((4, 4))).IsTrue();

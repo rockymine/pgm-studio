@@ -5,7 +5,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
-using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;

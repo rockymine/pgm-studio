@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Sketch;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>What a layout states about the ground under one play room, read as the same fields of a sketch shape.</summary>
 public sealed class RoomGround

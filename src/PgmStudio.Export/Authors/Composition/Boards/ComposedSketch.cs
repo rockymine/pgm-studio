@@ -1,6 +1,5 @@
 using System.Text.Json;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;

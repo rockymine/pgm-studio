@@ -1,3 +1,4 @@
+using PgmStudio.Export.Authors;
 using PgmStudio.Render.Colour;
 using PgmStudio.Build.Builder;
 using PgmStudio.Measures;

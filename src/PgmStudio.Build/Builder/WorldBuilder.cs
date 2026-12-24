@@ -8,7 +8,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Builder;
 
@@ -30,19 +29,12 @@ public static class WorldBuilder
     public static BuiltWorld BuildOn(ReadMap map)
     {
         var (intent, options, ground) = (map.Intent, map.Options, map.Ground);
-        var terrain = TerrainBuilder.Read(ground.Columns, ground.PieceLayers);
-        var (world, provenance) = (terrain.World, terrain.Record);
-
-        var measuredCeiling = Math.Min(BuildCeiling.Of(BuildCeiling.Surface(terrain.Ground.Values)),
-                                       VoxelWorld.MaxHeight - 1);
+        var (world, provenance) = (new VoxelWorld(), new WorldProvenance());
         var standing = new Standing(intent, provenance)
         {
-            Fold = map.Fold, MeasuredCeiling = measuredCeiling, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
+            Fold = map.Fold, DoorsOf = options.DoorsOf ?? (wool => wool.Doors), MaterialOf = DestroyableBlocks.Resolve,
         };
-        var site = new BuildSite(map, terrain, standing)
-        {
-            MarkerFloor = Math.Clamp(Math.Max(standing.MaxHeight!.Value, measuredCeiling) + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize),
-        };
+        var site = new BuildSite(map, world, provenance, standing);
         var built = site.Answers;
 
         BuiltWorld Stopped(StageEnd? ended)
@@ -50,16 +42,16 @@ public static class WorldBuilder
             var (x, y, z) = SpawnOnGround();
             options.MoveKinds?.Paint(site);
             return new BuiltWorld(world, x, y, z, standing, provenance, options.Shells,
-                                  built.Count > 0 ? built : null, ground.Columns, default, terrain.Ground, ground.PieceLayers,
-                                  ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, Ended: ended);
+                                  built.Count > 0 ? built : null, ground.Columns, default, site.Terrain.Ground, ground.PieceLayers,
+                                  ground.Enclosures, site.Terrain.SurfaceByLayer, Ended: ended);
         }
 
         BlockPlace SpawnOnGround()
         {
-            var (x, z) = terrain.Ground.Count > 0
-                ? terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
+            var (x, z) = site.Terrain.Ground.Count > 0
+                ? site.Terrain.Ground.Keys.OrderBy(k => (long)k.X * k.X + (long)k.Z * k.Z).ThenBy(k => k.X).ThenBy(k => k.Z).First()
                 : new Column(0, 0);
-            return (x, terrain.Ground.GetValueOrDefault((x, z), 1) + 1, z);
+            return (x, site.Terrain.Ground.GetValueOrDefault((x, z), 1) + 1, z);
         }
 
         var judged = 0;
@@ -69,7 +61,7 @@ public static class WorldBuilder
             if (stage == BuildStages.GamePieces) built.AddRange(StageAnswers.OfGamePieces(site).Select(said => said with { Stage = stage }));
             if (stage == BuildStages.Populate) break;
             var ended = options.PastRefusals || provenance.Steps.Count == judged ? null
-                : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: terrain.Ground, Mirror: map.Fold), stage);
+                : StageEnd.At(new Space(provenance, world, Standing: standing, Surface: site.Terrain.Ground, Mirror: map.Fold), stage);
             if (ended is not null || !goesOn) return Stopped(ended);
             judged = provenance.Steps.Count;
         }
@@ -85,6 +77,6 @@ public static class WorldBuilder
             : null;
         options.MoveKinds?.Paint(site);
         return new BuiltWorld(world, spawnX, spawnY, spawnZ, standing, provenance, options.Shells, complaints, ground.Columns,
-                              dressed, terrain.Ground, ground.PieceLayers, ground.Enclosures, terrain.SurfaceByLayer, ground.Moves, site.Dressing.Context.Regions);
+                              dressed, site.Terrain.Ground, ground.PieceLayers, ground.Enclosures, site.Terrain.SurfaceByLayer, site.Dressing.Context.Regions);
     }
 }

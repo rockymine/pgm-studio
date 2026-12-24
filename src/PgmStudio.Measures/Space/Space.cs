@@ -17,7 +17,7 @@ namespace PgmStudio.Measures;
 /// <param name="Mirror">The symmetry the world was built to.</param>
 /// <param name="Uneditable">The columns no player may place or break a block in.</param>
 /// <param name="Board">The regions the board reading names.</param>
-/// <param name="Layout">The stated rectangles, ground layers and underground sections.</param>
+/// <param name="Layout">The stated rectangles, ground layers, underground sections and pieces.</param>
 public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, WalkGround? Ground = null,
     IReadOnlyDictionary<string, Columns>? Regions = null, Standing? Standing = null,
     IReadOnlyDictionary<Column, int>? Surface = null, Fold? Mirror = null, Columns? Uneditable = null,

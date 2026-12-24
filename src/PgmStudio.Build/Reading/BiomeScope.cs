@@ -1,8 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Painting;
-using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Build.Reading;
 

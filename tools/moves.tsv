@@ -156,3 +156,11 @@ StagedWorld.SideBySide(string,MapIntent,IReadOnlyList<string>,string?,bool)	PgmS
 StagedWorld.StagesOf(string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
 StageCopyRecipe.Signs(int,string)	PgmStudio.Export	PgmStudio.Build	a staged world is built by the builder and laid through the commit, so it stands with the builder
 Wording.Capitalised(string)	PgmStudio.Client	PgmStudio.Vocabulary	the browser, the API and the map analysis start words with a capital the same way, and share only the words
+FootprintProbe	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+GeometryEdit	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+IslandSimplifier	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+PlaceShape	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+ShapeBend	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+ShapeEdges	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+SketchGeometryEdit	PgmStudio.Build	PgmStudio.Export	it edits or writes a sketch document, and what writes documents stands with the authors
+SketchGeometryEdit.Root(string?)	PgmStudio.Api	PgmStudio.Export	the API read the stored layout with two copies of it, and now asks the one that edits it

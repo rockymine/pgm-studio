@@ -69,10 +69,6 @@ public sealed record Finding(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), WordSet(typeof(BuildStages))]
     public string? Stage { get; init; }
 
-    /// <summary>The gate that refused an export with it; absent on every other finding.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Gate { get; init; }
-
     /// <summary>The blocks it is about; absent where it names none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FoundBlocks? Blocks { get; init; }

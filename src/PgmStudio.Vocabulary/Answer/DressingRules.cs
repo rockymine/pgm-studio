@@ -105,8 +105,8 @@ public static class DressingRules
         Name = "no such layer", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string NoSuchLayer = "DR-LAYER";
 
-    /// <summary>A building or a boulder lacks a block of its stamp, another prop has 8 or more blocks
-    /// cut off or half or more inside something standing, or a cloud has a block inside one.</summary>
+    /// <summary>A prop has 8 or more blocks cut off or half or more inside something standing, or a cloud has a
+    /// block inside one.</summary>
     /// <remarks>Either move the prop in <c>dressing.props</c> farther from what it reaches into, or change the
     /// <c>style</c> of the prop to one with a smaller <c>height</c> or <c>size</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Structure, RuleConcern.Feature, RuleConcern.Terrain,

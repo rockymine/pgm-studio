@@ -3,6 +3,8 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
 
@@ -84,5 +86,19 @@ public sealed class TerrainBuilderTests
         await Assert.That(terrain.SurfaceExcept(new HashSet<string> { "balloon-L0" })[(0, 0)]).IsEqualTo(20);
         // Named nothing, the answer is the whole board's, which is what a single-layer board wants.
         await Assert.That(terrain.SurfaceExcept(new HashSet<string>())[(0, 0)]).IsEqualTo(64);
+    }
+
+    [Test]
+    public async Task A_surface_is_the_highest_course_the_log_still_holds()
+    {
+        var columns = new[] { Seg(0, 0, 0, 6), Seg(1, 0, 0, 6) };
+        var laid = TerrainBuilder.Build(columns);
+        laid.Record.AddStep(new BuildStep(BuildStages.Ground, BuildOperations.Change, new PieceId(PieceKinds.Modifier, "cut", 0))
+            { Removed = [new StepPart(null, new Dictionary<Column, CourseSet> { [(0, 0)] = CourseSet.Span(4, 5) })] });
+
+        var read = TerrainBuilder.Read(laid.World, laid.Record, columns, null);
+        await Assert.That(read.SurfaceTop[(0, 0)]).IsEqualTo(4);
+        await Assert.That(read.SurfaceTop[(1, 0)]).IsEqualTo(6);
+        await Assert.That(read.SurfaceByLayer.Values.Single()[(0, 0)]).IsEqualTo(4);
     }
 }

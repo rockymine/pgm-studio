@@ -1,9 +1,10 @@
+using PgmStudio.Export.Authors;
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 
-namespace PgmStudio.Pgm.Tests;
+namespace PgmStudio.Export.Tests;
 
 /// <summary>
 /// The invariants a geometry edit holds: what it touches, what it leaves alone, and what it refuses.

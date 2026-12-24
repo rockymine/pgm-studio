@@ -1,6 +1,5 @@
 using PgmStudio.Tests;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Sketch;
 using PgmStudio.Criteria;
 
 namespace PgmStudio.Pgm.Tests.Sketch;

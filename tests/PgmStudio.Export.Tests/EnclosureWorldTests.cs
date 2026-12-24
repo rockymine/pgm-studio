@@ -113,7 +113,7 @@ public sealed class EnclosureWorldTests
         var lane = built.Enclosures!.Single(enclosure => enclosure.Floor.ContainsKey((0, 30)));
 
         await Assert.That(lane.Drawn.Kind).IsEqualTo(PieceKinds.Enclosure);
-        var parts = built.Moves!.Where(move => move.Maker?.Unit == lane.Id).Select(move => move.Part!).ToList();
+        var parts = SketchRasterizer.GroundHistory(Board).Where(move => move.Maker?.Unit == lane.Id).Select(move => move.Part!).ToList();
         await Assert.That(parts).IsEquivalentTo(lane.Laid);
     }
 
@@ -343,8 +343,7 @@ public sealed class EnclosureWorldTests
 
         await Assert.That(built.Dressing.WholeStamps.Count).IsGreaterThan(0);
         await Assert.That(Of(built, EnclosureCriteria.EnclosureInBedrock).Select(finding => finding.Message)).IsEmpty();
-        await Assert.That(WorldChecks.PropsStandWhole(built).Where(finding => finding.Message.StartsWith("boulder"))
-                .Select(finding => finding.Message)).IsEmpty()
+        await Assert.That(Of(built, LossCriteria.PropStandsWhole).Select(finding => finding.Message)).IsEmpty()
             .Because("every form beds one course, which the cover holds");
     }
 
