@@ -35,7 +35,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Count), MeasureUnit.Columns, typeof(Distance), nameof(Distance.Beside)),
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Line), MeasureUnit.Blocks, typeof(Ways), nameof(Ways.ToLine), PlacedReadings.ToLine),
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door), MeasureUnit.Blocks, typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
-        new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.LineEnds), MeasureUnit.Blocks, typeof(EndsOfLine), nameof(EndsOfLine.Of), PlacedReadings.FromLineEnds),
+        new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Line), MeasureUnit.Blocks, typeof(EndsOfLine), nameof(EndsOfLine.Of), PlacedReadings.FromLineEnds),
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Copy), MeasureUnit.Blocks, typeof(Copies), nameof(Copies.Closest), EveryPiece: true),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), MeasureUnit.Blocks, typeof(BuildZones), nameof(BuildZones.Rooms), ZoneReadings.ToRooms),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.TeamGap), MeasureUnit.Blocks, typeof(IslandGaps), nameof(IslandGaps.Of), RegionReadings.TeamGap),

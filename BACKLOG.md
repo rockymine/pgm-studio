@@ -557,6 +557,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   chunk by chunk ends it, or a stamp read from the runs of the world. Take it up when a row is refused for memory, or when
   the limit of three is raised. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE283 — A road leaves the floor of a room whole.** A road paves over the floors of spawns and wool rooms where its line
+  runs in through a door: 60 complaints "path over nothing built" on 23 of 238 stored boards, 15 blocks over the spawn floor
+  of `sonnet55-halcyon-cays` at (-2, 10, -92) to (0, 10, -88). A capture point's pad is already kept clear by
+  `DressingScope.KeptClearAt`. Do the same for the floor of a room, and show pictures before the merge, because blocks of
+  stored maps move. `docs/tools/sketch.md`.
+
 - [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
   `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
   so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with

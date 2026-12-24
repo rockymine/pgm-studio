@@ -28,7 +28,7 @@ public static class PathCriteria
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = Criterion.Complaint("road ends at place", CriteriaGroups.Ground,
         "A road ends within PlaceReach blocks of an objective, a house, the door of a stated recipe, a cave mouth, another road or the void.",
-        Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.LineEnds),
+        Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Line),
         Limit.Most(nameof(PlaceReach), PlaceReach, MeasureUnit.Blocks)) with
     {
         Against = Other.AnyOf([.. PieceKinds.Objectives.Prepend(PieceKinds.House).Select(kind => Subject.Each(kind)), Subject.Each(PieceKinds.Object, StampParts.Door)]),
