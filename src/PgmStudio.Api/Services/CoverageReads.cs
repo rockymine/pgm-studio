@@ -2,11 +2,14 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Pgm;
+using PgmStudio.Vocabulary;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Export;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Api.Services;
 
@@ -41,6 +44,24 @@ public static class CoverageReads
         long mapId, Dict doc, List<NavPoint> goals, FeatureData feature, CancellationToken ct) =>
         await feature.BuiltAsync(mapId, ct) is ({ } built, var layoutJson)
             ? Of(built, doc, () =>
-                GroundCoverage.Read(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc), DressingScope.DecorCells(layoutJson), goals))
-            : GroundCoverage.Read(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(mapId, doc, ct: ct)).Ground, [], goals);
+                OfBuilt(MapWalk.Built(built, doc, new MapDocuments(built.Intent, layoutJson, null)).Space!))
+            : GroundCoverage.Read(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(mapId, doc, ct: ct)).Ground, goals);
+
+    private static string Marked(string kind) => kind switch
+    {
+        PieceKinds.WoolRoom => "wool",
+        PieceKinds.ControlPoint => "point",
+        PieceKinds.FlagPost => "flag",
+        PieceKinds.ScoreBox => "scorebox",
+        _ => kind,
+    };
+
+    /// <summary>The coverage of a built board, off the ways between its spawns and goals.</summary>
+    public static GroundCoverage.Result OfBuilt(Space space)
+    {
+        if (WayGround.Between(space) is not { } ways) return GroundCoverage.Classed(space.Ground!.Bounds, [], _ => false, new Dictionary<Column, int>(), 0, [], []);
+        var shortest = ways.Ends.SelectMany(way => Walk.Between(way.From, way.To, ways.Walked)?.Cells ?? []).ToHashSet();
+        return GroundCoverage.Classed(ways.Walked.Bounds, ways.Land, ways.Uses, ways.Covering, ways.Ends.Count, shortest,
+            [.. ways.Places.Select(place => new GroundCoverage.Marker(Marked(place.Kind), place.Seat.X, place.Seat.Z))], ways.Dressed);
+    }
 }

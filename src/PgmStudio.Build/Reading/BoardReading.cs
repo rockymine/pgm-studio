@@ -27,7 +27,8 @@ public static class BoardReading
 
     /// <summary>What a criterion may read of the board the layout and the intent make, or null where they make none.</summary>
     public static Space? Space(string layoutJson, MapIntent intent, int cell = 1) =>
-        Structure(layoutJson, intent, cell) is { } board ? Space(board, intent) : null;
+        Structure(layoutJson, intent, cell) is { } board && Space(board, intent) is var space
+            ? space with { Layout = (space.Layout ?? new StatedLayout([])) with { Dressed = PropPieces.Covered(layoutJson, intent.Symmetry ?? Fold.None) } } : null;
 
     /// <summary>What a criterion may read of the board before anything is built: its intent, its flat ground and its regions.</summary>
     public static Space Space(BoardStructure board, MapIntent intent) =>

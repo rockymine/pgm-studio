@@ -583,10 +583,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   chunk by chunk ends it, or a stamp read from the runs of the world. Take it up when a row is refused for memory, or when
   the limit of three is raised. `docs/world-export/sketch-world-export.md`.
 
-- [ ] **WE276 — A wool's source is a criterion of the built world.** Only `GET /api/map/{slug}/wool-availability` asks
-  `WoolSources` whether a wool has a source ("wool without a source") and whether it refills ("wool that does not refill"),
-  so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
-  the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
+- [ ] **WE276 — A drawn wool taken from a chest is asked whether the chest is there.** The studio writes a spawner for
+  every wool except one whose `supply` is `chest` (`WoolGenerator`), so only such a wool can be without a source or run
+  dry. Write the criterion over the built world the day a stored board states one: on 24 Dec none of the 84 wool boards
+  and no mapgen spec did. Until then only `GET /api/map/{slug}/wool-availability` asks `WoolSources`.
   `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE284 — The readers of whole ground moves ask the pieces.** `BuildGround.WholeMoves` puts the moves of the pieces
@@ -658,6 +658,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   columns of its island (x -71 to 70, z -95 to 94). The wizard draws the outline and the symmetry is read from it, so
   both miss that ground. Write every part (`RectilinearUnion.Rings` answers them) as a `MultiPolygon` and let
   `islands.js` and `SymmetrySupport.ParseIslands` read it. A detected symmetry may change; list the maps.
+
+- [ ] **GP1 — What counts as dead ground is defined anew.** The author, 24 Dec: it "has to be reworked from the
+  ground up", and the footprint of a tree, a house, a stone or a painted path, "where players walk in the end to reach a
+  monument from the spawn", is not dead. `WayGround` holds the second part: ground is dead that lies on no way between
+  two spawns or goals (10 blocks of detour, 10 blocks round each place) and under nothing placed. `ground off ways`
+  complains over 12 percent, which 107 of 201 boards are. On wide destroy boards the open width between the ways is
+  dead (sciara 40 percent, russetford 47). Collect his verdicts on pictures of such boards first; the definition is his.
 
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
