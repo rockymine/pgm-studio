@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Solve;
@@ -21,53 +22,50 @@ public static class StepEdges
     /// <summary>The longest piece of an edge that moves.</summary>
     public const int LongestPiece = 5;
 
-    private static readonly IReadOnlyList<(int X, int Z)> Downhill = Column.Steps(Neighbours.Four);
+    private const int SaltStride = -99338871;
+
+    private static readonly Side[] Downhill = [Side.East, Side.West, Side.South, Side.North];
 
     /// <summary>The columns moved along a straight edge, each with its new top, <paramref name="pass"/> placing the pieces.</summary>
     public static Dictionary<Column, int> Break(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable, int pass)
     {
-        var seed = 2 * pass;
-        int Hash(int x, int z, int salt)
-        {
-            var hash = (uint)(x * 374761393 + z * 668265263 + (salt + seed * 1013) * 2246822519u);
-            hash = (hash ^ (hash >> 13)) * 1274126177;
-            return (int)((hash ^ (hash >> 16)) & 0x7FFF);
-        }
+        int Hash(Column start, int salt) =>
+            (int)(ValueNoise.Bits(start.X, start.Z, unchecked((salt + 2 * pass * 1013) * SaltStride)) & 0x7FFF);
 
         var moves = new Dictionary<Column, int>();
         foreach (var down in Downhill)
         {
-            var along = (down.Z, down.X);
+            var along = down.Turned(Turn.Transpose);
             int Riser(Column cell) =>
-                tops.TryGetValue(cell, out var top) && tops.TryGetValue((cell.X + down.X, cell.Z + down.Z), out var below) ? top - below : 0;
+                tops.TryGetValue(cell, out var top) && tops.TryGetValue(cell.Toward(down), out var below) ? top - below : 0;
             foreach (var start in tops.Keys)
             {
-                var before = (start.X - along.Item1, start.Z - along.Item2);
+                var before = start.Toward(along.Opposite());
                 if (Riser(start) < 1 || (Riser(before) >= 1 && tops[before] == tops[start])) continue;
                 var run = new List<Column> { start };
                 while (true)
                 {
-                    var next = (run[^1].X + along.Item1, run[^1].Z + along.Item2);
+                    var next = run[^1].Toward(along);
                     if (Riser(next) < 1 || tops[next] != tops[start]) break;
                     run.Add(next);
                 }
                 if (run.Count < LongestRun) continue;
-                var at = 1 + Hash(start.X, start.Z, 1) % 3;
+                var at = 1 + Hash(start, 1) % 3;
                 while (at + ShortestPiece <= run.Count - 1)
                 {
-                    var length = Math.Min(ShortestPiece + Hash(start.X, start.Z, at) % (LongestPiece - ShortestPiece + 1), run.Count - 1 - at);
+                    var length = Math.Min(ShortestPiece + Hash(start, at) % (LongestPiece - ShortestPiece + 1), run.Count - 1 - at);
                     for (var piece = at; piece < at + length; piece++)
                     {
                         var cell = run[piece];
                         if (Riser(cell) == 1)
                         {
-                            var below = (cell.X + down.X, cell.Z + down.Z);
+                            var below = cell.Toward(down);
                             if (movable(below)) moves[below] = Math.Max(moves.GetValueOrDefault(below, int.MinValue), tops[cell]);
                         }
                         else if (movable(cell)) moves[cell] = Math.Min(moves.GetValueOrDefault(cell, int.MaxValue), tops[cell] - 1);
                     }
-                    at += length + 2 + Hash(start.X, start.Z, at + 7) % 3;
+                    at += length + 2 + Hash(start, at + 7) % 3;
                 }
             }
         }
