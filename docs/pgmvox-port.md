@@ -158,7 +158,7 @@ the blocks it replaces and the record says so.
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
 | House and house, boulder, tree or water | forbidden, and nothing within `StructureClearance` of what the house stamps | none | `DR-CLAIM` |
-| Boulder and water | allowed | the boulder | allowed |
+| Boulder or stated object, and water | allowed | the boulder or the object | allowed |
 | Tree and tree | no shared block and no touching faces | none | `DR-TOUCH` on each tree's columns and course spans |
 | Anything but a path, and a cave mouth or a door | forbidden; an opening stays open | none | a carve skips only held courses (`WE209`) |
 | Any prop and kept-clear ground: spawn, wool room, approach | forbidden; a path is not a prop and may cross it | none | `DR-KEEP` |

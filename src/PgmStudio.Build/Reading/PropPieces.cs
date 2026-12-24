@@ -39,7 +39,7 @@ public static class PropPieces
 
     private static Writes WritesOf(PlacedProp prop) => prop switch
     {
-        BoulderProp or RecipeProp { Style.Label: PieceKinds.Boulder } => Writes.Wade,
+        BoulderProp or RecipeProp { Style.Label: PieceKinds.Boulder or PieceKinds.Object } => Writes.Wade,
         ChestProp or TreeProp or RecipeProp or FloraProp or CloudProp => Writes.Yield,
         _ => Writes.Replace,
     };

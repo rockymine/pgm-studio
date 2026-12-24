@@ -50,6 +50,8 @@ public sealed class PropCriteriaTests
     [Arguments(PieceKinds.Object, PieceKinds.Tree, 0, new[] { "prop off tree" })]
     [Arguments(PieceKinds.Tree, PieceKinds.Fluid, 0, new[] { "prop off fluid" })]
     [Arguments(PieceKinds.Boulder, PieceKinds.Fluid, 0, new string[0])]
+    [Arguments(PieceKinds.Object, PieceKinds.Fluid, 0, new string[0])]
+    [Arguments(PieceKinds.Chest, PieceKinds.Fluid, 0, new[] { "prop off fluid" })]
     [Arguments(PieceKinds.Boulder, PieceKinds.House, 0, new[] { "prop outside house", "prop back from house" })]
     [Arguments(PieceKinds.Chest, PieceKinds.House, 1, new[] { "prop back from house" })]
     [Arguments(PieceKinds.Tree, PieceKinds.House, 2, new string[0])]
