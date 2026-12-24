@@ -10,6 +10,9 @@ namespace PgmStudio.Export;
 /// <param name="Walk">The walk over the built world, or null where none was judged.</param>
 public sealed record ExportAnswer(IReadOnlyList<Finding> Stage, Findings? List = null, Findings? File = null, Findings? Map = null, MapWalk? Walk = null)
 {
+    /// <summary>The criteria the finished map meets, each with the id it was judged on.</summary>
+    public IReadOnlySet<(string Name, string Subject)> Met { get; init; } = new HashSet<(string, string)>();
+
     /// <summary>The build in words, as a report names it where it was not asked.</summary>
     public const string OfBuild = "the build";
 
@@ -22,13 +25,13 @@ public sealed record ExportAnswer(IReadOnlyList<Finding> Stage, Findings? List =
     /// <summary>The checks of the finished map in words, as a report names them where they were not asked.</summary>
     public const string OfMap = "the built map";
 
-    /// <summary>Every finding, moment by moment; the finished map replaces what the documents said by the same rule.</summary>
+    /// <summary>Every finding, moment by moment; what it judged as well, the finished map answers in place of the documents.</summary>
     public IReadOnlyList<Finding> Raised
     {
         get
         {
             var built = (Map ?? Findings.None).Select(Said).ToHashSet();
-            return [.. Stage, .. (List ?? Findings.None).Where(finding => finding.Refuses || !built.Contains(Said(finding))), .. File ?? Findings.None, .. Map ?? Findings.None];
+            return [.. Stage, .. (List ?? Findings.None).Where(finding => finding.Refuses || !(built.Contains(Said(finding)) || Met.Contains(Said(finding)))), .. File ?? Findings.None, .. Map ?? Findings.None];
         }
     }
 
