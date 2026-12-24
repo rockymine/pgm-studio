@@ -133,6 +133,17 @@ public sealed class ComposedSketchTests
         await Assert.That(land.Contains(new Column(117, 46))).IsFalse();
     }
 
+    [Test]
+    [Arguments(100, 0)]
+    [Arguments(106, 2)]
+    public async Task A_void_the_ground_covers_or_parts_is_cut_out_in_as_many_pieces_as_are_left(int from, int cuts)
+    {
+        var board = Board(new(100, 40, 108, 52), new ColumnRect(92, 20, 100, 60), new ColumnRect(from, 70, cuts == 0 ? 120 : 110, 80));
+        board.Rects.Add(new BoardRect("void-1", PieceRoles.Buffer, new(100, 70, 120, 80)));
+        var layout = ComposedSketch.Of(board).Layout;
+        await Assert.That(SketchLayout.Stack(layout).Single().Shapes!.Count(shape => shape.Operation == ShapeOperations.Subtract)).IsEqualTo(cuts);
+    }
+
     private static ComposedBoard Board(ColumnRect room, params ColumnRect[] lanes) => new()
     {
         Cell = 1, Symmetry = FoldMode.Rot180, Surface = 9,

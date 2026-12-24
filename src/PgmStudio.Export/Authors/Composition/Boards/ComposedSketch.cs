@@ -68,21 +68,22 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
         {
             var first = island.Select(rect => rect.Id).Order(StringComparer.Ordinal).First();
             foreach (var box in island.GroupBy(rect => boxOf(rect.Id) ?? first).OrderBy(box => box.Key, StringComparer.Ordinal))
-                yield return Shape($"{box.Key}-{plan.Surface}", ShapeOperations.Add, plan.Surface, RectilinearUnion.Outlines([.. box.Select(rect => rect.Rect)]));
+                yield return Shape($"{box.Key}-{plan.Surface}", ShapeOperations.Add, plan.Surface, RectilinearUnion.Outlines([.. box.Select(rect => rect.Rect)]).Single());
         }
     }
 
     private static IEnumerable<SketchShape> Holes(ComposedBoard plan, ContactGraph board) =>
         plan.Rects.Where(rect => rect.Role == PieceRoles.Buffer)
-            .Select(buffer => Shape($"{buffer.Id}-cut", ShapeOperations.Subtract, null, RectilinearUnion.Difference([buffer.Rect.Scaled(plan.Cell)], [.. board.Rects.Select(rect => rect.Rect)])));
+            .SelectMany(buffer => RectilinearUnion.Difference([buffer.Rect.Scaled(plan.Cell)], [.. board.Rects.Select(rect => rect.Rect)])
+                .Select((ring, at) => Shape(at == 0 ? $"{buffer.Id}-cut" : $"{buffer.Id}-cut-{at + 1}", ShapeOperations.Subtract, null, ring)));
 
-    private static SketchShape Shape(string id, string operation, double? height, List<List<double[]>> rings) => new()
+    private static SketchShape Shape(string id, string operation, double? height, List<double[]> ring) => new()
     {
         Id = id,
         Type = "polygon",
         Operation = operation,
         Height = height,
-        Vertices = [.. rings.Single()],
+        Vertices = [.. ring],
     };
 
     private static SketchBbox Framed(ContactGraph board, int cell)
