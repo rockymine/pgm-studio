@@ -21,10 +21,11 @@ public sealed class BuildSite
     private DressingSite? dressing;
     private int staged;
 
-    /// <summary>The site of <paramref name="map"/> on <paramref name="terrain"/>, laid already or by the ground stage.</summary>
-    public BuildSite(ReadMap map, BuiltTerrain terrain, Standing standing)
+    /// <summary>The site of <paramref name="map"/> in <paramref name="world"/>, built up to where <paramref name="log"/> ends.</summary>
+    public BuildSite(ReadMap map, VoxelWorld world, WorldProvenance log, Standing standing)
     {
-        (Map, Terrain, Standing) = (map, terrain, standing);
+        (Map, World, Log, Standing) = (map, world, log, standing);
+        Terrain = new BuiltTerrain(world, log, new Dictionary<Column, int>(), NoLayers, NoLayers);
         Answers = [.. map.Answers];
         staged = Answers.Count;
         laidGround = new(() => Log.Steps.LastOrDefault(step => step.Stage == BuildStages.Ground) is { } last ? Log.After(last) : Log);
@@ -38,17 +39,19 @@ public sealed class BuildSite
     /// <summary>The ground a sketch states, with its pieces and enclosures.</summary>
     public BuildGround Ground => Map.Ground;
 
-    /// <summary>The world the ground is laid into, its surfaces and its log.</summary>
-    public BuiltTerrain Terrain { get; }
+    /// <summary>The surfaces of the ground as the ground stage left it, none before it.</summary>
+    public BuiltTerrain Terrain { get; set; }
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> NoLayers = new Dictionary<string, IReadOnlyDictionary<Column, int>>();
 
     /// <summary>Where the pieces of the intent stand.</summary>
     public Standing Standing { get; }
 
     /// <summary>The world as it is built so far.</summary>
-    public VoxelWorld World => Terrain.World;
+    public VoxelWorld World { get; }
 
     /// <summary>The log of every step so far.</summary>
-    public WorldProvenance Log => Terrain.Record;
+    public WorldProvenance Log { get; }
 
     /// <summary>The log as it stood when the ground was laid.</summary>
     public WorldProvenance LaidGround => laidGround.Value;
@@ -60,7 +63,7 @@ public sealed class BuildSite
     public Columns Protected => protectedGround.Value;
 
     /// <summary>The course a sky marker hangs at.</summary>
-    public int MarkerFloor { get; init; }
+    public int MarkerFloor => Math.Clamp((Standing.BuiltHeight ?? 0) + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize);
 
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
