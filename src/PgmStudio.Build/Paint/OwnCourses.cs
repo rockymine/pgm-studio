@@ -1,7 +1,6 @@
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Measures;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Painting;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 

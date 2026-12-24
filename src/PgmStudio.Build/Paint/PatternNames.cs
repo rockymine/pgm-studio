@@ -1,7 +1,7 @@
 using System.Text;
 using PgmStudio.Minecraft.Palette;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>
 /// The name a pattern describes itself by: the blocks it lays, in the order it first lays them, then the kind

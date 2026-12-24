@@ -111,7 +111,7 @@ public sealed class ControlPointWorldTests
         }
         var road = new PgmStudio.Build.Dressing.StrokeProp
         {
-            Id = "road", Radius = 3, ClaimsGround = true, Points = [[-38, -25], [38, -25]], Pave = new PgmStudio.Build.Painting.SolidMaterial(Blocks.HardenedClay),
+            Id = "road", Radius = 3, ClaimsGround = true, Points = [[-38, -25], [38, -25]], Pave = new PgmStudio.Build.Paint.SolidMaterial(Blocks.HardenedClay),
         };
         var (bare, paved) = (WorldBuilder.Build(Drawn().ToJson(), board.Intent()), WorldBuilder.Build(Drawn(road).ToJson(), board.Intent()));
 
@@ -142,7 +142,7 @@ public sealed class ControlPointWorldTests
                     {
                         Id = "road", Radius = 6, ClaimsGround = true,
                         Points = [[-20, acrossZ], [20, acrossZ]],
-                        Pave = new PgmStudio.Build.Painting.SolidMaterial(Blocks.HardenedClay),
+                        Pave = new PgmStudio.Build.Paint.SolidMaterial(Blocks.HardenedClay),
                     },
                 ],
             }));

@@ -1,5 +1,4 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Painting;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 

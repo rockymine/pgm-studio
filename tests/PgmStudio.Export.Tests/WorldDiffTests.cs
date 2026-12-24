@@ -1,6 +1,6 @@
 using PgmStudio.Build.Builder;
 using System.Text.Json.Nodes;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 

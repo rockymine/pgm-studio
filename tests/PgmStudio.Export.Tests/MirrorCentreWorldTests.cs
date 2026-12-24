@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Library;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;

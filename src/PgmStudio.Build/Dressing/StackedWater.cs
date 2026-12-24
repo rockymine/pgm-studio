@@ -1,5 +1,5 @@
 using PgmStudio.Geom;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 
 namespace PgmStudio.Build.Dressing;
 

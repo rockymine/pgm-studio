@@ -4,7 +4,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Contracts;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

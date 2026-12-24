@@ -4,7 +4,7 @@ using fNbt;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Builder;
 using PgmStudio.Intent;

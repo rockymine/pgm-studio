@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 
 namespace PgmStudio.Build.Houses;
 

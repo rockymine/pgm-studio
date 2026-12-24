@@ -2,7 +2,7 @@ using PgmStudio.Api.Access;
 using PgmStudio.Api.Services;
 using PgmStudio.Data.Schema;
 using PgmStudio.Contracts;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;

@@ -11,7 +11,7 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;

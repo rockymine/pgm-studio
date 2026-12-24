@@ -1,12 +1,11 @@
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>One vertical run of a column assigned to a bucket, min-inclusive / max-exclusive in Y.</summary>
 public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Bucket);

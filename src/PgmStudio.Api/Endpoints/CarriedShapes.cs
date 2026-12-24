@@ -8,7 +8,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Export.Authors;

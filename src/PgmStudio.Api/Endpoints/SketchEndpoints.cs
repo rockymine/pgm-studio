@@ -163,13 +163,7 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/paint — the sketch's terrain paint as a palette-indexed block-pixel
-/// payload under <c>pixels</c> (<c>xs</c>/<c>zs</c>/<c>palette</c>/<c>color_idx</c> + bounds), which the client expands into the
-/// <c>colors</c> array the block-overlay bitmap path already decodes, and under <c>rules</c> the columns each paint
-/// rule lays and the columns it meets where an earlier rule lays (<see cref="PgmStudio.Build.Painting.PaintRuleClaims"/>). The body is the <em>live</em> layout — the
-/// bridge's <c>getState()</c>, not the stored blob — so the overlay tracks unsaved edits; the stored intent
-/// supplies team ownership, which is what a team-tinted material reads. Empty payload when nothing is
-/// drawn; 400 on unparseable JSON.</summary>
+/// <summary>POST /api/map/{slug}/sketch/paint: the painted blocks of the posted layout as pixels, and what each paint rule lays.</summary>
 [CostlyRead]
 [Operation(Area.Sketch, "Paint the posted layout as block pixels")]
 public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore artifacts) : EndpointWithoutRequest<SketchPaintDto>

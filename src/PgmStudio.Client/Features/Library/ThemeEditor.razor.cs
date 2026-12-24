@@ -5,19 +5,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Library;
 
-/// <summary>
-/// Composes one terrain finish. The draft it edits is the <see cref="ThemeSaveRequest"/> itself, so what is
-/// previewed and what is saved are the same value and the picture cannot promise a theme the save would not
-/// produce.
-///
-/// <para>An unbound bucket is one the theme says nothing about: it is left out of the bindings and resolves to
-/// stone, the unthemed ground <see cref="PgmStudio.Build.Painting.TerrainTheme"/> defaults to. Bound and
-/// switched off are different answers, and a bucket gives either without the other — only an unbound bucket
-/// that still paints is dropped, because that one says nothing.</para>
-///
-/// <para>A theme does not nest, so every bucket is drawn at once and the outline reaches a section rather
-/// than choosing which one exists.</para>
-/// </summary>
+/// <summary>Composes one terrain finish, a <see cref="ThemeSaveRequest"/>; a bucket with no binding resolves to stone.</summary>
 public partial class ThemeEditor
 {
     [Parameter, EditorRequired] public string Entry { get; set; } = "";

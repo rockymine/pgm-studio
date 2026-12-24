@@ -1,4 +1,3 @@
-using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Grids;
 using PgmStudio.Fields.Noise;
@@ -7,7 +6,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 // Pattern materials: a TerrainMaterial that varies the block across
 // a bucket's cells instead of resolving one id. A pattern only changes WHICH block a cell takes, never WHICH

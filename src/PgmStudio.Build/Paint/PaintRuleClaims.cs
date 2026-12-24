@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>How much ground one paint rule takes.</summary>
 /// <param name="Rule">The rule's id.</param>

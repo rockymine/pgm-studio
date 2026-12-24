@@ -1,7 +1,7 @@
 using PgmStudio.Build.Reading;
 using System.Text.Json;
 using PgmStudio.Build.Builder;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Anvil;

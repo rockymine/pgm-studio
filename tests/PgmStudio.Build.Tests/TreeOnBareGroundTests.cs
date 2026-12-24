@@ -1,6 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;

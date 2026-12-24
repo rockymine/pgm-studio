@@ -1,7 +1,7 @@
 using System.Text.Json;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 using PgmStudio.Build.Lay;
 
