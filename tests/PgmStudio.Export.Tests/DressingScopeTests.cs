@@ -48,10 +48,26 @@ public sealed class DressingScopeTests
 
         var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
 
-        foreach (var goals in new[] { regions[PlayRegions.Goal], regions[PlayRegions.GoalMarker] })
+        foreach (var goals in new[] { regions[PlayRegions.GoalNoSeal], regions[PlayRegions.GoalMarkerNoSeal] })
         {
             await Assert.That(goals.Contains(-20, -20)).IsTrue();
             await Assert.That(goals.Contains(20, 20) || goals.Contains(6, 6)).IsFalse();
+        }
+    }
+
+    [Test]
+    public async Task A_seal_is_a_goal_props_keep_off_and_none_a_house_keeps_off()
+    {
+        DestroyableIntent Goal(int at, bool seal) => new() { Owner = "red", Name = $"Monument {at}", Anchor = new Pt(at, 8, at), Seal = seal };
+        var intent = new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(5, 8, 5) }], Destroyables = [Goal(-20, seal: true), Goal(40, seal: false)] };
+
+        var regions = DressingScope.Regions(Standing.Stated(intent), RoomShells.BuiltIn);
+
+        foreach (var region in new[] { PlayRegions.Goal, PlayRegions.GoalMarker }) await Assert.That(regions[region].Contains(-20, -20)).IsTrue();
+        foreach (var region in new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal })
+        {
+            await Assert.That(regions[region].Contains(-20, -20)).IsFalse();
+            await Assert.That(regions[region].Contains(40, 40)).IsTrue();
         }
     }
 

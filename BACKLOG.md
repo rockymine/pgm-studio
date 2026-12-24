@@ -558,6 +558,22 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   On 78 stored boards "chest off goal" and "chest off goal marker" carry 90 such suggestions. Suggest only a change to a
   field the document has. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE287 — A house sunk behind a wall of ground is found by the wrong reading.** `house on gentle ground` takes an
+  angle half the shorter side from the middle. It finds spawns that stand in a pit: on `spec-opus5-garsdale` the floor at
+  (55, 83) is at 9 and the hill at (51, 83) at 18, on `spec-fable-millrace-revamp` the floor at (-91, 112) is at 30 and
+  the terrace at (-80, 112) at 40. Michael calls both a fault of the map. It also reports a level floor beside a dyke
+  three blocks high, (32, -81) on `spec-opus5-gallowsholt`. Read how far the ground beside the walls stands over the
+  floor, and say that in the finding. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE288 — A road that ends at a door under the eaves counts as inside the building.** `stroke outside buildings`
+  leaves out only the outermost row of a house's columns, so a roof two blocks past the wall puts the doorstep inside.
+  Michael: a road that paints neither the roof nor the inside is fine. Spawns and wool rooms are left out of the rule
+  for this. Part of the task that folds it with `road laid whole` (architecture page, tab "Feature by feature").
+
+- [ ] **WE289 — `house stands out` counts the roof with the walls.** The spawn of `spec-opus5c-culvergate` at (0, 57) has
+  walls of brick and white under a roof as grey as its ground, and is reported at 68 percent, 65 being the most. Michael:
+  walls of another colour are enough. Read the walls alone, and count what that changes for every house.
+
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
   has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.

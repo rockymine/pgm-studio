@@ -37,10 +37,10 @@ public static class PathCriteria
         "No floor, pad, house or object keeps a block of a road.", Roads, Withheld, null,
         [Limit.Most("blocks kept by a piece", 0, MeasureUnit.Count, "blocks")]) { Against = Other.AnyOf(PieceKinds.All.Except(PieceKinds.Paved)) };
 
-    /// <summary>A stroke lays no column inside the outer ring of a house's footprint.</summary>
+    /// <summary>A stroke lays no column inside the outer ring of a building's footprint.</summary>
     public static readonly Criterion StrokeOutsideBuildings = Criterion.Complaint("stroke outside buildings", CriteriaGroups.Ground,
-        "A stroke lays no column inside the outer ring of a house's footprint.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
-        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = PieceKinds.House };
+        "A stroke lays no column inside the outer ring of the footprint of a house that is no spawn or wool room.", Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.InsideWalls),
+        Limit.Most("columns inside", 0, MeasureUnit.Columns)) with { Against = Other.AnyOf(Subject.Each(PieceKinds.House) with { Without = PieceKinds.HouseUses }) };
 
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = Criterion.Complaint("road ends at place", CriteriaGroups.Ground,

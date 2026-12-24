@@ -376,7 +376,7 @@ public sealed class PlainCriteriaTests
     {
         var record = Field();
         record.LayRect(20, 20, 24, 24, 10, 14, new PieceId(stated, "mill", 0));
-        var goals = new[] { PlayRegions.Goal, PlayRegions.GoalMarker }.ToDictionary(region => region, _ => Columns.Of([new Column(28, 22)]));
+        var goals = new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal }.ToDictionary(region => region, _ => Columns.Of([new Column(28, 22)]));
 
         var faults = Failing.Of(new Space(record, Regions: goals), ClearanceCriteria.All);
 
@@ -393,7 +393,7 @@ public sealed class PlainCriteriaTests
         record.LayRect(2, 0, 3, 1, 10, 11, near);
         record.LayRect(-4, 0, -3, 1, 10, 11, far);
         record.LayRect(20, 20, 24, 24, 10, 14, house);
-        var goal = new Dictionary<string, Columns> { [PlayRegions.Goal] = Columns.Of([new Column(28, 22)]) };
+        var goal = new Dictionary<string, Columns> { [PlayRegions.GoalNoSeal] = Columns.Of([new Column(28, 22)]) };
 
         var faults = Failing.Of(new Space(record, Regions: goal), ClearanceCriteria.All);
 
