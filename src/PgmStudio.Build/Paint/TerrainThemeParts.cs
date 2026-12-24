@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 using PgmStudio.Vocabulary;
 
-using PgmStudio.Build.Painting;
 
 namespace PgmStudio.Build.Paint;
 

@@ -27,7 +27,7 @@ internal static class Clearing
     {
         if (criterion is not { Reads.Measure: MeasureName.Distance, Against: { } against, Limits: [{ Low: { } low }, ..] } || subject.Piece is not { Image: 0 } piece) return null;
         if (Array.IndexOf(PieceKinds.Props, subject.Word) < 0) return null;
-        if (space.Record.Listed(piece) is not { } prop || Distance.Over(space, subject) is not { } courses) return null;
+        if (space.Record.Listed(piece) is not { } prop || space.Record.Steps.Any(step => step.Piece == piece && step.Stage == BuildStages.GamePieces) || Distance.Over(space, subject) is not { } courses) return null;
         var holding = space.Holding(against, courses, piece);
         var least = (int)low;
         var from = Columns.Of(subject.BlocksIn(space.Record).Keys.Select(cell => (Column)cell));

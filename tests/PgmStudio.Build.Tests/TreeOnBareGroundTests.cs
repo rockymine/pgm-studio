@@ -1,6 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Minecraft.Palette;
@@ -45,7 +45,7 @@ public sealed class TreeOnBareGroundTests
         var finding = Root(placed);
         await Assert.That(finding).IsNotNull();
         await Assert.That(finding!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Message).Contains("(19, 7, 19) to (21, 7, 21)");
+        await Assert.That((string.Join(",", finding.Blocks!.Min), string.Join(",", finding.Blocks.Max))).IsEqualTo(("19,7,19", "21,7,21"));
         await Assert.That(finding.Message).Contains("Stone");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "rowan" });
     }

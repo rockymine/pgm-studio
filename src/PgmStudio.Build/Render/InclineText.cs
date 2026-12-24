@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom.Render;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;

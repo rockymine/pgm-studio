@@ -298,7 +298,7 @@ public sealed class PlainCriteriaTests
 
         await Assert.That(faults.Select(fault => fault.Measured)).IsEquivalentTo(gap == 0 ? new double?[0] : [gap]);
         if (gap > 0 && kind == PieceKinds.ControlPoint)
-            await Assert.That(faults[0].Raised().Message).Contains($"short of {place} at (2, ").And.Contains("a road ends at house, spawn");
+            await Assert.That(faults[0].Raised().Message).Contains($"short of {place.Stated} at (2, ").And.Contains("a road ends at house, spawn");
     }
 
     /// <summary>A road meets another by its band, and runs short of the void one column before the edge.</summary>
@@ -369,12 +369,27 @@ public sealed class PlainCriteriaTests
     }
 
     [Test]
+    [Arguments(PieceKinds.House)]
+    [Arguments(PieceKinds.Spawn)]
+    [Arguments(PieceKinds.WoolRoom)]
+    public async Task A_house_of_any_use_near_a_goal_is_reported(string stated)
+    {
+        var record = Field();
+        record.LayRect(20, 20, 24, 24, 10, 14, new PieceId(stated, "mill", 0));
+        var goals = new[] { PlayRegions.GoalNoSeal, PlayRegions.GoalMarkerNoSeal }.ToDictionary(region => region, _ => Columns.Of([new Column(28, 22)]));
+
+        var faults = Failing.Of(new Space(record, Regions: goals), ClearanceCriteria.All);
+
+        await Assert.That(faults.Select(fault => fault.Criterion)).IsEquivalentTo([ClearanceCriteria.HouseOffGoal, ClearanceCriteria.HouseOffGoalMarker]);
+    }
+
+    [Test]
     public async Task A_house_near_a_goal_is_reported()
     {
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = Field();
         record.LayRect(20, 20, 24, 24, 10, 14, house);
-        var goal = new Dictionary<string, Columns> { [PlayRegions.Goal] = Columns.Of([new Column(28, 22)]) };
+        var goal = new Dictionary<string, Columns> { [PlayRegions.GoalNoSeal] = Columns.Of([new Column(28, 22)]) };
 
         var faults = Failing.Of(new Space(record, Regions: goal), ClearanceCriteria.All);
 

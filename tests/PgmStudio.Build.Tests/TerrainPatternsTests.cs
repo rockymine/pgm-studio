@@ -2,7 +2,7 @@ using PgmStudio.World;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;

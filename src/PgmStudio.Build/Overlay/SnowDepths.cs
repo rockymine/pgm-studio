@@ -1,5 +1,4 @@
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Painting;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Overlay;

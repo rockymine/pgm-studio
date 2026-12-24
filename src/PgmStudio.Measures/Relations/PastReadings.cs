@@ -26,7 +26,7 @@ internal static class PastReadings
         : WaysPast.Width(space, taken, broken, walk, against?.Word) is not var (width, way) || (width == 0 && against is null) ? []
         : [new Reading(Value: width, Says: $"the way {Named(way)} is {width} blocks wide beside it")];
 
-    private static string Named(TeamWay way) => $"of {way.Team} to {way.To}";
+    private static string Named(TeamWay way) => $"of {way.Team} to {way.To.Stated}";
 
     private static Columns? Taken(Space space, Subject subject) =>
         space.Ground is null || space.Stated.Spawns.Count == 0 || subject.Piece is not { } piece ? null

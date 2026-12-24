@@ -12,6 +12,18 @@ namespace PgmStudio.Build.Tests;
 public sealed class BuildRecordTextTests
 {
     [Test]
+    public async Task A_step_without_blocks_is_a_row_without_a_reach()
+    {
+        var provenance = new WorldProvenance();
+        provenance.AddStep(new BuildStep(BuildStages.Populate, BuildOperations.Paint, new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0)));
+
+        var row = BuildRecordText.Of("board", provenance, default).Split('\n')[2];
+
+        await Assert.That(row).Contains("biome:biome#0");
+        await Assert.That(row).DoesNotContain("..");
+    }
+
+    [Test]
     public async Task Every_step_is_a_row_with_its_blocks_courses_and_reach()
     {
         var provenance = new WorldProvenance();

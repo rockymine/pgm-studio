@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Numerics;
+using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom;
 

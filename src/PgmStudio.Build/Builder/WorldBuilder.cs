@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

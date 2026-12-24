@@ -4,7 +4,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>The theme-agnostic geometric facts of one paintable terrain column.
 /// Three nested edge tests, widest last: <see
@@ -136,7 +136,7 @@ public sealed class TerrainProfile
         foreach (var (cell, step) in Geom.Columns.Of(surfaceTop.Keys).StepsIn(Neighbours.Eight)) _inset[cell] = step;
 
         foreach (var (cell, facts) in _facts)
-            _columns[cell] = Classify(cell.X, cell.Z, facts);
+            _columns[cell] = Classify(cell, facts);
     }
 
     /// <summary>Whether a block hides the top course of the ground under it.</summary>
@@ -149,14 +149,14 @@ public sealed class TerrainProfile
     /// <summary>One cell's facts, or false where the cell is off the footprint.</summary>
     public bool TryGetColumn(Column cell, out ColumnProfile column) => _columns.TryGetValue(cell, out column);
 
-    private ColumnProfile Classify(int x, int z, CellFacts self)
+    private ColumnProfile Classify(Column cell, CellFacts self)
     {
         bool voidEdge = false, openEdge = false, closedEdge = false;
-        foreach (var (dx, dz) in Column.Steps(Neighbours.Eight))
+        foreach (var beside in cell.Beside(Neighbours.Eight))
         {
             // Off the footprint is the void, and the void is an edge under every test — it is the only one a
             // plateau standing on other plateaus never has.
-            if (!_facts.TryGetValue((x + dx, z + dz), out var n)) { voidEdge = true; openEdge = true; closedEdge = true; continue; }
+            if (!_facts.TryGetValue(beside, out var n)) { voidEdge = true; openEdge = true; closedEdge = true; continue; }
             if (n.IsStructure || n.Covered) { closedEdge = true; continue; }
             if (n.Top < self.Top) openEdge = true;                   // a drop — base rim + wall
             if (n.Plateau != self.Plateau) closedEdge = true;         // any plateau boundary — closed rim
@@ -165,34 +165,24 @@ public sealed class TerrainProfile
         // Wall lower bound: the shallowest orthogonal drop's floor. Void drops to the bedrock course (Y=1);
         // a terrain drop stops at the lower neighbour's surface. Structures are never a drop.
         int voidDrop = -1, terrainDrop = -1;
-        foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
+        foreach (var beside in cell.Beside())
         {
-            if (!_facts.TryGetValue((x + dx, z + dz), out var n)) { voidDrop = 1; continue; }
+            if (!_facts.TryGetValue(beside, out var n)) { voidDrop = 1; continue; }
             if (n.IsStructure || n.Covered) continue;
             if (n.Top < self.Top) terrainDrop = terrainDrop < 0 ? n.Top : Math.Min(terrainDrop, n.Top);
         }
         return new ColumnProfile(self.Top, voidEdge, openEdge, closedEdge, voidDrop, terrainDrop,
-            _perimeterArc.GetValueOrDefault((x, z), -1),
-            _perimeterTurn.GetValueOrDefault((x, z), 0),
-            _perimeterRun.GetValueOrDefault((x, z), 0),
-            _inset.GetValueOrDefault((x, z), -1),
-            _base?.GetValueOrDefault((x, z), 0) ?? 0,
-            Slope(x, z, self), self.IsStructure, self.Covered);
+            _perimeterArc.GetValueOrDefault(cell, -1),
+            _perimeterTurn.GetValueOrDefault(cell, 0),
+            _perimeterRun.GetValueOrDefault(cell, 0),
+            _inset.GetValueOrDefault(cell, -1),
+            _base?.GetValueOrDefault(cell, 0) ?? 0,
+            Slope(cell, self), self.IsStructure, self.Covered);
     }
 
-    /// <summary>How steeply the surface is inclined at one cell, in whole degrees from level. Horn's 3×3
-    /// gradient — the two central differences taken with the 1-2-1 weighting that reads the diagonals at half
-    /// the weight of the orthogonals — so the answer is the inclination of the plane that best fits the nine
-    /// tops rather than the sharpest single step. A ramp climbing one block a cell answers 45 exactly; the lip
-    /// of a face answers half of it, which is the transition a mask wants to catch on both sides of an edge.
-    ///
-    /// <para>A neighbour that is off the footprint or carries a structure is read as level with the cell
-    /// itself. The void is not a slope — a coastline is flat ground that stops — and a building's roof is not
-    /// the terrain's gradient, which is the same exclusion <see cref="Classify"/>'s drop test makes.</para>
-    /// </summary>
-    private int Slope(int x, int z, CellFacts self)
+    private int Slope(Column cell, CellFacts self)
     {
-        int TopAt(int dx, int dz) => _facts.TryGetValue((x + dx, z + dz), out var n) && !n.IsStructure ? n.Top : self.Top;
+        int TopAt(int dx, int dz) => _facts.TryGetValue(cell.Shifted(dx, dz), out var n) && !n.IsStructure ? n.Top : self.Top;
         var degrees = SlopeAt(TopAt, _slopeWindow);
         if (degrees >= LedgeFace || degrees <= LedgeTread) return degrees;
         var level = (TopAt(1, 0) == self.Top ? 1 : 0) + (TopAt(-1, 0) == self.Top ? 1 : 0)

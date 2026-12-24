@@ -2,7 +2,7 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;

@@ -11,15 +11,7 @@ public readonly record struct Plant(int Id, int Data, bool Tall)
     public IReadOnlyList<BlockState> Courses => Tall ? [(Id, Data), (Id, DressingPalette.DoublePlantUpper)] : [(Id, Data)];
 }
 
-/// <summary>
-/// The blocks the dressing stage places, named once. It is the sibling of <see cref="Painting.TerrainPalette"/> for the
-/// terrain painter: a curated vocabulary rather than a restriction, since a spec names ids directly.
-///
-/// <para>Two things here are load-bearing rather than cosmetic. <b>Leaves carry the no-decay bit</b>, because a
-/// leaf block placed without it is checked by the game and falls apart the moment a player joins — a built map
-/// is not a grown one and has no logs registered to keep them. And a <b>tall plant is two blocks</b> whose
-/// upper half must be flagged as such, or it drops as an item on the first block update.</para>
-/// </summary>
+/// <summary>The blocks the dressing stage places: leaves that never decay, and the flagged upper half of a tall plant.</summary>
 public static class DressingPalette
 {
     // ── plants ──────────────────────────────────────────────────────────────────

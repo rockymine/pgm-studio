@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>
 /// A plane the beds of a height stack lean along: blocks of lift per block east (<paramref name="East"/>) and per

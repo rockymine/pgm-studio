@@ -73,7 +73,7 @@ public static class Relations
     /// <summary>Whether the first subject shares no block and no block face with another piece of the second's kind.</summary>
     public static Reading SharesNoFace(Space space, Subject first, Subject second) =>
         Distance.Touching(space, first.OnePiece(), second.Word!) is { } met
-            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece} there"
+            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece.Stated} there"
                 + (Distance.Clear(space, first.OnePiece(), second.Word!) is var (side, blocks) ? $", and stands clear of every {second} {Wording.Count(blocks, "block")} further {side.Word()}" : ""))
             : true;
 
@@ -162,7 +162,7 @@ public static class Relations
         var read = Sweep(space, block => block.Top && block.Y > 0, (_, x, y, z) =>
             space.Record.BlockAt(x, y, z) is not { Piece.OfTheGround: true, Laid.Stage: BuildStages.Ground } held
             || (held.Coloured?.Piece is { Unit: not PieceDefaults.Theme } piece && paint.Names(space.Record, piece)));
-        return read is { Where: { Count: > 0 } bare } ? read with { Says = $"no theme paints it, {WayGround.Patches(Columns.Of(bare.Select(block => block.Column)))}" } : read;
+        return read is { Where.Count: > 0 } ? read with { Says = "no theme paints it" } : read;
     }
 
     /// <summary>Whether bedrock stands only in one of the pieces <paramref name="allowed"/> or as the world's floor.</summary>
@@ -333,7 +333,7 @@ public static class Relations
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
         if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record, space.Record.WholePieceOf(roof.Piece), roof.Part)) return true;
-        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece}", Against: roof.Piece);
+        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece.Stated}", Against: roof.Piece);
     }
 
     /// <summary>Whether a player gets from the first subject to the second, placing blocks where needed.</summary>

@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Noise;
@@ -5,7 +6,7 @@ using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>
 /// Which biome each chunk of the exported world carries — the byte a client reads to tint grass, leaves and
@@ -38,6 +39,9 @@ public abstract record BiomeField
 {
     /// <summary>The biome the column at these <b>block</b> coordinates carries.</summary>
     public abstract byte At(int x, int z);
+
+    /// <summary>The biome of a column.</summary>
+    public byte At(Column column) => At(column.X, column.Z);
 }
 
 /// <summary>One biome over the whole map — what an unstated field is, and the plainest thing to say.</summary>
@@ -64,7 +68,7 @@ public sealed record CellBiome(uint Seed, int CellSize, int Jitter, IReadOnlyLis
         && Seed == other.Seed && CellSize == other.CellSize && Jitter == other.Jitter
         && Palette.SequenceEqual(other.Palette);
 
-    public override int GetHashCode() => HashCode.Combine(Seed, CellSize, Jitter, BiomeHash.Of(Palette));
+    public override int GetHashCode() => HashCode.Combine(Seed, CellSize, Jitter, MaterialHash.Of(Palette));
 }
 
 /// <summary>
@@ -86,17 +90,5 @@ public sealed record NoiseBiome(uint Seed, int Scale, int Octaves, IReadOnlyList
         && Seed == other.Seed && Scale == other.Scale && Octaves == other.Octaves
         && Stops.SequenceEqual(other.Stops);
 
-    public override int GetHashCode() => HashCode.Combine(Seed, Scale, Octaves, BiomeHash.Of(Stops));
-}
-
-/// <summary>The hash a field holding a list needs once its equality walks that list — written once because
-/// two of them do it and a per-site copy is how one ends up disagreeing with its own <c>Equals</c>.</summary>
-internal static class BiomeHash
-{
-    public static int Of(IEnumerable<byte> items)
-    {
-        var hash = new HashCode();
-        foreach (var item in items) hash.Add(item);
-        return hash.ToHashCode();
-    }
+    public override int GetHashCode() => HashCode.Combine(Seed, Scale, Octaves, MaterialHash.Of(Stops));
 }

@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using PgmStudio.Build.Houses;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

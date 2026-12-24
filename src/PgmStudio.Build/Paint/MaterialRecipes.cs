@@ -1,7 +1,7 @@
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>
 /// A material named rather than constructed: a tone family resolved to blocks that stack, and a pattern laid

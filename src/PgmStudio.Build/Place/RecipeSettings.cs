@@ -2,7 +2,7 @@ using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Lay;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Anvil;

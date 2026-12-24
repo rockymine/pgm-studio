@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>What decided a column's top courses: the bucket its top band is, the paint rule it met, and the
 /// material its ground conditions picked (<see cref="Materials.Decided"/>). Two columns with equal choices under one
@@ -29,7 +29,7 @@ public static class SurfacePatches
             var patch = new List<Column> { start };
             patchOf[start] = patches.Count;
             for (var i = 0; i < patch.Count; i++)
-                foreach (var next in Neighbours(patch[i]))
+                foreach (var next in patch[i].Beside())
                     if (!patchOf.ContainsKey(next) && columns.TryGetValue(next, out var other) && !other.Held
                         && SamePatch(column, other))
                     {
@@ -48,18 +48,17 @@ public static class SurfacePatches
             var tally = new List<(SurfaceChoice Choice, int Count, Column Least)>();
             var seen = new HashSet<Column>();
             foreach (var cell in patches[index])
-                foreach (var next in Neighbours(cell))
+                foreach (var next in cell.Beside())
                 {
                     if (!seen.Add(next) || !patchOf.TryGetValue(next, out var at) || at == index || dropped[at]) continue;
                     var border = columns[next];
                     if (border.Choice.Bucket != own.Choice.Bucket || !border.Theme.Equals(own.Theme)) continue;
                     var found = tally.FindIndex(entry => entry.Choice.Equals(border.Choice));
                     if (found < 0) tally.Add((border.Choice, 1, border.Fold));
-                    else tally[found] = (tally[found].Choice, tally[found].Count + 1, Least(tally[found].Least, border.Fold));
+                    else tally[found] = (tally[found].Choice, tally[found].Count + 1, tally[found].Least.CompareTo(border.Fold) <= 0 ? tally[found].Least : border.Fold);
                 }
             if (tally.Count == 0) continue;
-            var taken = tally.OrderByDescending(entry => entry.Count)
-                             .ThenBy(entry => entry.Least.X).ThenBy(entry => entry.Least.Z).First().Choice;
+            var taken = tally.OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Least).First().Choice;
             foreach (var cell in patches[index]) settled[cell] = taken;
         }
         return settled;
@@ -69,15 +68,4 @@ public static class SurfacePatches
 
     private static bool SamePatch(PatchColumn one, PatchColumn other) =>
         one.Choice.Equals(other.Choice) && one.Theme.Equals(other.Theme);
-
-    private static Column Least(Column one, Column other) =>
-        one.X < other.X || (one.X == other.X && one.Z <= other.Z) ? one : other;
-
-    private static IEnumerable<Column> Neighbours(Column cell)
-    {
-        yield return (cell.X + 1, cell.Z);
-        yield return (cell.X - 1, cell.Z);
-        yield return (cell.X, cell.Z + 1);
-        yield return (cell.X, cell.Z - 1);
-    }
 }

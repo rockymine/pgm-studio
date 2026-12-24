@@ -22,6 +22,14 @@ public sealed record FoundBlocks(int Count, int[] Min, int[] Max, IReadOnlyList<
             [.. blocks.Take(most).Select(block => new[] { block.X, block.Y, block.Z })])
         { Columns = blocks.Select(block => (block.X, block.Z)).ToHashSet() };
 
+    /// <summary>The places most of them lie in, the largest first; absent where nobody grouped them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<FoundPlace>? Places { get; init; }
+
+    /// <summary>How many places they lie in; absent where nobody grouped them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PlaceCount { get; init; }
+
     /// <summary>The columns of all of them, x and z, listed or not.</summary>
     [JsonIgnore]
     public IReadOnlySet<(int X, int Z)> Columns { get; private init; } = Listed.Select(block => (block[0], block[2])).ToHashSet();

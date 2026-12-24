@@ -20,7 +20,7 @@ using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Dressing;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
 using PgmStudio.Render.Isometric;

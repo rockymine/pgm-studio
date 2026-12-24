@@ -1,5 +1,4 @@
 using PgmStudio.Build.Overlay;
-using PgmStudio.Build.Paint;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
@@ -9,7 +8,7 @@ using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 
 /// <summary>Which edges the rim caps — the three nested edge tests a <see cref="ColumnProfile"/> answers,

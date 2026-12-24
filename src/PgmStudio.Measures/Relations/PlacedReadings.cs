@@ -10,7 +10,7 @@ internal static class PlacedReadings
 {
     internal static IEnumerable<Reading>? Walked(Space space, Subject subject, Other? against, int broken) =>
         At(space, subject) is { } from && Ways.Shortest(space, from, against!.Word, against.Whose == Whose.Own) is { } way
-            ? [new(Value: way.Cost.Distance, Where: from.Blocks, Against: way.To.Subject, Says: $"{way.Cost.Distance} blocks walked to {way.To.Subject}")]
+            ? [new(Value: way.Cost.Distance, Where: from.Blocks, Against: way.To.Subject, Says: $"{way.Cost.Distance} blocks walked to {way.To.Subject.Stated}")]
             : null;
 
     internal static IEnumerable<Reading>? Steepness(Space space, Subject subject, Other? against, int broken)
@@ -19,7 +19,8 @@ internal static class PlacedReadings
         return
         [
             new(Value: climb.Degrees, Where: to.Blocks, Against: from.Subject,
-                Says: $"the careful walk from {from.Subject} climbs {climb.Degrees} degrees from {climb.From.X},{climb.From.Y},{climb.From.Z} "
+                InTheWay: [(climb.From.X, climb.From.Y - 1, climb.From.Z), (climb.To.X, climb.To.Y - 1, climb.To.Z)],
+                Says: $"the careful walk from {from.Subject.Stated} climbs {climb.Degrees} degrees from {climb.From.X},{climb.From.Y},{climb.From.Z} "
                     + $"to {climb.To.X},{climb.To.Y},{climb.To.Z}"),
         ];
     }

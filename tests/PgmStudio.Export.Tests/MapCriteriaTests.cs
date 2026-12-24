@@ -29,7 +29,7 @@ public sealed class MapCriteriaTests
         var uncited = SpawnCriteria.SpawnFacesWayOut.Fails(Subject.Region("red"), []).Raised();
 
         await Assert.That(cited.Rule).IsEqualTo(LayoutRules.WoolRoomOnGround);
-        await Assert.That(cited.Message).Contains("wool room in corner fails red, 2 blocks from (1, 2, 3) to (4, 5, 6): 1 face on the void");
+        await Assert.That(cited.Message).Contains("wool room in corner fails red: 1 face on the void. 2 blocks in 2 places: 1 at (1, 3), 1 at (4, 6). No suggestion.");
         await Assert.That(cited.Severity).IsEqualTo(Severity.Complaint);
         await Assert.That((cited.Name, cited.Group, cited.Blocks!.Count)).IsEqualTo(("wool room in corner", WoolRoomCriteria.WoolRoomInCorner.Group, 2));
         await Assert.That((uncited.Rule, uncited.Name, uncited.Blocks)).IsEqualTo(((string?)null, "spawn faces way out", (FoundBlocks?)null));

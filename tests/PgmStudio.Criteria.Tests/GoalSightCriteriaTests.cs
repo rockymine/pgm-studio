@@ -141,12 +141,12 @@ public sealed class GoalSightCriteriaTests
     }
 
     [Test]
-    public async Task A_roof_30_blocks_deep_buries_a_wool_room_and_names_its_step_but_an_enclosure_does_not()
+    public async Task A_roof_30_blocks_deep_buries_a_wool_room_and_names_what_laid_it_but_an_enclosure_does_not()
     {
         var buried = Asked(Strip(Room, roofedFrom: Length - 30), room: true).Single(judgement => !judgement.Met);
         await Assert.That(buried.Criterion.Name).IsEqualTo(GoalSightCriteria.GoalNearOpenSky.Name);
         await Assert.That(buried.Measured!.Value).IsGreaterThan(GoalSightCriteria.SkyWalkMost);
-        await Assert.That(buried.Step).IsNotNull();
+        await Assert.That(buried.Causes!.Select(cause => cause.Did)).IsEquivalentTo(new[] { CauseDeeds.InTheWay });
 
         var enclosed = Asked(Strip(Room, roofedFrom: Length - 30, enclosed: true), room: true);
         await Assert.That(Failed(enclosed)).IsEmpty();

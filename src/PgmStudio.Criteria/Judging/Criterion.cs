@@ -52,12 +52,12 @@ public sealed record Criterion(
         new(name, group, asks, subject, null, Severity.Complaint, [], Relation: relation);
 
     /// <summary>The judgement that <paramref name="subject"/> fails this criterion at <paramref name="where"/>.</summary>
-    public Judgement Fails(Subject subject, IReadOnlyList<BlockPlace> where, string? says = null, string? step = null) =>
-        new(this, subject, false, where, says, step);
+    public Judgement Fails(Subject subject, IReadOnlyList<BlockPlace> where, string? says = null) =>
+        new(this, subject, false, where, says);
 
     /// <summary>The judgement of this criterion on <paramref name="subject"/>, met or not.</summary>
     public Judgement Judged(Subject subject, bool met, IReadOnlyList<BlockPlace> where, string? says = null) =>
-        new(this, subject, met, where, says, null);
+        new(this, subject, met, where, says);
 }
 
 /// <summary>One criterion judged on one subject: whether it is met, where, and what was measured.</summary>
@@ -66,13 +66,13 @@ public sealed record Criterion(
 /// <param name="Met">Whether the subject meets the criterion.</param>
 /// <param name="Where">The blocks the judgement names, each x, y, z.</param>
 /// <param name="Says">What was read, in words, or null.</param>
-/// <param name="Step">The build step that laid most of the blocks, or null.</param>
 /// <param name="Against">What the subject was measured to, or null.</param>
 /// <param name="Measured">The value measured, in the unit of the criterion's limit, or null.</param>
 /// <param name="Edit">The change that meets the criterion, or null where none is known.</param>
+/// <param name="Causes">The pieces that caused it, or null where nobody asked.</param>
 public sealed record Judgement(
-    Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says, string? Step,
-    Subject? Against = null, double? Measured = null, DocumentEdit? Edit = null)
+    Criterion Criterion, Subject Subject, bool Met, IReadOnlyList<BlockPlace> Where, string? Says,
+    Subject? Against = null, double? Measured = null, DocumentEdit? Edit = null, IReadOnlyList<FoundCause>? Causes = null)
 {
     /// <summary>The unit of the prop judged where the criterion cites an older rule, or null.</summary>
     public string? Prop =>
@@ -90,17 +90,15 @@ public sealed record Judgement(
 
     private Finding Said(string verb, Severity? verdict, int listed)
     {
-        var blocks = FoundBlocks.Of([.. Where], listed);
-        return new Finding(Criterion.Alias,
-            $"{Criterion.Name} {verb} {Subject}" + (blocks is null ? "" : $", {blocks.Words}") + (Step is { } step ? $", laid by {step}" : "")
-            + (Says is { } says ? $": {says}" : "") + (!Met && Criterion.Fix is { } fix ? $". {fix}" : ""),
-            verdict,
+        var (places, count) = Places.Of(Where);
+        var blocks = FoundBlocks.Of([.. Where], listed) is { } found ? found with { Places = places, PlaceCount = count } : null;
+        return new Finding(Criterion.Alias, Sentence.Of(this, verb, blocks), verdict,
             Field: Prop is null ? null : "dressing.props",
             Subjects: [Named], Edit: Edit,
             Measured: Measured is { } value && Criterion.Limits is [var limit, ..]
                 ? new Measurement(value, limit.Low, limit.High, Criterion.Reads?.Measure, limit.Unit) : null)
         {
-            Name = Criterion.Name, Group = Criterion.Group, Blocks = blocks,
+            Name = Criterion.Name, Group = Criterion.Group, Blocks = blocks, Against = Against?.ToString(), Causes = Causes is { Count: > 0 } ? Causes : null,
         };
     }
 }

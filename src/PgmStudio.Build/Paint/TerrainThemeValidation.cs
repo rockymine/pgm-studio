@@ -2,7 +2,7 @@
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+namespace PgmStudio.Build.Paint;
 
 /// <summary>The terrain-paint rule ids <see cref="TerrainThemeValidation"/> cites — stable names for what a
 /// finding about a theme is about, the way <c>HS*</c> names a house-style fault.</summary>

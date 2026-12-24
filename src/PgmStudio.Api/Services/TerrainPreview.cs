@@ -8,7 +8,7 @@ using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Sketch;
@@ -45,11 +45,7 @@ public static class TerrainPreview
         var surface = terrain.SurfaceTop;
         if (surface.Count == 0) return new SketchPaint([], (_, _) => Biome.Plains, []);
 
-        // The biome the export would write, written into this world too, so the overlay's colours come off
-        // the same pass the world does rather than off a second reading of the same document.
-        var fold = DressingScope.SymmetryOf(layoutJson);
-        BiomeScope.Paint(terrain.World, BiomeScope.FieldOf(layoutJson), fold.Canonical);
-
+        var (fold, biome) = (DressingScope.SymmetryOf(layoutJson), BiomeScope.FieldOf(layoutJson));
         var paint = TerrainThemeScope.PaintOf(layoutJson, placesJson);
         var teamAt = TeamTerritory.DamageAt(surface.Keys, intent);
         var profile = new TerrainProfile(terrain.World, surface);
@@ -78,6 +74,6 @@ public static class TerrainPreview
             if (BlockRead.Top(terrain.World, cell.X, cell.Z, Math.Min(top, VoxelWorld.MaxHeight - 1)) is { } standing)
                 cells.Add(new SurfaceCell(cell.X, cell.Z, standing.Id, standing.Data));
         }
-        return new SketchPaint(cells, terrain.World.GetBiome, PaintRuleClaims.Of(decided));
+        return new SketchPaint(cells, (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains, PaintRuleClaims.Of(decided));
     }
 }

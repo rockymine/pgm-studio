@@ -4,7 +4,6 @@ using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Overlay;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -62,7 +61,7 @@ public static class OperationTable
         {
             if (SoilOperations.Soil(site.World, site.Log) is { } turned) site.Answers.Add(turned);
         }),
-        Whole<BiomeField>(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, PaintOperations.Biome),
+        new(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, typeof(BiomeField), PaintOperations.Biome),
     ];
 
     private static OperationRow OfGround(string word) => new(word, BuildStages.Ground, word switch

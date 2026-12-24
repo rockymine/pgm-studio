@@ -3,7 +3,6 @@ using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Painting;
 using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Palette;

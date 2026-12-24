@@ -65,12 +65,7 @@ public sealed class SketchLayout
     /// that type; the published schema names it.</para></summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; set; }
 
-    /// <summary>Which biome each chunk of the exported world carries — the byte a client reads to tint grass,
-    /// leaves and water. Map-wide and answered per chunk, because a biome's tint is blended across a radius
-    /// and a region drawn to a finer edge never reaches its own colour there. Absent is plains everywhere,
-    /// which is what every board already exported as.
-    /// <para>A <c>Build.Painting.BiomeField</c>, carried as raw JSON for the reason <see cref="Dressing"/>
-    /// is; the published schema names it, and the export reads it through <c>BiomeScope</c>.</para></summary>
+    /// <summary>The biome field of the map, plains where absent.</summary>
     [JsonPropertyName("biome")] public JsonElement? Biome { get; set; }
 
     /// <summary>Which library row <see cref="Biome"/> was copied from, or absent for a board whose field came

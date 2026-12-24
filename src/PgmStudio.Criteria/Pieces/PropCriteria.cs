@@ -86,7 +86,7 @@ public static class PropCriteria
 
     /// <summary>A prop stands outside every house.</summary>
     public static readonly Criterion PropOutsideHouse = Off("prop outside house", "A prop's foot stands in no column of a house.",
-        Standing, Other.AnyOf(Subject.Building), nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
+        Standing, PieceKinds.House, nameof(ApartLeast), ApartLeast, DressingRules.GroundTaken);
 
     /// <summary>A prop stands on no other boulder.</summary>
     public static readonly Criterion PropOffBoulder = Off("prop off boulder", "A prop's foot stands in no column of another boulder.",
@@ -110,7 +110,7 @@ public static class PropCriteria
 
     /// <summary>A prop stands back from a house.</summary>
     public static readonly Criterion PropBackFromHouse = Off("prop back from house", "A prop's foot keeps the limit from a house.",
-        Standing, Other.AnyOf(Subject.Building), nameof(HouseLeast), HouseLeast, DressingRules.KeptClear);
+        Standing, PieceKinds.House, nameof(HouseLeast), HouseLeast, DressingRules.KeptClear);
 
     /// <summary>Every one of them, in the order they are asked.</summary>
     public static readonly IReadOnlyList<Criterion> All =

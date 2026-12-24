@@ -37,11 +37,34 @@ everything I posted survive*.
 | `group` | what it is about: `ground`, `zones`, `goals`, `pieces`, `layout`, `blocks`, `reading` or `request` |
 | `stage` | the stage of the build that found it: `ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`. Absent for a fault of a document or of the finished map |
 | `blocks` | how many blocks (`count`), the box around them (`min` and `max`, both blocks of the box) and the first ten (`listed`), each x, y, z. Absent where it names none |
+| `blocks.places` | the three places holding most of the blocks, the largest first: `count`, the box, and `at`, the x and z where the place is widest. `placeCount` counts all of them |
+| `against` | what the subject was measured to, such as `house:spawn:0#0`. Absent where it is measured alone |
+| `causes` | up to three pieces that caused it, the largest share first (next section). Absent where the build log names none |
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 
 **A finding is written on one line in one way.** `Finding.Line` is the verdict, the name with the id after it, the
-sentence and the field: `decline prop back from road (DR-ROAD): prop back from road fails tree:t1#0, … (dressing.props)`. The report, the
+sentence and the field: `decline prop back from road (DR-ROAD): fails tree:t1: 2 blocks from stroke:p … (dressing.props)`. The report, the
 criteria read, the claims read and the log of pre-flight all print it.
+
+**The sentence of a criterion is written from these fields, always in this order:** what fails and what was measured, the
+places, the cause, the suggestion. `Sentence` in `PgmStudio.Criteria` writes it and no measure does. Where the build
+log names no piece it says `No cause found.`, and where no change is known `No suggestion.` An id prints without `#0`.
+
+**The judge asks the build log for the cause** (`Causes`). What it asks stands beside each measure and each relation of
+`MeasureCatalogue`, as a `LogQuestion`:
+
+| `did` | Asked of | Means |
+|---|---|---|
+| `stands` | walks and distances | the position is the cause. Both ends are named, each with `at` |
+| `sized` | lengths and widths of a drawn zone, hole or lane | the size is the cause |
+| `inTheWay` | views and ways to open sky | the piece laid the blocks that hide the subject |
+| `ground` | climbs and raised goals | the piece laid the ground there |
+| `dugBeside` | what is seen, loose or uneven | the piece took away what stood beside, over or under the blocks |
+| `painted` | soil, colours and paint | the theme or stroke that gave the blocks their material |
+| `took` | any block | the piece took the block away or stands in its place |
+| `laid` | any block | the piece laid it. Asked last |
+
+Where only the piece itself would be named, the sentence has no cause. Copies of a piece count as one cause. A clean-up pass (`fix`) is never one: the piece that owned the block before it is.
 
 **A finding states its edit where the fix is mechanical.** The `edit` names the document (`refinement`,
 `places`, `layout`, `intent`, or `request` for a parameter to send again), the path, one of four operations
@@ -76,10 +99,12 @@ the open task that would resolve it.
   "name": "wool room level with ground",
   "rule": "WX11",
   "group": "goals",
-  "message": "wool room level with ground fails house:woolRoom:red-blue#0, 6 blocks from (6, 21, 0) to (6, 21, 5): its top lies 8 blocks over the ground beside it at (6, 0), at most 1",
+  "message": "wool room level with ground fails house:woolRoom:red-blue: its top lies 8 blocks over the ground beside it at (6, 0), at most 1. 6 blocks round (6, 3). Cause: shape:low laid all 6. Suggested, not measured again: add a Level modifier at 30 over x between -2 and 7, z between -2 and 7 to `modifiers`.",
   "severity": "complaint",
   "subjects": ["house:woolRoom:red-blue#0"],
-  "blocks": {"count": 6, "min": [6, 21, 0], "max": [6, 21, 5], "listed": [[6, 21, 0], [6, 21, 1]]},
+  "blocks": {"count": 6, "min": [6, 21, 0], "max": [6, 21, 5], "listed": [[6, 21, 0], [6, 21, 1]],
+             "places": [{"count": 6, "at": [6, 3], "min": [6, 21, 0], "max": [6, 21, 5]}], "placeCount": 1},
+  "causes": [{"piece": "shape:low", "did": "laid", "blocks": 6, "of": 6}],
   "measured": {"value": 8, "high": 1, "measure": "heightDifference", "unit": "blocks"},
   "edit": {
     "document": "layout",

@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Houses;

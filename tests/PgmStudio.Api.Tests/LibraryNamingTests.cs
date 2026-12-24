@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Contracts;
-using PgmStudio.Build.Painting;
+using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;
