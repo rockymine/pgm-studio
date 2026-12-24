@@ -630,6 +630,11 @@ server's backups.
 
 ## The remainder: work no concept above has claimed
 
+- [ ] **WS106 — A road beside a wall that took the whole column is read two ways.** `GET /stroke` prints the height the
+  ground was shaped to under the wall, and `path walked along` judges no step there, because `HeightDifference.Standing`
+  answers nothing where no ground is left. Give the station the word `wall`, as `GET /walk` does, and leave its step out
+  of the worst one. Evidence: `opus55-rimeholt`, stroke `path-wool-a`, a wall at (-21, 74) and a step of -2 at (-22, 74).
+
 - [ ] **WE231 — A layout write refuses a room style that does not read.** `PUT /map/{slug}/sketch/room-styles/{part}`
   and the intent write refuse an unreadable house (`not a house`, `RQ1`), but `PUT /map/{slug}/source` and
   `PUT /map/{slug}/sketch` store a `roomStyles.<kind>` that `HouseStyleJson.DeserializeOr` cannot read, and the

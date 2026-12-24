@@ -205,7 +205,7 @@ internal sealed class MapReport(
                 + $"{100.0 * (scrambled + barrier) / cells:0.0}% steps further than a player walks");
         yield return string.Create(CultureInfo.InvariantCulture, $"props    {placed} placed, {declined} declined");
         yield return worstStep is { } step
-            ? string.Create(CultureInfo.InvariantCulture, $"routes   worst step {step}, on {worstRoute}")
+            ? string.Create(CultureInfo.InvariantCulture, $"routes   worst step {step} on the walk placing the fewest blocks, {worstRoute}")
             : "routes   no route walked between a spawn and a goal";
     }
 

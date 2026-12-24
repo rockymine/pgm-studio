@@ -113,12 +113,12 @@ public static class HeightDifference
         return [.. standing.Select((here, station) => station > 0 ? here - standing[station - 1] : null)];
     }
 
-    /// <summary>The course over a column's ground, a floor laid into it included, water and what rises out of it not.</summary>
+    /// <summary>The course over a column's ground, a floor laid into it included, water and what rises out of it not; null without a surface.</summary>
     public static int? Standing(Space space, Column column)
     {
-        if (Ground(space.Record, column.X, column.Z) is not { } ground) return null;
+        if (space.Surface is null || Ground(space.Record, column.X, column.Z) is not { } ground) return null;
         var held = Extent.Held(space.Record, column.X, column.Z);
-        var top = space.Surface is not null && space.Surface.TryGetValue(column, out var shaped) ? shaped - 1 : -1;
+        var top = space.Surface.TryGetValue(column, out var shaped) ? shaped - 1 : -1;
         while (top > ground.Top && !Solid(top)) top--;
         if (top <= ground.Top) return ground.Standing;
         var floor = space.Record.StackAt(column.X, column.Z).First(piece => piece.Courses.Contains(top));

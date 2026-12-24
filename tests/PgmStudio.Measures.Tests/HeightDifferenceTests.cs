@@ -52,7 +52,7 @@ public class HeightDifferenceTests
                 record.Lay(x, z, 0, 40 + Top(x, z));
         var line = Enumerable.Range(-1, 3).Select(step => new Column(step * dx, step * dz)).ToList();
 
-        var across = HeightDifference.Across(new Space(record), line, reach);
+        var across = HeightDifference.Across(new Space(record, Surface: new Dictionary<Column, int>()), line, reach);
 
         await Assert.That(across[1]).IsEqualTo(Top(-dz * reach, dx * reach) - Top(dz * reach, -dx * reach));
     }
@@ -119,6 +119,7 @@ public class HeightDifferenceTests
 
         await Assert.That(HeightDifference.Standing(space, (4, 0))).IsEqualTo(5).Because("the bed under the water is stood on");
         await Assert.That(HeightDifference.Standing(space, (0, 0))).IsEqualTo(6);
+        await Assert.That(HeightDifference.Standing(new Space(record, world), (0, 0))).IsNull().Because("no surface is given");
         await Assert.That(HeightDifference.Standing(space, (1, 0))).IsNull();
         await Assert.That(HeightDifference.Standing(space, (2, 0))).IsNull().Because("a wall took the whole column");
         await Assert.That(HeightDifference.Standing(space, (3, 0))).IsEqualTo(5).Because("a house is no floor in the ground");

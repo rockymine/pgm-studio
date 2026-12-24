@@ -637,7 +637,7 @@ REPORT  fable-mossgill  change 1
 
   ground   7763 walked, 342 scrambled, 660 barrier — 11.4% steps further than a player walks
   props    42 placed, 3 declined
-  routes   worst step 2, on route spawn-0 to destroyable-0
+  routes   worst step 2 on the walk placing the fewest blocks, route spawn-0 to destroyable-0
 
 == findings   (findings)
 progress configure
@@ -677,9 +677,9 @@ own hill — the eye hovers instead, rising over the thing's top four blocks at 
 the lowest place in the air that sees it the same way. Only where neither exists is the answer a **422** saying
 so, and `from=x,z` stands the eye by hand.
 
-**A cloud and a goal's sky marker are no ground.** The eye stands under them and `look=x,z` aims at what stands on the
-ground there. Over the void, where the column holds nothing else, `look=x,z` aims at the cloud, and `look=x,y,z` with
-one of its blocks frames it anywhere.
+**What hangs in the air is no ground, unless it is a goal.** The eye stands under a cloud, a goal's sky marker or an
+object stated at a height, and `look=x,z` aims at what stands on the ground there. Over the void, where the column
+holds nothing else, `look=x,z` aims at what hangs there, and `look=x,y,z` with one of its blocks frames it anywhere.
 
 **`from` with `look` stands there and faces the thing.** The eye stands at `y` where that is given, a player's
 eye over the ground where there is some, and otherwise hovers level with the thing's middle — the view from over
