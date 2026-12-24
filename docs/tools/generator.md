@@ -229,15 +229,22 @@ stack, so the floor stays at the piece's own surface and the ground round it is 
 **The intent** (`MapIntent`) is the gameplay. Teams come from the red/blue/yellow/green palette in orbit order.
 Each spawn fans to one per team, with its yaw fanned from the facing; each wool fans team-outer, its entries
 the room's land seams and build-zone frontages. A spawn's **`Protection`** is its whole piece, and the building raised
-on it is the default one. A wool room states its **`House`**: its piece less one block on every side. Its `Protection` is
-the piece, moved out on each side with a door until the edge is `WoolRoomCriteria.LineRoomLeast` blocks past the house.
-One block then lies free between the door and the redstone line. A side without a door keeps the edge of the piece, and
-no ground is added. The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
+on it is the default one.
+
+**A wool room is pushed back one block from the lane it opens onto** (`WoolRoomSeat`). Its `Protection` is the pushed
+piece. Its **`House`** keeps its size and stands `WoolRoomCriteria.LineRoomLeast` blocks behind the edge with the door.
+One free block and the redstone line then lie on the room's own ground, and the line parts the room from the lane.
+
+**A room that cannot be pushed back has a shorter house.** That holds for a room with doors on opposite sides, and for one
+whose push would touch another piece or another team's ground. A house stays as it is where the shorter one would be less
+than 6 blocks across, and `wool zone has room for its line` then complains.
+
+The build intent carries the fanned mid band, and **no** `MaxHeight`: the ceiling is the world build's to
 measure. The observer sits at `(0, surface + 15, 0)`, and the intent's `meta` carries the board's name.
 
 The intent also carries the **structure directives** the world export stamps verbatim, computed on the
 authored unit and fanned in absolute block coordinates: the entrance redstone row along every entry seam, on the last row
-of the room's protection, and the approach walls. When the
+of the room's piece, and the approach walls. When the
 generator hands a board over it additionally pre-fills island team ownership (`IslandAssignment`) — a spawn's team
 owns its island, else a wool's owner, else neutral — so Configure opens pre-assigned.
 

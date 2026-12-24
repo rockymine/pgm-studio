@@ -512,10 +512,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       stands on. For a mirror at an angle they differ in the last digits, which decides a block whose centre lies on an edge.
       A board's own symmetry asks `Fold`, not these. Keep one, and list the monuments and bounds of stored maps that move.
 - [ ] **G305 — Two teams of a four-team board share ground.** The composer turns one team's ground by a quarter and never asks
-  whether the images touch. Of 40 four-team boards two do: 20 players seed 5 lays two teams' wool rooms edge to edge, one
-  ending at x 40 where the other begins, and 30 players seed 5 lays them over each other by 8 by 8 blocks. The zones then
-  overlap and `wool zone has room for its line` complains on both. Drop such an attempt in `BoardGate`, on a criterion that
-  keeps two teams' wool rooms apart; the author says how far. No board of the library has four teams.
+  whether the images touch. On 9 of 40 four-team boards a wool room lies against another team's ground or over it: 30 players
+  seed 5 lays two teams' wool rooms over each other by 8 by 8 blocks. `WoolRoomSeat` leaves such a room where it is, and
+  `wool zone has room for its line` complains. Drop such an attempt in `BoardGate`, on a criterion that keeps a wool room
+  apart from another team's ground; the author says how far. No board of the library has four teams.
   `docs/tools/generator.md`.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a

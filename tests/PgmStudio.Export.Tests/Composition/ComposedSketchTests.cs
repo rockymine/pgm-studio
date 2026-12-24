@@ -1,9 +1,9 @@
 using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Sketch;
-using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests.Composition;
 
@@ -62,37 +62,96 @@ public sealed class ComposedSketchTests
     }
 
     [Test]
-    public async Task A_wool_rooms_zone_reaches_past_its_doors_alone_and_its_line_lies_on_the_edge()
+    public async Task A_wool_rooms_line_lies_on_its_own_piece_with_a_free_block_before_the_house()
     {
         var doors = 0;
         foreach (var (players, seed) in Sweep())
         {
-            var stages = ComposedBoards.Of(new ComposeRequest(players, seed: seed));
-            var intent = ComposedSketch.Of(stages).Intent;
-            var lines = intent.Structures!.RedstoneLines.Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)])).ToList();
-            var rooms = stages.Plan.Wools.Select(wool => stages.Plan.Rects.Single(rect => rect.Id == wool.RectId).Rect.Scaled(stages.Plan.Cell)).ToList();
-            foreach (var (wool, at) in intent.Wools!.Where(wool => wool.Stamp.Image == 0).Select((wool, at) => (wool, at)))
+            var plan = ComposedBoards.Of(new ComposeRequest(players, seed: seed)).Plan;
+            var lanes = plan.Rects.Where(rect => rect.Role is not (PieceRoles.WoolRoom or PieceRoles.Buffer)).Select(rect => rect.Rect.Scaled(plan.Cell)).ToList();
+            var intent = ComposedSketch.Of(plan).Intent;
+            foreach (var wool in intent.Wools!.Where(wool => wool.Stamp.Image == 0))
             {
                 var because = $"{wool.Stamp} @ {players}p seed {seed}";
-                var frame = RoomFraming.WoolFrame(wool, null);
-                var zone = wool.Protection.Ground().Bounds;
-                await Assert.That(frame.Footprint).IsEqualTo(rooms[at].Grown(-RoomFrames.DefaultGap)).Because($"the house keeps its size, {because}");
-                foreach (var side in Sides.All)
+                var (piece, house) = Seat(wool);
+                foreach (var side in RoomFraming.WoolFrame(wool, null).Doors.Select(door => door.Edge))
                 {
-                    var open = frame.Doors.Any(door => door.Edge == side);
-                    var gap = open ? WoolRoomCriteria.LineRoomLeast : RoomFrames.DefaultGap;
-                    await Assert.That(zone.Across(side)).IsEqualTo(Reach(frame.Footprint, side, gap, zone)).Because($"{side}, {because}");
-                    if (!open) continue;
                     doors++;
-                    await Assert.That(lines.Any(line => zone.Strip(side, -1).Intersect(line) == line)).IsTrue().Because($"line on the {side} edge, {because}");
+                    var line = Lines(intent).Single(line => piece.Strip(side, -1).Intersect(line) == line);
+                    await Assert.That(house.Between(line)!.Value.Across(side).Length).IsEqualTo(1).Because($"{side}, {because}");
+                    await Assert.That(lanes.Any(lane => lane.Intersect(line) is not null)).IsFalse().Because($"{side}, {because}");
                 }
             }
         }
         await Assert.That(doors).IsGreaterThan(0);
-
-        static Span Reach(ColumnRect house, Side side, int gap, ColumnRect zone) =>
-            side.Positive() ? new(zone.Across(side).Min, house.Across(side).Max + gap) : new(house.Across(side).Min - gap, zone.Across(side).Max);
     }
+
+    [Test]
+    public async Task A_room_beside_a_lane_is_pushed_back_from_it_with_its_house_and_marker()
+    {
+        var (piece, house, spawn) = Seated(room: new(100, 40, 108, 52), lanes: new ColumnRect(92, 20, 100, 60));
+        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 109, 52));
+        await Assert.That(house).IsEqualTo(new ColumnRect(102, 41, 108, 51));
+        await Assert.That((spawn.X, spawn.Z)).IsEqualTo((105, 46));
+    }
+
+    [Test]
+    public async Task A_room_between_two_lanes_stays_and_its_house_is_shortened()
+    {
+        var (piece, house, spawn) = Seated(new(100, 40, 108, 56), new ColumnRect(100, 20, 108, 40), new ColumnRect(100, 56, 108, 80));
+        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 108, 56));
+        await Assert.That(house).IsEqualTo(new ColumnRect(101, 42, 107, 54));
+        await Assert.That((spawn.X, spawn.Z)).IsEqualTo((104, 48));
+    }
+
+    [Test]
+    public async Task A_room_on_a_corner_of_two_lanes_is_pushed_back_from_both()
+    {
+        var (piece, house, _) = Seated(new(100, 40, 112, 52), new ColumnRect(92, 20, 100, 52), new ColumnRect(100, 32, 112, 40));
+        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 113, 53));
+        await Assert.That(house).IsEqualTo(new ColumnRect(102, 42, 112, 52));
+    }
+
+    [Test]
+    [Arguments(8, 6)]
+    [Arguments(12, 9)]
+    public async Task A_room_whose_push_would_touch_a_piece_stays_and_its_house_keeps_the_least_size(int depth, int across)
+    {
+        var (piece, house, _) = Seated(new(100, 40, 100 + depth, 52),
+            new ColumnRect(92, 20, 100, 60), new ColumnRect(92, 60, 100 + depth, 68), new ColumnRect(100 + depth, 52, 108 + depth, 68));
+        await Assert.That(piece).IsEqualTo(new ColumnRect(100, 40, 100 + depth, 52));
+        await Assert.That(house.Width).IsEqualTo(across);
+    }
+
+    [Test]
+    public async Task A_void_behind_a_room_is_cut_out_beside_the_pushed_room()
+    {
+        var plan = Board(new(108, 40, 116, 52), new ColumnRect(100, 20, 108, 80), new ColumnRect(108, 72, 140, 80), new ColumnRect(132, 20, 140, 72), new ColumnRect(108, 20, 132, 28));
+        var sketch = ComposedSketch.Of(plan);
+        var land = Columns.Of(SketchRasterizer.Rasterize(sketch.Layout.ToJson()));
+        await Assert.That(sketch.Intent.Wools![0].Protection.Ground().All(land.Contains)).IsTrue();
+        await Assert.That(land.Contains(new Column(117, 46))).IsFalse();
+    }
+
+    private static ComposedBoard Board(ColumnRect room, params ColumnRect[] lanes) => new()
+    {
+        Cell = 1, Symmetry = FoldMode.Rot180, Surface = 9,
+        Rects = [new BoardRect("room", PieceRoles.WoolRoom, room), .. lanes.Select((lane, at) => new BoardRect($"lane-{at}", PieceRoles.Piece, lane))],
+        Wools = [new WoolMarker("room", [room.Width / 2.0, room.Depth / 2.0])],
+    };
+
+    private static (ColumnRect Piece, ColumnRect House, Pt Spawn) Seated(ColumnRect room, params ColumnRect[] lanes)
+    {
+        var wool = ComposedSketch.Of(Board(room, lanes)).Intent.Wools![0];
+        var (piece, house) = Seat(wool);
+        return (piece, house, wool.Spawn);
+    }
+
+    private static (ColumnRect Piece, ColumnRect House) Seat(WoolIntent wool) =>
+        (wool.Protection.Ground().Bounds, RoomFraming.WoolFrame(wool, null).Footprint);
+
+    private static IEnumerable<ColumnRect> Lines(MapIntent intent) =>
+        intent.Structures!.RedstoneLines.Select(line => ColumnRect.Around([(line.X1, line.Z1), (line.X2, line.Z2)]));
 
     /// <summary>What a composed board compiles to is a stack of one, so the composer and a hand-drawn flat
     /// board state the same document rather than two shapes a reader has to tell apart.</summary>

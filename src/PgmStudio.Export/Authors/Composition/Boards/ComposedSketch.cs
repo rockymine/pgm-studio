@@ -48,7 +48,7 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
         ComposedBoard plan, ContactGraph board, Func<string, string?> boxOf, IReadOnlyDictionary<string, IReadOnlyList<Side>> roomDoors)
     {
         var land = Land(plan, board, boxOf).ToList();
-        List<SketchShape> shapes = [.. land, .. Holes(plan)];
+        List<SketchShape> shapes = [.. land, .. Holes(plan, board)];
         return new SketchLayout
         {
             Setup = new SketchSetup { Bbox = Framed(board, plan.Cell) },
@@ -68,21 +68,21 @@ public sealed record ComposedSketch(SketchLayout Layout, MapIntent Intent)
         {
             var first = island.Select(rect => rect.Id).Order(StringComparer.Ordinal).First();
             foreach (var box in island.GroupBy(rect => boxOf(rect.Id) ?? first).OrderBy(box => box.Key, StringComparer.Ordinal))
-                yield return Shape($"{box.Key}-{plan.Surface}", ShapeOperations.Add, plan.Surface, [.. box.Select(rect => rect.Rect)]);
+                yield return Shape($"{box.Key}-{plan.Surface}", ShapeOperations.Add, plan.Surface, RectilinearUnion.Outlines([.. box.Select(rect => rect.Rect)]));
         }
     }
 
-    private static IEnumerable<SketchShape> Holes(ComposedBoard plan) =>
+    private static IEnumerable<SketchShape> Holes(ComposedBoard plan, ContactGraph board) =>
         plan.Rects.Where(rect => rect.Role == PieceRoles.Buffer)
-            .Select(buffer => Shape($"{buffer.Id}-cut", ShapeOperations.Subtract, null, [buffer.Rect.Scaled(plan.Cell)]));
+            .Select(buffer => Shape($"{buffer.Id}-cut", ShapeOperations.Subtract, null, RectilinearUnion.Difference([buffer.Rect.Scaled(plan.Cell)], [.. board.Rects.Select(rect => rect.Rect)])));
 
-    private static SketchShape Shape(string id, string operation, double? height, IReadOnlyList<ColumnRect> rects) => new()
+    private static SketchShape Shape(string id, string operation, double? height, List<List<double[]>> rings) => new()
     {
         Id = id,
         Type = "polygon",
         Operation = operation,
         Height = height,
-        Vertices = [.. RectilinearUnion.Outlines([.. rects]).Single()],
+        Vertices = [.. rings.Single()],
     };
 
     private static SketchBbox Framed(ContactGraph board, int cell)

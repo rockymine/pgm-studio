@@ -1,5 +1,4 @@
 using System.Globalization;
-using PgmStudio.Criteria;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
@@ -62,23 +61,19 @@ internal static class BoardCompiler
     {
         var rect = board[wool.RectId];
         var openings = board.Openings(rect);
-        var house = (Rectangle)rect.Rect.Grown(-RoomFrames.DefaultGap);
+        var house = (Rectangle)WoolRoomSeat.House(rect.Rect, openings);
         return (new WoolIntent
         {
             Owner = Teams[image].Id,
             Stamp = Stamp(PieceKinds.WoolRoom, wool.Id, index, image),
             Reflected = board.Fold.Reflects(image),
             Color = color,
-            Protection = [((Rectangle)WoolZone(rect.Rect, openings)).Image(board.Fold, image)],
+            Protection = [((Rectangle)rect.Rect).Image(board.Fold, image)],
             House = RoomHouse.Over(house).Image(board.Fold, image),
             Doors = [.. openings.Select(opening => Door(rect.Rect, opening).Image(board.Fold, image))],
-            Spawn = Place(rect.Rect, wool.At, plan.Surface).Image(board.Fold, image),
+            Spawn = Place(board.Composed(wool.RectId), wool.At, plan.Surface).Image(board.Fold, image),
         }, Turned(openings.Select(opening => opening.Side), board.Fold, image));
     }
-
-    private static ColumnRect WoolZone(ColumnRect room, IReadOnlyList<EdgeSpan> openings) =>
-        openings.Select(opening => opening.Side).Distinct()
-            .Aggregate(room, (zone, side) => zone.Grown(side, WoolRoomCriteria.LineRoomLeast - RoomFrames.DefaultGap));
 
     private static Pt Place(ColumnRect room, double[] at, int surface)
     {
@@ -128,11 +123,8 @@ internal static class BoardCompiler
         return structures;
     }
 
-    private static IEnumerable<ColumnRect> EntranceLines(ColumnRect room, IReadOnlyList<EdgeSpan> openings)
-    {
-        var zone = WoolZone(room, openings);
-        return openings.Select(opening => RectLayout.Lay(zone, opening.LocalTo(zone), depth: 1, inside: 1));
-    }
+    private static IEnumerable<ColumnRect> EntranceLines(ColumnRect room, IReadOnlyList<EdgeSpan> openings) =>
+        openings.Select(opening => RectLayout.Lay(room, opening.LocalTo(room), depth: 1, inside: 1));
 
     private static PieceId Stamp(string kind, string id, int index, int image) =>
         new(kind, id.Length == 0 ? index.ToString(CultureInfo.InvariantCulture) : id, image);
