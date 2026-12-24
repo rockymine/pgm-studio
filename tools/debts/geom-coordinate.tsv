@@ -1,6 +1,6 @@
 # geom-coordinate: Arithmetic and comparisons on coordinates happen in Geom; a caller passes coordinates to Geom whole.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.Detect	6
+src/PgmStudio.Analysis/Suggest/SymmetryDetector.cs	SymmetryDetector.Detect	6
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.DistanceToReached	4
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	GroundCoverage.Read	4
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	8

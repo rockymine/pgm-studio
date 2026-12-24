@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using PgmStudio.Analysis.Region;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Pgm;

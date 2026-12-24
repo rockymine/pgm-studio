@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using LinqToDB;
 using LinqToDB.Async;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Suggest;
 using PgmStudio.Data.Schema;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;

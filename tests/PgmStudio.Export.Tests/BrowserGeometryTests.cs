@@ -3,7 +3,7 @@ using PgmStudio.Export.Authors;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Sketch;
 using PgmStudio.Fields.Noise;

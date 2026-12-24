@@ -1,4 +1,4 @@
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Suggest;
 
 namespace PgmStudio.Analysis.Tests;
 

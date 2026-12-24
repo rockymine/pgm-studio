@@ -1,7 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Analysis.Region;
+namespace PgmStudio.Analysis.Scan;
 
 using Dict = Dictionary<string, object?>;
 

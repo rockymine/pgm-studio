@@ -1,4 +1,4 @@
-using PgmStudio.Analysis.Region;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 using PgmStudio.Pgm;
 

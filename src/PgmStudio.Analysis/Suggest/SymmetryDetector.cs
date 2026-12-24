@@ -1,6 +1,6 @@
 using PgmStudio.Geom;
 
-namespace PgmStudio.Analysis.Footprint;
+namespace PgmStudio.Analysis.Suggest;
 
 /// <summary>Which symmetries the island outlines have about the middle of their bounds, each with its confidence.</summary>
 public static class SymmetryDetector

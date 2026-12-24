@@ -1,7 +1,7 @@
 using PgmStudio.Build;
 using System.Text;
 using System.Text.Json.Nodes;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Scan;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;

@@ -7,10 +7,9 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Pgm.Detect;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Render;
-using PgmStudio.Analysis.Footprint;
+using PgmStudio.Analysis.Scan;
 using JP = System.Text.Json.Serialization.JsonPropertyNameAttribute;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Analysis.Scan;
 using PgmStudio.Export;
 using PgmStudio.Build.Scan;
 using PgmStudio.World;
@@ -645,8 +644,8 @@ static async Task<int> RunScanOut(string mapDir, string outRoot)
     var columns = PgmStudio.Build.Scan.SurfaceExtractors.CleanColumns(chunks)
         .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList();
     var fallbacks = new[] { PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(Cell), PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(Cell) };
-    var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
-    await File.WriteAllTextAsync(Path.Combine(outDir, "islands.json"), PgmStudio.Analysis.Footprint.IslandDetector.SerializeJson(islands));
+    var islands = PgmStudio.Analysis.Scan.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
+    await File.WriteAllTextAsync(Path.Combine(outDir, "islands.json"), PgmStudio.Analysis.Scan.IslandDetector.SerializeJson(islands));
 
     // Monument-candidate gather (F9 suggester) over the whole world → monument_candidates.parquet (the one
     // world-derived dataset the live scan-world writes that no oracle file set carries).
@@ -716,7 +715,7 @@ static int RunIslandSketch(string mapDir, string outJson)
     var columns = PgmStudio.Build.Scan.SurfaceExtractors.CleanColumns(chunks)
         .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList();
     var fallbacks = new[] { PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell), PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell) };
-    var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
+    var islands = PgmStudio.Analysis.Scan.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
 
     var shapes = new List<PgmStudio.Build.Reading.SketchShape>();
     var islandGroups = new List<PgmStudio.Build.Reading.SketchGroup>();
@@ -763,13 +762,13 @@ static int RunIslandStairAware(string mapDir)
         PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(b => (b.WorldX, b.WorldZ, b.WorldY)),
         PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(b => (b.WorldX, b.WorldZ, b.WorldY)),
     };
-    var old = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
+    var old = PgmStudio.Analysis.Scan.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
     var columns = PgmStudio.Build.Scan.SurfaceExtractors.CleanColumns(chunks)
         .Select(c => (c.WorldX, c.WorldZ, c.BaseY, c.Surfaces)).ToList();
-    var neu = PgmStudio.Analysis.Footprint.IslandDetector.DetectStairAware(columns);
+    var neu = PgmStudio.Analysis.Scan.IslandDetector.DetectStairAware(columns);
 
-    static string Sizes(IReadOnlyList<PgmStudio.Analysis.Footprint.IslandDetector.Island> isls) =>
+    static string Sizes(IReadOnlyList<PgmStudio.Analysis.Scan.IslandDetector.Island> isls) =>
         string.Join(",", isls.Take(8).Select(i => i.BlockCount)) + (isls.Count > 8 ? ",…" : "");
     Console.WriteLine($"  {Path.GetFileName(Path.TrimEndingDirectorySeparator(mapDir)),-26} " +
                       $"height-aware: {old.Count,3} [{Sizes(old)}]   stair-aware: {neu.Count,3} [{Sizes(neu)}]");
@@ -1079,7 +1078,7 @@ static int RunAuthoringFixture(string[] args, string[] corpusRoots)
         var cats = PgmStudio.Pgm.Authoring.RegionCategorizer.Categorize(doc);
         var facets = PgmStudio.Pgm.Authoring.RegionCategorizer.DeriveFacets(doc);
 
-        var split = PgmStudio.Analysis.Region.RegionAuthoringEncoder.EncodeAuthoring(regions, cats, applyRules, RegionFootprint.ReaderOf(doc), null);
+        var split = PgmStudio.Analysis.Scan.RegionAuthoringEncoder.EncodeAuthoring(regions, cats, applyRules, RegionFootprint.ReaderOf(doc), null);
         var primitives = (split["primitives"] as List<object?> ?? []).OfType<Dictionary<string, object?>>().ToList();
         var composed = (split["composed"] as List<object?> ?? []).OfType<Dictionary<string, object?>>().ToList();
 
@@ -1148,7 +1147,7 @@ static async Task<int> RunIslandParity(string regionDir, string oracleDir)
     Console.WriteLine($"  {(surfOk ? "OK  " : "FAIL")} surface        mine={surface.Count} oracle={layerOra.Count}");
 
     // Islands: compare count + the multiset of (block_count, bounds) + total polygon area.
-    var mineIslands = PgmStudio.Analysis.Footprint.IslandDetector.Detect(surface.Select(s => new Column(s.WorldX, s.WorldZ)));
+    var mineIslands = PgmStudio.Analysis.Scan.IslandDetector.Detect(surface.Select(s => new Column(s.WorldX, s.WorldZ)));
     var oraPath = Path.Combine(oracleDir, "islands.json");
     var oraIslands = File.Exists(oraPath)
         ? System.Text.Json.JsonDocument.Parse(File.ReadAllText(oraPath)).RootElement
@@ -1188,7 +1187,7 @@ static int RunIslandStudy(string regionDir, string outJson, double tolerance)
         PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell),
         PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
     };
-    var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
+    var islands = PgmStudio.Analysis.Scan.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
     var outIslands = new List<object>();
     foreach (var isl in islands)
@@ -1240,7 +1239,7 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
         PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell),
         PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell),
     };
-    var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
+    var islands = PgmStudio.Analysis.Scan.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
     var allX = islands.SelectMany(i => new[] { i.Bounds.MinX, i.Bounds.MaxX }).ToList();
     var allZ = islands.SelectMany(i => new[] { i.Bounds.MinZ, i.Bounds.MaxZ }).ToList();

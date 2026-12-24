@@ -1,6 +1,6 @@
 # geom-distance: A distance is asked of Geom, never summed from squares in place.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Analysis/Footprint/SymmetryDetector.cs	SymmetryDetector.GeometricPairSupport	2
+src/PgmStudio.Analysis/Suggest/SymmetryDetector.cs	SymmetryDetector.GeometricPairSupport	2
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	1
 src/PgmStudio.Analysis/Suggest/DestroyableSuggester.cs	DestroyableSuggester.Apart	1
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	1
