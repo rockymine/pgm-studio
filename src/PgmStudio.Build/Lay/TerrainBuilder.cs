@@ -76,7 +76,7 @@ public sealed record BuiltTerrain(
     public bool Knows(string? layer) => layer is not { Length: > 0 } || SurfaceByLayer.ContainsKey(layer);
 }
 
-/// <summary>Lays solid runs as terrain: stone over a bedrock floor, each piece by its own step (<see cref="GroundSteps"/>).</summary>
+/// <summary>Lays solid runs as terrain: stone over a bedrock floor, each piece by its own steps (<see cref="GroundOperations"/>).</summary>
 public static class TerrainBuilder
 {
     /// <summary>The terrain <paramref name="columns"/> state, the layers of <paramref name="propLayers"/> kept out of its ground.</summary>
@@ -84,7 +84,7 @@ public static class TerrainBuilder
     {
         var runs = columns as IReadOnlyCollection<ColumnSegment> ?? [.. columns];
         var terrain = Read(runs, propLayers);
-        GroundSteps.Lay(terrain, runs, [], []);
+        GroundOperations.Lay(terrain, GroundPieces.Split(runs, [], []));
         return terrain;
     }
 
@@ -138,9 +138,12 @@ public static class TerrainBuilder
         return surface;
     }
 
+    /// <summary>The first air course over a run ending at the exclusive top <paramref name="yTop"/>, inside the world.</summary>
+    public static int SurfaceOver(int yTop) => Math.Clamp(yTop, 1, VoxelWorld.MaxHeight);
+
     private static void AddSurface(Dictionary<Column, int> surface, int x, int z, int yTop)
     {
-        var top = Math.Clamp(yTop, 1, VoxelWorld.MaxHeight);
+        var top = SurfaceOver(yTop);
         if (!surface.TryGetValue((x, z), out var cur) || top > cur) surface[(x, z)] = top;
     }
 }

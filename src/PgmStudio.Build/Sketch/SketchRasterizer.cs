@@ -174,7 +174,7 @@ public static class SketchRasterizer
             history.Add(seat with
             {
                 CutFor = cutBy.Where(cut => seat.Removed.ContainsKey(cut.Key)).ToDictionary(cut => cut.Key,
-                    cut => pieces.TryGetValue(cut.Value, out var piece) ? piece : drawnBy.GetValueOrDefault((cut.Value, cut.Key.X, cut.Key.Z), GroundSteps.Rest)),
+                    cut => pieces.TryGetValue(cut.Value, out var piece) ? piece : drawnBy.GetValueOrDefault((cut.Value, cut.Key.X, cut.Key.Z), GroundPieces.Rest)),
                 Owned = stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnPiece>)
                     [.. stack.Value.Select(run => run with { Courses = run.Courses.Intersect(seat.Courses[stack.Key]) })
                                    .Where(run => !run.Courses.IsEmpty)]),

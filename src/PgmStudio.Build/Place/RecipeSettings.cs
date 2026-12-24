@@ -139,7 +139,8 @@ public sealed record ObserverSettings(IReadOnlyList<Side> Sides, string MapName,
 
 /// <summary>What an enclosure states.</summary>
 /// <param name="Copies">The drawn enclosure, then its images.</param>
-public sealed record EnclosureSettings(IReadOnlyList<Enclosure> Copies);
+/// <param name="Moves">The moves of the ground its layers lay, in order.</param>
+public sealed record EnclosureSettings(IReadOnlyList<Enclosure> Copies, IReadOnlyList<PieceMove> Moves) : ILaysGround;
 
 /// <summary>The bedrock that closes an enclosure in.</summary>
 /// <param name="Blocks">Its blocks in its own frame, the lowest on course 0.</param>

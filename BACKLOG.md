@@ -191,6 +191,11 @@ what is gathered here is the parked and dormant slices of the same surface.
   goes. It belongs to the nesting of materials in the paint task. *Evidence: 18 stored boards have such a shape, for
   example `tour-composer`, `hub-dais` at (5, 9, -57).*
 
+- [ ] **TS271 — A stage of the ground is read from the log, not from a cut document.** `SketchSteps.Through` removes
+  modifiers, fixes and height words from the layout and solves the ground again to show how it stood after a step. The
+  log holds each step, and `WorldProvenance.After` answers the state after one. Three callers cut: two posted ground reads
+  in `SketchEndpoints` (query word `step`), which read no log today, and `StagedWorld.BuildAt`. `docs/tools/sketch.md`.
+
 - [ ] **TS264 — A laid log lies across a thin wall near its corners.** `GridBoundary.RunAt` reads which way a wall runs
   from the chord between the cells five steps either side, so close to a corner, and on a wall one block thick whose
   loop doubles back, the chord crosses the wall and `laidLog` shows its cut end. The walk starts at the least z, so a
@@ -562,6 +567,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   so the pre-flight and the export of such a map say nothing about it. Both become criteria that read the built world, with
   the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
   `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE283 — The readers of whole ground moves ask the pieces.** `BuildGround.WholeMoves` puts the moves of the pieces
+  together again for two readers: `StageWool`, which asks what moved a column last, and `OwnCourses`, which asks what a
+  standing shape added to it. A `PieceMove` holds both answers. `OwnCourses` counts the courses a shape draws and not the
+  ones it lays, so a shape that overlaps its own team image needs a look first. The ground checks read the solver's own
+  moves. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE281 — Every finding names its piece by the record's id.** On 78 boards the findings name about 2,750 subjects, and
   some 65 percent are ids of the build record (`house:kiosk#0`). About 40 rules name the author's id alone (`spawn-red`), a
