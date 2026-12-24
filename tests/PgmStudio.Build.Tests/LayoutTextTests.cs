@@ -28,6 +28,23 @@ public sealed class LayoutTextTests
     }
 
     [Test]
+    public async Task Each_layer_answers_the_course_its_ground_starts_at()
+    {
+        var floors = LayoutText.Floors("""{"layers":[{"id":"ground"},{"id":"deck","base_y":14}]}""");
+        await Assert.That(floors["ground"]).IsEqualTo(0);
+        await Assert.That(floors["deck"]).IsEqualTo(14);
+        await Assert.That(LayoutText.Floors("not a layout").Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task The_stated_biome_is_answered_as_it_is_written()
+    {
+        await Assert.That(LayoutText.Biome("""{"biome":{"kind":"solid"}}""")).IsEqualTo("""{"kind":"solid"}""");
+        foreach (var none in new[] { null, "{}", """{"biome":null}""", "not a layout" })
+            await Assert.That(LayoutText.Biome(none)).IsNull();
+    }
+
+    [Test]
     public async Task A_blank_layout_is_one_empty_ground_layer_framed_only_where_a_width_is_stated()
     {
         var framed = SketchLayout.Parse(LayoutText.Blank(40, 20))!;

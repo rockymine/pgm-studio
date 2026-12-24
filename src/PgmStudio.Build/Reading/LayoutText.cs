@@ -21,6 +21,13 @@ public static class LayoutText
     public static SketchShape? Shape(string? json, string shapeId) =>
         Layers(json).SelectMany(layer => layer.Shapes).FirstOrDefault(shape => shape.Id == shapeId);
 
+    /// <summary>The course the ground of each layer starts at, by the layer's id.</summary>
+    public static IReadOnlyDictionary<string, int> Floors(string? json) =>
+        Layers(json).GroupBy(layer => layer.Id!).ToDictionary(layers => layers.Key, layers => (int)layers.First().BaseY);
+
+    /// <summary>The biome field a layout states, as text, or null.</summary>
+    public static string? Biome(string? json) => json is null ? null : SketchLayout.Stated(json)?.Biome?.GetRawText();
+
     /// <summary>A layout of one empty ground layer, framed about the origin where a width is stated.</summary>
     public static string Blank(double? width, double depth)
     {

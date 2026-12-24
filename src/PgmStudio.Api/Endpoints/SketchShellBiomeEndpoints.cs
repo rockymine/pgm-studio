@@ -1,4 +1,3 @@
-using PgmStudio.Export.Authors;
 using System.Text.Json.Nodes;
 using FastEndpoints;
 using PgmStudio.Api.Services;
@@ -145,9 +144,9 @@ public sealed class SketchBiomeReadEndpoint(MapRepository repo, MapArtifactStore
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct) ;
-        if (SketchGeometryEdit.Root(layoutJson)["biome"] is not { } stated) { await Refusals.NotFoundAsync(HttpContext, "biome field of the map", ct); return; }
+        if (LayoutText.Biome(layoutJson) is not { } stated) { await Refusals.NotFoundAsync(HttpContext, "biome field of the map", ct); return; }
 
-        var field = SketchFinishWrite.BiomeStated(stated.ToJsonString());
+        var field = SketchFinishWrite.BiomeStated(stated);
         if (field is null)
         {
             await Refusals.UnreadableAsync(HttpContext, "unreadable biome",

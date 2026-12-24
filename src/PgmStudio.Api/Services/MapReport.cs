@@ -311,12 +311,12 @@ internal sealed class MapReport(
             yield return ($"{claim.Piece.Kind} {claim.Piece.Unit}",
                 ColumnRect.Around(claim.Cells));
 
-        var pieceOf = LayoutText.Layers(layoutJson).Where(layer => layer.OfPiece && layer.Id is { Length: > 0 })
-                                                .ToDictionary(layer => layer.Id!, layer => layer.Piece!, StringComparer.Ordinal);
-        var drawn = SketchRasterizer.DrawnPieces(layoutJson);
+        var pieceOf = SketchRasterizer.DrawnPieces(layoutJson).Where(piece => piece.Kind != PieceKinds.Enclosure)
+            .SelectMany(piece => piece.Layers.Select(layer => (layer, piece)))
+            .ToDictionary(StringComparer.Ordinal);
         foreach (var piece in (built.Columns ?? []).Where(segment => pieceOf.ContainsKey(segment.Layer))
                                                    .GroupBy(segment => pieceOf[segment.Layer]))
-            yield return ($"piece {new PieceId(drawn.First(one => one.Id == piece.Key).Kind, piece.Key, 0)}",
+            yield return ($"piece {new PieceId(piece.Key.Kind, piece.Key.Id, 0)}",
                 ColumnRect.Around(piece.Select(segment => new Column(segment.X, segment.Z))));
     }
 
@@ -325,9 +325,7 @@ internal sealed class MapReport(
     private static IEnumerable<(MapReportReadDto Read, int? WorstStep)> Routes(BuiltRead read, string layoutJson)
     {
         var (intent, standing) = (read.Built.Intent, read.Built.Standing);
-        var floors = LayoutText.Layers(layoutJson)
-                                           .GroupBy(layer => layer.Id!)
-                                           .ToDictionary(group => group.Key, group => (int)group.First().BaseY);
+        var floors = LayoutText.Floors(layoutJson);
         string End(Pt point, string? layer) =>
             layer is not null && floors.TryGetValue(layer, out var floor)
                 ? Invariant($"{Column.AxisHolding(point.X)},{Column.AxisHolding(point.Z)},{floor}")
