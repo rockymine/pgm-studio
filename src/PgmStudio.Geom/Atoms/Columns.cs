@@ -116,6 +116,25 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return Shifted(by.X, by.Z);
     }
 
+    /// <summary>The area the set and its image both cover, as a share of what either covers, 0 when empty.</summary>
+    /// <param name="turn">The turn that gives the image.</param>
+    /// <param name="cx">The centre's x, on whole or half blocks.</param>
+    /// <param name="cz">The centre's z, on whole or half blocks.</param>
+    public double SharedWith(Turn turn, double cx, double cz)
+    {
+        if (IsEmpty) return 0;
+        ReadOnlySpan<double> halves = [0.25, 0.75];
+        var shared = 0;
+        foreach (var (x, z) in this)
+            foreach (var alongX in halves)
+                foreach (var alongZ in halves)
+                {
+                    var (imageX, imageZ) = turn.About(x + alongX, z + alongZ, cx, cz);
+                    if (Contains(Column.Holding(imageX, imageZ))) shared++;
+                }
+        return (double)shared / (2 * 4 * Count - shared);
+    }
+
     /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/> steps to held
     /// columns, and only across those <paramref name="joins"/> allows where it is given (equal height, a step a
     /// walker takes). Parts come in the order of their first column.</summary>

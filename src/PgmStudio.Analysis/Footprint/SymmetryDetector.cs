@@ -1,16 +1,8 @@
-using NetTopologySuite.Geometries;
-using NetTopologySuite.Geometries.Utilities;
 using PgmStudio.Geom;
-using Polygon = NetTopologySuite.Geometries.Polygon;
 
 namespace PgmStudio.Analysis.Footprint;
 
-/// <summary>
-/// Global symmetry detection over island polygons.
-/// Pairs equal-area islands and checks which transforms (about the map centre) map them onto each
-/// other, then verifies each candidate with a polygon IoU (NetTopologySuite). Confidence blends
-/// geometric pair-support (0.4) and IoU (0.6); a mode is "detected" at confidence ≥ 0.60.
-/// </summary>
+/// <summary>Which symmetries the island outlines have about the middle of their bounds, each with its confidence.</summary>
 public static class SymmetryDetector
 {
     /// <summary>An island as consumed by detection: area + centre (from bounds) + exterior ring.</summary>
@@ -22,8 +14,6 @@ public static class SymmetryDetector
     private static readonly FoldMode[] Candidates = [.. Enum.GetValues<FoldMode>().Where(mode => mode.Order() > 1)];
     private static readonly Turn[] PairTransforms = [.. Candidates.SelectMany(mode => mode.Turns()).Distinct()];
     private const double GroupIouThreshold = 0.85;
-
-    private static readonly GeometryFactory Gf = new();
 
     /// <summary>Detect symmetry from islands (already excluding observer/excluded islands).</summary>
     public static Result Detect(IReadOnlyList<Island> islands)
@@ -43,7 +33,8 @@ public static class SymmetryDetector
         var cz = (minZ + maxZ) / 2.0;
 
         var (pairs, counts, totalPairs) = AggregatePairTransforms(islands, cx, cz);
-        var ious = Candidates.ToDictionary(t => t, t => VerifyPolygonSymmetry(islands, cx, cz, t.Turns()[0]));
+        var ground = Ground(islands);
+        var ious = Candidates.ToDictionary(t => t, t => ground.SharedWith(t.Turns()[0], cx, cz));
 
         var modes = new List<Mode>();
         foreach (var symType in Candidates)
@@ -164,48 +155,6 @@ public static class SymmetryDetector
         return (supporting, total);
     }
 
-    // ── polygon IoU verification ───────────────────────────────────────────────────
-    private static double VerifyPolygonSymmetry(IReadOnlyList<Island> islands, double cx, double cz, Turn transform)
-    {
-        var original = new List<Geometry>();
-        var transformed = new List<Geometry>();
-        foreach (var isl in islands)
-        {
-            if (isl.Exterior.Count < 3) continue;
-            var orig = MakePolygon(isl.Exterior);
-            if (orig is null || orig.IsEmpty) continue;
-            original.Add(orig);
-
-            var tCoords = isl.Exterior.Select(p => transform.About(p.x, p.z, cx, cz)).ToList();
-            var trans = MakePolygon(tCoords);
-            if (trans is not null && !trans.IsEmpty) transformed.Add(trans);
-        }
-        if (original.Count == 0 || transformed.Count == 0) return 0.0;
-
-        var origUnion = Gf.BuildGeometry(original).Union();
-        var transUnion = Gf.BuildGeometry(transformed).Union();
-        return Overlap(origUnion, transUnion);
-    }
-
-    private static double Overlap(Geometry first, Geometry second)
-    {
-        var union = first.Union(second).Area;
-        return union < 1e-6 ? 0.0 : first.Intersection(second).Area / union;
-    }
-
-    private static Polygon? MakePolygon(IReadOnlyList<(double x, double z)> ext)
-    {
-        if (ext.Count < 3) return null;
-        var coords = new List<Coordinate>(ext.Count + 1);
-        foreach (var (x, z) in ext) coords.Add(new Coordinate(x, z));
-        if (!coords[0].Equals2D(coords[^1])) coords.Add(new Coordinate(coords[0].X, coords[0].Y));
-        if (coords.Count < 4) return null;
-        try
-        {
-            var poly = Gf.CreatePolygon(coords.ToArray());
-            if (poly.IsValid) return poly;
-            return GeometryFixer.Fix(poly) as Polygon ?? (Polygon?)(poly.Buffer(0) as Polygon);
-        }
-        catch { return null; }
-    }
+    private static Columns Ground(IReadOnlyList<Island> islands) =>
+        Columns.Of(islands.SelectMany(island => Shape.Inside([.. island.Exterior.Select(at => new[] { at.x, at.z })])));
 }

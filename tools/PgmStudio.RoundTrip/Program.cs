@@ -718,7 +718,6 @@ static int RunIslandSketch(string mapDir, string outJson)
     var fallbacks = new[] { PgmStudio.Build.Scan.SurfaceExtractors.Y0(chunks).Select(ToCell), PgmStudio.Build.Scan.SurfaceExtractors.Bedrock(chunks).Select(ToCell) };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleanedStairAware(columns, fallbacks);
 
-    static List<double[]> Ring(NetTopologySuite.Geometries.LineString r) => r.Coordinates.Select(c => new[] { c.X, c.Y }).ToList();
     var shapes = new List<PgmStudio.Build.Reading.SketchShape>();
     var islandGroups = new List<PgmStudio.Build.Reading.SketchGroup>();
     double minX = double.MaxValue, minZ = double.MaxValue, maxX = double.MinValue, maxZ = double.MinValue;
@@ -727,8 +726,7 @@ static int RunIslandSketch(string mapDir, string outJson)
     Console.WriteLine($"{Path.GetFileName(Path.TrimEndingDirectorySeparator(mapDir))}: {islands.Count} islands");
     foreach (var isl in islands)
     {
-        if (isl.Polygon is not NetTopologySuite.Geometries.Polygon poly) continue;
-        var res = PgmStudio.Export.Authors.IslandSimplifier.Simplify(Ring(poly.ExteriorRing), poly.InteriorRings.Select(Ring).ToList());
+        var res = PgmStudio.Export.Authors.IslandSimplifier.Simplify(isl.Rings[0], [.. isl.Rings.Skip(1)]);
         var islandShapes = PgmStudio.Build.Reading.SketchLayout.Stack(res.Layout)[0].Shapes;
         if (islandShapes.Count == 0) continue;
         imported++;
@@ -1192,15 +1190,11 @@ static int RunIslandStudy(string regionDir, string outJson, double tolerance)
     };
     var islands = PgmStudio.Analysis.Footprint.IslandDetector.DetectCleaned(baseCells, fallbacks);
 
-    static List<double[]> Ring(NetTopologySuite.Geometries.LineString r) =>
-        r.Coordinates.Select(c => new[] { c.X, c.Y }).ToList();
-
     var outIslands = new List<object>();
     foreach (var isl in islands)
     {
-        if (isl.Polygon is not NetTopologySuite.Geometries.Polygon poly) continue;
-        var ext = Ring(poly.ExteriorRing);
-        var holes = poly.InteriorRings.Select(Ring).ToList();
+        var ext = isl.Rings[0];
+        var holes = isl.Rings.Skip(1).ToList();
         var simp = PgmStudio.Geom.PolygonSimplify.Simplify(ext, holes, tolerance, minHoleArea: 8);
         outIslands.Add(new
         {
@@ -1277,15 +1271,11 @@ static int RunSkeletonStudy(string regionDir, string mapXml, string outJson, dou
     var anchorCells = new HashSet<Column>(buildCells);
     foreach (var (_, ox, oz) in objectives) anchorCells.Add(((int)Math.Floor(ox), (int)Math.Floor(oz)));
 
-    static List<double[]> Ring(NetTopologySuite.Geometries.LineString r) =>
-        r.Coordinates.Select(c => new[] { c.X, c.Y }).ToList();
-
     var outIslands = new List<object>();
     foreach (var isl in islands)
     {
-        if (isl.Polygon is not NetTopologySuite.Geometries.Polygon poly) continue;
-        var ext = Ring(poly.ExteriorRing);
-        var holes = poly.InteriorRings.Select(Ring).ToList();
+        var ext = isl.Rings[0];
+        var holes = isl.Rings.Skip(1).ToList();
         var simp = PgmStudio.Geom.PolygonSimplify.Simplify(ext, holes, tolerance, minHoleArea: 8);
         outIslands.Add(new
         {

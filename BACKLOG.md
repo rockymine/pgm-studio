@@ -643,6 +643,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   column too many for wools and monuments; the review step reads the maximum right. Every stored file has the same end, so
   correcting the documentation and `AuthoringContext` (`CentreX`, `CentreZ`, `MapBox`) is enough and needs no migration.
 
+- [ ] **WS107 — An island joined at a corner is outlined by one of its parts.** `IslandDetector` counts landmasses
+  that meet only at a corner as one island, then outlines the largest edge-joined part alone. Of 10,407 islands on 1,265
+  scanned worlds 722 lose ground that way, 38,060 columns on 186 worlds. tallow_weirgate shows 8,745 of the 20,921
+  columns of its island (x -71 to 70, z -95 to 94). The wizard draws the outline and the symmetry is read from it, so
+  both miss that ground. Write every part (`RectilinearUnion.Rings` answers them) as a `MultiPolygon` and let
+  `islands.js` and `SymmetrySupport.ParseIslands` read it. A detected symmetry may change; list the maps.
+
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
 The access rules, the Discord sign-in, tokens for callers without a browser and the read-only client are in
