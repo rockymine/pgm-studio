@@ -117,7 +117,7 @@ public sealed record CoveragePatchDto(int Area, int CentroidX, int CentroidZ, in
 /// <param name="Rows">One string per grid row, a class digit per cell.</param>
 /// <param name="GroundCells">Ground cells in total.</param>
 /// <param name="ReachedCells">Ground cells at least one journey covers.</param>
-/// <param name="DecoratedCells">Ground cells no journey covers that a path is painted on, or a tree, boulder, object or house covers.</param>
+/// <param name="DecoratedCells">Other ground cells under a painted path, tree, boulder, object or house.</param>
 /// <param name="DeadCells">Ground cells no journey covers and nothing is placed on.</param>
 /// <param name="DeadShare">Those cells over <paramref name="GroundCells"/>, 0 to 1.</param>
 /// <param name="DeadPatches">The dead patches worth naming, largest first.</param>

@@ -11,7 +11,7 @@ namespace PgmStudio.Measures;
 /// <param name="Places">Each spawn and goal, one to a seat.</param>
 /// <param name="Ends">The two ends of each way that was found.</param>
 /// <param name="Covering">How many ways cover each cell of the walked ground.</param>
-/// <param name="Dressed">The columns a path is painted on, or that a tree, boulder, house or object covers.</param>
+/// <param name="Dressed">The columns of the <see cref="PieceKinds.PlacedOnGround"/> pieces.</param>
 public sealed record GroundWays(Columns Land, WalkGround Walked, IReadOnlyList<Seated> Places,
     IReadOnlyList<(WalkPlace From, WalkPlace To)> Ends, IReadOnlyDictionary<Column, int> Covering, Columns Dressed)
 {

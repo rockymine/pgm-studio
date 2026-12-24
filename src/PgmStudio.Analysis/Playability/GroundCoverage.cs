@@ -6,25 +6,7 @@ namespace PgmStudio.Analysis.Playability;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// Where a map's ground is actually <b>lived on</b> — and where it is dead. The distance terms say how far
-/// apart the objectives stand; nothing says whether the ground <em>between and beside</em> them is part of
-/// the match, and every oversized board so far has passed the distance reads while carrying whole regions no
-/// player will ever enter.
-///
-/// <para>The model is traffic. Players move between the map's waypoints — the spawns and goals, plus one seat
-/// on each way across the middle, since the route that decides a match starts there rather than at a place a
-/// team defends — along shortest walks over the navigable ground, so those walks, widened the way a path's
-/// band claims more than its own centerline, are the ground the match actually uses. Around each waypoint a fight needs room, so each
-/// claims its own ring. Everything else the terrain offers is then one of two things: <b>decorated</b> —
-/// under a tree, boulder, house or object someone placed, or painted as a path — or <b>dead</b>: ground with no
-/// route through it, no objective near it and nothing on it. A destroy board may decorate its dead ground; a
-/// board whose dead share is large is a board that is too big for what it plays.</para>
-///
-/// <para>This is a <b>measurement, not a rule</b>: it reports shares and named patches with coordinates, and
-/// what refuses or scores on them is a later decision. The one verdict it takes for itself is the
-/// classification, because the classes are geometry.</para>
-/// </summary>
+/// <summary>The ground a match uses, the ground under something placed, and the dead ground between them.</summary>
 public static class GroundCoverage
 {
 

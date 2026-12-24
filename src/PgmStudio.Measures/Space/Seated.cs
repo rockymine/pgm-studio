@@ -7,7 +7,7 @@ namespace PgmStudio.Measures;
 /// <summary>One stated spawn, wool, monument, core, control point, flag post or score box, on the ground nearest its point.</summary>
 /// <param name="Id">The id the intent gives it.</param>
 /// <param name="Kind">The kind of piece it is, to label it by.</param>
-/// <param name="Word">What criteria ask for it by, <c>goal</c> for a monument and a core alike.</param>
+/// <param name="Word">What criteria ask for, <c>goal</c> for monument and core.</param>
 /// <param name="Team">Whose it is.</param>
 /// <param name="Role">What it is to that team.</param>
 /// <param name="Image">Which symmetry image it is, 0 for the authored one.</param>
