@@ -84,17 +84,12 @@ public static class ObjectiveFootprint
     /// <summary>The volume a player captures a control point in: the pad and the courses over it.</summary>
     public static BlockCuboid Capture(BlockCuboid pad) => pad with { MaxY = pad.MinY + ObjectiveDefaults.ControlPointCaptureHeight };
 
-    /// <summary>The cell a goal's anchor stands in, a half rounded away from zero.</summary>
-    public static Column AnchorCell(Pt anchor)
-        => new((int)Math.Round(anchor.X, MidpointRounding.AwayFromZero),
-            (int)Math.Round(anchor.Z, MidpointRounding.AwayFromZero));
+    /// <summary>The block column a goal's anchor names: the one holding it.</summary>
+    public static Column AnchorCell(Pt anchor) => Column.Holding(anchor.X, anchor.Z);
 
     /// <summary>The columns a structure covers on the cell its anchor stands in.</summary>
-    public static ColumnRect Anchored(Pt anchor, (int Width, int Depth) footprint)
-    {
-        var (x, z) = AnchorCell(anchor);
-        return Centred(x, z, footprint.Width, footprint.Depth);
-    }
+    public static ColumnRect Anchored(Pt anchor, (int Width, int Depth) footprint) =>
+        Centred(anchor.X, anchor.Z, footprint.Width, footprint.Depth);
 
     /// <summary>The columns a structure of <paramref name="width"/> by <paramref name="depth"/> covers when centred on a marker.</summary>
     public static ColumnRect Centred(double anchorX, double anchorZ, int width, int depth)

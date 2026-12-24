@@ -76,13 +76,34 @@ public sealed class ObjectiveFootprintTests
     {
         foreach (var n in new[] { 1, 3, 4, 5 })
             await Assert.That(new Pt(6.5, 0, -2.5).AnchorImage((n, n), new Fold(FoldMode.Rot180), 0))
-                        .IsEqualTo(new Pt(7, 0, -3));
+                        .IsEqualTo(new Pt(6, 0, -3));
     }
 
     [Test]
-    public async Task An_anchor_rounds_to_its_cell()
+    public async Task An_anchor_names_the_block_that_holds_it()
     {
-        await Assert.That(ObjectiveFootprint.AnchorCell(new Pt(12.5, 0, -8.4))).IsEqualTo(new Column(13, -8));
-        await Assert.That(ObjectiveFootprint.AnchorCell(new Pt(0.49, 0, 0.5))).IsEqualTo(new Column(0, 1));
+        await Assert.That(ObjectiveFootprint.AnchorCell(new Pt(12.5, 0, -8.4))).IsEqualTo(new Column(12, -9));
+        await Assert.That(ObjectiveFootprint.AnchorCell(new Pt(0.49, 0, 0.5))).IsEqualTo(new Column(0, 0));
+    }
+
+    [Test]
+    [Arguments(FoldMode.Rot180)]
+    [Arguments(FoldMode.MirrorX)]
+    [Arguments(FoldMode.MirrorZ)]
+    [Arguments(FoldMode.MirrorD1)]
+    public async Task Anchors_on_block_centres_that_are_images_of_each_other_cover_images_of_each_other(FoldMode mode)
+    {
+        var (fold, stated) = (new Fold(mode), new Pt(-31.5, 0, 60.5));
+        var footprint = ObjectiveFootprint.Core(5);
+
+        await Assert.That(ObjectiveFootprint.Anchored(stated.Image(fold, 1), footprint)).IsEqualTo(fold.Image(ObjectiveFootprint.Anchored(stated, footprint), 1));
+    }
+
+    [Test]
+    public async Task The_default_rooms_of_two_markers_that_are_images_of_each_other_are_images_too()
+    {
+        var fold = new Fold(FoldMode.Rot180);
+
+        await Assert.That(RoomFrames.Default(57.5, -9.5)).IsEqualTo(fold.Image(RoomFrames.Default(-57.5, 9.5), 1));
     }
 }
