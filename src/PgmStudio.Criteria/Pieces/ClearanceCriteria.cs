@@ -26,17 +26,17 @@ public static class ClearanceCriteria
 
     /// <summary>A boulder lies back from a road with all its blocks.</summary>
     public static readonly Criterion BoulderBackFromRoad = Off("boulder back from road", "Every block of a boulder keeps the limit from a road.",
-        PieceKinds.Boulder, StampParts.Paving, nameof(TreeCriteria.RoadLeast), TreeCriteria.RoadLeast, DressingRules.RoadStandoff);
+        PieceKinds.Boulder, StampParts.Paving, nameof(PropCriteria.RoadLeast), PropCriteria.RoadLeast, DressingRules.RoadStandoff);
 
     /// <summary>Every one of them, each a report.</summary>
     public static readonly IReadOnlyList<Criterion> All =
         [HouseOffGoal, HouseOffGoalMarker, BoulderOffGoal, BoulderOffGoalMarker, ChestOffGoal, ChestOffGoalMarker, BoulderBackFromRoad];
 
     private static Criterion OffGoal(string name, string asks, string kind) =>
-        Off(name, asks, kind, PlayRegions.Goal, nameof(TreeCriteria.GoalLeast), TreeCriteria.GoalLeast, ObjectiveRules.PropInClearance);
+        Off(name, asks, kind, PlayRegions.Goal, nameof(PropCriteria.GoalLeast), PropCriteria.GoalLeast, ObjectiveRules.PropInClearance);
 
     private static Criterion OffGoalMarker(string name, string asks, string kind) =>
-        Off(name, asks, kind, PlayRegions.GoalMarker, nameof(TreeCriteria.GoalMarkerLeast), TreeCriteria.GoalMarkerLeast, ObjectiveRules.PropInClearance);
+        Off(name, asks, kind, PlayRegions.GoalMarker, nameof(PropCriteria.GoalMarkerLeast), PropCriteria.GoalMarkerLeast, ObjectiveRules.PropInClearance);
 
     private static Criterion Off(string name, string asks, string kind, string against, string limit, int least, string alias) =>
         new(name, CriteriaGroups.Pieces, asks, Subject.Each(kind), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least), null,

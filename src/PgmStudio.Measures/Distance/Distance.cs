@@ -62,10 +62,16 @@ public static class Distance
 
     /// <summary>The nearest column holding <paramref name="against"/>, by steps across the plan, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(Space space, Subject subject, string against, int within) =>
-        Extent.Box(space.Record, subject) is { } own && Extent.Box(space.Record, subject.OnePiece()) is { } whole
-            ? Across([.. subject.BlocksIn(space.Record).Keys.Order()],
-                space.Holding(against, CourseSet.Span(own.MinY, whole.LastY)), within)
-            : null;
+        Over(space, subject) is { } courses ? Across([.. subject.BlocksIn(space.Record).Keys.Order()], space.Holding(against, courses, subject.Piece), within) : null;
+
+    /// <summary>The courses from the ground under a subject to the top of its piece, or null without a block.</summary>
+    public static CourseSet? Over(Space space, Subject subject)
+    {
+        if (Extent.Box(space.Record, subject) is not { } own || Extent.Box(space.Record, subject.OnePiece()) is not { } whole) return null;
+        var lowest = space.Surface is not { } surface ? own.MinY
+            : subject.BlocksIn(space.Record).Keys.Where(surface.ContainsKey).Select(column => surface[column]).DefaultIfEmpty(own.MinY).Min();
+        return CourseSet.Span(Math.Min(lowest, whole.LastY), whole.LastY);
+    }
 
     /// <summary>The nearest column to any of <paramref name="from"/> that <paramref name="holding"/> counts, or null beyond <paramref name="within"/>.</summary>
     public static Nearest? Across(IReadOnlyList<Column> from, Func<Column, (bool Holds, PieceId? Piece)> holding, int within)

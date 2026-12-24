@@ -2334,7 +2334,7 @@ the band stops at its first and last point: `square`, the default, or `round`.
 **`claimsGround` is the third question, and neither of the first two answers it.** A style is a brush; it
 says nothing about whether the paving is a thing on the board or a finish on the ground, and the same brush at
 the same radius draws a road between two spawns and a grass tongue over a crag. `claimsGround` is off unless
-stated: a claiming stroke holds the cells it covers, so a tree keeps three blocks off it and a boulder two
+stated: a claiming stroke holds the cells it covers, so a tree or an object keeps three blocks off it and a boulder rests no more than its outer ring on it
 (`DR-ROAD`) and a building may end one but not stand across it (`DR-CROSS`), while paint claims nothing and is
 planted over. It is not a claim that players walk here — a protected verge and a road are the same
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.

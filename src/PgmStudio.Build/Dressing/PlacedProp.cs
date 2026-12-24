@@ -297,8 +297,8 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
     /// because the document states it once under its key.</summary>
     [JsonIgnore] public TreeStyle Style { get; init; } = new();
 
-    /// <summary>What <see cref="TreeCriteria.TreeBackFromRoad"/> asks.</summary>
-    public override int RouteStandoff => TreeCriteria.RoadLeast;
+    /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks.</summary>
+    public override int RouteStandoff => PropCriteria.RoadLeast;
 }
 
 /// <summary>One placement of a recipe the document states: on the ground, over it, sunk into it or at a course.</summary>
@@ -326,8 +326,8 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public RecipeStyle Style { get; init; } = new();
 
-    /// <summary>What <see cref="TreeCriteria.TreeBackFromRoad"/> asks of a tree, three blocks for an object, none for a boulder or a house.</summary>
-    public override int RouteStandoff => Style.Label switch { PieceKinds.Tree => TreeCriteria.RoadLeast, PieceKinds.Object => 3, _ => 0 };
+    /// <summary>What <see cref="PropCriteria.PropBackFromRoad"/> asks of a tree and an object, none for a boulder or a house.</summary>
+    public override int RouteStandoff => Style.Label switch { PieceKinds.Tree or PieceKinds.Object => PropCriteria.RoadLeast, _ => 0 };
 
     /// <inheritdoc/>
     public override bool RestsItsEdgeOnRoutes => Style.Label == PieceKinds.Boulder;

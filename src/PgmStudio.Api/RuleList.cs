@@ -60,7 +60,7 @@ public static class RuleList
     private static CriterionDto Measured(Criterion criterion)
     {
         var read = CriteriaCatalogue.Measure(criterion);
-        return new(criterion.Subject.Word ?? criterion.Subject.Kind.ToString().ToLowerInvariant(), criterion.Subject.Part, criterion.Against?.Word, criterion.Against?.Whose,
+        return new(criterion.Subject.Word ?? (criterion.Subject is { Kind: Measures.SubjectKind.Piece, Only: { } kinds } ? string.Join(", ", kinds) : null) ?? criterion.Subject.Kind.ToString().ToLowerInvariant(), criterion.Subject.Part, criterion.Against?.Word, criterion.Against?.Whose,
             criterion.Relation, read?.Measure, read?.Way, read?.Value, read?.Found,
             [.. criterion.Limits.Select(held => new LimitDto(held.Name, held.Low, held.High, held.Unit, held.Counts, held.Spoken))], criterion.Over?.ToString());
     }

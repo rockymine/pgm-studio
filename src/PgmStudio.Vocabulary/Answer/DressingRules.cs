@@ -8,8 +8,7 @@ public static class DressingRules
     /// <remarks>Move the tree in <c>dressing.props</c> until it is at least 3 blocks from the road. Move the
     /// boulder in <c>dressing.props</c> until no more than the outer ring of its footprint is on the
     /// road.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "road standoff", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain)]
     public const string RoadStandoff = "DR-ROAD";
 
     /// <summary>The way of a team past a building is less than 8 blocks wide, and no wider way is left.</summary>
@@ -79,7 +78,7 @@ public static class DressingRules
     /// <remarks>Either move the prop in <c>dressing.props</c> until every cell it rests on has ground under it, or
     /// add a shape to <c>shapes</c> that covers the cell.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Feature, RuleConcern.Terrain,
-        Name = "prop with no ground", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
+        Name = "prop with no ground", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline, KeptInMinimal = true)]
     public const string NoGround = "DR-SITE";
 
     /// <summary>The rise of the ground across a building's footprint is at least the height of its walls plus 2
@@ -149,8 +148,7 @@ public static class DressingRules
     /// where the palette has no band stack by slope, or more than 45 degrees.</summary>
     /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than both 45 degrees
     /// and the angle at which the palette paints a face.</remarks>
-    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World,
-        Name = "boulder on a face", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Complaint)]
+    [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 
     /// <summary>The ground round the foot of a tree has less than 50 percent soil.</summary>

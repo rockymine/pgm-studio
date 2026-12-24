@@ -88,7 +88,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         : asked.Kind == SubjectKind.Region && Array.IndexOf(LayoutRoles.All, asked.Word) >= 0 ? Layout?.Named(asked.Word!) ?? []
         : asked.Kind != SubjectKind.Piece ? [asked]
         : Drawn ? Stood.Where(place => asked.Piece is { } one ? place.Subject.Piece == one : place.Word == asked.Word).Select(place => place.Subject)
-        : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Word is { } kind ? piece.Kind == kind : !piece.OfTheGround))
+        : (asked.Piece is { } one ? [one] : Pieces.Where(piece => asked.Names(piece, asked.Part)))
             .Select(piece => new Subject(piece, asked.Part)).Where(subject => subject.BlocksIn(Record).Count > 0 && !(asked.NotUnder is { } over && Cover.Roofs(Record, subject, over)));
 
     /// <summary>Every monument and core laid, by the part a player breaks, and the team it belongs to.</summary>
@@ -166,8 +166,9 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
 
     /// <summary>Which columns hold <paramref name="against"/>, and the piece there where it is no region.</summary>
     /// <param name="against">A region, stage, piece kind or part word.</param>
-    /// <param name="seen">The courses asked, blind to anything over them or buried under them.</param>
-    public Func<Column, (bool Holds, PieceId? Piece)> Holding(string against, CourseSet seen)
+    /// <param name="seen">The courses asked, blind to anything over them or covered by ground.</param>
+    /// <param name="but">The piece left out with all its images, or null.</param>
+    public Func<Column, (bool Holds, PieceId? Piece)> Holding(string against, CourseSet seen, PieceId? but = null)
     {
         if (Array.IndexOf(PlayRegions.All, against) >= 0)
             return Regions?.GetValueOrDefault(against) is { } region ? column => (region.Contains(column), null) : _ => default;
@@ -180,9 +181,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             var stack = before.StackAt(column.X, column.Z);
             foreach (var held in stack)
             {
+                if (but is { } own && Record.WholePieceOf(held.Piece) is var other && (other.Kind, other.Unit) == (own.Kind, own.Unit)) continue;
                 if (Record.WholePieceOf(held.Piece).Kind != against && !StampParts.Within(held.Part, against) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
-                var over = CourseSet.Span(courses.Highest + 1, seen.Lowest);
+                var over = CourseSet.Span(courses.Highest + 1, seen.Lowest).Union(CourseSet.Span(held.Courses.Highest + 1, held.Courses.Highest + 1));
                 if (!stack.Any(cover => cover.Piece.OfTheGround && !cover.Courses.Intersect(over).IsEmpty)) return (true, Record.WholePieceOf(held.Piece));
             }
             return default;

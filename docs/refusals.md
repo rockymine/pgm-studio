@@ -10,7 +10,7 @@ lists none.
 
 A finding is a **name**, a **sentence**, and **what it is about**.
 
-The name says in words which rule or criterion raised it, such as `road standoff`, and is on every finding. The older
+The name says in words which rule or criterion raised it, such as `prop back from road`, and is on every finding. The older
 **rule id**, `rule`, stands beside it and is stable forever, so an agent or a canvas can key on it. A criterion no older
 rule stands for answers its name alone and no `rule`.
 
@@ -41,7 +41,7 @@ everything I posted survive*.
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 
 **A finding is written on one line in one way.** `Finding.Line` is the verdict, the name with the id after it, the
-sentence and the field: `decline road standoff (DR-ROAD): tree 't1' stands on … (dressing.props)`. The report, the
+sentence and the field: `decline prop back from road (DR-ROAD): prop back from road fails tree:t1#0, … (dressing.props)`. The report, the
 criteria read, the claims read and the log of pre-flight all print it.
 
 **A finding states its edit where the fix is mechanical.** The `edit` names the document (`refinement`,

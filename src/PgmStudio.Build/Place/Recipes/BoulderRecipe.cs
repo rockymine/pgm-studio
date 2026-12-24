@@ -22,7 +22,10 @@ public static class BoulderRecipe
             var (id, data) = boulder.Style.Rock.Resolve(new BucketContext(at.X, at.Y, at.Z, TerrainBucket.Surface, depth));
             return new LaidBlock(at.X, at.Y, at.Z, id, data);
         }
-        IReadOnlyList<LaidBlock> Of(bool bedded) => [.. body.Where(block => block.Buried == bedded).Select(block => Cut((block.X, block.Y, block.Z)))];
-        return new Stamp([new StampPart(StampParts.Bed, Of(bedded: true)) { Masks = [new UnheldMask()] }, new StampPart(StampParts.Rock, Of(bedded: false))]);
+        var lowest = body.Select(block => block.Y).DefaultIfEmpty().Min();
+        StampPart Part(string name, bool bedded, bool foot) =>
+            new(name, [.. body.Where(block => block.Buried == bedded && block.Y == lowest == foot).Select(block => Cut((block.X, block.Y, block.Z)))]) { Masks = bedded ? [new UnheldMask()] : [] };
+        StampPart[] parts = [Part(StampParts.Foot, lowest < 0, foot: true), Part(StampParts.Bed, bedded: true, foot: false), Part(StampParts.Rock, bedded: false, foot: false)];
+        return new Stamp([.. parts.Where(part => part.Blocks.Count > 0)]);
     }
 }
