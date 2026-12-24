@@ -75,10 +75,10 @@ public static class DressingScope
                 wools.SelectMany(wool => wool.Monuments.Select(monument => monument.Location).Prepend(wool.Spawn))),
             [PlayRegions.DoorApproach] = Approaches(standing, shells),
             [PlayRegions.KeptClear] = Columns.Of((keepClear ?? [])),
-            [PlayRegions.Goal] = GoalStructures(standing),
-            [PlayRegions.GoalMarker] = Ground([], (intent.Destroyables ?? []).Select(goal => goal.Anchor)
-                .Concat((intent.Cores ?? []).Select(goal => goal.Anchor)).Concat((intent.ControlPoints ?? []).Select(goal => goal.Anchor))
-                .Concat(FlagPosts(intent).Select(post => post.At))),
+            [PlayRegions.Goal] = GoalStructures(standing, _ => true),
+            [PlayRegions.GoalMarker] = GoalMarkers(_ => true),
+            [PlayRegions.GoalNoSeal] = GoalStructures(standing, goal => !goal.Seal),
+            [PlayRegions.GoalMarkerNoSeal] = GoalMarkers(goal => !goal.Seal),
             [PlayRegions.EntryPlate] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Entries)
                 .SelectMany(entry => entry.Place.Keys)),
             [PlayRegions.EnclosureVoid] = Columns.Of((enclosures ?? []).SelectMany(enclosure => enclosure.Void)),
@@ -87,6 +87,10 @@ public static class DressingScope
         };
         if (laid is not null) regions[PlayRegions.WoolEdge] = WoolLines.Edge(intent, laid);
         return regions;
+
+        Columns GoalMarkers(Func<DestroyableIntent, bool> among) => Ground([], (intent.Destroyables ?? []).Where(among).Select(goal => goal.Anchor)
+            .Concat((intent.Cores ?? []).Select(goal => goal.Anchor)).Concat((intent.ControlPoints ?? []).Select(goal => goal.Anchor))
+            .Concat(FlagPosts(intent).Select(post => post.At)));
 
         static Columns Ground(IEnumerable<RegionRing> areas, IEnumerable<Pt> points) =>
             areas.Ground().Union(Columns.Of(points.Select(point => Column.Holding(point.X, point.Z))));
@@ -168,12 +172,12 @@ public static class DressingScope
     public static Func<int, int, bool> GoalGroundAt(IReadOnlyDictionary<string, Columns> regions) =>
         regions[PlayRegions.Goal].Grown(GoalClearance, Neighbours.Eight).Contains;
 
-    private static Columns GoalStructures(Standing standing)
+    private static Columns GoalStructures(Standing standing, Func<DestroyableIntent, bool> among)
     {
         var intent = standing.Intent;
         var rects = new List<ColumnRect>();
 
-        foreach (var destroyable in intent.Destroyables ?? [])
+        foreach (var destroyable in (intent.Destroyables ?? []).Where(among))
         {
             var (width, _, depth) = destroyable.Extent;
             rects.Add(Ground(standing.BoxOf(destroyable), destroyable.Anchor, width, depth));

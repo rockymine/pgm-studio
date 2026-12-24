@@ -619,7 +619,7 @@ the chests of a wool are pieces of their own with that house as parent. A room w
 that use whose only blocks of its own are the stone that levels its ground.
 
 **A criterion names a use as it names a kind.** One on `Subject.Each(PieceKinds.Spawn)` is asked of every house of that
-use, one on `Subject.Building` of every house without a use, and one on `Subject.Each(PieceKinds.House)` of both.
+use, and one on `Subject.Each(PieceKinds.House)` of every house, a spawn and a wool room included.
 
 **A building reads its site before a block changes there.** `HouseSite` answers the floor each copy gets, why it may not stand and
 how deep its site has to be dug. The recipe of a building reads the same site (`SiteReadings.House`).

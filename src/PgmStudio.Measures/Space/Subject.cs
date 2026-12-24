@@ -36,9 +36,6 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     /// <summary>The whole map.</summary>
     public static Subject Map => default;
 
-    /// <summary>Every house used for neither a spawn nor a wool room.</summary>
-    public static Subject Building => Each(PieceKinds.House) with { Without = PieceKinds.HouseUses };
-
     /// <summary>Every piece of <paramref name="kind"/>, every house of that use, or every piece but the ground where null.</summary>
     public static Subject Each(string? kind, string? part = null) => new(SubjectKind.Piece, kind, part);
 
