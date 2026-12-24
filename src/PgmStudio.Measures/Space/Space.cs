@@ -37,7 +37,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     public bool Drawn => World is null && Board is not null;
 
     /// <summary>The intent with every team's image of what one team states, or an empty intent where none is given.</summary>
-    public MapIntent Stated => stated ??= PieceNames.Assign(SymmetryExpander.Expand(Standing?.Intent ?? new MapIntent()));
+    public MapIntent Stated => stated ??= (Standing?.Intent ?? new MapIntent()).Played();
 
     /// <summary>The teams the intent states, else those its spawns name.</summary>
     public IReadOnlyList<string> Teams => Once(nameof(Teams), () => (IReadOnlyList<string>)(Stated.Teams is { Count: > 0 } teams

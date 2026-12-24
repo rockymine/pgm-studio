@@ -100,6 +100,10 @@ public sealed record Finding(
     [JsonIgnore]
     public bool Refuses => Severity == Vocabulary.Severity.Refusal;
 
+    /// <summary>Whether what it names is missing from the world.</summary>
+    [JsonIgnore]
+    public bool Declines => Severity == Vocabulary.Severity.Decline;
+
     /// <summary>The report that checks did not answer, its <paramref name="subjects"/> the checks in words.</summary>
     public static Finding NotAsked(string message, params IEnumerable<string> subjects) =>
         new(ExportRules.NotAsked, message, Severity: null, Subjects: [.. subjects]);

@@ -94,7 +94,7 @@ public sealed class Standing
     /// <summary>The areas closed to <paramref name="team"/>, or to any team where null: enemy spawns, own wool rooms and closed zones.</summary>
     public IReadOnlyList<Columns> ClosedTo(string? team)
     {
-        var expanded = SymmetryExpander.Expand(Intent);
+        var expanded = Intent.Played();
         bool Same(string other) => team is not null && string.Equals(other, team, StringComparison.OrdinalIgnoreCase);
         return
         [

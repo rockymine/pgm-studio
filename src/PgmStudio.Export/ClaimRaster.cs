@@ -65,7 +65,7 @@ public static class ClaimRaster
             .Append("  space void\n");
         TextGrid.Frame(text, grid.MinX, grid.MinZ, grid.Width, grid.Height, 1, (column, row) => grid.Rows[row][column]);
         foreach (var decline in declines) text.Append($"{decline.Line}\n");
-        text.Append($"placed {placed}, declined {declines.Count}\n");
+        text.Append($"placed {placed}, declined {declines.Count(finding => finding.Declines)}\n");
         return text.ToString();
     }
 

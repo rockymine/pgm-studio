@@ -38,7 +38,7 @@ public static class WoolTeams
 
     private static (MapIntent Expanded, List<string> Teams) Expanded(MapIntent intent)
     {
-        var expanded = SymmetryExpander.Expand(intent);
+        var expanded = intent.Played();
         return (expanded, (expanded.Teams ?? []).Select(team => team.Id).ToList());
     }
 
