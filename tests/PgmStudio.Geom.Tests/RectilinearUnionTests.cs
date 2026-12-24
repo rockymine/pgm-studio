@@ -31,6 +31,16 @@ public sealed class RectilinearUnionTests
     }
 
     [Test]
+    public async Task Gaps_that_meet_at_one_corner_have_a_ring_each()
+    {
+        var ground = Columns.Of(new ColumnRect(0, 0, 5, 5)).Except(Columns.Of([new Column(0, 0), new Column(1, 1), new Column(2, 2)]));
+        var rings = RectilinearUnion.Rings(ground).Single();
+
+        await Assert.That(Norm(rings[0])).IsEqualTo(Norm([[1, 0], [5, 0], [5, 5], [0, 5], [0, 1], [1, 1]]));
+        await Assert.That(rings.Skip(1).Select(Norm)).IsEquivalentTo([Norm([[1, 1], [2, 1], [2, 2], [1, 2]]), Norm([[2, 2], [3, 2], [3, 3], [2, 3]])]);
+    }
+
+    [Test]
     public async Task The_rings_of_a_part_are_its_edge_and_then_its_holes()
     {
         var frame = Columns.Of(new ColumnRect(0, 0, 6, 6)).Except(Columns.Of(new ColumnRect(2, 2, 4, 3)));

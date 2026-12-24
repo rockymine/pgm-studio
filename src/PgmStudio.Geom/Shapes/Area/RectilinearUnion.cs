@@ -56,7 +56,7 @@ public static class RectilinearUnion
             .ToList();
     }
 
-    /// <summary>The rings round each connected part of <paramref name="columns"/>, the outer one first and its holes after it.</summary>
+    /// <summary>The rings round each connected part of <paramref name="columns"/>, outer ring first; no ring touches itself.</summary>
     public static List<List<List<double[]>>> Rings(Columns columns) => [.. columns.Components().Select(part =>
     {
         var edges = new HashSet<(int, int, int, int)>();
@@ -67,7 +67,7 @@ public static class RectilinearUnion
             if (!part.Contains(x, z + 1)) edges.Add((x + 1, z + 1, x, z + 1));
             if (!part.Contains(x - 1, z)) edges.Add((x, z + 1, x, z));
         }
-        return ChainRings(edges).OrderByDescending(SignedArea).ToList();
+        return ChainRings(edges, partCorners: true).OrderByDescending(SignedArea).ToList();
     })];
 
     /// <summary>The uncovered areas a union shuts in, as disjoint rectangles; <paramref name="filled"/> counts as covered.</summary>
@@ -162,8 +162,7 @@ public static class RectilinearUnion
         return rects.Any(r => r.MinX < mx && mx < r.MaxX && r.MinZ < mz && mz < r.MaxZ);
     }
 
-    // Stitch the surviving directed edges head→tail into closed rings, merging collinear corners.
-    private static List<List<double[]>> ChainRings(HashSet<(int, int, int, int)> edges)
+    private static List<List<double[]>> ChainRings(HashSet<(int, int, int, int)> edges, bool partCorners = false)
     {
         var next = new Dictionary<(int, int), List<(int, int)>>();
         foreach (var (ax, az, bx, bz) in edges)
@@ -178,8 +177,8 @@ public static class RectilinearUnion
             while (true)
             {
                 var outs = next[cur];
-                var nxt = outs[^1];
-                outs.RemoveAt(outs.Count - 1);
+                var nxt = partCorners && outs.Count > 1 ? outs.MinBy(to => Bend(raw[^2], cur, to)) : outs[^1];
+                outs.Remove(nxt);
                 if (outs.Count == 0) next.Remove(cur);
                 if (nxt == start) break;
                 raw.Add(nxt);
@@ -188,6 +187,9 @@ public static class RectilinearUnion
             rings.Add(MergeCollinear(raw));
         }
         return rings;
+
+        static int Bend((int X, int Z) from, (int X, int Z) at, (int X, int Z) to) =>
+            (at.X - from.X) * (to.Z - at.Z) - (at.Z - from.Z) * (to.X - at.X);
     }
 
     private static List<double[]> MergeCollinear(List<(int X, int Z)> ring)

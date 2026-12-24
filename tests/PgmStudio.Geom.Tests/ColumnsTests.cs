@@ -8,6 +8,16 @@ public sealed class ColumnsTests
             .Select(cell => new Column(cell.x, z))));
 
     [Test]
+    public async Task A_set_shares_ground_with_its_image_by_area_where_the_image_lands_between_columns()
+    {
+        var plate = Columns.Of(new ColumnRect(0, 0, 3, 2));
+
+        await Assert.That(plate.SharedWith(Turn.Clockwise, 1.5, 1)).IsEqualTo(0.5);
+        await Assert.That(plate.SharedWith(Turn.HalfTurn, 1.5, 1)).IsEqualTo(1.0);
+        await Assert.That(plate.SharedWith(Turn.FlipX, 3, 1)).IsEqualTo(0.0);
+    }
+
+    [Test]
     public async Task A_point_is_held_by_the_column_whose_block_span_contains_it()
     {
         await Assert.That(Column.Holding(3.5, 7.0)).IsEqualTo(new Column(3, 7));
