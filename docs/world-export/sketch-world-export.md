@@ -563,6 +563,11 @@ for the highest course a ground step laid in each column, kept under the surface
 a thing placed on the ground measures a height difference of 0 by the same record its measure reads. A test builds
 every fixture board and holds each iron cube, chest, flag banner and entrance line to that 0.
 
+**The iron cube of a copy stands on the image of the authored cube.** A cube is three wide, so a marker on a block edge has no
+middle block and its low corner is rounded away from zero (`RoomFrames.IronCube`). That is done once, for the authored
+marker: an intent as it is played states the middle of each cube (`SymmetryExpander.Played`), on an image the middle of
+the authored cube's image.
+
 **A goal floats by its own float, and a hill is sunk into the ground.** A destroyable floats `Height.Area` its float over its ground, or takes its anchor's course where it is grounded; a
 core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
 `Height.Area(-1)` lays it in place of the ground's top block.
