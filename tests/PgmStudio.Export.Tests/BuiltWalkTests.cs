@@ -95,7 +95,7 @@ public sealed class BuiltWalkTests
         NoPlacingInTheMoat(doc);
 
         var terrain = built.Columns!.Select(column => (column.X, column.Z, column.YFloor, column.YTop));
-        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), WalkGround.OfBuilt(terrain, [], BridgeableColumns.Of(built.World, doc))).Connected).IsTrue()
+        await Assert.That(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), WalkGround.OfBuilt(terrain, [], BridgeableColumns.Zones(built.World, doc).BridgeableCells())).Connected).IsTrue()
             .Because("the terrain alone runs dry under the channel");
 
         var walked = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), BuiltWalk.Ground(built, doc));

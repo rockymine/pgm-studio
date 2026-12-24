@@ -192,11 +192,11 @@ internal static class DebugBoards
         board.Mark(end.X, end.Z, "to", DebugColors.Monument, DebugMarkShape.Square);
     }
 
-    /// <summary>Marks every spawn and goal that stands apart from the largest stretch of ground.</summary>
+    /// <summary>Marks every spawn and goal no walk from a spawn reaches.</summary>
     public static void AddCutOff(DebugBoard board, GroundReach.Result? read)
     {
         foreach (var marker in read?.CutOff ?? [])
-            board.Region(marker.Box.Footprint, "", Bad, filled: false, kind: "cut off from the joined ground");
+            board.Region(marker.Box.Footprint, "", Bad, filled: false, kind: "not reached from a spawn");
     }
 
     /// <summary>The symmetry a board is compared by: the one asked for, or the one it was laid to.</summary>

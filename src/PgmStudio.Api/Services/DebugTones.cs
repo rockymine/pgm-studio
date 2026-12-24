@@ -132,7 +132,7 @@ public static class DebugTones
             if (only is null || only.Contains(tone.Label)) board.Painted(tone.Columns, tone.Label, tone.Color);
     }
 
-    /// <summary>By the paint family of the ground, its angle, which ground joins up, and whether a column matches its images.</summary>
+    /// <summary>By the ground's paint family, its angle, how a player gets to it, and whether it matches its images.</summary>
     public const string Ground = "paint", Angle = "angle", Reach = "reach", Mirror = "mirror";
 
     public static readonly string[] ByGround = [Ground, Angle, Reach, Mirror];
@@ -160,10 +160,12 @@ public static class DebugTones
             }, [.. group.Select(entry => entry.Key)]))
             .OrderByDescending(tone => tone.Columns.Count).ThenBy(tone => tone.Label, StringComparer.Ordinal)];
 
-    /// <summary>The ground by the stretch of joined ground it belongs to, and the void a build zone opens.</summary>
-    public static IReadOnlyList<DebugTone> Joined(GroundReach.Result read) =>
-        Held(new("joined ground", "#3fae72", read.Stretches[0]), new("ground cut off from it", "#b0803a", read.Stretches[1]),
-            new("no room to stand", RestColor, read.Stretches[2]), new("void players may bridge", BridgedColor, read.Bridged));
+    /// <summary>The ground by the easiest way a player gets to each column, and the void a build zone opens.</summary>
+    public static IReadOnlyList<DebugTone> Reached(GroundReach.Result read) =>
+        Held(new("on foot", "#3fae72", [.. read.Columns.Where(column => column.Value == 0).Select(column => column.Key)]),
+            new("with blocks", "#e8c54e", [.. read.Columns.Where(column => column.Value > 0).Select(column => column.Key)]),
+            new("not at all", "#b0803a", [.. read.Columns.Where(column => column.Value is null).Select(column => column.Key)]),
+            new("no room to stand", RestColor, read.NoRoom), new("void players may bridge", BridgedColor, read.Bridged));
 
     /// <summary>The columns by whether they match every image the symmetry gives them.</summary>
     public static IReadOnlyList<DebugTone> Matched(MirrorReport.Result read) =>
