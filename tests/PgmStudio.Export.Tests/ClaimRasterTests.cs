@@ -5,7 +5,7 @@ using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 using PgmStudio.Export;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 using PgmStudio.Build.Houses;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;

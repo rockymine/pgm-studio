@@ -97,10 +97,10 @@ public sealed class PropStyleLibraryTests
         var row = PropStyleLibrary.RowOf(copied);
         await Assert.That(row.Species).IsNull();
         await Assert.That(((Build.Reading.RecipeStyle)PropStyleLibrary.TreeOf(row)).Label).IsEqualTo(PieceKinds.Tree);
-        await Assert.That(Build.Dressing.DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(row))).DoesNotContain("species");
+        await Assert.That(Build.Reading.DressingJson.SerializeStyle(PropStyleLibrary.TreeOf(row))).DoesNotContain("species");
 
         var template = PropStyleLibrary.RowOf(new TreeStyleSaveRequest("birch", TreeForms.Template, "birch", 12));
-        await Assert.That(((Build.Dressing.TreeStyle)PropStyleLibrary.TreeOf(template)).Species).IsEqualTo("birch");
+        await Assert.That(((Build.Reading.TreeStyle)PropStyleLibrary.TreeOf(template)).Species).IsEqualTo("birch");
         var refused = PropStyleLibrary.Check(new TreeStyleSaveRequest("bare", TreeForms.Template, null, 12));
         await Assert.That(refused.Refusals.Single().Field).IsEqualTo("species");
     }

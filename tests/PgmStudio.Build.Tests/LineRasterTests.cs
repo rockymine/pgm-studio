@@ -1,7 +1,6 @@
 using PgmStudio.Build.Brushes;
 using System.Reflection;
 using PgmStudio.Build.Builder;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 

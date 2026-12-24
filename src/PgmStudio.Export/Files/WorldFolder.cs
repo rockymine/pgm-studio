@@ -3,7 +3,6 @@ using System.Text;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.World;
-using PgmStudio.Build.Dressing;
 
 namespace PgmStudio.Export;
 

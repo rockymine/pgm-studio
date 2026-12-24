@@ -2,7 +2,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.Criteria;
 using PgmStudio.Minecraft;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using PgmStudio.Geom;

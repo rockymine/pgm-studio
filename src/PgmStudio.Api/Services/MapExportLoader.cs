@@ -8,7 +8,7 @@ using PgmStudio.Api.Endpoints;
 using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Export;
-using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Reading;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 

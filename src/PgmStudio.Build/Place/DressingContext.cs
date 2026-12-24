@@ -1,5 +1,4 @@
 using PgmStudio.Measures;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;

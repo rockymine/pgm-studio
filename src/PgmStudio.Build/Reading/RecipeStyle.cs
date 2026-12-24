@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 

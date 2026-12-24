@@ -3,7 +3,6 @@ using PgmStudio.Build.Builder;
 using PgmStudio.Build;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
-using PgmStudio.Build.Dressing;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
 using PgmStudio.Vocabulary;
