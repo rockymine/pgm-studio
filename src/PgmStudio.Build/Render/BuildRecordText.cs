@@ -19,9 +19,11 @@ public static class BuildRecordText
             var (laid, coloured, removed) = (step.Laid.SelectMany(part => part.Columns).ToList(),
                 step.Coloured.SelectMany(part => part.Columns).ToList(), step.Removed.SelectMany(part => part.Columns).ToList());
             var all = laid.Concat(coloured).Concat(removed).ToList();
+            written.Append($"{step.Index + 1,3}  {step.Stage,-11}  {step.Operation,-7}  {step.Name,-40} "
+                + $"{Blocks(laid),7} {Blocks(coloured),7} {Blocks(removed),7}");
+            if (all.Count == 0) { written.AppendLine(); continue; }
             var over = ColumnRect.Around(all.Select(column => column.Key));
-            written.AppendLine($"{step.Index + 1,3}  {step.Stage,-11}  {step.Operation,-7}  {step.Name,-40} "
-                + $"{Blocks(laid),7} {Blocks(coloured),7} {Blocks(removed),7}  "
+            written.AppendLine("  "
                 + $"{$"{all.Min(column => column.Value.Lowest)}..{all.Max(column => column.Value.Highest)}",-9}  "
                 + $"{$"{over.MinX}..{over.LastX}",-11}  {$"{over.MinZ}..{over.LastZ}",-11}");
         }
