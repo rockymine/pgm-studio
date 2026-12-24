@@ -9,7 +9,6 @@ src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Cos	1
 src/PgmStudio.Build/Dressing/DressingModel.cs	BoulderShapes.Sin	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Build	1
 src/PgmStudio.Build/Dressing/TreeTemplate.cs	TreeTemplate.Weep	1
-src/PgmStudio.Client/Features/Sketch/SketchDressingList.razor.cs	SketchDressingList.Length	1
 src/PgmStudio.Client/wwwroot/js/studio/bridge/sketch-bridge.js	rotateSelected	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/sketch-canvas.js	for	1
