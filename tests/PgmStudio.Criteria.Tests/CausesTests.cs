@@ -51,6 +51,30 @@ public sealed class CausesTests
     }
 
     [Test]
+    public async Task A_piece_at_fault_by_its_own_blocks_alone_is_told_no_cause()
+    {
+        var tall = Criterion.Complaint("tower is low", CriteriaGroups.Pieces, "A tower is low.", Subject.Each(PieceKinds.Boulder),
+            new MeasureAsked(MeasureName.Extent, MeasureWay.Column, MeasureValue.Greatest), Limit.Most("Most", 3, MeasureUnit.Blocks));
+        var space = Field([], Pit);
+        space.Record.Lay(1, 1, 6, 12, new PieceId(PieceKinds.Boulder, "tower", 0));
+
+        var finding = Judge.Ask(space, tall).Single().Raised();
+
+        await Assert.That(finding.Causes).IsNull();
+        await Assert.That(finding.Message).DoesNotContain("ause");
+    }
+
+    [Test]
+    public async Task A_block_under_a_goal_or_a_chest_is_asked_for_its_owner_and_never_for_its_paint()
+    {
+        foreach (var name in new[] { "goal keeps float", "chest on a block" })
+        {
+            var criterion = CriteriaCatalogue.All.Single(criterion => criterion.Name == name);
+            await Assert.That(MeasureCatalogue.Cause(criterion.Relation, criterion.Reads)).IsEqualTo(LogQuestion.Owner);
+        }
+    }
+
+    [Test]
     public async Task A_clean_up_pass_is_no_cause()
     {
         var causes = Failed(Field([new(1, 1)], new PieceId(PieceKinds.Fix, "holes", 0)), BlockCriteria.BedrockHidden).Causes!;

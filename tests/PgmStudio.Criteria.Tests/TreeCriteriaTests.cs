@@ -58,7 +58,7 @@ public sealed class TreeCriteriaTests
 
         var fault = Failing.Of(space, [TreeCriteria.TreesApart]).Single(fault => fault.Subject.OnePiece() == ash);
 
-        await Assert.That(fault.Says).IsEqualTo("it meets tree:oak#0 there, and stands clear of every tree 1 block further east");
+        await Assert.That(fault.Says).IsEqualTo("it meets tree:oak there, and stands clear of every tree 1 block further east");
     }
 
     [Test]

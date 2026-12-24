@@ -19,7 +19,7 @@ internal static class StepReadings
           from step in Steps.Along(path, ground)
           where !Step.IsWalked(step.Height)
           group way by step into ways
-          select Of(ways.Key, $"on the way of {string.Join(" and ", ways.Select(way => way.Team).Distinct())} to {ways.First().To}", Subject.Map);
+          select Of(ways.Key, $"on the way of {string.Join(" and ", ways.Select(way => way.Team).Distinct())} to {ways.First().To.Stated}", Subject.Map);
 
     /// <summary>At each end of a climbing shape, the least step off it onto other ground.</summary>
     internal static IEnumerable<Reading>? OffItsEnd(Space space, Subject subject, Other? against, int broken)

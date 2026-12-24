@@ -73,7 +73,7 @@ public static class Relations
     /// <summary>Whether the first subject shares no block and no block face with another piece of the second's kind.</summary>
     public static Reading SharesNoFace(Space space, Subject first, Subject second) =>
         Distance.Touching(space, first.OnePiece(), second.Word!) is { } met
-            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece} there"
+            ? new Reading(false, Where: [met.At], Against: met.Piece, Says: $"it meets {met.Piece.Stated} there"
                 + (Distance.Clear(space, first.OnePiece(), second.Word!) is var (side, blocks) ? $", and stands clear of every {second} {Wording.Count(blocks, "block")} further {side.Word()}" : ""))
             : true;
 
@@ -348,7 +348,7 @@ public static class Relations
     {
         if (Lookout.Of(space, subject) is not { } sought) return null;
         if (sought.Roof is not var (x, y, z) || space.Record.BlockAt(x, y, z) is not { } roof || !roofing.Names(space.Record, space.Record.WholePieceOf(roof.Piece), roof.Part)) return true;
-        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece}", Against: roof.Piece);
+        return new Reading(false, Where: [.. sought.Box.Blocks()], Says: $"roofed at {x},{y},{z} by {roof.Piece.Stated}", Against: roof.Piece);
     }
 
     /// <summary>Whether a player gets from the first subject to the second, placing blocks where needed.</summary>

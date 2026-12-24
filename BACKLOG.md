@@ -553,6 +553,10 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
   clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE287 — The goal read names what laid blocks in its own words.** `GoalAnswer` writes "mostly by <step>, such as (x, y, z)"
+  from `Contents.LaidMost`, while a finding names its causes through `Causes`, copies folded and with shares. Let the goal
+  read answer the same causes, then `Contents.LaidMost` goes. `docs/refusals.md`.
+
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe
   has one piece per image with a frame of its own. Waits for the ground to be made of pieces, and is part of that task.

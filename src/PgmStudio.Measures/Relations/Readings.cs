@@ -26,7 +26,7 @@ internal static class Readings
         return
         [
             new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!.Word),
-                Says: $"{Wording.Count(near.Columns, "block")} from {near.Piece?.ToString() ?? against!.Word} at ({near.At.X}, {near.At.Z})"
+                Says: $"{Wording.Count(near.Columns, "block")} from {near.Piece?.Stated ?? against!.Word} at ({near.At.X}, {near.At.Z})"
                     + (against!.Word == PlayRegions.DoorApproach && RoomFloor.ApproachAt(space.Record, space.Regions![against.Word], near.At) is { } strip ? $", {strip}" : "")),
         ];
     }
@@ -99,7 +99,7 @@ internal static class Readings
     {
         var own = subject.BlocksIn(space.Record);
         return pieces.Select(shared => new Reading(Value: shared.Value.Count, Against: shared.Key,
-            Where: [.. shared.Value.Select(cell => (cell.X, own[cell].Highest, cell.Z))], Says: $"{shared.Value.Count} columns inside {shared.Key}"));
+            Where: [.. shared.Value.Select(cell => (cell.X, own[cell].Highest, cell.Z))], Says: $"{shared.Value.Count} columns inside {shared.Key.Stated}"));
     }
 
     private static IReadOnlyList<Loss> Losing(Space space, Subject subject) =>
@@ -110,7 +110,7 @@ internal static class Readings
         var others = losses.GroupBy(other).Select(group => (Piece: group.Key, Blocks: group.Sum(loss => loss.Courses.Count)))
             .OrderByDescending(group => group.Blocks).ThenBy(group => group.Piece.ToString(), StringComparer.Ordinal).ToList();
         return new(Value: value, Where: [.. losses.SelectMany(loss => loss.Blocks).Order()], Against: others[0].Piece,
-            Says: string.Join(", ", others.Select(group => $"{group.Blocks} blocks {words} {group.Piece}")));
+            Says: string.Join(", ", others.Select(group => $"{group.Blocks} blocks {words} {group.Piece.Stated}")));
     }
 
     internal static IEnumerable<Reading>? Lips(Space space, Subject subject, Other? against, int broken) =>
@@ -149,7 +149,7 @@ internal static class Readings
                 .OrderByDescending(group => group.Count()).ThenBy(group => $"{group.Key}", StringComparer.Ordinal).ToList();
             var side = owners[0].GroupBy(cell => (unlike[cell].At.X, unlike[cell].At.Z) == (cell.X, cell.Z)).MaxBy(group => group.Count())!.Select(cell => unlike[cell]).ToList();
             return new Reading(Value: patch.Count, Where: [.. side.Select(block => block.At)], Subject: owners[0].Key is { } owner ? owner : null,
-                Says: $"{patch.Count} columns differ from their image, {string.Join(", ", owners.Select(group => $"{group.Count()} of {group.Key?.ToString() ?? "no piece"}"))}, the first at ({side[0].At.X}, {side[0].At.Z}) without its image at ({side[0].Image.X}, {side[0].Image.Z})");
+                Says: $"{patch.Count} columns differ from their image, {string.Join(", ", owners.Select(group => $"{group.Count()} of {group.Key?.Stated ?? "no piece"}"))}, the first at ({side[0].At.X}, {side[0].At.Z}) without its image at ({side[0].Image.X}, {side[0].Image.Z})");
         });
     }
 

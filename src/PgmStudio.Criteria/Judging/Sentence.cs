@@ -1,10 +1,9 @@
-using System.Text.RegularExpressions;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
 /// <summary>Writes the sentence of every judgement from its fields: what, measured, where, cause, suggestion.</summary>
-internal static partial class Sentence
+internal static class Sentence
 {
     /// <summary>The message of <paramref name="judgement"/>.</summary>
     /// <param name="judgement">The judgement.</param>
@@ -12,7 +11,7 @@ internal static partial class Sentence
     /// <param name="blocks">The blocks it names, grouped into places, or null.</param>
     internal static string Of(Judgement judgement, string verb, FoundBlocks? blocks)
     {
-        var parts = new List<string> { $"{judgement.Criterion.Name} {verb} {judgement.Subject}{(judgement.Says is { } says ? $": {says}" : "")}." };
+        var parts = new List<string> { $"{judgement.Criterion.Name} {verb} {judgement.Subject.Stated}{(judgement.Says is { } says ? $": {says}" : "")}." };
         var causes = judgement.Causes ?? [];
         if (blocks is not null && !causes.Any(cause => cause.At is not null)) parts.Add(Where(blocks));
         if (!judgement.Met)
@@ -21,7 +20,7 @@ internal static partial class Sentence
             else if (blocks is not null && judgement.Causes is not null) parts.Add("No cause found.");
             parts.Add(judgement.Edit is { } edit ? $"Suggested{(edit.Op == DocumentEdit.Move ? "" : ", not measured again")}: {edit.Says}." : judgement.Criterion.Fix ?? "No suggestion.");
         }
-        return AsStated().Replace(string.Join(' ', parts), "");
+        return string.Join(' ', parts);
     }
 
     private static string Where(FoundBlocks blocks) => blocks.Places switch
@@ -49,7 +48,4 @@ internal static partial class Sentence
     }
 
     private static string At(int[] column) => $"({column[0]}, {column[1]})";
-
-    [GeneratedRegex(@"(?<=\w:[^\s,;]+)#0\b")]
-    private static partial Regex AsStated();
 }

@@ -133,7 +133,7 @@ public sealed class WorldCriteriaTests
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(finding.Severity).IsNull();
         await Assert.That(finding.Message)
-            .IsEqualTo("monument over plate fails red-monument: 25 of the 25 blocks of its plate at y 16 are no bedrock, at most 0. 25 blocks round (0, 0). No cause found. No suggestion.");
+            .IsEqualTo("monument over plate fails red-monument: 25 of the 25 blocks of its plate at y 16 are no bedrock, at most 0. Cause: the position of red-monument at (0, 0). No suggestion.");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "red-monument" });
     }
 
@@ -142,7 +142,7 @@ public sealed class WorldCriteriaTests
     {
         var finding = Platform(WithMonument(plated: true, (1, 2), (2, 2))).Single();
 
-        await Assert.That(finding.Message).IsEqualTo("monument over plate fails red-monument: 2 of the 25 blocks of its plate at y 16 are no bedrock, at most 0. 2 blocks round (2, 2). No cause found. No suggestion.");
+        await Assert.That(finding.Message).IsEqualTo("monument over plate fails red-monument: 2 of the 25 blocks of its plate at y 16 are no bedrock, at most 0. Cause: the position of red-monument at (2, 2). No suggestion.");
     }
 
     [Test]
@@ -156,7 +156,7 @@ public sealed class WorldCriteriaTests
 
         await Assert.That(finding.Rule).IsEqualTo(LayoutRules.MonumentPlatform);
         await Assert.That(finding.Message)
-            .IsEqualTo("monument on solid ground fails red-monument: 2 blocks of air or fluid in the ground over its plate, at most 0. 2 blocks round (0, 0). No cause found. No suggestion.");
+            .IsEqualTo("monument on solid ground fails red-monument: 2 blocks of air or fluid in the ground over its plate, at most 0. Cause: the position of red-monument at (0, 0). No suggestion.");
     }
 
     // A world holding the two blocks of a building's stamp but the given ones, and a boulder whose stamp it holds whole.

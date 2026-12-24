@@ -50,7 +50,8 @@ criteria read, the claims read and the log of pre-flight all print it.
 places, the cause, the suggestion. `Sentence` in `PgmStudio.Criteria` writes it and no measure does. Where the build
 log names no piece it says `No cause found.`, and where no change is known `No suggestion.` An id prints without `#0`.
 
-**The judge asks the build log for the cause, by what the criterion measures** (`Causes`):
+**The judge asks the build log for the cause** (`Causes`). What it asks stands beside each measure and each relation of
+`MeasureCatalogue`, as a `LogQuestion`:
 
 | `did` | Asked of | Means |
 |---|---|---|
@@ -63,7 +64,7 @@ log names no piece it says `No cause found.`, and where no change is known `No s
 | `took` | any block | the piece took the block away or stands in its place |
 | `laid` | any block | the piece laid it. Asked last |
 
-Copies of a piece count as one cause. A clean-up pass (`fix`) is never one: the piece that owned the block before it is.
+Where only the piece itself would be named, the sentence has no cause. Copies of a piece count as one cause. A clean-up pass (`fix`) is never one: the piece that owned the block before it is.
 
 **A finding states its edit where the fix is mechanical.** The `edit` names the document (`refinement`,
 `places`, `layout`, `intent`, or `request` for a parameter to send again), the path, one of four operations
