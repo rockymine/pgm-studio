@@ -24,6 +24,9 @@ public readonly record struct PlayPiece(
 /// </summary>
 public static class PlayPieces
 {
+    /// <summary>The id of every piece of <paramref name="intent"/>.</summary>
+    public static IReadOnlySet<string> Ids(MapIntent intent) => Of(intent).Select(piece => piece.Id).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>The pieces of <paramref name="intent"/>, its symmetry's images included.</summary>
     public static IEnumerable<PlayPiece> Of(MapIntent intent)
     {

@@ -141,7 +141,7 @@ public sealed class SketchPutEndpoint(MapRepository repo, MapArtifactStore artif
 
         var bytes = await RawBody.BytesAsync(HttpContext, ct);
         var layoutJson = Encoding.UTF8.GetString(bytes);
-        var findings = SketchMaterialGate.Check(layoutJson);
+        var findings = MaterialCheck.Check(layoutJson);
         if (await Refusals.StopAsync(HttpContext, 400, "invalid style or theme", findings, ct)) return;
 
         // The document's own gate, read but never fatal: the layout is stored and the author is told what

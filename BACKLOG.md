@@ -568,6 +568,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
   `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE279 — The size of a board is asked once.** An export and a pre-flight call `SketchLayoutCheck.Check` twice for one
+  layout: `MapExportComposer.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
+  documents. Each call walks the ground of the whole layout. What the second walk costs is not measured. The project thread
+  "Measure what resuming builds saves" looks up the time of the checks and takes this with it. The findings stay the same.
+  `docs/world-export/sketch-world-export.md`.
+
 - [ ] **WE261 — A wool door and the redstone line ask one land.** `WoolDoors.Over` rasterizes the whole layout, so a
   boulder or an object beside a wool room counts as ground for the side its door opens on. `WoolLines` leaves the layers
   of things out (`BuildGround.Land`). Read the door from the same land, and count the stored rooms whose door moves.

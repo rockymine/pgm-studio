@@ -67,6 +67,26 @@ public sealed class MapSourceTests
         await Assert.That(state.Moves.Select(move => move.Route)).Contains("GET /api/map/{slug}/export");
     }
 
+    /// <summary>An intent the store refuses is refused before the map it would replace is touched, and by a dry run.</summary>
+    [Test]
+    [Arguments("""{"spawns":[{"id":"a","team":"red"},{"id":"a","team":"blue"}]}""", 409, RequestRules.Taken)]
+    [Arguments("""{"wools":[{"owner":"red","color":"red","monuments":[{"team":"blue"},{"team":"blue"}]}]}""", 422, ObjectiveRules.OneMonumentPerTeam)]
+    public async Task An_intent_that_cannot_be_stored_leaves_the_map_it_would_replace(string intent, int status, string rule)
+    {
+        using var client = await FreshAsync();
+        await client.PutAsJsonAsync(Source, Body());
+        var body = new { layout = JsonDocument.Parse(Layout).RootElement, intent = JsonDocument.Parse(intent).RootElement, name = "Weirgate" };
+
+        foreach (var route in new[] { Source + "?dry=true", Source })
+        {
+            var refused = await client.PutAsJsonAsync(route, body);
+            await Assert.That((int)refused.StatusCode).IsEqualTo(status).Because(await refused.Content.ReadAsStringAsync());
+            var finding = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0];
+            await Assert.That(finding.GetProperty("rule").GetString()).IsEqualTo(rule);
+            await Assert.That((await client.GetAsync("/api/map/weirgate/intent")).IsSuccessStatusCode).IsTrue();
+        }
+    }
+
     /// <summary>A compiled intent's <c>meta.authors</c> is empty, so the credits cannot come from it. Stated
     /// in the body, the map is credited to them by the same request that loads it.</summary>
     [Test]
