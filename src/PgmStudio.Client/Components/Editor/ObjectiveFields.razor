@@ -17,7 +17,7 @@
     <div class="filter-group-options">
       @foreach (var shape in Vocabulary.ControlPoint.Shapes)
       {
-        <Chip Active="@(PointShape == shape)" OnClick="@(() => SetText(PieceSettings.Shape, shape, Vocabulary.ControlPoint.Shape))">@Word(shape)</Chip>
+        <Chip Active="@(PointShape == shape)" OnClick="@(() => SetText(PieceSettings.Shape, shape, Vocabulary.ControlPoint.Shape))">@Wording.Capitalised(shape)</Chip>
       }
     </div>
   </Field>
@@ -25,7 +25,7 @@
     <div class="filter-group-options">
       @foreach (var mode in Vocabulary.ControlPoint.CaptureModes)
       {
-        <Chip Active="@(PointMode == mode)" OnClick="@(() => SetText(PieceSettings.CaptureMode, mode, Vocabulary.ControlPoint.CaptureMode))">@Word(mode)</Chip>
+        <Chip Active="@(PointMode == mode)" OnClick="@(() => SetText(PieceSettings.CaptureMode, mode, Vocabulary.ControlPoint.CaptureMode))">@Wording.Capitalised(mode)</Chip>
       }
     </div>
   </Field>

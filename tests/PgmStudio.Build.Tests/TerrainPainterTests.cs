@@ -1062,7 +1062,7 @@ public sealed class TerrainPainterTests
         var theme = TerrainTheme.Default with { Surface = TerrainTheme.Default.Surface with { Soil = SoilDepth.Thinning } };
 
         await Assert.That(TerrainThemeJson.Deserialize(TerrainThemeJson.Serialize(theme))).IsEqualTo(theme);
-        await Assert.That(TerrainThemeComposer.Compose(TerrainThemeComposer.Decompose(theme))).IsEqualTo(theme);
+        await Assert.That(TerrainThemeParts.Compose(TerrainThemeParts.Decompose(theme))).IsEqualTo(theme);
         await Assert.That(TerrainThemeJson.Serialize(theme)).Contains("\"below\":25");
     }
 

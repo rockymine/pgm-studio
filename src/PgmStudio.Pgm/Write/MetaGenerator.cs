@@ -99,6 +99,6 @@ public static class MetaGenerator
         var joined = clauses.Count == 1
             ? clauses[0]
             : string.Join(", ", clauses.Take(clauses.Count - 1)) + " and " + clauses[^1];
-        return char.ToUpperInvariant(joined[0]) + joined[1..] + "!";
+        return Wording.Capitalised(joined) + "!";
     }
 }

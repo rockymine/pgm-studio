@@ -147,7 +147,7 @@ public static class SketchPlaces
     public static string KindLabel(string kind) => kind switch
     {
         PlaceKinds.Path => "Painted path",
-        _ => char.ToUpperInvariant(kind[0]) + kind[1..],
+        _ => Wording.Capitalised(kind),
     };
 
     public static string Icon(string shape) => shape switch

@@ -1,6 +1,7 @@
 using System.Text;
 using NSwag.Generation.Processors;
 using NSwag.Generation.Processors.Contexts;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -32,14 +33,12 @@ internal sealed class OperationNames : IOperationProcessor
             var segment = segments[index];
             if (segment.StartsWith('{'))
             {
-                if (index == segments.Count - 1) name.Append("By").Append(Capitalized(segment.Trim('{', '}')));
+                if (index == segments.Count - 1) name.Append("By").Append(Wording.Capitalised(segment.Trim('{', '}')));
                 continue;
             }
             foreach (var word in segment.Split('-', '_', '.'))
-                if (word.Length > 0) name.Append(Capitalized(word));
+                if (word.Length > 0) name.Append(Wording.Capitalised(word));
         }
         return name.ToString();
     }
-
-    private static string Capitalized(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 }

@@ -2,13 +2,8 @@ namespace PgmStudio.Analysis;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// Reading the map document, which reaches this project as a loosely-typed dictionary and has to be coaxed
-/// into shapes before anything can be derived from it. One reader, so a field two derivations both look at
-/// cannot be understood two ways — a number that is a <c>long</c> in one place and a <c>double</c> in another
-/// is the document's business, not each caller's.
-/// </summary>
-internal static class MapDoc
+/// <summary>Reads the values of a loosely typed map document: a number, a flag, a list, a name.</summary>
+public static class MapDoc
 {
     public static Dict AsDict(object? value) => value as Dict ?? [];
 
@@ -24,8 +19,7 @@ internal static class MapDoc
         _ => null,
     };
 
-    /// <summary>A flag the document may state as a boolean or as text. <c>"1"</c> counts, because a document
-    /// round-tripped through a writer that renders booleans as digits still means what it said.</summary>
+    /// <summary>Whether a flag is set, stated as a boolean or as the text <c>true</c> or <c>1</c>.</summary>
     public static bool Truthy(object? value) => value is true
         || (value is string text && (text.Equals("true", StringComparison.OrdinalIgnoreCase) || text == "1"));
 

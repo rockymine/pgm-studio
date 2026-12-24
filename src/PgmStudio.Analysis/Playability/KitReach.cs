@@ -2,6 +2,7 @@ using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Analysis.Playability;
 
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Analysis.Scan;
@@ -158,7 +159,7 @@ public static class KitReach
             {
                 var mat = MapDoc.Normalize(item.GetValueOrDefault("material") as string ?? "");
                 var amount = MapDoc.Num(item.GetValueOrDefault("amount")) is { } a ? (int)a : 1;
-                if (KitBlocks.IsPlaceable(mat)) blocks += amount;
+                if (Blocks.FromMaterial(mat) is { } block && Blocks.Is(block.Id, BlockTag.Buildable)) blocks += amount;
                 else if (mat is "water bucket" or "water") water = true;
             }
             map[id] = (blocks, water);

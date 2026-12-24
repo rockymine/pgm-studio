@@ -1,8 +1,6 @@
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Build.Composition.Derive;
-using PgmStudio.Build.Composition.Boards;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;

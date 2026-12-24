@@ -2,20 +2,13 @@ using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
 using PgmStudio.Data.Theme;
 using PgmStudio.Minecraft;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>
-/// The composition-root half of the theme/style library: it bridges the row store
-/// (<see cref="ThemeStore"/>) and the painter's material model (<see cref="TerrainThemeComposer"/> /
-/// <see cref="TerrainThemeJson"/>), which live in different layers. <see cref="ComposeAsync"/> assembles a
-/// library theme's rows back into the theme the painter consumes (and <see cref="ComposeJsonAsync"/> into the
-/// exact JSON a map snapshots); <see cref="ImportAsync"/> takes a whole theme JSON and decomposes it into a
-/// block or a pattern per bucket plus a composed theme, so a theme a board or an agent already holds inline can
-/// be lifted into the library.
-/// </summary>
+/// <summary>Puts a library theme together from its stored rows, and stores a whole theme as such rows.</summary>
 public sealed class ThemeLibrary(ThemeStore store)
 {
     /// <summary>A library theme assembled into the theme the painter consumes, or null when the id is unknown.</summary>
@@ -39,10 +32,7 @@ public sealed class ThemeLibrary(ThemeStore store)
         return rows.Select(row => (row, Compose(row, bindings[row.Id].ToList()))).ToList();
     }
 
-    /// <summary>The theme a set of bindings composes to without any of it being saved — what a theme editor
-    /// previews while it is being assembled. A bucket bound to no style (or to one this library no longer
-    /// holds) resolves to stone, the composer's own fallback — but its depth and its toggle still apply, so a
-    /// preview shows the rim switched off without a rim material having been chosen.</summary>
+    /// <summary>The theme a draft puts together without saving it, with stone for a bucket that has no stored style.</summary>
     public async Task<TerrainTheme> ComposeDraftAsync(ThemeSaveRequest draft, CancellationToken ct = default)
     {
         var styles = (await store.GetStylesAsync(draft.Buckets.Select(b => b.StyleId), ct))
@@ -52,7 +42,7 @@ public sealed class ThemeLibrary(ThemeStore store)
                 binding.Bucket, binding.Block, styles.GetValueOrDefault(binding.StyleId), binding.Depth, binding.Enabled,
                 SoilOf(binding.Soil)))
             .ToList();
-        return TerrainThemeComposer.Compose(new DecomposedTheme(
+        return TerrainThemeParts.Compose(new DecomposedTheme(
             draft.BedrockRelative, draft.BedrockValue, ToRimEdges(draft.RimEdges), draft.WallOnTerrainFaces, bindings));
     }
 
@@ -62,7 +52,7 @@ public sealed class ThemeLibrary(ThemeStore store)
     /// where it does not. Throws on invalid JSON.</summary>
     public async Task<long> ImportAsync(string name, string themeJson, CancellationToken ct = default)
     {
-        var decomposed = TerrainThemeComposer.Decompose(TerrainThemeJson.Deserialize(themeJson));
+        var decomposed = TerrainThemeParts.Decompose(TerrainThemeJson.Deserialize(themeJson));
 
         var buckets = new List<ThemeBucketRow>();
         foreach (var binding in decomposed.Buckets)
@@ -99,7 +89,7 @@ public sealed class ThemeLibrary(ThemeStore store)
         return await store.CreateStyleAsync(new StyleRow
         {
             Name = FreeName.For(PatternNames.Describe(material), taken),
-            Kind = TerrainThemeComposer.KindOf(material),
+            Kind = TerrainThemeParts.KindOf(material),
             Params = content,
         }, ct);
     }
@@ -113,8 +103,6 @@ public sealed class ThemeLibrary(ThemeStore store)
         catch { return paramsJson; }
     }
 
-    /// <summary>One bucket as the composer reads it: the block it holds, else the pattern it binds, else
-    /// nothing.</summary>
     private static ThemeStyleBinding Binding(string bucket, SlotBlockDto? block, StyleRow? style, int depth, bool enabled,
                                              IReadOnlyList<SoilDepth>? soil)
     {
@@ -159,7 +147,7 @@ public sealed class ThemeLibrary(ThemeStore store)
                 Slots.BlockOf(binding.Bucket.BlockId, binding.Bucket.BlockData, binding.Bucket.BlockLaid),
                 binding.Style, binding.Bucket.Depth, binding.Bucket.Enabled, SoilOf(SoilDtos(binding.Bucket.Soil))))
             .ToList();
-        return TerrainThemeComposer.Compose(new DecomposedTheme(
+        return TerrainThemeParts.Compose(new DecomposedTheme(
             theme.BedrockRelative, theme.BedrockValue, ToRimEdges(theme.RimEdges), theme.WallOnTerrainFaces,
             styleBindings));
     }

@@ -127,8 +127,10 @@ findings' sentences joined with `; `.
 their names with `; ` for a person to read, and each refusal in `findings` names its own in `gate`. A reader takes the
 gate from there and never splits `error`.
 
-**The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExportComposer.Ask`, so a
-refusal of one is a refusal of the other, each naming its `gate`.
+**The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExport.Ask`, so a
+refusal of one is a refusal of the other, each naming its `gate`. Both also list what the build said while it ran and
+every criterion the map fails, which is a report where the criterion has no verdict. A report stops nothing. So
+`/criteria` and the preview name nothing the pre-flight leaves out.
 
 **Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each
 (`Findings.InOrder`). The findings under a refusal keep the order of the document they fault.

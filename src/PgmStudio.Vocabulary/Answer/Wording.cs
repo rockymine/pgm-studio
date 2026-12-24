@@ -9,6 +9,9 @@ public static class Wording
     public static string Count(int count, string singular, string? plural = null) =>
         count == 1 ? $"1 {singular}" : $"{count} {plural ?? singular + "s"}";
 
+    /// <summary>The words with their first letter as a capital and the rest untouched; empty stays empty.</summary>
+    public static string Capitalised(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
+
     /// <summary>Ids as a message names them: "'a'", "'a' and 'b'", "'a', 'b' and 'c'".</summary>
     public static string Ids(IEnumerable<string> ids)
     {

@@ -136,7 +136,7 @@ public sealed class XmlChecksTests
     public async Task The_station_asks_the_include_check_and_the_composition_names_the_standard_includes()
     {
         var doc = Generated(FullIntent());
-        var includes = MapXmlComposer.Includes(doc, isIntent: true, null);
+        var includes = MapXmlFile.Includes(doc, isIntent: true, null);
         var asked = PgmStudio.Export.Checks.Each(CheckStation.Xml,
             new ComposedMap(doc, Standing.Stated(FullIntent()), Authored: true, Includes: includes));
 

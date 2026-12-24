@@ -295,11 +295,11 @@ public partial class SketchNotesStep
 
     /// <summary>What an open thread's reply is pinned to, or null where no mark is drawn for it.</summary>
     private string? ReplyMark => step != NotesStep.Thread || mark is not { } drawn ? null
-        : $"{char.ToUpperInvariant(drawn.Kind[0])}{drawn.Kind[1..]}: "
+        : $"{Wording.Capitalised(drawn.Kind)}: "
           + (pickNote ?? (picked is null ? "Finding the ground under the mark…" : Ground(picked)));
 
     private string AnchorTitle => wholeMap ? "The whole map"
-        : mark is { } drawn ? $"{char.ToUpperInvariant(drawn.Kind[0])}{drawn.Kind[1..]} on {Shown?.Name}"
+        : mark is { } drawn ? $"{Wording.Capitalised(drawn.Kind)} on {Shown?.Name}"
         : $"This view: {Shown?.Name}";
 
     private string AnchorBody => wholeMap

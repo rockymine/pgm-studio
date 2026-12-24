@@ -102,7 +102,7 @@ public sealed class BuiltWalkTests
         await Assert.That(walked.HaveLayers).IsTrue();
         await Assert.That(walked.Connected).IsFalse();
 
-        var result = MapExportComposer.BuildAndCompose(Doc(), LavaAcross, intent, decorate: NoPlacingInTheMoat);
+        var result = MapExport.BuildAndWrite(Doc(), LavaAcross, intent, decorate: NoPlacingInTheMoat);
         await Assert.That(result.Refusal?.Error).IsEqualTo("the map cannot be played");
     }
 

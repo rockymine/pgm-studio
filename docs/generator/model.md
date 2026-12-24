@@ -1401,22 +1401,22 @@ order (`../tools/generator.md`). `GET /api/rules` serves every criterion with it
 
 ## 8. Code map
 
-Where each concept lives (paths under `src/PgmStudio.Build/Composition/` unless noted):
+Where each concept lives (paths under `src/PgmStudio.Export/Authors/Composition/` unless noted):
 
-**The shape mirror — emit ↔ derive**
+**The shape mirror — emit ↔ derive** (under `src/PgmStudio.Build/Composition/`)
 
 | Piece | Path | What |
 |---|---|---|
-| `ShapeEmitter` | `Shapes/ShapeEmitter.cs` | **emit**: `Emit` builds one of the eight forms ending in a room (`ShapeEmitter.Families`) as a `Compound`, the room its last piece and the marker inside it. No roles, no ids, no plan types. |
-| `CompoundEmitter` · `CompoundForm` | `Shapes/CompoundEmitter.cs`, `Shapes/CompoundForm.cs` | the one list of forms, `I · L · Z · Scythe · Clamp · U · H · Donut · E · P · G · DoubleHole · TwoU` (`Word()` is each form's stored token), and the emitter of the room-free ones. |
-| `NegativeSpace` | `Shapes/NegativeSpace.cs` | the empty spaces a set of cells leaves within its bounds, by wall count (§4). |
-| `ShapeClassifier` | `Shapes/ShapeClassifier.cs` | **shape deriver**: `Classify` → a `CompoundForm`, or none for an isolated wool, width-independent. |
+| `ShapeEmitter` | `ShapeEmitter.cs` | **emit**: `Emit` builds one of the eight forms ending in a room (`ShapeEmitter.Families`) as a `Compound`, the room its last piece and the marker inside it. No roles, no ids, no plan types. |
+| `CompoundEmitter` · `CompoundForm` | `CompoundEmitter.cs`, `CompoundForm.cs` | the one list of forms, `I · L · Z · Scythe · Clamp · U · H · Donut · E · P · G · DoubleHole · TwoU` (`Word()` is each form's stored token), and the emitter of the room-free ones. |
+| `NegativeSpace` | `NegativeSpace.cs` | the empty spaces a set of cells leaves within its bounds, by wall count (§4). |
+| `ShapeClassifier` | `ShapeClassifier.cs` | **shape deriver**: `Classify` → a `CompoundForm`, or none for an isolated wool, width-independent. |
 
 **The board deriver — islands / voids / interfaces**
 
 | Piece | Path | What |
 |---|---|---|
-| `BoardDeriver` | `Derive/BoardDeriver.cs` → `BoardStructure` | reads islands, stones, build zones, front lines, holes and the spaces between owners off a board, in cells. |
+| `BoardDeriver` | `src/PgmStudio.Build/Reading/BoardDeriver.cs` → `BoardStructure` | reads islands, stones, build zones, front lines, holes and the spaces between owners off a board, in cells. |
 
 **The composer**
 

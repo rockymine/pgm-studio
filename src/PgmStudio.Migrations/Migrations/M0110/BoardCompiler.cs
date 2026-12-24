@@ -4,9 +4,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Migrations.Migrations.M0110;
-
-using PgmStudio.Build.Composition.Boards;
-using PgmStudio.Build.Composition.Derive;
 using PgmStudio.World;
 using PgmStudio.Build.Sketch;
 

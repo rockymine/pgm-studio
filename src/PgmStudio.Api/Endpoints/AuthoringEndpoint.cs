@@ -108,5 +108,5 @@ public sealed class ScanSummaryEndpoint(MapRepository repo, PgmDb db) : Endpoint
 
     private static string TitleCase(string slug) => string.Join(' ',
         slug.Split('_', StringSplitOptions.RemoveEmptyEntries)
-            .Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+            .Select(Wording.Capitalised));
 }

@@ -16,7 +16,7 @@ public static class RuleList
     public static readonly Assembly[] Declaring =
     [
         typeof(ObjectiveRules).Assembly, typeof(RoomFrameRules).Assembly, typeof(EditRules).Assembly,
-        typeof(PgmStudio.Build.Recipe).Assembly, typeof(MapExportComposer).Assembly, typeof(RulesEndpoint).Assembly,
+        typeof(PgmStudio.Build.Recipe).Assembly, typeof(MapExport).Assembly, typeof(RulesEndpoint).Assembly,
     ];
 
     /// <summary>Every id the studio declares, with what its constant states.</summary>

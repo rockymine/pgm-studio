@@ -85,7 +85,7 @@ is what it was designed to be: a report that *this* run had no library, not a pe
 ## 5. `ED5` — the include whose body the studio does not hold
 
 The `Xml` station raises `ED5` once per distinct include id the map's XML names (`XmlChecks.UnresolvedIncludes`).
-`ComposedMap.Includes` carries those ids: `MapXmlComposer.Includes` reads them off the document as the export
+`ComposedMap.Includes` carries those ids: `MapXmlFile.Includes` reads them off the document as the export
 writes it, so the standard includes an authored map is given (the kill reward, the water lanes) are named
 beside any the document carries.
 

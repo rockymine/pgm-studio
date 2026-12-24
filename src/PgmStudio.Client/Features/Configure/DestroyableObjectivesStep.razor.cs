@@ -196,9 +196,7 @@ public partial class DestroyableObjectivesStep
     };
 
     private IReadOnlyList<SelectOption> MaterialOptions
-        => [.. defaults.MaterialOptions.Select(materials => new SelectOption(materials, Sentence(materials)))];
-
-    private static string Sentence(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
+        => [.. defaults.MaterialOptions.Select(materials => new SelectOption(materials, Wording.Capitalised(materials)))];
 
     private void SetStyle(D.Destroyable goal, string style) { goal.Style = style; Write(); }
 

@@ -81,11 +81,6 @@ its commit names the id. The skill `backlog` files and closes tasks.
   asked of each enclosure. It can join them once the record holds the fill and the slab, which `StatedLayout.Enclosures`
   states today. `docs/tools/sketch.md`.
 
-- [ ] **WE278 — Decide which reports an export raises.** A criterion without a verdict is a report, and an export raises only
-  those `MapCriteria.Reported` lists: `monument over plate` and `monument on solid ground`. Every other report is heard
-  from the criteria read alone. Waits for the author, once the table of which reports fire now is there.
-  `docs/world-export/sketch-world-export.md`.
-
 ## The configure wizard: a map built from what an author states it is
 
 The guided wizard at `/maps/{id}/configure` (UI label **Configure**) that builds a map from declarative
@@ -508,7 +503,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
-  (`ED5`) can report only the standard includes `MapXmlComposer.Includes` adds. Store the ids on the document,
+  (`ED5`) can report only the standard includes `MapXmlFile.Includes` adds. Store the ids on the document,
   with a migration that re-reads every stored source so no row is left without them, write them back in
   `XmlWriter`, and hand them to the check. Evidence: `grep -rn "\.Includes" src` finds `MapParser`, `XmlWriter`,
   `MapStandards` and the water-lane pair, and nothing under `Data`. `docs/pgm/include-resolution.md` §5 states
@@ -574,7 +569,7 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   `PieceNames.Called` joins the two names for the filter only. `docs/refusals.md`.
 
 - [ ] **WE279 — The size of a board is asked once.** An export and a pre-flight call `SketchLayoutCheck.Check` twice for one
-  layout: `MapExportComposer.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
+  layout: `MapExport.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
   documents. Each call walks the ground of the whole layout. What the second walk costs is not measured. The project thread
   "Measure what resuming builds saves" looks up the time of the checks and takes this with it. The findings stay the same.
   `docs/world-export/sketch-world-export.md`.
