@@ -252,6 +252,7 @@ Fold	O7	One board's symmetry: the one place the making of a map asks which orbit
 Fold.AuthoredCell(int,int,int)	O7	The cell whose k-th image is this one.	
 Fold.Canonical(double,double)	O7	The point standing for the whole orbit of a point, by the cell rule, to a millionth of a block.	
 Fold.Canonical(int,int)	O7	The cell standing for the whole orbit of a cell: of its images, the least z, then the least x.	
+Fold.Carries(ColumnRect,ColumnRect,int)	O7	Whether a rectangle of columns, to, is the k-th image of from.	
 Fold.Carries(Columns,Columns,int)	O7	Whether to is the k-th image of from.	
 Fold.Copies	O7	The frame of every image beyond the drawn one, in image order.	
 Fold.Frames	O7	The frame of every image, the drawn one first.	
