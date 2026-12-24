@@ -88,6 +88,10 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
         record.Every.Where(entry => record.Is(record.WholePieceOf(entry.Held.Piece), kind) || (part is not null && StampParts.Within(entry.Held.Part, part)))
             .Select(entry => entry.Cell).ToHashSet();
 
-    /// <summary>Every column holding a block of a <see cref="PieceKinds.PlacedOnGround"/> piece.</summary>
-    public static Columns Dressed(WorldProvenance record) => Geom.Columns.Of(PieceKinds.PlacedOnGround.SelectMany(kind => Columns(record, kind)));
+    /// <summary>Every column holding a block of a piece of one of <paramref name="kinds"/>.</summary>
+    public static Columns Columns(WorldProvenance record, IReadOnlyList<string> kinds) => Geom.Columns.Of(kinds.SelectMany(kind => Columns(record, kind)));
+
+    /// <summary>The ground the placed pieces use, given the columns under the pieces of some kinds.</summary>
+    public static Columns Dressed(Func<IReadOnlyList<string>, Columns> under) =>
+        under([.. PieceKinds.PlacedOnGround.Except(PieceKinds.StandingOnGround)]).Union(under(PieceKinds.StandingOnGround).Grown(WayGround.UsedBeside, Neighbours.Eight));
 }

@@ -119,12 +119,13 @@ public sealed class WayCriteriaTests
     }
 
     [Test]
-    [Arguments(PieceKinds.Tree)]
-    [Arguments(PieceKinds.Boulder)]
-    [Arguments(PieceKinds.House)]
-    [Arguments(PieceKinds.Object)]
-    [Arguments(PieceKinds.Stroke)]
-    public async Task Ground_under_something_placed_is_not_off_every_way(string kind)
+    [Arguments(PieceKinds.Tree, WayGround.UsedBeside)]
+    [Arguments(PieceKinds.Boulder, WayGround.UsedBeside)]
+    [Arguments(PieceKinds.House, WayGround.UsedBeside)]
+    [Arguments(PieceKinds.Object, WayGround.UsedBeside)]
+    [Arguments(PieceKinds.Stroke, 0)]
+    [Arguments(PieceKinds.Fluid, -1)]
+    public async Task Ground_under_a_path_and_near_what_stands_is_not_off_every_way(string kind, int reach)
     {
         var record = new WorldProvenance();
         record.Lay(40, 25, 9, 12, new PieceId(kind, "0", 0));
@@ -134,8 +135,8 @@ public sealed class WayCriteriaTests
         var (off, ground) = WayGround.Off(bare)!.Value;
         var (left, still) = WayGround.Off(dressed)!.Value;
         await Assert.That(off.Contains(40, 25)).IsTrue();
-        await Assert.That(left.Contains(40, 25)).IsFalse();
-        await Assert.That((left.Count, still)).IsEqualTo((off.Count - 1, ground));
+        await Assert.That(left.Equals(Columns.Of(off.Where(column => column.StepsTo(new Column(40, 25)) > reach)))).IsTrue();
+        await Assert.That(still).IsEqualTo(ground);
     }
 
     // A lane from the crossing to a spawn, its wool room beside the lane, turned half round for the other team.
