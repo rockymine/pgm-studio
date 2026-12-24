@@ -156,6 +156,7 @@ Columns	A4	A set of block columns, and every question a footprint answers about 
 Columns.Bends()	A4	How many times the set's outline bends inward: the count of two by two windows holding exactly three of its columns.	
 Columns.Bounds	A4	The smallest rectangle holding every column; an empty rectangle at the origin when the set is empty.	
 Columns.Components(Neighbours,Func<Column,Column,bool>?)	A4	The set's connected parts, a part growing across neighbours steps to held columns, and only across those joins allows where it is given (equal height, a step a walker takes).	
+Columns.Components(int)	A4	The set's parts, each growing over gaps to held columns at most steps steps away, diagonals allowed.	
 Columns.Contains(Column)	A4	Whether the set holds the column.	
 Columns.Contains(int,int)	A4	Whether the set holds the column at x, z.	
 Columns.Count	A4	How many columns the set holds.	

@@ -9,36 +9,12 @@ public static class RouteCrossing
     public static bool Crosses(IReadOnlyCollection<Column> paving,
                                IReadOnlySet<Column> footprint)
     {
-        var road = paving.ToHashSet();
-        if (!road.Overlaps(footprint)) return false;
+        var road = Columns.Of(paving);
+        var taken = Columns.Of(footprint);
+        if (!road.Overlaps(taken)) return false;
 
-        var rest = road.Where(cell => !footprint.Contains(cell)).ToHashSet();
-        if (rest.Count == 0) return false;              // the building took the whole road: an end, not a crossing
-        return Runs(rest) > Runs(road);
-    }
-
-    private static int Runs(HashSet<Column> cells)
-    {
-        var gap = Math.Max(1, DressingLimits.RouteRunGap);
-        var seen = new HashSet<Column>();
-        var runs = 0;
-        var frontier = new Queue<Column>();
-        foreach (var start in cells)
-        {
-            if (!seen.Add(start)) continue;
-            runs++;
-            frontier.Enqueue(start);
-            while (frontier.Count > 0)
-            {
-                var (x, z) = frontier.Dequeue();
-                for (var dz = -gap; dz <= gap; dz++)
-                for (var dx = -gap; dx <= gap; dx++)
-                {
-                    var side = (x + dx, z + dz);
-                    if (cells.Contains(side) && seen.Add(side)) frontier.Enqueue(side);
-                }
-            }
-        }
-        return runs;
+        var rest = road.Except(taken);
+        if (rest.IsEmpty) return false;
+        return rest.Components(DressingLimits.RouteRunGap).Count > road.Components(DressingLimits.RouteRunGap).Count;
     }
 }

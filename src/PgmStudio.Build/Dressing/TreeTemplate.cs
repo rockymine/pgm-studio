@@ -64,6 +64,8 @@ public static class TreeTemplate
     /// block of leaves standing on the ground; a fifth left open is what reads as strands.</summary>
     private const double CurtainGap = 0.2;
 
+    private static readonly Column Foot = new(0, 0);
+
     /// <summary>Build the tree with its foot at the origin and its trunk running up +Y.</summary>
     public static TemplateTree Build(TemplateShape shape, uint seed)
     {
@@ -84,15 +86,12 @@ public static class TreeTemplate
 
             // The canopy follows the trunk, so a leaning tree carries its crown out over the lean.
             var axis = AxisAt(shape, trunkTop, Math.Min(y, trunkTop));
-            var reach = (int)Math.Ceiling(courseRadius);
-            for (var dz = -reach; dz <= reach; dz++)
-            for (var dx = -reach; dx <= reach; dx++)
+            foreach (var column in axis.Within((int)Math.Ceiling(courseRadius)).Cells())
             {
-                var (x, z) = ((int)Math.Round(axis.X) + dx, (int)Math.Round(axis.Z) + dz);
-                if (woodAt.Contains((x, y, z))) continue;
-                var distance = Math.Sqrt(dx * dx + dz * dz);
-                if (distance > courseRadius + (PatternNoise.Unit(x, y, z, seed) - 0.5) * EdgeBite) continue;
-                leaves.Add((x, y, z));
+                var leaf = new BlockPlace(column.X, y, column.Z);
+                if (woodAt.Contains(leaf)) continue;
+                if (axis.DistanceTo(column) > courseRadius + (PatternNoise.Unit(leaf.X, y, leaf.Z, seed) - 0.5) * EdgeBite) continue;
+                leaves.Add(leaf);
             }
         }
         if (shape.Lean != 0)
@@ -110,10 +109,11 @@ public static class TreeTemplate
         var widest = 0;
         for (var course = 1; course < radii.Count; course++) if (radii[course] > radii[widest]) widest = course;
         var reach = Math.Max(1, (int)Math.Round(radii[widest] * 0.4));
-        foreach (var (dx, dz) in Column.Steps(Neighbours.Four))
+        foreach (var side in Sides.All)
             for (var step = 1; step <= reach; step++)
             {
-                var arm = (dx * step, trunkTop - 1 + (step - 1), dz * step);
+                var (x, z) = Foot.Toward(side, step);
+                var arm = new BlockPlace(x, trunkTop - 1 + (step - 1), z);
                 if (woodAt.Add(arm)) limbs.Add(arm);
             }
         leaves.RemoveAll(woodAt.Contains);
@@ -125,7 +125,7 @@ public static class TreeTemplate
         var hung = new HashSet<BlockPlace>(leaves);
         foreach (var (x, y, z) in leaves.ToList())
         {
-            if (y != rimY || Math.Sqrt(x * x + z * z) <= radii[widest] - 2) continue;
+            if (y != rimY || Foot.DistanceTo((x, z)) <= radii[widest] - 2) continue;
             if (PatternNoise.Unit(x, 0, z, seed ^ 0x57EEu) < CurtainGap) continue;
             var low = 1 + (int)(PatternNoise.Unit(x, 1, z, seed ^ 0x57EEu) * Math.Max(1, trunkTop - 4));
             for (var hang = lowest[(x, z)] - 1; hang >= low; hang--)
@@ -136,28 +136,20 @@ public static class TreeTemplate
     private static List<BlockPlace> Trunk(TemplateShape shape, int trunkTop)
     {
         var cells = new List<BlockPlace>();
-        var previous = (int)Math.Round(AxisAt(shape, trunkTop, 0).X);
+        var side = shape.WideTrunk ? 2 : 1;
+        var previous = AxisAt(shape, trunkTop, 0).X;
         for (var y = 0; y <= trunkTop; y++)
         {
-            var x = (int)Math.Round(AxisAt(shape, trunkTop, y).X);
-            for (var step = Math.Min(previous, x); step <= Math.Max(previous, x); step++) Column(cells, step, y);
-            previous = x;
+            var axis = AxisAt(shape, trunkTop, y).X;
+            for (var step = Math.Min(previous, axis); step <= Math.Max(previous, axis); step++)
+                cells.AddRange(ColumnRect.FromSize(step, 0, side, side).Cells().Select(column => new BlockPlace(column.X, y, column.Z)));
+            previous = axis;
         }
         return cells;
-
-        void Column(List<BlockPlace> into, int x, int y)
-        {
-            into.Add((x, y, 0));
-            if (!shape.WideTrunk) return;
-            into.Add((x + 1, y, 0));
-            into.Add((x, y, 1));
-            into.Add((x + 1, y, 1));
-        }
     }
 
-    /// <summary>Where the trunk's centre sits at a course — the lean, applied in proportion to the climb.</summary>
-    private static Vec3 AxisAt(TemplateShape shape, int trunkTop, int y)
-        => new(shape.Lean * y / Math.Max(1, trunkTop), y, 0);
+    private static Column AxisAt(TemplateShape shape, int trunkTop, int y) =>
+        new((int)Math.Round(shape.Lean * y / Math.Max(1, trunkTop)), 0);
 }
 
 /// <summary>The radii behind <see cref="CanopyProfile"/> — profile-as-data, the same seam

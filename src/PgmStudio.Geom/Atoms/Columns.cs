@@ -136,17 +136,21 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return (double)shared / (2 * 4 * Count - shared);
     }
 
-    /// <summary>The set's connected parts, a part growing across <paramref name="neighbours"/> steps to held
-    /// columns, and only across those <paramref name="joins"/> allows where it is given (equal height, a step a
-    /// walker takes). Parts come in the order of their first column.</summary>
-    public IReadOnlyList<Columns> Components(Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null)
+    /// <summary>The set's connected parts by <paramref name="neighbours"/> steps that <paramref name="joins"/> allows, by first column.</summary>
+    public IReadOnlyList<Columns> Components(Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null) =>
+        Components(column => column.Beside(neighbours), joins);
+
+    /// <summary>The set's parts, each growing over gaps to held columns at most <paramref name="steps"/> steps away, diagonals allowed.</summary>
+    public IReadOnlyList<Columns> Components(int steps) => Components(column => column.Within(steps).CellsAlongZ(), null);
+
+    private List<Columns> Components(Func<Column, IEnumerable<Column>> near, Func<Column, Column, bool>? joins)
     {
         var parts = new List<Columns>();
         var seen = new ulong[_bits.Length];
         foreach (var start in this)
         {
             if (Get(seen, Index(_frame, start.X, start.Z))) continue;
-            parts.Add(Of(Flood([start], seen, neighbours, joins)));
+            parts.Add(Of(Flood([start], seen, near, joins)));
         }
         return parts;
     }
@@ -170,7 +174,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
 
     /// <summary>The held columns that steps allowed by <paramref name="joins"/> join to one of <paramref name="seeds"/>.</summary>
     public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null) =>
-        Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], neighbours, joins));
+        Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], column => column.Beside(neighbours), joins));
 
     /// <summary>Whether edge steps through the set, clear of <paramref name="without"/>, join <paramref name="from"/> to <paramref name="to"/>.</summary>
     public bool Joins(IEnumerable<Column> from, Columns to, Columns without)
@@ -198,7 +202,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         }
     }
 
-    private List<Column> Flood(IEnumerable<Column> seeds, ulong[] seen, Neighbours neighbours, Func<Column, Column, bool>? joins)
+    private List<Column> Flood(IEnumerable<Column> seeds, ulong[] seen, Func<Column, IEnumerable<Column>> near, Func<Column, Column, bool>? joins)
     {
         var part = new List<Column>();
         var frontier = new Stack<Column>();
@@ -213,7 +217,7 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         {
             var column = frontier.Pop();
             part.Add(column);
-            foreach (var next in column.Beside(neighbours))
+            foreach (var next in near(column))
             {
                 if (!Contains(next)) continue;
                 var index = Index(_frame, next.X, next.Z);

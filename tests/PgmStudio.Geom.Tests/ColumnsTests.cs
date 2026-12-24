@@ -126,6 +126,27 @@ public sealed class ColumnsTests
     }
 
     [Test]
+    public async Task Parts_grow_over_a_gap_as_wide_as_the_steps_allow()
+    {
+        var set = Columns.Of([(0, 0), (2, 2), (5, 2), (5, 0)]);
+        await Assert.That(set.Components(1).Count).IsEqualTo(4);
+        await Assert.That(set.Components(2).Select(part => part.Count)).IsEquivalentTo(new[] { 2, 2 });
+        await Assert.That(set.Components(3).Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Parts_grown_one_step_are_the_parts_joined_by_edge_and_corner()
+    {
+        var set = Drawn(
+            "##..#",
+            "##...",
+            "..##.",
+            "#.##.");
+        await Assert.That(set.Components(1).SequenceEqual(set.Components(Neighbours.Eight))).IsTrue();
+        await Assert.That(set.Components(1).Count).IsEqualTo(3);
+    }
+
+    [Test]
     public async Task Stretches_come_largest_first_then_by_middle_and_count_what_the_floor_leaves_out()
     {
         var cells = Columns.Of([new ColumnRect(20, 0, 22, 2), new ColumnRect(0, 0, 2, 2), new ColumnRect(0, 10, 3, 13), new ColumnRect(3, 13, 4, 14)]);
