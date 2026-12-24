@@ -98,7 +98,7 @@ public static class RoomFraming
     private static RoomFrame DefaultFrame(
         double x, double z, IReadOnlyList<AskedDoor> spawnDoors, HouseStyle? style)
     {
-        var (anchorX, anchorZ) = ObjectiveFootprint.AnchorCell(new Pt(x, 0, z));
+        var (anchorX, anchorZ) = RoomFrames.MarkerCorner(x, z);
         var room = RoomFrames.Default(x, z);
         var piece = room.Grown(1);
         IReadOnlyList<AskedDoor> doors = spawnDoors.Count > 0 ? spawnDoors : [new AskedDoor(Toward([new Rectangle(piece.MinX, piece.MinZ, piece.MaxX, piece.MaxZ)]))];
