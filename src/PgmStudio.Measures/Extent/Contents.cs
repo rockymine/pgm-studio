@@ -10,7 +10,7 @@ namespace PgmStudio.Measures;
 /// <param name="Piece">The piece that laid it.</param>
 public readonly record struct ForeignBlock(BlockPlace At, PieceId Piece);
 
-/// <summary>What the chests and the rooms of a map hold, what a piece lacks of its recipe, and how many separate groups a part has.</summary>
+/// <summary>What chests and rooms hold, what a piece lacks, which step laid most blocks, and how many groups a part has.</summary>
 public static class Contents
 {
     /// <summary>Every tile entity of the world, chunk by chunk.</summary>
@@ -38,6 +38,16 @@ public static class Contents
     /// <summary>The blocks <paramref name="piece"/> states that the world does not hold as stated, in the piece's order.</summary>
     public static IReadOnlyList<BlockPlace> Missing(VoxelWorld world, StatedPiece piece) =>
         [.. piece.Blocks.Where(block => world.GetBlock(block.X, block.Y, block.Z) != (block.Id, block.Data)).Select(block => new BlockPlace(block.X, block.Y, block.Z))];
+
+    /// <summary>The build step that laid most of <paramref name="blocks"/> with the first of its blocks, or null where none is recorded.</summary>
+    public static (string Step, BlockPlace Block)? LaidMost(WorldProvenance record, IEnumerable<BlockPlace> blocks) =>
+        MostOf(blocks.Select(block => (record.BlockAt(block.X, block.Y, block.Z)?.Laid.Name, block)));
+
+    /// <summary>The build step named for most blocks with its first block, by name on a tie, or null without one.</summary>
+    public static (string Step, BlockPlace Block)? MostOf(IEnumerable<(string? Step, BlockPlace Block)> blocks) =>
+        blocks.Where(laid => laid.Step is not null).GroupBy(laid => laid.Step!)
+            .OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => ((string, BlockPlace)?)(group.Key, group.First().Block)).FirstOrDefault();
 
     /// <summary>How many separate groups a part of the subject forms, or null for a subject off the ground's extent.</summary>
     public static int? Parts(Space space, Subject subject, string part)

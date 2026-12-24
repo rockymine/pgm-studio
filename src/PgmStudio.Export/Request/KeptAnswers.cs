@@ -35,12 +35,12 @@ internal static class KeptAnswers
         {
             var walk = MapWalk.Built(built, doc, documents);
             var answers = MapCriteria.Of(walk);
-            return new Walked(walk.Ground with { }, walk.Uneditable, walk.Eyes, walk.Unbreakable, answers);
+            return new Walked(walk.Ground with { }, walk.Uneditable, walk.Unbreakable, answers);
         });
-        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, kept.Eyes, built, kept.Unbreakable, documents), kept.Answers);
+        return (new MapWalk(doc, kept.Ground with { }, kept.Uneditable, built, kept.Unbreakable, documents), kept.Answers);
     }
 
-    private sealed record Walked(WalkGround Ground, Columns? Uneditable, GoalEyes? Eyes, Findings? Unbreakable, Findings Answers);
+    private sealed record Walked(WalkGround Ground, Columns? Uneditable, Findings? Unbreakable, Findings Answers);
 
     private sealed class World
     {

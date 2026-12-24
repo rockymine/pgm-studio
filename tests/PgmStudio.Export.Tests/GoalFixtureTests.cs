@@ -1,3 +1,6 @@
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
+using PgmStudio.Vocabulary;
 using PgmStudio.Build.Builder;
 using PgmStudio.Criteria;
 using PgmStudio.Analysis.Playability;
@@ -51,18 +54,17 @@ public sealed class GoalFixtureTests
     public async Task A_monument_on_an_enclosure_roof_is_under_open_sky_reached_from_beside_it_and_defended_by_its_owner()
     {
         var (walk, built) = Walked(Lane(50), 35);
-        var eyes = walk.Eyes!;
-        var spawns = NavPoints.Of(walk.Doc!, RegionFootprint.ReaderOf(walk.Doc!), walk.Ground.Bounds).Where(point => point.Kind == "spawn").ToList();
-        var ground = walk.Ground.Uncovered(eyes.Cover);
-        var monument = eyes.Goals.Single();
-        var read = GoalSight.Read(monument, ground, eyes.StopsSight, eyes.Stands, spawns);
+        var space = walk.Space!;
+        var (goal, team) = space.Goals.Single();
+        var sought = Lookout.Of(space, goal)!;
 
-        await Assert.That(read.Seat!.Value.Y).IsLessThanOrEqualTo(monument.Box.MinY);
-        await Assert.That(monument.Box.Contains(read.Seat.Value.X, monument.Box.MinY, read.Seat.Value.Z)).IsFalse();
-        await Assert.That(read.SkyWalk).IsEqualTo(0);
-        await Assert.That(read.Journeys.Select(journey => (journey.Team, journey.Attacks)))
-            .IsEquivalentTo([("red-team", true), ("blue-team", false)]);
-        var judged = CriteriaCatalogue.Judge(walk.Space!, GoalSightCriteria.GoalNearOpenSky);
+        await Assert.That(sought.Seat.Y).IsLessThanOrEqualTo(sought.Box.MinY);
+        await Assert.That(sought.Box.Footprint.Contains(sought.Seat.Cell)).IsFalse();
+        await Assert.That(sought.Outlook.SkyWalk).IsEqualTo(0);
+        await Assert.That(team).IsEqualTo("blue");
+        await Assert.That(Lookout.Walked(space, sought, space.Placed.Where(place => place.Word == PieceKinds.Spawn), WalkAim.Reach).Select(walked => walked.From.Team)).IsEquivalentTo(["red", "blue"]);
+        await Assert.That(Lookout.Approaches(space, goal, PieceKinds.Spawn).Single().From.Team).IsEqualTo("red");
+        var judged = CriteriaCatalogue.Judge(space, GoalSightCriteria.GoalNearOpenSky);
         await Assert.That(judged.Single().Met).IsTrue();
     }
 }
