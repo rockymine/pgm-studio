@@ -65,7 +65,7 @@ public static class ReaderTable
         Stated("cores", true, [PieceKinds.Marker], CoreMarkers),
         Stated("controlPoints", true, [PieceKinds.Marker], ControlPointMarkers),
         Stated("spawners", false, [PieceKinds.Spawner], Spawners),
-        Drawn("themes", false, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
+        Drawn("themes", true, [PieceKinds.Paint], map => Themes(map, PieceKinds.Paint, _ => true)),
         Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
         Prop(PieceKinds.Fluid),
@@ -77,9 +77,9 @@ public static class ReaderTable
         Prop(PieceKinds.Object),
         Prop(PieceKinds.Flora),
         Prop(PieceKinds.Cloud),
-        Drawn("themes", false, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
+        Drawn("themes", true, [PieceKinds.Snow], map => Themes(map, PieceKinds.Snow, theme => theme.Snow is not null)),
         Stated("observer", false, [PieceKinds.Observer], Observer),
-        Drawn("themes", false, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
+        Drawn("themes", true, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
         Drawn("biome", false, [PieceKinds.Biome], Biome),
     ];
 
@@ -114,8 +114,10 @@ public static class ReaderTable
         ? [new Piece(new PieceId(PieceKinds.Biome, PieceKinds.Biome, 0), Everywhere, Settings: field)] : [];
 
     private static IEnumerable<Piece> Themes(ReadMap map, string word, Func<TerrainTheme, bool> lays) =>
-        map.Options.Paint.Themes.Where(theme => lays(theme.Theme)).Select(theme =>
-            new Piece(new PieceId(word, theme.Name, 0), new Placement(default, Height.OnGround, Writes.Yield), Settings: map.Options.Paint));
+        from theme in map.Options.Paint.Themes
+        where lays(theme.Theme)
+        from image in map.Options.Paint.Images.Index()
+        select new Piece(new PieceId(word, theme.Name, image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: map.Options.Paint);
 
     private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool => RoomPieces.Of(map, wool));
 

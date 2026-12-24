@@ -1,6 +1,7 @@
 using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.World;
@@ -13,18 +14,24 @@ public readonly record struct BucketSpan(int YFloor, int YTop, TerrainBucket Buc
 /// <summary>One run of courses a column's paint decided: the lowest and highest course, its band, and whether the paint rule took it.</summary>
 public readonly record struct PaintedCourses(int Floor, int TopCourse, TerrainBucket Band, bool Ruled);
 
-/// <summary>What paints one cell: its theme, the turn of the symmetry image it lies on, its paint rules and the theme's name.</summary>
+/// <summary>What paints one cell: its theme, the image it lies on, its paint rules and the theme's name.</summary>
 /// <param name="Theme">What paints the column.</param>
-/// <param name="Turn">The turn of the symmetry image it lies on.</param>
+/// <param name="Image">The image whose piece paints it, 0 for the drawn one.</param>
 /// <param name="Rules">The paint rules laid over it, in order.</param>
 /// <param name="Name">The theme's name in the build record.</param>
 /// <param name="Over">What the painted shape stands on, or null for a whole column.</param>
-public readonly record struct CellPaint(TerrainTheme Theme, Turn Turn = Turn.None,
+public readonly record struct CellPaint(TerrainTheme Theme, int Image = 0,
                                         IReadOnlyList<PaintRule>? Rules = null, string Name = PieceDefaults.Theme, StoodOn? Over = null);
 
-/// <summary>What paints one column, with the cell its pattern samples at and the material a dropped patch takes.</summary>
+/// <summary>What paints one column.</summary>
+/// <param name="Column">The column's facts.</param>
+/// <param name="Sample">The column whose noise it shares.</param>
+/// <param name="Paint">What paints its cell.</param>
+/// <param name="Rule">The paint rule laid over its top courses, or null.</param>
+/// <param name="Top">The material a dropped patch takes, or null.</param>
+/// <param name="Turn">The turn of the piece that paints it.</param>
 public readonly record struct ColumnDecision(ColumnProfile Column, Column Sample, CellPaint Paint,
-                                             PaintRule? Rule, TerrainMaterial? Top);
+                                             PaintRule? Rule, TerrainMaterial? Top, Turn Turn = Turn.None);
 
 /// <summary>
 /// Terrain painting: dresses the raw stone a finished world exports —
@@ -40,45 +47,55 @@ public static class TerrainPainter
 {
     /// <summary>Paints the whole footprint with one theme.</summary>
     public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop, TerrainTheme theme,
-        Func<int, int, int>? teamDamageAt = null, Func<int, int, Column>? foldAt = null)
-        => Paint(world, record, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, foldAt);
+        Func<int, int, int>? teamDamageAt = null, Func<int, int, Column>? sampleOf = null)
+        => Paint(world, record, surfaceTop, (_, _) => new CellPaint(theme), teamDamageAt, sampleOf);
 
     /// <summary>Paint each layer against its own surface and theme, lowest layer first and pieces' layers ahead of the ground's.</summary>
     public static void Paint(VoxelWorld world, WorldProvenance record,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>> surfaceByLayer,
         Func<string, int, int, CellPaint> paintAt, Func<string, int, int, int>? teamDamageAt = null,
-        Func<int, int, Column>? foldAt = null,
+        Func<int, int, Column>? sampleOf = null,
         IReadOnlyDictionary<string, IReadOnlyDictionary<Column, int>>? floorByLayer = null,
-        IReadOnlySet<string>? pieceLayers = null, IReadOnlyList<GroundMove>? moves = null)
+        IReadOnlySet<string>? pieceLayers = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null)
     {
         foreach (var (layer, tops) in surfaceByLayer
                      .OrderBy(entry => pieceLayers?.Contains(entry.Key) == true ? 0 : 1)
                      .ThenBy(entry => Lowest(entry.Value)))
             Paint(world, record, tops, (x, z) => paintAt(layer, x, z),
-                  teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), foldAt,
-                  floorByLayer?.GetValueOrDefault(layer), moves);
+                  teamDamageAt is null ? null : (x, z) => teamDamageAt(layer, x, z), sampleOf,
+                  floorByLayer?.GetValueOrDefault(layer), moves, images);
     }
 
     private static int Lowest(IReadOnlyDictionary<Column, int> tops) =>
         tops.Count == 0 ? int.MinValue : tops.Values.Min();
 
-    /// <summary>Paint every stone block of a layer with its cell's theme, one step a theme, coloured by band and rule.</summary>
+    /// <summary>Paint every stone block of a layer, one step a theme and image.</summary>
+    /// <param name="world">The world painted.</param>
+    /// <param name="record">The log each step is appended to.</param>
+    /// <param name="surfaceTop">The first air course over each column.</param>
+    /// <param name="paintAt">What paints each cell.</param>
+    /// <param name="teamDamageAt">The team colour of each cell, or -1.</param>
+    /// <param name="sampleOf">The column each column shares its noise with.</param>
+    /// <param name="floorAt">The lowest course of each column, 0 where null.</param>
+    /// <param name="moves">What made the ground, in order.</param>
+    /// <param name="images">The frame of each image.</param>
     public static void Paint(VoxelWorld world, WorldProvenance record, IReadOnlyDictionary<Column, int> surfaceTop,
         Func<int, int, CellPaint> paintAt, Func<int, int, int>? teamDamageAt = null,
-        Func<int, int, Column>? foldAt = null,
-        IReadOnlyDictionary<Column, int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null)
+        Func<int, int, Column>? sampleOf = null,
+        IReadOnlyDictionary<Column, int>? floorAt = null, IReadOnlyList<GroundMove>? moves = null, IReadOnlyList<Frame>? images = null)
     {
         var team = teamDamageAt ?? ((_, _) => -1);
         var profile = new TerrainProfile(world, surfaceTop, floorAt);
-        var painted = new OrderedDictionary<string, OrderedDictionary<string, List<LaidBlock>>>();
-        var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt);
-        foreach (var (cell, whole) in Decide(profile, paintAt, team, foldAt))
+        var painted = new OrderedDictionary<PieceId, OrderedDictionary<string, List<LaidBlock>>>();
+        var own = new OwnCourses(world, moves ?? [], surfaceTop, paintAt, images);
+        foreach (var (cell, whole) in Decide(profile, paintAt, team, sampleOf, images))
         foreach (var (decided, from) in own.Split(cell, whole, team(cell.X, cell.Z), profile.Ground))
         {
             var bands = Courses(Resolve(decided.Column, decided.Paint.Theme), decided.Column, decided.Rule);
-            if (!painted.TryGetValue(decided.Paint.Name, out var parts)) painted[decided.Paint.Name] = parts = [];
+            var piece = new PieceId(PieceKinds.Paint, decided.Paint.Name, decided.Paint.Image);
+            if (!painted.TryGetValue(piece, out var parts)) painted[piece] = parts = [];
             foreach (var (y, id, data) in ColumnBlocks(cell.X, cell.Z, decided.Column, decided.Paint.Theme,
-                         team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Paint.Turn, decided.Rule,
+                         team(cell.X, cell.Z), decided.Sample, profile.Ground, decided.Turn, decided.Rule,
                          decided.Top))
             {
                 if (y < from) continue;
@@ -88,16 +105,19 @@ public static class TerrainPainter
                 // layer's pass writes straight through it.
                 var top = decided.Column.SurfaceTop - 1;
                 if (!OnBareStone.Holds(new MaskPosition(cell, decided.Sample, top, top - y, decided.Column.Slope,
-                        There: world.GetBlock(cell.X, y, cell.Z)))) continue;
+                        There: BlockRead.Of(world, cell.X, y, cell.Z).Block))) continue;
                 var part = PartAt(bands, y, decided.Rule);
                 if (!parts.TryGetValue(part, out var blocks)) parts[part] = blocks = [];
                 blocks.Add(new LaidBlock(cell.X, y, cell.Z, id, data));
             }
         }
-        foreach (var (theme, parts) in painted)
-            Commit.Write(world, record, BuildOperations.Paint, new PieceId(PieceKinds.Paint, theme, 0), [],
+        foreach (var (piece, parts) in painted)
+            Commit.Write(world, record, BuildOperations.Paint, piece, [],
                 [.. parts.Select(part => ((string?)part.Key, (IReadOnlyList<LaidBlock>)part.Value))]);
     }
+
+    /// <summary>The turn of the piece that lays <paramref name="paint"/>, none where no images are given.</summary>
+    internal static Turn TurnOf(IReadOnlyList<Frame>? images, in CellPaint paint) => images?[paint.Image].Turn ?? Turn.None;
 
     private static string PartAt(IReadOnlyList<PaintedCourses> runs, int y, PaintRule? rule)
     {
@@ -126,19 +146,20 @@ public static class TerrainPainter
     /// <summary>What paints each column of <paramref name="profile"/>, dropped patches settled (<see cref="SurfacePatches"/>).</summary>
     public static IEnumerable<KeyValuePair<Column, ColumnDecision>> Decide(
         TerrainProfile profile, Func<int, int, CellPaint> paintAt, Func<int, int, int> teamDamageAt,
-        Func<int, int, Column>? foldAt = null)
+        Func<int, int, Column>? sampleOf = null, IReadOnlyList<Frame>? images = null)
     {
         var decided = new List<KeyValuePair<Column, ColumnDecision>>();
         var patchColumns = new Dictionary<Column, PatchColumn>();
         foreach (var (cell, column) in profile.Columns())
         {
-            var sample = foldAt?.Invoke(cell.X, cell.Z) ?? cell;
+            var sample = sampleOf?.Invoke(cell.X, cell.Z) ?? cell;
             var paint = paintAt(cell.X, cell.Z);
+            var turn = TurnOf(images, paint);
             var rule = PaintRule.First(paint.Rules, cell, column, sample);
-            decided.Add(new(cell, new ColumnDecision(column, sample, paint, rule, null)));
+            decided.Add(new(cell, new ColumnDecision(column, sample, paint, rule, null, turn)));
             if (!column.Structure
                 && Choice(cell.X, cell.Z, column, paint.Theme, teamDamageAt(cell.X, cell.Z), sample, profile.Ground,
-                          paint.Turn, rule) is { } choice)
+                          turn, rule) is { } choice)
                 patchColumns[cell] = new PatchColumn(choice, paint.Theme, sample, rule?.Held ?? false);
         }
         var settled = SurfacePatches.Settle(patchColumns);
@@ -149,22 +170,17 @@ public static class TerrainPainter
             : entry);
     }
 
-    /// <summary>
-    /// The blocks one column paints, <b>top cell first</b>, as <c>(y, id, data)</c>. This is where a resolved
-    /// band becomes actual blocks, and it is deliberately the only such place: <c>Paint</c> walks the
-    /// whole sequence and writes it into the world, while a top-down preview takes the first element and
-    /// stops. Neither can resolve a cell differently from the other, and the preview pays one material
-    /// resolve per column rather than one per block — the difference between reading a footprint's surface
-    /// and building its every block to read one of them.
-    /// <para>What the world already holds is not consulted here: the caller applies the stone-only invariant,
-    /// because whether a cell may be overwritten is a fact about the world, not about the column.</para>
-    /// <para><paramref name="ground"/> is the painted layer's <see cref="TerrainProfile.Ground"/>, which a height
-    /// stack that follows the ground measures from; left null, such a stack reads world Y.
-    /// <paramref name="turn"/> is the cell's <see cref="CellPaint.Turn"/>. <paramref name="rule"/> is the paint
-    /// rule the column met, which lays its material over that many top courses of whatever band holds
-    /// them, bedrock aside. <paramref name="top"/> is the material a dropped patch takes: it stands in for
-    /// the rule's material where a rule is met, and for the top band's material where none is.</para>
-    /// </summary>
+    /// <summary>The blocks one column paints, top course first, over whatever the world holds there.</summary>
+    /// <param name="x">The column's east coordinate.</param>
+    /// <param name="z">The column's south coordinate.</param>
+    /// <param name="column">The column's facts.</param>
+    /// <param name="theme">What paints it.</param>
+    /// <param name="teamDamage">The team colour of the cell, or -1.</param>
+    /// <param name="sample">The column whose noise it shares, itself where null.</param>
+    /// <param name="ground">What a height stack measures from, world Y where null.</param>
+    /// <param name="turn">The turn of the piece that paints it.</param>
+    /// <param name="rule">The paint rule laid over its top courses, or null.</param>
+    /// <param name="top">The material a dropped patch takes, or null.</param>
     public static IEnumerable<(int Y, int Id, int Data)> ColumnBlocks(
         int x, int z, ColumnProfile column, TerrainTheme theme, int teamDamage = -1,
         Column? sample = null, SmoothedGround? ground = null, Turn turn = Turn.None,

@@ -14,7 +14,7 @@ public static class TerrainThemeScope
     /// <summary>What paints each cell of a layout.</summary>
     public static Func<string, int, int, CellPaint> ThemeAt(string layoutJson, string? placesJson = null) => PaintOf(layoutJson, placesJson).At;
 
-    /// <summary>The paint a layout states: its themes, and each cell's theme with the turn of its shape's copy.</summary>
+    /// <summary>The paint a layout states: its themes, and each cell's theme with the image of its shape there.</summary>
     /// <param name="layoutJson">The layout document.</param>
     /// <param name="placesJson">The places document, which a rule held to a place reads.</param>
     public static MapPaint PaintOf(string layoutJson, string? placesJson = null)
@@ -42,11 +42,11 @@ public static class TerrainThemeScope
         var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
 
         var symmetry = layout.Fold();
-        var turns = Enumerable.Range(0, symmetry.Order).Select(symmetry.ImageTurn).ToArray();
+        IReadOnlyList<Frame> frames = [default, .. symmetry.Copies];
         var images = symmetry.Order > 1 ? SketchRasterizer.GroundImages(layoutJson) : [];
         CellPaint Plain(string layer, int x, int z) =>
-            images.TryGetValue((layer, x, z), out var image) ? plain with { Turn = turns[image] } : plain;
-        if (shapeTheme.Count == 0) return new MapPaint(named, Plain);
+            images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
+        if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain);
 
         // A theme saying its edges are the ground's is composed against the map default, which is the board's
         // own answer to what its landmass looks like where it stops. Composed here rather than stored
@@ -61,16 +61,16 @@ public static class TerrainThemeScope
                 .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
                     new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
                     shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
-        var under = standing.Count == 0 ? cellToShape : SketchRasterizer.ShapeThemeOwners(layoutJson, without: StandsOnGround);
 
-        CellPaint Painted(Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> owners, string layer, int x, int z) =>
-            owners.TryGetValue((layer, x, z), out var owner) && shapeTheme.TryGetValue((layer, owner.Shape), out var theme)
-                ? new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), turns[owner.Image],
-                                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name,
-                                standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
-                                    ? new StoodOn(owner.Shape, Painted(under, layer, x, z), shapes) : null)
-                : Plain(layer, x, z);
-        return new MapPaint(named, (layer, x, z) => Painted(cellToShape, layer, x, z));
+        CellPaint Painted(IReadOnlyList<(string Shape, int Image)> owners, string layer, int x, int z)
+        {
+            if (owners is not [var owner, ..] || !shapeTheme.TryGetValue((layer, owner.Shape), out var theme)) return Plain(layer, x, z);
+            var stood = standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
+                ? new StoodOn(owner.Shape, Painted([.. owners.Where(under => !shapes.ContainsKey(under.Shape))], layer, x, z), shapes) : null;
+            return new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), owner.Image,
+                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name, stood);
+        }
+        return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z));
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
@@ -80,7 +80,7 @@ public static class TerrainThemeScope
     private static void PaintEnclosures(
         string layoutJson,
         Dictionary<(string Layer, string Shape), (string Name, TerrainTheme Theme)> shapeTheme, HashSet<(string Layer, string Shape)> madeOf,
-        Dictionary<(string Layer, int X, int Z), (string Shape, int Image)> cellToShape)
+        Dictionary<(string Layer, int X, int Z), IReadOnlyList<(string Shape, int Image)>> cellToShape)
     {
         foreach (var copies in SketchRasterizer.Enclosures(layoutJson).GroupBy(enclosure => enclosure.PartsLayer))
         {
@@ -93,7 +93,7 @@ public static class TerrainThemeScope
             }
             foreach (var (copy, image) in copies.Select((copy, image) => (copy, image)))
                 foreach (var (layer, (x, z)) in copy.PieceCells)
-                    cellToShape.TryAdd((layer, x, z), (owner, image));
+                    cellToShape.TryAdd((layer, x, z), [(owner, image)]);
         }
     }
 
@@ -202,8 +202,9 @@ public static class TerrainThemeScope
         }
 
         var owned = new Dictionary<(string Layer, string Shape), List<Column>>();
-        foreach (var ((layer, x, z), (shape, _)) in SketchRasterizer.ShapeThemeOwners(layoutJson))
+        foreach (var ((layer, x, z), owners) in SketchRasterizer.ShapeThemeOwners(layoutJson))
         {
+            var shape = owners[0].Shape;
             if (!watched.ContainsKey((layer, shape))) continue;
             if (!owned.TryGetValue((layer, shape), out var cells)) owned[(layer, shape)] = cells = [];
             cells.Add((x, z));

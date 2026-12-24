@@ -14,16 +14,18 @@ internal sealed class OwnCourses
     private readonly VoxelWorld _world;
     private readonly IReadOnlyDictionary<Column, int> _tops;
     private readonly Func<int, int, CellPaint> _paintAt;
+    private readonly IReadOnlyList<Frame>? _images;
 
     /// <summary>Reads what each shape that stands on ground added to the columns of a layer.</summary>
     /// <param name="world">The world before its paint.</param>
     /// <param name="moves">What made the ground, in order.</param>
     /// <param name="tops">The first air course over each column of the layer.</param>
     /// <param name="paintAt">What paints each cell of the layer.</param>
+    /// <param name="images">The frames of the paint pieces.</param>
     public OwnCourses(VoxelWorld world, IReadOnlyList<GroundMove> moves, IReadOnlyDictionary<Column, int> tops,
-        Func<int, int, CellPaint> paintAt)
+        Func<int, int, CellPaint> paintAt, IReadOnlyList<Frame>? images = null)
     {
-        (_world, _tops, _paintAt) = (world, tops, paintAt);
+        (_world, _tops, _paintAt, _images) = (world, tops, paintAt, images);
         if (tops.Keys.Select(cell => paintAt(cell.X, cell.Z).Over).FirstOrDefault(over => over is not null) is not { Standing: var standing }) return;
         foreach (var move in moves)
         {
@@ -64,7 +66,7 @@ internal sealed class OwnCourses
                 lowest = own.Highest + 1;
                 yield return (part, lowest);
             }
-            part = Under(over.Standing[shape].Paint with { Turn = whole.Paint.Turn });
+            part = Under(over.Standing[shape].Paint with { Image = whole.Paint.Image });
             lowest = own.Lowest;
             yield return (part, lowest);
         }
@@ -73,10 +75,10 @@ internal sealed class OwnCourses
         ColumnDecision Under(CellPaint paint)
         {
             var top = BlockRead.Top(_world, cell.X, cell.Z, lowest - 1) is { } solid ? solid.At.Y + 1 : 0;
-            var covered = top == lowest && TerrainPainter.ColumnBlocks(cell.X, cell.Z, part.Column, part.Paint.Theme, teamDamage, whole.Sample, ground, part.Paint.Turn)
+            var covered = top == lowest && TerrainPainter.ColumnBlocks(cell.X, cell.Z, part.Column, part.Paint.Theme, teamDamage, whole.Sample, ground, part.Turn)
                 .Any(block => block.Y == lowest && TerrainProfile.Covers(block.Id));
             var column = whole.Column with { SurfaceTop = top, Covered = covered, Structure = false };
-            return new ColumnDecision(column, whole.Sample, paint, PaintRule.First(paint.Rules, cell, column, whole.Sample), null);
+            return new ColumnDecision(column, whole.Sample, paint, PaintRule.First(paint.Rules, cell, column, whole.Sample), null, TerrainPainter.TurnOf(_images, paint));
         }
     }
 

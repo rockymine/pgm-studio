@@ -840,7 +840,7 @@ public sealed class TerrainPatternsTests
     {
         var (world, tops) = Board();
         Func<int, int, Column> fold = new Fold(FoldMode.MirrorZ, 6, 6).Canonical;
-        TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned(), foldAt: fold);
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, Patterned(), sampleOf: fold);
 
         for (var x = 0; x < 12; x++)
         for (var z = 0; z < 6; z++)

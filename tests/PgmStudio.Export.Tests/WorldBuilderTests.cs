@@ -252,7 +252,7 @@ public sealed class WorldBuilderTests
 
         await Assert.That(steps.Select(step => step.Piece).Where(piece => !listed.Contains(piece) && !listed.Contains(parts.GetValueOrDefault(piece)))).IsEmpty();
         await Assert.That(steps.Where(step => step.Piece.Kind is PieceKinds.Paint or PieceKinds.Carve or PieceKinds.Snow).Select(step => step.Piece.ToString()))
-            .IsEquivalentTo(new[] { "paint:snowy#0", "paint:rocky#0", "paint:material:c#0", "carve:adit#0", "snow:snowy#0" });
+            .IsEquivalentTo(new[] { "paint:snowy#0", "paint:snowy#1", "paint:rocky#0", "paint:material:c#0", "carve:adit#0", "snow:snowy#0", "snow:snowy#1" });
     }
 
     [Test]

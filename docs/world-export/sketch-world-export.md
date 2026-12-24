@@ -146,9 +146,9 @@ Then the shape that holds a column at the end takes it back.
 empty in the finished ground has no step. A shape on the layers of a thing is not logged as
 drawn, since the thing is still seated on the ground.
 
-**The paint is a step for each theme of a layer.** Its piece is `paint:<theme>`: a theme id the layout names, the map
-default's id or `default`, or `material:<shape>` for a shape stating what it is made of. Its parts are the bands and
-paint rules, such as `surface rule scree`. A course the paint left stone is coloured by it too.
+**The paint is a step for each theme and team image of a layer.** Its piece is `paint:<theme>#<image>`: a theme id the
+layout names, the map default's id or `default`, or `material:<shape>` for a shape stating what it is made of. Its parts
+are the bands and paint rules, such as `surface rule scree`. A course the paint left stone is coloured by it too.
 
 **The record file holds the pieces and the steps and nothing else.** `pieces` lists every thing that was placed, in the
 order it was laid (`WorldProvenance.Pieces`): its kind, unit and image, the column, turn and height it stands at, the
