@@ -30,13 +30,10 @@ public static class SizeCriteria
         "A house covers at most 192 columns.", Subject.Region(LayoutRoles.HouseGround), new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count),
         Limit.Most(nameof(LargestHouse), LargestHouse, MeasureUnit.Columns)) with { Alias = HousePropRules.PastCap };
 
-    /// <summary>The fewest blocks across a placed house.</summary>
-    public const int HouseLeast = 5;
-
     /// <summary>A placed house is at least 5 blocks across.</summary>
     public static readonly Criterion HouseWideEnough = new("house wide enough", CriteriaGroups.Pieces,
         "A placed house is at least 5 blocks across.", Subject.Region(LayoutRoles.HousePlan), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least), Severity.Decline,
-        [Limit.Least(nameof(HouseLeast), HouseLeast, MeasureUnit.Blocks)], Alias: DressingRules.FootprintFloor);
+        [Limit.Least("house width", RoomFrames.LeastSpan, MeasureUnit.Blocks)], Alias: DressingRules.FootprintFloor);
 
     /// <summary>Every piece fits between the bottom and the top of the world.</summary>
     public static readonly Criterion PieceInsideWorld = Criterion.Complaint("piece inside world", CriteriaGroups.Pieces,

@@ -62,7 +62,7 @@ public sealed class SpawnPadTests
     [Test]
     public async Task Ground_too_small_for_any_pad_has_none()
     {
-        await Assert.That(SpawnPad.Fit(10, 10, new ColumnRect(10, 10, 11, 11), PadUse.Standing)).IsNull();
+        await Assert.That(SpawnPad.Fit(10, 10, new ColumnRect(10, 10, 10, 11), PadUse.Standing)).IsNull();
     }
 
     // ── open ground ─────────────────────────────────────────────────────────────────────────────────────

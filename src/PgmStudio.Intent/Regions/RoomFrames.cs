@@ -92,7 +92,7 @@ public static class RoomFrameRules
         Name = "iron does not fit", Group = CriteriaGroups.Pieces)]
     public const string IronFit = "WX8";
 
-    /// <summary>A house bound to a room is more than 20 blocks tall on a 6 by 6 footprint.</summary>
+    /// <summary>A house bound to a room is more than 20 blocks tall on a 5 by 5 footprint.</summary>
     /// <remarks>Either delete a storey from <c>storeys</c>, or change the <c>roof.pitch</c> of the house, until the
     /// house is at most 20 blocks tall.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Style, RuleConcern.Structure, RuleConcern.Objective)]
@@ -186,20 +186,13 @@ public static class RoomFrames
     /// measured out from.</summary>
     public const int PadSpan = 2;
 
-    /// <summary>The span a room's shell and its default footprint are sized from, in blocks.</summary>
-    public const int MinFootprintSpan = 4;
-
-    /// <summary>The span a room, a house and a wing are held to across the shorter side, in blocks.</summary>
+    /// <summary>The least blocks across the shorter side of a room, a house and a wing.</summary>
     public const int LeastSpan = 5;
 
     /// <summary>The narrowest wing that has an inside: two walls and one block between them.</summary>
     public const int LeastWing = 3;
 
-    /// <summary>The largest building a role piece may raise, in blocks square (the author's number). It is a
-    /// hall a player crosses; past it the room is a field with a roof. The other end of
-    /// <see cref="MinFootprintSpan"/>, and it lives here for the same reason: the frame is resolved in this
-    /// project, and a cap stated where only the plan can reach it is a cap a hand-authored intent never
-    /// meets.</summary>
+    /// <summary>The most blocks across the building of a room.</summary>
     public const int FootprintCap = 20;
 
     /// <summary>The largest protection region a role piece may be, in blocks, across its short axis and along
@@ -210,18 +203,8 @@ public static class RoomFrames
     /// <summary>Clear floor kept between the pad and every wall (WX4).</summary>
     public const int PadWallClearance = 1;
 
-    /// <summary>What a wall costs a footprint on each axis: the one course it stands in, on both sides.
-    /// <see cref="MinFootprintSpan"/> already carries the pad and the clearance it keeps, so a shell adds only
-    /// the courses — which is the whole difference between the two minimums (WX2).</summary>
-    public const int WallCost = 2;
-
-    /// <summary>The smallest footprint a room may take (WX2): <see cref="MinFootprintSpan"/> on open ground,
-    /// and that plus what a wall costs where a shell stands over it — <b>6×6</b>, a 4×4 interior that still
-    /// seats four corner monuments, the chest stacks and a pad.</summary>
-    public static int MinSpan(bool walled) => MinFootprintSpan + (walled ? WallCost : 0);
-
-    /// <summary>Whether a footprint is too small to hold a room, or its shell where <paramref name="walled"/>.</summary>
-    public static bool FootprintTooSmall(ColumnRect footprint, bool walled) => footprint.ShortSide < MinSpan(walled);
+    /// <summary>Whether a footprint is under <see cref="LeastSpan"/> across.</summary>
+    public static bool FootprintTooSmall(ColumnRect footprint) => footprint.ShortSide < LeastSpan;
 
     /// <summary>The clean floor a piece keeps between its edge and the room it carries, on every side but
     /// the one the door opens through (WX1).</summary>
@@ -263,7 +246,7 @@ public static class RoomFrames
         for (var gap = DefaultDoorGap; gap > DefaultGap; gap--)
         {
             var candidate = With(gap);
-            if (!FootprintTooSmall(candidate, walled)
+            if (!FootprintTooSmall(candidate)
                 && Seats(candidate, markerX, markerZ, walled)) return candidate;
         }
         return With(DefaultGap);
@@ -336,7 +319,7 @@ public static class RoomFrames
         // a refusal: its pad, chests and monuments are what a room is, and they need the same floor either
         // way — so the building is simply not there and the rest is. WX2 therefore refuses one span only, the
         // room's own, and a bound shell that could not stand is the caller's to report (it reads Wall).
-        var wall = shellBound && !FootprintTooSmall(room, walled: true) ? 1 : 0;
+        var wall = shellBound && !FootprintTooSmall(room) ? 1 : 0;
 
         if (piece.MarginRound(room) < 0)
         {
@@ -380,7 +363,7 @@ public static class RoomFrames
         foreach (var asked in doors)
         {
             var (side, run) = (room.Along(asked.Edge), room.Grown(-wall).Along(asked.Edge));
-            var width = DoorWidth(run.Length, doorWidth);
+            var width = wall == 0 ? DoorWidth(run.Length, doorWidth) : Math.Min(DoorWidth(run.Length, doorWidth), run.Length - 2);
             var lo = asked.Along is { } along
                 ? (int)Math.Round(along - width / 2.0, MidpointRounding.AwayFromZero) is var ideal && along >= side.Min && along <= side.Max
                     ? run.Nearest(ideal, width)

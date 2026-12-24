@@ -125,7 +125,7 @@ public static class Composer
 
         plan.Spawns.Add(new SpawnMarker(unit.Spawn.RectId, MarkerOffset(unit.Spawn, plan.Cell), unit.SpawnFacing));
         foreach (var wool in unit.Wools)
-            plan.Wools.Add(new WoolMarker(wool.RectId, MarkerOffset(wool, plan.Cell)));
+            plan.Wools.Add(new WoolMarker(wool.RectId));
         foreach (var wall in walls)
             plan.Walls.Add(new BoardWall(wall.Outer, wall.Inner));
 

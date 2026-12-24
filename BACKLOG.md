@@ -513,6 +513,14 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
       places in Pgm ask it: `RegionBoundsDeriver` for the bounds of a mirror region and `MapParser` for the block a monument
       stands on. For a mirror at an angle they differ in the last digits, which decides a block whose centre lies on an edge.
       A board's own symmetry asks `Fold`, not these. Keep one, and list the monuments and bounds of stored maps that move.
+- [ ] **G306 — The gate asks for the size of a room as a criterion.** `BoardGate.Dropping` picks one finding of `RoomCheck` by its
+  rule beside the criteria of `Asked`. Let the space of `BoardReading` carry the stated rectangles of the rooms, ask
+  `SizeCriteria.RoomWideEnough` in `Asked`, and take the pick out.
+- [ ] **G305 — Two teams of a four-team board share ground.** The composer turns one team's ground by a quarter and never asks
+  whether the images touch. On 9 of 40 four-team boards a wool room lies against another team's ground or over it: 30 players
+  seed 5 lays two teams' wool rooms over each other by 8 by 8 blocks. Drop such an attempt in `BoardGate`, on a criterion
+  that keeps the ground of two teams apart; the author says how far. No board of the library has four teams.
+  `docs/tools/generator.md`.
 - [ ] **G303 — One fixture too many.** Fold the fixture `two-teams-one-wool` into `two-teams-two-wools`.
 - [ ] **RP146 — An imported map's includes are not stored.** `Serializer.ToDict` writes no includes key, so a
   stored map's XML is composed without the `<include>`s its source named, and `XmlChecks.UnresolvedIncludes`
@@ -544,6 +552,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   high half to 13 at (-16, 4) to (-11, 4). The room then stands 3 blocks over the ground beside it and the finding comes
   back. Find why a Level lifts ground that stands at its height already. Then hold with a test that the suggested edit
   clears the finding (`WorldBuilderTests`, the bench test, stops short of that). `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE286 — The move suggested for a goal's chest names a prop that is not there.** `Clearing.Move` writes
+  `dressing.props[core:added-1]` for the chest the build adds beside a goal, and the layout holds no prop of that id.
+  On 78 stored boards "chest off goal" and "chest off goal marker" carry 90 such suggestions. Suggest only a change to a
+  field the document has. `docs/world-export/sketch-world-export.md`.
 
 - [ ] **WE263 — The rim of an enclosure is one piece per image.** `RimRecipe` lays the bedrock round every image as one stamp
   under `enclosure:<id>#0`, because the ground parts of an enclosure share that id over all its images. Every other recipe

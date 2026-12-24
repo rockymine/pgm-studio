@@ -1,7 +1,10 @@
 using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
 using PgmStudio.Tests;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests.Composition;
 
@@ -18,6 +21,18 @@ public sealed class BoardGateTests
                 await Assert.That(SketchMeasures.Failed(ComposedBoards.SpaceOf(stages), BoardGate.Asked)).IsEmpty();
                 await Assert.That(BoardGate.Dropping(stages.Plan, stages.Unit, stages.Plan.Cell)).IsNull();
             }
+    }
+
+    /// <summary>Two doors on opposite sides leave a room 8 blocks deep a house 4 across.</summary>
+    [Test]
+    public async Task A_room_too_small_for_its_house_drops_the_board()
+    {
+        var stages = Composer.ComposeStages(new ComposeRequest(12, seed: 1));
+        var (plan, room) = (stages.Plan, stages.Plan.Rects.Single(rect => rect.Id == stages.Plan.Wools[0].RectId).Rect);
+        await Assert.That(BoardGate.Dropping(plan, stages.Unit, plan.Cell)).IsNull();
+
+        plan.Rects.Add(new BoardRect("behind", PieceRoles.Piece, new ColumnRect(room.MinX, room.MaxZ, room.MaxX, room.MaxZ + room.Depth)));
+        await Assert.That(BoardGate.Dropping(plan, stages.Unit, plan.Cell)?.Rule).IsEqualTo(RoomFrameRules.FootprintTooSmall);
     }
 
     [Test]

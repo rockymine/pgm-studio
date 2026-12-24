@@ -9,6 +9,7 @@ using PgmStudio.Build.Sketch;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
+using PgmStudio.Intent;
 using PgmStudio.Pgm;
 
 namespace PgmStudio.Export.Tests;
@@ -118,6 +119,13 @@ public class BrowserGeometryTests
 
     public static IEnumerable<string> Scripts() =>
         Directory.EnumerateFiles(Folder(), "*.json").Select(path => Path.GetFileNameWithoutExtension(path)).Order(StringComparer.Ordinal);
+
+    [Test]
+    public async Task The_editor_holds_a_house_to_the_least_span_of_the_studio()
+    {
+        var script = Path.Combine(Folder(), "..", "..", "..", "src", "PgmStudio.Client", "wwwroot", "js", "studio", "shared", "building.js");
+        await Assert.That(File.ReadLines(script)).Contains($"export const MIN_FOOTPRINT_SPAN = {RoomFrames.LeastSpan};");
+    }
 
     [Test]
     [MethodDataSource(nameof(Scripts))]

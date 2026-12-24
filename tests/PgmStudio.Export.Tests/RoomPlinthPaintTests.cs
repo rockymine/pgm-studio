@@ -133,7 +133,7 @@ public sealed class RoomPlinthPaintTests
         var framed = intent with
         {
             Wools = [.. intent.Wools!.Select((w, i) => i == 0
-                ? w with { House = RoomHouse.Over(new Rectangle(23, 50, 28, 55)) } : w)],
+                ? w with { House = RoomHouse.Over(new Rectangle(23, 50, 27, 54)) } : w)],
         };
         var built = WorldBuilder.Build(doc.ToJsonString(), framed);
         var frame = RoomFraming.WoolFrame(framed.Wools![0], HouseStyle.Wool);
@@ -145,12 +145,12 @@ public sealed class RoomPlinthPaintTests
         var raw = RawStoneIn(built.World, floor, frame.MinX, frame.MinZ, frame.MaxX, frame.MaxZ);
         await Assert.That(raw).IsEqualTo(0);
 
-        // What is there instead: twenty-five cells of the board's own ground, with the room's 3×3 wool pad
-        // set into it. Before the plinth was folded in, twelve of the sixteen were raw stone.
+        // What is there instead: sixteen cells of the board's own ground, with the room's 3×3 wool pad
+        // set into it.
         var course = frame.Footprint.Cells()
             .CountBy(cell => built.World.GetBlock(cell.X, floor, cell.Z))
             .ToDictionary();
-        await Assert.That(course[(Quartz, 0)]).IsEqualTo(16);
+        await Assert.That(course[(Quartz, 0)]).IsEqualTo(7);
         await Assert.That(course[(Blocks.Wool, WoolColors.DamageOf("red"))]).IsEqualTo(9);
     }
 }

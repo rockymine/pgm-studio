@@ -1681,7 +1681,7 @@ inside its box.
 
 **A room's house is shaped where the room is placed.** Picking a wing of a room's building in Layout shows the
 transform box on that wing and the round insert marker on its free walls, the gestures a dressed house takes in
-Decoration (`RoomHouseController`): a corner or an edge drags to resize the wing, held to 4 blocks across and to
+Decoration (`RoomHouseController`): a corner or an edge drags to resize the wing, held to 5 blocks across and to
 the room's region, and a press on the marker adds a wing along that wall, 5 blocks deep and shrunk to
 fit the region, or says there is no room for one. The rail lists the wings with the room's own first, which stays;
 deletes any other the rest still meet through; sets the picked wing's **Storeys**, **Roof**, **Ridge** and whether its
@@ -2321,7 +2321,7 @@ picks that point, and `Delete` takes it out while a ring keeps three and a route
 
 **A building grows a wing the way an outline grows a point.** A picked building shows the outline editor's round
 insert marker at the middle of the free wall nearest the pointer — a run of wall no other wing stands against, at
-least 4 blocks long — and a press on it adds a wing along that wall, the wall's length and 5 blocks deep, shrunk
+least 5 blocks long — and a press on it adds a wing along that wall, the wall's length and 5 blocks deep, shrunk
 short of any building it would run into (`shared/building.js`). The new wing is picked, and the transform box on it —
 a grip on each corner, and a handle along each edge that shows while the pointer is on it — resizes it; a drag
 never adds one, and a press inside another wing picks that one. The inspector lists the wings, deletes any but the last or one the others meet
