@@ -60,7 +60,6 @@ public sealed class MapExportEndpoint(
             return;
         }
 
-        // What the playability gate remarked on, before a byte of the body is written.
         Complaints.Add(HttpContext, result.Remarks ?? []);
 
         // Non-sketch maps: XML only (they already ship a real world).
@@ -71,10 +70,6 @@ public sealed class MapExportEndpoint(
             await HttpContext.Response.WriteAsync(result.Xml!, ct);
             return;
         }
-
-        // What the build did not place, before a byte of the zip is written: a header cannot be set after the
-        // response has started, and this is the route where props actually drop.
-        Complaints.Add(HttpContext, result.World.Declines);
 
         // The picture a server shows the map by, or the reason the zip goes without it.
         var (picture, missing) = await MapPicture.DrawAsync(

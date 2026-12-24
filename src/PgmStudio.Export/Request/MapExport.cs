@@ -122,7 +122,7 @@ public static class MapExport
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null)
     {
-        var gates = new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk);
+        var gates = new ExportGates(CheckStation.World, CheckStation.Document, CheckStation.Xml, CheckStation.Walk) { Build = built.Declined ?? [] };
         var documents = new MapDocuments(intent, layoutJson, placesJson);
         if (built.Ended is { } ended)
         {
@@ -149,7 +149,7 @@ public static class MapExport
             (ExportGates.Documents, DocumentCheck.Statements(documents).AsComplaints())]);
         gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
             Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
-        gates.Walk = MapWalk.Built(built, doc);
+        gates.Walk = MapWalk.Built(built, doc, documents);
         gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, gates.Walk));
     }
 
