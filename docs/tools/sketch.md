@@ -1656,7 +1656,7 @@ show). Each is read from the intent by the piece's id and written through `PATCH
 image takes — a goal's structure is the same goal for every team, a control point's pad and capture the same
 point on every image — while a name and a colour are set on the named image alone, and a spawn's facing turns its
 images the way a turn does; a field put back to its default writes null. Under the settings a piece with a
-stamp to switch carries a **Stamps** section, a box per stamp its kind has — a goal's marker, kit pairing and
+stamp to switch carries a **Stamps** section, a box per stamp its kind has — a goal's marker, chest, kit pairing and
 float check, a wool room's marker, chests and redstone line, a control point's marker, a build area's outline, a wall's bedrock —
 each written as a setting under its `StampSwitches` word with a flag, and stored in the piece's `stampsOff`
 (`docs/world-export/sketch-world-export.md` §5a). A destroyable made of gold for every team, and a control point
@@ -2349,6 +2349,21 @@ stated: a claiming stroke holds the cells it covers, so a tree or an object keep
 planted over. It is not a claim that players walk here — a protected verge and a road are the same
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
 
+**A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, a
+monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
+named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
+corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
+(`DR-END`) names each end that stops short with the nearest place and the blocks between.
+
+**A road repaints the ground and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
+boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
+are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them, and
+`path over nothing built` asks the built map the same.
+
+**A road does not cross water or lava.** It paves the bank and stops at the first column of water. The complaint `road stays dry`
+names the water, the blocks not laid and how many of the water's columns the road would take away. Lead the road round a pond, or
+state a bridge over a river as an object. The complaint goes once the bridge stands there.
+
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points
 mean — a `channel` strokes them as a centerline and takes its width from `radius`, a `pool` closes them into a
@@ -2619,7 +2634,7 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 | Field | Takes | Says |
 |---|---|---|
 | `label` | `house`, `tree`, `boulder` or `object`, absent `object` | what it is; the build record lists its pieces under this kind, and the criteria of the kind are asked of it |
-| `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name |
+| `parts` | a list of `{name, blocks}` | what it is built of; the record keeps each block under its part's name, and a road may end at a part named `door` of an `object` |
 | `blocks` | rows of `[x, y, z, id, data]` | the blocks in the recipe's own frame: 0, 0 is the anchor, `y` 0 stands on the ground, facing north |
 | `builder` | a Minecraft name | who built it, credited in `map.xml` |
 | `cut` | `{world, x, y, z, at}` | where in a world it was taken from |
@@ -2682,7 +2697,7 @@ trunk`). A trunk block in the ground is a complaint (`trunk over the ground`), a
 other pieces (`tree keeps its crown`). The foot may stand in the ground.
 
 **A cloud and a goal marker stand clear of the ground.** A cloud floats at the course its `height` states, and a goal marker hangs
-`BuildCeiling.MarkerOver` (5) blocks over the build ceiling. Both are pieces of the build record like any thing. Their height
+`BuildCeiling.MarkerOver` (5) blocks over the build ceiling, the stated or the measured one, whichever is higher. Both are pieces of the build record like any thing. Their height
 difference to the ground (`HeightDifference`, measured from the record) is positive, so every read takes them alike:
 the top-down picture reads the column under them, and the walk takes their blocks as a prop's and never as ground. The
 criteria `cloud over ceiling` and `marker over ceiling` (`DR-SKY`) complain where the lowest block lies at the map's max build height or under it.

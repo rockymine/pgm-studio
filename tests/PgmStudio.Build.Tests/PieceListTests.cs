@@ -260,7 +260,7 @@ public sealed class PieceListTests
     {
         var map = PieceReader.Read(new MapIntent(), Options(Fold.None) with { StopAfter = BuildStages.Ground }, BuildGround.Of([]));
         await Assert.That(map.Pieces.Select(piece => piece.Id)).Contains(GroundPieces.Rest);
-        await Assert.That(WorldBuilder.BuildOn(map).Standing.BuiltHeight).IsEqualTo(BuildCeiling.OverGround);
+        await Assert.That(WorldBuilder.BuildOn(map).Standing.MeasuredCeiling).IsEqualTo(BuildCeiling.OverGround);
     }
 
     [Test]

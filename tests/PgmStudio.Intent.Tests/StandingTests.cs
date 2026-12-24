@@ -96,7 +96,7 @@ public sealed class StandingTests
     [Test]
     public async Task A_built_world_has_build_rules_and_the_height_it_was_built_to()
     {
-        var built = new Standing(Board(), new WorldProvenance()) { BuiltHeight = 40 };
+        var built = new Standing(Board(), new WorldProvenance()) { MeasuredCeiling = 40 };
 
         await Assert.That(built.Build).IsNotNull();
         await Assert.That(built.MaxHeight).IsEqualTo(40);

@@ -188,14 +188,14 @@ public static class ReaderTable
             Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal))));
     });
 
-    private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => !goal.Grounded)
+    private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => !goal.Grounded && StampSwitches.On(goal.StampsOff, StampSwitches.Loot))
         .Select(goal => DefenceChest(map, goal.Stamp, FootprintOf(goal), goal.Layer));
 
     private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Select(core =>
         new Piece(core.Stamp, new Placement(GoalFrame(map, core.Stamp, FootprintOf(core)), new Height.Area(core.Float)),
             Settings: new CoreSettings(core.Size, core.Height, core.Shell, core.OpenTop, core.Layer)));
 
-    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? [])
+    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? []).Where(core => StampSwitches.On(core.StampsOff, StampSwitches.Loot))
         .Select(core => DefenceChest(map, core.Stamp, FootprintOf(core), core.Layer));
 
     private static IEnumerable<Piece> ControlPoints(ReadMap map) => (map.Intent.ControlPoints ?? []).Select(point =>
