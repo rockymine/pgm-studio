@@ -93,7 +93,7 @@ public sealed class ExportGateChainTests
         var result = MapExport.BuildAndWrite(Doc(), TwoIslands, Intent());
 
         await Assert.That(result.Refusal).IsNotNull();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("the map cannot be played");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("everything reached");
         await Assert.That(result.Refusal!.Findings.Single().Rule).IsEqualTo("EX1");
     }
 
@@ -105,7 +105,7 @@ public sealed class ExportGateChainTests
         var result = MapExport.BuildAndWrite(Doc("not-a-real-mode"), TwoIslands, Intent());
 
         var rules = result.Refusal!.Findings.Select(finding => finding.Rule).ToList();
-        await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode; the map cannot be played");
+        await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode; everything reached");
         await Assert.That(rules).Contains(ObjectiveRules.UnknownGamemode);
         await Assert.That(rules).Contains(ExportRules.NotTraversable);
         await Assert.That(result.Refusal!.Findings.All(finding => finding.Refuses)).IsTrue();
@@ -238,7 +238,7 @@ public sealed class ExportGateChainTests
             (ExportGates.Play, new([Fails("ground off ways", "map", "drawn"), Fails("land in one piece", "map", "refused", Severity.Refusal)])),
             (ExportGates.Documents, new([Fails("lane length", "lane 1", "drawn"), Fails("lane length", "lane 2", "drawn alone")])),
         ]);
-        gates.Walked([("criteria", new([Fails("ground off ways", "map", "built"), Fails("lane length", "lane 1", "built"), Fails("land in one piece", "map", "built")]))]);
+        gates.Walked(new([Fails("ground off ways", "map", "built"), Fails("lane length", "lane 1", "built"), Fails("land in one piece", "map", "built")]));
 
         await Assert.That(gates.Raised.Select(finding => (finding.Name, finding.Message))).IsEquivalentTo([
             ("land in one piece", "refused"), ("lane length", "drawn alone"),
@@ -345,7 +345,7 @@ public sealed class ExportGateChainTests
     {
         var cut = MapExport.BuildAndWrite(Doc(), TwoIslands, FlagIntent());
 
-        await Assert.That(cut.Refusal?.Error).IsEqualTo("the map cannot be played");
+        await Assert.That(cut.Refusal?.Error).IsEqualTo("everything reached");
         await Assert.That(cut.Refusal!.Findings.Single().Subjects!).Contains("flagPost:0-0#0");
 
         var joined = MapExport.BuildAndWrite(Doc(), OneIsland, FlagIntent());

@@ -11,37 +11,19 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
-/// <summary>Every criterion of the catalogue judged on one built map, and the walk checks that raise each failing one as a finding.</summary>
+/// <summary>Every criterion of the catalogue judged on one built map, each failing judgement raised as a finding.</summary>
 public static class MapCriteria
 {
-    /// <summary>The gate every refusing criterion answers under.</summary>
-    public const string CannotBePlayed = "the map cannot be played";
+    /// <summary>What a finished map breaks: every failing criterion, and every goal the block rules keep from being broken.</summary>
+    public static Findings Of(MapWalk walk) => new([.. Failing(walk), .. WoolRooms(walk), .. walk.Unbreakable ?? Findings.None]);
 
-    /// <summary>Every failing judgement that refuses the map, or the refusal that ended its build.</summary>
-    [Check(CheckStation.Walk, Gate = CannotBePlayed, Order = 0)]
-    public static IEnumerable<Finding> Refusing(MapWalk walk) =>
-        walk.BuiltWorld?.Ended is { } ended ? ended.Findings : Failing(walk, criterion => criterion.Verdict == Severity.Refusal);
-
-    /// <summary>Every wool room is found and stood at, its walk to open sky asked where no enclosure laid its roof.</summary>
-    [Check(CheckStation.Walk, Gate = "goals are found", Order = 1)]
-    public static IEnumerable<Finding> GoalsAreFound(MapWalk walk) =>
-        walk is not { Space: { } space, BuiltWorld: { Ended: null, Intent.Wools: { Count: > 0 } wools } } ? Findings.None
-        :
-        [
-            .. from wool in wools
-               from criterion in GoalSightCriteria.OfRooms
-               from judgement in Judge.Ask(space, criterion, wool.Stamp)
-               where !judgement.Met
-               select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
-        ];
-
-    /// <summary>Every other failing judgement the build did not already name, as a report where its criterion has no verdict.</summary>
-    [Check(CheckStation.Walk, Gate = "criteria", Order = 2)]
-    public static IEnumerable<Finding> Failing(MapWalk walk) => Failing(walk, criterion => criterion.Verdict != Severity.Refusal);
-
-    /// <summary>The block rules let every goal be broken where it stands.</summary>
-    [Check(CheckStation.Walk, Gate = "a goal cannot be broken", Order = 3)]
-    public static IEnumerable<Finding> GoalsBreak(MapWalk walk) => walk.Unbreakable ?? Findings.None;
+    /// <summary>Every failing judgement the build did not already name, as a report where its criterion has no verdict.</summary>
+    public static IEnumerable<Finding> Failing(MapWalk walk) =>
+        walk is not { Space: { } space, BuiltWorld: { Ended: null } built } ? Findings.None
+        : CriteriaCatalogue.Judge(space, CriteriaCatalogue.All)
+            .Where(judgement => !judgement.Met)
+            .Select(judgement => judgement.Raised())
+            .Where(finding => !built.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
 
     /// <summary>What the built map breaks of the criteria on where a goal stands and what it keeps.</summary>
     public static IEnumerable<Finding> OfGoals(BuiltWorld built) =>
@@ -54,10 +36,14 @@ public static class MapCriteria
         : CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Standing: built.Standing, Layout: built.Stated), criteria)
             .Where(judgement => !judgement.Met).Select(judgement => judgement.Raised());
 
-    private static IEnumerable<Finding> Failing(MapWalk walk, Func<Criterion, bool> asked) =>
-        walk is not { Space: { } space, BuiltWorld: { Ended: null } built } ? Findings.None
-        : CriteriaCatalogue.Judge(space, [.. CriteriaCatalogue.All.Where(asked)])
-            .Where(judgement => !judgement.Met)
-            .Select(judgement => judgement.Raised())
-            .Where(finding => !built.Declines.Any(said => said.Key == finding.Key && said.SubjectIds.SequenceEqual(finding.SubjectIds)));
+    private static IEnumerable<Finding> WoolRooms(MapWalk walk) =>
+        walk is not { Space: { } space, BuiltWorld: { Ended: null, Intent.Wools: { Count: > 0 } wools } } ? Findings.None
+        :
+        [
+            .. from wool in wools
+               from criterion in GoalSightCriteria.OfRooms
+               from judgement in Judge.Ask(space, criterion, wool.Stamp)
+               where !judgement.Met
+               select (judgement with { Subject = Subject.Region(wool.Id) }).Raised(),
+        ];
 }

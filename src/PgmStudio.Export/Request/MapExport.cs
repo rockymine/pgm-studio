@@ -39,7 +39,7 @@ public static class MapExport
     /// <param name="placesJson">The map's places document.</param>
     /// <param name="overrideRefusals">Exports despite what the stations refuse.</param>
     public static MapExportResult Write(
-        Dict doc, byte[]? layoutBytes, bool isIntent, IReadOnlyList<(string Gate, Findings Findings)>? walkChecks, MapIntent? intent,
+        Dict doc, byte[]? layoutBytes, bool isIntent, Findings? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
         IReadOnlyCollection<BlockPlace>? banners = null,
@@ -55,7 +55,7 @@ public static class MapExport
             gates.Asked(CheckStation.Xml, MapFileCheck.Of(
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
                     MapXmlFile.Includes(doc, isIntent, intent))));
-            gates.Asked(CheckStation.Walk, walkChecks ?? []);
+            gates.Asked(CheckStation.Walk, walkChecks ?? Findings.None);
             return Past(gates, overrideRefusals, () =>
             {
                 var xml = MapXmlFile.Write(doc, isIntent, intent, worldBlocks, resources);
@@ -131,8 +131,7 @@ public static class MapExport
         var documents = new MapDocuments(intent, layoutJson, placesJson);
         if (built.Ended is { } ended)
         {
-            gates.Asked(CheckStation.Document, [(MapCriteria.CannotBePlayed, new Findings(ended.Findings)),
-                Played(documents)]);
+            gates.Asked(CheckStation.Document, [.. ended.Findings.GroupBy(finding => finding.Name).Select(rule => (rule.Key, new Findings([.. rule]))), Played(documents)]);
             return gates;
         }
 

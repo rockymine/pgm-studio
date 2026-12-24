@@ -23,12 +23,6 @@ public sealed class MapCriteriaTests
     ];
 
     [Test]
-    public async Task The_criteria_are_asked_at_the_walk_station()
-    {
-        await Assert.That(Checks.At(CheckStation.Walk)).Contains($"{nameof(MapCriteria)}.{nameof(MapCriteria.Failing)}");
-    }
-
-    [Test]
     public async Task A_failing_criterion_names_itself_and_cites_the_rule_it_stands_for_where_it_has_one()
     {
         var cited = WoolRoomCriteria.WoolRoomInCorner.Fails(Subject.Region("red"), [(1, 2, 3), (4, 5, 6)], "1 face on the void").Raised();
