@@ -1,6 +1,7 @@
 using System.Globalization;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Dressing;
+using PgmStudio.Build.Sketch;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -55,8 +56,16 @@ public static class PropPieces
 
     private static string? Named(string key) => key.Length > 0 ? key : null;
 
-    /// <summary>The columns the props of a layout cover, copies included; none where they cannot be read.</summary>
-    public static Columns Covered(string layoutJson, Fold fold)
+    /// <summary>The columns the props and drawn pieces of a layout cover, copies included.</summary>
+    public static Columns Covered(string layoutJson, Fold fold) => CoveredByProps(layoutJson, fold).Union(CoveredByDrawn(layoutJson));
+
+    private static Columns CoveredByDrawn(string layoutJson)
+    {
+        var layers = SketchRasterizer.DrawnPieces(layoutJson).Where(piece => PieceKinds.PlacedOnGround.Contains(piece.Kind)).SelectMany(piece => piece.Layers).ToHashSet(StringComparer.Ordinal);
+        return layers.Count == 0 ? Columns.Empty : Columns.Of(SketchRasterizer.RasterizeColumns(layoutJson).Where(run => layers.Contains(run.Layer)).Select(run => run.Cell));
+    }
+
+    private static Columns CoveredByProps(string layoutJson, Fold fold)
     {
         IReadOnlyList<PlacedProp> props;
         try { props = DressingScope.PropsOf(layoutJson); }
