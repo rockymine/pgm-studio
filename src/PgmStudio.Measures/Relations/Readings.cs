@@ -143,10 +143,24 @@ internal static class Readings
     internal static IEnumerable<Reading>? UnlikeItsImage(Space space, Subject map, Other? against, int broken)
     {
         if (Images.Unlike(space, map.Without ?? []) is not { } unlike) return null;
-        return Columns.Of(unlike.Keys).Components().Where(patch => patch.Count >= broken)
-            .Select(patch => new Reading(Value: patch.Count, Where: [.. patch.Select(cell => (cell.X, unlike[cell], cell.Z))],
-                Says: $"{patch.Count} columns differ from their image", Subject: patch.Select(cell => space.Record.BlockAt(cell.X, unlike[cell], cell.Z)?.Piece)
-                    .GroupBy(owner => owner).OrderByDescending(group => group.Count()).First().Key is { } owner ? owner : Subject.Region("air")));
+        return Columns.Of(unlike.Keys).Components().Where(patch => patch.Count >= broken).Select(patch =>
+        {
+            var owners = patch.GroupBy(cell => space.Record.BlockAt(unlike[cell].At.X, unlike[cell].At.Y, unlike[cell].At.Z)?.Piece)
+                .OrderByDescending(group => group.Count()).ThenBy(group => $"{group.Key}", StringComparer.Ordinal).ToList();
+            var side = owners[0].GroupBy(cell => (unlike[cell].At.X, unlike[cell].At.Z) == (cell.X, cell.Z)).MaxBy(group => group.Count())!.Select(cell => unlike[cell]).ToList();
+            return new Reading(Value: patch.Count, Where: [.. side.Select(block => block.At)], Subject: owners[0].Key is { } owner ? owner : null,
+                Says: $"{patch.Count} columns differ from their image, {string.Join(", ", owners.Select(group => $"{group.Count()} of {group.Key?.ToString() ?? "no piece"}"))}, the first at ({side[0].At.X}, {side[0].At.Z}) without its image at ({side[0].Image.X}, {side[0].Image.Z})");
+        });
+    }
+
+    internal static IEnumerable<Reading>? WithoutACopy(Space space, Subject subject, Other? against, int broken)
+    {
+        if (Images.Unmet(space, subject) is not { } unmet) return null;
+        if (unmet.Count == 0) return [];
+        var own = subject.BlocksIn(space.Record);
+        var image = space.Mirror!.Image(ColumnRect.Around(own.Keys), unmet.Values.First());
+        return [new(Value: unmet.Count, Where: [.. unmet.Keys.Select(cell => (cell.X, own[cell].Lowest, cell.Z))],
+            Says: $"{unmet.Count} of its {Wording.Count(own.Count, "column")} without a copy, its image covers ({image.MinX}, {image.MinZ}) to ({image.LastX}, {image.LastZ})")];
     }
 
     internal static IEnumerable<Reading>? Stacks(Space space, Subject map, Other? against, int broken) =>
