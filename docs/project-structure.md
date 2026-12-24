@@ -131,8 +131,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 
 **`Pgm` is the `map.xml` codec and its edits.** `Read/` parses a map into the model it holds, `Write/` writes one from the intent,
 `Edit/` patches a parsed document and `Check/` says whether a map is one the studio reads. The layout generator
-that once shared its name is `Build/Composition/`, because it lays the pieces a board is built of and touches no
-XML.
+is an author and stands in `Export/Authors/Composition/`.
 
 **`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
 memory (regions, chunks, `level.dat`, the voxel world, the solid runs of a column); **`Palette/`** is the
@@ -154,12 +153,12 @@ the places it lays, reading values only (a shape, a material, the symmetry as a 
 as layers of columns, the enclosure among them, and writes it into a world (`TerrainBuilder`).
 **`Reading/`** turns a map's documents into its piece list (`PieceReader`, `ReaderTable`) and its
 build options: room shapes, wool doors, the dressing, the themes and styles a layout states, the sketch checks and
-their measures. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
+their measures. `BoardDeriver` reads islands, build zones and front lines off the ground a sketch states. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
 which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue, the recipes
 of the rooms and the game pieces (`Recipes/`), the stamp with its placer, and the criteria asked of a seat.
-**`Composition/`** is the layout generator: the composer and its boxes, the shape families, the board rules and
-gate in `Boards/` and the board derivations in `Derive/`.
+**`Composition/`** holds the forms: the shapes made of rectangles, their parts, the two emitters and the classifier. The
+composer lays its boards out of them.
 **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
 part, windows, roofs, wing joints); **`Painting/`** is the terrain painter and its profile, theme, recipe and material-word
 family; **`Dressing/`** places trees, boulders and strokes and writes the dressing report beside a built world;
@@ -283,7 +282,7 @@ file-based scripts `dotnet run` builds on demand, and three folders hold no code
 | `PgmStudio.RoundTrip` | `Pgm`, `Analysis`, `Build` | the corpus regression net (`--goldens`): the four map-level derivations over every corpus map, diffed against `corpus-goldens.json` |
 
 **`Export` exists so the export path is reachable without the web host.** `WorldBuilder` and
-`MapXmlComposer` sat inside `Api` until `B119`, which meant a script wanting to build a world carried
+`MapXmlFile` sat inside `Api` until `B119`, which meant a script wanting to build a world carried
 ASP.NET Core, FastEndpoints, the DB layer and the Blazor host to reach them. The builder has since moved on to
 `Build/Builder`, so a script that needs no `map.xml` references `Build` alone. Cutting `Export` out is what
 lets a file-based script link the real composition instead of growing a second copy of it — which is what
@@ -327,9 +326,10 @@ the repo reads belongs beside the corpus repositories rather than inside this on
 
 ## 7. Open decisions
 
-**7.1 — The layout generator is `Build/Composition/`.** It lays the pieces a board is built of, so it lives in the
-project that builds them, and `Pgm` keeps only the XML. Its scorer's terms become criteria and its derivations
-become measures when those formats change.
+**7.1 — The layout generator is `Export/Authors/Composition/`.** It writes a layout and an intent and builds nothing, so
+it stands with the refinement, the other author. `Data` may not use `Export`: a library board is composed and judged by
+`LibraryBoard`, `Data/Compose` keeps the rows and draws the picture, and `ComposedBoardLibrary` in `Import` fills the
+library from both.
 
 **7.2 — `MapIntent` has its own project, `Intent`.** The intent is what an author *wants*, and the criteria judge a
 built world against it, so it sits below `Criteria` and `Build` and above `Geom`, `World` and `Vocabulary`. It

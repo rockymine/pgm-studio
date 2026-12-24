@@ -19,24 +19,14 @@ namespace PgmStudio.Export;
 using Dict = Dictionary<string, object?>;
 using PgmStudio.World;
 
-/// <summary>The outcome of composing a map for export: either a refusal — the status it is answered under, the
-/// gate's short label and the findings themselves — or the composed <c>map.xml</c>. For a sketch-originated map
-/// <see cref="World"/> also carries the synthesised voxel world so the caller can bundle its region files.
-/// <para>A refusal is handed over as findings rather than as a rendered body: this composer sits below
-/// <c>Api</c>, and the layer that answers HTTP is the one that renders the envelope, so a caller cannot tell how
-/// deep the refusal was raised.</para>
-/// <para><b>Doc</b> — The composed map document, on success — what the XML was written from, and what a
-/// post-export read (the coverage measure, a headless driver's own analysis) consumes without re-parsing the XML
-/// it just wrote.</para>
-/// <para><b>Remarks</b> — What the stations asked said that stops nothing, on success, for the route to carry on
-/// the response beside the build's own declines.</para></summary>
-public sealed record ExportComposition(
+/// <summary>What exporting a map answers: the refusal, or the <c>map.xml</c> with its world, its document and its remarks.</summary>
+public sealed record MapExportResult(
     Refusal? Refusal, string? Xml, BuiltWorld? World, Dict? Doc = null, IReadOnlyList<Finding>? Remarks = null);
 
 /// <summary>Checks a map and writes its <c>map.xml</c>, with the world of a sketch map built and the intent resolved against it.</summary>
-public static class MapExportComposer
+public static class MapExport
 {
-    /// <summary>The composed map, or what a check station refuses.</summary>
+    /// <summary>The written map, or what a check station refuses.</summary>
     /// <param name="doc">The map document.</param>
     /// <param name="layoutBytes">The sketch layout, or null for a map with its own world.</param>
     /// <param name="isIntent">Whether the map was authored in the studio.</param>
@@ -48,7 +38,7 @@ public static class MapExportComposer
     /// <param name="banners">The block each scanned banner stands in.</param>
     /// <param name="placesJson">The map's places document.</param>
     /// <param name="overrideRefusals">Exports despite what the stations refuse.</param>
-    public static ExportComposition Compose(
+    public static MapExportResult Write(
         Dict doc, byte[]? layoutBytes, bool isIntent, IReadOnlyList<(string Gate, Findings Findings)>? walkChecks, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
@@ -58,15 +48,15 @@ public static class MapExportComposer
         try
         {
             if (layoutBytes is not null)
-                return BuildAndCompose(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
+                return BuildAndWrite(doc, Encoding.UTF8.GetString(layoutBytes), intent!, accounts: accounts,
                                        placesJson: placesJson, overrideRefusals: overrideRefusals);
 
             var gates = new ExportGates(CheckStation.Xml, CheckStation.Walk);
             gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml,
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
-                    MapXmlComposer.Includes(doc, isIntent, intent))));
+                    MapXmlFile.Includes(doc, isIntent, intent))));
             gates.Asked(CheckStation.Walk, walkChecks ?? []);
-            return Past(gates, overrideRefusals, () => new(null, MapXmlComposer.Compose(doc, isIntent, intent, worldBlocks, resources), null,
+            return Past(gates, overrideRefusals, () => new(null, MapXmlFile.Write(doc, isIntent, intent, worldBlocks, resources), null,
                 Remarks: Carried(gates.Raised)));
         }
         catch (DressingParseException ex)
@@ -75,23 +65,11 @@ public static class MapExportComposer
             // refused by name rather than silently read as though nothing had been placed.
             return Refuse("dressing document invalid", [ex.Finding], 422);
         }
-        // Anything else is not this gate's to name, so it propagates: the API's middleware logs the trace and
-        // answers RQ2, and the headless driver gets the exception it can debug. Catching it here would answer
-        // the studio's own fault as the caller's, and this composer has no logger to keep the trace in.
+        // Every other exception reaches the caller.
     }
 
-    /// <summary>The sketch leg of the export, and the one chain every caller runs so none can drift past
-    /// another's gates: refuse a board too large to build, build the world, then <see cref="ComposeBuilt"/>.
-    /// <paramref name="decorate"/> runs after the intent is projected and before the document is judged —
-    /// where a driver states identity the intent does not carry (name, version, objective, authors).
-    /// Exceptions propagate; <see cref="Compose"/> is the caller that turns them into structured errors, and
-    /// a headless driver keeps its own crash semantics.
-    /// <para><b>Every gate a sketch map is held to is in this chain</b>, so which door a caller came through
-    /// cannot change what it is judged by.</para>
-    /// <para>The builders' credits (<see cref="BuilderCredits"/>) are added after
-    /// <paramref name="decorate"/>, so a person the driver credits is not credited twice;
-    /// <paramref name="accounts"/> is <see cref="Compose"/>'s.</para></summary>
-    public static ExportComposition BuildAndCompose(
+    /// <summary>Builds the world of a sketch map and writes its <c>map.xml</c>, with <paramref name="decorate"/> run before the document is judged.</summary>
+    public static MapExportResult BuildAndWrite(
         Dict doc, string layoutJson, MapIntent intent, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
@@ -101,20 +79,20 @@ public static class MapExportComposer
         var built = BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson);
         if (overrideRefusals && built.Ended is not null)
             built = BuiltWorlds.Of(layoutJson, intent, placesJson: placesJson, pastRefusals: true);
-        return ComposeBuilt(doc, built, intent, layoutJson, decorate, accounts,
+        return WriteBuilt(doc, built, intent, layoutJson, decorate, accounts,
                             placesJson, overrideRefusals);
     }
 
-    /// <summary>The export after the build: checks the world, writes the document, checks it and composes the XML.</summary>
+    /// <summary>The export after the build: checks the world, writes the document, checks it and writes the XML.</summary>
     /// <param name="doc">The map document written into.</param>
     /// <param name="built">The world, built from any ground.</param>
     /// <param name="intent">The intent as authored, which the document checks read.</param>
     /// <param name="layoutJson">The sketch layout the world was built from, or null.</param>
-    /// <param name="decorate">What a caller adds to the document before it is composed.</param>
+    /// <param name="decorate">What a caller adds to the document before it is written.</param>
     /// <param name="accounts">The accounts of the authors named, by name.</param>
     /// <param name="placesJson">The map's places document, or null.</param>
     /// <param name="overrideRefusals">Whether a refusal rides along as a complaint and stops nothing.</param>
-    public static ExportComposition ComposeBuilt(
+    public static MapExportResult WriteBuilt(
         Dict doc, BuiltWorld built, MapIntent intent, string? layoutJson = null, Action<Dict>? decorate = null,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null, string? placesJson = null,
         bool overrideRefusals = false)
@@ -123,7 +101,7 @@ public static class MapExportComposer
         return Past(gates, overrideRefusals, () =>
         {
             var renewCubes = RoomFraming.RenewableCubeFootprints(built.Intent, built.Shells);
-            var sketchXml = MapXmlComposer.Compose(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
+            var sketchXml = MapXmlFile.Write(doc, isIntent: true, built.Intent, worldBlocks: null, resources: [], renewCubes);
             return new(null, sketchXml, built, doc, Carried(gates.Raised));
         });
     }
@@ -170,12 +148,12 @@ public static class MapExportComposer
         gates.Asked(CheckStation.Document, [.. Drawn(intent, layoutJson, placesJson)
             .Select(asked => asked.Gate == DocumentChecks.PlayGate ? asked : (asked.Gate, asked.Findings.AsComplaints()))]);
         gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, built.Standing, Authored: true,
-            Includes: MapXmlComposer.Includes(doc, isIntent: true, built.Intent))));
+            Includes: MapXmlFile.Includes(doc, isIntent: true, built.Intent))));
         gates.Walk = MapWalk.Built(built, doc);
         gates.Asked(CheckStation.Walk, Checks.Each(CheckStation.Walk, gates.Walk));
     }
 
-    private static ExportComposition Past(ExportGates gates, bool overrideRefusals, Func<ExportComposition> rest)
+    private static MapExportResult Past(ExportGates gates, bool overrideRefusals, Func<MapExportResult> rest)
     {
         if (gates.Refusal is not { } refusal) return rest();
         if (!overrideRefusals || gates.NotAsked is not null) return new(refusal, null, null);
@@ -198,6 +176,6 @@ public static class MapExportComposer
         return [overridden, .. raised.Select(finding => finding.AsComplaint())];
     }
 
-    private static ExportComposition Refuse(string error, IReadOnlyList<Finding> findings, int status) =>
+    private static MapExportResult Refuse(string error, IReadOnlyList<Finding> findings, int status) =>
         new(new Refusal(status, error, findings), null, null);
 }

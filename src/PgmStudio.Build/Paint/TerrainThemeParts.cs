@@ -3,7 +3,9 @@ using System.Text.Json.Serialization;
 
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Painting;
+using PgmStudio.Build.Painting;
+
+namespace PgmStudio.Build.Paint;
 
 /// <summary>
 /// A theme decomposed into the reusable pieces the library stores (docs/tools/library.md):
@@ -28,14 +30,8 @@ public sealed record DecomposedTheme(
 public sealed record ThemeStyleBinding(TerrainBucket Bucket, string? Kind, string? MaterialJson, int Depth, bool Enabled,
                                        IReadOnlyList<SoilDepth>? Soil = null);
 
-/// <summary>
-/// Splits a <see cref="TerrainTheme"/> into its reusable library pieces and puts it back together — the pure
-/// round-trip behind the theme/style tables. <see cref="Decompose"/> yields one style per themeable bucket
-/// (rim, surface, wall, fill) plus the theme's geometry knobs; <see cref="Compose"/> rebuilds the exact theme the
-/// painter reads. No persistence here — the store maps these pieces to rows, and this stays a pure Minecraft-side
-/// transform so the round-trip is testable without a database.
-/// </summary>
-public static class TerrainThemeComposer
+/// <summary>Splits a <see cref="TerrainTheme"/> into one style for each themeable bucket and its knobs, and puts it back together.</summary>
+public static class TerrainThemeParts
 {
     /// <summary>The four themeable buckets, in a fixed order (bedrock is fixed and never themed).</summary>
     public static readonly IReadOnlyList<TerrainBucket> ThemeableBuckets =

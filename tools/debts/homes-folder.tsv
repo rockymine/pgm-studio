@@ -51,7 +51,6 @@ src/PgmStudio.Build/Painting/TerrainPalette.cs	-	1
 src/PgmStudio.Build/Painting/TerrainPatterns.cs	-	1
 src/PgmStudio.Build/Painting/TerrainProfile.cs	-	1
 src/PgmStudio.Build/Painting/TerrainTheme.cs	-	1
-src/PgmStudio.Build/Painting/TerrainThemeComposer.cs	-	1
 src/PgmStudio.Build/Painting/TerrainThemeJson.cs	-	1
 src/PgmStudio.Build/Painting/TerrainThemeValidation.cs	-	1
 src/PgmStudio.Build/Remembered.cs	-	1
@@ -108,8 +107,6 @@ src/PgmStudio.Export/Checks.cs	-	1
 src/PgmStudio.Export/ClaimRaster.cs	-	1
 src/PgmStudio.Export/DocumentChecks.cs	-	1
 src/PgmStudio.Export/MapCriteria.cs	-	1
-src/PgmStudio.Export/MapExportComposer.cs	-	1
-src/PgmStudio.Export/MapXmlComposer.cs	-	1
 src/PgmStudio.Export/RoomCheck.cs	-	1
 src/PgmStudio.Export/SketchMaterialGate.cs	-	1
 src/PgmStudio.Export/StageWool.cs	-	1

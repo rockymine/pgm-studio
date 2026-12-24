@@ -44,7 +44,7 @@ replaces what it does, and a fixture script that pins a copy goes with the copy.
 | Landforms and modifiers | `Relief/Landforms`, the sketch's modifier stack | `ground/landform.py` | 6 |
 | Slope | `SurfaceGradient` | `terrain.slope_deg`; pinned by `data/export_slopes.cs` | 6 |
 | Layout rule numbers | the `LayoutRules` constants | `read/layout.py`, citing them by line number | 7 |
-| Kit, drops, build rule, `map.xml` | `MapStandards`, `IntentGenerator`, `MapXmlComposer` | `play/rules.py`, `play/mapxml.py` | 7 |
+| Kit, drops, build rule, `map.xml` | `MapStandards`, `IntentGenerator`, `MapXmlFile` | `play/rules.py`, `play/mapxml.py` | 7 |
 
 pgmvox also holds two pipelines, two half-turns and three box builders of its own, none of which is ported.
 
@@ -175,7 +175,7 @@ The duplicates the audit found are merged, and no rule speaks of a plan (`RP137`
 
 **All five stations are asked.** `GET /findings` asks `Document`. The export asks `World` after
 the build, `Xml` and `Walk` once the document is composed, and `Document` with them, and the pre-flight asks the same
-stations through the same call (`MapExportComposer.Ask`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
+stations through the same call (`MapExport.Ask`). `BuildGround.OfSketch` asks `Ground` once for every stage of the ground's
 history, the family `GS` (`WE197`).
 
 **A rule is added in one place.** Its id is a constant in a `*Rules` class with its `[Rule]`, summary and remarks;

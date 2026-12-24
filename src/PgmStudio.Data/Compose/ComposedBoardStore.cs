@@ -17,7 +17,7 @@ public sealed record ComposedBoardQuery(
 /// seed breaking ties, and filled by <c>--compose-library</c>.</summary>
 public sealed class ComposedBoardStore(PgmDb db)
 {
-    // Between commas, so asking for one family cannot match another whose name contains it.
+    // A family stands between commas and matches only its whole name.
     private static string WoolToken(string family) => $",{family},";
 
     /// <summary>The page of boards <paramref name="query"/> matches from position <paramref name="from"/>, and how

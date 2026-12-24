@@ -40,12 +40,12 @@ public static class Preflights
         if (await artifacts.LoadLayoutAsync(map.Id, ct) is { } layout)
         {
             var layoutJson = Encoding.UTF8.GetString(layout);
-            if (MapExportComposer.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
+            if (MapExport.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
             BuiltWorld built;
             try { built = (await feature.BuiltAsync(map.Id, ct))!.Value.World; }
             catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "dressing document invalid", [fault.Finding])); }
 
-            gates = MapExportComposer.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
+            gates = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
             ground = (gates.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc)))?.Ground;
         }
@@ -55,7 +55,7 @@ public static class Preflights
             ground = (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground;
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
             gates.Asked(CheckStation.Xml, Checks.Each(CheckStation.Xml, new ComposedMap(doc, Standing.Stated(intent), Authored: true,
-                await feature.BannersAsync(map.Id, ct), MapXmlComposer.Includes(doc, isIntent: true, intent))));
+                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))));
             gates.Asked(CheckStation.Walk, ImportedWalk.Checks(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedCells(),
                 scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
         }

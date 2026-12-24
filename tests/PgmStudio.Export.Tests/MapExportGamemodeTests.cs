@@ -9,7 +9,7 @@ using Dict = Dictionary<string, object?>;
 /// world and no intent — it reads only the document's own <c>"gamemode"</c> list — so it is checked
 /// first, against every map regardless of origin.
 /// </summary>
-public sealed class MapExportComposerGamemodeTests
+public sealed class MapExportGamemodeTests
 {
     private static Dict Doc(params string[] gamemodes)
     {
@@ -21,7 +21,7 @@ public sealed class MapExportComposerGamemodeTests
     [Test]
     public async Task An_unrecognized_gamemode_id_refuses_OB20()
     {
-        var result = MapExportComposer.Compose(Doc("not-a-real-mode"), null, isIntent: false, null, null, null, []);
+        var result = MapExport.Write(Doc("not-a-real-mode"), null, isIntent: false, null, null, null, []);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
@@ -39,7 +39,7 @@ public sealed class MapExportComposerGamemodeTests
     [Test]
     public async Task Every_id_PGM_recognizes_exports_clean_even_mixed()
     {
-        var result = MapExportComposer.Compose(Doc("ctw", "dtm"), null, isIntent: false, null, null, null, []);
+        var result = MapExport.Write(Doc("ctw", "dtm"), null, isIntent: false, null, null, null, []);
 
         await Assert.That(result.Refusal).IsNull();
         await Assert.That(result.Xml).Contains("<gamemode>ctw</gamemode>");
@@ -50,7 +50,7 @@ public sealed class MapExportComposerGamemodeTests
     [Test]
     public async Task No_declared_gamemode_is_not_a_refusal()
     {
-        var result = MapExportComposer.Compose(Doc(), null, isIntent: false, null, null, null, []);
+        var result = MapExport.Write(Doc(), null, isIntent: false, null, null, null, []);
 
         await Assert.That(result.Refusal).IsNull();
         await Assert.That(result.Xml).DoesNotContain("<gamemode>");

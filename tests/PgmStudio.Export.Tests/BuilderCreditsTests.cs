@@ -122,12 +122,12 @@ public sealed class BuilderCreditsTests
     [Test]
     public async Task A_built_map_credits_the_builder_of_its_trees_and_not_the_studio()
     {
-        var credited = MapExportComposer.BuildAndCompose(Doc(), Board("rockymine"), Intent());
+        var credited = MapExport.BuildAndWrite(Doc(), Board("rockymine"), Intent());
         await Assert.That(credited.Refusal).IsNull().Because($"it answered {credited.Refusal?.Message}");
         await Assert.That(credited.Xml!).Contains($"<contributor contribution=\"{BuilderCredits.TreeContribution}\">rockymine</contributor>");
         await Assert.That(credited.Xml!).DoesNotContain("pgmstudio");
 
-        var anonymous = MapExportComposer.BuildAndCompose(Doc(), Board(null), Intent());
+        var anonymous = MapExport.BuildAndWrite(Doc(), Board(null), Intent());
         await Assert.That(anonymous.Xml!).DoesNotContain("<contributors>");
     }
 
@@ -136,7 +136,7 @@ public sealed class BuilderCreditsTests
     [Test]
     public async Task A_body_with_no_cut_credits_its_builder_for_the_schematics()
     {
-        var credited = MapExportComposer.BuildAndCompose(Doc(), Board("rockymine", cut: false), Intent());
+        var credited = MapExport.BuildAndWrite(Doc(), Board("rockymine", cut: false), Intent());
         await Assert.That(credited.Refusal).IsNull().Because($"it answered {credited.Refusal?.Message}");
         await Assert.That(credited.Xml!).Contains($"<contributor contribution=\"{BuilderCredits.SchematicContribution}\">rockymine</contributor>");
         await Assert.That(credited.Xml!).DoesNotContain(BuilderCredits.TreeContribution);
@@ -146,7 +146,7 @@ public sealed class BuilderCreditsTests
     [Test]
     public async Task A_corpus_map_is_left_as_its_authors_credited_it()
     {
-        var result = MapExportComposer.Compose(BareMap.Doc(), null, isIntent: false, null, null, null, []);
+        var result = MapExport.Write(BareMap.Doc(), null, isIntent: false, null, null, null, []);
         await Assert.That(result.Xml!).DoesNotContain("<contributors>");
     }
 }

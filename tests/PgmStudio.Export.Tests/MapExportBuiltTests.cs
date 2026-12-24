@@ -15,7 +15,7 @@ using PgmStudio.Build.Sketch;
 
 /// <summary>The export over a world already built: the same gates and the same composition, with no layout to
 /// read.</summary>
-public sealed class MapExportComposerBuiltTests
+public sealed class MapExportBuiltTests
 {
     private static MapIntent Intent() => new()
     {
@@ -52,7 +52,7 @@ public sealed class MapExportComposerBuiltTests
         var built = WorldBuilder.BuildOn(PieceReader.Read(intent, Options(), BuildGround.OfSketch(Plate)));
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0" };
 
-        var composed = MapExportComposer.ComposeBuilt(doc, built, intent);
+        var composed = MapExport.WriteBuilt(doc, built, intent);
 
         await Assert.That(composed.Refusal).IsNull();
         var parsed = MapParser.ParseXmlString(composed.Xml!);
@@ -67,6 +67,6 @@ public sealed class MapExportComposerBuiltTests
         var built = WorldBuilder.BuildOn(PieceReader.Read(intent, Options(), BuildGround.OfSketch(Plate)));
         var doc = new Dict { ["name"] = "boxed", ["version"] = "1.0.0", ["gamemode"] = new List<object?> { "not-a-mode" } };
 
-        await Assert.That(MapExportComposer.ComposeBuilt(doc, built, intent).Refusal).IsNotNull();
+        await Assert.That(MapExport.WriteBuilt(doc, built, intent).Refusal).IsNotNull();
     }
 }

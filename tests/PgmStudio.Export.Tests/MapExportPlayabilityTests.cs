@@ -21,7 +21,7 @@ using Dict = Dictionary<string, object?>;
 /// is invisible to any gate that reads one side, which is why the comparison happens here and nowhere
 /// earlier.</para>
 /// </summary>
-public sealed class MapExportComposerPlayabilityTests
+public sealed class MapExportPlayabilityTests
 {
     /// <summary>A document with the lists named, each entry an id and nothing else — plus, where it carries a
     /// destroy objective, the mode ladder and the opt-in a generated map always writes, so these tests read
@@ -125,8 +125,8 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task A_map_the_studio_did_not_author_is_asked_only_whether_PGM_loads_it()
     {
-        var teamless = MapExportComposer.Compose(BareMap.Doc(), null, isIntent: false, null, null, null, []);
-        var spawnless = MapExportComposer.Compose(Doc(), null, isIntent: false, null, null, null, []);
+        var teamless = MapExport.Write(BareMap.Doc(), null, isIntent: false, null, null, null, []);
+        var spawnless = MapExport.Write(Doc(), null, isIntent: false, null, null, null, []);
 
         await Assert.That(teamless.Refusal).IsNull();
         await Assert.That(spawnless.Refusal!.Error).IsEqualTo("PGM does not load the map");
@@ -137,7 +137,7 @@ public sealed class MapExportComposerPlayabilityTests
     [Test]
     public async Task An_intent_authored_map_with_no_spawn_is_refused_at_the_composer()
     {
-        var result = MapExportComposer.Compose(Doc(), null, isIntent: true, null, null, null, []);
+        var result = MapExport.Write(Doc(), null, isIntent: true, null, null, null, []);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
@@ -155,7 +155,7 @@ public sealed class MapExportComposerPlayabilityTests
             <destroyables><destroyable id="goal" name="Goal" owner="red" materials="obsidian"><region><cuboid min="0,0,0" max="2,2,2"/></region></destroyable></destroyables>
             """);
 
-        var result = MapExportComposer.Compose(doc, null, isIntent: true, null, null, null, []);
+        var result = MapExport.Write(doc, null, isIntent: true, null, null, null, []);
 
         await Assert.That(result.Refusal).IsNull();
         await Assert.That((result.Remarks ?? []).Select(finding => finding.Rule)).Contains(ObjectiveRules.NoModeLadder);
@@ -172,7 +172,7 @@ public sealed class MapExportComposerPlayabilityTests
             <wools><wool team="red" color="light blue" location="1,2,3" monument="stand"/></wools>
             """);
 
-        var result = MapExportComposer.Compose(doc, null, isIntent: false, null, null, null, []);
+        var result = MapExport.Write(doc, null, isIntent: false, null, null, null, []);
 
         await Assert.That(result.Refusal).IsNull().Because($"it answered {result.Refusal?.Message}");
         await Assert.That((result.Remarks ?? []).Select(finding => finding.Rule)).Contains(EditZoneRules.NoBuildCeiling);

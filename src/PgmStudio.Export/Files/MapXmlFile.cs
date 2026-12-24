@@ -8,13 +8,8 @@ namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>
-/// Composes a PGM <c>map.xml</c> string from a map document: <c>Deserializer.FromDict</c> →
-/// <c>MapXml</c> → <c>XmlWriter.ToXml</c>. Intent-authored maps additionally get the standard
-/// boilerplate (<see cref="MapStandards"/>), spawn-ore renewables (<see cref="ResourceRenewables"/>), and
-/// the not-build-area void apply-rule ordered last. Shared by the XML and world-export endpoints.
-/// </summary>
-public static class MapXmlComposer
+/// <summary>Writes the <c>map.xml</c> of a map document, with the standard parts a map drawn from an intent gets.</summary>
+public static class MapXmlFile
 {
     /// <summary>The include ids the map's XML names, an intent map's standard ones among them.</summary>
     public static IReadOnlyList<string> Includes(Dict doc, bool isIntent, MapIntent? intent)
@@ -30,7 +25,7 @@ public static class MapXmlComposer
     }
 
     /// <summary>Writes the map's XML, removing the drops of <paramref name="worldBlocks"/> that build nothing.</summary>
-    public static string Compose(Dict doc, bool isIntent, MapIntent? intent, IReadOnlyCollection<int>? worldBlocks,
+    public static string Write(Dict doc, bool isIntent, MapIntent? intent, IReadOnlyCollection<int>? worldBlocks,
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyList<ColumnRect>? renewableCubes = null)
     {

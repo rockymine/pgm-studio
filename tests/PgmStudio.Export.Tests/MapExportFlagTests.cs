@@ -11,7 +11,7 @@ using Dict = Dictionary<string, object?>;
 /// <c>OB36</c> — an imported world's flag must start where its scan found a banner, because PGM refuses to load
 /// a flag with none at its starting post.
 /// </summary>
-public sealed class MapExportComposerFlagTests
+public sealed class MapExportFlagTests
 {
     private static Dict Doc(params FlagPostIntent[] posts)
     {
@@ -35,7 +35,7 @@ public sealed class MapExportComposerFlagTests
     [Test]
     public async Task A_flag_whose_first_post_has_no_banner_is_OB36()
     {
-        var result = MapExportComposer.Compose(Doc(Mid, East), null, isIntent: true, null, null, null, [],
+        var result = MapExport.Write(Doc(Mid, East), null, isIntent: true, null, null, null, [],
                                                banners: [(-12, 12, 3)]);
 
         await Assert.That(result.Refusal?.Error).IsEqualTo("flag without a banner");
@@ -48,7 +48,7 @@ public sealed class MapExportComposerFlagTests
     [Test]
     public async Task A_flag_starting_on_a_scanned_banner_passes()
     {
-        var result = MapExportComposer.Compose(Doc(Mid, East), null, isIntent: true, null, null, null, [],
+        var result = MapExport.Write(Doc(Mid, East), null, isIntent: true, null, null, null, [],
                                                banners: [(0, 9, 0)]);
 
         await Assert.That(result.Refusal?.Error).IsNotEqualTo("flag without a banner");

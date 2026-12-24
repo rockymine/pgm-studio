@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Tests;
 
 /// <summary>
-/// The export-time refusals <c>MapExportComposer</c> asks against a sketch-originated map's built
+/// The export-time refusals <c>MapExport</c> asks against a sketch-originated map's built
 /// world, over the ground the rasterizer actually produced — <c>OB17</c> (objective placement) and
 /// <c>OB19</c> (a tree, boulder or building standing inside a goal's clearance) — each answering <b>409</b>
 /// from the one composer, with the rule id a caller can act on. Every scenario here is one the compile gate
@@ -17,7 +17,7 @@ namespace PgmStudio.Api.Tests;
 /// the export succeeds.</para>
 /// </summary>
 [NotInParallel("api-db")]
-public sealed class MapExportComposerTests
+public sealed class MapExportTests
 {
     // A single 40×40 island, unmirrored — every scenario below plants its own intent on this same ground.
     private const string IslandLayout = """
@@ -55,7 +55,7 @@ public sealed class MapExportComposerTests
         return await resp.Content.ReadFromJsonAsync<JsonElement>();
     }
 
-    // BuildAndCompose is the one chain every export runs, so what it
+    // BuildAndWrite is the one chain every export runs, so what it
     // refuses and where the decoration lands are contract, not plumbing.
     [Test]
     public async Task BuildAndCompose_decorates_the_document_between_projection_and_judgement()
@@ -81,7 +81,7 @@ public sealed class MapExportComposerTests
                 },
             ],
         };
-        var result = PgmStudio.Export.MapExportComposer.BuildAndCompose(
+        var result = PgmStudio.Export.MapExport.BuildAndWrite(
             [], IslandLayout, intent, doc =>
             {
                 doc["name"] = "Chainproof";
@@ -112,7 +112,7 @@ public sealed class MapExportComposerTests
             ],
             Build = new PgmStudio.Intent.BuildIntent { Areas = [PgmStudio.Intent.PieceArea.Rectangle(0, -20, 40, 0, "far")] },
         };
-        var result = PgmStudio.Export.MapExportComposer.BuildAndCompose(new() { ["name"] = "m", ["version"] = "1.0.0" }, IslandLayout, intent);
+        var result = PgmStudio.Export.MapExport.BuildAndWrite(new() { ["name"] = "m", ["version"] = "1.0.0" }, IslandLayout, intent);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
@@ -151,7 +151,7 @@ public sealed class MapExportComposerTests
             ],
         };
 
-        var result = PgmStudio.Export.MapExportComposer.BuildAndCompose([], IslandLayout, intent);
+        var result = PgmStudio.Export.MapExport.BuildAndWrite([], IslandLayout, intent);
 
         await Assert.That(result.Refusal).IsNotNull()
             .Because("a destroyable stamped inside a core is one structure serving two objectives");
@@ -189,7 +189,7 @@ public sealed class MapExportComposerTests
             ],
         };
 
-        var result = PgmStudio.Export.MapExportComposer.BuildAndCompose([], IslandLayout, intent);
+        var result = PgmStudio.Export.MapExport.BuildAndWrite([], IslandLayout, intent);
 
         await Assert.That(result.Refusal?.Findings.Any(finding => finding.Rule == "OB24") ?? false).IsFalse()
             .Because($"goals twenty blocks apart share no blocks: {result.Refusal?.Message}");

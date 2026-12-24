@@ -1,4 +1,5 @@
 using PgmStudio.Minecraft;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Painting;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
@@ -11,12 +12,12 @@ namespace PgmStudio.Build.Tests;
 /// recomposing it yields the exact theme the painter consumes, the buckets carry the right kinds, and a
 /// pattern material survives the trip.
 /// </summary>
-public sealed class TerrainThemeComposerTests
+public sealed class TerrainThemePartsTests
 {
     [Test]
     public async Task The_default_theme_round_trips_losslessly()
     {
-        var recomposed = TerrainThemeComposer.Compose(TerrainThemeComposer.Decompose(TerrainTheme.Default));
+        var recomposed = TerrainThemeParts.Compose(TerrainThemeParts.Decompose(TerrainTheme.Default));
         await Assert.That(TerrainThemeJson.Serialize(recomposed))
             .IsEqualTo(TerrainThemeJson.Serialize(TerrainTheme.Default));
     }
@@ -26,7 +27,7 @@ public sealed class TerrainThemeComposerTests
     {
         // Meadow, not the bare-stone default: decompose's kind mapping needs a theme whose buckets actually
         // differ from each other to be worth asserting on.
-        var decomposed = TerrainThemeComposer.Decompose(SeedFolder.Meadow);
+        var decomposed = TerrainThemeParts.Decompose(SeedFolder.Meadow);
         await Assert.That(decomposed.Buckets.Count).IsEqualTo(4);
 
         string? Kind(TerrainBucket bucket) => decomposed.Buckets.First(b => b.Bucket == bucket).Kind;
@@ -39,7 +40,7 @@ public sealed class TerrainThemeComposerTests
     [Test]
     public async Task Bucket_depth_and_toggle_survive_the_trip()
     {
-        var decomposed = TerrainThemeComposer.Decompose(SeedFolder.Meadow);
+        var decomposed = TerrainThemeParts.Decompose(SeedFolder.Meadow);
         var surface = decomposed.Buckets.First(b => b.Bucket == TerrainBucket.Surface);
         await Assert.That(surface.Depth).IsEqualTo(3);          // grass over two dirt, three deep
         await Assert.That(surface.Enabled).IsTrue();
@@ -53,7 +54,7 @@ public sealed class TerrainThemeComposerTests
         // Nothing binds Wall at all — the composer's fallback for a bucket the decomposition never mentions.
         var decomposed = new DecomposedTheme(BedrockRelative: false, BedrockValue: 1, RimEdges.Drop,
             WallOnTerrainFaces: true, Buckets: []);
-        var theme = TerrainThemeComposer.Compose(decomposed);
+        var theme = TerrainThemeParts.Compose(decomposed);
         await Assert.That(theme.Wall).IsEqualTo(new SolidMaterial(Blocks.Stone));
     }
 
@@ -68,7 +69,7 @@ public sealed class TerrainThemeComposerTests
                 new ThemeStyleBinding(TerrainBucket.Rim, Kind: null, MaterialJson: null, Depth: 1, Enabled: false),
                 new ThemeStyleBinding(TerrainBucket.Wall, Kind: null, MaterialJson: null, Depth: 0, Enabled: false),
             ]);
-        var theme = TerrainThemeComposer.Compose(decomposed);
+        var theme = TerrainThemeParts.Compose(decomposed);
 
         await Assert.That(theme.Rim.Enabled).IsFalse();
         await Assert.That(theme.WallEnabled).IsFalse();
@@ -83,7 +84,7 @@ public sealed class TerrainThemeComposerTests
     public async Task The_rim_edge_mode_survives_the_trip()
     {
         var theme = TerrainTheme.Default with { RimEdges = RimEdges.Void };
-        var recomposed = TerrainThemeComposer.Compose(TerrainThemeComposer.Decompose(theme));
+        var recomposed = TerrainThemeParts.Compose(TerrainThemeParts.Decompose(theme));
         await Assert.That(recomposed.RimEdges).IsEqualTo(RimEdges.Void);
     }
 
@@ -95,9 +96,9 @@ public sealed class TerrainThemeComposerTests
             Surface = new BucketSetting(new VoronoiMaterial(7, 8,
                 [new VoronoiBand(new SolidMaterial(1), 1), new VoronoiBand(new SolidMaterial(24), 1)]), Depth: 2),
         };
-        var decomposed = TerrainThemeComposer.Decompose(theme);
+        var decomposed = TerrainThemeParts.Decompose(theme);
         await Assert.That(decomposed.Buckets.First(b => b.Bucket == TerrainBucket.Surface).Kind).IsEqualTo("voronoi");
-        var recomposed = TerrainThemeComposer.Compose(decomposed);
+        var recomposed = TerrainThemeParts.Compose(decomposed);
         await Assert.That(TerrainThemeJson.Serialize(recomposed)).IsEqualTo(TerrainThemeJson.Serialize(theme));
     }
 }

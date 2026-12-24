@@ -10,11 +10,11 @@ namespace PgmStudio.Export.Tests;
 using Dict = Dictionary<string, object?>;
 
 /// <summary>
-/// Every gate a sketch map is held to is inside <see cref="MapExportComposer.BuildAndCompose"/>, so which door
+/// Every gate a sketch map is held to is inside <see cref="MapExport.BuildAndWrite"/>, so which door
 /// a caller came through cannot change what its map is judged by.
 ///
 /// <para>The HTTP export reaches the chain through <c>Compose</c> and the headless driver reaches
-/// <c>BuildAndCompose</c> directly, so a gate asked in front of the branch is asked of one of them and not the
+/// <c>BuildAndWrite</c> directly, so a gate asked in front of the branch is asked of one of them and not the
 /// other. That is what these assert, from the driver's side: the two that sit in front — an unloadable
 /// <c>&lt;gamemode&gt;</c> and a map that cannot be walked — refuse here.</para>
 ///
@@ -22,7 +22,7 @@ using Dict = Dictionary<string, object?>;
 /// this build produced rather than whatever the last <c>sketch/finish</c> rasterized into the store, so a
 /// board cut apart after its finish is judged as it will ship rather than as it was last filed.</para>
 /// </summary>
-public sealed class BuildAndComposeGateChainTests
+public sealed class ExportGateChainTests
 {
     /// <summary>Two plates with forty blocks of void between them, and nothing bridging.</summary>
     private const string TwoIslands =
@@ -75,7 +75,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_gamemode_PGM_cannot_load_refuses_on_the_driver_road_too()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc("not-a-real-mode"), OneIsland, Intent());
+        var result = MapExport.BuildAndWrite(Doc("not-a-real-mode"), OneIsland, Intent());
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Status).IsEqualTo(409);
@@ -88,7 +88,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_board_cut_in_two_refuses_on_the_driver_road_too()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), TwoIslands, Intent());
+        var result = MapExport.BuildAndWrite(Doc(), TwoIslands, Intent());
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Error).IsEqualTo("the map cannot be played");
@@ -100,7 +100,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_board_several_gates_refuse_names_every_one()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc("not-a-real-mode"), TwoIslands, Intent());
+        var result = MapExport.BuildAndWrite(Doc("not-a-real-mode"), TwoIslands, Intent());
 
         var rules = result.Refusal!.Findings.Select(finding => finding.Rule).ToList();
         await Assert.That(result.Refusal!.Error).IsEqualTo("unknown gamemode; the map cannot be played");
@@ -118,7 +118,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_refusal_a_later_check_broke_past_names_the_checks_not_asked()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools);
+        var result = MapExport.BuildAndWrite(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools);
 
         await Assert.That(result.Refusal!.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.TwoTeamOnly);
         var missing = result.Refusal!.Findings.Single(finding => finding.Rule == ExportRules.NotAsked);
@@ -131,7 +131,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_board_cut_in_two_exports_when_its_refusals_are_overridden()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), TwoIslands, Intent(), overrideRefusals: true);
+        var result = MapExport.BuildAndWrite(Doc(), TwoIslands, Intent(), overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNull()
             .Because($"it answered {result.Refusal?.Message}");
@@ -150,13 +150,13 @@ public sealed class BuildAndComposeGateChainTests
     public async Task A_board_with_a_wool_monument_over_the_void_answers_when_its_refusals_are_overridden()
     {
         var overVoid = MonumentOffTheBoard();
-        var refused = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid);
+        var refused = MapExport.BuildAndWrite(Doc(), OneIsland, overVoid);
         await Assert.That(refused.Refusal?.Findings.Select(finding => finding.Rule)).Contains(ObjectiveRules.WoolMonumentOverVoid)
             .Because("the monument has to be refused for this to ask anything");
         await Assert.That(refused.Refusal!.Findings.Select(finding => finding.Stage)).Contains(BuildStages.GamePieces);
         await Assert.That(refused.Refusal!.Findings.First(finding => finding.Rule == ObjectiveRules.WoolMonumentOverVoid).SubjectIds.Single()).StartsWith($"{PieceKinds.WoolMonument}:");
 
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, overVoid, overrideRefusals: true);
+        var result = MapExport.BuildAndWrite(Doc(), OneIsland, overVoid, overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNull().Because($"it answered {result.Refusal?.Message}");
         await Assert.That(result.World).IsNotNull();
@@ -170,7 +170,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task An_export_that_cannot_go_past_an_overridden_refusal_answers_that_refusal()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools, overrideRefusals: true);
+        var result = MapExport.BuildAndWrite(Doc(), OneIsland, MonumentForThree(), decorate: BreakTheWools, overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNotNull();
         await Assert.That(result.Refusal!.Error).IsEqualTo(DocumentChecks.PlayGate);
@@ -181,7 +181,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_fault_no_refusal_explains_propagates_from_an_overriding_export()
     {
-        await Assert.That(() => MapExportComposer.BuildAndCompose(Doc(), OneIsland, Intent(),
+        await Assert.That(() => MapExport.BuildAndWrite(Doc(), OneIsland, Intent(),
                 decorate: _ => throw new InvalidOperationException("a studio fault"), overrideRefusals: true))
             .Throws<InvalidOperationException>();
     }
@@ -190,7 +190,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_map_nothing_refuses_carries_no_override()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, Intent(), overrideRefusals: true);
+        var result = MapExport.BuildAndWrite(Doc(), OneIsland, Intent(), overrideRefusals: true);
 
         await Assert.That(result.Refusal).IsNull();
         await Assert.That(result.Remarks!.Any(finding => finding.Rule == ExportRules.RefusalsOverridden)).IsFalse();
@@ -201,7 +201,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task The_same_map_on_ground_that_joins_composes()
     {
-        var result = MapExportComposer.BuildAndCompose(Doc(), OneIsland, Intent());
+        var result = MapExport.BuildAndWrite(Doc(), OneIsland, Intent());
 
         await Assert.That(result.Refusal).IsNull()
             .Because($"it answered {result.Refusal?.Message}");
@@ -237,7 +237,7 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task Sides_a_jump_apart_compose()
     {
-        await Assert.That(MapExportComposer.BuildAndCompose(Doc(), TwoPlatesAJumpApart, Sides()).Refusal).IsNull();
+        await Assert.That(MapExport.BuildAndWrite(Doc(), TwoPlatesAJumpApart, Sides()).Refusal).IsNull();
     }
 
     /// <summary>A King of the Flag board: a spawn on the left plate and a flag post on the right one.</summary>
@@ -253,12 +253,12 @@ public sealed class BuildAndComposeGateChainTests
     [Test]
     public async Task A_flag_post_nobody_can_walk_to_refuses_and_one_on_joined_ground_composes()
     {
-        var cut = MapExportComposer.BuildAndCompose(Doc(), TwoIslands, FlagIntent());
+        var cut = MapExport.BuildAndWrite(Doc(), TwoIslands, FlagIntent());
 
         await Assert.That(cut.Refusal?.Error).IsEqualTo("the map cannot be played");
         await Assert.That(cut.Refusal!.Findings.Single().Subjects!).Contains("flagPost:0-0#0");
 
-        var joined = MapExportComposer.BuildAndCompose(Doc(), OneIsland, FlagIntent());
+        var joined = MapExport.BuildAndWrite(Doc(), OneIsland, FlagIntent());
         await Assert.That(joined.Refusal).IsNull().Because($"it answered {joined.Refusal?.Message}");
     }
 }
