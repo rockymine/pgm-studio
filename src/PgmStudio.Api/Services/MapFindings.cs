@@ -17,11 +17,13 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 public static class MapFindings
 {
+    /// <summary>The findings of <paramref name="map"/> that <paramref name="filter"/> asks for, every one where it is null.</summary>
     public static async Task<MapFindingsDto> OfAsync(
-        MapArtifactStore artifacts, FeatureData feature, MapReader reader, MapRow map, CancellationToken ct)
+        MapArtifactStore artifacts, MapRow map, CancellationToken ct, FindingFilter? filter = null)
     {
         var documents = await MapDocumentsLoad.OfAsync(artifacts, map.Id, ct);
-        return new MapFindingsDto(map.Progress, [.. DocumentCheck.Play(documents), .. DocumentCheck.Statements(documents)], Unasked);
+        List<Finding> found = [.. DocumentCheck.Play(documents), .. DocumentCheck.Statements(documents)];
+        return new MapFindingsDto(map.Progress, (filter ?? new FindingFilter()).Of(found), Unasked, found.Any(finding => finding.Refuses));
     }
 
     private static readonly Finding[] Unasked =

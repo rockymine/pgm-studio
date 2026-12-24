@@ -774,14 +774,12 @@ internal sealed class ColumnReadEndpoint(MapRepository repo, MapReader reader, M
         var wanted = new List<Column>();
         foreach (var at in HttpContext.Request.Query["at"])
         {
-            var pair = (at ?? "").Split(',', StringSplitOptions.TrimEntries);
-            if (pair.Length != 2 || !int.TryParse(pair[0], out var x) || !int.TryParse(pair[1], out var z))
+            if (FindingQuery.Column(at) is not { } column)
             {
-                await Refusals.UnreadableAsync(HttpContext, "unreadable column",
-                    $"the request's `at` '{at}' is not two whole numbers x,z", ct, field: "at");
+                await Refusals.UnreadableAsync(HttpContext, "unreadable column", FindingQuery.Unreadable(at), ct, field: "at");
                 return;
             }
-            wanted.Add((x, z));
+            wanted.Add(column);
         }
         if (wanted.Count == 0)
         {

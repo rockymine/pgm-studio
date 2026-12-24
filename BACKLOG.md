@@ -568,6 +568,11 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   the goal readings that are left in `PgmStudio.Analysis`. The verdicts stay a complaint and a report.
   `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE281 — Every finding names its piece by the record's id.** On 78 boards the findings name about 2,750 subjects, and
+  some 65 percent are ids of the build record (`house:kiosk#0`). About 40 rules name the author's id alone (`spawn-red`), a
+  zone (`build-17`) or a coordinate (`8,-33`). A reader who sorts findings by piece therefore sees one piece under two names.
+  `PieceNames.Called` joins the two names for the filter only. `docs/refusals.md`.
+
 - [ ] **WE279 — The size of a board is asked once.** An export and a pre-flight call `SketchLayoutCheck.Check` twice for one
   layout: `MapExportComposer.TooLarge` before the build, and `SketchLayoutCheck.Judge` again among the findings of the stored
   documents. Each call walks the ground of the whole layout. What the second walk costs is not measured. The project thread

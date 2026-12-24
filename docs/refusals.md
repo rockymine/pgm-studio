@@ -130,6 +130,20 @@ gate from there and never splits `error`.
 **The pre-flight asks the same gates.** `GET /map/{slug}/preflight` and the export call `MapExportComposer.Ask`, so a
 refusal of one is a refusal of the other, each naming its `gate`.
 
+**Every list of findings comes in one order**: refusals, declines, complaints, reports, and by piece inside each
+(`Findings.InOrder`). The findings under a refusal keep the order of the document they fault.
+
+**A list can be asked for in part.** `GET /map/{slug}/findings`, `/preflight` and `/criteria` take three words, which
+narrow together, through the one `FindingFilter`:
+
+| Word | Keeps the findings |
+|---|---|
+| `piece` | about one piece: the id the column read prints (`house:kiosk#0`), or the author's own (`kiosk`) for every image of it. A play piece is found under both of its names |
+| `at=x,z` | that name a block in that column, or are about a piece or a zone covering it. Ground counts only by the blocks named |
+| `verdict` | of one verdict |
+
+`exportReady` and `refuses` speak of the whole map whatever is listed.
+
 **A refusal says which checks did not answer.** A build that ended early has no finished map to ask, and a check can
 break on what an earlier gate refused. One report, `EX13`, then names what was not asked.
 

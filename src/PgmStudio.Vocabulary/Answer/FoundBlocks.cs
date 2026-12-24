@@ -19,7 +19,12 @@ public sealed record FoundBlocks(int Count, int[] Min, int[] Max, IReadOnlyList<
         : new(blocks.Count,
             [blocks.Min(block => block.X), blocks.Min(block => block.Y), blocks.Min(block => block.Z)],
             [blocks.Max(block => block.X), blocks.Max(block => block.Y), blocks.Max(block => block.Z)],
-            [.. blocks.Take(most).Select(block => new[] { block.X, block.Y, block.Z })]);
+            [.. blocks.Take(most).Select(block => new[] { block.X, block.Y, block.Z })])
+        { Columns = blocks.Select(block => (block.X, block.Z)).ToHashSet() };
+
+    /// <summary>The columns of all of them, x and z, listed or not.</summary>
+    [JsonIgnore]
+    public IReadOnlySet<(int X, int Z)> Columns { get; private init; } = Listed.Select(block => (block[0], block[2])).ToHashSet();
 
     /// <summary>The count and the box in words: "3 blocks from (1, 2, 3) to (1, 4, 3)".</summary>
     [JsonIgnore]

@@ -16,7 +16,11 @@ namespace PgmStudio.Pgm.Authoring;
 /// <param name="Ring">The corners of an area, lane or room, or null.</param>
 public readonly record struct PlayPiece(
     string Id, string Kind, string Color, Rectangle Rect, bool Carried, int[][]? Line = null, string? Shape = null,
-    int[][]? Ring = null);
+    int[][]? Ring = null)
+{
+    /// <summary>Whether it stands on <paramref name="column"/>.</summary>
+    public bool Holds(Column column) => Ring is { } ring ? new RegionRing(ring).Columns().Contains(column) : RegionSpan.HoldsBlock(Rect, column.X, column.Z);
+}
 
 /// <summary>
 /// Every play piece of an intent as the sketch draws it, each at the rectangle the piece route reads it as
