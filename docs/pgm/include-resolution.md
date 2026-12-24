@@ -84,11 +84,14 @@ is what it was designed to be: a report that *this* run had no library, not a pe
 
 ## 5. `ED5` — the include whose body the studio does not hold
 
-The `Xml` station raises `ED5` once per distinct include id the map's XML names (`XmlChecks.UnresolvedIncludes`).
+The `Xml` station raises `ED5` once per distinct include id the map's XML names (`XmlChecks.UnresolvedIncludes`). On
+an authored map it leaves out the three the export writes itself (`MapXmlFile.WrittenIncludes`): the kill reward,
+the water lanes and the efficiency variables. The studio chose them and knows what each stands for.
 `ComposedMap.Includes` carries those ids: `MapXmlFile.Includes` reads them off the document as the export
 writes it, so the standard includes an authored map is given (the kill reward, the water lanes) are named
 beside any the document carries.
 
 The finding is a complaint and stays one. PGM loads a map whose fragment it can resolve and the studio reads it
 incompletely, so the report says what this run could not see; refusing the export over it would be the studio
-declining a map that works. The studio configures no library, so every named include is reported.
+declining a map that works. The studio configures no library, so every include it did not write is
+reported.

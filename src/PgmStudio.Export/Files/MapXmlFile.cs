@@ -3,6 +3,7 @@ using PgmStudio.Minecraft.Palette;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export;
 
@@ -11,6 +12,10 @@ using Dict = Dictionary<string, object?>;
 /// <summary>Writes the <c>map.xml</c> of a map document, with the standard parts a map drawn from an intent gets.</summary>
 public static class MapXmlFile
 {
+    /// <summary>The includes the export writes into an authored map by itself.</summary>
+    public static IReadOnlyList<string> WrittenIncludes { get; } =
+        [MapStandards.KillRewardInclude, WaterLaneGenerator.LaneId, LongMatchEndings.EfficiencyVariables];
+
     /// <summary>The include ids the map's XML names, an intent map's standard ones among them.</summary>
     public static IReadOnlyList<string> Includes(Dict doc, bool isIntent, MapIntent? intent)
     {
