@@ -543,11 +543,10 @@ public sealed record WoolIntent
 }
 
 /// <summary>
-/// A door a room states: the wall it is cut in, named by the way it faces, and the point on that wall it is
-/// centred on, in blocks. A door stating no point is centred on its wall.
+/// A door a room states: the wall it is cut in and the point it is centred on, in blocks.
 /// </summary>
-/// <param name="Edge">The way the wall faces, as an edge word (<c>-z</c>, <c>+z</c>, <c>-x</c>, <c>+x</c>).</param>
-/// <param name="X">The point's x, or null for a door centred on its wall.</param>
+/// <param name="Edge">Where its wall faces: <c>north</c>, <c>south</c>, <c>west</c> or <c>east</c>.</param>
+/// <param name="X">The point's x; without one it stands mid-wall.</param>
 /// <param name="Z">The point's z, stated with <paramref name="X"/>.</param>
 [method: JsonConstructor]
 public readonly record struct StatedDoor(

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using PgmStudio.Build.Dressing;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Tests;
@@ -49,6 +50,20 @@ public sealed class WordSetSchemaTests
     /// two records into one lowers this while the wire gains nothing and loses nothing. Lower it only for
     /// that reason, and never because a mark went missing.</para></summary>
     private const int Published = 42;
+
+    [Test]
+    public async Task A_placed_piece_publishes_the_turns_it_takes()
+    {
+        var schemas = (await DocumentAsync()).GetProperty("components").GetProperty("schemas");
+        foreach (var piece in typeof(IPointPlacement).Assembly.GetTypes().Where(type => type.IsClass && !type.IsAbstract && type.IsAssignableTo(typeof(IPointPlacement))))
+        {
+            if (!schemas.TryGetProperty(piece.Name, out var schema)) continue;
+            var own = schema.TryGetProperty("properties", out var direct) ? direct
+                : schema.GetProperty("allOf").EnumerateArray().Single(part => part.TryGetProperty("properties", out _)).GetProperty("properties");
+            await Assert.That(own.GetProperty("turn").GetProperty("enum").EnumerateArray().Select(turn => turn.GetInt32()))
+                .IsEquivalentTo(IPointPlacement.Turns).Because(piece.Name);
+        }
+    }
 
     /// <summary>Every marked field publishes exactly the words its class declares, in that order — so a word
     /// added to a set reaches the document with no second edit, and one removed cannot linger there.</summary>

@@ -18,13 +18,6 @@ namespace PgmStudio.Api.Services;
 /// </summary>
 public static class SketchThemeWrite
 {
-    /// <summary>What a body states as a theme, or null where it states none.</summary>
-    public static TerrainTheme? Stated(string json)
-    {
-        try { return TerrainThemeJson.Deserialize(json); }
-        catch (JsonException) { return null; }
-    }
-
     /// <summary>Whether the registry carries this id at all — what tells a delete from a 404, and asked of
     /// the raw registry rather than of the parsed themes so an entry too malformed to read is still one that
     /// can be removed.</summary>

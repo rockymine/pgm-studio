@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Api.Endpoints;
@@ -106,6 +107,13 @@ internal static class Complaints
             RequestRules.Unread,
             $"the document has no field '{field}'",
             Severity.Complaint, Field: field)));
+
+    /// <summary>What the themes, the biome and the modifiers of a stored layout state and nothing reads.</summary>
+    public static void UnreadParts(HttpContext http, string layoutJson)
+    {
+        Unread(http, UnreadFields.OfPaint(layoutJson));
+        Add(http, UnreadFields.OfModifiers(layoutJson));
+    }
 
     private static List<Finding> Carried(HttpContext http) =>
         http.Items[Slot] as List<Finding> ?? (List<Finding>)(http.Items[Slot] = new List<Finding>())!;
