@@ -256,6 +256,31 @@ public sealed class MaterialCheckTests
     }
 
     [Test]
+    [Arguments("""{"fill":{"material":{"kind":"solid","id":1}}}""", "themes.orchard.fill")]
+    [Arguments("""{"wall":{"kind":"solidd","id":1}}""", "themes.orchard.wall.kind")]
+    [Arguments("""{"surface":{"kind":"solid","id":2}}""", "themes.orchard.surface")]
+    [Arguments("""{"rim":{"depth":1}}""", "themes.orchard.rim")]
+    [Arguments("\"meadow\"", "themes.orchard")]
+    public async Task A_theme_the_painter_cannot_read_is_refused_at_its_member(string theme, string field)
+    {
+        var refused = MaterialCheck.Check($$"""{"themes":{"orchard":{{theme}}},"layers":[]}""", LayoutReading.Document).Refusals.Single();
+        await Assert.That((refused.Rule, refused.Field)).IsEqualTo(("RQ1", field));
+    }
+
+    [Test]
+    public async Task A_biome_that_is_a_number_is_refused_with_the_kinds_it_takes()
+    {
+        var refused = MaterialCheck.Check("""{"biome":35,"layers":[]}""", LayoutReading.Document).Refusals.Single();
+        await Assert.That((refused.Rule, refused.Field)).IsEqualTo(("RQ1", "biome"));
+        await Assert.That(refused.Message).Contains("noise");
+    }
+
+    [Test]
+    public async Task A_theme_with_its_rim_off_and_no_material_passes() =>
+        await Assert.That(MaterialCheck.Check("""{"themes":{"orchard":{"rim":{"enabled":false}}},"layers":[]}""", LayoutReading.Document).Refuses)
+            .IsFalse();
+
+    [Test]
     public async Task A_material_that_states_its_numbers_passes()
     {
         var cell = Cell.Replace("\"rise\":null", "\"rise\":2");

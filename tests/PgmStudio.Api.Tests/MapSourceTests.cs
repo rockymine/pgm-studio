@@ -298,6 +298,44 @@ public sealed class MapSourceTests
         await Assert.That(named).Contains("refinment");
     }
 
+    [Test]
+    public async Task A_refinement_whose_theme_does_not_read_is_refused_and_stores_no_map()
+    {
+        using var client = await FreshAsync();
+
+        var resp = await PutRefinedAsync(client, """{"themes":{"orchard":{"fill":{"material":{"kind":"solid","id":1}}}}}""");
+
+        await Assert.That(resp.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That((await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("findings")[0].GetProperty("field").GetString())
+            .IsEqualTo("themes.orchard.fill");
+        await Assert.That((await client.GetAsync("/api/map/weirgate/sketch")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task What_a_theme_a_biome_and_a_modifier_do_not_read_is_named_when_the_source_is_stored()
+    {
+        using var client = await FreshAsync();
+
+        var resp = await PutRefinedAsync(client, """
+            {"themes":{"orchard":{"rim":{"enabled":false,"dept":2}}},"biome":{"kind":"solid","id":35,"sede":1},
+             "modifiers":[{"id":"pit","op":"crater","depth":3,"floor":6,"mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":5,"rz":5}]}}]}
+            """);
+        await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
+
+        var named = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings").EnumerateArray()
+            .Where(warning => warning.GetProperty("rule").GetString() == "RQ3").Select(warning => warning.GetProperty("field").GetString()!);
+        await Assert.That(named).IsEquivalentTo(["themes.orchard.rim.dept", "biome.sede", "modifiers[0].depth"]);
+        await Assert.That((await client.GetAsync("/api/map/weirgate/report")).StatusCode).IsEqualTo(HttpStatusCode.OK);
+    }
+
+    private static Task<HttpResponseMessage> PutRefinedAsync(HttpClient client, string refinement) =>
+        client.PutAsJsonAsync(Source, new
+        {
+            layout = JsonDocument.Parse(Layout).RootElement,
+            intent = JsonDocument.Parse("""{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},"meta":{"name":"Weirgate"}}""").RootElement,
+            refinement = JsonDocument.Parse(refinement).RootElement,
+        });
+
     /// <summary>A source states its base: a layout together with the intent it is played for. Half the pair, or
     /// no base at all, is refused as the request's own fault, naming the member that is missing — and nothing is
     /// stored.</summary>

@@ -24,7 +24,7 @@ public sealed class UnreadFieldTests
     /// None of those is a name the layout record carries, and none of them is unread.</summary>
     private const string Layout = """
         {"setup":{"bbox":{"min_x":-60,"max_x":60,"min_z":-40,"max_z":40}},
-         "themes":{"meadow":{"buckets":{"surface":{"kind":"solid","block":"grass_block"}}}},
+         "themes":{"meadow":{"surface":{"material":{"kind":"solid","id":2}}}},
          "mapTheme":"meadow",
          "dressing":{"props":[{"kind":"tree","at":[3,4]}]},
          "layers":[{"id":"L1","name":"base","base_y":0,"layout":{

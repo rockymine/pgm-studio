@@ -107,7 +107,7 @@ public interface IPointPlacement
     /// <summary>The anchor column's z.</summary>
     int Z { get; }
 
-    /// <summary>How far it is turned about its anchor, in degrees clockwise as the canvas draws it.</summary>
+    /// <summary>Its turn about its anchor in degrees, clockwise as the canvas draws it: 0, 90, 180 or 270.</summary>
     int Turn { get; }
 
     /// <summary>How high it stands, or null for standing on the ground.</summary>

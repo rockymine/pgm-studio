@@ -130,6 +130,6 @@ public sealed class SketchThemeEndpointsTests
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
         var warnings = (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("warnings").EnumerateArray()
             .Where(w => w.GetProperty("rule").GetString() == "RQ3").Select(w => w.GetProperty("field").GetString()!);
-        await Assert.That(warnings).IsEquivalentTo(new[] { "surfase" });
+        await Assert.That(warnings).IsEquivalentTo(new[] { "themes.meadow.surfase" });
     }
 }

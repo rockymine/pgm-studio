@@ -12,16 +12,9 @@ using PgmStudio.Build.Sketch;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>A map's terrain-theme registry, and which entry of it the board defaults to.
-///
-/// <para>It lives here rather than in <c>Contracts</c> because it carries a <see cref="TerrainTheme"/>, and
-/// the client project reaches <c>Contracts</c> without reaching <c>Minecraft</c>. A shape that spans the two
-/// halves belongs where both are visible, which is the composition root — the same reason the placements
-/// route answers a <c>DressingDoc</c> rather than a mirror of one.</para></summary>
-/// <param name="Themes">Every theme the map paints with, by the id an author registered it under. A registry
-/// entry the painter cannot read as a theme is left out, the same way the painter drops it.</param>
-/// <param name="MapTheme">The registry id covering every cell no shape's own scope claims, or null where the
-/// board states none and those cells take unthemed stone.</param>
+/// <summary>A map's themes, and which of them the board defaults to.</summary>
+/// <param name="Themes">Every theme that reads, by its id.</param>
+/// <param name="MapTheme">The theme of every cell no shape claims, or null.</param>
 public sealed record SketchThemesDto(
     IReadOnlyDictionary<string, TerrainTheme> Themes, string? MapTheme);
 
@@ -31,11 +24,7 @@ public sealed record SketchThemesDto(
 // rather than a board-wide blob, an author changes one without restating the other twelve, and a body typed
 // as TerrainTheme is what puts the buckets, the bands and every pattern in the published schema.
 
-/// <summary>GET /api/map/{slug}/sketch/themes — the registry, and which of it is the map default.
-///
-/// <para>A theme that will not parse as one is left out, the same way the painter drops it: the registry is
-/// a snapshot store rather than a validated model, and a reader asking what the board paints with wants what
-/// the board will actually paint with.</para></summary>
+/// <summary>GET /api/map/{slug}/sketch/themes: every theme that reads, and which is the map's default.</summary>
 [Operation(Area.Sketch, "List the map's themes and its default")]
 public sealed class SketchThemeListEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SketchThemesDto>
@@ -102,16 +91,12 @@ public sealed class SketchThemeWriteEndpoint(MapRepository repo, MapArtifactStor
         var id = Route<string>("themeId")!;
 
         var body = await RawBody.ReadAsync(HttpContext, ct);
-        if (SketchThemeWrite.Stated(body) is null)
+        try { TerrainThemeJson.Deserialize(body); }
+        catch (JsonException fault)
         {
-            await Refusals.UnreadableAsync(HttpContext, "malformed theme",
-                "the request's body is not a palette with `rim` and `surface` as bands and `wall` and `fill` as "
-                + "materials",
-                ct, field: "themes");
+            await Refusals.UnreadableAsync(HttpContext, "malformed theme", fault, ct, member: $"themes.{id}");
             return;
         }
-        TerrainThemeJson.Deserialize(body, out var unread);
-        Complaints.Unread(HttpContext, unread);
 
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
         var edited = SketchThemeWrite.With(layoutJson, id, JsonNode.Parse(body));
