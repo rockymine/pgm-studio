@@ -15,6 +15,8 @@ public static class ContourSmoothing
     /// <summary>The narrowest arm a slice keeps, in blocks: one under it is smoothed away.</summary>
     public const int Width = 3;
 
+    private static readonly Column[] Window = [.. new Column(0, 0).Within(Width / 2).Cells()];
+
     /// <summary>The columns that contour smoothing moves, each with its smoothed top.</summary>
     public static Dictionary<Column, int> Smooth(
         IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
@@ -36,8 +38,8 @@ public static class ContourSmoothing
         foreach (var (cell, top) in tops)
         {
             var value = top;
-            foreach (var beside in cell.Within(Width / 2).Cells())
-                if (tops.TryGetValue(beside, out var next)) value = pick(value, next);
+            foreach (var step in Window)
+                if (tops.TryGetValue(cell.Shifted(step.X, step.Z), out var next)) value = pick(value, next);
             result[cell] = value;
         }
         return result;
