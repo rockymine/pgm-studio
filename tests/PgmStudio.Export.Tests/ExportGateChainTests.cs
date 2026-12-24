@@ -196,6 +196,36 @@ public sealed class ExportGateChainTests
         await Assert.That(gates.Refusal).IsNull();
     }
 
+    [Test]
+    public async Task An_export_after_a_preflight_takes_the_answers_the_preflight_got()
+    {
+        var built = BuiltWorlds.Of(OneIsland, Intent());
+        var preflight = MapExport.Ask(Doc(), built, Intent(), OneIsland);
+
+        var export = MapExport.Ask(Doc(), built, Intent(), OneIsland, decorate: doc => doc["authors"] = new List<object?> { new Dictionary<string, object?> { ["name"] = "someone" } });
+
+        await Assert.That(preflight.Each.Count(entry => entry.Findings.Count > 0)).IsGreaterThan(0);
+        await Assert.That(export.Raised).IsEquivalentTo(preflight.Raised);
+        await Assert.That(export.Walk!.Doc!.ContainsKey("authors")).IsTrue();
+        await Assert.That(ReferenceEquals(export.Walk.Ground.Passable, preflight.Walk!.Ground.Passable)).IsTrue();
+        await Assert.That(ReferenceEquals(export.Walk.Ground, preflight.Walk.Ground)).IsFalse();
+    }
+
+    [Test]
+    public async Task A_changed_document_is_judged_again()
+    {
+        var built = BuiltWorlds.Of(OneIsland, Intent());
+        var stored = MapExport.Ask(Doc(), built, Intent(), OneIsland);
+
+        var rules = MapExport.Ask(Doc(), built, Intent(), OneIsland, decorate: doc => doc["max_build_height"] = 7);
+        var layout = MapExport.Ask(Doc(), built, Intent(), OneIsland + " ");
+        var places = MapExport.Ask(Doc(), built, Intent(), OneIsland, placesJson: "{}");
+        var intent = MapExport.Ask(Doc(), built, Intent() with { MaxPlayers = 3 }, OneIsland);
+
+        foreach (var changed in new[] { rules, layout, places, intent })
+            await Assert.That(ReferenceEquals(changed.Walk!.Ground, stored.Walk!.Ground)).IsFalse();
+    }
+
     /// <summary>And a fault with no refusal behind it is the studio's own, so it propagates.</summary>
     [Test]
     public async Task A_fault_no_refusal_explains_propagates_from_an_overriding_export()
