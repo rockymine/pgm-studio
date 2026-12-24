@@ -37,7 +37,7 @@ public static class ClaimRaster
         internal ColumnRect Board => ColumnRect.FromSize(MinX, MinZ, Width, Height);
 
         /// <summary>The cells of the grid, counted from its low corner.</summary>
-        internal ColumnRect Cells => ColumnRect.FromSize(0, 0, Width, Height);
+        internal ColumnRect Cells { get; } = ColumnRect.FromSize(0, 0, Width, Height);
 
         /// <summary>The class of a cell, or null for one with no ground.</summary>
         internal int? ClassOf(Column cell) => At(Rows[cell.Z][cell.X]);
@@ -96,7 +96,7 @@ public static class ClaimRaster
     {
         width = Math.Max(1, width);
         depth = Math.Max(1, depth);
-        var near = standoff > 0 ? grid.Of(Route).Grown(standoff - 1, Neighbours.Eight) : Columns.Empty;
+        var near = NearRoute(grid, standoff);
         var after = ReaderTable.PlaceOfProp(kind) ?? int.MaxValue;
         var building = kind == PieceKinds.House ? Crowded(grid) : null;
         var rooted = kind == "tree" ? roots : null;
@@ -136,10 +136,11 @@ public static class ClaimRaster
         return bare is not null || lowest == int.MaxValue || highest - lowest < level.Limit;
     }
 
-    private static string? Stops(Grid grid, Columns near, int after, Columns? building, bool boulder, bool tree, ColumnRect footprint)
+    private static string? Stops(Grid grid, bool[] near, int after, Columns? building, bool boulder, bool tree, ColumnRect footprint)
     {
-        foreach (var cell in footprint.Cells())
+        for (var place = 0; place < footprint.Area; place++)
         {
+            var cell = footprint.At(place);
             if (!grid.Cells.Contains(cell)) return DressingRules.NoGround;
             var held = grid.ClassOf(cell);
             var stopped = held switch
@@ -154,7 +155,7 @@ public static class ClaimRaster
                 _ => null,
             };
             if (building?.Contains(cell) == true) stopped ??= DressingRules.GroundTaken;
-            stopped ??= near.Contains(cell) ? DressingRules.RoadStandoff : null;
+            stopped ??= near[grid.Cells.IndexOf(cell)] ? DressingRules.RoadStandoff : null;
             if (stopped is not null) return stopped;
         }
         return null;
@@ -171,8 +172,21 @@ public static class ClaimRaster
         Tree => PieceKinds.Tree, Boulder => PieceKinds.Chest, Flora => PieceKinds.Flora, _ => "",
     }) ?? int.MinValue;
 
-    private static IReadOnlyList<string> Printed(ColumnRect cells, Func<Column, char> printed) =>
-        cells.IsEmpty ? [] : [.. cells.Cells().Select(printed).Chunk(cells.Width).Select(row => new string(row))];
+    private static bool[] NearRoute(Grid grid, int standoff)
+    {
+        var near = new bool[grid.Cells.Area];
+        if (standoff <= 0) return near;
+        foreach (var cell in grid.Of(Route).Grown(standoff - 1, Neighbours.Eight))
+            if (grid.Cells.Contains(cell)) near[grid.Cells.IndexOf(cell)] = true;
+        return near;
+    }
+
+    private static IReadOnlyList<string> Printed(ColumnRect cells, Func<Column, char> printed)
+    {
+        var text = new char[cells.Area];
+        for (var place = 0; place < text.Length; place++) text[place] = printed(cells.At(place));
+        return [.. Enumerable.Range(0, cells.Depth).Select(row => new string(text, row * cells.Width, cells.Width))];
+    }
 
     private static string Spans(ColumnRect board) => $"x {board.MinX}..{board.LastX} across, z {board.MinZ}..{board.LastZ} down";
 

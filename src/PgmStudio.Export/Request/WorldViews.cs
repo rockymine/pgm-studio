@@ -75,7 +75,7 @@ public static class WorldViews
     /// under a cliff the thing stands on, and the picture is of sky.</summary>
     private const double SteepestUp = 20;
 
-    private const double EastYaw = -90;
+    private static readonly Vec3 East = new(1, 0, 0);
 
     /// <summary>The views <paramref name="built"/> suggests, in the order a player meets the board: the whole
     /// of it, where they arrive, what they play for, and what stands on the way.</summary>
@@ -153,11 +153,11 @@ public static class WorldViews
         var aim = room.Box(ground + 1, top).Middle();
 
         var centre = Middle(room);
-        var facing = toward == centre ? EastYaw : Heading.YawTo(centre.X, centre.Z, toward.X, toward.Z);
+        var pastEast = toward == centre ? 0 : Heading.Wrap(Heading.YawTo(centre.X, centre.Z, toward.X, toward.Z) + 90);
         foreach (var lift in Lifts)
         foreach (var turn in (int[])[0, 1, -1, 2, -2, 3, -3, 4])
         {
-            var away = Heading.Direction(facing + turn * 45, 0);
+            var away = East.Turned((pastEast + turn * 45) / 360);
             var back = Math.Max(((Rectangle)room).HalfAcross(away) / AcrossFill, (top - ground + 1) / 2.0 / DownFill);
             foreach (var closer in (double[])[1, 0.75, 0.5])
             {
