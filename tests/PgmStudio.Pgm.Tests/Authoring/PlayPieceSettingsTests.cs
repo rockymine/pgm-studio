@@ -109,10 +109,10 @@ public sealed class PlayPieceSettingsTests
     [Test]
     public async Task A_stamp_a_piece_does_not_have_is_refused()
     {
-        var (looted, why) = PlayPieceSettings.Apply(Board(), "destroyable-red", StampSwitches.Loot, new PieceValue(Flag: false));
+        var (lined, why) = PlayPieceSettings.Apply(Board(), "destroyable-red", StampSwitches.Line, new PieceValue(Flag: false));
         var (worded, unread) = PlayPieceSettings.Apply(Board(), "wool-red", StampSwitches.Loot, new PieceValue(Text: "off"));
 
-        await Assert.That(looted).IsNull();
+        await Assert.That(lined).IsNull();
         await Assert.That(why.Single().Field).IsEqualTo("key");
         await Assert.That(worded).IsNull();
         await Assert.That(unread.Single().Field).IsEqualTo("value");

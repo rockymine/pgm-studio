@@ -46,6 +46,28 @@ internal static class StepReadings
         });
     }
 
+    /// <summary>For each level floor of a piece on a team's way, the share of its sides where <paramref name="against"/> is higher.</summary>
+    internal static IEnumerable<Reading>? SunkFloors(Space space, Subject subject, Other? against, int broken)
+    {
+        if (space.Ground is not { } ground || against is null || space.Stated.Spawns.Count == 0) return null;
+        if (!space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground)).TryGetValue(subject.OnePiece(), out var places)) return null;
+        var crossed = space.Once(nameof(SunkFloors), () => new[] { MeasureWay.CarefulWalk, MeasureWay.FewestBlocksWalk }
+            .SelectMany(walk => TeamWays.All(space, walk).SelectMany(way => TeamWays.Path(space, way, walk)?.Places ?? [])).ToHashSet());
+        var floors = places.GroupBy(place => place.Y)
+            .SelectMany(level => Columns.Of(level.Select(place => (Column)place.Cell)).Components(),
+                (level, patch) => patch.Select(cell => new WalkPlace(cell.X, cell.Z, level.Key)).ToList())
+            .Where(floor => floor.Any(crossed.Contains));
+        return floors.Select(floor =>
+        {
+            var sides = Steps.Off(floor, ground).Where(step => Step.IsWalked(step.Height) && OnGround(step.To)).ToList();
+            var higher = sides.Count(step => step.Height > 0);
+            return sides.Count == 0 ? null : new Reading(Value: (double)higher / sides.Count, Where: [.. floor.Select(Under)],
+                Says: $"the ground is higher on {higher} of the {Wording.Count(sides.Count, "side")} a player steps over onto its floor at y {floor[0].Y - 1}");
+        }).OfType<Reading>();
+
+        bool OnGround(WalkPlace place) => space.Record.BlockAt(place.X, place.Y - 1, place.Z) is { } block && against.Names(space.Record, block.Piece, block.Part);
+    }
+
     /// <summary>The highest step on the easiest way out of a spawn's room.</summary>
     internal static IEnumerable<Reading>? OutOfTheRoom(Space space, Subject subject, Other? against, int broken) =>
         space.Ground is { } ground && PlacedReadings.At(space, subject) is { Seat: var seat }

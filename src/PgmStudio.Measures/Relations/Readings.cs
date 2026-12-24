@@ -44,7 +44,7 @@ internal static class Readings
     internal static IEnumerable<Reading>? LaidOver(Space space, Subject subject, Other? against, int broken)
     {
         if (Line(space, subject) is null) return null;
-        var over = space.Taking.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How == Taken.Replaced && loss.Piece.Built).ToList();
+        var over = space.Taking.GetValueOrDefault(subject.OnePiece(), []).Where(loss => loss.How == Taken.Replaced && !loss.Piece.Paved).ToList();
         return over.Count == 0 ? [] : [Of(over, over.Sum(loss => loss.Courses.Count), "laid over", loss => loss.Piece)];
     }
 
@@ -74,6 +74,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Missing(Space space, Subject map, Other? against, int broken) =>
         space is not { World: { } world, Layout.Pieces: { } pieces } ? null
+        : against is not null ? WithheldBlocks.Of(space, pieces.Where(stated => map.Takes(space.Record, stated.Piece)), against)
         : from stated in pieces
           where map.Takes(space.Record, stated.Piece)
           let missing = Contents.Missing(world, stated)

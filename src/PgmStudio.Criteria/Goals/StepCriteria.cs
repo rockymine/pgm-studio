@@ -13,6 +13,9 @@ public static class StepCriteria
     /// <summary>The fewest level blocks ahead of a door.</summary>
     public const int LevelLeast = 3;
 
+    /// <summary>The largest share of a floor's sides where the ground may be higher.</summary>
+    public const double SunkMost = 0.5;
+
     /// <summary>The careful walk of a team holds no step past the limit.</summary>
     public static readonly Criterion WayStepsWalked = Report("way steps walked", CriteriaGroups.Goals,
         "The careful walk of a team to each spawn and goal climbs and falls within the limit at every step.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.CarefulWalk, MeasureValue.Greatest, MeasuredPlaces.Step));
@@ -42,9 +45,15 @@ public static class StepCriteria
         Subject.Region(PlayRegions.DoorApproach), new MeasureAsked(MeasureName.Distance, MeasureWay.WalkOnFoot, MeasureValue.Greatest, MeasuredPlaces.StepUp),
         Limit.Least(nameof(LevelLeast), LevelLeast, MeasureUnit.Blocks));
 
+    /// <summary>A made thing's floor is not dug into the ground where players walk over it.</summary>
+    public static readonly Criterion FloorNotSunk = Criterion.Complaint("floor not sunk", CriteriaGroups.Pieces,
+        "The ground is higher than a floor of an object at no more than the limit of the sides a player steps over, on every floor a team's way crosses.",
+        Subject.Each(PieceKinds.Object), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.Edge),
+        Limit.Most(nameof(SunkMost), SunkMost, MeasureUnit.Share)) with { Against = Other.AnyOf([.. PieceKinds.OfTheGround, PieceKinds.Stroke]) };
+
     /// <summary>Every criterion of a single step.</summary>
     public static readonly IReadOnlyList<Criterion> All =
-        [WayStepsWalked, FlightArrives, EntryPlateLevel, SpawnExitWalked, DoorOffWall, DoorLevel];
+        [WayStepsWalked, FlightArrives, EntryPlateLevel, SpawnExitWalked, DoorOffWall, DoorLevel, FloorNotSunk];
 
     private static Criterion Report(string name, string group, string asks, Subject subject, MeasureAsked reads) =>
         new(name, group, asks, subject, reads, null, [Limit.Most(nameof(StepMost), StepMost, MeasureUnit.Blocks)]);

@@ -99,6 +99,20 @@ public sealed class CoreWorldTests
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_goal_with_its_loot_switched_off_has_no_chest_under_it(bool off)
+    {
+        string[]? switched = off ? [StampSwitches.Loot] : null;
+        var board = new TestBoard(name: "Chest Probe").Land(5, -20, 45, 20, 12).Core(Marker with { StampsOff = switched })
+            .Monument(new DestroyableIntent { Name = "Monument", Anchor = new Pt(35, 12, 0), StampsOff = switched });
+        var built = WorldBuilder.Build(board.Layout().ToJson(), board.Intent());
+
+        await Assert.That(built.Provenance.Pieces.Count(piece => piece.Id.Kind == PieceKinds.Chest)).IsEqualTo(off ? 0 : 4);
+        await Assert.That(built.World.GetBlock(15, 12, 0).Id).IsEqualTo(off ? Blocks.Air : Blocks.Chest);
+    }
+
+    [Test]
     public async Task Every_cores_region_contains_its_casing_and_its_lava()
     {
         var (world, standing) = Build(Marker);

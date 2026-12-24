@@ -63,6 +63,19 @@ internal static class PlacedReadings
         ];
     }
 
+    internal static IEnumerable<Reading>? FromLineEnds(Space space, Subject road, Other? against, int broken)
+    {
+        if (EndsOfLine.Of(space, road, against!) is not { } ends) return null;
+        var far = ends.Where(end => end.Gap is not { } gap || gap >= broken).ToList();
+        if (far.Count == 0) return [];
+        return
+        [
+            new(far.All(end => end.Gap is not null), far.Max(end => end.Gap), Where: [.. far.Select(end => space.OverGround(end.End))],
+                Says: $"a road ends at {against}, {EndsOfLine.Unnamed}; this one ends at {string.Join(" and ", far.Select(end => $"({end.End.X}, {end.End.Z}), "
+                    + (end.Gap is { } gap ? $"{Wording.Count(gap, "block")} short of {end.Place} at ({end.At.X}, {end.At.Z})" : "with no place on the map")))}"),
+        ];
+    }
+
     internal static IEnumerable<Reading>? DoorToEdge(Space space, Subject room, Other? against, int broken)
     {
         if (space.Regions?.GetValueOrDefault(against!.Word) is not { } edge) return null;

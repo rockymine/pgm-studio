@@ -89,6 +89,9 @@ public static partial class Blocks
     /// <summary>Whether a player on foot is stopped by the block; water stops one, for it is swum.</summary>
     public static bool InTheWay(int id) => id != Air && !Is(id, BlockTag.Passed);
 
+    /// <summary>Whether a block covers the ground and a player walks through it: a plant or a snow layer, no vine.</summary>
+    public static bool IsGroundCover(int id) => id == SnowLayer || (Is(id, BlockTag.Growing) && Is(id, BlockTag.Passed) && !Is(id, BlockTag.Climbable));
+
     /// <summary>Whether the block is the terrain itself: not air, liquid, built, or standing on the ground.</summary>
     public static bool IsNaturalGround(int id) =>
         id != Air && !Is(id, BlockTag.OnGround | BlockTag.Built | BlockTag.Liquid);

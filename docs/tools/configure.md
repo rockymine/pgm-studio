@@ -254,7 +254,9 @@ stored; a ring that is no rectangle is listed by the rectangle round it and kept
 ### Build — Build ceiling · Build regions
 
 **Build ceiling** is the world y above which nothing may be placed, set on a side-view of the terrain or typed,
-and left empty there is none. **Build regions** draws the over-void bridges as `areas` and the no-build cutouts as `holes` with the
+and left empty a map with its own world has none, while a drawn map takes twenty blocks over its mean ground.
+On a drawn map a stated ceiling under 20 or over 30 blocks above the mean ground raises the complaint `ceiling near ground`.
+**Build regions** draws the over-void bridges as `areas` and the no-build cutouts as `holes` with the
 rectangle tool. The islands' own terrain needs no rectangle — it is buildable through the void filter — so
 what is drawn here is the crossing: the places a player may bridge a gap. The generator unions the areas,
 subtracts the holes as a complement, and wires the void enforcement over the result (`not-build-area`,

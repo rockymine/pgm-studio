@@ -62,7 +62,7 @@ public sealed class BuildSite
     public Columns Protected => protectedGround.Value;
 
     /// <summary>The course a sky marker hangs at.</summary>
-    public int MarkerFloor => Math.Clamp((Standing.BuiltHeight ?? 0) + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize);
+    public int MarkerFloor => Math.Clamp(Math.Max(Standing.MaxHeight ?? 0, Standing.MeasuredCeiling ?? 0) + BuildCeiling.MarkerOver, 0, VoxelWorld.MaxHeight - GoalRecipes.MarkerSize);
 
     /// <summary>What reading the map said, then what the build says of its pieces.</summary>
     public List<Finding> Answers { get; }
