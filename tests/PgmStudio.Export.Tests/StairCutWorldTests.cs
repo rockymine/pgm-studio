@@ -20,7 +20,7 @@ public sealed class StairCutWorldTests
         """{"id":"west","type":"rectangle","operation":"add","min_x":-20,"min_z":-35,"max_x":-2,"max_z":-15,"height":18},{"id":"east","type":"rectangle","operation":"add","min_x":3,"min_z":-15,"max_x":20,"max_z":5,"height":18},""";
 
     private const string Walls =
-        """{"id":"wall-west","type":"rectangle","operation":"add","min_x":-4,"min_z":-30,"max_x":-2,"max_z":0,"height":14,"theme":"flags"},{"id":"wall-east","type":"rectangle","operation":"add","min_x":3,"min_z":-30,"max_x":5,"max_z":0,"height":14,"theme":"flags"},""";
+        """{"id":"wall-west","type":"rectangle","operation":"add","min_x":-4,"min_z":-30,"max_x":-2,"max_z":0,"height":15,"theme":"flags"},{"id":"wall-east","type":"rectangle","operation":"add","min_x":3,"min_z":-30,"max_x":5,"max_z":0,"height":15,"theme":"flags"},{"id":"lintel","type":"rectangle","operation":"add","min_x":-4,"min_z":0,"max_x":5,"max_z":1,"floor":14,"height":1,"theme":"flags"},""";
 
     private const string Template =
         """
