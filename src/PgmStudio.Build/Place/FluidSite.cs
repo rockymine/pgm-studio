@@ -2,6 +2,7 @@ using PgmStudio.Build.Change;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Palette;
@@ -46,7 +47,7 @@ public sealed class FluidSite
         return new FluidSettings([new FluidBody([.. columns.Select(column => column with { At = drawn.ToLocal(column.At) })], [.. shore.Select(at => at with { At = drawn.ToLocal(at.At) })], fluid.Bank)], fluid.FluidBlock,
             (x, z) => frame.ToMap((x, z)) is var at ? site.Around.SampleOf(at.X, at.Z) : default, [], dry)
         {
-            Bared = [.. here.Bared(columns.Where(column => fluid.Bank is null || column.Bed is null), here.carry.ToMap, drawn.ToLocal)],
+            Bared = [.. here.Ruled(columns, drawn.ToLocal), .. here.Bared(columns.Where(column => fluid.Bank is null || column.Bed is null), here.carry.ToMap, drawn.ToLocal)],
         };
     }
 
@@ -121,6 +122,27 @@ public sealed class FluidSite
         var stations = Enumerable.Range(0, lows.Keys.Max() + 1).Select(station => lows.GetValueOrDefault(station, double.PositiveInfinity)).ToList();
         var lines = Reaches.Floors([.. Reaches.Low(stations, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, context.Symmetry.RunsBack(fluid.Points));
         return at => (int)lines[StationOf(at)];
+    }
+
+    private IEnumerable<LaidBlock> Ruled(IReadOnlyList<FluidColumn> columns, Func<Column, Column> toBody)
+    {
+        var rules = site.WaterRules.Where(rule => rule.Water == fluid.Id).ToList();
+        if (rules.Count == 0) yield break;
+        var dug = columns.Where(column => column.Bed is { } bed && bed < column.Ground)
+            .ToDictionary(column => carry.ToMap(column.At));
+        foreach (var (at, column) in dug)
+        {
+            var (bed, sample) = (column.Bed!.Value, site.Around.SampleOf(at.X, at.Z));
+            var slope = TerrainProfile.SlopeAt((dx, dz) => (dug.TryGetValue(at.Shifted(dx, dz), out var beside) ? beside.Bed!.Value : bed) + 1);
+            var position = new MaskPosition(at, sample, bed, Slope: slope);
+            if (rules.FirstOrDefault(rule => Mask.AllHold(rule.Masks, position)) is not { } rule) continue;
+            var body = toBody(column.At);
+            for (var depth = 0; depth < rule.Depth && bed - depth > 0 && !BlockRead.Of(site.World, at.X, bed - depth, at.Z).IsAir; depth++)
+            {
+                var (id, data) = rule.Material.Resolve(new BucketContext(at.X, bed - depth, at.Z, TerrainBucket.Surface, depth) { Sample = sample });
+                yield return new LaidBlock(body.X, bed - depth, body.Z, id, data);
+            }
+        }
     }
 
     private IEnumerable<LaidBlock> Bared(IEnumerable<FluidColumn> columns, Func<Column, Column> toMap, Func<Column, Column> toBody) =>

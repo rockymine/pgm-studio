@@ -87,4 +87,50 @@ public sealed class WaterPaintWorldTests
         await Assert.That(wet.Count).IsEqualTo(2 * copies.Count);
         await Assert.That(wet.Select(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id).Distinct()).IsEquivalentTo([Dirt]);
     }
+
+    private const string Channel =
+        """
+        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+         "paint":[{"id":"dry","material":{"kind":"solid","id":12}},
+                  {"id":"first","material":{"kind":"solid","id":4},"near":{"fluid":"run","width":0}},
+                  {"id":"second","material":{"kind":"solid","id":82},"near":{"fluid":"run","width":0}}],
+         "dressing":{"props":[{"kind":"fluid","id":"run","points":[[-20,0],[20,0]],"radius":3,"depth":3,"shore":0}]},
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
+        """;
+
+    [Test]
+    public async Task A_dug_bed_takes_the_first_rule_held_to_its_water_and_no_dry_rule()
+    {
+        var built = BuiltWorlds.Of(Channel, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        int Bed(Column cell) => Enumerable.Range(1, ground[cell]).Reverse().Select(y => built.World.GetBlock(cell.X, y, cell.Z).Id).First(id => id != Water && id != 0);
+        var dug = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell] - 2, cell.Z).Id == Water).ToList();
+
+        await Assert.That(dug).IsNotEmpty();
+        await Assert.That(dug.Select(Bed).Distinct()).IsEquivalentTo([Cobble]);
+    }
+
+    private const string River =
+        """
+        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+         "modifiers":[{"id":"beck","op":"river","depth":3,"water":2,"mask":{"areas":[{"kind":"line","points":[[-30,0],[30,0]],"width":5}],"mirror":false}}],
+         "paint":[{"id":"lay","material":{"kind":"solid","id":4},"near":{"fluid":"beck","width":0}}],
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":10}],"groups":[]}}]}
+        """;
+
+    [Test]
+    public async Task A_rule_names_the_water_a_river_makes()
+    {
+        var built = BuiltWorlds.Of(River, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToHashSet();
+        var painted = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id == Cobble).ToHashSet();
+
+        await Assert.That(wet).IsNotEmpty();
+        await Assert.That(painted).IsEquivalentTo(wet);
+    }
 }

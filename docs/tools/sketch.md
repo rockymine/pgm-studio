@@ -2223,10 +2223,13 @@ takes all the masked ground, and below it lays in patches a *Patch size* wide ov
 undo step and the Blocks overlay repaints. A rule naming a modifier is how a
 river's bank becomes sand.
 
-**Over the API a rule's `near` may name a fluid prop instead.** `{"fluid":"mere","width":0}` takes the columns the
-water of `mere` fills on every copy of it, and a `width` of 2 also the columns within 2 blocks of one. A width of 0
-is the bed of a basin. A channel or a pool digs its bed after the paint, so a width of 0 paints nothing on one, and a
-width of 1 or more shows on its shore. No bed or bank of a fluid is laid on a column such a rule holds.
+**Over the API a rule's `near` may name a water instead.** `{"fluid":"mere","width":0}` takes the columns the water
+of `mere` fills on every copy of it, and a `width` of 2 also the columns within 2 blocks of one. The id is a fluid
+prop's, or a `river` or `coast` modifier's. No bed or bank of a fluid is laid on a column such a rule holds.
+
+A channel or a pool digs its bed after the paint. The dug bed asks only the rules that name its water, in list order,
+and takes the first whose other conditions it meets; a rule without `near.fluid` never reaches it. Its slope is read
+from the levels of the dug bed.
 
 The water is read before the caves are cut, so water that reaches into a carved place is not painted there. The
 painted preview does not judge such a rule; its row reads *water, not previewed*.

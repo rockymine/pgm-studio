@@ -8,6 +8,9 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Id">The rule's name in the layout and the build record.</param>
 public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Masks, string Id = "")
 {
+    /// <summary>The fluid or water modifier the rule is held to, or null.</summary>
+    public string? Water { get; init; }
+
     /// <summary>How many top courses the rule lays, at least one.</summary>
     public int Depth => Math.Max(1, Masks.OfType<DepthMask>().Select(mask => mask.Courses).DefaultIfEmpty(int.MaxValue).Min());
 
