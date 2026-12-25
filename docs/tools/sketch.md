@@ -1430,11 +1430,11 @@ edit does. They run in this order:
   the lower staircase rising onto the crease's height, so the straight line splits into two offset halves. It runs
   twice over, so a half still 4 long splits again (`Build.Solve.StaircaseCreases` finds them, `EdgeShift` jogs them). A crease between narrow
   staircases, treads of one or two among lines of different lengths, is left: it reads as a slope.
-- **`fix staircases`.** A staircase whose rows repeat the same steps for 6 rows or more side by side reads as a
-  block of stairs. Its steps slide a block downhill in blobs about 4 blocks across, wherever a smooth noise field over
-  the columns stands at or over one half, so the rows stop repeating each other: the column at the foot of a riser one
-  block high rises onto the step (`Build.Solve.StaircaseSmear`). The field depends on the column alone, so the
-  same ground smears alike every build.
+- **`fix staircases`.** The edge of a step one block high that runs straight for 6 blocks or more moves downhill in
+  blobs about 4 blocks across, wherever a smooth noise field over the columns stands at or over one half: the column
+  at its foot rises onto it (`Build.Solve.StraightEdges` finds the edges, `EdgeShift` moves them). On a wide staircase
+  the rows so stop repeating each other. A single terrace edge moves the same way, since no staircase is asked for.
+  The field depends on the column alone, so the same ground smears alike every build.
 - **`fix corners #2`.** The corners again, over the right angles a slid blob leaves at its sides.
 - **`fix step edges`.** Where a step's edge runs straight along an axis for 8 blocks or more, pieces of it 3 to 5
   blocks long move a block downhill, with gaps of 2 to 4 between them: over a riser one block high the ground below
