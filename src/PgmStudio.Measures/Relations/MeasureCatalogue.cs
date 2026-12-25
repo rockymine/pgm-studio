@@ -80,6 +80,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Least, MeasuredPlaces.ShapeEnd), MeasureUnit.Blocks, LogQuestion.Digger, typeof(Steps), nameof(Steps.Off), StepReadings.OffItsEnd),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Greatest, MeasuredPlaces.Edge), MeasureUnit.Blocks, LogQuestion.Owner, typeof(Steps), nameof(Steps.Off), StepReadings.OffTheRegion),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.Edge), MeasureUnit.Share, LogQuestion.Owner, typeof(Steps), nameof(Steps.Off), StepReadings.SunkFloors),
+        new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.FacingWalls), MeasureUnit.Share, LogQuestion.Digger, typeof(FacingWalls), nameof(FacingWalls.All), StepReadings.Walled),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.Lip), MeasureUnit.Columns, LogQuestion.Owner, typeof(GroundJoins), nameof(GroundJoins.Lips), Readings.Lips),
         new(new(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.FlatFace), MeasureUnit.Columns, LogQuestion.Owner, typeof(GroundJoins), nameof(GroundJoins.FlatFaces), Readings.FlatFaces),
         new(new(MeasureName.HeightDifference, MeasureWay.Across, MeasureValue.Greatest), MeasureUnit.Blocks, LogQuestion.Digger, typeof(HeightDifference), nameof(HeightDifference.Across), Readings.Tilt),

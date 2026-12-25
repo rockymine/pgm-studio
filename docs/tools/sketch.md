@@ -595,6 +595,11 @@ twenty-four is walkable at every tread and is not a way up anything. The report 
 off its highest places onto other ground is one block at most. Give the end a landing: a few cells of ground at the last
 tread's own height, **in front of** the flight rather than beside it.
 
+**A stair walled in by the land is named too.** `stair cut into the land` (same read) complains where natural ground
+stands 4 blocks or more over both sides of a climbing shape, on more than 0.15 of its sides, and the floor does not
+wear that ground. A stair along a cliff has one side walled and passes. A `road` modifier along the line eases the
+land down, and a `canyon` modifier cuts a gully with natural sides.
+
 Four further fields decide how a shape meets the ground under it and the modifiers over it. `height_mode` —
 `level`, `raise`, `sink` or `drape` — makes a shape stand at its own statement over the ground rather than be
 part of it: a mesa cut flat at an absolute height, a

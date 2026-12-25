@@ -1,3 +1,4 @@
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
 
@@ -24,6 +25,18 @@ public static class GroundCriteria
         "Every column of ground has a block at y 0, save under the roof of an enclosure.", Subject.Map,
         new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Count, MeasuredPlaces.Void), Limit.Most("unmarked columns", 0, MeasureUnit.Columns)) with { Alias = EditZoneRules.UnmarkedIsland };
 
+    /// <summary>A stair is not walled in by natural ground.</summary>
+    public static readonly Criterion StairCutIntoLand = Criterion.Complaint("stair cut into the land", CriteriaGroups.Ground,
+        "Walls of natural ground face each other on at most the share CutSides of the sides of a climbing shape.", Subject.Map with { Only = [PieceKinds.Shape] },
+        new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.FacingWalls), Limit.Most(nameof(CutSides), CutSides, MeasureUnit.Share)) with
+        {
+            Against = BlockGroups.NaturalGround,
+            Fix = "A canyon modifier makes a gully with natural sides, a stair on ground that already falls cuts nothing, and a way underground is carved.",
+        };
+
+    /// <summary>The largest share of its sides where a stair may have facing walls.</summary>
+    public const double CutSides = 0.15;
+
     /// <summary>The most columns a lip may run along.</summary>
     public const int LongestLip = 5;
 
@@ -31,5 +44,5 @@ public static class GroundCriteria
     public const int LongestFlatFace = 7;
 
     /// <summary>Every ground criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [GroundJoinsWithoutLip, FlatJoinsLand, BedrockUnderGround, GroundMarkedOverVoid];
+    public static readonly IReadOnlyList<Criterion> All = [GroundJoinsWithoutLip, FlatJoinsLand, BedrockUnderGround, GroundMarkedOverVoid, StairCutIntoLand];
 }

@@ -1,6 +1,7 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Minecraft.Movement;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -33,6 +34,18 @@ internal static class StepReadings
         var ends = new[] { ("low", low), ("high", high) }.SelectMany(end => off.Where(step => step.From.Y == end.Item2)
             .OrderBy(step => Math.Abs(step.Height)).Take(1).Select(step => Of(step, $"at its {end.Item1} end"))).ToList();
         return ends.Count > 0 ? ends : null;
+    }
+
+    /// <summary>For each climbing shape, the share of its sides where walls of the land <paramref name="against"/> names face each other.</summary>
+    internal static IEnumerable<Reading>? Walled(Space space, Subject subject, Other? against, int broken)
+    {
+        var ground = BlockGroups.Named(against?.Word) ?? throw new InvalidOperationException($"the catalogue holds no group '{against?.Word}'");
+        var read = FacingWalls.All(space, ground, piece => subject.Only?.Any(word => space.Record.Is(piece, word)) != false).Where(shape => shape.Walls.Sides > 0).Select(shape => new Reading(
+            Value: Math.Round((double)shape.Walls.Facing / shape.Walls.Sides, 3), Subject: space.Whole(shape.Piece),
+            Where: [.. shape.Walls.Walled.Select(cell => (cell.X, space.Surface![cell] - 1, cell.Z))],
+            Says: (shape.Walls.Taken > 0 ? $"it took {Wording.Count(shape.Walls.Taken, "block")} of land away and " : "it ")
+                + $"has walls of {FacingWalls.Deep} or more of {ground.Name} facing each other on {shape.Walls.Facing} of its {shape.Walls.Sides} sides")).ToList();
+        return read.Count > 0 ? read : null;
     }
 
     /// <summary>For each patch of a region, the highest step off it onto other ground, or that it holds no ground.</summary>

@@ -1,0 +1,66 @@
+using PgmStudio.Criteria;
+using PgmStudio.Intent;
+using PgmStudio.Measures;
+
+namespace PgmStudio.Export.Tests;
+
+public sealed class StairCutWorldTests
+{
+    private const string Hill = """{"id":"hill","op":"mound","rise":11,"mask":{"areas":[{"kind":"ellipse","at":[0,-14],"rx":16,"rz":16}],"mirror":false}}""";
+
+    private const string Road = """{"id":"way","op":"road","grade":0.5,"shoulder":6,"mask":{"areas":[{"kind":"line","points":[[0,-30],[0,0]],"width":7}],"mirror":false}}""";
+
+    private const string Stair = """{"id":"stair","type":"polygon","operation":"add","vertices":[[-2,-30],[3,-30],[3,0],[-2,0]],"floor":0,"height":14,"height_mode":"level","skirt":0,"anchor_heights":[4,4,10,10],"theme":"flags"}""";
+
+    private const string Terraces = """{"id":"terrace","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":10,"height":14},""";
+
+    private const string Cliff = """{"id":"cliff","type":"rectangle","operation":"add","min_x":3,"min_z":-35,"max_x":20,"max_z":5,"height":18},""";
+
+    private const string Template =
+        """
+        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}},"flags":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
+         "modifiers":[MODIFIERS],
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":4},
+           UNDER STAIR],"groups":[]}}]}
+        """;
+
+    private static string Board(string modifiers, string floor = "flags", string under = "") => Template
+        .Replace("MODIFIERS", modifiers)
+        .Replace("UNDER", under)
+        .Replace("STAIR", Stair.Replace("\"theme\":\"flags\"", $"\"theme\":\"{floor}\""));
+
+    private static IReadOnlyList<Judgement> Judged(string layout)
+    {
+        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
+        return CriteriaCatalogue.Judge(new Space(built.Provenance, built.World, Surface: built.Surface), GroundCriteria.StairCutIntoLand);
+    }
+
+    private static IEnumerable<string> Failed(string layout) => Judged(layout).Where(judgement => !judgement.Met).Select(judgement => judgement.Subject.Piece?.Unit ?? "");
+
+    [Test]
+    public async Task A_stair_dug_into_a_grass_hill_is_complained_about_with_the_blocks_it_took()
+    {
+        var fault = Judged(Board(Hill)).Single(judgement => judgement.Subject.Piece?.Unit == "stair");
+
+        await Assert.That(fault.Met).IsFalse();
+        await Assert.That(fault.Measured!.Value).IsGreaterThan(GroundCriteria.CutSides);
+        await Assert.That(fault.Says!).Contains("facing each other");
+    }
+
+    [Test]
+    public async Task A_stair_dug_into_stacked_shapes_is_complained_about() =>
+        await Assert.That(Failed(Board("", under: Terraces))).Contains("stair");
+
+    [Test]
+    public async Task A_stair_along_a_cliff_it_did_not_cut_passes() =>
+        await Assert.That(Failed(Board("", under: Cliff))).DoesNotContain("stair");
+
+    [Test]
+    public async Task A_road_along_the_stair_eases_the_hill_and_nothing_fails() =>
+        await Assert.That(Failed(Board($"{Hill},{Road}"))).DoesNotContain("stair");
+
+    [Test]
+    public async Task A_cut_stair_floored_like_the_ground_beside_it_is_not_judged() =>
+        await Assert.That(Judged(Board(Hill, floor: "turf")).Where(judgement => judgement.Subject.Piece?.Unit == "stair")).IsEmpty();
+}
