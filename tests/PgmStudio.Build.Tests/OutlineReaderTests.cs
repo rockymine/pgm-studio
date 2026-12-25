@@ -37,7 +37,7 @@ public class OutlineReaderTests
         var curved = OutlineReader.ShapeOf(new()
         {
             Type = OutlineKinds.Polygon, Vertices = corners,
-            Controls = new() { ["0"] = new() { Out = [2, -6] }, ["1"] = new() { In = [-2, -6] } },
+            Controls = new() { ["0"] = new() { Out = [2, -6] }, ["1"] = new() { In = [8, -6] } },
         })!;
 
         await Assert.That(straight.Contains(5, -2)).IsFalse();

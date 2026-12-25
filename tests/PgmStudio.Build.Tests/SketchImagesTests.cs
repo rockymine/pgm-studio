@@ -62,6 +62,18 @@ public sealed class SketchImagesTests
     }
 
     [Test]
+    [Arguments("point")]
+    [Arguments("rectangle")]
+    [Arguments("polyline")]
+    [Arguments("blob")]
+    public async Task A_mask_area_of_a_kind_no_mask_has_covers_nothing(string kind)
+    {
+        var mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = kind, At = [8, 0], Rx = 3, Points = [[3, 5], [9, 5], [9, 9]], Width = 4 }] };
+
+        await Assert.That(Board(groups: true).Of(mask)).IsEmpty();
+    }
+
+    [Test]
     public async Task Every_drawn_piece_is_named_once_the_stated_ones_first_with_its_kind()
     {
         var sketch = SketchImages.Parse("""

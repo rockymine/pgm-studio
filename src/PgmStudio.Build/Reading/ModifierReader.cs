@@ -72,7 +72,8 @@ internal static class ModifierReader
 
     /// <summary>One outline as the operations measure it, or null where the document states too little to draw one.</summary>
     internal static MaskArea? AreaOf(MaskAreaJson area) =>
-        area.Kind == MaskKinds.Board ? MaskArea.Board
+        !MaskKinds.All.Contains(area.Kind) ? null
+        : area.Kind == MaskKinds.Board ? MaskArea.Board
         : OutlineReader.ShapeOf(OutlineOf(area)) is { } shape ? MaskArea.Of(shape) : null;
 
     private static StatedOutline OutlineOf(MaskAreaJson area) => new()
