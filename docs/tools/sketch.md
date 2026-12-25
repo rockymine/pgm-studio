@@ -126,22 +126,27 @@ what it looks at, or which way it turns, and `picture` marks the one the map's p
 not change the world the board builds — and a board loaded again over its own slug keeps its views.
 
 **The map's places are a third artifact, `map_places_json`, and a kept one**: every write is a change in the
-map's history, diffed and restored beside the layout and the intent. A place is a name over its own shape — a
-`point`, or one of the sketch's own shapes: a `rectangle` between two corners, a `polygon` of three points or
-more, or a `polyline` of two or more, in blocks — and, at most, the id of the play piece it holds. A place links to nothing else: a shape of the layout is redrawn
-as the ground is worked, so a place states its own geometry rather than naming one. What an author or an agent
-has to say about a place is the thread of a note on it. `area` is the ground the board is meant to fill,
+map's history, diffed and restored beside the layout and the intent. A place is a name over
+its own `outline`, stated in the words a ground shape is drawn with: a `point`, a `rectangle`, a `polygon` with straight
+or curved edges, an `ellipse` or a `polyline`. It may name the play piece it holds. A place links to nothing else: a
+shape of the layout is redrawn as the ground is worked, so a place states its own geometry.
+
+**The ground a place holds is what its outline covers.** A `polyline` covers its `radius` to each side. A `point`
+covers its `reach`, the blocks round it measured from the stated `[x, z]`, and with no `reach` the one column it
+falls in.
+
+**What an author or an agent has to say about a place is the thread of a note on it.** `area` is the ground the board is meant to fill,
 `[minX, minZ, maxX, maxZ]`, for an agent drawing a board that does not exist yet; a person's board is the size of
 what is drawn. `verdict` is where the places stand with the author — `proposed`, `changes` or `approved`, absent
 being `proposed` — and an agent builds on places the author approved; nothing the studio stores is refused for it.
 
-**A place may state what it is for, as a `kind`.** Each kind is drawn as the shape the ground it marks takes: `road`, `crest` and `path` (a painted path, laid onto the
-surface and never cut) are polylines; `room` is a rectangle; `flat`, `hall`, `lane` and `stair` are a rectangle or a polygon. A point
+**A place may state what it is for, as a `kind`.** Each kind is drawn as the outline the ground it marks takes: `road`, `crest` and `path` (a painted path, laid onto the
+surface and never cut) are polylines; `room` is a rectangle; `flat` is a rectangle, a polygon or an ellipse; `hall`, `lane` and `stair` are a rectangle or a polygon. A point
 takes no kind: what a point marks is the play piece it holds. A place stating no kind is a mark and nothing more.
 
-**A place may state its height, and where it states it depends on its shape.** A rectangle or a polygon states one number,
+**A place may state its height, and where it states it depends on its outline.** A rectangle, a polygon or an ellipse states one number,
 `floor`: the height it stands at in blocks, a flat's level or a room's or a space's floor block. A point and a
-polyline carry theirs on their points instead, as a third coordinate, `[x, z, y]`, because a road climbs knot by knot:
+polyline carry theirs on their `vertices` instead, as a third coordinate, `[x, z, y]`, because a road climbs knot by knot:
 every point of a polyline carries one, or none does. Nothing else about a place's ground goes in the document — loft
 frames, a space's headroom and cover, its openings and the tuning are a step's parameters, kept by the board
 script under the place's id.
@@ -154,30 +159,30 @@ its verdict.
 
 ```json PUT /api/map/{slug}/places
 {"verdict": "approved", "places": [
-  {"id": "abbey-hill", "name": "Abbey Hill", "shape": "polygon", "points": [[-58, -88], [-26, -88], [-26, -56], [-58, -56]]},
-  {"id": "hill-track", "name": "Hill track", "shape": "polyline", "points": [[0, -112], [-24, -94], [-40, -80]]},
-  {"id": "main-road", "name": "Main road", "shape": "polyline", "kind": "road", "points": [[-0.5, -0.5, 30], [6, 12, 30], [14, 26, 31]]},
-  {"id": "forecourt", "name": "Forecourt", "shape": "polygon", "kind": "flat", "floor": 30, "points": [[-60, 22], [-30, 18], [-10, 24], [-4, 36]]},
-  {"id": "middle", "name": "Middle", "shape": "point", "points": [[0, 30, 2]]}
+  {"id": "abbey-hill", "name": "Abbey Hill", "outline": {"type": "polygon", "vertices": [[-58, -88], [-26, -88], [-26, -56], [-58, -56]]}},
+  {"id": "hill-track", "name": "Hill track", "outline": {"type": "polyline", "vertices": [[0, -112], [-24, -94], [-40, -80]], "radius": 2}},
+  {"id": "main-road", "name": "Main road", "outline": {"type": "polyline", "vertices": [[-0.5, -0.5, 30], [6, 12, 30], [14, 26, 31]], "radius": 2}, "kind": "road"},
+  {"id": "forecourt", "name": "Forecourt", "outline": {"type": "polygon", "vertices": [[-60, 22], [-30, 18], [-10, 24], [-4, 36]]}, "kind": "flat", "floor": 30},
+  {"id": "middle", "name": "Middle", "outline": {"type": "point", "vertices": [[0, 30, 2]]}, "reach": 2}
 ]}
 ```
 
 **A place becomes ground by being taken over as a shape.** `POST /map/{slug}/places/{id}/shape` writes one place
-of approved places into the layout (`PlaceShape.TakeOver`) as the sketch shape of its own word, with the place's own points and under the place's own id, so a read of the shape says
+of approved places into the layout (`PlaceShape.TakeOver`) as a sketch shape with the place's own outline and under the place's own id, so a read of the shape says
 which place it came from. The kind chooses the operation and nothing else: a `road`, a `crest`, a `flat` and a place
 stating no kind are taken over with `add`. The result is an ordinary shape of the layout, patched, moved point by
 point and deleted through the shape routes, and the place is left as it was.
 
 **A place's height is absolute and a shape's is a thickness over its `floor`, so the take-over converts.** A place
 names the course its top block lies in; a shape's column spans `[floor, floor + thickness)`. Each height is
-therefore written as `height + 1 − floor`: a polyline's point heights as its `anchor_heights`, a polygon's or
-a rectangle's `floor` as the shape's `height`. The shape states `height_mode: level`, which reads its top from its
+therefore written as `height + 1 − floor`: a polyline's point heights as its `anchor_heights`, the `floor` of a polygon,
+a rectangle or an ellipse as the shape's `height`. The shape states `height_mode: level`, which reads its top from its
 own floor and not from the ground under it, so its top course is the place's height wherever it is drawn, and it
 is a stage of the ground's history (*What the rasterizer makes of it*). The body states the shape's `floor`, 0
 where it states none, and a height under it is refused. A place stating no height is taken over as its outline
 alone. The body also names the `layer` (the first of the stack where absent), the `group` the shape joins, as
-`POST …/layers/{layerId}/shapes` reads it, and a polyline's `radius`, its half-width, 2 blocks where absent, which is
-the reach a polyline place holds its ground within (`PlaceAreas.Reach`).
+`POST …/layers/{layerId}/shapes` reads it, and a polyline's `radius`, its half-width, which is
+the place's own where absent.
 
 ```json POST /api/map/{slug}/places/{id}/shape
 {"floor": 24, "radius": 2}
@@ -195,7 +200,7 @@ those are added to the shape.
 **It refuses what is not a shape.** Places whose `verdict` is not `approved` are refused, since the author has
 not agreed to build on them. A `point` has no outline. A `path` is painted onto the ground and never laid. A
 `stair` is a flight, which an entry of its enclosure lays. A `room`, a `hall` or a `lane` drawn as a polyline or
-stating no `floor` has no floor to enclose. A place whose id a shape of the layout already carries is refused
+stating no `floor` has no floor to enclose, and an enclosure's outline has no curved edges. A place whose id a shape of the layout already carries is refused
 rather than drawn twice.
 
 **The notes an admin leaves in the Review phase are rows, not an artifact.** `map_note` holds one per note —
@@ -1653,7 +1658,7 @@ places for them.
 a lasso — and a polygon and a polyline beside them; each draws a place rather than ground. A drawn place is
 stored at once under the next free `place-{n}`, named *Place n*, and picked. The column lists the places, a click
 on one on the canvas or in the list picks it, and its panel names it, sets the play piece it holds, its kind
-from those its shape takes and, for a rectangle or a polygon, its floor, and deletes it; every change stores the whole document through `PUT /map/{slug}/places`, so each is a change in the map's
+from those its outline takes, the floor of an area, the reach of a point and the radius of a line, and deletes it; every change stores the whole document through `PUT /map/{slug}/places`, so each is a change in the map's
 history. Above the list, **Verdict** says where the places stand with the author.
 
 **A place holds one thread, and the list says which places have one.** A thread is about its place and nothing
@@ -2647,7 +2652,6 @@ it the recipes a tree, a boulder or a building names by key. One of each:
     "points": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]], "radius": 6, "depth": 3, "shore": 2,
     "bank": { "kind": "solid", "id": 12, "data": 0 } },
   { "id": "d2c", "kind": "fluid", "seed": 7, "shape": "basin", "level": 9,
-    "points": [[4, 16], [30, 16], [30, 34], [4, 34]], "shore": 2 },
   { "id": "d3", "kind": "flora", "seed": 3,
     "points": [[-38, 8], [-26, 8], [-26, 18], [-38, 18]],
     "spec": { "coverage": 0.45, "scale": 12, "octaves": 3,
