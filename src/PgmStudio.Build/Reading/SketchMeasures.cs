@@ -8,9 +8,9 @@ namespace PgmStudio.Build.Reading;
 /// <summary>The criteria on the regions, widths and walks of a drawn board.</summary>
 public static class SketchMeasures
 {
-    /// <summary>The criteria asked of a drawn board.</summary>
+    /// <summary>The criteria asked of a drawn board; unused ground is judged on the built one alone.</summary>
     public static readonly IReadOnlyList<Criterion> Asked =
-        [.. LayoutCriteria.All.Except(SketchBoardCheck.Asked), .. SpacingCriteria.Walks];
+        [.. LayoutCriteria.All.Except(SketchBoardCheck.Asked).Except([LayoutCriteria.GroundOffWays]), .. SpacingCriteria.Walks];
 
     /// <summary>The finding of each criterion the board of <paramref name="layoutJson"/> and <paramref name="intent"/> fails.</summary>
     public static Findings Check(string layoutJson, MapIntent intent) =>
