@@ -29,7 +29,6 @@ public static class PaintOperations
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
     }
 
-    // The columns within a width of a fluid's water, kept on the site so no bed or bank is laid over them.
     private static Func<string, double, IReadOnlySet<Column>> Wet(BuildSite site)
     {
         var context = DressingContext.Of(site);

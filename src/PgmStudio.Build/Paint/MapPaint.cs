@@ -13,7 +13,7 @@ public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> T
     /// <summary>The ids of the rules held to a fluid.</summary>
     public IReadOnlyList<string> Waters { get; init; } = [];
 
-    /// <summary>This paint with those rules laid; without it they lay nothing.</summary>
+    /// <summary>This paint with those rules laid.</summary>
     public Func<Func<string, double, IReadOnlySet<Column>>, MapPaint>? Wetted { get; init; }
 
     /// <summary>What paints a cell of a layer, or of the ground where none is named.</summary>

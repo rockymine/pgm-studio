@@ -57,10 +57,7 @@ public static class TerrainThemeScope
                 images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
             if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Waters = waters };
 
-            // A theme saying its edges are the ground's is composed against the map default, which is the board's
-            // own answer to what its landmass looks like where it stops. Composed here rather than stored
-            // composed, because the same paint scoped onto a board with a different default takes that board's.
-            var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
+        var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
                 .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
                     .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
                         new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
@@ -117,10 +114,7 @@ public static class TerrainThemeScope
     /// <summary>What the build record calls the paint of a shape stating what it is made of.</summary>
     public static string MaterialName(string shapeId) => $"material:{shapeId}";
 
-    /// <summary>A layout's paint rules as the painter reads them, in order, with each <c>near</c> resolved to the
-    /// cells beside the modifier or the place of <paramref name="places"/> it names. A rule switched off, or one
-    /// whose material will not read, is left out, as is one held to a fluid where no <paramref name="wet"/> is
-    /// given; a layout stating none answers null.</summary>
+    /// <summary>The paint rules in order, or null where none is stated.</summary>
     public static IReadOnlyList<PaintRule>? RulesOf(SketchLayout? layout,
                                                     IReadOnlyDictionary<string, MaskArea>? places = null,
                                                     Func<string, double, IReadOnlySet<Column>>? wet = null)

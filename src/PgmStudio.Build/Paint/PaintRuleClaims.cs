@@ -5,10 +5,9 @@ namespace PgmStudio.Build.Paint;
 /// <summary>How much ground one paint rule takes.</summary>
 /// <param name="Rule">The rule's id.</param>
 /// <param name="Columns">The columns it lays.</param>
-/// <param name="Shadowed">The columns it meets where a rule before it in the list lays instead.</param>
-/// <param name="Runs">The columns it lays as runs along X in each Z row, three integers a run, flat: the row's z,
-/// the first x and the last x.</param>
-/// <param name="Judged">Whether the read could tell what the rule takes.</param>
+/// <param name="Shadowed">The columns an earlier rule takes from it.</param>
+/// <param name="Runs">Its columns as z, first x, last x.</param>
+/// <param name="Judged">Whether this read judged the rule.</param>
 public sealed record PaintRuleClaim(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
 
 /// <summary>The ground each paint rule takes over a board's decided columns (<see cref="TerrainPainter.Decide"/>).
