@@ -2,9 +2,9 @@ using fNbt;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Scan;
+using PgmStudio.Analysis.Scan;
 
-namespace PgmStudio.Build.Tests;
+namespace PgmStudio.Analysis.Tests;
 
 /// <summary>
 /// Exercises the extractors against a synthetic in-memory chunk (no real game files, per convention).

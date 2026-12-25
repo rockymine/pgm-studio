@@ -113,6 +113,10 @@ them one rather than with the contract work that shipped them.
   Count it over maps with a `map.xml`, then mend where a finder misses most. Low priority (author).
   `docs/world-scan/objective-suggestion.md`.
 
+- [ ] **WS114 — Nothing reads the door and lift runs of an imported map.** The scan writes `door_run` and `lift_run`,
+  and no read asks either since imported maps are not walked. Drop both tables, their two extractors and parquet
+  files. Waits for the author's word, since the migration deletes stored rows. `docs/tools/configure.md`.
+
 - [ ] **TC9 — The configure tool cannot place a shop.** The API is the way in — an agent adds `shops` to the
   intent it already posts (`docs/pgm/shops.md` §9) — and the wizard has no step for it. What the step states
   is the menu: a name, a currency, and a list of material/amount/price rows. Where the keepers stand is
@@ -761,10 +765,6 @@ server's backups.
 - [ ] **WS111 — One member answers the highest step to a neighbour.** `SlopeGrid.Build` and the relief table of `SurfaceReport`
       each loop over a column's four neighbours for the highest step between two heights of a surface. `Steps.Off` asks it of
       walked places only. Give `GroundJoins` the reading over a surface and let both ask it.
-- [ ] **WS112 — The walk with blocks keeps under the map's ceiling.** Nothing in `Measures` or `Minecraft/Movement` reads
-      `maxbuildheight`, so `Space.Reached` places blocks where PGM refuses them. Of 194 stored boards 41 hold a patch over
-      the ceiling that counts as reached with blocks. On one, `fable-millrace-revamp`, four monuments at y 81 are reached
-      that way under a ceiling of 50. It changes verdicts of `everything reached`, so the author decides first.
 - [ ] **WS106 — A road beside a wall that took the whole column is read two ways.** `GET /stroke` prints the height the
   ground was shaped to under the wall, and `path walked along` judges no step there, because `HeightDifference.Standing`
   answers nothing where no ground is left. Give the station the word `wall`, as `GET /walk` does, and leave its step out

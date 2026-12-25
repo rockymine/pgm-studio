@@ -20,10 +20,11 @@ public class LineRasterTests
         "PgmStudio.Build.Brushes.FluidBed.ShoreCells",
         "PgmStudio.Build.Render.Transect.Beside",
         "PgmStudio.Build.Render.Transect.Sampled",
-        "PgmStudio.Build.Scan.LaidColumns.Attributed",
+        "PgmStudio.Build.Reading.LaidColumns.Attributed",
         "PgmStudio.Intent.RoomFrames.Absolute",
         "PgmStudio.Build.Brushes.StrokeFill.Cells",
         "PgmStudio.Geom.Shape.Inside",
+        "PgmStudio.Build.Reading.SketchGround.Overhead",
     ];
 
     [Test]

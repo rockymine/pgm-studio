@@ -3,7 +3,7 @@ using LinqToDB;
 using LinqToDB.Async;
 using LinqToDB.Data;
 using PgmStudio.Data.Schema;
-using PgmStudio.Build.Scan;
+using PgmStudio.Analysis.Scan;
 
 namespace PgmStudio.Data.Features;
 

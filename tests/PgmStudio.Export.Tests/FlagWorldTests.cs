@@ -12,7 +12,7 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 
 using PgmStudio.Tests;
-using PgmStudio.Build.Scan;
+using PgmStudio.Analysis.Scan;
 
 namespace PgmStudio.Export.Tests;
 

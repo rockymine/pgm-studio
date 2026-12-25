@@ -1,6 +1,8 @@
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Build.Reading;
 
@@ -45,9 +47,11 @@ public static class SketchGround
     /// layout builds nothing.</summary>
     public static BoardGround? Of(string layoutJson, MapIntent intent)
     {
-        var footprint = SketchRasterizer.Rasterize(layoutJson);
-        if (footprint.Count == 0) return null;
         var sketch = SketchImages.Parse(layoutJson);
+        var segments = SketchRasterizer.RasterizeColumns(sketch);
+        var overhead = Overhead(segments, sketch.Layers.Where(layer => layer.OfPiece).Select(layer => layer.Id!).ToHashSet(StringComparer.Ordinal));
+        var footprint = segments.Select(segment => new Column(segment.X, segment.Z)).Distinct().Where(cell => !overhead.Contains(cell)).ToList();
+        if (footprint.Count == 0) return null;
         intent = intent.Played();
         var groups = SketchRasterizer.GroupOwners(layoutJson);
         var spawns = intent.Spawns.Where(spawn => spawn.Protection.Count > 0).ToList();
@@ -84,6 +88,31 @@ public static class SketchGround
         return new BoardGround(1, filled, build,
             OwnersOf(spawns.SelectMany(spawn => spawn.Protection)), OwnersOf(wools.SelectMany(wool => wool.Protection)), rooms);
     }
+
+    /// <summary>The columns holding only a thing in the air that no player walks onto.</summary>
+    /// <param name="columns">Every span of the board.</param>
+    /// <param name="thingLayers">The layers that draw a slice of a thing.</param>
+    public static IReadOnlySet<Column> Overhead(IReadOnlyList<ColumnSegment> columns, IReadOnlySet<string> thingLayers)
+    {
+        var hung = columns.Select(segment => (Column)(segment.X, segment.Z)).ToHashSet();
+        hung.ExceptWith(columns.Where(segment => !thingLayers.Contains(segment.Layer) || segment.YFloor <= 0).Select(segment => (Column)(segment.X, segment.Z)));
+        if (hung.Count == 0) return hung;
+
+        var loose = Distance.Unheld(ColumnRect.Around(columns.Select(segment => (Column)(segment.X, segment.Z))),
+            columns.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop))).SelectMany(group => group.Blocks).ToHashSet();
+        var rooted = columns.Where(segment => !thingLayers.Contains(segment.Layer) || !loose.Contains((segment.X, segment.YTop, segment.Z))).ToList();
+        hung.ExceptWith(rooted.Select(segment => (Column)(segment.X, segment.Z)));
+        if (hung.Count == 0) return hung;
+
+        var places = WalkGround.OfSpans(columns.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop)), []);
+        var parts = Walk.Components(places, OnFoot);
+        var stood = rooted.Select(segment => new WalkPlace(segment.X, segment.Z, segment.YTop + 1)).ToHashSet();
+        var reached = parts.Where(entry => stood.Contains(entry.Key)).Select(entry => entry.Value).ToHashSet();
+        hung.ExceptWith(parts.Where(entry => reached.Contains(entry.Value)).Select(entry => entry.Key.Cell));
+        return hung;
+    }
+
+    private const int OnFoot = 1;
 
     private static HashSet<Column> WallsRound(IReadOnlyList<Enclosure> enclosures, WoolIntent wool) =>
         enclosures.FirstOrDefault(enclosure => wool.Layer == enclosure.PartsLayer && wool.Protection.Any(ring => ring.Cells().Any(enclosure.Floor.ContainsKey))) is not { } hall ? []

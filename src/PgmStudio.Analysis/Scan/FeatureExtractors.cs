@@ -6,7 +6,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
-namespace PgmStudio.Build.Scan;
+namespace PgmStudio.Analysis.Scan;
 
 // Feature rows — one per instance, matching the parquet/DB feature-table shapes.
 public readonly record struct WoolFeature(int WorldX, int WorldZ, int WorldY, string Color);
@@ -55,8 +55,6 @@ public static class FeatureExtractors
     private static readonly BlockGroup Water = BlockGroups.Named(BlockGroups.Water)!;
 
     private static readonly HashSet<string> ChestTileIds = new(StringComparer.Ordinal) { "Chest", "TrappedChest" };
-
-    private static bool SegmentExclude(int id) => Blocks.Is(id, BlockTag.Passed) || id is Blocks.PistonMoving or Blocks.Barrier;
 
     /// <summary>Wool blocks (id 35) with colour from the data nibble (→ wools.parquet).</summary>
     public static IEnumerable<WoolFeature> Wools(IEnumerable<AnvilRegion.Chunk> chunks)
@@ -146,17 +144,6 @@ public static class FeatureExtractors
         }
     }
 
-    /// <summary>Whether a block is ground a player stands on: not air, not one of the non-solid ids, and not a
-    /// build-region marker laid at the world floor (<see cref="SurfaceExtractors.FloorMarkerIds"/>), the rule
-    /// the island scan reads too.</summary>
-    private static bool IsSolid(int id, int y) =>
-        id != 0 && !SegmentExclude(id)
-        && !(y <= SurfaceExtractors.FloorMarkerMaxY && SurfaceExtractors.FloorMarkerIds.Contains(id));
-
-    /// <summary>Whether a block at y=0 is a floor mark: something there, so PGM's void filter reads the column
-    /// as not void, and nothing a segment holds as ground.</summary>
-    public static bool IsFloorMark(int id) => id != 0 && !IsSolid(id, 0);
-
     /// <summary>Every y=0 block no segment holds (→ floor_marks.parquet): what makes a column not void to PGM
     /// without being ground.</summary>
     public static IEnumerable<FloorMarkFeature> FloorMarks(IEnumerable<AnvilRegion.Chunk> chunks)
@@ -168,7 +155,7 @@ public static class FeatureExtractors
             for (var index = 0; index < 256; index++)
             {
                 var id = floor.Ids[index];
-                if (!IsFloorMark(id)) continue;
+                if (!BlockGroups.IsFloorMark(id)) continue;
                 yield return new FloorMarkFeature(chunk.ChunkX * 16 + (index & 15), chunk.ChunkZ * 16 + (index >> 4), id);
             }
         }
@@ -176,7 +163,7 @@ public static class FeatureExtractors
 
     /// <summary>The blocks a map closes a doorway with for players to break (<see cref="DoorMaterials"/>).</summary>
     public static readonly IReadOnlySet<int> DoorIds = new HashSet<int>(
-        DoorMaterials.Breakable.Select(choice => Blocks.IdOf(choice.Block)).Where(id => !SegmentExclude(id)))
+        DoorMaterials.Breakable.Select(choice => Blocks.IdOf(choice.Block)).Where(id => !BlockGroups.SegmentExclude(id)))
     {
         20, 102,                            // glass, glass pane
         113,                                // nether brick fence
@@ -192,7 +179,7 @@ public static class FeatureExtractors
     {
         var volumes = chunks.ToDictionary(chunk => (chunk.ChunkX, chunk.ChunkZ), AnvilRegion.FullVolume);
         bool Open(Column at, int y) =>
-            !volumes.TryGetValue((at.X >> 4, at.Z >> 4), out var full) || !IsSolid(full[(y << 8) | ((at.Z & 15) << 4) | (at.X & 15)], y);
+            !volumes.TryGetValue((at.X >> 4, at.Z >> 4), out var full) || !BlockGroups.IsSolid(full[(y << 8) | ((at.Z & 15) << 4) | (at.X & 15)], y);
 
         foreach (var ((chunkX, chunkZ), full) in volumes)
             for (var col = 0; col < 256; col++)
@@ -202,17 +189,17 @@ public static class FeatureExtractors
                 for (var y = 1; y < 256; y++)
                 {
                     var id = full[(y << 8) | col];
-                    var door = DoorIds.Contains(id) && IsSolid(id, y);
+                    var door = DoorIds.Contains(id) && BlockGroups.IsSolid(id, y);
                     if (door && runStart < 0)
                     {
                         var below = full[((y - 1) << 8) | col];
-                        if (IsSolid(below, y - 1) && !DoorIds.Contains(below)) runStart = y;
+                        if (BlockGroups.IsSolid(below, y - 1) && !DoorIds.Contains(below)) runStart = y;
                     }
                     else if (!door && runStart >= 0)
                     {
                         var through = (Open(here.Toward(Side.West), runStart) && Open(here.Toward(Side.East), runStart))
                                       || (Open(here.Toward(Side.North), runStart) && Open(here.Toward(Side.South), runStart));
-                        if (through && (y - runStart >= 2 || IsSolid(id, y)))
+                        if (through && (y - runStart >= 2 || BlockGroups.IsSolid(id, y)))
                             yield return new DoorRunFeature(here.X, here.Z, runStart, y - 1);
                         runStart = -1;
                     }
@@ -296,7 +283,7 @@ public static class FeatureExtractors
                     var runStart = -1;
                     for (var y = 0; y < 256; y++)
                     {
-                        var solid = IsSolid(full[(y << 8) | col], y);
+                        var solid = BlockGroups.IsSolid(full[(y << 8) | col], y);
                         if (solid)
                         {
                             if (runStart < 0) runStart = y;

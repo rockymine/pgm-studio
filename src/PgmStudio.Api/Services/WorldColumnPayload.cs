@@ -4,7 +4,6 @@ using PgmStudio.Contracts;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Scan;
 using PgmStudio.Render.Colour;
 
 namespace PgmStudio.Api.Services;

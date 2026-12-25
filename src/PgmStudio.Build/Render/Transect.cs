@@ -9,20 +9,10 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
-/// <summary>
-/// A claim about a shape — a bank, a wall, a stair, a basin — read as a walked line rather than a single
-/// column. A column answers what is at a coordinate; a transect answers whether a player can walk between two
-/// of them, because the step between neighbouring stations is where a barrier or a drop actually shows: two
-/// adjacent columns read <c>ground 38</c> and <c>ground 22</c> say nothing on their own, and a sixteen-course
-/// drop between them says everything.
-///
-/// <para><see cref="Walk"/> is the pure computation — a world, its provenance, its terrain surface and its
-/// rasterized spans, in; a station per point on the line, out. <see cref="Render"/> is the text twin, kept
-/// beside it because the two answer the same walk.</para>
-/// </summary>
+/// <summary>Walks a line block by block and answers what a player meets at each station, as numbers and as a table.</summary>
 public static class Transect
 {
-    /// <summary>One station of the line, every height one course over a block, <paramref name="Surface"/> being the storey stood on.</summary>
+    /// <summary>One station, its heights one course over a block: the drawn ground left and the storey stood on.</summary>
     public readonly record struct Station(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
         string? Standing, int? Step, string Word);
 
@@ -47,22 +37,27 @@ public static class Transect
         IReadOnlyDictionary<Column, int> surface, IReadOnlyList<ColumnSegment>? columns,
         IReadOnlyList<Column> points, int every, int beside)
     {
-        var storeys = (columns ?? []).GroupBy(segment => segment.Cell)
-            .ToDictionary(group => group.Key, group => group.Max(segment => segment.YTop));
+        var space = new Space(provenance, world, Surface: surface);
+        var laid = (columns ?? []).GroupBy(segment => segment.Cell).ToDictionary(group => group.Key,
+            group => group.Aggregate(default(CourseSet), (all, run) => all.Union(CourseSet.Span(run.YFloor, run.YTop - 1))));
+        var standingOn = HeightDifference.StandingAlong(space, Sampled(points, 1), laid);
         var cells = Sampled(points, every);
 
         var stations = new List<Station>(cells.Count);
         var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         int? previousSurface = null;
-        foreach (var cell in cells)
+        foreach (var (cell, at) in cells.Select((cell, index) => (cell, index * Math.Max(1, every))))
         {
-            var ground = surface.TryGetValue(cell, out var groundTop) ? Left(cell, groundTop) : null;
-            var stationSurface = storeys.TryGetValue(cell, out var storeyTop) ? Left(cell, storeyTop) : ground;
+            var ground = HeightDifference.LeftOf(space, cell);
+            var stationSurface = standingOn[at];
             var (top, fluid) = TopAndFluid(world, cell.X, cell.Z);
-            var owner = topOnGround(cell.X, cell.Z)?.Piece;
+            var over = Overhead(cell, top, stationSurface);
+            var owner = over is null ? topOnGround(cell.X, cell.Z)?.Piece : provenance.BlockAt(cell.X, stationSurface!.Value - 1, cell.Z)?.Piece;
             var standing = owner is { } id ? Named(id.Kind, id.Unit, id.Image)
                 : stationSurface is { } stationTop && ground is { } groundValue && stationTop > groundValue
                     ? "storey" : null;
+            if (over is { } hung && hung != owner)
+                standing = $"{standing}{(standing is null ? "" : " ")}under {Named(hung.Kind, hung.Unit, hung.Image)}";
 
             int? step = previousSurface is { } prior && stationSurface is { } here ? here - prior : null;
             var word = ground is null ? "void" : step is { } delta ? PgmStudio.Minecraft.Movement.Step.Word(delta) : "walk";
@@ -87,7 +82,9 @@ public static class Transect
 
         return new Walked(stations, rises, falls, worst, barriers, scrambles, drops, events, near);
 
-        int? Left(Column cell, int shaped) => provenance.StackAt(cell.X, cell.Z).Any() ? HeightDifference.LeftOf(provenance, cell, shaped) : shaped;
+        PieceId? Overhead(Column cell, int? top, int? stood) =>
+            top is { } highest && stood is { } feet && highest - 1 >= feet + PgmStudio.Minecraft.Movement.Walk.Headroom
+                ? provenance.BlockAt(cell.X, highest - 1, cell.Z)?.Piece : null;
     }
 
     /// <summary>The walk as text: a title, a row per station, the totals, and the claims within <paramref name="beside"/> blocks.</summary>

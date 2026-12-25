@@ -49,7 +49,7 @@ public static class CodeShape
         "A route reads the scan only through the feature data accessor.");
 
     public static readonly CheckRule BlockByHand = new("readings-block",
-        "A block of the world is read only by a reading of Measures.");
+        "A block of the world is read only by a reading of Measures, or by the scan of a world nobody recorded, which has no record to ask.");
     public static readonly CheckRule HiddenReading = new("readings-hidden",
         "A function of Measures or Criteria that takes the world or the record is public.");
 

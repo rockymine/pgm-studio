@@ -3,7 +3,6 @@ using PgmStudio.Geom;
 using PgmStudio.Measures;
 using System.Text;
 using PgmStudio.Minecraft.Palette;
-using PgmStudio.Build.Scan;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
