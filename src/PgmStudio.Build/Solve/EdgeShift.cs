@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Solve;
 
-/// <summary>Edges of a ground moved a block: downhill where the column at the foot rises onto the one over it.</summary>
+/// <summary>Edges moved a block: downhill where the foot rises onto the column over it, uphill where that column is cut.</summary>
 public static class EdgeShift
 {
     /// <summary>The fewest rows a staircase beside a crease repeats its steps for, for the crease to be jogged.</summary>
@@ -21,6 +21,12 @@ public static class EdgeShift
     /// <summary>The value from 0 to 1 at or over which a smeared edge moves, so about half of it does.</summary>
     public const double BlobThreshold = 0.5;
 
+    /// <summary>The fewest rows a step runs for along the board's edge for both columns to be cut.</summary>
+    public const int LongStep = 4;
+
+    /// <summary>The most rows both columns are cut over.</summary>
+    public const int MostRows = 5;
+
     /// <summary>Jogs the lower half of every crease beside a wide staircase, which splits it into two offset lines.</summary>
     public static Dictionary<Column, int> OfCreases(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable) =>
         MovedTops.Over(tops, CreasePasses, current => MovedTops.Of(current,
@@ -36,7 +42,21 @@ public static class EdgeShift
             where BlobValue(foot.X, foot.Z) >= BlobThreshold
             select Raised(tops, head, edge.Down), movable);
 
+    /// <summary>Cuts back every riser across the board's edge: both columns over half a long step, then the inner one.</summary>
+    public static Dictionary<Column, int> OfEdgeStrips(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
+    {
+        return MovedTops.Of(tops, EdgeStrips.Of(tops).SelectMany(CutColumns).Select(head => Cut(tops, head)), movable);
+
+        static IEnumerable<Column> CutColumns(EdgeStrip strip)
+        {
+            var both = strip.Rows >= LongStep ? Math.Min(MostRows, strip.Rows / 2) : 0;
+            return Enumerable.Range(0, both).SelectMany(row => new[] { strip.Outer(row), strip.Inner(row) }).Append(strip.Inner(both));
+        }
+    }
+
     private static (Column Foot, int Top) Raised(IReadOnlyDictionary<Column, int> tops, Column head, Side down) => (head.Toward(down), tops[head]);
+
+    private static (Column Head, int Top) Cut(IReadOnlyDictionary<Column, int> tops, Column head) => (head, tops[head] - 1);
 
     private static double BlobValue(int x, int z)
     {
