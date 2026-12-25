@@ -26,7 +26,7 @@ public sealed class BoulderTests
         foreach (var size in new[] { 4.0, 8.0, 13.0 })
         {
             var body = Boulder.Body(size, seed, Slope(20));
-            await Assert.That(BlockPieces.Largest(body).Count).IsEqualTo(body.Count);
+            await Assert.That(BlockMass.Largest(body).Count).IsEqualTo(body.Count);
         }
     }
 
@@ -128,6 +128,6 @@ public sealed class BoulderTests
 
         await Assert.That(laid.Max(block => block.Y)).IsGreaterThan(single.Max(block => block.Y) + 2);
         var cells = laid.Select(block => new BlockPlace(block.X, block.Y, block.Z)).ToHashSet();
-        await Assert.That(BlockPieces.Largest(cells).Count).IsEqualTo(cells.Count);
+        await Assert.That(BlockMass.Largest(cells).Count).IsEqualTo(cells.Count);
     }
 }

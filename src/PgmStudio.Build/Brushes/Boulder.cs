@@ -36,7 +36,7 @@ public static class Boulder
         var stretch = part.Stretch ?? new Vec3(1, 1, 1);
         var ball = Icosphere.Of(Smoothness, (point, split) => point.Scaled(split == 0 ? Corner(point, rng, part.Lumps) : Middle(rng, part.Lumps)))
             .Moved(point => BodyOnSlope.Laid(point.Scaled(stretch).Turned(turn) * half, rise, SteepestLie) + part.Offset);
-        return BlockPieces.Largest(ball.Blocks(part.Offset));
+        return BlockMass.Largest(ball.Blocks(part.Offset));
     }
 
     private static Vec3 Corner(Vec3 corner, Rng rng, double lumps)
@@ -72,7 +72,7 @@ public static class Boulder
             for (var course = ground - Bed; course < underside; course++) courses.Add(course);
             laid.AddRange(courses.Select(course => (x, course, z, course < ground)));
         }
-        var kept = BlockPieces.Largest(laid.Select(block => new BlockPlace(block.X, block.Y, block.Z)));
+        var kept = BlockMass.Largest(laid.Select(block => new BlockPlace(block.X, block.Y, block.Z)));
         return [.. laid.Where(block => kept.Contains((block.X, block.Y, block.Z)))
             .OrderBy(block => block.Y).ThenBy(block => block.Z).ThenBy(block => block.X)];
     }

@@ -63,7 +63,7 @@ public static class CoreSuggester
         var lava = world.Where(entry => Lava.Holds(entry.Value, 0)).Select(entry => entry.Key).ToHashSet();
         var found = new List<CoreSuggestion>();
 
-        foreach (var interior in BlockPieces.Of(lava.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z)))
+        foreach (var interior in BlockMass.Components(lava.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).ThenBy(cell => cell.Z)))
         {
             if (interior.Count > MaxLavaBlocks) continue;
 

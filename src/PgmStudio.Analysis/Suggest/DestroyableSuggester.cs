@@ -99,7 +99,7 @@ public static class DestroyableSuggester
 
             var byColumn = cells.ToLookup(cell => cell.Column);
 
-            foreach (var mass in BlockPieces.Of(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ThenBy(c => c.Z)))
+            foreach (var mass in BlockMass.Components(cells.OrderBy(c => c.Y).ThenBy(c => c.X).ThenBy(c => c.Z)))
             {
                 var box = BoxOf(mass);
 
