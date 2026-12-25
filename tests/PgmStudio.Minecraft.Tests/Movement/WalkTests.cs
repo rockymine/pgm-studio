@@ -724,9 +724,9 @@ public sealed class WalkTests
     }
 
     [Test]
-    public async Task A_rise_over_the_ceiling_stays_unreached_where_its_blocks_may_not_be_broken()
+    public async Task A_rise_over_the_ceiling_stays_unreached_where_one_of_its_courses_may_not_be_broken()
     {
-        var board = Rise(solid: true) with { Ceiling = 12, Breakable = (_, _, _) => false };
+        var board = Rise(solid: true) with { Ceiling = 12, Breakable = (_, y, _) => y != 15 };
 
         await Assert.That(Walk.Between(At(board, (0, 0)), At(board, (8, 0)), board)).IsNull();
     }

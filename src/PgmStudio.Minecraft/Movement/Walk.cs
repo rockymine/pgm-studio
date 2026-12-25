@@ -78,8 +78,7 @@ public sealed record WalkGround(
     /// <summary>Whether a player may break the block at a place, or null where every block may be broken.</summary>
     public Func<int, int, int, bool>? Breakable { get; init; }
 
-    /// <summary>Whether a player gets from height <paramref name="leave"/> up to <paramref name="arrive"/> in a cell:
-    /// on blocks placed under the ceiling, else on stairs broken into what stands there.</summary>
+    /// <summary>Whether a player gets up from <paramref name="leave"/> to <paramref name="arrive"/> by placing or breaking blocks.</summary>
     public bool Climbs(int leave, int arrive, Column cell) =>
         Ceiling is not { } ceiling || arrive - leave <= Step.MaxWalk || arrive <= ceiling + Step.MaxWalk
         || Enumerable.Range(leave, arrive - leave).All(course => Stands(cell, course) && Breakable?.Invoke(cell.X, course, cell.Z) != false);
@@ -258,8 +257,7 @@ public sealed record WalkGround(
     /// <param name="granted">Every column a player may build across.</param>
     /// <param name="water">Cells a player swims, or null on a board with none.</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
-    /// <param name="ceiling">The course at and over which nobody places a block, or null without a build ceiling; a
-    /// bridge is laid no higher.</param>
+    /// <param name="ceiling">The build ceiling, or null without one.</param>
     public static WalkGround OfBuilt(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
@@ -323,8 +321,7 @@ public sealed record WalkGround(
 /// <param name="Distance">How far it is, in <b>blocks</b> — the octile measure rounded, so a diagonal run
 /// costs the 1.41 a player actually walks rather than the 2 an axis-aligned staircase reports.</param>
 /// <param name="Blocks">How many blocks the player must <b>place</b> to make the journey: one per block of
-/// climb over the free rise, and one per cell of void bridged. A climb over the build ceiling counts the same
-/// though its blocks are broken out instead. This is the number a kit budget is compared
+/// climb over the free rise, and one per cell of void bridged. This is the number a kit budget is compared
 /// against.</param>
 /// <param name="Drops">How many times the route falls further than <see cref="Step.MaxSafeFall"/>. A fall is
 /// not a wall — every kit carries a water bucket — so it costs no block and refuses no route; it is counted
