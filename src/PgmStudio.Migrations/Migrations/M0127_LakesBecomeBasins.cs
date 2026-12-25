@@ -29,6 +29,8 @@ public sealed class M0127_LakesBecomeBasins : Migration
         var water = new List<JsonObject>();
         var beds = new List<JsonObject>();
         var fluidsOf = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var taken = modifiers.Concat(layout["dressing"]?["props"] as JsonArray ?? [])
+            .Select(held => (string?)held?["id"]).OfType<string>().ToHashSet(StringComparer.Ordinal);
         for (var at = 0; at < modifiers.Count; at++)
         {
             if (!IsLake(modifiers[at])) { carried.Add(modifiers[at]?.DeepClone()); continue; }
@@ -40,7 +42,6 @@ public sealed class M0127_LakesBecomeBasins : Migration
             var outlines = (lake["mask"]?["areas"] as JsonArray ?? []).OfType<JsonObject>()
                 .Select(area => (Area: area, Outline: Outline.Of(area))).Where(area => area.Outline is not null).ToList();
 
-            var waters = 0;
             var craters = 0;
             foreach (var group in Columns.Groups([.. outlines.Select(area => area.Outline!.Cells())]))
             {
@@ -55,7 +56,7 @@ public sealed class M0127_LakesBecomeBasins : Migration
                     var flat = Math.Max(reach - depth + 0.5, reach / 2);
                     var crater = new JsonObject
                     {
-                        ["id"] = craters == 0 ? id : $"{id}-{craters + 1}", ["op"] = "crater", ["floor"] = level - depth,
+                        ["id"] = craters == 0 ? id : Untaken(taken, id, ""), ["op"] = "crater", ["floor"] = level - depth,
                         ["flat"] = flat, ["slope"] = Math.Max((depth - 0.5) / (reach - flat), 1),
                         ["mask"] = MaskOf(lake, off ? outline : outline.Scaled((reach + Cut) / reach)),
                     };
@@ -65,8 +66,7 @@ public sealed class M0127_LakesBecomeBasins : Migration
                 }
                 if (off) continue;
 
-                var fluid = waters == 0 ? $"{id}-water" : $"{id}-{waters + 1}-water";
-                waters++;
+                var fluid = Untaken(taken, id, "-water");
                 if (!fluidsOf.TryGetValue(id, out var filled)) fluidsOf[id] = filled = [];
                 filled.Add(fluid);
 
@@ -125,6 +125,13 @@ public sealed class M0127_LakesBecomeBasins : Migration
             if (nth > 0) copy["id"] = $"{(string?)copy["id"]}-{nth + 1}";
             return (JsonNode?)copy;
         });
+    }
+
+    private static string Untaken(HashSet<string> taken, string stem, string tail)
+    {
+        var name = stem + tail;
+        for (var number = 2; !taken.Add(name); number++) name = $"{stem}-{number}{tail}";
+        return name;
     }
 
     private static void Keep(JsonObject lake, JsonObject made, params string[] fields)

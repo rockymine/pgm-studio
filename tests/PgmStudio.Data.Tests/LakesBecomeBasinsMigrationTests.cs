@@ -23,7 +23,8 @@ public sealed class LakesBecomeBasinsMigrationTests
 
     private const string Joined = """
         {"modifiers":[
-           {"id":"pool","op":"lake","leaves":["rock"],"mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":10,"rz":10},{"kind":"ellipse","at":[-4,12],"rx":5,"rz":5}],"mirror":false}}],
+           {"id":"pool","op":"lake","leaves":["rock"],"mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":10,"rz":10},{"kind":"ellipse","at":[-4,12],"rx":5,"rz":5}],"mirror":false}},
+           {"id":"pool-2","op":"noise","off":true,"mask":{"areas":[{"kind":"ellipse","at":[30,0],"rx":3,"rz":3}]}}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-30,"max_x":40,"max_z":30,"height":10}],"groups":[]}}]}
         """;
@@ -44,6 +45,8 @@ public sealed class LakesBecomeBasinsMigrationTests
             await using (var db = TestDb.Connect())
                 carried = StoredDocumentRows.Data(db, artifactId);
             var coast = JsonNode.Parse(carried)!["modifiers"]!.AsArray().Single(modifier => (string)modifier!["op"]! == "coast")!;
+            var ids = JsonNode.Parse(carried)!["modifiers"]!.AsArray().Select(modifier => (string)modifier!["id"]!).ToList();
+            await Assert.That(ids).IsEquivalentTo(["pool", "pool-3", "pool-water", "pool-2"]);
             var water = SketchRasterizer.WaterOf(carried);
             var inside = RegionSpan.Cells(new Rectangle(-10, -10, 10, 17)).Where(column =>
                 Math.Pow(column.Centre[0], 2) + Math.Pow(column.Centre[1], 2) < 81
@@ -52,6 +55,40 @@ public sealed class LakesBecomeBasinsMigrationTests
             await Assert.That(inside.Where(column => !water.ContainsKey(column))).IsEmpty();
             await Assert.That((double)coast["level"]!).IsEqualTo(9).Because("the ground round both areas stands at 10");
             await Assert.That((string)coast["leaves"]![0]!).IsEqualTo("rock");
+        }
+        finally
+        {
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+        }
+    }
+
+    private const string Sloped = """
+        {"modifiers":[
+           {"id":"brim","op":"lake","level":9,"mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":6,"rz":6}]}}],
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"high","type":"rectangle","operation":"add","min_x":-30,"min_z":-20,"max_x":0,"max_z":20,"height":10},
+           {"id":"low","type":"rectangle","operation":"add","min_x":0,"min_z":-20,"max_x":30,"max_z":20,"height":6}],"groups":[]}}]}
+        """;
+
+    [Test]
+    public async Task A_lake_whose_basin_would_leak_becomes_a_coast()
+    {
+        await TestDb.ResetSchemaAsync();
+        SchemaMigrator.MigrateDown(TestDb.ConnectionString, 126);
+        try
+        {
+            long artifactId;
+            await using (var db = TestDb.Connect())
+                artifactId = StoredDocumentRows.Artifact(db, "board", "sketch_layout_json", Sloped);
+
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 127);
+            await using (var db = TestDb.Connect())
+            {
+                var layout = JsonNode.Parse(StoredDocumentRows.Data(db, artifactId))!;
+                var ops = layout["modifiers"]!.AsArray().Select(modifier => (string)modifier!["op"]!);
+                await Assert.That(ops).IsEquivalentTo(["crater", "coast"]);
+                await Assert.That(layout["dressing"]).IsNull();
+            }
         }
         finally
         {
