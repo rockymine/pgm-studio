@@ -13,4 +13,7 @@ public readonly record struct ColumnSegment(int X, int Z, int YFloor, int YTop, 
 {
     /// <summary>The cell this segment stands in, for a caller that wants the footprint and not the run.</summary>
     public Column Cell => (X, Z);
+
+    /// <summary>The course of the run's last block; below <see cref="YFloor"/> where the run holds none.</summary>
+    public int LastY => YTop - 1;
 }

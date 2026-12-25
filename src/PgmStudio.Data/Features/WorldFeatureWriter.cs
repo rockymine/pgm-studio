@@ -133,23 +133,20 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
             destroyableCount, flagCount);
     }
 
-    /// <summary>
-    /// Persist the geometry artifacts for a <b>finished sketch</b> (docs/tools/sketch.md, Finish):
-    /// the rasterized cells become a synthetic surface layer (stone at Y=0) → layer.parquet, the supplied
-    /// islands → islands.json, one single-block segment per column → segment, plus the default
-    /// map_config. The sketched map then has the same geometry shape an imported world does, so it flows
-    /// into the Configure wizard. Replaces any prior features for the map.
-    ///
-    /// <para>The config records <paramref name="source"/>, the layout and intent revisions the cells were
-    /// rasterized from, so a reader can tell a scan either document has since moved past.</para>
-    /// </summary>
+    /// <summary>Replaces a map's features with a finished sketch: surface layer, islands and one segment per solid run.</summary>
+    /// <param name="mapId">The map written.</param>
+    /// <param name="cells">The rasterized runs of the sketch.</param>
+    /// <param name="islands">The islands of those runs.</param>
+    /// <param name="source">The layout and intent revisions the runs were drawn from.</param>
+    /// <param name="ct">Cancels the write.</param>
     public async Task WriteSketchAsync(long mapId, IReadOnlyCollection<ColumnSegment> cells,
         IReadOnlyList<IslandDetector.Island> islands, ScanSource source, CancellationToken ct = default)
     {
         // Surface layer = one row per (x,z) at its highest top (stacked layers can repeat a column); the
         // per-segment spans (possibly several per column, e.g. ground + a sky bridge) live in segment.
-        var layerRows = cells.GroupBy(c => (c.X, c.Z))
-            .Select(g => new LayerRow { WorldX = g.Key.X, WorldZ = g.Key.Z, WorldY = g.Max(c => c.YTop), BlockId = 1, BlockData = 0 }).ToList();
+        var solid = cells.Where(c => c.LastY >= c.YFloor).ToList();
+        var layerRows = solid.GroupBy(c => (c.X, c.Z))
+            .Select(g => new LayerRow { WorldX = g.Key.X, WorldZ = g.Key.Z, WorldY = g.Max(c => c.LastY), BlockId = 1, BlockData = 0 }).ToList();
         byte[] layerBytes;
         using (var ms = new MemoryStream())
         {
@@ -157,7 +154,7 @@ public sealed class WorldFeatureWriter(PgmDb db, MapArtifactStore artifacts)
             layerBytes = ms.ToArray();
         }
 
-        var segs = cells.Select(c => new SegmentRow { MapId = mapId, WorldX = c.X, WorldZ = c.Z, WorldYStart = c.YFloor, WorldYEnd = c.YTop }).ToList();
+        var segs = solid.Select(c => new SegmentRow { MapId = mapId, WorldX = c.X, WorldZ = c.Z, WorldYStart = c.YFloor, WorldYEnd = c.LastY }).ToList();
 
         // What the author set on the configuration — the islands excluded, the blocks — is theirs and is
         // carried; the fields a scan measures are written fresh.

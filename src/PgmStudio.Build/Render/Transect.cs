@@ -39,7 +39,7 @@ public static class Transect
     {
         var space = new Space(provenance, world, Surface: surface);
         var laid = (columns ?? []).GroupBy(segment => segment.Cell).ToDictionary(group => group.Key,
-            group => group.Aggregate(default(CourseSet), (all, run) => all.Union(CourseSet.Span(run.YFloor, run.YTop - 1))));
+            group => group.Aggregate(default(CourseSet), (all, run) => all.Union(CourseSet.Span(run.YFloor, run.LastY))));
         var standingOn = HeightDifference.StandingAlong(space, Sampled(points, 1), laid);
         var cells = Sampled(points, every);
 

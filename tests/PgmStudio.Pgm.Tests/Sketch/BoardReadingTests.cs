@@ -145,14 +145,15 @@ public sealed class BoardReadingTests
         static ColumnSegment Span(int x, int floor, int top, string layer) => new(x, 0, floor, top, layer);
         ColumnSegment[] columns =
         [
-            Span(0, 0, 10, "ground"), Span(1, 0, 10, "ground"),
-            Span(2, 11, 11, "plank"),
-            Span(4, 30, 31, "wheel"), Span(5, 30, 31, "wheel"),
-            Span(20, 0, 30, "mast"), Span(21, 30, 30, "arm"), Span(22, 30, 30, "arm"),
+            Span(0, 0, 11, "ground"), Span(1, 0, 11, "ground"),
+            Span(2, 11, 12, "plank"),
+            Span(4, 30, 32, "wheel"), Span(5, 30, 32, "wheel"),
+            Span(20, 0, 31, "mast"), Span(21, 30, 31, "arm"), Span(22, 30, 31, "arm"),
+            Span(19, 31, 34, "arm"),
         ];
 
         var overhead = SketchGround.Overhead(columns, new HashSet<string> { "plank", "wheel", "mast", "arm" });
 
-        await Assert.That(overhead).IsEquivalentTo([new Column(4, 0), new Column(5, 0)]);
+        await Assert.That(overhead).IsEquivalentTo([new Column(4, 0), new Column(5, 0), new Column(19, 0)]);
     }
 }

@@ -184,7 +184,7 @@ public static class SketchRasterizer
         {
             if (run.YTop <= run.YFloor || !drawnBy.TryGetValue((run.Layer, run.X, run.Z), out var owner)) continue;
             if (!stacks.TryGetValue((run.X, run.Z), out var stack)) stacks[(run.X, run.Z)] = stack = [];
-            stack.Add(new ColumnPiece(owner, CourseSet.Span(run.YFloor, run.YTop - 1)));
+            stack.Add(new ColumnPiece(owner, CourseSet.Span(run.YFloor, run.LastY)));
         }
         return stacks.ToDictionary(stack => stack.Key, stack => (IReadOnlyList<ColumnPiece>)stack.Value);
     }
@@ -199,7 +199,7 @@ public static class SketchRasterizer
         {
             var run = segments[index];
             if (run.YTop <= run.YFloor || !named.TryGetValue(run.Cell, out var top) || top == index) continue;
-            beside[run.Cell] = beside.GetValueOrDefault(run.Cell).Union(CourseSet.Span(run.YFloor, run.YTop - 1));
+            beside[run.Cell] = beside.GetValueOrDefault(run.Cell).Union(CourseSet.Span(run.YFloor, run.LastY));
         }
         return beside;
     }
@@ -216,7 +216,7 @@ public static class SketchRasterizer
         foreach (var run in runs)
         {
             if (run.YTop <= run.YFloor) continue;
-            var laid = CourseSet.Span(run.YFloor, run.YTop - 1);
+            var laid = CourseSet.Span(run.YFloor, run.LastY);
             courses[(run.X, run.Z)] = courses.TryGetValue((run.X, run.Z), out var seen) ? seen.Union(laid) : laid;
         }
         return courses;

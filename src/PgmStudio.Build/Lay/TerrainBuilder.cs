@@ -117,7 +117,7 @@ public static class TerrainBuilder
 
         foreach (var run in columns)
         {
-            var drawn = CourseSet.Span(run.YFloor, run.YTop - 1);
+            var drawn = CourseSet.Span(run.YFloor, run.LastY);
             var held = log.StackAt(run.X, run.Z).Aggregate(default(CourseSet), (all, piece) => all.Union(piece.Courses.Intersect(drawn)));
             if (held.IsEmpty) continue;
 

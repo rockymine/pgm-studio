@@ -59,7 +59,7 @@ public static class WorldLayer
                 var above = ordered.Skip(i + 1).Select(segment => segment.YFloor)
                                    .Where(floor => floor >= ordered[i].YTop)
                                    .DefaultIfEmpty(VoxelWorld.MaxHeight).Min();
-                window[group.Key] = (ordered[i].YFloor, above - 1, ordered[i].YTop - 1);
+                window[group.Key] = (ordered[i].YFloor, above - 1, ordered[i].LastY);
                 break;
             }
         }
