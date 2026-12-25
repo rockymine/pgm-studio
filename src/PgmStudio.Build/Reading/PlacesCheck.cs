@@ -36,6 +36,9 @@ public static class PlacesCheck
             var word = outline.Type;
             var count = outline.Vertices?.Length ?? 0;
             var raised = outline.Vertices?.Count(point => point is { Length: 3 }) ?? 0;
+            if (Endless(outline) is { } endless)
+                refused.Add(new Finding(RequestRules.Unreadable, $"the `{endless}` of {field} is not a finite number",
+                    Field: $"{field}.outline.{endless}"));
             if (outline.Vertices?.Any(point => point is { Length: > 3 }) is true)
                 refused.Add(new Finding(RequestRules.Unreadable, $"a point of {field} is not [x, z] or [x, z, y]",
                     Field: $"{field}.outline.vertices"));
@@ -83,4 +86,12 @@ public static class PlacesCheck
                 "the `area` is not [minX, minZ, maxX, maxZ] with each max past its min", Field: "area"));
         return refused;
     }
+
+    private static string? Endless(StatedOutline outline) => new (string Field, IEnumerable<double?> Numbers)[]
+    {
+        ("min_x", [outline.MinX]), ("min_z", [outline.MinZ]), ("max_x", [outline.MaxX]), ("max_z", [outline.MaxZ]),
+        ("center_x", [outline.CenterX]), ("center_z", [outline.CenterZ]), ("radius", [outline.Radius]), ("radius_z", [outline.RadiusZ]), ("turn", [outline.Turn]),
+        ("vertices", outline.Vertices?.SelectMany(point => point ?? []).Cast<double?>() ?? []),
+        ("controls", outline.Controls?.Values.SelectMany(at => new[] { at?.In, at?.Out }).SelectMany(handle => handle ?? []).Cast<double?>() ?? []),
+    }.FirstOrDefault(stated => stated.Numbers.Any(number => number is { } value && !double.IsFinite(value))).Field;
 }

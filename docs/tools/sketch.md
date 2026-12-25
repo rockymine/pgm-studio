@@ -2652,6 +2652,7 @@ it the recipes a tree, a boulder or a building names by key. One of each:
     "points": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]], "radius": 6, "depth": 3, "shore": 2,
     "bank": { "kind": "solid", "id": 12, "data": 0 } },
   { "id": "d2c", "kind": "fluid", "seed": 7, "shape": "basin", "level": 9,
+    "points": [[4, 16], [30, 16], [30, 34], [4, 34]], "shore": 2 },
   { "id": "d3", "kind": "flora", "seed": 3,
     "points": [[-38, 8], [-26, 8], [-26, 18], [-38, 18]],
     "spec": { "coverage": 0.45, "scale": 12, "octaves": 3,

@@ -130,6 +130,11 @@ public sealed class PlacesEndpointsTests
             ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":0,"center_z":0,"radius":0}}]}""", "places[0].outline.radius"),
             ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":0,"center_z":0,"radius":5},"reach":2}]}""", "places[0].reach"),
             ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0]]}]}""", "places[0].outline"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[1e999,0],[4,4]]}}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[4,0],[4,4]],"controls":{"0":{"out":[1e999,2]}}}}]}""", "places[0].outline.controls"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":1e999,"max_z":4}}]}""", "places[0].outline.max_x"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":1e999,"center_z":0,"radius":4}}]}""", "places[0].outline.center_x"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":0,"center_z":0,"radius":1e999}}]}""", "places[0].outline.radius"),
             ("""{"places":[{"id":"a","name":"A","outline":{"type":"point","vertices":[[0,0,30,1]]},"reach":2}]}""", "places[0].outline.vertices"),
             ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[4,0],[4,4]]},"floor":Infinity}]}""", "RQ1"),
         })
