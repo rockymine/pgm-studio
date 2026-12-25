@@ -32,8 +32,8 @@ public static class TerrainThemeRules
 
     /// <summary>A paint rule's <c>near</c> names a modifier, a map place or a fluid prop that does not exist,
     /// names more than one, or names none.</summary>
-    /// <remarks>Either give <c>near</c> one <c>modifier</c>, <c>place</c> or <c>fluid</c> with an id the map has,
-    /// or delete the <c>near</c> from the <c>paint</c> entry.</remarks>
+    /// <remarks>Either set one of the rule's <c>near.modifier</c>, <c>near.place</c> or <c>near.fluid</c> to an
+    /// id the map has, or delete the <c>near</c> from the <c>paint</c> entry.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Theme, RuleConcern.Terrain,
         Name = "paint rule near nothing", Group = CriteriaGroups.Ground)]
     public const string HeldToNothing = "PT7";
