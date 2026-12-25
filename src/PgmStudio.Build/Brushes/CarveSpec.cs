@@ -78,7 +78,7 @@ public sealed record CarveSpec
     /// <summary>What a tunnel's passage is cut with.</summary>
     public CarveBrush Brush { get; init; } = CarveBrush.Boulder;
 
-    /// <summary>Whether a tunnel's floor lies level over the <see cref="Mouth"/> blocks at each end.</summary>
+    /// <summary>Whether each end lies level, over <see cref="Mouth"/> or <see cref="CarveDefaults.LevelRun"/>.</summary>
     public bool LevelMouths { get; init; }
 
     /// <summary>How much a tunnel's width breathes along its run, as a share of it.</summary>
@@ -104,7 +104,10 @@ public static class CarveDefaults
     public const double Cover = 3;
 
     /// <summary>The blocks at each end of a tunnel cut open to the sky.</summary>
-    public const double Mouth = 4;
+    public const double Mouth = 0;
+
+    /// <summary>The blocks at each end that <c>LevelMouths</c> lays level, where no mouth above 0 is stated.</summary>
+    public const double LevelRun = 4;
 
     /// <summary>How much a tunnel's width breathes, as a share.</summary>
     public const double TunnelWander = 0.2;
