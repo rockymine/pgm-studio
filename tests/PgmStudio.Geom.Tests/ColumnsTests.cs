@@ -308,12 +308,6 @@ public sealed class ColumnsTests
     }
 
     [Test]
-    public async Task Shrinking_undoes_growing_a_square_by_corner_steps()
-    {
-        var square = Columns.Of(new ColumnRect(0, 0, 6, 4));
-    }
-
-    [Test]
     public async Task The_distance_to_a_set_is_between_centres_and_zero_inside()
     {
         var square = Columns.Of(new ColumnRect(0, 0, 3, 3));
