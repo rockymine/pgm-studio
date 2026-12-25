@@ -1440,7 +1440,7 @@ edit does. They run in this order:
   blocks long move a block downhill, with gaps of 2 to 4 between them: over a riser one block high the ground below
   rises onto the step, and over a taller riser the step is cut back a block, since rising there only makes a taller
   face. Where the pieces fall is hashed from the edge and from how many times the fix ran before, so neighbouring steps
-  are staggered (`Build.Solve.StepEdges`).
+  are staggered (`Build.Solve.StraightEdges` finds the edges, `EdgeShift` moves the pieces).
 - **`fix corners #3`.** The corners again, over the right angles a moved piece leaves.
 - **`fix edge strips`.** Where the board's outermost column and the one inside it stand level and climb along the
   edge together, each riser runs straight across both: a face two blocks wide, the edge's version of the even stairs.

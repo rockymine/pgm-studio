@@ -120,6 +120,13 @@ public sealed class GroundArtefactsTests
     }
 
     [Test]
+    public async Task A_terrace_edge_stays_straight_where_the_ground_below_it_falls_further()
+    {
+        var found = GroundArtefacts.Find(Ground(20, 10, (x, z) => z >= 5 ? 12 : x < 10 ? 11 : 10));
+        await Assert.That(Of(found, GroundArtefactKind.StraightEdge).Max(edge => edge.Measure)).IsEqualTo(20);
+    }
+
+    [Test]
     public async Task A_terrace_edge_along_a_diagonal_is_straight_too()
     {
         var found = GroundArtefacts.Find(Ground(16, 16, (x, z) => x + z >= 15 ? 11 : 10));
