@@ -14,7 +14,7 @@ public readonly record struct HalfPlane(double OriginX, double OriginZ, double N
         return unitX * x + unitZ * z >= offset;
     }
 
-    /// <summary>The mirror image of a point across the plane, rounded as PGM rounds a <c>mirror</c> region's; a zero normal leaves it.</summary>
+    /// <summary>The mirror image of a point across the plane, rounded as PGM rounds it; a zero normal leaves it.</summary>
     public (double X, double Z) Image(double x, double z)
     {
         if (NormalX == 0 && NormalZ == 0) return (x, z);

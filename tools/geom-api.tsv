@@ -305,7 +305,7 @@ GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell m
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
 HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
-HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds a mirror region's; a zero normal leaves it.	
+HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds it; a zero normal leaves it.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
 HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
