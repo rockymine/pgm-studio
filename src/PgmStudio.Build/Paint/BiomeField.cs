@@ -2,7 +2,6 @@ using PgmStudio.Geom;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Cells;
 using PgmStudio.Fields.Noise;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 

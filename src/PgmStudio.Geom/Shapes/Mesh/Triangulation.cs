@@ -1,11 +1,6 @@
 namespace PgmStudio.Geom;
 
-/// <summary>
-/// Ear-clipping triangulation of a simple polygon ring (no holes) plus barycentric height interpolation —
-/// the TIN surface model for per-vertex (anchor) heights. Deterministic (CCW normalisation + first-ear-each-pass)
-/// so a future JS twin can reproduce the same triangles for the live 3-D preview. Pure: no DOM, no deps. The height
-/// reads take any index-triple triangulation, <see cref="Algorithms.Delaunay"/>'s included.
-/// </summary>
+/// <summary>Ear-clipping triangulation of a ring without holes, with barycentric height interpolation for per-vertex heights.</summary>
 public static class Triangulation
 {
     private const double Eps = 1e-9;

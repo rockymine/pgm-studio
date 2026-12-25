@@ -1,6 +1,5 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Solve;

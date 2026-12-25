@@ -1,6 +1,5 @@
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Analysis.Playability;

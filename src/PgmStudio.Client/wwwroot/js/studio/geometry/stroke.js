@@ -1,18 +1,4 @@
-/**
- * The band around a drawn line — the JS twin of `PgmStudio.Geom.Algorithms.StrokeOutline` (with the
- * `CatmullRom`, `Ribbon` and `PatternNoise` pieces it stands on). Pure math, NO DOM.
- *
- * The twin exists for the same reason the symmetry preview's does: the canvas rebuilds a stroke's outline on
- * every pointer move, and a round trip to the server per frame is not a preview. That makes this a **parity
- * surface** — the numbers below (`SMOOTH_SAMPLES`, the swing and taper constants, the hash) must equal the
- * C# ones or the band the author drags is not the band the map exports. The C# file is the canonical one;
- * change it first.
- *
- * The two-step is the substance: smooth the drawn points into a dense curve (centripetal Catmull-Rom, which
- * cannot cusp on a tight bend the way the uniform parameterisation does), then offset that curve to both
- * sides. Offsetting the drawn points directly would corner the band at every click, and a width that varies
- * needs somewhere dense enough to vary along.
- */
+/** The browser twin of Geom's StrokeOutline and the pieces it stands on; its numbers match C#. */
 
 export const SMOOTH_SAMPLES = 8;    // curve samples per drawn segment
 const ROUGH_PERIOD = 8;             // curve samples per wander of a rough edge
@@ -180,7 +166,6 @@ function widths(count, radius, edge, seed, row) {
   return out;
 }
 
-// ── Catmull-Rom (twin of Geom.Algorithms.CatmullRom) ─────────────────────────────────────────────────
 function catmullRom(points, samplesPerEdge) {
   if (points.length < 3) return points.map(([x, z]) => [x, z]);
   const p = [points[0], ...points, points[points.length - 1]];
@@ -209,7 +194,6 @@ function knot(a, b) {
 }
 function mix(a, b, wa, wb) { return [a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb]; }
 
-// ── Ribbon (twin of Geom.Algorithms.Ribbon) ──────────────────────────────────────────────────────────
 function ribbonUniform(centerline, width) {
   const half = width / 2;
   return ribbon(centerline, centerline.map(() => half), centerline.map(() => half));

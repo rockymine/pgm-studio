@@ -4,7 +4,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Pgm;
 using PgmStudio.Import;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Analysis.Scan;

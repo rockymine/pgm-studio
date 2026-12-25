@@ -676,18 +676,15 @@ public sealed record VertexEdit(
     [property: JsonPropertyName("z")] double? Z = null,
     [property: JsonPropertyName("fan")] bool? Fan = null);
 
-/// <summary>An outline stated by its shape rather than its points: an ellipse about <see cref="At"/>, pulled in
-/// and out by <see cref="Lobes"/> bulges reaching <see cref="Wobble"/> past it, and turned by <see cref="Turn"/>
-/// (<see cref="Geom.Algorithms.LobedOutline"/>).</summary>
+/// <summary>An ellipse with bulges, stated by its radii and bulge count (<see cref="Geom.LobedOutline"/>).</summary>
 /// <param name="At">The centre, as an <c>[x, z]</c> pair.</param>
 /// <param name="Radius">The radius along x before the turn, in blocks.</param>
-/// <param name="RadiusZ">The radius along z before the turn. Absent is <paramref name="Radius"/>, a circle.</param>
+/// <param name="RadiusZ">The radius along z; absent makes a circle.</param>
 /// <param name="Points">How many points it is drawn with.</param>
-/// <param name="Lobes">How many bulges it carries.</param>
-/// <param name="Wobble">How far a bulge reaches past the ellipse, as a fraction of the radius it swells, and as
-/// far in between them: 0 is the plain ellipse, and under 1 so no trough reaches the centre.</param>
-/// <param name="Phase">Where round the outline the first bulge stands, in radians.</param>
-/// <param name="Turn">How far the whole outline is turned about its centre, in degrees.</param>
+/// <param name="Lobes">The count of bulges.</param>
+/// <param name="Wobble">Bulge depth as a fraction of the radius, under 1.</param>
+/// <param name="Phase">Where the first bulge stands, in radians.</param>
+/// <param name="Turn">The turn about its centre, in degrees.</param>
 public sealed record Outline(
     [property: JsonPropertyName("at")] double[] At,
     [property: JsonPropertyName("radius")] double Radius,
@@ -711,7 +708,7 @@ public sealed record Outline(
             : Wobble is < 0 or >= 1 ? $"has a `wobble` of {Wobble}, not at least 0 and below 1"
             : null;
         return why is null
-            ? Geom.Algorithms.LobedOutline.Of(At[0], At[1], Radius, RadiusZ ?? Radius, Points, Lobes, Wobble, Phase, Turn)
+            ? Geom.LobedOutline.Of(At[0], At[1], Radius, RadiusZ ?? Radius, Points, Lobes, Wobble, Phase, Turn)
             : null;
     }
 }

@@ -7,7 +7,6 @@ using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
 using PgmStudio.Intent;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Reading;

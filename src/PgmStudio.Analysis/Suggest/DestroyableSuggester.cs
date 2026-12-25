@@ -1,4 +1,3 @@
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Palette;

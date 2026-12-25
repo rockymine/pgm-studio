@@ -1,7 +1,6 @@
 using PgmStudio.Criteria;
 using PgmStudio.Fields.Random;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Brushes;
 

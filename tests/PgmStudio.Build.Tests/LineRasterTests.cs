@@ -2,7 +2,6 @@ using PgmStudio.Build.Brushes;
 using System.Reflection;
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Tests;
 

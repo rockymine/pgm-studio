@@ -5,7 +5,6 @@ namespace PgmStudio.Analysis.Playability;
 
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 using Dict = Dictionary<string, object?>;
 

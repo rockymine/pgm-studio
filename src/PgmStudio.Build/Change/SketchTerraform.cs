@@ -2,7 +2,6 @@ using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Change;

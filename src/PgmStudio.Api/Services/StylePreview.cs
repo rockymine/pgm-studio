@@ -92,11 +92,11 @@ public static class StylePreview
     {
         var cells = ColumnRect.FromSize(0, 0, columns, columns).CellsAlongZ().ToHashSet();
 
-        var arc = Geom.Algorithms.GridBoundary.TracePerimeter(cells);
-        var window = Geom.Algorithms.GridBoundary.CornerWindow;
-        var turn = Geom.Algorithms.GridBoundary.Turns(arc, window)
+        var arc = Geom.GridBoundary.TracePerimeter(cells);
+        var window = Geom.GridBoundary.CornerWindow;
+        var turn = Geom.GridBoundary.Turns(arc, window)
             .ToDictionary(entry => entry.Key, entry => (int)Math.Round(entry.Value));
-        var run = Geom.Algorithms.GridBoundary.Runs(arc, window);
+        var run = Geom.GridBoundary.Runs(arc, window);
         return (arc, turn, run, Geom.Columns.Of(cells).StepsIn(Geom.Neighbours.Eight));
     }
 
@@ -130,7 +130,7 @@ public static class StylePreview
             var (id, data) = material.Resolve(new BucketContext(
                 x, courses - 1 - depth, 0, bucket, depth, TeamOf(neutral, (x, 0)),
                 PerimeterArc: x, HeightFromBottom: courses - 1 - depth,
-                PerimeterTurn: 0, PerimeterRun: Geom.Algorithms.GridBoundary.RunAlongX,
+                PerimeterTurn: 0, PerimeterRun: Geom.GridBoundary.RunAlongX,
                 Inset: Math.Min(wall.InFrom(Side.West, (x, 0)), wall.InFrom(Side.East, (x, 0)))) { Ground = level });
             return new GridBlock(id, data);
         });

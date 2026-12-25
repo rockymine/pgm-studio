@@ -1,6 +1,5 @@
 using System.Reflection;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom.Tests;
 

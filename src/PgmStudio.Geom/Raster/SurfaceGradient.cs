@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// How steeply a surface of whole-block heights is inclined at a cell — <b>the one formula</b>, so a paint

@@ -2,7 +2,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;

@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 
@@ -23,25 +22,19 @@ public enum RimEdges { Void, Drop, Boundary }
 /// <c>Boundary</c> beside a database that says <c>boundary</c>.</summary>
 public sealed class RimEdgesConverter() : JsonStringEnumConverter<RimEdges>(JsonNamingPolicy.CamelCase);
 
-/// <summary>Where a block sits for the material resolver: its world coordinate, its bucket, its depth below the
-/// top of that bucket's band (0 = the band's top course) — the parameter a banded material (grass over dirt)
-/// reads — the <see cref="TeamData"/> of the team that owns the cell (a 0–15 wool/clay damage nibble, -1 =
-/// neutral), and <see cref="PerimeterArc"/>, the cell's arc index along the outer void-facing wall (-1 off it)
-/// that a wall-run pattern reads. <para><b>PerimeterRun</b> — Which axis the wall runs along where this
-/// cell sits (<see cref="PgmStudio.Geom.Algorithms.GridBoundary.RunAlongX"/> or <c>RunAlongZ</c>), or 0 off a
-/// wall. The arc says how far round the face a cell is and the turn how sharply the face bends; this says which
-/// way the face is <em>going</em>, which is what a block with a direction of its own needs. A log laid across a
-/// wall rather than along it points its cut end at whoever is looking.</para>
-/// <para><b>Inset</b> — How many steps <em>in</em> from the landmass's void-facing edge the column stands — 0 on
-/// the edge itself, -1 off the footprint. The plan-direction axis, and the companion to <paramref
-/// name="PerimeterArc"/>: the arc says how far <em>round</em> the edge a cell sits and this how far in from it,
-/// so a band stack can be read along either. The walk crosses an elevation step, so on a staircase the count runs
-/// across the treads and up the hill rather than restarting on each.</para>
-/// <para><b>SlopeDegrees</b> — How steeply the surface is inclined over the cell, 0..89 degrees from level
-/// (<see cref="ColumnProfile.Slope"/>). The whole column carries the surface's angle, so a face's fill and its
-/// grass answer the same number and a stack read along it finishes a hillside top to bottom. Zero for every
-/// context built off something that is not terrain — a style swatch, a house course — which is level.</para>
-/// </summary>
+/// <summary>Where a block sits for the material resolver: its place, its bucket and how the wall and surface run there.</summary>
+/// <param name="X">World x.</param>
+/// <param name="Y">World y.</param>
+/// <param name="Z">World z.</param>
+/// <param name="Bucket">The column's terrain bucket.</param>
+/// <param name="DepthFromTop">Courses below the top of the bucket's band.</param>
+/// <param name="TeamData">The owning team's colour nibble, -1 neutral.</param>
+/// <param name="PerimeterArc">Arc index along the void-facing wall, -1 off it.</param>
+/// <param name="HeightFromBottom">Courses above the floor of the span.</param>
+/// <param name="PerimeterTurn">How sharply the wall turns here, in degrees.</param>
+/// <param name="PerimeterRun">The axis the wall runs along, 0 off a wall.</param>
+/// <param name="Inset">Steps in from the void-facing edge, -1 off the footprint.</param>
+/// <param name="SlopeDegrees">Surface incline over the column, 0 to 89 degrees.</param>
 public readonly record struct BucketContext(int X, int Y, int Z, TerrainBucket Bucket, int DepthFromTop, int TeamData = -1, int PerimeterArc = -1, int HeightFromBottom = 0, int PerimeterTurn = 0, int PerimeterRun = 0, int Inset = -1, int SlopeDegrees = 0)
 {
     private readonly Column? sample;

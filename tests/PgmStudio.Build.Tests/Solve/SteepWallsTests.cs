@@ -1,6 +1,5 @@
 using PgmStudio.Build.Solve;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Tests.Solve;
 

@@ -1,5 +1,4 @@
 using PgmStudio.Fields.Noise;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom.Tests.Algorithms;
 

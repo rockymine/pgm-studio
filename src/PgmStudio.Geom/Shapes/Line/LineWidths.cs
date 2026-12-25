@@ -12,13 +12,13 @@ public sealed class LineWidths
     /// <summary>Whole at the middle of the line and 0.35 at both ends.</summary>
     public static LineWidths Tapered { get; } = new(null);
 
-    /// <summary>A share for each point and side, <c>Left</c> where <see cref="Algorithms.PolylineHit.Side"/> is positive.</summary>
+    /// <summary>A share for each point and side, <c>Left</c> where <see cref="PolylineHit.Side"/> is positive.</summary>
     public static LineWidths Of(IReadOnlyList<(double Left, double Right)> shares) => new(shares);
 
     /// <summary>The share <paramref name="position"/> points along a line, straight between two points.</summary>
     /// <param name="position">How many points along the line, in parts of a point too.</param>
     /// <param name="count">How many points the line has.</param>
-    /// <param name="side">The side of the line, as <see cref="Algorithms.PolylineHit.Side"/> states it.</param>
+    /// <param name="side">The side of the line, as <see cref="PolylineHit.Side"/> states it.</param>
     public double ShareAt(double position, int count, int side)
     {
         if (_shares is null)

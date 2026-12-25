@@ -1,5 +1,4 @@
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Reading;
 

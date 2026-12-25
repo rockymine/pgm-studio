@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>A point against a polyline: distance to it, how far along as fraction and blocks, and its side.</summary>
 /// <param name="Distance">Blocks to the nearest point on the line.</param>

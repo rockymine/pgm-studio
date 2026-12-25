@@ -2,7 +2,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build.Paint;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;

@@ -1,6 +1,5 @@
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Lay;

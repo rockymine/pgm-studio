@@ -1,4 +1,3 @@
-using PgmStudio.Geom.Algorithms;
 
 using PgmStudio.Geom;
 

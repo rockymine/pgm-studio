@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// Offset a centerline polyline into a closed strip outline — the boundary you get by stroking a path with a

@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// Boundary tracing over a set of integer grid cells. <see cref="TracePerimeter"/> walks the outer edge of one

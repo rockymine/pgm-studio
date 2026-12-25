@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes

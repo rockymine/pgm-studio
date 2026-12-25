@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.</summary>
 public static class Delaunay

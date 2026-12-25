@@ -1,15 +1,7 @@
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom;
 
-/// <summary>
-/// Polygon simplification — collapse a dense ring (e.g. a block-union island outline, all unit-step
-/// staircases) into a readable handful of vertices. Wraps the <see cref="DouglasPeucker"/> primitive for a
-/// closed ring: split the ring at its two farthest-apart vertices into two open chains, simplify each, then
-/// drop any leftover collinear points. Pure — the same outline reads the same on the server and in a
-/// preview. Raising <c>tolerance</c> trades fidelity for fewer vertices (a staircase of unit steps
-/// straightens once tolerance ≥ ~1).
-/// </summary>
+/// <summary>Collapses a dense ring or polyline to a few vertices by Douglas-Peucker; more tolerance, fewer vertices.</summary>
 public static class PolygonSimplify
 {
     /// <summary>A simplified polygon: an exterior ring and zero or more interior rings (holes), each an
@@ -62,8 +54,8 @@ public static class PolygonSimplify
         var (a, b) = FarthestPair(pts);
         var chain1 = Slice(pts, a, b);   // a → b (forward)
         var chain2 = Slice(pts, b, a);   // b → a (wrap)
-        var s1 = DouglasPeucker.Simplify(chain1, tolerance);
-        var s2 = DouglasPeucker.Simplify(chain2, tolerance);
+        var s1 = Open(chain1, tolerance);
+        var s2 = Open(chain2, tolerance);
 
         // each chain shares its endpoints with the other; stitch without duplicating them
         var outp = new List<double[]>(s1);
@@ -71,15 +63,13 @@ public static class PolygonSimplify
         return RemoveCollinear(outp, tolerance * tolerance + 1e-9);
     }
 
-    /// <summary>Straighten an OPEN polyline (a lane centerline from a skeleton): keeps the endpoints and the
-    /// vertices whose perpendicular deviation exceeds <paramref name="tolerance"/>, so a staircased thinned
-    /// path becomes clean segments with vertices only at real bends.</summary>
+    /// <summary>Straightens an open polyline, keeping its ends and each vertex further off the chord than <paramref name="tolerance"/>.</summary>
     public static List<double[]> Polyline(IReadOnlyList<double[]> points, double tolerance)
     {
         var pts = new List<double[]>();
         foreach (var p in points)
             if (pts.Count == 0 || pts[^1][0] != p[0] || pts[^1][1] != p[1]) pts.Add([p[0], p[1]]);
-        return DouglasPeucker.Simplify(pts, tolerance);
+        return Open(pts, tolerance);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────────────────────────
@@ -137,5 +127,42 @@ public static class PolygonSimplify
         var outp = new List<double[]>();
         for (var i = 0; i < n; i++) if (keep[i]) outp.Add(pts[i]);
         return outp.Count >= 3 ? outp : pts;
+    }
+
+    private static List<double[]> Open(IReadOnlyList<double[]> points, double tolerance)
+    {
+        var n = points.Count;
+        if (n < 3) return [.. points.Select(p => new[] { p[0], p[1] })];
+        var keep = new bool[n];
+        keep[0] = keep[n - 1] = true;
+        Recurse(points, 0, n - 1, tolerance, keep);
+        var outp = new List<double[]>();
+        for (var i = 0; i < n; i++) if (keep[i]) outp.Add([points[i][0], points[i][1]]);
+        return outp;
+    }
+
+    private static void Recurse(IReadOnlyList<double[]> pts, int lo, int hi, double tol, bool[] keep)
+    {
+        if (hi <= lo + 1) return;
+        double maxD = -1;
+        var idx = -1;
+        for (var i = lo + 1; i < hi; i++)
+        {
+            var d = PerpDistance(pts[i], pts[lo], pts[hi]);
+            if (d > maxD) { maxD = d; idx = i; }
+        }
+        if (maxD <= tol || idx < 0) return;
+        keep[idx] = true;
+        Recurse(pts, lo, idx, tol, keep);
+        Recurse(pts, idx, hi, tol, keep);
+    }
+
+    private static double PerpDistance(double[] p, double[] a, double[] b)
+    {
+        double dx = b[0] - a[0], dz = b[1] - a[1];
+        var len2 = dx * dx + dz * dz;
+        if (len2 < 1e-12) return Math.Sqrt((p[0] - a[0]) * (p[0] - a[0]) + (p[1] - a[1]) * (p[1] - a[1]));
+        var cross = Math.Abs(dx * (a[1] - p[1]) - (a[0] - p[0]) * dz);
+        return cross / Math.Sqrt(len2);
     }
 }

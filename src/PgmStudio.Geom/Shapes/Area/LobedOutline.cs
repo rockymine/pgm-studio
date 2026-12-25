@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// An ellipse pulled in and out as it goes round: <c>lobes</c> bulges spaced evenly about its centre, each

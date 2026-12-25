@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 using PgmStudio.Vocabulary;
 

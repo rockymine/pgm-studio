@@ -3,7 +3,6 @@ using PgmStudio.Build.Brushes;
 using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;

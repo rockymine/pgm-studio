@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>The pieces a set of blocks falls into when two blocks are joined only by a shared face.</summary>
 public static class BlockPieces

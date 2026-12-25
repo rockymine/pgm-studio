@@ -1,4 +1,3 @@
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom;
 
@@ -320,7 +319,7 @@ public sealed class Shape
         {
             if (_tops is not null) return _tops;
             _tops = [];
-            foreach (var (x, y, z) in Algorithms.Loft.Blocks(Lines, _samples))
+            foreach (var (x, y, z) in Geom.Loft.Blocks(Lines, _samples))
                 if (!_tops.TryGetValue((x, z), out var top) || y > top) _tops[(x, z)] = y;
             return _tops;
         }

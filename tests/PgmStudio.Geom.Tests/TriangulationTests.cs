@@ -61,7 +61,7 @@ public sealed class TriangulationTests
         var points = Enumerable.Range(0, 40).Select(_ => P(random.NextDouble() * 24 - 2, random.NextDouble() * 18 - 2)).ToList();
         points.AddRange([P(-3, -3), P(23, -3), P(-3, 19), P(23, 19)]);
         foreach (var point in points) point[2] = 4 + 0.75 * point[0] - 1.5 * point[1];
-        var field = Triangulation.Raster(points, PgmStudio.Geom.Algorithms.Delaunay.Triangulate(points), new ColumnRect(0, 0, 20, 16));
+        var field = Triangulation.Raster(points, PgmStudio.Geom.Delaunay.Triangulate(points), new ColumnRect(0, 0, 20, 16));
         for (var cell = 0; cell < field.Length; cell++)
             await Assert.That(field[cell]).IsEqualTo(4 + 0.75 * (cell % 20 + 0.5) - 1.5 * (cell / 20 + 0.5)).Within(1e-9);
     }
@@ -70,7 +70,7 @@ public sealed class TriangulationTests
     public async Task A_cell_outside_the_hull_reads_its_nearest_points_height()
     {
         var points = new List<double[]> { P(2, 2, 1), P(5, 2, 7), P(2, 5, 4) };
-        var field = Triangulation.Raster(points, PgmStudio.Geom.Algorithms.Delaunay.Triangulate(points), new ColumnRect(0, 0, 10, 10));
+        var field = Triangulation.Raster(points, PgmStudio.Geom.Delaunay.Triangulate(points), new ColumnRect(0, 0, 10, 10));
         await Assert.That(field[9 * 10 + 0]).IsEqualTo(4);
         await Assert.That(field[0]).IsEqualTo(1);
         await Assert.That(field[2 * 10 + 9]).IsEqualTo(7);
