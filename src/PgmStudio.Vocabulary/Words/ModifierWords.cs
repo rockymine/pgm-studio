@@ -39,9 +39,6 @@ public static class ModifierOps
     /// <summary>A River: a bed cut along a line that never climbs, holding water.</summary>
     public const string River = "river";
 
-    /// <summary>A Lake: a bowl cut into an area, holding water to a level.</summary>
-    public const string Lake = "lake";
-
     /// <summary>A Road: a route graded into the ground along a line.</summary>
     public const string Road = "road";
 
@@ -73,7 +70,7 @@ public static class ModifierOps
     public const string Shaft = "shaft";
 
     public static readonly string[] All =
-        [Mound, Crater, Level, Noise, Ridge, Butte, Spire, Scarp, Canyon, River, Lake, Road, Gullies, Warp,
+        [Mound, Crater, Level, Noise, Ridge, Butte, Spire, Scarp, Canyon, River, Road, Gullies, Warp,
          Profile, Coast, Lumps, Shatter, Tunnel, Chamber, Shaft];
 
     /// <summary>The operations that carve space in the built world rather than move the ground's top: the column
@@ -96,7 +93,6 @@ public static class ModifierOps
         Scarp => "Scarp",
         Canyon => "Canyon",
         River => "River",
-        Lake => "Lake",
         Road => "Road",
         Gullies => "Gullies",
         Warp => "Warp",

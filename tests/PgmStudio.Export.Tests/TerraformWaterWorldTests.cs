@@ -9,7 +9,7 @@ using PgmStudio.Pgm.Authoring;
 namespace PgmStudio.Export.Tests;
 
 /// <summary>
-/// The water a river or a lake of the modifier stack makes reaches the built world: it stands in the blocks over
+/// The water a river or a coast of the modifier stack makes reaches the built world: it stands in the blocks over
 /// the bed the stack cut, up to the surface the modifier states, and every read of the world and the walk over it
 /// see it.
 /// </summary>
@@ -28,12 +28,6 @@ public sealed class TerraformWaterWorldTests
         """
         { "id": "river", "op": "river", "depth": 2, "water": 1, "bank": 3,
           "mask": { "areas": [ { "kind": "line", "points": [[-39.5, 25.5], [39.5, 25.5]], "width": 4 } ], "mirror": false } }
-        """;
-
-    private const string Lake =
-        """
-        { "id": "lake", "op": "lake", "level": 9, "depth": 3, "shore": 3,
-          "mask": { "areas": [ { "kind": "ellipse", "at": [-20.5, -20.5], "rx": 8, "rz": 8 } ], "mirror": false } }
         """;
 
     private static MapIntent Intent() => new()
@@ -69,18 +63,6 @@ public sealed class TerraformWaterWorldTests
         await Assert.That(Water(built, 0, 8, 25)).IsEqualTo(0);
         var columns = PgmStudio.Minecraft.Anvil.WorldColumns.Of(built.World);
         await Assert.That(columns.Any(column => column.Runs.Any(run => run.BlockId == Blocks.StationaryWater))).IsFalse();
-    }
-
-    [Test]
-    public async Task A_lake_stands_at_its_level_over_the_bowl_the_stack_cut()
-    {
-        var built = BuiltWorlds.Of(Board(Lake), Intent());
-
-        // The surface 9 is one under the ground's top; the bowl is cut three under it in the middle.
-        await Assert.That(Water(built, -21, 8, -21)).IsEqualTo(1);
-        await Assert.That(Water(built, -21, 7, -21)).IsEqualTo(1);
-        await Assert.That(Water(built, -21, 9, -21)).IsEqualTo(0).Because("the surface is the level the lake states");
-        await Assert.That(Water(built, 20, 8, 20)).IsEqualTo(0);
     }
 
     [Test]
@@ -122,13 +104,13 @@ public sealed class TerraformWaterWorldTests
     [Test]
     public async Task Two_waters_each_lie_on_their_own_bed()
     {
-        const string sandLake =
+        const string sandSea =
             """
-            { "id": "lake", "op": "lake", "level": 9, "depth": 3, "shore": 3,
+            { "id": "sea", "op": "coast", "level": 9, "depth": 3, "shelf": 3,
               "bed_material": { "kind": "solid", "id": 12, "data": 0 },
               "mask": { "areas": [ { "kind": "ellipse", "at": [-20.5, -20.5], "rx": 8, "rz": 8 } ], "mirror": false } }
             """;
-        var built = BuiltWorlds.Of(Board(River.Replace("\"op\": \"river\",", "\"op\": \"river\"," + ClayBed) + "," + sandLake), Intent());
+        var built = BuiltWorlds.Of(Board(River.Replace("\"op\": \"river\",", "\"op\": \"river\"," + ClayBed) + "," + sandSea), Intent());
 
         await Assert.That(built.World.GetBlock(0, 7, 25).Id).IsEqualTo(Blocks.Clay);
         await Assert.That(built.World.GetBlock(-21, 5, -21).Id).IsEqualTo(Blocks.Sand);

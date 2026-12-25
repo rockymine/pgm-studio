@@ -26,7 +26,6 @@ export const MODIFIER_OPS = [
   { op: "profile", label: "Profile", trace: "line", width: 32 },
   { op: "road", label: "Road", trace: "line" },
   { op: "river", label: "River", trace: "line" },
-  { op: "lake", label: "Lake", trace: "ring" },
   { op: "coast", label: "Coast", trace: "ring" },
   { op: "noise", label: "Roughness", trace: "ring" },
   { op: "lumps", label: "Lumps", trace: "ring" },
@@ -38,8 +37,6 @@ export const MODIFIER_OPS = [
   { op: "shaft", label: "Shaft", trace: "ring" },
 ];
 
-/** What a fresh modifier of each operation states besides its mask. An absolute height left unstated (a
- *  butte's or spire's `top`, a lake's `level`) is the server's reading of the ground under the mask. */
 const FRESH = {
   mound: { rise: 8, power: 1.6, soft: 0.35 },
   crater: { floor: 4, flat: 2, slope: 1, melt: 3 },
@@ -51,7 +48,6 @@ const FRESH = {
   scarp: { height: 6, side: 1, cliff: 2, talus: 5 },
   canyon: { depth: 12, bed: 0.35, wall: 2.5, ledges: 0 },
   river: { depth: 2, water: 1, bank: 4 },
-  lake: { depth: 3, shore: 3 },
   road: { grade: 0.25, shoulder: 4 },
   gullies: { count: 8, depth: 3, wander: 0.9, sharpness: 3 },
   warp: { amount: 6, cell: 24 },

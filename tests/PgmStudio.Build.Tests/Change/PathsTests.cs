@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Build.Tests.Change;
 
 /// <summary>
-/// What a river, a lake and a road guarantee of the ground they run over: a river's bed lies under its banks and
+/// What a river, a coast and a road guarantee of the ground they run over: a river's bed lies under its banks and
 /// holds water that never flows uphill, a lake's surface is its level over the bed it cut with its shore held at
 /// the water, and a road's grade never exceeds the grade it states along its run.
 /// </summary>
@@ -181,77 +181,7 @@ public sealed class PathsTests
         await Assert.That(surfaces.Count).IsGreaterThan(1).Because("the mirror carries each point of it onto itself, flowing the same way");
     }
 
-    private static ModifierSpec Lake(MaskArea area, double? level) =>
-        new() { Op = ModifierOp.Lake, Areas = [area], Level = level, Depth = 3, Shore = 3 };
-
     private static readonly MaskArea Pond = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 8, 8));
-
-    [Test]
-    public async Task A_lakes_surface_is_its_level_over_the_bed_it_cut()
-    {
-        var field = Flat(56);
-        field.Run(Lake(Pond, 55));
-
-        foreach (var index in field.Inside(Pond, 1))
-        {
-            await Assert.That(field.Waters[index]).IsEqualTo(55);
-            await Assert.That(field.Heights[index]).IsLessThan(55);
-        }
-        await Assert.That(field.At(20, 20)).IsEqualTo(52).Because("a bed three under the surface in the middle, two of them water");
-        await Assert.That(field.Inside(Pond, 1).Min(index => field.Heights[index])).IsEqualTo(52);
-        foreach (var index in field.Outside(Pond, 1.0001))
-            await Assert.That(double.IsNaN(field.Waters[index])).IsTrue();
-    }
-
-    [Test]
-    public async Task A_lakes_bed_rises_to_a_block_under_the_surface_at_its_rim()
-    {
-        var field = Flat(60);
-        field.Run(Lake(Pond, 55));
-
-        await Assert.That(field.At(20, 12)).IsEqualTo(54).Because("the rim column is one block of water deep");
-        await Assert.That(field.At(20, 14)).IsLessThan(field.At(20, 12));
-        await Assert.That(field.At(20, 20)).IsLessThan(field.At(20, 14));
-    }
-
-    [Test]
-    public async Task A_lakes_shore_is_held_at_the_water_and_eases_back_to_the_ground()
-    {
-        var field = Flat(50);
-        field.Run(Lake(Pond, 55));
-
-        // Row 11 is one block outside the rim, row 10 two, row 8 four.
-        await Assert.That(field.At(20, 11)).IsGreaterThanOrEqualTo(55);
-        await Assert.That(field.At(20, 10)).IsGreaterThan(50);
-        await Assert.That(field.At(20, 10)).IsLessThan(55);
-        await Assert.That(field.At(20, 8)).IsEqualTo(50).Because("past the shore the ground is left");
-    }
-
-    [Test]
-    public async Task A_lake_with_no_level_stands_one_under_the_ground_a_tenth_of_its_rim_stands_at_or_below()
-    {
-        var field = new ReliefField(Width, Depth, (x, _) => 70 - 0.5 * x);
-        field.Run(Lake(Pond, null));
-
-        var rim = field.Outside(Pond, 1.0001).Where(index => Pond.E(field.Xs[index], field.Zs[index]) <= 1 + 3.0 / 8)
-                       .Select(index => field.Original[index]).Order().ToArray();
-        var surface = Math.Floor(rim[(int)Math.Floor(0.1 * (rim.Length - 1))]) - 1;
-        foreach (var index in field.Inside(Pond, 1))
-        {
-            await Assert.That(field.Waters[index]).IsEqualTo(surface);
-            await Assert.That(field.Heights[index]).IsLessThan(surface);
-        }
-    }
-
-    [Test]
-    public async Task A_lake_given_a_line_does_nothing()
-    {
-        var field = Flat(50);
-        field.Run(Lake(Run(8), 55));
-
-        await Assert.That(field.Heights.SequenceEqual(field.Original)).IsTrue();
-        await Assert.That(field.Waters.All(double.IsNaN)).IsTrue();
-    }
 
     /// <summary>Level ground with a bump twelve high and a few blocks wide across the middle of the run.</summary>
     private static double Bump(int x) => 50 + 12 * Math.Exp(-Math.Pow((x - 30) / 3.0, 2));
@@ -334,13 +264,11 @@ public sealed class PathsTests
     }
 
     [Test]
-    [Arguments(ModifierOp.Lake)]
-    [Arguments(ModifierOp.Coast)]
-    public async Task One_cleft_cut_into_the_rim_does_not_drain_the_water(ModifierOp op)
+    public async Task One_cleft_cut_into_the_rim_does_not_drain_the_water()
     {
         // Flat ground at 50 with one column on the rim cut down to 2, as a Shatter's cleft cuts it.
         var field = new ReliefField(40, 40, (x, z) => x == 29 && z == 20 ? 2 : 50);
-        field.Run(new ModifierSpec { Op = op, Areas = [Pond] });
+        field.Run(new ModifierSpec { Op = ModifierOp.Coast, Areas = [Pond] });
 
         await Assert.That(field.WaterAt(20, 20)).IsEqualTo(49).Because("the rim stands at 50 but for one column");
     }

@@ -6,32 +6,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Change;
 
-/// <summary>
-/// Runs a layout's modifier stack (<see cref="SketchModifierJson"/>) over the ground its layers built.
-///
-/// <para>The ground of a column is its highest segment among the layers that are terrain: a thing stands on
-/// the ground and a layer seated on it follows it, so neither is moved. The stack carries the heights as doubles
-/// from one modifier to the next and rounds once at the end; a top lowered below its segment's floor stops at
-/// the floor.</para>
-///
-/// <para>A column of a mesh's outline takes a share of each modifier's change by its distance from held ground
-/// (<see cref="FadeIn"/>), so the stack moves a mesh in the open and leaves it where it meets a road or a
-/// flat.</para>
-///
-/// <para>A held column is never moved: one under a play room that holds, under a shape stating <c>relief_scope:
-/// hold</c>, under a shape standing at a <c>level</c> height, or one a held line's lofted side raised or cut.
-/// Every other play room rides, and one stating a
-/// height stands at it (<see cref="SketchRasterizer.RoomRelations"/>). A shape standing a stated amount over the ground rides the
-/// stack: a <c>drape</c> moves each column by the change the stack made to the ground there, so a wall climbs the
-/// hill raised under it, and a <c>raise</c>, <c>sink</c> or <c>relief_scope: ride</c> shape moves by the median
-/// change under it, so it stays one flat thing standing proud (<see cref="SketchRasterizer.StackRelations"/>).
-/// One modifier can leave named shapes out of its own run (<see cref="ModifierMaskJson.Leaves"/>).</para>
-///
-/// <para>A river, a lake and a coast wet the columns they cut. The stack answers those as <see cref="Run"/>'s result:
-/// each wet cell as a <see cref="WetColumn"/>, the height its water surface stands at in the same unit as a
-/// column's top, so water fills the blocks under it, and the modifier whose water it is. A cell whose ground a
-/// later modifier raised to the surface or above is dry and not listed.</para>
-/// </summary>
+/// <summary>Runs a layout's modifier stack over the ground its layers built.</summary>
 internal static class SketchTerraform
 {
     /// <summary>Apply every enabled modifier, in list order, to the segments, filling the moved columns and courses, and answer the water.</summary>

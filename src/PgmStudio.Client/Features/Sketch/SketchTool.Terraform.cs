@@ -20,7 +20,7 @@ public partial class SketchTool
     private static readonly DockItem[] LineItems =
         ModifierItems(ModifierOps.Ridge, ModifierOps.Scarp, ModifierOps.Canyon, ModifierOps.Profile, ModifierOps.Road);
 
-    private static readonly DockItem[] WaterItems = ModifierItems(ModifierOps.River, ModifierOps.Lake, ModifierOps.Coast);
+    private static readonly DockItem[] WaterItems = ModifierItems(ModifierOps.River, ModifierOps.Coast);
 
     private static readonly DockItem[] TextureItems =
         ModifierItems(ModifierOps.Noise, ModifierOps.Lumps, ModifierOps.Shatter, ModifierOps.Gullies, ModifierOps.Warp);

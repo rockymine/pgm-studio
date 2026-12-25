@@ -273,8 +273,7 @@ public static class TerrainThemeScope
         catch (System.Text.Json.JsonException) { return null; }
     }
 
-    /// <summary>The material a River, Lake or Coast states for the bed under its water, or null where it states
-    /// none or one that will not read, which is dropped as an unreadable shape material is.</summary>
+    /// <summary>The bed material a River or Coast states, or null where none reads.</summary>
     public static TerrainMaterial? BedOf(SketchModifierJson modifier)
     {
         if (modifier.BedMaterial is not { } json) return null;
