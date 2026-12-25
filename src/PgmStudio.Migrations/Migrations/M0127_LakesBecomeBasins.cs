@@ -11,7 +11,7 @@ namespace PgmStudio.Migrations.Migrations;
 [Migration(127, "Lakes become basins")]
 public sealed class M0127_LakesBecomeBasins : Migration
 {
-    private const double LakeDepth = 3, LakeShore = 3, Cut = 12, BedReach = 2, Past = 0.75;
+    private const double LakeDepth = 3, LakeShore = 3, Cut = 12, BedReach = 2, Past = 0.75, RiverBank = 4;
 
     public override void Up() => Execute.WithConnection((conn, tx) => StoredJson.RewriteWhole(conn, tx, "\"lake\"", Converted));
 
@@ -33,36 +33,52 @@ public sealed class M0127_LakesBecomeBasins : Migration
         {
             if (!IsLake(modifiers[at])) { carried.Add(modifiers[at]?.DeepClone()); continue; }
             var lake = (JsonObject)modifiers[at]!;
-            var areas = lake["mask"]?["areas"] as JsonArray ?? [];
-            for (var nth = 0; nth < areas.Count; nth++)
+            var id = (string?)lake["id"] ?? $"lake-{at}";
+            var depth = (double?)lake["depth"] ?? LakeDepth;
+            var off = (bool?)lake["off"] == true;
+            var before = (JsonArray)carried.DeepClone();
+            var outlines = (lake["mask"]?["areas"] as JsonArray ?? []).OfType<JsonObject>()
+                .Select(area => (Area: area, Outline: Outline.Of(area))).Where(area => area.Outline is not null).ToList();
+
+            var waters = 0;
+            var craters = 0;
+            foreach (var group in Columns.Groups([.. outlines.Select(area => area.Outline!.Cells())]))
             {
-                if (areas[nth] is not JsonObject area || Outline.Of(area) is not { } outline) continue;
-                var suffix = nth == 0 ? "" : $"-{nth + 1}";
-                var id = (string?)lake["id"] ?? $"lake-{at}";
-                if (LevelOf(layout, carried, lake, area) is not { } level) continue;
-                var depth = (double?)lake["depth"] ?? LakeDepth;
+                var levels = group.Select(member => LevelOf(layout, before, lake, outlines[member].Area)).OfType<double>().ToList();
+                if (levels.Count == 0) continue;
+                var level = levels.Min();
+                var members = group.Select(member => outlines[member].Outline!).ToList();
 
-                var reach = outline.Reach;
-                var crater = new JsonObject
+                foreach (var outline in members)
                 {
-                    ["id"] = id + suffix, ["op"] = "crater", ["floor"] = level - depth,
-                    ["flat"] = reach - depth + 0.5, ["slope"] = 1, ["mask"] = MaskOf(lake, outline.Scaled((reach + Cut) / reach)),
-                };
-                foreach (var kept in (string[])["name", "off", "soft", "mode", "leaves"])
-                    if (lake[kept] is { } value) crater[kept] = value.DeepClone();
-                carried.Add(crater);
-                if ((bool?)lake["off"] == true) continue;
+                    var reach = outline.Reach;
+                    var flat = Math.Max(reach - depth + 0.5, reach / 2);
+                    var crater = new JsonObject
+                    {
+                        ["id"] = craters == 0 ? id : $"{id}-{craters + 1}", ["op"] = "crater", ["floor"] = level - depth,
+                        ["flat"] = flat, ["slope"] = Math.Max((depth - 0.5) / (reach - flat), 1),
+                        ["mask"] = MaskOf(lake, off ? outline : outline.Scaled((reach + Cut) / reach)),
+                    };
+                    Keep(lake, crater, "name", "off", "soft", "mode", "leaves");
+                    carried.Add(crater);
+                    craters++;
+                }
+                if (off) continue;
 
-                var fluid = $"{id}{suffix}-water";
+                var fluid = waters == 0 ? $"{id}-water" : $"{id}-{waters + 1}-water";
+                waters++;
                 if (!fluidsOf.TryGetValue(id, out var filled)) fluidsOf[id] = filled = [];
                 filled.Add(fluid);
 
-                if ((bool?)lake["mask"]?["mirror"] == true && !modifiers.Any(river => Meets(river, outline)))
+                var mirrored = (bool?)lake["mask"]?["mirror"] != false;
+                var grown = Joined([.. members.Select(outline => outline.Scaled((outline.Reach + Past) / outline.Reach))]);
+                if (mirrored && !members.Any(outline => modifiers.Any(river => Meets(river, outline)))
+                    && Holds(layout, carried, modifiers, at, grown, level))
                 {
                     water.Add(new JsonObject
                     {
                         ["kind"] = "fluid", ["id"] = fluid, ["shape"] = "basin", ["fluid"] = "water", ["level"] = level - 1,
-                        ["shore"] = 0, ["edge"] = 0, ["points"] = outline.Scaled((reach + Past) / reach).Points(),
+                        ["shore"] = 0, ["edge"] = 0, ["points"] = grown.Points(),
                     });
                     if (lake["bed_material"] is { } bed)
                         beds.Add(new JsonObject
@@ -76,8 +92,9 @@ public sealed class M0127_LakesBecomeBasins : Migration
                 var coast = new JsonObject
                 {
                     ["id"] = fluid, ["op"] = "coast", ["level"] = level, ["depth"] = depth,
-                    ["shelf"] = Math.Max((double?)lake["shore"] ?? LakeShore, 1), ["mask"] = MaskOf(lake, outline),
+                    ["shelf"] = Math.Max((double?)lake["shore"] ?? LakeShore, 1), ["mask"] = MaskOf(lake, Joined(members)),
                 };
+                Keep(lake, coast, "soft", "mode", "leaves");
                 if (lake["bed_material"] is { } floor) coast["bed_material"] = floor.DeepClone();
                 carried.Add(coast);
             }
@@ -110,6 +127,20 @@ public sealed class M0127_LakesBecomeBasins : Migration
         });
     }
 
+    private static void Keep(JsonObject lake, JsonObject made, params string[] fields)
+    {
+        foreach (var field in fields)
+            if (lake[field] is { } value) made[field] = value.DeepClone();
+    }
+
+    private static Outline Joined(IReadOnlyList<Outline> members)
+    {
+        if (members.Count == 1) return members[0];
+        var held = members.Skip(1).Aggregate(members[0].Cells(), (all, member) => all.Union(member.Cells()));
+        var corners = RectilinearUnion.Rings(held).MaxBy(part => part[0].Count)![0].ToArray();
+        return new Outline([corners.Average(point => point[0]), corners.Average(point => point[1])], [0, 0], 0, corners);
+    }
+
     private static bool IsLake(JsonNode? modifier) => modifier is JsonObject held && (string?)held["op"] == "lake";
 
     private static bool Meets(JsonNode? modifier, Outline outline)
@@ -119,10 +150,22 @@ public sealed class M0127_LakesBecomeBasins : Migration
         {
             if (area?["points"] is not JsonArray { Count: >= 2 } points) return false;
             var line = points.Select(point => new[] { (double)point![0]!, (double)point[1]! }).ToList();
-            var half = ((double?)area["width"] ?? 0) / 2;
-            return outline.Ring().Any(corner => Polyline.Nearest(line, corner[0], corner[1]).Distance <= half)
-                || line.Any(point => Polygon.Contains([.. outline.Ring(), outline.Ring()[0]], point[0], point[1]));
+            var within = (((double?)area["width"] ?? 0) / 2) + ((double?)river["bank"] ?? RiverBank);
+            return outline.Cells().Any(column => Polyline.Nearest(line, column.Centre[0], column.Centre[1]).Distance <= within);
         });
+    }
+
+    private static bool Holds(JsonObject layout, JsonArray before, JsonArray all, int at, Outline basin, double level)
+    {
+        var copy = (JsonObject)layout.DeepClone();
+        var stack = (JsonArray)before.DeepClone();
+        foreach (var later in all.Skip(at + 1).Where(later => !IsLake(later))) stack.Add(later?.DeepClone());
+        copy["modifiers"] = stack;
+        var tops = SketchRasterizer.RasterizeColumns(copy.ToJsonString())
+            .GroupBy(segment => segment.Cell).ToDictionary(held => held.Key, held => held.Max(segment => segment.YTop));
+        var cells = basin.Cells();
+        return cells.Where(column => tops.TryGetValue(column, out var top) && top < level)
+            .All(column => column.Beside().All(next => cells.Contains(next) || !tops.TryGetValue(next, out var top) || top >= level));
     }
 
     private static JsonObject MaskOf(JsonObject lake, Outline outline)
@@ -178,6 +221,16 @@ public sealed class M0127_LakesBecomeBasins : Migration
                 ["kind"] = "ellipse", ["at"] = Pair(Centre), ["rx"] = Radii[0], ["rz"] = Radii[1], ["angle"] = Angle,
             }
             : new JsonObject { ["kind"] = "polygon", ["points"] = Points() };
+
+        public Columns Cells()
+        {
+            var ring = Ring();
+            IReadOnlyList<double[]> closed = [.. ring, ring[0]];
+            var bounds = new Rectangle(ring.Min(point => point[0]), ring.Min(point => point[1]),
+                                       ring.Max(point => point[0]), ring.Max(point => point[1]));
+            return Columns.Of(RegionSpan.Cells(bounds)
+                .Where(column => Polygon.Contains(closed, column.Centre[0], column.Centre[1])));
+        }
 
         public JsonArray Points() => new([.. Ring().Select(point => (JsonNode)Pair(point))]);
 
