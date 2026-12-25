@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace PgmStudio.Api.Tests;
 
@@ -407,7 +408,7 @@ public sealed class WorldReadEndpointTests
         var text = await client.GetAsync($"/api/map/{slug}/goals?format=text");
         var body = await text.Content.ReadAsStringAsync();
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
-        await Assert.That(body).Contains("the board has no monument, core or wool room");
+        await Assert.That(body).Contains("the board has no monument, core, wool room, control point or flag");
     }
 
     [Test]
@@ -423,6 +424,40 @@ public sealed class WorldReadEndpointTests
         var rooms = goals.EnumerateArray().Where(goal => goal.GetProperty("kind").GetString() == "wool room").Select(goal => goal.GetProperty("owner").GetString()!);
 
         await Assert.That(rooms).IsEquivalentTo(["red-team", "red-team", "blue-team", "blue-team"]);
+    }
+
+    [Test]
+    public async Task The_goals_read_walks_every_spawn_to_every_control_point_and_flag()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var compiled = Fixtures.Compiled("two-teams-two-wools");
+        var intent = JsonNode.Parse(compiled.GetProperty("intent").GetRawText())!.AsObject();
+        intent["controlPoints"] = new JsonArray(new JsonObject { ["anchor"] = new JsonObject { ["x"] = 10, ["z"] = 10 } });
+        intent["flags"] = new JsonArray(new JsonObject
+        {
+            ["team"] = "red",
+            ["posts"] = new JsonArray(new JsonObject { ["at"] = new JsonObject { ["x"] = 10.5, ["z"] = 30.5 } }),
+        });
+        var slug = $"goals-{Guid.NewGuid():N}";
+        var put = await client.PutAsJsonAsync($"/api/map/{slug}/source", new { layout = compiled.GetProperty("layout"), intent });
+        await Assert.That(put.IsSuccessStatusCode).IsTrue().Because(await put.Content.ReadAsStringAsync());
+
+        var goals = (await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/goals")).EnumerateArray().ToList();
+        List<JsonElement> Of(string kind) => [.. goals.Where(goal => goal.GetProperty("kind").GetString() == kind)];
+
+        await Assert.That(Of("control point").Select(goal => goal.GetProperty("owner").GetString()!)).IsEquivalentTo(["", ""]);
+        await Assert.That(Of("flag").Select(goal => goal.GetProperty("owner").GetString()!)).IsEquivalentTo(["red-team", "blue-team"]);
+        await Assert.That(Of("flag").Select(goal => goal.GetProperty("name").GetString()!)).IsEquivalentTo(["Red Flag", "Blue Flag"]);
+        foreach (var goal in Of("control point").Concat(Of("flag")))
+        {
+            var walks = goal.GetProperty("journeys").EnumerateArray().ToList();
+            await Assert.That(walks.Select(walk => walk.GetProperty("team").GetString()!)).IsEquivalentTo(["red-team", "blue-team"]);
+            await Assert.That(walks.All(walk => walk.GetProperty("length").GetInt32() > 0)).IsTrue();
+        }
+
+        var text = await (await client.GetAsync($"/api/map/{slug}/goals?format=text")).Content.ReadAsStringAsync();
+        await Assert.That(text).Contains("of nobody, box (");
+        await Assert.That(text).Contains("team 'blue-team' attacks, ");
     }
 
     [Test]
