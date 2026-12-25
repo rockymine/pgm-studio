@@ -136,7 +136,8 @@ public static class BoardIsometric
 
     private static readonly int[] MoldColours = [0xC8603C, 0x3C7EC8, 0x57A043, 0xC8A32E, 0x8A5BB5, 0x2F9E94, 0xC0527A, 0x7A7A7A];
 
-    /// <summary>What was taken away, solid, one colour for each entry. Null where the box holds none.</summary>
+    /// <summary>What was taken away, solid, one colour an entry.</summary>
+    /// <returns>The picture, or null where the box holds no block.</returns>
     /// <param name="removed">The blocks each piece took away, a piece and its copies as one entry.</param>
     /// <param name="quarter">Which of <see cref="Corners"/> the camera stands at.</param>
     /// <param name="scale">Half a cube's width in pixels.</param>
