@@ -24,7 +24,7 @@ public static class PlaceLookup
     }
 
     private static List<(string Id, MaskArea? Area)> Outlines(IReadOnlyList<Place> places) =>
-        [.. places.Select(place => (place.Id, PlaceAreas.AreaOf(place.Shape, place.Points)))];
+        [.. places.Select(place => (place.Id, PlaceAreas.AreaOf(place)))];
 
     private static string? At(List<(string Id, MaskArea? Area)> outlines, Column column)
     {

@@ -288,16 +288,16 @@
               @* A place is drawn with the notes step's marks — a point, a box, a lasso — and a polygon and a line
                  beside them. Each draws a place rather than ground. *@
               <DockGroup>
-                <DockButton Icon="pin" Title="Point" Active="@(tool == PlaceTool(PlaceShapes.Point))"
-                            OnClick="() => ArmPlace(PlaceShapes.Point)" />
-                <DockButton Icon="rectangle-horizontal" Title="Box" Active="@(tool == PlaceTool(PlaceShapes.Rectangle))"
-                            OnClick="() => ArmPlace(PlaceShapes.Rectangle)" />
-                <DockButton Icon="pentagon" Title="Polygon" Active="@(tool == PlaceTool(PlaceShapes.Polygon))"
-                            OnClick="() => ArmPlace(PlaceShapes.Polygon)" />
+                <DockButton Icon="pin" Title="Point" Active="@(tool == PlaceTool(OutlineKinds.Point))"
+                            OnClick="() => ArmPlace(OutlineKinds.Point)" />
+                <DockButton Icon="rectangle-horizontal" Title="Box" Active="@(tool == PlaceTool(OutlineKinds.Rectangle))"
+                            OnClick="() => ArmPlace(OutlineKinds.Rectangle)" />
+                <DockButton Icon="pentagon" Title="Polygon" Active="@(tool == PlaceTool(OutlineKinds.Polygon))"
+                            OnClick="() => ArmPlace(OutlineKinds.Polygon)" />
                 <DockButton Icon="lasso" Title="Lasso" Active="@(tool == PlaceTool("lasso"))"
                             OnClick='() => ArmPlace("lasso")' />
-                <DockButton Icon="spline" Title="Polyline" Active="@(tool == PlaceTool(PlaceShapes.Polyline))"
-                            OnClick="() => ArmPlace(PlaceShapes.Polyline)" />
+                <DockButton Icon="spline" Title="Polyline" Active="@(tool == PlaceTool(OutlineKinds.Polyline))"
+                            OnClick="() => ArmPlace(OutlineKinds.Polyline)" />
               </DockGroup>
             }
             else if (LayoutActive)

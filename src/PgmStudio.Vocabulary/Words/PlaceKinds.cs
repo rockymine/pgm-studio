@@ -1,10 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// What a place is for: how it is taken over as a shape of the sketch, and whether that shape is enclosed. The places
-/// document states one and the places check judges it against the shape it is drawn as. A place stating none is a
-/// mark and nothing more.
-/// </summary>
+/// <summary>What a place is for, which says what it is drawn as and how it becomes a shape of the sketch.</summary>
 public static class PlaceKinds
 {
     /// <summary>A road: the path laid through the ground along a polyline, each knot at its own height.</summary>
@@ -34,12 +30,13 @@ public static class PlaceKinds
     /// <summary>Every kind, the polylines first.</summary>
     public static readonly string[] All = [Road, Crest, Path, Flat, Room, Hall, Lane, Stair];
 
-    /// <summary>The place shapes <paramref name="kind"/> may be drawn as; empty where it is no kind.</summary>
-    public static string[] Shapes(string? kind) => kind switch
+    /// <summary>The <see cref="OutlineKinds"/> <paramref name="kind"/> may be drawn as; empty where it is no kind.</summary>
+    public static string[] Outlines(string? kind) => kind switch
     {
-        Road or Crest or Path => [PlaceShapes.Polyline],
-        Room => [PlaceShapes.Rectangle],
-        Flat or Hall or Lane or Stair => [PlaceShapes.Rectangle, PlaceShapes.Polygon],
+        Road or Crest or Path => [OutlineKinds.Polyline],
+        Room => [OutlineKinds.Rectangle],
+        Flat => [OutlineKinds.Rectangle, OutlineKinds.Polygon, OutlineKinds.Ellipse],
+        Hall or Lane or Stair => [OutlineKinds.Rectangle, OutlineKinds.Polygon],
         _ => [],
     };
 }

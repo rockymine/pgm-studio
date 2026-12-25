@@ -478,13 +478,14 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     canvas.setActiveTool(PLACE_TOOLS[placeShape]);
   }
 
-  /** Hand on a drawn place as `{shape, points}`, a lasso as a polygon, without adding it to the drawing. */
+  /** Hand on a drawn place as its stated outline, a lasso as a polygon, without adding it to the drawing. */
   function drawnPlace(shape, partial) {
-    const points = shape === "point" ? [[partial.min_x + 0.5, partial.min_z + 0.5]]
-      : shape === "rectangle" ? [[partial.min_x, partial.min_z], [partial.max_x, partial.max_z]]
-      : (partial.vertices ?? []).map(([x, z]) => [x, z]);
+    const { min_x, min_z, max_x, max_z } = partial;
+    const outline = shape === "point" ? { type: shape, vertices: [[min_x + 0.5, min_z + 0.5]] }
+      : shape === "rectangle" ? { type: shape, min_x, min_z, max_x, max_z }
+      : { type: shape === "lasso" ? "polygon" : shape, vertices: (partial.vertices ?? []).map(([x, z]) => [x, z]) };
     dropTool();
-    fire("OnPlaceDrawn", JSON.stringify({ shape: shape === "lasso" ? "polygon" : shape, points }));
+    fire("OnPlaceDrawn", JSON.stringify(outline));
   }
 
   /** The house the intent states for `room`, or null where it states none. */

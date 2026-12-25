@@ -1,16 +1,11 @@
 using PgmStudio.Build.Reading;
+using System.Text.Json;
 using System.Text.Json.Nodes;
-using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors;
 
-/// <summary>A place of the map's places taken over as a shape of the layout: the place's own points as the shape's
-/// geometry under the place's id, and its heights as the shape's.
-/// <para>A place states the course its top block lies in, and a shape states a thickness over its
-/// <c>floor</c>, the column spanning <c>[floor, floor + thickness)</c>: so a height is taken over as
-/// <c>height + 1 − floor</c>, on a shape stating <c>height_mode: level</c>, whose top is read from its floor and
-/// not from the ground under it. An enclosure states no word: its floor is laid by its own stages.</para></summary>
+/// <summary>A place drawn as a shape of the layout under its own id: its outline is the shape's, its heights thicknesses over the shape's floor.</summary>
 public static class PlaceShape
 {
     /// <summary>The layout with the place <paramref name="placeId"/> of <paramref name="places"/> added to the
@@ -28,7 +23,7 @@ public static class PlaceShape
                 $"the map's places are {places.Verdict ?? PlaceVerdicts.Proposed}, and a place is taken over as a shape "
                 + $"once they are {PlaceVerdicts.Approved}", Field: "verdict", Subjects: [placeId]));
 
-        var (shape, refusal) = Of(place, floor ?? 0, radius ?? PlaceAreas.Reach);
+        var (shape, refusal) = Of(place, floor ?? 0, radius);
         if (refusal is not null) return GeometryEdit.Refused(refusal);
 
         var layers = LayoutText.Layers(layoutJson);
@@ -42,8 +37,8 @@ public static class PlaceShape
         return SketchGeometryEdit.AddShape(layoutJson, onto, shape!, groupId);
     }
 
-    /// <summary>The sketch shape of its own kind <paramref name="place"/> is taken over as, on <paramref name="floor"/>; refused for a point.</summary>
-    public static (JsonObject? Shape, Finding? Refusal) Of(Place place, double floor, double radius)
+    /// <summary>The shape <paramref name="place"/> is drawn as on <paramref name="floor"/>, a line <paramref name="radius"/> wide to each side where stated.</summary>
+    public static (JsonObject? Shape, Finding? Refusal) Of(Place place, double floor, double? radius = null)
     {
         Finding Refused(string why, string field) => new(RequestRules.Unreadable, why, Field: field, Subjects: [place.Id]);
 
@@ -51,51 +46,40 @@ public static class PlaceShape
         if (place.Kind is PlaceKinds.Stair)
             return (null, Refused($"the place '{place.Id}' is a stair, and a flight is laid from an entry of the "
                                   + "enclosure it leads into", "kind"));
-        if (enclosed && (place.Shape is not (PlaceShapes.Polygon or PlaceShapes.Rectangle) || place.Floor is null))
+        var outline = place.Outline;
+        if (enclosed && (outline?.Type is not (OutlineKinds.Polygon or OutlineKinds.Rectangle) || place.Floor is null))
             return (null, Refused($"the place '{place.Id}' is a {place.Kind}, an enclosure, which is taken over from a "
-                                  + $"{PlaceShapes.Polygon} or a {PlaceShapes.Rectangle} stating its `floor`", "shape"));
+                                  + $"{OutlineKinds.Polygon} or a {OutlineKinds.Rectangle} stating its `floor`", "outline"));
+        if (enclosed && outline is { Controls.Count: > 0 })
+            return (null, Refused($"the place '{place.Id}' is a {place.Kind} with curved edges, and an enclosure's outline "
+                                  + "is straight", "outline.controls"));
         if (place.Kind is PlaceKinds.Path)
             return (null, Refused($"the place '{place.Id}' is a painted path, which is painted onto the ground and "
                                   + "never laid", "kind"));
         if (!double.IsFinite(floor) || floor < 0)
             return (null, Refused($"the `floor` is {floor}, and a shape stands on a floor of 0 or more", "floor"));
-        if (!double.IsFinite(radius) || radius <= 0)
+        if (radius is { } wide && (!double.IsFinite(wide) || wide <= 0))
             return (null, Refused($"the `radius` is {radius}, and a line is laid more than 0 blocks to each side", "radius"));
 
-        var points = place.Points ?? [];
+        if (outline is null or { Type: OutlineKinds.Point } || OutlineReader.ShapeOf(outline) is not { } drawn)
+            return (null, Refused($"the place '{place.Id}' is a {outline?.Type}, and a shape is taken over from an outline "
+                                  + $"with an area or a {OutlineKinds.Polyline}", "outline"));
+
         var shape = new JsonObject { ["id"] = place.Id, ["operation"] = enclosed ? ShapeOperations.Enclose : ShapeOperations.Add };
-        double[]? heights = null;
-        switch (place.Shape)
+        if (enclosed)
         {
-            case PlaceShapes.Polyline when points.Length >= 2:
-                shape["type"] = ShapeKinds.Polyline;
-                shape["vertices"] = Vertices(points);
-                shape["radius"] = radius;
-                if (points.All(point => point.Length >= 3)) heights = [.. points.Select(point => point[2])];
-                break;
-            case PlaceShapes.Polygon when points.Length >= 3:
-                shape["type"] = ShapeKinds.Polygon;
-                shape["vertices"] = Vertices(points);
-                if (place.Floor is { } level) heights = [level];
-                break;
-            case PlaceShapes.Rectangle when points.Length == 2 && enclosed:
-                var box = Rectangle.Spanning(points[0][0], points[0][1], points[1][0], points[1][1]);
-                shape["type"] = ShapeKinds.Polygon;
-                shape["vertices"] = Vertices([[box.MinX, box.MinZ], [box.MaxX, box.MinZ], [box.MaxX, box.MaxZ], [box.MinX, box.MaxZ]]);
-                heights = [place.Floor!.Value];
-                break;
-            case PlaceShapes.Rectangle when points.Length == 2:
-                shape["type"] = ShapeKinds.Rectangle;
-                shape["min_x"] = Math.Min(points[0][0], points[1][0]);
-                shape["min_z"] = Math.Min(points[0][1], points[1][1]);
-                shape["max_x"] = Math.Max(points[0][0], points[1][0]);
-                shape["max_z"] = Math.Max(points[0][1], points[1][1]);
-                if (place.Floor is { } stands) heights = [stands];
-                break;
-            default:
-                return (null, Refused($"the place '{place.Id}' is a {place.Shape}, and a shape is taken over from a "
-                                      + $"{PlaceShapes.Polyline}, a {PlaceShapes.Polygon} or a {PlaceShapes.Rectangle}", "shape"));
+            shape["type"] = ShapeKinds.Polygon;
+            shape["vertices"] = Vertices(drawn.Points);
         }
+        else
+            foreach (var (field, value) in JsonSerializer.SerializeToNode(outline)!.AsObject())
+                if (value is not null) shape[field] = value.DeepClone();
+        if (!enclosed && outline.Vertices is { } vertices) shape["vertices"] = Vertices(vertices);
+        var line = outline.Type == OutlineKinds.Polyline;
+        if (line && radius is { } stated) shape["radius"] = stated;
+
+        double[]? heights = line ? outline.Vertices!.All(point => point.Length >= 3) ? [.. outline.Vertices!.Select(point => point[2])] : null
+            : place.Floor is { } level ? [level] : null;
         if (heights is null) return (shape, null);
 
         if (heights.FirstOrDefault(height => height + 1 - floor < 1, double.NaN) is var under && !double.IsNaN(under))
@@ -103,11 +87,11 @@ public static class PlaceShape
                                   "floor"));
         if (!enclosed) shape["height_mode"] = HeightModes.Level;
         shape["floor"] = floor;
-        if (place.Shape == PlaceShapes.Polyline) shape["anchor_heights"] = new JsonArray([.. heights.Select(height => (JsonNode)(height + 1 - floor))]);
+        if (line) shape["anchor_heights"] = new JsonArray([.. heights.Select(height => (JsonNode)(height + 1 - floor))]);
         else shape["height"] = heights[0] + 1 - floor;
         return (shape, null);
     }
 
-    private static JsonArray Vertices(double[][] points) =>
+    private static JsonArray Vertices(IReadOnlyList<double[]> points) =>
         new([.. points.Select(point => (JsonNode)new JsonArray(point[0], point[1]))]);
 }

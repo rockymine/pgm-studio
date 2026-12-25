@@ -13,7 +13,7 @@
     {
       <ListRow Compact Selected="@(place.Id == SelectedId)" @key="place.Id" OnClick="() => OnSelect.InvokeAsync(place.Id)">
         <ChildContent>
-          <span class="geo-type-icon"><i data-lucide="@SketchPlaces.Icon(place.Shape)"></i></span>
+          <span class="geo-type-icon"><i data-lucide="@SketchPlaces.Icon(place.Outline.Type)"></i></span>
           <span class="list-label" title="@place.Name">@place.Name</span>
           @if (SketchPlaces.Thread(Notes, place.Id) is { Unread: var unread })
           {
