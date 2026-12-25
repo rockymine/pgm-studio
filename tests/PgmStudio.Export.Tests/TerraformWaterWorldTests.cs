@@ -107,7 +107,7 @@ public sealed class TerraformWaterWorldTests
     private const string ClayBed = "\"bed_material\": { \"kind\": \"solid\", \"id\": 82, \"data\": 0 },";
 
     [Test]
-    public async Task A_river_lies_on_the_bed_it_states_and_one_that_states_none_on_the_default_bank()
+    public async Task A_river_lies_on_the_bed_it_states_and_one_that_states_none_on_no_bank()
     {
         var stated = BuiltWorlds.Of(Board(River.Replace("\"op\": \"river\",", "\"op\": \"river\"," + ClayBed)), Intent());
         var plain = BuiltWorlds.Of(Board(River), Intent());
@@ -115,7 +115,7 @@ public sealed class TerraformWaterWorldTests
         foreach (var x in new[] { -20, 0, 20 })
         {
             await Assert.That(stated.World.GetBlock(x, 7, 25).Id).IsEqualTo(Blocks.Clay);
-            await Assert.That(new[] { Blocks.Gravel, Blocks.Dirt, Blocks.Sand }).Contains(plain.World.GetBlock(x, 7, 25).Id);
+            await Assert.That(new[] { Blocks.Clay, Blocks.Gravel, Blocks.Sand, Blocks.Grass }).DoesNotContain(plain.World.GetBlock(x, 7, 25).Id);
         }
     }
 

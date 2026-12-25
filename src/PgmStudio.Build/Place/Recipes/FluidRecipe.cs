@@ -14,7 +14,7 @@ public static class FluidRecipe
     {
         LaidBlock Banked(FluidBody body, Column at, int course)
         {
-            var (id, data) = body.Bank.Resolve(new BucketContext(at.X, course, at.Z, TerrainBucket.Surface, 0) { Sample = settings.SampleOf(at.X, at.Z) });
+            var (id, data) = body.Bank!.Resolve(new BucketContext(at.X, course, at.Z, TerrainBucket.Surface, 0) { Sample = settings.SampleOf(at.X, at.Z) });
             return new LaidBlock(at.X, course, at.Z, id, data);
         }
         static IEnumerable<BlockPlace> Courses(Column at, int from, int to) => Enumerable.Range(from, Math.Max(0, to - from + 1)).Select(y => new BlockPlace(at.X, y, at.Z));
@@ -22,13 +22,15 @@ public static class FluidRecipe
         var parts = settings.Bodies.SelectMany(body => new[]
         {
             StampPart.Of(StampParts.Opened, body.Columns.SelectMany(column => Courses(column.At, column.Floor, column.Ground)), Blocks.Air),
-            new StampPart(StampParts.Bed, [.. body.Columns.Where(column => column.Bed is >= 1 && column.Bed <= column.Ground).Select(column => Banked(body, column.At, column.Bed!.Value))]),
+            new StampPart(StampParts.Bed, body.Bank is null ? []
+                : [.. body.Columns.Where(column => column.Bed is >= 1 && column.Bed <= column.Ground).Select(column => Banked(body, column.At, column.Bed!.Value))]),
             StampPart.Of(StampParts.Fluid, body.Columns.SelectMany(column => Courses(column.At, column.Floor, column.Line)), settings.Fluid) with
             {
                 Masks = Placer.Into(Writes.Yield),
             },
-            new StampPart(StampParts.Bank, [.. body.Shore.Select(shore => Banked(body, shore.At, shore.Course))]),
+            new StampPart(StampParts.Bank, body.Bank is null ? [] : [.. body.Shore.Select(shore => Banked(body, shore.At, shore.Course))]),
         });
-        return new Stamp([.. parts.Append(StampPart.Of(StampParts.Fall, settings.Falls, Blocks.FallingWater)).Where(part => part.Blocks.Count > 0)]);
+        return new Stamp([.. parts.Prepend(new StampPart(StampParts.Bed, settings.Bared))
+            .Append(StampPart.Of(StampParts.Fall, settings.Falls, Blocks.FallingWater)).Where(part => part.Blocks.Count > 0)]);
     }
 }

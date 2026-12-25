@@ -16,7 +16,7 @@ public sealed class WaterPaintWorldTests
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;
 
-    private const int Cobble = 4, Water = 9;
+    private const int Grass = 2, Dirt = 3, Cobble = 4, Water = 9;
 
     [Test]
     [Arguments(0)]
@@ -32,5 +32,59 @@ public sealed class WaterPaintWorldTests
 
         await Assert.That(wet).IsNotEmpty();
         await Assert.That(painted).IsEquivalentTo(wanted);
+    }
+
+    [Test]
+    [Arguments("""{"id":"lay","material":{"kind":"solid","id":4},"near":{"fluid":"other","width":0}}""")]
+    [Arguments("""{"id":"lay","material":{"kind":"solid","id":2},"near":{"fluid":"mere","width":2}}""")]
+    public async Task No_grass_lies_under_water_and_the_ground_beside_it_is_left_as_painted(string rule)
+    {
+        var layout = Layout.Replace("""{"id":"lay","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":WIDTH}}""", rule)
+            .Replace("\"surface\":{", "\"fill\":{\"kind\":\"solid\",\"id\":3},\"surface\":{");
+        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+        int Top(Column cell) => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id;
+
+        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToList();
+
+        await Assert.That(wet).IsNotEmpty();
+        await Assert.That(wet.Select(Top).Distinct()).IsEquivalentTo([Dirt]);
+        await Assert.That(ground.Keys.Except(wet).Select(Top).Distinct()).IsEquivalentTo([Grass]);
+    }
+
+    [Test]
+    public async Task A_stated_bank_lies_on_the_bed_of_a_basin_in_grass()
+    {
+        var layout = Layout.Replace("\"shore\":0,", "\"shore\":0,\"bank\":{\"kind\":\"solid\",\"id\":4},")
+            .Replace("\"fluid\":\"mere\",\"width\":WIDTH", "\"fluid\":\"other\",\"width\":0");
+        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToList();
+
+        await Assert.That(wet).IsNotEmpty();
+        await Assert.That(wet.Select(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id).Distinct()).IsEquivalentTo([Cobble]);
+    }
+
+    [Test]
+    [Arguments(FoldMode.Rot180, "rot_180")]
+    [Arguments(FoldMode.MirrorX, "mirror_x")]
+    public async Task No_grass_lies_under_any_copy_of_a_water(FoldMode fold, string mode)
+    {
+        var layout = Layout.Replace("\"fluid\":\"mere\",\"width\":WIDTH", "\"fluid\":\"other\",\"width\":0")
+            .Replace("\"surface\":{", "\"fill\":{\"kind\":\"solid\",\"id\":3},\"surface\":{")
+            .Replace("\"mapTheme\"", $"\"symmetry\":{{\"mode\":\"{mode}\",\"centerX\":0,\"centerZ\":0}},\"mapTheme\"")
+            .Replace("\"mirror\":false", "\"mirror\":true")
+            .Replace("\"max_x\":40", "\"max_x\":0")
+            .Replace("\"groups\":[]", "\"groups\":[{\"id\":\"half\",\"mirrors\":true,\"shapeIds\":[\"plate\"]}]");
+        var built = BuiltWorlds.Of(layout, new MapIntent { Symmetry = new Fold(fold) }, pastRefusals: true);
+        var ground = built.Surface!;
+
+        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToList();
+        var copies = wet.Where(cell => cell.X >= 0).ToList();
+
+        await Assert.That(copies).IsNotEmpty();
+        await Assert.That(wet.Count).IsEqualTo(2 * copies.Count);
+        await Assert.That(wet.Select(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id).Distinct()).IsEquivalentTo([Dirt]);
     }
 }
