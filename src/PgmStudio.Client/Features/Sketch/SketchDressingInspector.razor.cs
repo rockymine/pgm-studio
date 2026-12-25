@@ -353,17 +353,15 @@ public partial class SketchDressingInspector
         if (Handle is not null) await Handle.InvokeVoidAsync("updateWing", change.Wing, change.Spec.ToJsonString());
     }
 
-    /// <summary>A building in hand before its rectangle is dragged has no wing to draw, so it asks for no picture
-    /// and raises no refusal: the header says how to place it.</summary>
-    private bool UnplacedBuilding
-        => !editingSelection && kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 };
+    private bool Undrawn => !editingSelection
+        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind == PieceKinds.Flora && prop?["outline"] is null);
 
     /// <summary>Ask the pass whether it takes the prop as it now stands, one request at a time: the answer's refusal
     /// is what the inspector shows. The request runs the real pass and a dragged slider changes the prop faster than
     /// that, so a change made while one is out is asked when it lands — only the newest, never every step.</summary>
     private async Task RefreshPreview()
     {
-        if (prop is null || UnplacedBuilding) { refusal = null; refused = []; previewedFor = ""; return; }
+        if (prop is null || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
         // The prop plus the recipes it names: the preview reads a registry of one off the prop itself, which
         // is how a placement is drawn without the document it belongs to.
         var asked = (JsonObject)prop.DeepClone();

@@ -38,7 +38,7 @@ public sealed class DressingPreviewTests
     public async Task The_preview_places_the_prop_rather_than_drawing_an_impression_of_it()
     {
         var views = DressingPreview.Views(
-            new FloraProp { Points = [[0, 0], [40, 0], [40, 40], [0, 40]], Spec = new FloraSpec(Coverage: 0.9, FlowerShare: 0.5), Seed = 7 },
+            new FloraProp { Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 40], [0, 40]] }, Spec = new FloraSpec(Coverage: 0.9, FlowerShare: 0.5), Seed = 7 },
             Grassed);
 
         await Assert.That(views.Counts.Plants).IsGreaterThan(100);
@@ -219,7 +219,7 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task The_theme_underneath_is_what_decides_whether_anything_grows()
     {
-        var meadow = new FloraProp { Points = [[0, 0], [40, 0], [40, 40], [0, 40]], Spec = new FloraSpec(Coverage: 0.8), Seed = 7 };
+        var meadow = new FloraProp { Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 40], [0, 40]] }, Spec = new FloraSpec(Coverage: 0.8), Seed = 7 };
         var paved = TerrainTheme.Default with { Surface = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock), 1) };
 
         await Assert.That(DressingPreview.Views(meadow, Grassed).Counts.Plants).IsGreaterThan(0);
@@ -567,5 +567,17 @@ public sealed class DressingPreviewTests
         var nonsense = await PostSeatsAsync(client, slug, "?kind=obelisk");
         await Assert.That((int)nonsense.StatusCode).IsEqualTo(422);
         await Assert.That(await nonsense.Content.ReadAsStringAsync()).Contains("boulder");
+    }
+
+    [Test]
+    public async Task A_round_pool_is_drawn_in_the_middle_wherever_it_lies()
+    {
+        FluidProp Pond(double x, double z) => new() { Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Ellipse, CenterX = x, CenterZ = z, Radius = 6 }, Seed = 7 };
+
+        var here = DressingPreview.Views(Pond(0, 0), TerrainTheme.Default);
+        var far = DressingPreview.Views(Pond(300, -200), TerrainTheme.Default);
+
+        await Assert.That(here.Counts.FluidCells).IsGreaterThan(90);
+        await Assert.That(far.Plan).IsEqualTo(here.Plan);
     }
 }

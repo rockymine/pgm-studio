@@ -2,6 +2,7 @@
 // runs of columns the two builds disagree on. The overlay is read off the two documents themselves, by id, so
 // it draws what was stored rather than what an edit list says about it.
 
+import { outlineRing } from "../dressing/dressing-doc.js";
 import { toRing } from "../geometry/shape.js";
 
 const OUTLINE = ["type", "operation", "min_x", "min_z", "max_x", "max_z", "center_x", "center_z", "radius", "radius_z", "turn",
@@ -57,10 +58,9 @@ function ringOf(shape) {
   }
 }
 
-/** Where a prop stands: its own `x` and `z`, or the middle of the points it is drawn along. */
 function anchorOf(prop) {
   if (Number.isFinite(prop?.x) && Number.isFinite(prop?.z)) return [prop.x, prop.z];
-  const points = (prop?.points ?? []).filter(point => Array.isArray(point) && point.length >= 2);
+  const points = (prop?.points ?? outlineRing(prop)).filter(point => Array.isArray(point) && point.length >= 2);
   if (!points.length) return null;
   return [points.reduce((sum, point) => sum + point[0], 0) / points.length,
           points.reduce((sum, point) => sum + point[1], 0) / points.length];

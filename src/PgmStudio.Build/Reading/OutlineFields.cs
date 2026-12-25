@@ -75,6 +75,15 @@ internal static class OutlineFields
         ];
     }
 
+    /// <summary>The first field of an outline that holds a number that is not finite, or null.</summary>
+    public static string? Endless(StatedOutline outline) => new (string Field, IEnumerable<double?> Numbers)[]
+    {
+        ("min_x", [outline.MinX]), ("min_z", [outline.MinZ]), ("max_x", [outline.MaxX]), ("max_z", [outline.MaxZ]),
+        ("center_x", [outline.CenterX]), ("center_z", [outline.CenterZ]), ("radius", [outline.Radius]), ("radius_z", [outline.RadiusZ]), ("turn", [outline.Turn]),
+        ("vertices", outline.Vertices?.SelectMany(point => point ?? []).Cast<double?>() ?? []),
+        ("controls", outline.Controls?.Values.SelectMany(at => new[] { at?.In, at?.Out }).SelectMany(handle => handle ?? []).Cast<double?>() ?? []),
+    }.FirstOrDefault(stated => stated.Numbers.Any(number => number is { } value && !double.IsFinite(value))).Field;
+
     private static FieldRow<TDocument, TValue> Of<TDocument, TValue>(OutlineUse use, Func<TDocument, IEnumerable<OutlineAt>> outlines,
         string field, string noun, string rule, FieldTakes<TValue> takes, Func<StatedOutline, TValue> read, Severity verdict, bool mustState = false) =>
         new(use.Document, $"{use.Field}.{field}", noun, rule, verdict, takes,

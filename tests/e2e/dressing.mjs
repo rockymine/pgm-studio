@@ -26,7 +26,7 @@ dressed.dressing = {
   props: [
     { kind: "stroke", id: "p1", points: [[0, 0], [24, 6], [40, 24]], radius: 3, style: "stones", seed: 5,
       pave: { kind: "solid", id: 4, data: 0 } },
-    { kind: "flora", id: "f1", points: [[0, 0], [20, 0], [20, 20]], spec: { coverage: 0.8 }, seed: 7 },
+    { kind: "flora", id: "f1", outline: { type: "polygon", vertices: [[0, 0], [20, 0], [20, 20]] }, spec: { coverage: 0.8 }, seed: 7 },
     { kind: "tree", id: "t1", x: 10, z: 12, species: "birch", height: 22, seed: 9 },
     { kind: "boulder", id: "b1", x: -8, z: 4, form: "cairn", size: 4, seed: 11 },
   ],
@@ -75,8 +75,8 @@ const preview = (prop) => api("/terrain/prop-preview", {
   method: "POST", body: { propJson: JSON.stringify(prop), themeJson: grassTheme },
 });
 
-const sparse = await preview({ kind: "flora", points: [[0, 0], [40, 0], [40, 40], [0, 40]], spec: { coverage: 0.2 }, seed: 7 });
-const lush = await preview({ kind: "flora", points: [[0, 0], [40, 0], [40, 40], [0, 40]], spec: { coverage: 0.9 }, seed: 7 });
+const sparse = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.2 }, seed: 7 });
+const lush = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.9 }, seed: 7 });
 const road = await preview({ kind: "stroke", points: [[0, 20], [40, 20]], radius: 3, seed: 5, pave: { kind: "solid", id: 13, data: 0 } });
 const trail = await preview({ kind: "stroke", points: [[0, 20], [40, 20]], radius: 3, style: "stones", seed: 5, pave: { kind: "solid", id: 13, data: 0 } });
 const tree = await preview({ kind: "tree", x: 0, z: 0, species: "spruce", height: 24, seed: 5 });
@@ -270,6 +270,21 @@ try {
   checks.add("a drag places a fluid channel, with its own depth + form knobs",
     await page.locator("text=Depth").count() > 0 && await page.locator("text=Form").count() > 0);
   await shot("dressing-fluid.png");
+
+  // Trace a ground cover: a ring, stored as the polygon of its outline.
+  await page.click('button[aria-label^="Ground cover"]');
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.6);
+  await page.mouse.down();
+  for (const [dx, dy] of [[0.5, 0.6], [0.55, 0.7], [0.45, 0.75], [0.4, 0.65]]) {
+    await page.mouse.move(box.x + box.width * dx, box.y + box.height * dy);
+    await page.waitForTimeout(60);
+  }
+  await page.mouse.up();
+  const covers = await until(
+    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).dressing?.props ?? []).filter(prop => prop.kind === "flora"),
+    found => found.length === 2);
+  checks.add("a traced ground cover is stored with a polygon as its outline",
+    covers.length === 2 && covers.at(-1).outline?.type === "polygon" && covers.at(-1).outline.vertices.length >= 3 && covers.at(-1).points === undefined, JSON.stringify(covers.at(-1)?.outline));
 
   // Drop a chest with a click on ground of its own and give it a stack: the inspector lists what it holds, and the stack is what
   // the stored board carries.

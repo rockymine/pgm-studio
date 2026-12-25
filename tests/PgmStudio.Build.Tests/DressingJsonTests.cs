@@ -50,7 +50,7 @@ public sealed class DressingJsonTests
                 new FluidProp { Id = "w", Seed = 2, Points = [[0, 0], [10, 10]] },
                 new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1 },
                 new BoulderProp { Id = "b", Seed = 4, X = 2, Z = 2 },
-                new FloraProp { Id = "f", Seed = 5, Points = [[0, 0], [10, 0], [10, 10]] },
+                new FloraProp { Id = "f", Seed = 5, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [10, 0], [10, 10]] } },
                 new HouseProp { Id = "h", Seed = 6, Wings = [new AuthoredWing([[0, 0], [5, 5]])] },
             ],
         });
@@ -363,10 +363,41 @@ public sealed class DressingJsonTests
     public async Task A_basin_stating_no_level_is_refused_by_that_field()
     {
         var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(
-            """{"props":[{"kind":"fluid","id":"wash","shape":"basin","points":[[0,0],[10,0],[10,10]]}]}"""));
+            """{"props":[{"kind":"fluid","id":"wash","shape":"basin","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}}]}"""));
 
         await Assert.That(ex!.Subject).Contains("wash");
         await Assert.That(ex.Field).IsEqualTo("level");
+    }
+
+    [Test]
+    [Arguments("""{"kind":"flora","id":"d9"}""", "outline")]
+    [Arguments("""{"kind":"flora","id":"d9","points":[[0,0],[9,0],[9,9]]}""", "outline")]
+    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2}}""", "outline.type")]
+    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0]]}}""", "outline.vertices")]
+    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[1e999,0],[9,9]]}}""", "outline.vertices")]
+    [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"ellipse","center_x":4,"center_z":4}}""", "outline.radius")]
+    [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"point","vertices":[[4,4]]}}""", "outline.type")]
+    [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","points":[[0,0],[9,0],[9,9]]}""", "points")]
+    [Arguments("""{"kind":"fluid","id":"d9","shape":"basin","level":9}""", "outline")]
+    [Arguments("""{"kind":"fluid","id":"d9","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":9,"max_z":9}}""", "outline")]
+    public async Task An_area_without_an_outline_it_can_be_drawn_with_is_refused_by_the_field(string prop, string field)
+    {
+        var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize($$"""{"props":[{{prop}}]}"""));
+
+        await Assert.That(ex.Field).IsEqualTo(field);
+        await Assert.That(ex.Subject).Contains("d9");
+        await Assert.That(ex.Message).Contains("d9");
+        await Assert.That(ex.Finding.Rule).IsEqualTo(DressingRules.UnreadableField);
+    }
+
+    [Test]
+    public async Task An_outline_is_written_with_the_fields_it_states()
+    {
+        var written = DressingJson.SerializeProp(new FluidProp { Id = "pond", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Ellipse, CenterX = 4, CenterZ = 5, Radius = 3 } });
+
+        await Assert.That(written).Contains("""
+            "outline":{"center_x":4,"center_z":5,"radius":3,"type":"ellipse"}
+            """.Trim());
     }
 
     [Test]
@@ -393,7 +424,7 @@ public sealed class DressingJsonTests
               {"kind":"tree","id":"t2","seed":2,"x":1,"z":1},
               {"kind":"boulder","id":"b1","seed":3,"x":2,"z":2},
               {"kind":"stroke","id":"p1","seed":4,"points":[[0,0],[1,1]]},
-              {"kind":"flora","id":"f1","seed":5,"points":[[0,0],[1,0],[1,1]]},
+              {"kind":"flora","id":"f1","seed":5,"outline":{"type":"polygon","vertices":[[0,0],[1,0],[1,1]]}},
               {"kind":"wtaer","id":"bad1","seed":6,"points":[[0,0],[1,1]]}
             ]}
             """.Replace("\n", "").Replace("  ", "");

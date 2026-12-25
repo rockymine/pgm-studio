@@ -26,16 +26,20 @@ public static class FloraOverlay
     {
         var (context, area) = (site.Context, copies.Prop);
         var (ground, claims) = (context.GroundFor(area), site.Claims(copies.Prop));
+        var drawn = area.Outline is { } outline ? OutlineReader.ShapeOf(outline) : null;
         return copies.Pieces.Zip(copies.Carries, (piece, carry) =>
         {
-            var ring = area.Points.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z }).ToList();
-            var cells = Shape.Inside(ring).OrderBy(cell => cell.Z).ToList();
+            var cells = CellsOf(drawn, carry).OrderBy(cell => cell.Z).ToList();
             return new GroundCover(piece, cells, ground, Entries(area.Spec, area.Seed, new CellsMask(cells.Where(cell => context.AllowsCover(cell.X, cell.Z)).ToHashSet())))
             {
                 Masks = [context.Where(cells, kept => kept is null or KeepOut.Beside), new ClaimMask(claims)],
             };
         });
     }
+
+    private static IEnumerable<Column> CellsOf(Shape? drawn, Frame carry) =>
+        drawn is null ? [] : drawn.Kind == ShapeKind.Point ? drawn.Cells().Select(carry.ToMap)
+            : Shape.Inside([.. drawn.Outline.Select(point => carry.ToMap(point[0], point[1])).Select(point => new[] { point.X, point.Z })]);
 
     /// <summary>What a cover grows, in the order a position is asked.</summary>
     /// <param name="flora">The cover and its shares.</param>

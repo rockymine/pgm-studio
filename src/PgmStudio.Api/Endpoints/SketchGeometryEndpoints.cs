@@ -409,9 +409,7 @@ public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStor
     internal static int Count(GeometryEdit edit, string shapeId) =>
         edit.Layout is not { } drawn ? 0
             : LayoutText.Shape(drawn, shapeId)?.Vertices?.Length
-              ?? ((JsonNode.Parse(drawn)?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>()
-                  .FirstOrDefault(prop => prop["id"] is JsonValue id && id.TryGetValue<string>(out var named) && named == shapeId)?["points"] as JsonArray)?.Count
-              ?? 0;
+              ?? SketchGeometryEdit.PropPoints(drawn, shapeId)?.Count ?? 0;
 }
 
 /// <summary>POST /api/map/{slug}/sketch/shapes/{shapeId}/vertices — add one point to one outline, after the

@@ -1,6 +1,7 @@
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Brushes;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using PgmStudio.Build.Lay;
 using System.Text.Json.Nodes;
@@ -274,8 +275,9 @@ public static class DressingPreview
         BoulderProp boulder => boulder with { X = x, Z = z },
         RecipeProp stated => stated with { X = x, Z = z },
         StrokeProp path => path with { Points = Recentre(path.Points, x, z) },
-        FluidProp fluid => fluid with { Points = Recentre(fluid.Points, x, z) },
-        FloraProp area => area with { Points = Recentre(area.Points, x, z) },
+        FluidProp { Shape: FluidShape.Channel } fluid => fluid with { Points = Recentre(fluid.Points, x, z) },
+        FluidProp { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
+        FloraProp { Outline: { } outline } area => area with { Outline = Recentre(outline, x, z) },
         HouseProp house => house with { Wings = RecentreWings(house.Wings, x, z) },
         _ => prop,
     }) with { Layer = null };
@@ -285,6 +287,22 @@ public static class DressingPreview
         if (points.Count == 0) return [];
         var move = Centring(points, x, z);
         return [.. points.Select(point => Moved(point, move))];
+    }
+
+    private static StatedOutline Recentre(StatedOutline outline, int x, int z)
+    {
+        if (OutlineReader.ShapeOf(outline) is not { } drawn) return outline;
+        var move = Centring(drawn.Outline.Count > 0 ? drawn.Outline : drawn.Points, x, z);
+        double[]? At(double?[]? point) => point is [{ } atX, { } atZ, ..] ? Moved([atX, atZ], move) : null;
+        double[]? Handle(double[]? point) => point is null ? null : Moved(point, move);
+        var (low, high, centre) = (At([outline.MinX, outline.MinZ]), At([outline.MaxX, outline.MaxZ]), At([outline.CenterX, outline.CenterZ]));
+        return new StatedOutline
+        {
+            Type = outline.Type, Radius = outline.Radius, RadiusZ = outline.RadiusZ, Turn = outline.Turn,
+            MinX = low?[0], MinZ = low?[1], MaxX = high?[0], MaxZ = high?[1], CenterX = centre?[0], CenterZ = centre?[1],
+            Vertices = outline.Vertices is null ? null : [.. outline.Vertices.Select(point => Moved(point, move))],
+            Controls = outline.Controls?.ToDictionary(handle => handle.Key, handle => new OutlineControl { In = Handle(handle.Value.In), Out = Handle(handle.Value.Out) }),
+        };
     }
 
     private static Vec3 Centring(IEnumerable<double[]> points, int x, int z)

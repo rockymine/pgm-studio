@@ -73,7 +73,7 @@ public sealed class SketchPropEndpointsTests
         using var client = await BoardAsync();
         await AddAsync(client, new { kind = "tree", x = 1, z = 1, seed = 1 });
         await AddAsync(client, new { kind = "boulder", x = 2, z = 2, seed = 2, size = 4 });
-        await AddAsync(client, new { kind = "flora", x = 3, z = 3, seed = 3 });
+        await AddAsync(client, new { kind = "flora", outline = new { type = "point", vertices = new[] { new[] { 3, 3 } } }, seed = 3 });
 
         var patched = await client.PatchAsJsonAsync($"{Props}/boulder-1",
             new { kind = "boulder", x = 40, z = 40, seed = 9, size = 5 });
