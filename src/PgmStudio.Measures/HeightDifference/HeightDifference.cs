@@ -137,9 +137,10 @@ public static class HeightDifference
     }
 
     /// <summary>The course over a column's ground and any floor laid into it, null without a surface.</summary>
-    public static int? Standing(Space space, Column column)
+    /// <param name="below">The course the ground is read under.</param>
+    public static int? Standing(Space space, Column column, int below = int.MaxValue)
     {
-        if (space.Surface is null || Ground(space.Record, column.X, column.Z) is not { } ground) return null;
+        if (space.Surface is null || Ground(space.Record, column.X, column.Z, below) is not { } ground) return null;
         var held = Extent.Held(space.Record, column.X, column.Z);
         var top = space.Surface.TryGetValue(column, out var shaped) ? shaped - 1 : -1;
         while (top > ground.Top && !Solid(top)) top--;
@@ -155,6 +156,49 @@ public static class HeightDifference
     public static int? LeftOf(WorldProvenance record, Column column, int shaped) =>
         Extent.Held(record, column.X, column.Z).Intersect(CourseSet.Span(0, shaped - 1)) is { IsEmpty: false } left
             ? left.Highest + 1 : null;
+
+    /// <summary>The course over what is left of a column's drawn ground, under any fluid, or null where cut away.</summary>
+    public static int? LeftOf(Space space, Column column)
+    {
+        if (space.Surface is null || !space.Surface.TryGetValue(column, out var shaped)) return null;
+        if (!space.Record.StackAt(column.X, column.Z).Any()) return shaped;
+        if (LeftOf(space.Record, column, shaped) is not { } left) return null;
+        if (left == shaped && !(space.World is { } world && BlockRead.Of(world, column.X, left - 1, column.Z).Is(BlockTag.Liquid))) return shaped;
+        return Standing(space, column, below: shaped) ?? left;
+    }
+
+    /// <summary>At each station, the course stood in: ground left or a storey, passing under what hangs overhead.</summary>
+    /// <param name="laid">The courses a layer laid in each column.</param>
+    public static IReadOnlyList<int?> StandingAlong(Space space, IReadOnlyList<Column> line, IReadOnlyDictionary<Column, CourseSet>? laid = null)
+    {
+        var standing = new List<int?>(line.Count);
+        int? before = null;
+        foreach (var cell in line)
+        {
+            var left = LeftOf(space, cell);
+            var over = Under(space, cell, before ?? left);
+            var ground = left is { } course && (over is null || over <= course) ? course : over;
+            standing.Add(laid is not null && laid.TryGetValue(cell, out var courses) ? Storey(space, cell, courses, ground, before) : ground);
+            before = standing[^1] ?? before;
+        }
+        return standing;
+    }
+
+    private static int? Storey(Space space, Column column, CourseSet laid, int? ground, int? before)
+    {
+        var held = Extent.Held(space.Record, column.X, column.Z);
+        var cut = space.Record.StackAt(column.X, column.Z).Any();
+        var solid = default(CourseSet);
+        foreach (var course in laid.Courses())
+            if ((!cut || held.Contains(course)) && !(space.World is { } world && BlockRead.Of(world, column.X, course, column.Z).Is(BlockTag.Liquid)))
+                solid = solid.Union(CourseSet.Span(course, course));
+        var places = Walk.Standing([.. solid.Runs()], []).Select(place => place.Top).Where(top => ground is null || top > ground).ToList();
+        if (ground is { } open && !solid.Contains(open) && !solid.Contains(open + 1)) places.Add(open);
+        if (before is not { } from) return ground ?? (places.Count > 0 ? places.Max() : null);
+        var reached = places.Where(top => top - from <= Step.MaxClimb).OrderBy(top => Math.Abs(top - from)).ThenByDescending(top => top).ToList();
+        if (reached.Count > 0) return reached[0];
+        return ground is null || places.Count == 0 ? ground : places.Min();
+    }
 
     private const int Heading = 2;
 

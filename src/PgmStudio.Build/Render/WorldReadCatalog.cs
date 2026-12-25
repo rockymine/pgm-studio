@@ -35,14 +35,15 @@ public static class WorldReadCatalog
             + "air, roof."),
 
         new("heightmap", null,
-            "The ground's heights as a banded grid, `every` blocks a character, with the spawns, goals, houses and "
-            + "fluids printed over it. `render/debug?contour=4` draws the heights with contour lines."),
+            "The height of the ground left at the end as a banded grid, `every` blocks a character, with the spawns, "
+            + "goals, houses and fluids printed over it. A fluid is looked through to its bed. `render/debug?contour=4` draws the heights with contour lines."),
 
         new("slopes", null,
             "The worst step to a neighbour per sampled cell, classed `.` walked, `:` scrambled with a block, "
             + "`#` a barrier — the same tiers a walk is priced in. A cliff reads as a line, a ramp as a band "
             + "crossing it, and overdone ground as a page. `faces` names the barrier runs worth checking, "
-            + "largest first, each with the box to find it in.",
+            + "largest first, each with the box to find it in. It reads the ground left at the end, and the text prints "
+            + "`H` and `~` over houses and fluids.",
             "The grid samples one block per cell, so a one-block lip inside a cell of four can hide; "
             + "`every=1` reads every block."),
 
@@ -145,8 +146,9 @@ public static class WorldReadCatalog
         new("transect", null,
             "A polyline walked block by block, answered as numbers: `points` is the line as `x,z;x,z[;x,z…]`, "
             + "`every` thins the stations, `beside` lists every distinct claim within that many cells of the "
-            + "line. Each station carries the ground, the storey stood on, the fluid line and the highest block in "
-            + "its column, and the step from the station before it, classed walked / scrambled / a barrier / "
+            + "line. It climbs onto a deck a jump reaches and passes under one out of reach. "
+            + "Each station carries the ground left at the end, the storey stood on, the fluid line and the "
+            + "highest block in its column, and the step from the station before it, classed walked / scrambled / a barrier / "
             + "a drop. The read for a claim about a SHAPE — a bank, a wall, a stair, a basin — which a single "
             + "column cannot answer because a shape is a profile and never a point. `?format=text` answers "
             + "the same walk as a table, one row a station. Its heights are where a player's feet are, one over the "

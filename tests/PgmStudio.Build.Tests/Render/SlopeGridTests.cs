@@ -1,3 +1,5 @@
+using PgmStudio.Tests;
+using PgmStudio.World;
 using PgmStudio.Build.Render;
 using PgmStudio.Geom;
 
@@ -47,7 +49,7 @@ public sealed class SlopeGridTests
         await Assert.That(face.MinZ).IsEqualTo(0);
         await Assert.That(face.MaxZ).IsEqualTo(4);
 
-        var text = SlopeGrid.Render(grid);
+        var text = SlopeGrid.Render(grid, new WorldProvenance());
         await Assert.That(text).Contains("faces: 1, largest 10 at x 4..5 z 0..4");
     }
 
@@ -70,5 +72,19 @@ public sealed class SlopeGridTests
     public async Task A_board_with_no_ground_column_has_no_grid()
     {
         await Assert.That(SlopeGrid.Build(new Dictionary<Column, int>(), every: 1)).IsNull();
+    }
+
+    [Test]
+    public async Task A_house_and_a_fluid_print_over_their_step_class()
+    {
+        var record = new WorldProvenance();
+        for (var x = 0; x <= 2; x++) record.Lay(x, 0, 0, 9);
+        record.Lay(1, 0, 9, 9, new PieceId("house", "barn", 0));
+        record.Lay(2, 0, 9, 9, new PieceId("fluid", "lava", 0));
+        var surface = new Dictionary<Column, int> { [(0, 0)] = 10, [(1, 0)] = 10, [(2, 0)] = 10 };
+
+        var text = SlopeGrid.Render(SlopeGrid.Build(surface, every: 1)!, record);
+
+        await Assert.That(text.Split('\n').Any(line => line.EndsWith(" .H~"))).IsTrue();
     }
 }

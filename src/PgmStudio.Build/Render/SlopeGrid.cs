@@ -1,5 +1,6 @@
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;
 
@@ -91,7 +92,8 @@ public static class SlopeGrid
         return rows;
     }
 
-    public static string Render(Result grid)
+    /// <summary>The grid as text, houses and fluids printed over it where <paramref name="provenance"/> says one stands on the ground.</summary>
+    public static string Render(Result grid, WorldProvenance provenance)
     {
         var text = new System.Text.StringBuilder();
         text.Append($"SLOPES  1 char = {grid.Every}x{grid.Every} blocks, the worst step to a neighbour inside it  ")
@@ -101,12 +103,14 @@ public static class SlopeGrid
             lowInclusive == highInclusive ? lowInclusive.ToString() : $"{lowInclusive}-{highInclusive}";
         text.Append($"KEY  . walked (rise 0-{Step.MaxWalk})  ")
             .Append($": scrambled with a block (rise {Range(Step.MaxWalk + 1, Step.MaxClimb)})  ")
-            .Append($"# barrier (rise {Step.MaxClimb + 1}+)  space void\n");
+            .Append($"# barrier (rise {Step.MaxClimb + 1}+)  H house or hall  ~ water or lava  space void\n");
 
-        grid.Sampled.Write(text, [.. grid.Classes.Select(kind => kind switch
-        {
-            StepKind.Walk => '.', StepKind.Climb => ':', StepKind.Wall => '#', _ => ' ',
-        })]);
+        var standing = SampledCells.Standing(provenance);
+        grid.Sampled.Write(text, [.. grid.Sampled.Cells.Cells().Select(cell => standing(grid.Sampled.Block(cell))
+            ?? grid.Classes[grid.Sampled.Cells.IndexOf(cell)] switch
+            {
+                StepKind.Walk => '.', StepKind.Climb => ':', StepKind.Wall => '#', _ => ' ',
+            })]);
 
         var faceLine = grid.Faces.Count == 0 ? "faces: 0"
             : $"faces: {grid.Faces.Count}, largest {grid.Faces[0].Cells} at "
