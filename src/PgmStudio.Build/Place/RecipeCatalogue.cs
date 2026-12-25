@@ -24,6 +24,7 @@ public static class RecipeCatalogue
         new(PieceKinds.Chest, [typeof(ChestSettings), typeof(ChestProp)], RecipeSize.Fixed, RecipeForm.BlockList, Build: RecipeBuild.By<ChestSettings>(ChestRecipes.Build), Reads: SiteReadings.Chest),
         new(PieceKinds.RedstoneLine, [typeof(LineSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<LineSettings>(StructureRecipes.RedstoneLine)),
         new(PieceKinds.Outline, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<OutlineSettings>(OutlineRecipe.Build), Reads: SiteReadings.Outline),
+        new(PieceKinds.ZoneWater, [typeof(BuildIntent)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ZoneWaterSettings>(ZoneWaterRecipe.Build), Reads: SiteReadings.ZoneWater),
         new(PieceKinds.Destroyable, [typeof(DestroyableSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.InMaterial<DestroyableSettings>(GoalRecipes.Destroyable)),
         new(PieceKinds.Core, [typeof(CoreSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<CoreSettings>(GoalRecipes.Core)),
         new(PieceKinds.ControlPoint, [typeof(ControlPointSettings)], RecipeSize.Scalable, RecipeForm.Shapes, Build: RecipeBuild.By<ControlPointSettings>(GoalRecipes.ControlPoint), Reads: SiteReadings.ControlPoint),

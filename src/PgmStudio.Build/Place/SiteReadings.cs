@@ -101,6 +101,17 @@ public static class SiteReadings
         return new(new OutlineSettings(line.Shifted(-middle.X, -middle.Z)), piece.Placement with { Frame = new Frame(middle) });
     }
 
+    /// <summary>The build areas without their holes, where y 0 is still air.</summary>
+    public static SiteReading? ZoneWater(BuildSite site, Piece piece)
+    {
+        var build = (BuildIntent)piece.Settings!;
+        var zone = build.Areas.Ground().Except(build.Holes.Ground());
+        var open = Columns.Where(zone.Bounds, column => zone.Contains(column) && BlockRead.Of(site.World, column.X, ZoneWaterRecipe.Course, column.Z).IsAir);
+        if (open.IsEmpty) return null;
+        var middle = (Column)open.Bounds.Centre;
+        return new(new ZoneWaterSettings(open.Shifted(-middle.X, -middle.Z)), piece.Placement with { Frame = new Frame(middle) });
+    }
+
     /// <summary>The wall that stands round a score box.</summary>
     public static SiteReading ScoreBox(BuildSite site, Piece piece)
     {

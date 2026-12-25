@@ -132,6 +132,10 @@ public sealed record WallSettings(IReadOnlyList<ColumnCourse> Columns, int Top);
 /// <param name="Columns">Its columns in its own frame.</param>
 public sealed record OutlineSettings(Columns Columns);
 
+/// <summary>The water under the build areas.</summary>
+/// <param name="Columns">Its columns in its own frame.</param>
+public sealed record ZoneWaterSettings(Columns Columns);
+
 /// <summary>A score box and what stands round it.</summary>
 /// <param name="Size">The box, its width along the door.</param>
 /// <param name="Color">The colour of its floor.</param>

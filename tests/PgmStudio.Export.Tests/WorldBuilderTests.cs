@@ -3,6 +3,7 @@ using PgmStudio.Build;
 using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
+using PgmStudio.Measures;
 using PgmStudio.Build.Render;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -607,6 +608,55 @@ public sealed class WorldBuilderTests
         await Assert.That(built.World.GetBlock(48, 1, -2)).IsEqualTo((Blocks.RedstoneWire, 0));   // the corner turn
         await Assert.That(built.World.GetBlock(49, 1, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(built.World.GetBlock(54, 1, 4).Id).IsEqualTo(Blocks.Air);
+    }
+
+    private static MapIntent Flooded() => SampleIntent() with
+    {
+        Build = new BuildIntent
+        {
+            MaxHeight = 40, Water = true,
+            Areas = [PieceArea.Rectangle(36, 0, 58, 8)],
+            Holes = [new Rectangle(48, 2, 52, 4)],
+        },
+    };
+
+    [Test]
+    public async Task A_build_area_with_water_is_flooded_at_y_zero_over_air_alone_and_has_no_outline()
+    {
+        var built = WorldBuilder.Build(Layout, Flooded());
+
+        await Assert.That(built.World.GetBlock(44, 0, 0).Id).IsEqualTo(Blocks.StationaryWater);
+        await Assert.That(built.World.GetBlock(38, 0, 0).Id).IsEqualTo(Blocks.Bedrock);              // land keeps its floor
+        await Assert.That(built.World.GetBlock(49, 0, 3).Id).IsEqualTo(Blocks.Air);                  // the hole stays dry
+        await Assert.That(built.World.GetBlock(59, 1, 0).Id).IsEqualTo(Blocks.Air);                  // no line east of the area
+        await Assert.That(built.Provenance.BlockAt(44, 0, 0)!.Value.Piece.Kind).IsEqualTo(PieceKinds.ZoneWater);
+    }
+
+    [Test]
+    public async Task Both_halves_of_a_turned_map_are_flooded_alike()
+    {
+        var built = WorldBuilder.Build(Layout, Flooded().Played());
+
+        for (var x = 40; x < 58; x++)
+            for (var z = 0; z < 8; z++)
+                await Assert.That(built.World.GetBlock(-x - 1, 0, -z - 1)).IsEqualTo(built.World.GetBlock(x, 0, z));
+    }
+
+    [Test]
+    public async Task Water_under_a_build_area_reads_as_void_and_stays_open_to_the_void_filter()
+    {
+        var built = WorldBuilder.Build(Layout, Flooded());
+        var doc = new Dictionary<string, object?> { ["name"] = "m", ["version"] = "1.0.0" };
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
+        var zones = BridgeableColumns.Zones(built.World, doc, record: built.Provenance);
+        var space = MapWalk.Built(built, doc).Space!;
+
+        await Assert.That(Extent.Void(space, new Column(44, 0))).IsTrue();
+        await Assert.That(zones.VoidAt(44, 0)).IsTrue();
+        await Assert.That(zones.FilteredVoidAt(44, 0)).IsFalse();
+        await Assert.That(zones.PlaceableOverGroundAt(new Column(44, 0))).IsTrue();                  // PGM sees a block
+        await Assert.That(MapWalk.Built(built, doc).Ground.Water?.Contains(new Column(44, 0)) ?? false).IsFalse();
+        await Assert.That(BuildZones.OverVoid(space, Columns.Of(ColumnRect.FromSize(36, 0, 22, 8)))).IsGreaterThan(0);
     }
 
     // ── provenance ────────────────────────────────────────────────────────────────────────────

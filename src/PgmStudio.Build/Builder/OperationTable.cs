@@ -56,6 +56,7 @@ public static class OperationTable
         Seated<CloudProp>(PieceKinds.Cloud),
         Overlaid<MapPaint>(PieceKinds.Snow, SnowOverlay.Of),
         Laid<Intent.ObserverIntent>(PieceKinds.Observer, BuildStages.Populate),
+        Laid<Intent.BuildIntent>(PieceKinds.ZoneWater, BuildStages.Populate),
         Whole<MapPaint>(PieceKinds.Soil, BuildStages.Populate, BuildOperations.Change, (site, _) =>
         {
             if (SoilOperations.Soil(site.World, site.Log) is { } turned) site.Answers.Add(turned);

@@ -89,10 +89,16 @@ public static class Extent
     /// <summary>Whether the ground owns block x, y, z.</summary>
     public static bool OfTheGround(WorldProvenance record, int x, int y, int z) => record.BlockAt(x, y, z)?.Piece.OfTheGround == true;
 
-    /// <summary>Whether a column is void: no block at the floor course and no ground block from it up.</summary>
+    /// <summary>Whether a column is void: nothing but zone water at the floor course, no ground block from it up.</summary>
     /// <param name="floor">The floor course, or a stated kill height.</param>
     public static bool Void(VoxelWorld world, WorldProvenance record, int x, int z, int floor = 0) =>
-        BlockRead.Of(world, x, floor, z).IsAir && !(HeightDifference.Ground(record, x, z)?.Top >= floor);
+        (BlockRead.Of(world, x, floor, z).IsAir || Flooded(record, x, floor, z)) && !(HeightDifference.Ground(record, x, z)?.Top >= floor);
+
+    /// <summary>Whether block x, y, z is the water of a build area.</summary>
+    public static bool Flooded(WorldProvenance record, int x, int y, int z) => record.BlockAt(x, y, z)?.Piece.ZoneWater == true;
+
+    /// <summary>Every column holding the water of a build area.</summary>
+    public static Columns Flooded(WorldProvenance record) => Columns.Of(record.Every.Where(entry => entry.Held.Piece.ZoneWater).Select(entry => entry.Cell));
 
     /// <summary>Whether a column of a built map is void from its floor course or kill height up.</summary>
     public static bool Void(Space space, Column column) => Void(space.World!, space.Record, column.X, column.Z, space.Zones.Floor);

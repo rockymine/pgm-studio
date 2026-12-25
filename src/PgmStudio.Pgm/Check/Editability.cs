@@ -23,23 +23,24 @@ public static class Editability
     /// <param name="Width">The columns in a row.</param>
     /// <param name="Height">The rows.</param>
     /// <param name="Zone">Each column's place in <see cref="EditZone.All"/>.</param>
-    /// <param name="IsVoid">Whether each column has no block at y=0.</param>
+    /// <param name="IsVoid">Whether each column has no block at y=0 but zone water.</param>
     /// <param name="Bridges">Whether a player may build across each column.</param>
     /// <param name="Counts">How many columns each zone word holds.</param>
     /// <param name="HasY0">Whether the y=0 layer was read.</param>
     /// <param name="Breaks">Whether some player may break a block in each column.</param>
     /// <param name="Places">Whether some player may place a block in each column.</param>
+    /// <param name="Water">The columns holding zone water at y=0, or null.</param>
     public sealed record Result(
         int MinX, int MinZ, int MaxX, int MaxZ, int Width, int Height,
         byte[] Zone, bool[] IsVoid, bool[] Bridges, Dictionary<string, int> Counts, bool HasY0, bool[] Breaks,
-        bool[] Places)
+        bool[] Places, Columns? Water = null)
     {
         /// <summary>The columns the answer covers.</summary>
         public ColumnRect Over => new(MinX, MinZ, MaxX, MaxZ);
 
         /// <summary>Whether a block may be placed in a column with a block at y=0; false off the grid.</summary>
         public bool PlaceableOverGroundAt(Column cell) =>
-            HasY0 && Over.Contains(cell) && Over.IndexOf(cell) is var i && Places[i] && !IsVoid[i];
+            HasY0 && Over.Contains(cell) && Over.IndexOf(cell) is var i && Places[i] && !(IsVoid[i] && Water?.Contains(cell) != true);
 
         /// <summary>Whether some player may break blocks in a column; false off the grid.</summary>
         public bool BreakableAt(Column cell) => Over.Contains(cell) && Breaks[Over.IndexOf(cell)];
@@ -47,6 +48,9 @@ public static class Editability
         /// <summary>Whether the column holding a point is void; null off the grid or without a y=0 layer.</summary>
         public bool? VoidAt(double x, double z) =>
             HasY0 && Column.Holding(x, z) is var column && Over.Contains(column) ? IsVoid[Over.IndexOf(column)] : null;
+
+        /// <summary>Whether the void filter reads a column as void; null as <see cref="VoidAt"/> is.</summary>
+        public bool? FilteredVoidAt(double x, double z) => VoidAt(x, z) is { } isVoid ? isVoid && Water?.Contains(Column.Holding(x, z)) != true : null;
 
         /// <summary>Whether a player may build across the column at an index.</summary>
         public bool Bridgeable(int i) => Bridges[i];
@@ -184,9 +188,10 @@ public static class Editability
     /// <param name="margin">The blocks round the regions where no grid is given.</param>
     /// <param name="floorMarks">The columns with a floor mark at y=0.</param>
     /// <param name="occupied">Every column a block stands in, or null where unread.</param>
+    /// <param name="water">The columns holding zone water at y=0, or null.</param>
     public static Result Compute(Dict data, HashSet<Column>? y0Columns,
         ColumnRect? bbox = null, int margin = 16,
-        IReadOnlySet<Column>? floorMarks = null, IReadOnlySet<Column>? occupied = null)
+        IReadOnlySet<Column>? floorMarks = null, IReadOnlySet<Column>? occupied = null, Columns? water = null)
     {
         var regions = DocAccess.DictOf(data, "regions");
         var filters = DocAccess.DictOf(data, "filters");
@@ -273,7 +278,8 @@ public static class Editability
             places[i] = place[i] != Say.Deny;
         }
         var counts = EditZone.All.ToDictionary(word => word, word => zone.Count(z => z == EditZone.IndexOf(word)));
-        return new Result(over.MinX, over.MinZ, over.MaxX, over.MaxZ, over.Width, over.Depth, zone, isVoid, bridges, counts, hasY0, breaks, places);
+        var unbuilt = water is null ? isVoid : [.. isVoid.Select((empty, i) => empty || water.Contains(over.At(i)))];
+        return new Result(over.MinX, over.MinZ, over.MaxX, over.MaxZ, over.Width, over.Depth, zone, unbuilt, bridges, counts, hasY0, breaks, places, water);
     }
 
     private static string ZoneOf(Say place, Say breakage, bool granted) =>
