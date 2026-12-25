@@ -138,8 +138,9 @@ public static class TerrainThemeScope
         var sketch = new SketchImages(layout);
         var areas = (near.Modifier, near.Place) switch
         {
-            ({ } id, null) when layout.Modifiers?.FirstOrDefault(entry => entry.Id == id) is { } modifier =>
-                ModifierReader.SpecOf(modifier, sketch.Of(modifier.Mask))?.Areas ?? [],
+            ({ } id, null) when layout.Modifiers?.FirstOrDefault(entry => entry.Id == id) is { } modifier
+                && ModifierReader.SpecOf(modifier, sketch.Of(modifier.Mask)) is { } spec =>
+                [.. spec.Areas.Select(area => Modifiers.Followed(spec.Op, area))],
             (null, { } id) when places.TryGetValue(id, out var place) => sketch.Of(place),
             _ => [],
         };

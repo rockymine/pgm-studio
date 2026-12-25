@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
@@ -15,6 +16,10 @@ public static class Modifiers
 
     /// <summary>The spacing of the curve a River, a Canyon or a Road follows through the points of its line.</summary>
     private const double PathStep = 1;
+
+    /// <summary>The area an operation follows: a canyon, river or road rounds the line it is given.</summary>
+    public static MaskArea Followed(ModifierOp op, MaskArea area) =>
+        op is ModifierOp.Canyon or ModifierOp.River or ModifierOp.Road ? area.Smoothed(PathStep) : area;
 
     /// <summary>
     /// Runs one modifier over <paramref name="heights"/>, in place. Column <c>i</c> stands at
@@ -40,8 +45,7 @@ public static class Modifiers
         var changes = new double[areas.Count][];
         for (var at = 0; at < areas.Count; at++)
         {
-            var area = areas[at];
-            if (spec.Op is ModifierOp.Canyon or ModifierOp.River or ModifierOp.Road) area = area.Smoothed(PathStep);
+            var area = Followed(spec.Op, areas[at]);
             var view = new AreaView(area, xs, zs);
             for (var i = 0; i < count; i++) nearest[i] = Math.Min(nearest[i], view.E[i]);
             changes[at] = spec.Op switch
