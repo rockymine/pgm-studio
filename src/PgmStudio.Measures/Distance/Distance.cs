@@ -121,23 +121,34 @@ public static class Distance
     }
 
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>
-    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
+    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries) =>
+        world.ChunkBounds is { } bounds ? Unheld(bounds, Carried(world, record, carries)) : [];
+
+    private static IEnumerable<(int X, int Z, int YBottom, int YTopCourse)> Carried(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {
-        if (world.ChunkBounds is not { } bounds) return [];
+        foreach (var (x, z, runs) in WorldColumns.Of(world))
+            foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
+                for (var y = run.YBottom; y <= run.YTopCourse; y++)
+                    if (y == 0 || carries(record.BlockAt(x, y, z))) yield return (x, z, y, y);
+    }
+
+    /// <summary>Every face-joined group of filled courses with no face path to course 0.</summary>
+    /// <param name="bounds">The columns that hold every run.</param>
+    /// <param name="filled">The courses that carry, run by run.</param>
+    public static IReadOnlyList<Unheld> Unheld(ColumnRect bounds, IEnumerable<(int X, int Z, int YBottom, int YTopCourse)> filled)
+    {
         const int height = VoxelWorld.MaxHeight;
         const byte carrying = 1, held = 2, grouped = 3;
         var state = new byte[bounds.Area * height];
         int At(int x, int y, int z) => bounds.IndexOf((x, z)) * height + y;
         bool Inside(int x, int y, int z) => bounds.Contains(x, z) && y is >= 0 and < height;
         var floor = new Queue<BlockPlace>();
-        foreach (var (x, z, runs) in WorldColumns.Of(world))
-            foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
-                for (var y = run.YBottom; y <= run.YTopCourse; y++)
-                {
-                    if (y > 0 && !carries(record.BlockAt(x, y, z))) continue;
-                    state[At(x, y, z)] = y == 0 ? held : carrying;
-                    if (y == 0) floor.Enqueue((x, y, z));
-                }
+        foreach (var (x, z, bottom, top) in filled)
+            for (var y = Math.Max(bottom, 0); y <= Math.Min(top, height - 1); y++)
+            {
+                state[At(x, y, z)] = y == 0 ? held : carrying;
+                if (y == 0) floor.Enqueue((x, y, z));
+            }
         Spread(floor, held, null);
 
         var groups = new List<Unheld>();

@@ -24,6 +24,7 @@ public class LineRasterTests
         "PgmStudio.Intent.RoomFrames.Absolute",
         "PgmStudio.Build.Brushes.StrokeFill.Cells",
         "PgmStudio.Geom.Shape.Inside",
+        "PgmStudio.Build.Reading.SketchGround.Overhead",
     ];
 
     [Test]
