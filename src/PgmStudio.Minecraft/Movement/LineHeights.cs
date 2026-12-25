@@ -1,4 +1,4 @@
-namespace PgmStudio.Build.Render;
+namespace PgmStudio.Minecraft.Movement;
 
 /// <summary>The height differences along a walked line, counted and written for the reads of a line.</summary>
 public static class LineHeights
