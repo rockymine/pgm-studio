@@ -798,13 +798,15 @@ walked, scrambled, a barrier, or a drop.
 **`transect`, `stroke` and `walk` state where a player's feet are, one over the block `column` names.** A floor whose top
 block `column` prints at 21 is a ground of 22 in all three. Ground a carve cut open is read where it is left.
 
-**`section`, `heightmap`, `slopes`, `incline` and `transect` read the ground that is left at the end.** It is the
+**`section`, `heightmap`, `slopes` and `transect` read the ground that is left at the end.** It is the
 drawn ground after every piece is built. A fluid is looked through to its bed, and ground a later piece cut away
 reads lower.
 
 **A thing that fills the ground's place keeps its course, and ground hung overhead is looked past.** A column cut
-through reads as void. `artefacts` reads the drawn ground instead, since it judges the terraform and a river cut
-into it would read as a trench.
+through reads as void.
+
+**`incline` and `artefacts` read the drawn ground.** `incline` answers the angle a slope band was picked by, which the
+painter reads off the drawn ground. `artefacts` judges the terraform, and a river cut into it would read as a trench.
 
 `topdown` keeps no Y at all — a riser, a ramp's step heights, a stamped room's floor and a goal's clearance
 are none of them in it. `section` and `column` are the two that keep it, which is why every shipped roof fault

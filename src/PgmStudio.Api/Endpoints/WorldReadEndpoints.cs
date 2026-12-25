@@ -494,13 +494,12 @@ internal sealed class InclineReadEndpoint(MapRepository repo, MapReader reader, 
             return;
         }
 
-        var surface = read.Built.GroundLeft();
         var every = Query<int?>("every", isRequired: false) is { } asked
-            ? Math.Clamp(asked, 1, 8) : GridReads.DefaultEvery(surface);
+            ? Math.Clamp(asked, 1, 8) : GridReads.DefaultEvery(read.Built.Surface);
         var window = Query<int?>("window", isRequired: false) is { } wide
             ? Math.Clamp(wide, 1, 8) : TerrainProfile.SlopeWindow;
 
-        var grid = InclineText.Render(surface, read.Built.Provenance,
+        var grid = InclineText.Render(read.Built.Surface, read.Built.Provenance,
                                       GridReads.Markers(read.Map), every, window);
         if (grid is null)
         {

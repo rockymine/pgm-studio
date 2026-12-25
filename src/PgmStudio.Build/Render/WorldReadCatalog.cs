@@ -55,9 +55,8 @@ public static class WorldReadCatalog
             + "`4` to `5`. Below the grid, how much ground stands in each ten degrees — which is the reading "
             + "a cut is actually chosen on. `window` reads the gradient wider than the 2 cells the painter "
             + "reads at.",
-            "It is the painter's formula over the ground left at the end, so a cell a later piece cut reads another "
-            + "angle than its band was chosen by. A wider `window` answers a different question from the one the paint "
-            + "was chosen by, and `every` above "
+            "It is the same formula the painter resolves against, so the two cannot disagree — but a wider "
+            + "`window` answers a different question from the one the paint was chosen by, and `every` above "
             + "1 samples one block a cell like every other grid read."),
 
         new("artefacts", null,
