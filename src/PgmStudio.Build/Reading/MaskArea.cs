@@ -2,11 +2,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// How strongly a modifier works at a point of its outline, measured as <see cref="E"/>: 0 at the middle or deepest
-/// point, 1 on the rim and over 1 outside it. An ellipse measures in its own radii, a polygon in units of its deepest
-/// interior point, and a line in units of half its width.
-/// </summary>
+/// <summary>How far out a modifier's outline a point lies (<see cref="E"/>), and which image of it that is.</summary>
 public sealed class MaskArea
 {
     private const double SameTolerance = 1e-6;
@@ -89,8 +85,7 @@ public sealed class MaskArea
         return _flipped ? hit with { Side = -hit.Side } : hit;
     }
 
-    /// <summary>A line as a Catmull-Rom curve through its points, with a sample about every
-    /// <paramref name="step"/> blocks; any other outline is returned as it is.</summary>
+    /// <summary>A line as a curve through its points, sampled every <paramref name="step"/> blocks; any other outline as it is.</summary>
     public MaskArea Smoothed(double step) => Line is not { Points.Count: > 2 } line ? this
         : Standing(new(Shape.Line(Curve(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays });
 
@@ -114,7 +109,6 @@ public sealed class MaskArea
         return curve;
     }
 
-    // The outline given, standing as this one does: its hand, and the image it is of what is drawn.
     private MaskArea Standing(MaskArea outline)
     {
         outline._flipped = _flipped;
@@ -170,8 +164,7 @@ public sealed class MaskArea
     private static MaskArea FoldedBoard(Fold fold) =>
         new(null, 1) { _folded = fold, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ };
 
-    /// <summary>The box one <see cref="Scale"/> round an ellipse's centre whatever its turn, or the bounds of any other
-    /// outline; null for a board.</summary>
+    /// <summary>The square one <see cref="Scale"/> round an ellipse's centre, or another outline's bounds; null for a board.</summary>
     public Rectangle? Reach => _shape?.Axes is { } axes
         ? new Rectangle(axes.CentreX, axes.CentreZ, axes.CentreX, axes.CentreZ).Grown(Scale) : _shape?.Bounds;
 
