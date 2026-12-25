@@ -229,7 +229,7 @@ public static class DressingJson
     };
 
     private static RecipeProp ForARoom(RecipeProp stated, string subject) => stated is not { Room: { } room, Style.Label: not PieceKinds.House } ? stated
-        : throw new DressingParseException(subject, "room", $"names '{room}', and its recipe is labelled '{stated.Style.Label}'; a room's house is a recipe labelled '{PieceKinds.House}'");
+        : throw new DressingParseException(subject, "room", $"names '{room}', and its recipe is labelled '{stated.Style.Label}', not '{PieceKinds.House}'");
 
     private static DressingParseException Unturnable(string subject, int turn) =>
         new(subject, "turn", $"is {turn}, not one of {string.Join(", ", IPointPlacement.Turns)}");

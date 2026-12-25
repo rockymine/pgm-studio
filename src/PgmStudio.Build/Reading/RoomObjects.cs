@@ -16,16 +16,17 @@ public static class RoomObjects
     /// <param name="copy">One copy of the object.</param>
     public static PieceId HouseOf(ReadMap map, string named, Piece copy)
     {
+        var subject = $"prop '{copy.Id.Unit}'";
         var rooms = RoomsOf(map);
         var room = rooms.FirstOrDefault(room => room.Id == named)
-            ?? throw Refused(copy, $"names '{named}', which no spawn or wool is called; {Known(rooms)}");
+            ?? throw new DressingParseException(subject, "room", $"names '{named}', which no spawn or wool is called, and {Known(rooms)}");
         var at = room.Marker.Image(map.Fold, copy.Id.Image);
         var alike = rooms.Where(other => other.Use == room.Use).ToList();
         var image = alike.FirstOrDefault(other => Fold.SamePlace((other.Marker.X, other.Marker.Z), (at.X, at.Z)))
             ?? alike.FirstOrDefault(other => other.Ground.Ground().Contains(Column.Holding(at.X, at.Z)))
-            ?? throw Refused(copy, $"names '{named}', and no {room.Use} stands at its image ({at.X}, {at.Z}); state `mirrors: false` for an object of one side");
+            ?? throw new DressingParseException(subject, "room", $"names '{named}', and no {room.Use} stands at its image ({at.X}, {at.Z})");
         if (image.Built().Settings is RoomSettings { House: not null })
-            throw Refused(copy, $"names '{named}', and '{image.Id}' still builds its own house; state `house.style` null on '{image.Id}'");
+            throw new DressingParseException(subject, "room", $"names '{named}', and '{image.Id}' still builds its own house where its `house.style` is not null");
         return image.House;
     }
 
@@ -36,6 +37,4 @@ public static class RoomObjects
     ];
 
     private static string Known(List<Room> rooms) => rooms.Count == 0 ? "the map has none" : $"there are {string.Join(", ", rooms.Select(room => $"'{room.Id}'"))}";
-
-    private static DressingParseException Refused(Piece copy, string detail) => new($"prop '{copy.Id.Unit}'", "room", detail);
 }

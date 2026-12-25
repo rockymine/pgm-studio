@@ -2680,7 +2680,7 @@ build record, and every image of the object belongs to the image of the room it 
 - **What a player can break.** The room's protection covers the object as it covers a house the studio builds.
 
 The document is refused (`DR-DOC`) for a `room` no spawn or wool has, a recipe with another label, a room that still builds its own
-house, and an image of the object with no room to stand for.
+house, and an image of the object with no room to stand for. An object of one side states `mirrors: false`.
 
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the
 place of the fluid in their own columns, and the fluid round them stays. An object whose lowest course reaches from the bank over the fluid stands on the bed as well,
