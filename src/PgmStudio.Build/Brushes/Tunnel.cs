@@ -65,7 +65,9 @@ internal static class Tunnel
             var middle = Column.Holding(stamp.X, stamp.Z);
             var course = Icosphere.MiddleCourse(size / 2, floor);
             var body = Boulder.Body(size, (uint)(spec.Seed * 7919 + stamp.Index), (0, 0));
+            var crown = course + body.Max(block => block.Y);
             var mouthed = stamp.Along < mouth || stamp.Along > length - mouth;
+            var thin = ground.TopAt(stamp.X, stamp.Z) is { } over && crown >= over - cover;
             var spans = new Dictionary<Column, (int Low, int High)>();
             foreach (var (x, y, z) in body)
             {
@@ -78,7 +80,7 @@ internal static class Tunnel
             }
             foreach (var (column, (low, high)) in spans)
             {
-                if (ground.Top(column.X, column.Z) is not { } top || !mouthed && high < top - cover) continue;
+                if (ground.Top(column.X, column.Z) is not { } top || !mouthed && !(thin && high >= top - cover)) continue;
                 for (var at = low; at < top; at++) air.Add((column.X, at, column.Z));
             }
         }
