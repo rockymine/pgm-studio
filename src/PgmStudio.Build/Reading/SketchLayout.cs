@@ -336,25 +336,23 @@ public sealed class SketchSide
     public bool Shelf { get; set; }
 }
 
-/// <summary>One shape: a rectangle / circle / polygon (or lasso) with its set-algebra role.</summary>
-public sealed class SketchShape
+/// <summary>One shape: a stated outline or a solid, with its set-algebra role.</summary>
+public sealed class SketchShape : StatedOutline
 {
     /// <summary>What the group lists and the theme scope names this shape by.</summary>
-    [JsonPropertyName("id")]        public string Id { get; set; } = "";
+    [JsonPropertyName("id"), JsonPropertyOrder(-2)]        public string Id { get; set; } = "";
 
-    /// <summary>What it is: <c>rectangle</c>, <c>circle</c>, <c>polygon</c>, <c>lasso</c>, <c>polyline</c>, or a
-    /// solid — <c>box</c>, <c>wedge</c>, <c>cylinder</c>, <c>sphere</c>, <c>torus</c>, <c>arch</c> — which says
-    /// which of the numbers below it carries.</summary>
+    /// <summary>What it is, which says which of the numbers below it carries.</summary>
     [WordSet(typeof(ShapeKinds))]
-    [JsonPropertyName("type")]      public string Type { get; set; } = "";
+    [JsonPropertyName("type"), JsonPropertyOrder(-2)]      public override string Type { get; set; } = "";
 
     /// <summary>Whether it adds ground, takes it away or is the floor of an underground section: <c>add</c>,
     /// <c>subtract</c> or <c>enclose</c>.</summary>
     [WordSet(typeof(ShapeOperations))]
-    [JsonPropertyName("operation")] public string Operation { get; set; } = ShapeOperations.Add;
+    [JsonPropertyName("operation"), JsonPropertyOrder(-2)] public string Operation { get; set; } = ShapeOperations.Add;
 
     /// <summary>Whether it overrides the shapes under it rather than combining with them.</summary>
-    [JsonPropertyName("override")]  public bool Override { get; set; }
+    [JsonPropertyName("override"), JsonPropertyOrder(-2)]  public bool Override { get; set; }
 
     /// <summary>Whether the columns it covers are ground the dressing pass must leave alone. A shape drawn to
     /// <em>be</em> something — a town wall, a crop bed, a well's rim, a flight of stairs — is terrain by
@@ -362,35 +360,7 @@ public sealed class SketchShape
     /// repaints its top course and a channel cuts it down to the water line. Marking it keeps every prop off
     /// its columns exactly (no margin, so a road still runs to a gate), and a prop that lands there is
     /// <c>DR-KEEP</c>.</summary>
-    [JsonPropertyName("keepClear")] public bool KeepClear { get; set; }
-
-    /// <summary>A rectangle's west edge, in blocks.</summary>
-    [JsonPropertyName("min_x")] public double? MinX { get; set; }
-
-    /// <summary>A rectangle's north edge.</summary>
-    [JsonPropertyName("min_z")] public double? MinZ { get; set; }
-
-    /// <summary>A rectangle's east edge.</summary>
-    [JsonPropertyName("max_x")] public double? MaxX { get; set; }
-
-    /// <summary>A rectangle's south edge.</summary>
-    [JsonPropertyName("max_z")] public double? MaxZ { get; set; }
-
-    /// <summary>A circle's centre, east–west.</summary>
-    [JsonPropertyName("center_x")] public double? CenterX { get; set; }
-
-    /// <summary>A circle's centre, north–south.</summary>
-    [JsonPropertyName("center_z")] public double? CenterZ { get; set; }
-
-    /// <summary>A circle's radius, or a path's half-width.</summary>
-    [JsonPropertyName("radius")]   public double? Radius { get; set; }
-
-    /// <summary>A polygon's or lasso's outline as <c>[x, z]</c> pairs — or, for a path, its open centreline,
-    /// which is the one shape not stored as its own outline.</summary>
-    [JsonPropertyName("vertices")] public double[][]? Vertices { get; set; }
-
-    /// <summary>Bézier handles per polygon edge, keyed by the vertex the edge leaves; absent, every edge is straight.</summary>
-    [JsonPropertyName("controls")] public Dictionary<string, OutlineControl>? Controls { get; set; }
+    [JsonPropertyName("keepClear"), JsonPropertyOrder(-2)] public bool KeepClear { get; set; }
 
     // A path is the one shape not stored as its own outline: Vertices are an OPEN centerline and Radius its
     // half-width, and the band those imply is derived wherever a ring is wanted. That keeps it editable as
@@ -408,7 +378,7 @@ public sealed class SketchShape
     [JsonPropertyName("stroke_ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? StrokeEnds { get; set; }
 
     // Height. Floor = the shape's elevation (where its base sits), Height = its thickness: the column
-    // spans [Floor, Floor + Height]. For a polygon/lasso whose AnchorHeights line up with its Vertices,
+    // spans [Floor, Floor + Height]. For a polygon whose AnchorHeights line up with its Vertices,
     // the thickness varies per vertex (TIN-interpolated across the footprint). All optional; absent = the
     // flat one-block Y=0 behaviour.
     /// <summary>How this shape's top is decided. Absent, the shape is ordinary ground, its top the height
@@ -441,8 +411,8 @@ public sealed class SketchShape
     /// flat one-block behaviour at y=0.</summary>
     [JsonPropertyName("height")]    public double? Height { get; set; }
 
-    /// <summary>A thickness per vertex, for a polygon or lasso whose count lines up with its
-    /// <see cref="Vertices"/> — interpolated across the footprint, so the top varies rather than sitting
+    /// <summary>A thickness per vertex, for a polygon whose count lines up with its
+    /// <see cref="StatedOutline.Vertices"/> — interpolated across the footprint, so the top varies rather than sitting
     /// flat.</summary>
     [JsonPropertyName("anchor_heights")] public double[]? AnchorHeights { get; set; }
 
@@ -452,7 +422,7 @@ public sealed class SketchShape
     /// <summary>Further frames the shape's surface is lofted through, in order, each a list of
     /// <c>[x, z, height]</c> points with the height a thickness over <see cref="Floor"/> as
     /// <see cref="AnchorHeights"/> is. The shape's own points with their heights are the first frame. A
-    /// polygon's and a lasso's frames are closed rings and a polyline's are open lines. A shape stating any
+    /// polygon's frames are closed rings and a polyline's are open lines. A shape stating any
     /// stands as one stating <c>height_mode: level</c> does unless it states another word, covers its own
     /// outline, and has the loft's surface for its top.</summary>
     [JsonPropertyName("frames"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -465,7 +435,7 @@ public sealed class SketchShape
     [JsonPropertyName("sides"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SketchSides? Sides { get; set; }
 
-    /// <summary>The points a polygon's or a lasso's mesh is laid through, unordered, each
+    /// <summary>The points a polygon's mesh is laid through, unordered, each
     /// <c>[x, z, height]</c> with the height a thickness over <see cref="Floor"/>. A shape stating any fills
     /// the ground of its outline that nothing else laid, after every other standing shape of its layer, and
     /// the modifier stack moves it unless it states <c>relief_scope: hold</c>.</summary>
@@ -564,18 +534,14 @@ public sealed class SketchShape
     /// same question and a document that states both says nothing about which was meant.</para></summary>
     [JsonPropertyName("material")]   public JsonElement? Material { get; set; }
 
-    // The solids. A box and a wedge read a rectangle's bounds; a cylinder, a sphere and a torus a circle's
-    // centre and radius; an arch a polyline's vertices and radius. Height is `floor` and `height`.
-    /// <summary>Degrees a solid is turned about the vertical through its centre, clockwise as the canvas draws
-    /// it: its width axis points <c>(cos turn, sin turn)</c> on the plan. Absent is none.</summary>
-    [JsonPropertyName("turn")]  public double? Turn { get; set; }
-
+    // The solids. A box reads a rectangle's bounds, a cylinder and a sphere a centre and a radius, all three `turn`
+    // about the vertical through their centre. Height is `floor` and `height`.
     /// <summary>Degrees a solid is tilted about its width axis after <c>turn</c>, raising its depth end.</summary>
-    [JsonPropertyName("tilt")]  public double? Tilt { get; set; }
+    [JsonPropertyName("tilt"), JsonPropertyOrder(1)]  public double? Tilt { get; set; }
 
     /// <summary>Blocks a solid is bedded below its <c>floor</c>: its lowest point stands <c>floor − sunk</c>,
     /// so a sphere floored at the ground's top and sunk by 3 has three blocks of it under the surface.</summary>
-    [JsonPropertyName("sunk")]  public double? Sunk { get; set; }
+    [JsonPropertyName("sunk"), JsonPropertyOrder(1)]  public double? Sunk { get; set; }
 }
 
 /// <summary>One entry of a shape stating <c>operation: enclose</c>: a way through the surround, on one edge of

@@ -83,7 +83,7 @@ public sealed class SketchGeometryEndpointsTests
         using var client = await SketchBoard.FreshAsync();
 
         var drawn = await client.PostAsync($"{Sketch}/layers/layer0/shapes?group=i",
-            Body("""{"type":"circle","center_x":30,"center_z":0,"radius":8,"floor":8,"height":10}"""));
+            Body("""{"type":"ellipse","center_x":30,"center_z":0,"radius":8,"floor":8,"height":10}"""));
         await Assert.That(drawn.IsSuccessStatusCode).IsTrue().Because(await drawn.Content.ReadAsStringAsync());
         var id = (await drawn.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
         await Assert.That(id).IsEqualTo("circle-1");

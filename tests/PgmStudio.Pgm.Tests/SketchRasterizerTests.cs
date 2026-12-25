@@ -165,7 +165,7 @@ public sealed class SketchRasterizerTests
     public async Task Circle_rasterizes_a_disc()
     {
         var cells = Raster("""
-        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"circle","operation":"add","override":false,"center_x":0,"center_z":0,"radius":5}],
+        {"symmetry":{"mode":"mirror_x","centerX":1000,"centerZ":0},"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[{"id":"a","type":"ellipse","operation":"add","override":false,"center_x":0,"center_z":0,"radius":5}],
                    "groups":[{"id":"i1","name":"A","mirrors":false,"shapeIds":["a"]}]} }]}
         """);
         await Assert.That(cells.Contains((0, 0))).IsTrue();      // centre

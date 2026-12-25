@@ -19,7 +19,7 @@ public sealed class HandoverTests
              "shapes":[
                {"id":"moor-12","type":"polygon","operation":"add","height":12,"vertices":[[0,0],[40,0],[40,40],[0,40]]},
                {"id":"crag-20","type":"polygon","operation":"add","height":20,"vertices":[[40,0],[60,0],[60,20],[40,20]]},
-               {"id":"tor","type":"circle","operation":"add","center_x":20,"center_z":20,"radius":4}],
+               {"id":"tor","type":"ellipse","operation":"add","center_x":20,"center_z":20,"radius":4}],
              "groups":[{"id":"moor","name":"Moor","shapeIds":["moor-12","crag-20","tor"]}]}},
            {"id":"deck","name":"Deck","base_y":30,"layout":{
              "shapes":[{"id":"plank","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4}],
@@ -36,7 +36,7 @@ public sealed class HandoverTests
 
     private const string Refinement = """
         {"bendShapes":{"crag-20":{"wander":1.5,"step":5,"seed":3}},
-         "addShapes":[{"id":"tor","type":"circle","operation":"add","center_x":20,"center_z":20,"radius":4}],
+         "addShapes":[{"id":"tor","type":"ellipse","operation":"add","center_x":20,"center_z":20,"radius":4}],
          "addLayers":[{"id":"deck","base_y":30,"shapes":[],"groups":[]}]}
         """;
 
@@ -124,7 +124,7 @@ public sealed class HandoverTests
     {
         var handed = HandedOver(Edited(Layout, root =>
         {
-            Shapes(root).Add(JsonNode.Parse("""{"id":"cairn","type":"circle","operation":"add","center_x":5,"center_z":5,"radius":2}"""));
+            Shapes(root).Add(JsonNode.Parse("""{"id":"cairn","type":"ellipse","operation":"add","center_x":5,"center_z":5,"radius":2}"""));
             root["layers"]![0]!["layout"]!["groups"]![0]!["shapeIds"]!.AsArray().Add("cairn");
         }));
 

@@ -1,7 +1,7 @@
 /**
  * SketchEditController — the chrome for the shape levels of the sketch's selection ladder, and the drags it
  * opens. At the **shape** level it draws one transform box on the shape's own bounds: a rectangle moves the
- * bound a grip names, with snapping; anything stored as vertices (polygon/lasso, and a path's centerline)
+ * bound a grip names, with snapping; anything stored as vertices (polygon, and a path's centerline)
  * has every point and Bézier handle scaled proportionally. At the **points** level it draws a handle per
  * vertex, the cubic-Bézier tangent handles, and the midpoint-insert ghost — and no box, because the box's
  * grips and the points would land on each other. Mirrors the editor edit controller's contract
@@ -37,7 +37,7 @@ const MIN_LINE_POINTS    = 2;   // an open line with fewer is no line
 // The shapes an author edits point by point. A path joins them because it is stored as the line it was
 // drawn as — dragging one of its points moves the line, and the band follows. Its line is **open**, so the
 // wrap-around edge every closed ring has does not exist for it; `closedVertices` is what says so.
-const vertexEdited = (shape) => ["polygon", "lasso", "polyline"].includes(footprintOf(shape));
+const vertexEdited = (shape) => ["polygon", "polyline"].includes(footprintOf(shape));
 const closedVertices = (shape) => footprintOf(shape) !== "polyline";
 
 export class SketchEditController {
@@ -149,7 +149,7 @@ export class SketchEditController {
     if (this.#bezierDragState) {
       const { shapeId, vertexIdx, handle } = this.#bezierDragState;
       const shape = this.#getShape(shapeId);
-      if (shape?.type === "polygon" || shape?.type === "lasso") {
+      if (shape?.type === "polygon") {
         const [vx, vz] = shape.vertices[vertexIdx];
         const { scale } = this.#getViewport();
         const screenDist = distance(vx, vz, wx, wz) * scale;

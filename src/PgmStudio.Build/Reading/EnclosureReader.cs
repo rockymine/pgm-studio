@@ -15,7 +15,7 @@ public static class EnclosureReader
     public static string? Unread(SketchShape shape)
     {
         if (shape.Operation != ShapeOperations.Enclose) return null;
-        if (shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso) || shape.Vertices is not { Length: >= 3 })
+        if (shape.Type != ShapeKinds.Polygon || shape.Vertices is not { Length: >= 3 })
             return $"states `operation: enclose` and is a {(shape.Type is { Length: > 0 } kind ? kind : "shape")}, not a polygon";
         if (shape.Controls is { Count: > 0 })
             return "states `operation: enclose` with curved edges (`controls`), and an enclosure's outline is straight";

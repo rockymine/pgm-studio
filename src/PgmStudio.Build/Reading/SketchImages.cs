@@ -115,7 +115,7 @@ public sealed class SketchImages(SketchLayout? layout)
             () => SketchRasterizer.CellsOf(shape).Select(cell => (Column)image.ToMap(cell)),
             (x, z) => { var (fromX, fromZ) = image.ToLocal(x, z); return thickness.Value(fromX, fromZ); });
         var mode = SketchRasterizer.StandingMode(shape) ?? shape.HeightMode;
-        if (shape.Type is ShapeKinds.Polygon or ShapeKinds.Lasso && shape.Vertices is { } vertices)
+        if (shape.Type == ShapeKinds.Polygon && shape.Vertices is { } vertices)
             return new SketchShape
             {
                 Image = carried,

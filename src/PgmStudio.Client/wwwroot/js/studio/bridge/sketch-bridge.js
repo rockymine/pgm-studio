@@ -48,7 +48,7 @@ const NEW_SHAPE_HEIGHT = 9;
 function dimLabel(s) {
   const kind = footprintOf(s);
   if (kind === "rectangle") return `${s.max_x - s.min_x} × ${s.max_z - s.min_z}`;
-  if (kind === "circle")    return `radius ${s.radius}`;
+  if (kind === "ellipse")   return s.radius_z == null ? `radius ${s.radius}` : `radius ${s.radius} × ${s.radius_z}`;
   // A path reads as how wide it is, not how many points it took to draw — the width is the knob an author
   // reaches for, and the point count is already visible as handles on the canvas.
   if (kind === "polyline")      return `${(s.radius ?? 0) * 2} wide`;
@@ -1560,7 +1560,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       recompute(); pushLayout(); iso.drop(); markDirty();
     },
 
-    // Read a rectangle or circle as a solid (box, cylinder, sphere), or back as the plain footprint when `kind` is empty. The footprint is what the canvas draws and groups, so it recomputes.
+    // Read a rectangle or ellipse as a solid (box, cylinder, sphere), or back as the plain footprint when `kind` is empty. The footprint is what the canvas draws and groups, so it recomputes.
     setSolid(id, kind) {
       const s = canvas.getShape(id);
       if (!s) return;

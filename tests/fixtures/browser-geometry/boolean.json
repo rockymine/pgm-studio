@@ -26,13 +26,13 @@
   {
     "name": "a ring with an add in its hole",
     "function": "computeGroups",
-    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":14,"max_z":14},{"id":"b","type":"rectangle","operation":"subtract","min_x":3,"min_z":3,"max_x":11,"max_z":11},{"id":"c","type":"circle","operation":"add","center_x":7,"center_z":7,"radius":2,"override":true}]},
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":14,"max_z":14},{"id":"b","type":"rectangle","operation":"subtract","min_x":3,"min_z":3,"max_x":11,"max_z":11},{"id":"c","type":"ellipse","operation":"add","center_x":7,"center_z":7,"radius":2,"override":true}]},
     "answer": [{"x":0,"z":0,"rows":["##############","##############","##############","###........###","###........###","###........###","###........###","###........###","###........###","###........###","###........###","##############","##############","##############"]},{"x":5,"z":5,"rows":[".##.","####","####",".##."]}]
   },
   {
     "name": "a coast and a circle in one",
     "function": "computeGroups",
-    "ask": {"shapes":[{"id":"a","type":"polygon","operation":"add","vertices":[[0.4,1.7],[5.2,-1.3],[11.6,0.8],[14.1,6.2],[9.7,7.4],[12.3,12.9],[4.8,10.1],[-2.6,12.2],[-1.1,6.6]]},{"id":"b","type":"circle","operation":"add","center_x":14,"center_z":4,"radius":4}]},
+    "ask": {"shapes":[{"id":"a","type":"polygon","operation":"add","vertices":[[0.4,1.7],[5.2,-1.3],[11.6,0.8],[14.1,6.2],[9.7,7.4],[12.3,12.9],[4.8,10.1],[-2.6,12.2],[-1.1,6.6]]},{"id":"b","type":"ellipse","operation":"add","center_x":14,"center_z":4,"radius":4}]},
     "answer": [{"x":-2,"z":-1,"rows":["......####..........","....#########.####..","...################.","..##################","..##################","..##################",".###################",".##################.",".###########..####..","############........","#############.......","#####...#####.......","##.........###......",".............#......"]}]
   },
   {

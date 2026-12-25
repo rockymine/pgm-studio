@@ -5,7 +5,7 @@
  * voxelization is hidden. Pure, no DOM.
  *
  * Parity with the server (the two MUST agree — same rings, same fill rule): each shape becomes a ring via
- * {@link toRing} (circle = 64-gon, Bézier = 16 samples/edge — the shared constants), a cell `(x,z)` is
+ * {@link toRing} (ellipse = 64-gon, Bézier = 16 samples/edge — the shared constants), a cell `(x,z)` is
  * solid when its **centre `(x+0.5, z+0.5)`** falls inside the ring, and the four draw operations resolve in
  * the fixed order `((adds − subtracts) ∪ override-adds) − override-subtracts`.
  */

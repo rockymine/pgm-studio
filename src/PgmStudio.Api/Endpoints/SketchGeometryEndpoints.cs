@@ -378,7 +378,7 @@ public sealed record VertexInsert(int After, double? X, double? Z);
 /// is what a whole-ring transform does and what a hand pulling one corner does not.</para>
 ///
 /// <para>Refused where the shape carries a <c>role</c> — a room drawn in from the intent, which says where it
-/// stands — where it states no <c>vertices</c> (a rectangle or a circle states its bounds), where the
+/// stands — where it states no <c>vertices</c> (a rectangle or an ellipse states its bounds), where the
 /// index names no point, and where the move folds the outline across its own far side.</para></summary>
 [Operation(Area.Sketch, "Move one point of an outline")]
 public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStore artifacts)

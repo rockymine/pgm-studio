@@ -37,7 +37,7 @@ public readonly record struct ThemeHidden(string Layer, string Standing, string 
 /// the document says, only in what it builds.</para>
 ///
 /// <para>The rasterizer is set algebra over shapes, so a shape it cannot read contributes no ground rather
-/// than failing: a kind nobody has, a polygon of two vertices and a circle of no radius each rasterize to
+/// than failing: a kind nobody has, a polygon of two vertices and an ellipse of no radius each rasterize to
 /// nothing, and a mirror mode nobody has fans the board onto itself, which leaves a map that states two
 /// halves standing on one. Every one of those builds, and the author or the agent that wrote it is told
 /// nothing — the picture simply has less in it than the document asked for. That silence is what this
@@ -102,7 +102,11 @@ public static class SketchLayoutCheck
     {
         if (layout is null) return Findings.None;
 
-        // SK2 first and alone: a board's cost is paid per column of its extent, so a board past the ceiling
+        // A point or a handle with a number too few stands alone, since everything after it reads both.
+        var unpaired = LayoutFields.Shapes(layout).SelectMany(at => ShapeFields.Paired.SelectMany(row => row.Of(at))).ToList();
+        if (unpaired.Count > 0) return unpaired;
+
+        // SK2 alone as well: a board's cost is paid per column of its extent, so a board past the ceiling
         // must be refused before anything walks one. Read off the shapes' own boxes across the symmetry
         // orbit, which costs a pass over the document and no ground at all.
         if (TooLarge(layout) is { } oversized) return new List<Finding> { oversized };
@@ -359,9 +363,8 @@ public static class SketchLayoutCheck
     private static Rectangle? Bounds(SketchShape shape) => shape.Type switch
     {
         ShapeKinds.Rectangle => Rectangle.Spanning(shape.MinX ?? 0, shape.MinZ ?? 0, shape.MaxX ?? 0, shape.MaxZ ?? 0),
-        ShapeKinds.Circle => new Rectangle(shape.CenterX ?? 0, shape.CenterZ ?? 0, shape.CenterX ?? 0, shape.CenterZ ?? 0)
-            .Grown(Math.Abs(shape.Radius ?? 0)),
-        ShapeKinds.Polygon or ShapeKinds.Lasso or ShapeKinds.Polyline => shape.Vertices is { Length: > 0 } vertices
+        ShapeKinds.Ellipse => OutlineReader.ShapeOf(shape)?.Bounds,
+        ShapeKinds.Polygon or ShapeKinds.Polyline => shape.Vertices is { Length: > 0 } vertices
             ? Rectangle.Around(vertices.Select(v => (v[0], v[1]))).Grown(Reach(shape))
             : null,
         _ => SketchSolids.Is(shape) ? SketchSolids.Bounds(shape) : null,
@@ -369,14 +372,14 @@ public static class SketchLayoutCheck
 
 
     /// <summary>Why a stated <c>anchor_heights</c> is not read, or null where it is — the TIN is built over
-    /// the shape's own ring, which only a polygon or a lasso has, and only where the array is the length of
+    /// the shape's own ring, which only a polygon has, and only where the array is the length of
     /// that ring. Read the same way <c>SketchRasterizer.HeightFn</c> decides it, so the two cannot disagree
     /// about which shapes vary.</summary>
     private static string? PerVertexHeightUnread(SketchShape shape)
     {
         if (shape.AnchorHeights is not { Length: > 0 } stated) return null;
         var least = shape.Type is ShapeKinds.Polyline ? 2 : 3;
-        if (shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso or ShapeKinds.Polyline))
+        if (shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Polyline))
             return $"states {stated.Length} `anchor_heights` and is a {shape.Type ?? "shape"}";
         return shape.Vertices is { } vertices && vertices.Length >= least && vertices.Length == stated.Length
             ? null

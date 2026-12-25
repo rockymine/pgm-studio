@@ -366,7 +366,7 @@ public sealed record Refinement
             {
                 if (shape["role"].Word() is { Length: > 0 } role) { unread.Add($"the plan's own {role} rectangle"); continue; }
                 shape["type"] = ShapeKinds.Polygon;
-                foreach (var bound in (string[])["min_x", "min_z", "max_x", "max_z", "center_x", "center_z", "radius", "controls"])
+                foreach (var bound in (string[])["min_x", "min_z", "max_x", "max_z", "center_x", "center_z", "radius", "radius_z", "turn", "controls"])
                     shape.Remove(bound);
                 shape["vertices"] = Points(ring);
                 reached++;

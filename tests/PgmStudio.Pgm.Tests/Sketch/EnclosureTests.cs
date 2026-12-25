@@ -352,7 +352,7 @@ public sealed class EnclosureTests
     }
 
     [Test]
-    [Arguments(""", "type": "circle" """, "not a polygon")]
+    [Arguments(""", "type":"ellipse" """, "not a polygon")]
     [Arguments(""", "clearance": 2""", "clearance of 2 blocks, less than 3 blocks")]
     [Arguments(""", "cover": 4""", "cover of 4 blocks, more than 2 blocks")]
     [Arguments(""", "height_mode": "level" """, "beside")]

@@ -187,7 +187,7 @@ public static class SketchGeometryEdit
     /// <para>Only the points <em>between</em> the outline's own vertices move, so a corner stays where the
     /// plan put it. Which way they move is <paramref name="side"/>'s. A shape carrying a <c>role</c> is
     /// refused: a room's rectangle is what a stamper seats a building on, not a coast. So is one with no
-    /// <c>vertices</c> — a rectangle or a circle states its outline as bounds and has none to resample — and
+    /// <c>vertices</c> — a rectangle or an ellipse states its outline as bounds and has none to resample — and
     /// one whose drawn ring would fold over itself.</para>
     ///
     /// <para><paramref name="held"/> answers how many inserted points had no room on the side asked for and
@@ -445,8 +445,8 @@ public static class SketchGeometryEdit
     }
 
     /// <summary>The vertex list of a shape that can take a per-vertex edit, or the finding that refuses it: a
-    /// <c>role</c> shape is a room drawn in from the intent, which says where it is, and a rectangle or a
-    /// circle states its bounds rather than an outline.</summary>
+    /// <c>role</c> shape is a room drawn in from the intent, which says where it is, and a rectangle or an
+    /// ellipse states its bounds rather than an outline.</summary>
     private static GeometryEdit? Outline(
         JsonArray layers, string shapeId, out JsonObject shape, out JsonArray vertices)
     {

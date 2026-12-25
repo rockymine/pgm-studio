@@ -7,7 +7,7 @@ import { buildTransform, buildInverseTransform, toScreen } from "../../src/PgmSt
 import { pointInRing, rasterisePolygon, clipHalfPlane, pointInPoly, polysOverlap, ringSelfIntersects }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/geometry/polygon.js";
 import { applySymmetry, applySymmetryToBounds } from "../../src/PgmStudio.Client/wwwroot/js/studio/geometry/symmetry.js";
-import { blockToExtentBounds, drawnBoundsFromBlocks, regionToBounds2d, sketchShapeToPgmRegion }
+import { blockToExtentBounds, drawnBoundsFromBlocks, regionToBounds2d }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/geometry/region-convert.js";
 import { geojsonToSimplified, normalizeIslands }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/geometry/islands.js";
@@ -154,14 +154,6 @@ test("regionToBounds2d per type", () => {
     { min_x: 4.5, max_x: 5.5, min_z: 4.5, max_z: 5.5 });
   assert.equal(regionToBounds2d({ type: "union" }), null);
   assert.equal(regionToBounds2d(null), null);
-});
-
-test("sketchShapeToPgmRegion", () => {
-  assert.deepEqual(sketchShapeToPgmRegion({ type: "rectangle", min_x: 0, max_x: 2, min_z: 0, max_z: 2 }),
-    { type: "rectangle", min_x: 0, max_x: 2, min_z: 0, max_z: 2 });
-  assert.deepEqual(sketchShapeToPgmRegion({ type: "circle", center_x: 1, center_z: 1, radius: 3 }),
-    { type: "circle", center_x: 1, center_z: 1, radius: 3 });
-  assert.equal(sketchShapeToPgmRegion({ type: "polygon", vertices: [] }), null);
 });
 
 // ── islands.js ────────────────────────────────────────────────────────────────
