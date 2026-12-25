@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Render;
 using PgmStudio.World;
 
@@ -109,5 +110,25 @@ public sealed class TransectTests
 
         await Assert.That(walked.Stations.Select(station => station.Ground)).IsEquivalentTo(new int?[] { 10, 7, 10 });
         await Assert.That(Transect.Render(walked, [(0, 0), (2, 0)], 1, 0)).Contains(WorldReadCatalog.Heights);
+    }
+
+    [Test]
+    public async Task Ground_hung_overhead_is_walked_under_and_named()
+    {
+        var record = new WorldProvenance();
+        var world = new VoxelWorld();
+        for (var x = 0; x <= 2; x++)
+        {
+            record.Lay(x, 0, 0, 9);
+            for (var y = 0; y <= 9; y++) world.SetBlock(x, y, 0, Blocks.Stone);
+        }
+        record.Lay(1, 0, 30, 32, new PieceId("shape", "moon", 0));
+        for (var y = 30; y <= 32; y++) world.SetBlock(1, y, 0, Blocks.Stone);
+
+        var walked = Transect.Walk(world, record, FlatSurface(0, 2, 0, 10), null, [(0, 0), (2, 0)], every: 1, beside: 0);
+
+        await Assert.That(walked.Stations.Select(station => station.Surface)).IsEquivalentTo(new int?[] { 10, 10, 10 });
+        await Assert.That(walked.Barriers).IsEqualTo(0);
+        await Assert.That(walked.Stations[1].Standing).Contains("under shape moon");
     }
 }

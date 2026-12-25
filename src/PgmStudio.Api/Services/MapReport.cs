@@ -110,12 +110,12 @@ internal sealed class MapReport(
         reads.Add(Answered("coverage", "coverage",
             () => coverage is null ? null : CoverageText(coverage), unread));
 
+        var left = built.GroundLeft();
         reads.Add(Answered("heightmap", "heightmap", () =>
-            HeightmapText.Render(surface, built.Provenance, GridReads.Markers(read.Map),
-                                 GridReads.DefaultEvery(surface))));
-        var slopes = SlopeGrid.Build(surface, 1);
+            HeightmapText.Render(left, built.Provenance, GridReads.Markers(read.Map), GridReads.DefaultEvery(left))));
+        var slopes = SlopeGrid.Build(left, 1);
         reads.Add(Answered("slopes", "slopes?format=text",
-            () => slopes is null ? null : SlopeGrid.Render(slopes), NoGround));
+            () => slopes is null ? null : SlopeGrid.Render(slopes, built.Provenance), NoGround));
         reads.Add(Answered("reach", "reach", () =>
             WorldReads.Reach(read) is { } walked ? ReachText.Render(walked, read.Map?.MaxBuildHeight) : null, Nothing(ReachReadEndpoint.NoStart)));
 
@@ -124,8 +124,8 @@ internal sealed class MapReport(
         {
             var every = Math.Clamp(
                 (int)Math.Ceiling((box.LongSide - 1) / (double)SectionWidth), 1, 8);
-            reads.Add(Section(read, SectionAxis.AlongX, box.MinX, box.LastX, (box.MinZ + box.LastZ) / 2, every));
-            reads.Add(Section(read, SectionAxis.AlongZ, box.MinZ, box.LastZ, (box.MinX + box.LastX) / 2, every));
+            reads.Add(Section(read, left, SectionAxis.AlongX, box.MinX, box.LastX, (box.MinZ + box.LastZ) / 2, every));
+            reads.Add(Section(read, left, SectionAxis.AlongZ, box.MinZ, box.LastZ, (box.MinX + box.LastX) / 2, every));
 
             foreach (var (name, piece) in Pieces(built, layoutJson))
             {
@@ -256,13 +256,13 @@ internal sealed class MapReport(
         return text.ToString();
     }
 
-    private static MapReportReadDto Section(BuiltRead read, SectionAxis axis, int from, int to, int at, int every)
+    private static MapReportReadDto Section(BuiltRead read, IReadOnlyDictionary<Column, int> left, SectionAxis axis, int from, int to, int at, int every)
     {
         var along = axis == SectionAxis.AlongX ? "x" : "z";
         var across = axis == SectionAxis.AlongX ? "z" : "x";
         return Answered($"section along {along} at {across} {at}",
             Invariant($"section?axis={along}&from={from}&to={to}&at={at}&every={every}"),
-            () => SectionText.Render(read.Built.World, read.Built.Provenance, read.Built.Surface, read.Built.Columns,
+            () => SectionText.Render(read.Built.World, read.Built.Provenance, left, read.Built.Columns,
                 LayoutText.GroundId, axis, from, to, at, null, null, 0, every));
     }
 

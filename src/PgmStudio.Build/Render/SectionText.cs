@@ -73,7 +73,8 @@ public static class SectionText
             if (block.Id == Blocks.Bedrock) return Bedrock;
 
             Column cell = axis == SectionAxis.AlongX ? (cut, at + block.Behind) : (at + block.Behind, cut);
-            if (surface.TryGetValue(cell, out var top) && y < top) return Ground;
+            if (surface.TryGetValue(cell, out var top) && y < top
+                && (provenance.BlockAt(cell.X, y, cell.Z)?.Piece is not { } laid || Array.IndexOf(PieceKinds.Paved, laid.Kind) >= 0)) return Ground;
 
             if (byCell.TryGetValue(cell, out var segments))
                 foreach (var segment in segments)
