@@ -181,17 +181,7 @@ public static class SketchGeometryEdit
         return new(root.ToJsonString(), shapeId);
     }
 
-    /// <summary>The shape at <paramref name="shapeId"/> redrawn as a coast: its outline resampled along the
-    /// long edges, each inserted point pulled off its edge, and Bézier handles fitted over the result.
-    ///
-    /// <para>Only the points <em>between</em> the outline's own vertices move, so a corner stays where the
-    /// plan put it. Which way they move is <paramref name="side"/>'s. A shape carrying a <c>role</c> is
-    /// refused: a room's rectangle is what a stamper seats a building on, not a coast. So is one with no
-    /// <c>vertices</c> — a rectangle or an ellipse states its outline as bounds and has none to resample — and
-    /// one whose drawn ring would fold over itself.</para>
-    ///
-    /// <para><paramref name="held"/> answers how many inserted points had no room on the side asked for and
-    /// stayed where they were cut, which is <c>SK21</c>.</para></summary>
+    /// <summary>The shape with its long edges redrawn as a coast.</summary>
     public static GeometryEdit BendShape(
         string? layoutJson, string shapeId, double wander, double step, uint seed, double tension,
         BendSide side, out int held, IReadOnlyList<int>? edges = null, bool fan = true)
@@ -444,9 +434,6 @@ public static class SketchGeometryEdit
         public string Noun => IsShape ? "shape" : "prop";
     }
 
-    /// <summary>The vertex list of a shape that can take a per-vertex edit, or the finding that refuses it: a
-    /// <c>role</c> shape is a room drawn in from the intent, which says where it is, and a rectangle or an
-    /// ellipse states its bounds rather than an outline.</summary>
     private static GeometryEdit? Outline(
         JsonArray layers, string shapeId, out JsonObject shape, out JsonArray vertices)
     {

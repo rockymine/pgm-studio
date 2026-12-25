@@ -1560,7 +1560,6 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       recompute(); pushLayout(); iso.drop(); markDirty();
     },
 
-    // Read a rectangle or ellipse as a solid (box, cylinder, sphere), or back as the plain footprint when `kind` is empty. The footprint is what the canvas draws and groups, so it recomputes.
     setSolid(id, kind) {
       const s = canvas.getShape(id);
       if (!s) return;

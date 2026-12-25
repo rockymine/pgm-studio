@@ -208,9 +208,18 @@ what lets its notes go. The pictures themselves are files, named by the SHA-256 
 
 ### Shapes
 
-A shape is one entry in a layer's `shapes` array. Its geometry is a rectangle (`min_x`/`min_z`/`max_x`/`max_z`),
-a circle (`center_x`/`center_z`/`radius`), a vertex list (`vertices`, with optional Bézier `controls` per
-edge), or a solid that reads the footprint of one of those and stands in the block grid (*Solids*, below). Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
+A shape is one entry in a layer's `shapes` array. Its `type` says which fields draw it, and a shape that leaves one of
+them out is refused:
+
+| `type` | Reads |
+|---|---|
+| `rectangle` | `min_x`, `min_z`, `max_x`, `max_z` |
+| `ellipse` | `center_x`, `center_z`, `radius`, and optionally `radius_z` along its own z and `turn` in degrees from east toward south; without `radius_z` it is a circle |
+| `polygon` | `vertices`, a closed ring, with optional Bézier `controls` per vertex |
+| `polyline` | `vertices`, an open line, and `radius`, its reach to each side |
+| `box`, `cylinder`, `sphere` | the footprint of a rectangle or a circle, standing in the block grid (*Solids*, below) |
+
+These are the fields of `StatedOutline`, which the areas of modifiers and places are read through as well. Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
 flag that decides the order the set algebra resolves in: the ordinary pass is adds minus subtracts, then
 override-adds overwrite whatever column they land on, then override-subtracts remove theirs last. An override add states no relative height: `raise`, `sink` and `drape` measure from the ground it clears, so the gate refuses either with it (`SK38`).
 
@@ -284,7 +293,7 @@ which is what puts a floor inside a tower, a lid on a shaft and a walkway across
 layer.
 
 Height is two numbers. `floor` is where the shape's base sits and `height` is its thickness, so the
-column spans `[floor, floor + height]`. A polygon or lasso whose `anchor_heights` line up with its
+column spans `[floor, floor + height]`. A polygon whose `anchor_heights` line up with its
 vertices varies that thickness per vertex, interpolated across the footprint as a TIN. A shape is never
 thinner than one block and never floors below zero; a freshly drawn one starts at height 9.
 
@@ -295,9 +304,9 @@ own height with it. So an insert on an edge leaves the ground exactly where it w
 slope only through the point that went. The canvas and the server's vertex, pull and bend edits keep this one
 rule. Heights that did not already line up with the outline are left as they stand, for `SK22` to name.
 
-**`anchor_heights` is read by the three kinds that state points, and each reads it in its own frame.** A
-rectangle and a circle state bounds and have no points to align to, so a height per vertex on one is `SK22`.
-A **polygon** and a **lasso** enclose their own footprint, so the heights interpolate over a TIN of it. A
+**`anchor_heights` is read by the two kinds that state points, and each reads it in its own frame.** A
+rectangle and an ellipse have no points to align to, so a height per vertex on one is `SK22`.
+A **polygon** encloses its own footprint, so the heights interpolate over a TIN of it. A
 **polyline** encloses nothing — its points are a centreline — so every cell of the band around it is somewhere
 *along* that line, and the heights interpolate over the **arc** between the two drawn points bracketing it.
 That is what makes a causeway the ramp it is: `"vertices": [[-60,0],[0,0],[60,0]]` with
@@ -331,12 +340,12 @@ straight along its arc between the knots' heights.
 under it; a tilted one states `anchor_heights` beside the word and its top is the plane through them, read from
 its own `floor`.
 
-**A shape stating `frames` is lofted through them.** A polygon, a lasso or a polyline with a height at each of
+**A shape stating `frames` is lofted through them.** A polygon or a polyline with a height at each of
 its own points is one frame, and `frames` lists further ones in order, each a list of `[x, z, height]` points
 with the height a thickness over the shape's `floor`, as `anchor_heights` is. The build lays one surface from
 the first frame to the last (`Shape.Loft`, through `ShapeLoft`): a spline along every frame, the frames brought
 to one point count, and a spline from frame to frame through each point in turn. A point is the middle of the
-top course of its column, so the surface runs through every point stated. A polygon's and a lasso's frames are
+top course of its column, so the surface runs through every point stated. A polygon's frames are
 closed rings, which makes a mound of an outline with a ring inside it; a polyline's are open lines, which makes
 a pad of rows.
 
@@ -345,7 +354,7 @@ polyline's band holds, as for any shape, so `radius` is how far a lofted polylin
 outline no sample of the loft fell in reads the nearest column one did: the inside of a mound's last ring
 stands at that ring's height. A shape stating `frames` stands as one stating `height_mode: level` does unless
 it states another word, is a stage of the ground under its own id, and is held from the modifiers. Frames that
-cannot be read are `SK22`: a rectangle or a circle stating any, a shape without a height at each of its own
+cannot be read are `SK22`: a rectangle or an ellipse stating any, a shape without a height at each of its own
 points, a point that is not three numbers.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
@@ -541,7 +550,7 @@ in between the share its distance gives (`SketchTerraform.FadeIn`). So noise sta
 a road, its lofted sides and a flat as they were laid, leaves the mesh where it meets them, and roughens it in
 the open. Ground that is not a mesh's meets held ground at a hard edge.
 
-`points` on a rectangle, a circle or a polyline, beside `frames`, `sides`, `height_mode` or `anchor_heights`,
+`points` on a rectangle, an ellipse or a polyline, beside `frames`, `sides`, `height_mode` or `anchor_heights`,
 or holding a point that is not three numbers, is `SK22`.
 
 ```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
@@ -642,7 +651,7 @@ What a coil is instead is one polyline per part-turn: two shapes contesting a co
 taller add wins it, and the coil is continuous. `pgm-studio-mapgen`'s `geometry.spiral_arcs` is the worked
 example, and `maps/geometry-showcase` carries the spiral ramp it builds.
 
-The other curve is `controls` on a polygon or lasso ring — per-vertex Bézier handles, absolute coordinates,
+The other curve is `controls` on a polygon's ring — per-vertex Bézier handles, absolute coordinates,
 which is what a bend fits and what the *Reshaping ground a compile drew* section below writes. The two are
 not alternatives: a ring is a closed outline of ground and takes handles, a polyline is an open line and takes
 a spline it did not ask for.
@@ -904,7 +913,7 @@ beside the hall dock it as land does.
 each image of a mirroring group or of a layer without groups is every cell of them carried through
 `Fold.ImageCell`.
 
-**What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon or a lasso
+**What cannot be read is `SK22`, and the shape is laid as an `add`.** An enclosing shape is a polygon
 with straight edges, without `override`, `role`, `height_mode`, `frames`, `sides` or `points`. Each number and word
 it states is held to `EnclosureLimits` and the word lists, and a fault names its field and what the field takes: a
 `clearance` under 3, a `cover` that is not 1 or 2, a `lip` that is not 2 or 3, a `rise` of 0 or of more than 7
@@ -1331,7 +1340,7 @@ so the drawn outline and the built one stay identical only as long as both sides
 
 | Constant | Value | Where |
 |---|---|---|
-| circle resolution | **64** points | `Shape.EllipsePoints` ⇄ `shape.js CIRCLE_POINTS` |
+| ellipse resolution | **64** points | `Shape.EllipsePoints` ⇄ `shape.js ELLIPSE_POINTS` |
 | Bézier sampling | **16** samples per curved edge, endpoint excluded | `Shape.BezierSamples` ⇄ `BEZIER_SAMPLES` |
 | set-algebra order | adds − subtracts, then override-adds, then override-subtracts | both |
 | `keepClear` footprint | the marked shapes rasterized alone, fanned by group | `SketchRasterizer.KeepClearCells` |
@@ -1887,8 +1896,8 @@ already in hand, and re-entering an untouched board draws it again rather than r
 changes the intent rather than the layout, so the mesh is let go of on every piece write and the next entry
 builds again.
 
-**A rectangle, a circle or a path becomes a solid in the inspector.** The rectangle tool draws the footprint, and
-the **Form** row of the shape's inspector reads a rectangle or a circle as a box, cylinder or sphere, converting between the rectangle and the circle in place (a circle's radius is half the shorter side), or back to
+**A rectangle or an ellipse becomes a solid in the inspector.** The rectangle tool draws the footprint, and
+the **Form** row of the shape's inspector reads a rectangle or an ellipse as a box, cylinder or sphere, converting between the two in place (the radius is half the shorter side), or back to
 *Ground*. A solid's rows are its numbers: Height (box, cylinder), Floor, **Turn**, **Tilt** and **Sunk**; Terraform offers *Hold* (the solid's
 default), *Follow* and *Ride*. The canvas draws a solid as its footprint, a turned box turned, and a turned box moves
 but offers no resize grips, since its bounds are not its footprint.
@@ -3214,7 +3223,7 @@ put them. That is the whole workflow: a small plan for the arrangement, and the 
 
 Three things are refused, and all three for the same reason — the edit would leave a shape nothing can build
 from. A `role` shape is a room's rectangle, which the intent places and a stamper seats a
-building on. A rectangle or a circle states its bounds rather than an outline and has no points to address. And
+building on. A rectangle or an ellipse has no points to address. And
 a move, an insert or a delete that folds the ring across its own far side is refused rather than clamped,
 because a folded outline rasterizes as ground with a hole nobody drew. An index the outline does not carry is
 refused with the range it does, since a caller acting on a stale copy needs to know how long the ring is now.
@@ -3387,8 +3396,8 @@ read the column's top and do not.
 A Coast's sea floods the columns its mask covers that some shape built, so a sea meant to reach the board's edge is
 a shape drawn out to that edge with the Coast over it; past the last drawn column is void.
 
-**A solid is made in the inspector, not dragged out in the dock.** The dock draws a rectangle, a polygon, a
-polyline or a lasso; a box, cylinder or sphere is that footprint read as a solid by the Form row. A dock tool that drags a chosen solid out is open (`TS212`).
+**A solid is made in the inspector, not dragged out in the dock.** The dock draws a rectangle, a
+polyline and a polygon, by its corners or freehand with the Lasso; a box, cylinder or sphere is that footprint read as a solid by the Form row. A dock tool that drags a chosen solid out is open (`TS212`).
 
 **Only Draw edits geometry.** Palette and Decoration run the canvas as a selection surface: a group or a shape
 can be picked, and the view panned and zoomed, but nothing can be moved, resized, rotated, reshaped or given a
@@ -3469,7 +3478,7 @@ setup. The same route **turns a room** a quarter at a time about the middle of i
 its players face turning with it, and a mirror image turns the other way (`docs/tools/configure.md`); the rail of
 a picked room, building, build area or water lane turns it with its two turn buttons.
 
-The layout model carries one shape type the **Draw** dock cannot draw: a `circle`, which rasterizes as a 64-gon
+The layout model carries one shape type the **Draw** dock cannot draw: an `ellipse`, which rasterizes as a 64-gon
 and arrives only in a document written outside the editor.
 
 A placed building's `wings` can state an L, a T or a U, and the build composes them into one house under one

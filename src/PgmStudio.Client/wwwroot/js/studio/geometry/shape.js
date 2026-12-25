@@ -30,7 +30,7 @@ import { strokeRing } from "./stroke.js";
 import { ellipseRing, radians } from "./turn.js";
 
 // Parity constants — must match the C# rasterizer / export (docs/tools/sketch.md, the rasterizer table).
-export const ELLIPSE_POINTS = 64;   // vertices approximating an ellipse
+export const ELLIPSE_POINTS = 64;
 export const BEZIER_SAMPLES = 16;   // points sampled per curved edge (endpoint excluded)
 
 /** The kind each solid is drawn as. Mirrors `PgmStudio.Vocabulary.ShapeKinds.Footprint`. */
@@ -53,12 +53,7 @@ export const SOLIDS_OF = {
 /** The solid fields a shape drops when it stops being one. */
 const SOLID_FIELDS = ["turn", "tilt", "sunk"];
 
-/**
- * The shape read as the solid `kind`, or as the plain footprint it stands on when `kind` is empty. A rectangle
- * and an ellipse convert into each other (a circle's radius is half the shorter side), so a box drawn with the
- * rectangle tool can become a sphere in place. Anything else, and a kind the
- * footprint cannot be, is returned as it came. Pure — id, operation, heights and paint ride through.
- */
+/** The shape read as the solid `kind`, or as its plain footprint when `kind` is empty. */
 export function asSolid(shape, kind) {
   const from = footprintOf(shape);
   if (kind && !(SOLIDS_OF[from] ?? []).includes(kind)) return shape;
@@ -99,10 +94,7 @@ function turnedCorners({ min_x, max_x, min_z, max_z, turn }) {
   return corners.map(([x, z]) => [mx + (x - mx) * cos - (z - mz) * sin, mz + (x - mx) * sin + (z - mz) * cos]);
 }
 
-/**
- * Convert a shape to a **closed** coordinate ring `[[x,z],…]` (last point equals the first — the
- * polygon-clipping convention). Returns `[]` for a degenerate polygon (< 3 vertices).
- */
+/** The closed ring `[[x,z],…]` of a shape, or `[]` for one of too few points. */
 export function toRing(shape) {
   switch (footprintOf(shape)) {
     case "rectangle": {
@@ -205,14 +197,7 @@ function translateControls(controls, dx, dz) {
   return out;
 }
 
-/**
- * Rotate a shape by `angleRad` about `pivot` `[px,pz]`, **baking** the rotation into the geometry (there is
- * no stored angle — groups/mirror/rasterizer just see the moved coords). Positive angle turns clockwise on
- * the canvas (x right, z down). A **rectangle** can't hold a non-axis angle, so it's promoted via
- * `rectToPolygon` first (which carries its height fields); an **ellipse** keeps its radii, its centre orbits and
- * one with two radii takes the angle up in `turn`; a **polygon** rotates their vertices + Bézier control handles. Pure — id / operation / override /
- * height / floor / anchor_heights ride through untouched (height is X/Z-invariant).
- */
+/** The shape turned clockwise by `angleRad` about `pivot`, a rectangle becoming a polygon. */
 export function rotateShape(shape, angleRad, pivot) {
   const [px, pz] = pivot;
   const cos = Math.cos(angleRad), sin = Math.sin(angleRad);
@@ -242,7 +227,6 @@ export function rotateShape(shape, angleRad, pivot) {
   return moved;
 }
 
-/** A stated `turn` in degrees after a further turn in radians, from 0 to 360. */
 const turnedBy = (turn, angleRad) => ((((turn ?? 0) + angleRad * 180 / Math.PI) % 360) + 360) % 360;
 
 /** Rotate a Bézier `controls` dict's absolute in/out points with `rot` (a `(x,z) => [x,z]` transform). */
@@ -257,13 +241,7 @@ function rotateControls(controls, rot) {
   return out;
 }
 
-/**
- * Scale a shape by (sx, sz) about `anchor` `[ax,az]`, **baking** into geometry. Axis-aligned, so a
- * **rectangle stays a rectangle** (min/max scaled + normalised — no promotion needed, unlike rotation);
- * an **ellipse** along the axes scales each radius, and a turned one, a cylinder and a sphere scale by the
- * geometric mean of |sx|·|sz|; a **polygon** scales its vertices + Bézier controls. Pure —
- * id / operation / override / height / floor / anchor_heights ride through untouched.
- */
+/** The shape scaled by (sx, sz) about `anchor`, along x and z. */
 export function scaleShape(shape, sx, sz, anchor) {
   const [ax, az] = anchor;
   const sc = (x, z) => [ax + (x - ax) * sx, az + (z - az) * sz];
@@ -299,14 +277,7 @@ function scaleControls(controls, sc) {
   return out;
 }
 
-/**
- * Snap every coordinate of a shape to the block grid — the invariant that keeps the sketch
- * block-accurate: a placed point lands on a grid intersection, never between blocks, so what the author
- * draws is exactly what rasterizes (the same integer cells the C# `SketchRasterizer` and the export
- * consume). Pure — returns a new shape; id / operation / override / height fields ride through untouched
- * (heights own their own rounding). Rectangles keep a ≥1 extent, ellipses ≥1 radii. Bézier control
- * handles snap too, so the *whole* stored shape is integer; the curve still samples smoothly between them.
- */
+/** The shape with every coordinate on a whole block, at least one block in size. */
 export function snapShape(shape) {
   const rnd = (v) => Math.round(v);
   if (footprintOf(shape) === "rectangle") {
@@ -350,14 +321,7 @@ function segCross(a, b, p, q) {
   return { point: [p[0] + tPQ * sx, p[1] + tPQ * sz], tAB, tPQ };
 }
 
-/**
- * Split a shape into **two** polygons along the slice segment a→b (the cut tool). The segment must
- * cross the shape's outline at least twice; the cut runs between the first and last crossing along a→b
- * (for a concave >2-crossing shape this takes the outermost pair). A rectangle is promoted via
- * {@link rectToPolygon} first; ellipses are unsupported. Returns `[shapeA, shapeB]` (plain polygons that
- * keep the source's operation / override / height / floor — Bézier controls and per-vertex
- * anchor_heights are dropped on a cut), or `null` if the segment doesn't make a clean two-way cut. Pure.
- */
+/** The two polygons a cut from a to b leaves, or null where it does not cross the outline twice. */
 export function splitShape(shape, a, b) {
   let s = shape;
   if (s.type === "rectangle") s = rectToPolygon(s);
@@ -414,7 +378,6 @@ export function ringCentroid(ring) {
   return [sumX / n, sumZ / n];
 }
 
-/** The turn an ellipse is drawn with; a cylinder's and a sphere's leaves their footprint as it is. */
 const ellipseTurn = (shape) => (isSolid(shape) ? 0 : shape.turn ?? 0);
 
 /** Axis-aligned bounds `{min_x,min_z,max_x,max_z}` of a shape (null for a degenerate polygon). */
@@ -457,8 +420,7 @@ export function toBounds(shape) {
   }
 }
 
-/** Union AABB `{min_x,min_z,max_x,max_z}` of several shapes' bounds (the group bbox); null if none has
- *  bounds. Degenerate polygons (no vertices) are skipped. */
+/** The bounds round every shape that has some, or null. */
 export function boundsOfShapes(shapes) {
   let b = null;
   for (const s of shapes) {
@@ -471,12 +433,7 @@ export function boundsOfShapes(shapes) {
   return b;
 }
 
-/**
- * True if `(x,z)` is inside the shape. Per-type: rectangle = bounds, ellipse = its radii, polygon/path =
- * ray-cast over the **same closed ring that is rendered** (`toRing`, so Bézier curve bulge and a polyline's band
- * are both included — the hit shape matches the drawn outline). A degenerate polygon (< 3 vertices),
- * or a polyline of fewer than two points, contains nothing.
- */
+/** Whether a point is inside the outline the shape is drawn with. */
 export function containsPoint(shape, x, z) {
   switch (footprintOf(shape)) {
     case "rectangle":

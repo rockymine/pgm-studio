@@ -1,15 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// What a sketch shape is drawn as. The word decides which of a shape's fields mean anything: a rectangle
-/// reads its bounds, an ellipse its centre and radii, and a polygon and a polyline their <c>vertices</c>. The
-/// solids read the footprint of the kind they are drawn as and stand in the block grid.
-///
-/// <para>Three parties spell them. The gate judges a shape's kind against this set and reports an unknown one
-/// as <c>SK3</c>; the rasterizer switches on it to build a ring; and the canvas reads it to pick an icon and
-/// to know whether a shape's points may be edited. A kind nothing here names draws no ground at all, so a
-/// fourth spelling is a board that quietly loses a shape.</para>
-/// </summary>
+/// <summary>What a ground shape is drawn as: an outline, or a solid that stands in the block grid.</summary>
 public static class ShapeKinds
 {
     /// <summary>Bounds: <c>min_x</c>, <c>min_z</c>, <c>max_x</c>, <c>max_z</c>.</summary>
@@ -21,8 +12,7 @@ public static class ShapeKinds
     /// <summary>A closed ring of <c>vertices</c>, with optional Bézier <c>controls</c> per vertex.</summary>
     public const string Polygon = OutlineKinds.Polygon;
 
-    /// <summary>An <b>open</b> chain of <c>vertices</c> and a <c>radius</c>: the band around the splined
-    /// centreline is the footprint, and <c>stroke_edge</c> says how its two long edges vary along it.</summary>
+    /// <summary>An open line of <c>vertices</c> and a <c>radius</c>, its reach to each side.</summary>
     public const string Polyline = OutlineKinds.Polyline;
 
     /// <summary>A cuboid over a rectangle's bounds: <c>height</c> tall, turned by <c>turn</c>, tilted by

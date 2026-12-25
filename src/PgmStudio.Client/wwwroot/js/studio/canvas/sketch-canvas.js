@@ -1137,7 +1137,7 @@ export class SketchCanvas extends CanvasBase {
       if (shape.type === "polygon" && shape.vertices?.length >= 3) {
         this.#painter.ring(shape.vertices, style, shape.controls || {});
       } else {
-        const ring = toRing(shape);                       // rectangle / ellipse → closed ring
+        const ring = toRing(shape);
         if (ring.length >= 4) this.#painter.ring(ring.slice(0, -1), style);
       }
       return;

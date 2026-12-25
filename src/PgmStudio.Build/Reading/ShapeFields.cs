@@ -1,4 +1,5 @@
 using PgmStudio.Build.Lay;
+using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 
@@ -31,7 +32,7 @@ public static class ShapeFields
     private static readonly string[] Boxes = [ShapeKinds.Rectangle, ShapeKinds.Box];
     private static readonly string[] Standing = [ShapeKinds.Box, ShapeKinds.Cylinder];
 
-    /// <summary>How many numbers a point and a handle hold. Nothing may walk a shape that fails one.</summary>
+    /// <summary>The rows a shape has to pass before anything may walk its points and handles.</summary>
     public static IReadOnlyList<FieldRow<DrawnShape>> Paired { get; } =
     [
         Of<double?>("vertices", "numbers in a point", SketchRules.DrawsNothing, new NumberIn("numbers", Least: 2),
@@ -69,7 +70,8 @@ public static class ShapeFields
         Of<double?>("vertices", "area", SketchRules.DrawsNoArea, new NumberIn("blocks", Least: 0, Above: true),
             shape => shape.Type == ShapeKinds.Polygon && shape.Vertices is { Length: >= 3 } ring ? Area(ring) : null),
         Of<double?>("", "area", SketchRules.DrawsNoArea, new NumberIn("blocks", Least: 0, Above: true),
-            shape => Boxes.Contains(shape.Type) && (shape.MaxX - shape.MinX) * (shape.MaxZ - shape.MinZ) is { } area ? Math.Abs(area) : null),
+            shape => Boxes.Contains(shape.Type) && shape is { MinX: { } west, MinZ: { } north, MaxX: { } east, MaxZ: { } south }
+                && Rectangle.Spanning(west, north, east, south) is var box ? box.Width * box.Depth : null),
     ];
 
     /// <summary>Every checked field of a shape.</summary>

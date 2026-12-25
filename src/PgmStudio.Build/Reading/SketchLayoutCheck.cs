@@ -27,41 +27,7 @@ public readonly record struct DetachedMass(int Places, int X, int Z, int Y);
 public readonly record struct ThemeHidden(string Layer, string Standing, string Hidden,
                                           string StandingTheme, string HiddenTheme, int Cells, int X, int Z);
 
-/// <summary>
-/// What a sketch layout says that the build cannot honour.
-///
-/// <para>Most of it is read from the document alone, before any ground is realized. Four findings measure
-/// the ground the document rasterizes to instead — a stack drawn where a stack cannot go (<c>SK9</c>), two
-/// layers claiming one column's blocks (<c>SK10</c>), a mass nothing joins to the board (<c>SK11</c>), and a
-/// shape drawn over ground a subtract takes away (<c>SK13</c>) — because none of the four is visible in what
-/// the document says, only in what it builds.</para>
-///
-/// <para>The rasterizer is set algebra over shapes, so a shape it cannot read contributes no ground rather
-/// than failing: a kind nobody has, a polygon of two vertices and an ellipse of no radius each rasterize to
-/// nothing, and a mirror mode nobody has fans the board onto itself, which leaves a map that states two
-/// halves standing on one. Every one of those builds, and the author or the agent that wrote it is told
-/// nothing — the picture simply has less in it than the document asked for. That silence is what this
-/// answers: the findings are <b>complaints</b>, because the board did build, and each names the field that
-/// named nothing.</para>
-///
-/// <para><b>Two things here refuse.</b> A board's cost is paid per column of its <em>extent</em>, drawn or
-/// not, so an extent past <see cref="SketchRules.MaxBoardColumns"/> does not fail slowly — it takes the
-/// machine with it. That is measured across the symmetry orbit, because a shape far out on one side widens
-/// the board by twice its distance, and it is measured here rather than inside the rasterizer so a caller is
-/// refused before the first column is walked. And a shape that <em>fills</em> ground a subtract takes away is
-/// refused, because a subtract is the board's statement of its own negative space: what a body encircles is
-/// ground players go round and a board's walls are drawn to guard, so it may be redrawn but never papered
-/// over. An add that draws nothing there is the same rule's other half and only complains.</para>
-/// </summary>
-/// <summary>How deep a check reads. Eight of the sketch rules are read off the <b>rasterized spans</b> rather
-/// than off the document — what stacks over what, what a layer's slab drives into, what is standable and
-/// unreached — so answering them walks every column of the board's extent, which on a played-size board is
-/// seconds rather than milliseconds.
-///
-/// <para><see cref="Document"/> is the reading a write takes: everything a pass over the JSON can answer, and
-/// nothing that needs ground. <see cref="Ground"/> is both, and is what a read asking for the board's whole
-/// state takes — <c>GET /map/{slug}/findings</c> and the finish. A caller taking the shallower one is told
-/// which rules it did not run rather than left to read an absence.</para></summary>
+/// <summary>How deep a check reads: the document alone, or the ground it builds as well.</summary>
 public enum LayoutReading
 {
     /// <summary>Both readings. Every rule the gate has.</summary>
@@ -71,6 +37,7 @@ public enum LayoutReading
     Document,
 }
 
+/// <summary>What a sketch layout says that the build cannot honour.</summary>
 public static class SketchLayoutCheck
 {
     /// <summary>The rules a <see cref="LayoutReading.Document"/> check leaves unanswered, read off the rasterized spans.</summary>
@@ -102,13 +69,9 @@ public static class SketchLayoutCheck
     {
         if (layout is null) return Findings.None;
 
-        // A point or a handle with a number too few stands alone, since everything after it reads both.
         var unpaired = LayoutFields.Shapes(layout).SelectMany(at => ShapeFields.Paired.SelectMany(row => row.Of(at))).ToList();
         if (unpaired.Count > 0) return unpaired;
 
-        // SK2 alone as well: a board's cost is paid per column of its extent, so a board past the ceiling
-        // must be refused before anything walks one. Read off the shapes' own boxes across the symmetry
-        // orbit, which costs a pass over the document and no ground at all.
         if (TooLarge(layout) is { } oversized) return new List<Finding> { oversized };
 
         var findings = new List<Finding>();
@@ -371,10 +334,6 @@ public static class SketchLayoutCheck
     };
 
 
-    /// <summary>Why a stated <c>anchor_heights</c> is not read, or null where it is — the TIN is built over
-    /// the shape's own ring, which only a polygon has, and only where the array is the length of
-    /// that ring. Read the same way <c>SketchRasterizer.HeightFn</c> decides it, so the two cannot disagree
-    /// about which shapes vary.</summary>
     private static string? PerVertexHeightUnread(SketchShape shape)
     {
         if (shape.AnchorHeights is not { Length: > 0 } stated) return null;
