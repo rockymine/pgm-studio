@@ -199,3 +199,4 @@ SurfaceExtractors.FloorMarkerMaxY	PgmStudio.Build	PgmStudio.Minecraft	the extrac
 FeatureExtractors.SegmentExclude(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 FeatureExtractors.IsSolid(int,int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 FeatureExtractors.IsFloorMark(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
+OutlineControl	PgmStudio.Build	PgmStudio.Vocabulary	a place, a flora patch and a modifier state curved edges with the handles the ground states; was SketchControl

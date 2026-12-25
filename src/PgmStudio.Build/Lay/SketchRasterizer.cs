@@ -1586,12 +1586,23 @@ public static class SketchRasterizer
     /// <summary>The plan shape a sketch shape is drawn as: its outline, its columns and a solid's body.</summary>
     public static Shape ShapeOf(SketchShape s) => s.Type switch
     {
-        ShapeKinds.Rectangle => Shape.Rectangle(s.MinX ?? 0, s.MinZ ?? 0, s.MaxX ?? 0, s.MaxZ ?? 0),
-        ShapeKinds.Circle    => Shape.Circle(s.CenterX ?? 0, s.CenterZ ?? 0, s.Radius ?? 0),
-        ShapeKinds.Polygon or ShapeKinds.Lasso => Shape.Polygon(PointsOf(s), HandlesOf(s.Controls)),
         ShapeKinds.Polyline => StrokeLine.Of(Centreline.Of(PointsOf(s)), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
                                                      s.StrokeEnds == "round" ? LineEnds.Round : LineEnds.Square),
-        _ => SketchSolids.BodyOf(s) is { } body ? Shape.Of(body) : Shape.Area([]),
+        ShapeKinds.Box or ShapeKinds.Cylinder or ShapeKinds.Sphere => Shape.Of(SketchSolids.BodyOf(s)!),
+        _ => OutlineReader.ShapeOf(OutlineOf(s)) ?? Shape.Area([]),
+    };
+
+    private static StatedOutline OutlineOf(SketchShape s) => new()
+    {
+        Type = s.Type switch
+        {
+            ShapeKinds.Circle => OutlineKinds.Ellipse,
+            ShapeKinds.Lasso => OutlineKinds.Polygon,
+            _ => s.Type,
+        },
+        Vertices = PointsOf(s), Controls = s.Controls,
+        MinX = s.MinX ?? 0, MinZ = s.MinZ ?? 0, MaxX = s.MaxX ?? 0, MaxZ = s.MaxZ ?? 0,
+        CenterX = s.CenterX ?? 0, CenterZ = s.CenterZ ?? 0, Radius = s.Radius,
     };
 
     private static double[][] PointsOf(SketchShape s)
@@ -1601,10 +1612,6 @@ public static class SketchRasterizer
             ? [.. vertices.Zip(heights, (vertex, height) => new[] { vertex[0], vertex[1], height })]
             : [.. vertices.Select(vertex => new[] { vertex[0], vertex[1] })];
     }
-
-    private static Func<int, (double[]? In, double[]? Out)>? HandlesOf(Dictionary<string, SketchControl>? controls)
-        => controls is null || controls.Count == 0 ? null
-         : at => controls.GetValueOrDefault(at.ToString()) is { } control ? (control.In, control.Out) : (null, null);
 
     private static StrokeEdge ParseStrokeEdge(string? edge) => edge switch
     {
