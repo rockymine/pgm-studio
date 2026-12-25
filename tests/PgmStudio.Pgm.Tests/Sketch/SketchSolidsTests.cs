@@ -163,7 +163,7 @@ public sealed class SketchSolidsTests
     public async Task Every_solid_word_is_a_shape_kind_and_the_drawn_ones_still_are()
     {
         await Assert.That(ShapeKinds.All).IsEquivalentTo(
-            ["rectangle", "circle", "polygon", "lasso", "polyline", "box", "cylinder", "sphere"]);
+            ["rectangle", "ellipse", "polygon", "polyline", "box", "cylinder", "sphere"]);
         await Assert.That(ReliefScopes.All).IsEquivalentTo(["hold", "ride", "follow"]);
     }
 }

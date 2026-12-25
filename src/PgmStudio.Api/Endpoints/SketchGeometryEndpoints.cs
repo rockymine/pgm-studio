@@ -371,15 +371,8 @@ public sealed record VertexAt(double X, double Z);
 /// <param name="Z">The point's z. Absent puts it at the midpoint of that edge.</param>
 public sealed record VertexInsert(int After, double? X, double? Z);
 
-/// <summary>PATCH /api/map/{slug}/sketch/shapes/{shapeId}/vertices/{index} — move one point of one outline.
-///
-/// <para><b>Every other vertex stays exactly where it was drawn.</b> That is the whole of the call: a board's
-/// shapes abut, and an edit that drags a ring's other points opens ground between two that were flush, which
-/// is what a whole-ring transform does and what a hand pulling one corner does not.</para>
-///
-/// <para>Refused where the shape carries a <c>role</c> — a room drawn in from the intent, which says where it
-/// stands — where it states no <c>vertices</c> (a rectangle or a circle states its bounds), where the
-/// index names no point, and where the move folds the outline across its own far side.</para></summary>
+/// <summary>PATCH /api/map/{slug}/sketch/shapes/{shapeId}/vertices/{index} moves one point of an outline that states <c>vertices</c>,
+/// and refuses a room's shape and a move that folds the outline.</summary>
 [Operation(Area.Sketch, "Move one point of an outline")]
 public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<OutlineDto>

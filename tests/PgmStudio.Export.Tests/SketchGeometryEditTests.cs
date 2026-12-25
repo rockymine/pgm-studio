@@ -21,7 +21,7 @@ public sealed class SketchGeometryEditTests
          "layers":[
            {"id":"ground","base_y":0,"layout":{
              "shapes":[{"id":"s1","type":"rectangle","min_x":-4,"max_x":4,"min_z":-4,"max_z":4},
-                       {"id":"s2","type":"circle","center_x":0,"center_z":0,"radius":3}],
+                       {"id":"s2","type":"ellipse","center_x":0,"center_z":0,"radius":3}],
              "groups":[{"id":"i","name":"I","mirrors":true,"shapeIds":["s1","s2"]}]}},
            {"id":"lid","base_y":12,"layout":{
              "shapes":[],"groups":[{"id":"gone","shapeIds":[]}]}}]}

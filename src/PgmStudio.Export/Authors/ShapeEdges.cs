@@ -34,7 +34,7 @@ public static class ShapeEdges
             ? FormattableString.Invariant($", drawn again by {fold.Mode.Word()} about ({Number(fold.CentreX)}, {Number(fold.CentreZ)})\n")
             : "\n");
 
-        if (shape.Vertices is not { Length: >= 3 } vertices || shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso))
+        if (shape.Vertices is not { Length: >= 3 } vertices || shape.Type != ShapeKinds.Polygon)
         {
             text.Append(CultureInfo.InvariantCulture,
                 $"a {shape.Type} states no outline of its own, so a point edit, a pull or a bend is refused; state it as a polygon to edit it\n");

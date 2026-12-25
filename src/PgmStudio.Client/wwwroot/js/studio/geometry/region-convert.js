@@ -73,20 +73,3 @@ export function regionToBounds2d(region) {
       return null;
   }
 }
-
-// ── Sketch shape → PGM region ─────────────────────────────────────────────────
-
-export function sketchShapeToPgmRegion(shape) {
-  switch (shape.type) {
-    case "rectangle": {
-      const { min_x, max_x, min_z, max_z } = shape;
-      return { type: "rectangle", min_x, max_x, min_z, max_z };
-    }
-    case "circle": {
-      const { center_x, center_z, radius } = shape;
-      return { type: "circle", center_x, center_z, radius };
-    }
-    default:
-      return null;
-  }
-}

@@ -13,7 +13,7 @@ namespace PgmStudio.Api.Tests;
 /// rather than route by route. A sketch endpoint added tomorrow gets it from the pipeline; one that somehow
 /// answers outside the pipeline fails here.</para>
 ///
-/// <para>The board is one good rectangle plus one shape stating a kind nobody draws. It builds — that is the
+/// <para>The board is one good rectangle plus one polygon of two points. It builds — that is the
 /// point of a complaint — and the drawing is one shape smaller than the document asked for.</para>
 /// </summary>
 [NotInParallel("api-db")]
@@ -23,8 +23,8 @@ public sealed class ComplaintsCarriedTests
         {"layers":[{"base_y":0,"layout":{
            "shapes":[{"id":"s1","type":"rectangle","operation":"add",
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12},
-                     {"id":"s2","type":"blob","operation":"add",
-                      "min_x":-5,"max_x":5,"min_z":-5,"max_z":5,"floor":8,"height":12}],
+                     {"id":"s2","type":"polygon","operation":"add",
+                      "vertices":[[-5,-5],[5,5]],"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1","s2"]}]}}]}
         """;
 
@@ -89,9 +89,9 @@ public sealed class ComplaintsCarriedTests
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         await Assert.That(body.TryGetProperty("warnings", out var warnings)).IsTrue()
-            .Because($"{route} ran the document gate and the board states a kind nobody draws");
+            .Because($"{route} ran the document gate and the board states a polygon of two points");
         await Assert.That(warnings.EnumerateArray()
-                .Any(finding => finding.GetProperty("rule").GetString() == "SK3"
+                .Any(finding => finding.GetProperty("rule").GetString() == "SK4"
                              && finding.GetProperty("severity").GetString() == "complaint"))
             .IsTrue().Because($"{route} answered {warnings}");
     }

@@ -17,7 +17,7 @@ public sealed class DocumentDiffTests
            "shapes":[
              {"id":"s1","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8},
              {"id":"p1","type":"polygon","operation":"add","vertices":[[0,0],[10,0],[10,10],[0,10]]},
-             {"id":"s2","type":"circle","operation":"add","center_x":30,"center_z":0,"radius":6}],
+             {"id":"s2","type":"ellipse","operation":"add","center_x":30,"center_z":0,"radius":6}],
            "groups":[{"id":"g1","name":"Isle","shapeIds":["s1","p1","s2"]}]}}],
          "themes":{"meadow":{"surface":"grass"}},
          "modifiers":[{"id":"m1","op":"level","top":9,"mask":{"areas":[{"kind":"board"}],"mirror":true}}],
@@ -66,7 +66,7 @@ public sealed class DocumentDiffTests
     public async Task A_shape_inserted_ahead_of_the_others_is_one_add_and_nothing_else()
     {
         var after = Edited(root => Shapes(root).Insert(0, JsonNode.Parse(
-            """{"id":"s9","type":"circle","operation":"subtract","center_x":0,"center_z":0,"radius":3}""")));
+            """{"id":"s9","type":"ellipse","operation":"subtract","center_x":0,"center_z":0,"radius":3}""")));
 
         var edit = (await Only(Diff(after), "layers[ground].layout.shapes"));
         await Assert.That(edit.Op).IsEqualTo(DocumentEdit.Add);
@@ -205,7 +205,7 @@ public sealed class DocumentDiffTests
         var after = Edited(root =>
         {
             Shapes(root).RemoveAt(2);
-            Shapes(root).Insert(0, JsonNode.Parse("""{"id":"s9","type":"circle","center_x":0,"center_z":0,"radius":3}"""));
+            Shapes(root).Insert(0, JsonNode.Parse("""{"id":"s9","type":"ellipse","center_x":0,"center_z":0,"radius":3}"""));
             Shapes(root)[1]!["floor"] = 10;
             root["dressing"]!["props"]![0]!["x"] = 20;
             root["modifiers"]![0]!["soft"] = 0.5;

@@ -20,16 +20,16 @@ public static class SketchRules
     /// exist.</summary>
     /// <remarks>Either change the field the finding names to a name that exists, or add the palette to
     /// <c>themes</c>.</remarks>
-    [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme,
-        Name = "names nothing", Group = CriteriaGroups.Ground)]
+    [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme, Stops = RuleStop.Read,
+        Name = "names nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string NamesNothing = "SK3";
 
-    /// <summary>A polygon or lasso has fewer than 3 points, a polyline fewer than 2 points, or a circle or polyline
-    /// has a radius of 0 blocks or less.</summary>
-    /// <remarks>Either set the <c>radius</c> of the shape to more than 0, or add points to <c>vertices</c> until a
-    /// polygon has at least 3 and a polyline at least 2, or delete the shape from <c>shapes</c>.</remarks>
-    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain,
-        Name = "shape draws nothing", Group = CriteriaGroups.Ground)]
+    /// <summary>A shape lacks a field its kind reads, a polygon has fewer than 3 points, a polyline fewer than 2
+    /// points, or an ellipse or polyline has a radius of 0 blocks or less.</summary>
+    /// <remarks>Either set the missing field of the shape, or set its <c>radius</c> to more than 0, or add points to
+    /// <c>vertices</c> until it has at least 3, or delete the shape from <c>shapes</c>.</remarks>
+    [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read,
+        Name = "shape draws nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string DrawsNothing = "SK4";
 
     /// <summary>The floor of a shape is less than 0 blocks, or its top is more than 255 blocks, or its thickness is
@@ -151,7 +151,7 @@ public static class SketchRules
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, Name = "bend held back", Group = CriteriaGroups.Ground)]
     public const string BendHeldBack = "SK21";
 
-    /// <summary>The number of anchor heights of a shape is not the number of its points, or a rectangle or circle
+    /// <summary>The number of anchor heights of a shape is not the number of its points, or a rectangle or ellipse
     /// states any, or the frames, sides, points or enclosure of a shape cannot be read.</summary>
     /// <remarks>Either set the <c>anchor_heights</c> of the shape to <c>null</c>, or change the shape to a polygon
     /// with as many <c>vertices</c> as <c>anchor_heights</c>. Set <c>frames</c>, <c>sides</c>, <c>points</c> or
@@ -223,7 +223,7 @@ public static class SketchRules
         Name = "centre splits blocks", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string CentreSplitsBlocks = "SK39";
 
-    /// <summary>A polygon, lasso or rectangle has no area.</summary>
+    /// <summary>A polygon or rectangle has no area.</summary>
     /// <remarks>Either change the shape until it encloses an area, or delete the shape from
     /// <c>shapes</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain,

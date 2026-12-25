@@ -16,7 +16,7 @@ const square = { id: "s1", type: "rectangle", operation: "add", min_x: 0, min_z:
 const tree = { kind: "tree", id: "t1", x: 3, z: 4, seed: 1 };
 
 test("a shape only one side holds is added or removed, with the outline it has or had", () => {
-  const circle = { id: "c1", type: "circle", operation: "add", center_x: 20, center_z: 0, radius: 3 };
+  const circle = { id: "c1", type: "ellipse", operation: "add", center_x: 20, center_z: 0, radius: 3 };
   const overlay = diffOverlay(layout([square]), layout([circle]), null);
 
   const added = overlay.shapes.find(shape => shape.id === "c1");

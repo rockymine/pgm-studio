@@ -166,9 +166,8 @@ const unasked = {
   "outline-points": { leastPoints: "asked with withoutPoint", edgeCount: "asked with edgeNear" },
   polygon: { pointInPoly: "asked with polysOverlap" },
   polyline: { distance: "asked with lineLength", stepToward: "held in polyline.test.js" },
-  "region-convert": { sketchShapeToPgmRegion: "a change of form, and no screen uses it" },
   shape: {
-    CIRCLE_POINTS: "asked with toRing", BEZIER_SAMPLES: "asked with toRing", circleToRing: "asked with toRing", sampleBezierEdge: "asked with toRing",
+    ELLIPSE_POINTS: "asked with toRing", BEZIER_SAMPLES: "asked with toRing", ellipseToRing: "asked with toRing", radiiOf: "asked with toRing", sampleBezierEdge: "asked with toRing",
     SOLID_FOOTPRINTS: "held in solid-shape.test.js", SOLIDS_OF: "held in solid-shape.test.js", isSolid: "held in solid-shape.test.js",
     footprintOf: "held in solid-shape.test.js", asSolid: "C# changes no shape's kind", isAxisRect: "which grips the canvas draws",
     ringCentroid: "C# takes no mean of corners",
