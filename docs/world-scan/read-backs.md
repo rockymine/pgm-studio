@@ -463,8 +463,11 @@ it.
 kinds, every one a local predicate over the ground's top course, with a column a structure or a prop claims read
 as missing. Eight make a ground noisy: a `hole` is lower than all four neighbours, a `lone-block` higher than all
 eight, a `spur-tip` higher than three of four and an `indent` lower than three of four. A `ridge` or `trench` is
-one block wide along an axis, and a `finger` or `gully` is an arm one or two blocks wide that a 3×3 opening of its
-level removes.
+one block wide along an axis, and a `finger` or `gully` is an arm one or two blocks wide.
+
+**The read and the ground's fixes ask the same finders.** `SingleBlocks` finds the first four kinds and `NarrowArms`
+the other four, for the read as for `fix single blocks` and `fix contours`. The outline is no edge of an arm: ground
+two blocks wide where the board ends is what was drawn, and the read names no arm there.
 
 **Two kinds make a ground too regular.** A `straight-edge` is a terrace edge whose pair of heights holds for 8
 blocks along an axis, or whose corner holds for 6 cells along a diagonal (`GroundArtefacts.StraightRun`,
@@ -472,8 +475,8 @@ blocks along an axis, or whose corner holds for 6 cells along a diagonal (`Groun
 (`StairTreads`, `StairShortestTread`); a run of one-block treads is a 1:1 ramp, which an author asks for, so it is
 not counted. Cells of one kind that touch, corners included, are one artefact. A column on the board's outline,
 its fourth neighbour off the surface, is a `spur-tip` where it stands above its other three and an `indent` where it
-stands below them; every other kind needs all four neighbours, and a column beside one that is not ground is not
-judged, so nothing is found against a house.
+stands below them. No single block or arm is named beside a column that is not ground, so nothing is found against a
+house.
 
 **A `seam` is where ground two build steps laid meets at a step no walk takes.** Its cells are the upper columns of
 every block edge between two steps whose tops differ by more than `Step.MaxWalk`, the one step function the
@@ -503,7 +506,7 @@ was drawn, and the same edge laid by the land's mesh is the flat triangle it cam
 are one step, so the read cannot tell which of the two laid a spur.
 
 **`size` is the one number that sizes it.** A hole's depth, a lone block's height, how far a finger or gully stands
-proud, a straight edge's length in cells, a staircase's tread and a seam's step; 1 for the rest. `y` is the top block at the middle
+off the ground without it, a straight edge's length in cells, a staircase's tread and a seam's step; 1 for the rest. `y` is the top block at the middle
 cell, the one `column` names first. A symmetric board lists every artefact once per image, so `box` over the drawn
 half halves the list.
 

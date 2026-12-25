@@ -1407,7 +1407,7 @@ edit does. They run in this order:
   takes any raised arm under 3 blocks wide off its slice; the ground at or below each height is then grown and
   shrunk back, which fills any sunk arm as narrow. Every slice is smoothed by the same 3×3 square, so each still
   sits inside the one under it and the result is a ground again: grayscale opening, then closing
-  (`Build.Solve.ContourSmoothing`). The slices are smoothed whole, held ground among them, and only a column
+  (`Build.Solve.NarrowArms` finds the arms, `Clearing` takes them off, and the artefacts read asks the same finder). The slices are smoothed whole, held ground among them, and only a column
   the fixes may move takes its smoothed top: putting held ground back between the steps cuts new single blocks
   along its edges. A column off the board is no neighbour, so the outline is never an edge to shrink from. It takes the fingers,
   gullies, ridges and trenches one or two blocks wide, and it too leaves the height lines it smooths straighter.
