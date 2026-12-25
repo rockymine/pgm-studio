@@ -2,63 +2,46 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Solve;
 
-/// <summary>
-/// The staircase along the board's edge broken up. Where the outermost column and the one inside it stand level and
-/// climb along the edge together, each riser runs straight across both: a face two blocks wide, the edge's version of
-/// the even stairs. At every such riser the upper step gives way: on a step of <see cref="LongStep"/> rows or more both
-/// columns drop a block over half of it, at most <see cref="MostRows"/>, and the inner column of the row after, which
-/// moves the riser along the edge; on a shorter step the inner column of its first row drops, which sets the riser
-/// back a row behind the outline. A riser of one block before a step of one row is a slope and stays. The edge is a
-/// column whose neighbour on one side is off the surface.
-/// </summary>
+/// <summary>A riser two columns wide across the board's edge: the outermost column and the one inside it stand level under it and over it.</summary>
+/// <param name="First">The outermost column of the upper step's first row.</param>
+/// <param name="Inward">The side the board lies on.</param>
+/// <param name="Along">The side the edge climbs to.</param>
+/// <param name="Rows">The rows the upper step runs for along the edge.</param>
+public readonly record struct EdgeStrip(Column First, Side Inward, Side Along, int Rows)
+{
+    /// <summary>The outermost column of a row of the upper step, the first being 0.</summary>
+    public Column Outer(int row) => First.Toward(Along, row);
+
+    /// <summary>The column inside it.</summary>
+    public Column Inner(int row) => Outer(row).Toward(Inward);
+}
+
+/// <summary>The staircases along a board's edge, whose risers run straight across the two outermost columns.</summary>
 public static class EdgeStrips
 {
-    /// <summary>The most rows of a step both columns drop over.</summary>
-    public const int MostRows = 5;
-
-    /// <summary>The fewest rows a step runs for along the edge for its riser to be moved along: both columns drop over
-    /// half of it.</summary>
-    public const int LongStep = 4;
-
     private static readonly Side[] Outward = [Side.East, Side.West, Side.South, Side.North];
 
-    /// <summary>The columns that are lowered at a riser, each with its new top.</summary>
-    public static Dictionary<Column, int> Trim(
-        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
+    /// <summary>Every such riser but one of a single block under a step of one row, which is a slope.</summary>
+    /// <param name="tops">The course each column tops at; the board ends with it.</param>
+    public static IEnumerable<EdgeStrip> Of(IReadOnlyDictionary<Column, int> tops)
     {
-        var moves = new Dictionary<Column, int>();
-        void Lower(Column cell)
-        {
-            if (movable(cell) && tops.TryGetValue(cell, out var top))
-                moves[cell] = Math.Min(moves.GetValueOrDefault(cell, int.MaxValue), top - 1);
-        }
         foreach (var outward in Outward)
         {
-            Column In(Column cell) => cell.Toward(outward.Opposite());
-            bool Edge(Column cell) => tops.ContainsKey(cell) && !tops.ContainsKey(cell.Toward(outward));
-            // the height of a level pair at the edge, or null where the edge and its inner column differ
-            int? Pair(Column cell) =>
-                Edge(cell) && tops.TryGetValue(In(cell), out var inner) && tops[cell] == inner ? inner : null;
             var along = outward.Turned(Turn.Transpose);
             foreach (var step in new[] { along, along.Opposite() })
                 foreach (var below in tops.Keys)
                 {
-                    if (Pair(below) is not { } low) continue;
+                    if (LevelPair(below, outward) is not { } low) continue;
                     var above = below.Toward(step);
-                    if (Pair(above) is not { } high || high <= low) continue;
+                    if (LevelPair(above, outward) is not { } high || high <= low) continue;
                     var rows = 1;
-                    while (Pair(above.Toward(step, rows)) == high) rows++;
-                    if (rows == 1 && high - low == 1) continue;
-                    var both = rows >= LongStep ? Math.Min(MostRows, rows / 2) : 0;
-                    for (var row = 0; row < both; row++)
-                    {
-                        var cell = above.Toward(step, row);
-                        Lower(cell);
-                        Lower(In(cell));
-                    }
-                    if (both < rows) Lower(In(above.Toward(step, both)));
+                    while (LevelPair(above.Toward(step, rows), outward) == high) rows++;
+                    if (rows > 1 || high - low > 1) yield return new EdgeStrip(above, outward.Opposite(), step, rows);
                 }
         }
-        return moves;
+
+        int? LevelPair(Column cell, Side outward) =>
+            tops.TryGetValue(cell, out var top) && !tops.ContainsKey(cell.Toward(outward))
+            && tops.TryGetValue(cell.Toward(outward.Opposite()), out var inner) && inner == top ? top : null;
     }
 }

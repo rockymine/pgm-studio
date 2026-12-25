@@ -19,7 +19,7 @@ public static class GroundFixes
 
     private static readonly Fix Single = new("single blocks", (tops, movable, _) => Levelling.OfSingleBlocks(tops, movable));
     private static readonly Fix Contours = new("contours", (tops, movable, _) => Clearing.OfNarrowArms(tops, movable));
-    private static readonly Fix Strips = new("edge strips", (tops, movable, _) => EdgeStrips.Trim(tops, movable));
+    private static readonly Fix Strips = new("edge strips", (tops, movable, _) => EdgeShift.OfEdgeStrips(tops, movable));
     private static readonly Fix Walls = new("walls", (tops, movable, _) => Settling.OfSteepWalls(tops, movable));
     private static readonly Fix Corners = new("corners", (tops, movable, _) => Levelling.OfRightAngles(tops, movable));
     private static readonly Fix Creases = new("creases", (tops, movable, _) => EdgeShift.OfCreases(tops, movable));
