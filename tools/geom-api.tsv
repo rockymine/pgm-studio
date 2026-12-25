@@ -79,6 +79,7 @@ BodyOnSlope	A7	How a body lies on ground that rises evenly, its rise stated in b
 BodyOnSlope.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at in a column, course 0 at the origin.	
 BodyOnSlope.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
+CatmullRom.Spaced(IReadOnlyList<double[]>,double)	O9	The curve of Spline with a sample about every step blocks, two or more to a segment.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 Centreline	O8	The dense curve a drawn open chain of points is read as.	
 Centreline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
