@@ -735,16 +735,44 @@ internal sealed class XRayReadEndpoint(MapRepository repo, MapReader reader, Map
     {
         Get("/map/{slug}/render/xray");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("render/xray"));
-        Description(b => b.Png().AlsoText().Refuses(400, 404, 422).Reads(Stage, Corner, Cube, Framing));
+        Description(b => b.Png().AlsoText().Refuses(400, 404, 422).Reads(Stage, Corner, Cube, Framing, Mold, Upside));
     }
 
-    protected override string Empty => Box is null ? "the board has no roofed void" : base.Empty;
+    private static QueryWord Mold => new("mold",
+        "Draw only the blocks that were taken away, as solid cubes, each piece in its own colour: `all`, or one piece "
+        + "with its copies by its name, as `shape:stair` or `carve:adit`, or one copy with its number, as `shape:stair#1`. `?format=text` answers their numbers.");
 
-    protected override byte[]? Draw(BuiltRead read) =>
-        BoardIsometric.XRay(read.Built.World, LaidColumns.Ground(read.Built), Quarter, Scale, read.Name, Box)?.Png;
+    private static QueryWord Upside => new("upside",
+        "With `mold`, draw it upside down, so that a floor is seen.", Value: QueryValue.Flag);
+
+    private string? Asked => Query<string?>("mold", isRequired: false) is { Length: > 0 } asked ? asked : null;
+
+    protected override string Empty => Asked is not null ? "no block was taken away there"
+        : Box is null ? "the board has no roofed void" : base.Empty;
+
+    private static IReadOnlyList<(PieceId Piece, IReadOnlyCollection<BlockPlace> Blocks)> Taken(BuiltRead read, string asked)
+    {
+        var removed = Losses.Of(read.Built.Provenance).Where(loss => loss.How == PgmStudio.Measures.Taken.Removed)
+            .GroupBy(loss => loss.By.Piece)
+            .Select(piece => (Piece: piece.Key, Blocks: (IReadOnlyCollection<BlockPlace>)piece.SelectMany(loss => loss.Blocks).ToHashSet()))
+            .OrderBy(piece => piece.Piece.Identity.ToString(), StringComparer.Ordinal).ThenBy(piece => piece.Piece.Image).ToList();
+        if (asked == "all") return removed;
+        var whole = removed.Where(piece => $"{piece.Piece.Kind}:{piece.Piece.Unit}" == asked).ToList();
+        var named = whole.Count > 0 ? whole : removed.Where(piece => piece.Piece.ToString() == asked).ToList();
+        return named.Count > 0 ? named : throw new ArgumentException(
+            $"`mold` '{asked}' is not a piece that took a block: {string.Join(", ", removed.Select(piece => piece.Piece.Stated))}");
+    }
+
+    protected override byte[]? Draw(BuiltRead read) => Asked is { } asked
+        ? BoardIsometric.Mold([.. Taken(read, asked).GroupBy(piece => piece.Piece.Identity)
+            .Select(copies => (IReadOnlyCollection<BlockPlace>)[.. copies.SelectMany(piece => piece.Blocks)])], Quarter, Scale, read.Name, Query<bool?>("upside", isRequired: false) == true, Box)
+        : BoardIsometric.XRay(read.Built.World, LaidColumns.Ground(read.Built), Quarter, Scale, read.Name, Box)?.Png;
 
     protected override string? Text(BuiltRead read)
     {
+        if (Asked is { } asked)
+            return Taken(read, asked) is { Count: > 0 } taken
+                ? BoardIsometric.MoldText([.. taken.Select(piece => (piece.Piece.Stated, piece.Blocks))]) : null;
         var (cavities, blocks) = BoardIsometric.Scan(read.Built.World, LaidColumns.Ground(read.Built));
         return blocks == 0 ? null : BoardIsometric.VoidText(cavities, blocks);
     }

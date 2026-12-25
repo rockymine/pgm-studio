@@ -95,7 +95,8 @@ public static class WorldReadCatalog
             + "a chamber, a tunnel, a house's rooms, the shade under a crown. `corner` and `box` frame it as they "
             + "do the isometric. `?format=text` answers the void scan the picture is drawn from: every roofed "
             + "void, largest first, its size, its bounds and whether any air reaching the sky reaches it — a "
-            + "SEALED void is a space nothing can walk into.",
+            + "SEALED void is a space nothing can walk into. `?mold=all`, or `?mold=<piece>`, draws only the blocks "
+            + "that were taken away, solid and one colour for each piece, and `upside=true` turns it over.",
             "The voids are found over the whole board before a box frames the drawing, so a void the box cuts "
             + "is still the void it is. The text scan names every roofed void, a building's included; a board "
             + "with no underground has no x-ray picture."),
