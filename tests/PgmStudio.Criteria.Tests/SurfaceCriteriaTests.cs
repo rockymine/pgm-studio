@@ -60,6 +60,29 @@ public sealed class SurfaceCriteriaTests
     }
 
     [Test]
+    public async Task A_rule_with_nothing_to_measure_is_not_judged_and_one_that_is_met_keeps_its_number()
+    {
+        var space = Field(Blocks.Stone);
+        await Assert.That(Judge.Ask(space, SurfaceCriteria.SnowShallow)).IsEmpty();
+
+        for (var y = 10; y <= 11; y++) space.World!.SetBlock(3, y, 3, Blocks.SnowBlock);
+        var met = Judge.Ask(space, SurfaceCriteria.SnowShallow).Single();
+
+        await Assert.That(met.Met).IsTrue();
+        await Assert.That(met.Measured).IsEqualTo(2);
+        await Assert.That(met.Reported().Message).Contains("Measured 2, held to ");
+    }
+
+    [Test]
+    public async Task A_rule_met_because_nothing_breaks_it_says_none_was_found()
+    {
+        var met = Judge.Ask(Field(Blocks.Stone), GroundCriteria.GroundJoinsWithoutLip).Single();
+
+        await Assert.That(met.Met).IsTrue();
+        await Assert.That(met.Reported().Message).Contains("None found, held to ");
+    }
+
+    [Test]
     [Arguments(6, true)]
     [Arguments(5, false)]
     public async Task Shared_ground_in_a_teams_colour_past_the_limit_is_a_fault(int columns, bool faulty)

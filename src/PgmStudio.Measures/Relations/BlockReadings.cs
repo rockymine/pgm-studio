@@ -38,9 +38,11 @@ internal static class BlockReadings
     {
         if (BlockGroups.Named(against?.Word) is not { } group) return BuiltReadings.Height(space, subject, against, broken);
         if (space is not { World: not null, Surface: not null }) return null;
-        return Extent.Runs(space, group) is { Count: > 0 } runs && runs.Where(run => run.Count >= broken).ToList() is { Count: > 0 } high
+        if (Extent.Runs(space, group) is not { Count: > 0 } runs) return null;
+        var high = runs.Where(run => run.Count >= broken).ToList();
+        return high.Count > 0
             ? [new(Value: high.Max(run => run.Count), Where: [.. high.Select(run => run.At)], Says: $"{high.Max(run => run.Count)} blocks of {group.Name} over each other, {high.Count} columns past the limit")]
-            : [];
+            : [new(Value: runs.Max(run => run.Count))];
     }
 
     private static IEnumerable<Reading>? Shared(IReadOnlyList<BlockRead> blocks, Func<BlockRead, bool> holds, Other? against, IReadOnlyList<BlockRead> named)

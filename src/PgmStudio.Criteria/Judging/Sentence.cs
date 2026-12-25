@@ -1,3 +1,4 @@
+using System.Globalization;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
@@ -14,6 +15,9 @@ internal static class Sentence
         var parts = new List<string> { $"{judgement.Criterion.Name} {verb} {judgement.Subject.Stated}{(judgement.Says is { } says ? $": {says}" : "")}." };
         var causes = judgement.Causes ?? [];
         if (blocks is not null && !causes.Any(cause => cause.At is not null)) parts.Add(Where(blocks));
+        if (judgement is { Met: true, Criterion.Limits: [var limit, ..] })
+            parts.Add(judgement.Measured is { } value ? string.Create(CultureInfo.InvariantCulture, $"Measured {value:0.##}, held to {limit.Spoken}.")
+                : $"None found, held to {limit.Spoken}.");
         if (!judgement.Met)
         {
             if (causes.Count > 0) parts.Add($"Cause: {Because(causes)}.");

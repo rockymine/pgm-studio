@@ -128,8 +128,8 @@ public sealed class LayoutCriteriaTests
     public async Task A_front_line_is_held_to_its_own_width_and_to_its_share_of_the_side(int zone, bool wideEnough, bool shareEnough)
     {
         var space = BoardTestSupport.DrawnSpace(Facing(zone), 1);
-        await Assert.That(Judged(space, LayoutCriteria.FrontLineNarrow)).IsEqualTo((wideEnough, wideEnough ? null : zone));
-        await Assert.That(Judged(space, LayoutCriteria.FrontLineShare)).IsEqualTo((shareEnough, shareEnough ? null : Math.Round(zone / 60.0, 3)));
+        await Assert.That(Judged(space, LayoutCriteria.FrontLineNarrow)).IsEqualTo((wideEnough, (double?)zone));
+        await Assert.That(Judged(space, LayoutCriteria.FrontLineShare)).IsEqualTo((shareEnough, (double?)Math.Round(zone / 60.0, 3)));
     }
 
     // Two islands of two teams with two arms each toward the other: 10 blocks and the stated width, half turned or mirrored.
@@ -154,7 +154,7 @@ public sealed class LayoutCriteriaTests
     public async Task The_sides_of_two_teams_lie_fifteen_to_forty_blocks_apart(int gap, bool met)
     {
         var space = BoardTestSupport.DrawnSpace(Facing(30, gap), 1);
-        await Assert.That(Judged(space, LayoutCriteria.TeamGapWidth)).IsEqualTo((met, met ? null : gap));
+        await Assert.That(Judged(space, LayoutCriteria.TeamGapWidth)).IsEqualTo((met, (double?)gap));
         await Assert.That(CriteriaCatalogue.Judge(space, LayoutCriteria.VoidHop)).IsEmpty();
     }
 
@@ -168,10 +168,10 @@ public sealed class LayoutCriteriaTests
             .Land(-30, 10, 30, minZ, 9).Land(-30, minZ, minX, minZ + across, 9).Land(minX + along, minZ, 30, minZ + across, 9).Land(-30, minZ + across, 30, 60, 9)
             .Spawn(new Rectangle(-4, 50, 4, 58), new Pt(0, 9, 54), 180, Side.North)
             .Build(new Rectangle(-15, -10, 15, 10));
-        await Assert.That(Judged(BoardTestSupport.DrawnSpace(board, 1), LayoutCriteria.HoleWidth)).IsEqualTo((met, met ? null : across));
+        await Assert.That(Judged(BoardTestSupport.DrawnSpace(board, 1), LayoutCriteria.HoleWidth)).IsEqualTo((met, (double?)across));
     }
 
-    // Whether the one judgement is met, and what it measured where it is not.
+    // Whether the one judgement is met, and what it measured.
     private static (bool Met, double? Measured) Judged(Space space, Criterion criterion)
     {
         var judged = CriteriaCatalogue.Judge(space, criterion).Single();

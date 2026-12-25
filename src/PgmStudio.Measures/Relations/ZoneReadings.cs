@@ -72,7 +72,7 @@ internal static class ZoneReadings
         ];
     }
 
-    internal static IEnumerable<Reading>? OpenFront(Space space, Subject subject, Other? against, int broken) => StraightFronts.Of(space)?.Select(front =>
+    internal static IEnumerable<Reading>? OpenFront(Space space, Subject subject, Other? against, int broken) => StraightFronts.Of(space) is not { Count: > 0 } fronts ? null : fronts.Select(front =>
         new Reading(Value: front.Open.Count, Where: [.. (front.Open.IsEmpty ? Columns.Of(front.Coast) : front.Open).Select(space.OverGround)], Subject: Subject.Map,
             Says: $"the straight coast from ({front.Coast.MinX}, {front.Coast.MinZ}) to ({front.Coast.LastX}, {front.Coast.LastZ}) is {Wording.Count(front.Coast.Area, "block")} long, "
                 + $"and {Wording.Count(front.Open.Count, "block")} of it in a row face land across no zone"));

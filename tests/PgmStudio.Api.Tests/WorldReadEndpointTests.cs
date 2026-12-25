@@ -474,7 +474,10 @@ public sealed class WorldReadEndpointTests
         foreach (var criterion in PgmStudio.Criteria.BlockCriteria.All)
             await Assert.That(judged).Contains(criterion.Name);
         foreach (var criterion in every.GetProperty("criteria").EnumerateArray())
+        {
             await Assert.That(every.GetProperty("met").EnumerateArray().Count(report => report.GetProperty("name").GetString() == criterion.GetProperty("name").GetString())).IsEqualTo(criterion.GetProperty("met").GetInt32());
+            await Assert.That(criterion.GetProperty("nothingToJudge").GetBoolean()).IsEqualTo(!judged.Contains(criterion.GetProperty("name").GetString()!));
+        }
 
         var failing = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/criteria?limit=1");
         await Assert.That(failing.TryGetProperty("met", out _)).IsFalse();
@@ -483,7 +486,10 @@ public sealed class WorldReadEndpointTests
 
         var text = await client.GetAsync($"/api/map/{slug}/criteria?format=text");
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
-        await Assert.That(await text.Content.ReadAsStringAsync()).Contains("judgements fail over");
+        var lines = await text.Content.ReadAsStringAsync();
+        await Assert.That(lines).Contains("judgements fail over");
+        await Assert.That(lines).Contains(": nothing to judge");
+        await Assert.That(await client.GetStringAsync($"/api/map/{slug}/criteria?met=1&format=text")).Contains("\n  met ");
     }
 
     [Test]

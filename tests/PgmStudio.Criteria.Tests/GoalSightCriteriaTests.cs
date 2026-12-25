@@ -133,11 +133,12 @@ public sealed class GoalSightCriteriaTests
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task A_goal_or_wool_room_in_the_open_meets_every_criterion_once(bool room)
+    public async Task A_goal_or_wool_room_in_the_open_meets_every_criterion_once_and_one_not_raised_is_not_asked_of_its_platform(bool room)
     {
         var judged = Asked(Strip(room ? Room : Monument), room);
         await Assert.That(Failed(judged)).IsEmpty();
-        await Assert.That(judged.Select(judgement => judgement.Criterion)).IsEquivalentTo(room ? GoalSightCriteria.OfRooms : GoalSightCriteria.All);
+        await Assert.That(judged.Select(judgement => judgement.Criterion))
+            .IsEquivalentTo((room ? GoalSightCriteria.OfRooms : GoalSightCriteria.All).Where(criterion => criterion.Name != GoalSightCriteria.GoalStandsLow.Name));
     }
 
     [Test]
@@ -157,8 +158,8 @@ public sealed class GoalSightCriteriaTests
     [Arguments(6, true)]
     public async Task A_goal_raised_high_needs_level_ground_beside_it(int rise, bool met)
     {
-        var judged = Asked(Strip(Monument, half: 6, rise)).Single(judgement => judgement.Criterion == GoalSightCriteria.GoalStandsLow);
-        await Assert.That(judged.Met).IsEqualTo(met);
-        if (!met) await Assert.That(judged.Measured!.Value).IsLessThan(GoalSightCriteria.PlatformLeast);
+        var judged = Asked(Strip(Monument, half: 6, rise)).SingleOrDefault(judgement => judgement.Criterion == GoalSightCriteria.GoalStandsLow);
+        await Assert.That(judged is null or { Met: true }).IsEqualTo(met);
+        if (!met) await Assert.That(judged!.Measured!.Value).IsLessThan(GoalSightCriteria.PlatformLeast);
     }
 }

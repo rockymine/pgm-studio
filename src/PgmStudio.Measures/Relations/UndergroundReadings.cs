@@ -29,7 +29,8 @@ internal static class UndergroundReadings
 
     internal static IEnumerable<Reading>? Rim(Space space, Subject map, Other? against, int broken) =>
         space is not { World: { } world, Layout.Enclosures: { } enclosures } ? null
-        : enclosures.Where(enclosure => enclosure.Whole).Select(enclosure =>
+        : enclosures.Where(enclosure => enclosure.Whole).ToList() is not { Count: > 0 } whole ? null
+        : whole.Select(enclosure =>
         {
             var (bare, open) = EnclosureRims.Missing(world, enclosure);
             return new Reading(Value: bare.Count + open.Count, Where: Ordered(bare.Concat(open)), Subject: Subject.Region(enclosure.Id),
@@ -39,14 +40,11 @@ internal static class UndergroundReadings
 
     private static IEnumerable<Reading>? Platformed(Space space, Func<Platform, (IReadOnlyList<BlockRead> Found, string Says)> read) =>
         space is not { World: not null, Standing.Intent: { } intent } ? null
-        :
-        [
-            .. from goal in intent.Destroyables ?? []
-               let platform = Platforms.Of(space, goal)
-               where platform is not null
-               let found = read(platform)
-               select new Reading(Value: found.Found.Count, Where: Ordered(found.Found), Subject: Subject.Region(goal.GoalName), Says: found.Says),
-        ];
+        : (from goal in intent.Destroyables ?? []
+           let platform = Platforms.Of(space, goal)
+           where platform is not null
+           let found = read(platform)
+           select new Reading(Value: found.Found.Count, Where: Ordered(found.Found), Subject: Subject.Region(goal.GoalName), Says: found.Says)).ToList() is { Count: > 0 } readings ? readings : null;
 
     private static IReadOnlyList<BlockPlace> Ordered(IEnumerable<BlockRead> blocks) =>
         [.. blocks.Select(block => block.At).OrderBy(at => at.Column).ThenBy(at => at.Y)];

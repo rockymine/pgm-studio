@@ -331,7 +331,8 @@ public sealed record CriteriaReadDto(IReadOnlyList<CriterionMetDto> Criteria, IR
 /// <summary>One criterion the map is judged by; <c>GET /api/rules</c> says what it asks.</summary>
 /// <param name="Name">The criterion's name.</param>
 /// <param name="Met">How many subjects meet it.</param>
-public sealed record CriterionMetDto(string Name, int Met);
+/// <param name="NothingToJudge">Whether the map holds nothing for it to judge.</param>
+public sealed record CriterionMetDto(string Name, int Met, bool NothingToJudge);
 
 /// <summary>One of a criterion's limits.</summary>
 /// <param name="Name">The limit's name.</param>

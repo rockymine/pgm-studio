@@ -9,7 +9,7 @@ namespace PgmStudio.Criteria;
 /// <summary>Judges any criterion by the subject, the measure and the limits it states.</summary>
 public static class Judge
 {
-    /// <summary>One judgement for each subject measured, met or not; one the space cannot answer for gives none.</summary>
+    /// <summary>One judgement for each reading of a subject, or one of nothing to judge; none where the space cannot answer.</summary>
     public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) => Ask(space, criterion, only, found: []);
 
     /// <summary>The same judgements with neither causes nor suggestions.</summary>
@@ -52,7 +52,9 @@ public static class Judge
     {
         var subject = reading.Subject ?? asked;
         var broken = reading.Value is { } value ? criterion.Limits.FirstOrDefault(limit => limit.Outside(value) > 0) : null;
-        if (reading.Holds && broken is null) return reading.Subject is null ? criterion.Judged(subject, true, []) : criterion.Judged(subject, true, reading.Where ?? [], reading.Says);
+        if (reading.Holds && broken is null)
+            return (reading.Subject is null ? criterion.Judged(subject, true, []) : criterion.Judged(subject, true, reading.Where ?? [], reading.Says))
+                with { Measured = reading.Value };
         var where = reading.Where ?? Own(space, subject);
         return criterion.Judged(subject, false, where, broken is null ? reading.Says : $"{reading.Says}, {broken.Words}") with
         {
