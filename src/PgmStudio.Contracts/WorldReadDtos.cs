@@ -148,28 +148,28 @@ public sealed record WalkClimbDto(int Degrees, int[] From, int[] To);
 /// <param name="To">Where it ends, as <c>[x, y, z]</c>.</param>
 public sealed record WalkNarrowDto(int Breadth, int[] From, int[] To);
 
-/// <summary>How one goal is found (<c>GET /api/map/{slug}/goals</c>).</summary>
+/// <summary>How one goal is found (<c>GET /api/map/{slug}/goals</c>); without a seat nothing else is measured.</summary>
 /// <param name="Kind"><c>monument</c>, <c>core</c>, <c>wool room</c>, <c>control point</c> or <c>flag</c>.</param>
 /// <param name="Name">The goal's own name.</param>
 /// <param name="Owner">The defending team; empty for a goal nobody owns.</param>
-/// <param name="Box">Looked for: <c>[minX, minY, minZ, maxX, maxY, maxZ]</c>, max exclusive.</param>
-/// <param name="Seat">Way's end; null with no ground within 4 blocks, nothing else measured.</param>
-/// <param name="SkyWalk">Walking blocks to open sky, or null where unreachable.</param>
-/// <param name="Roof">What roofs the seat, as <c>[x, y, z]</c>, or null.</param>
-/// <param name="RoofBy">The build step that laid the roof block, or null.</param>
-/// <param name="Locations">How many locations lie within 48 blocks of walking.</param>
-/// <param name="SeenFrom">The share of those locations that see the goal, 0 to 1.</param>
-/// <param name="HiddenBy">The build step hiding the goal most from them, or null.</param>
+/// <param name="Box"><c>[minX, minY, minZ, maxX, maxY, maxZ]</c> looked for; each max exclusive.</param>
+/// <param name="Seat">Way's end <c>[x, y, z]</c>; null with no ground within 4.</param>
+/// <param name="SkyWalk">Walking blocks to nearest open sky, or null where none reachable.</param>
+/// <param name="Roof">Block over the seat <c>[x, y, z]</c>; null under open sky.</param>
+/// <param name="RoofBy">Build step that laid the roof, or null where unrecorded.</param>
+/// <param name="Locations">How many locations lie within 48 blocks of walking distance.</param>
+/// <param name="SeenFrom">Share of those locations whose eye sees the goal, 0 to 1.</param>
+/// <param name="HiddenBy">Build step that laid most blocks hiding it from them, or null.</param>
 /// <param name="Journeys">Every spawn's way to the goal, attackers first.</param>
-/// <param name="Ways">The ways into the ground within 4 blocks, widest first.</param>
-/// <param name="Faces">A wool room's four faces; null for every other kind.</param>
-/// <param name="SkyWay">The walk out to open sky; null without <c>stations</c>.</param>
-/// <param name="Crowded">Crowded share of the space round the box, or null.</param>
-/// <param name="CrowdedBy">The build step that laid most of that space, or null.</param>
-/// <param name="Rise">Median drop from the seat to the surrounding ground, or null.</param>
-/// <param name="FallenShare">Share of columns more than a scramble under the seat.</param>
+/// <param name="Ways">Ways into the ground within 4 blocks of the box, widest first.</param>
+/// <param name="Faces">A wool room's four faces and void shares; else null.</param>
+/// <param name="SkyWay">Stations from seat to open sky; null unless asked with <c>stations</c>.</param>
+/// <param name="Crowded">Crowded share round the box, itself left out; null without seat.</param>
+/// <param name="CrowdedBy">Build step that laid most blocks in that space, or null.</param>
+/// <param name="Rise">Median drop below seat over columns with ground; null without seat.</param>
+/// <param name="FallenShare">Share of those columns, void included, over a scramble below seat.</param>
 /// <param name="VoidShare">The share of those columns with no ground.</param>
-/// <param name="Platform">Columns with ground about level with the seat.</param>
+/// <param name="Platform">Count of those columns with ground within a step of seat.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
     int[]? Roof, string? RoofBy, int Locations, double SeenFrom, string? HiddenBy,
     IReadOnlyList<GoalJourneyDto> Journeys, IReadOnlyList<GoalWayDto> Ways, IReadOnlyList<RoomFaceDto>? Faces,
@@ -194,16 +194,16 @@ public sealed record GoalWayDto(int Width, int[] Middle, bool Bridged);
 /// <param name="Attacks">False where the team defends it; true on a neutral goal.</param>
 /// <param name="From">The start, as <c>[x, y, z]</c>.</param>
 /// <param name="Length">Blocks of walking distance.</param>
-/// <param name="SeenAhead">Share of the way behind when first seen ahead, or null.</param>
+/// <param name="SeenAhead">Share walked when an eye facing ahead first sees it, or null.</param>
 /// <param name="SeenTurningRound">The same for an eye looking in every direction, or null.</param>
-/// <param name="Roofed">The share of the way's locations with something solid overhead.</param>
-/// <param name="SkySwitches">How many times the way passes between sky and roof.</param>
-/// <param name="HiddenBy">The build step hiding the goal most on the way, or null.</param>
-/// <param name="Crowded">The crowded share of each station's space, averaged.</param>
-/// <param name="MostCrowded">The most crowded station, as <c>[x, y, z]</c>.</param>
-/// <param name="Climb">The way's steepest climb, or null where it never climbs.</param>
+/// <param name="Roofed">The share of the way's locations with something solid over them.</param>
+/// <param name="SkySwitches">Times the way passes between open sky and a roof.</param>
+/// <param name="HiddenBy">Build step that laid most hiding blocks on the way, or null.</param>
+/// <param name="Crowded">The crowded share of each station's space, averaged over the way.</param>
+/// <param name="MostCrowded">Station with the most crowded space, as <c>[x, y, z]</c>.</param>
+/// <param name="Climb">Steepest climb, shaped as the walk read's; null where none.</param>
 /// <param name="Narrowest">The way's narrowest stretch, read off its stations' breadths.</param>
-/// <param name="Stations">Every station in order; null without <c>stations</c>.</param>
+/// <param name="Stations">Every station in order; null unless asked for with <c>stations</c>.</param>
 public sealed record GoalJourneyDto(string Team, bool Attacks, int[] From, int Length, double? SeenAhead,
     double? SeenTurningRound, double Roofed, int SkySwitches, string? HiddenBy, double Crowded,
     int[] MostCrowded, WalkClimbDto? Climb, WalkNarrowDto? Narrowest, IReadOnlyList<GoalStationDto>? Stations = null);
