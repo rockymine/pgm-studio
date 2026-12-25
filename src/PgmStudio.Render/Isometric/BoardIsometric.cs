@@ -138,7 +138,7 @@ public static class BoardIsometric
 
     /// <summary>What was taken away, solid, one colour an entry.</summary>
     /// <returns>The picture, or null where the box holds no block.</returns>
-    /// <param name="removed">The blocks each piece took away, a piece and its copies as one entry.</param>
+    /// <param name="removed">The blocks each piece and its copies took away.</param>
     /// <param name="quarter">Which of <see cref="Corners"/> the camera stands at.</param>
     /// <param name="scale">Half a cube's width in pixels.</param>
     /// <param name="upsideDown">Whether the lowest block is drawn highest.</param>
