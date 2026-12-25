@@ -231,6 +231,7 @@ EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect'
 Ellipse	A7	An ellipse on the plan: a centre, two radii, a turn and whether its rim counts.	
 Ellipse.Circle(double,double,double,bool)	A7	The circle about a centre.	
 Ellipse.HalfChord(double,double)	A7	Half the length of a circle chord across from the centre.	
+Ellipse.Bounds	A7	The box round the ellipse as it is turned.	
 Ellipse.Contains(double,double)	A7	Whether the ellipse holds the point.	
 Ellipse.Contains(double,double,double,bool)	A7	Whether a circle about the origin holds the point, on the plan or in a section.	
 Ellipse.Out(double,double)	A7	How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.	
@@ -361,6 +362,7 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 Polygon	A7	Polygon-ring primitives shared across the runtimes.	
+Polygon.Centroid(IReadOnlyList<double[]>)	O7	The middle of the area inside ring; the mean of its corners where it has none.	
 Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Row by row from the lowest corner, whether each cell centre passes Contains.	
 Polygon.Contains(IReadOnlyList<IReadOnlyList<double>>,double,double)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
 Polygon.SegmentsCross(IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>)	A7	Whether segments a→b and c→d properly cross — each straddles the other's line.	
@@ -435,8 +437,10 @@ Shape.Area(IReadOnlyList<double[]>)	A7	The inside of ring, as given.
 Shape.Axes	A7	The centre, radii and turn of an ellipse; null for every other shape.	
 Shape.BezierSamples	A7	Points sampled on each curved edge of a polygon, its end excluded.	
 Shape.Body	A7	The body of a solid; null for every other kind.	
+Shape.Bounds	A7	The box round an area, or round a line's points and its half-width past them.	
 Shape.Cells()	A7	The columns the shape covers, each tested at its centre; a line's are its Hits.	
 Shape.Centreline()	A7	The columns a line's centreline runs through, from its first end to its last.	
+Shape.Centre	A7	An ellipse's centre, the middle of any other area, or the place half way along a line.	
 Shape.Circle(double,double,double)	A7	The circle about a centre: an ellipse whose radii agree.	
 Shape.Ellipse(double,double,double,double,double)	A7	The ellipse about a centre, its x radius turned turnDegrees from east toward south, its ring points on whole blocks.	
 Shape.EllipsePoints	A7	Points round an ellipse's outline.	
@@ -464,6 +468,7 @@ Shape.Points	A7	The points it was drawn through: a point's one, a line's centrel
 Shape.Polygon(IReadOnlyList<double[]>,Func<int,(double[]?In,double[]?Out)>?)	A7	The polygon through corners, each edge curved where handles gives it a handle.	
 Shape.Rectangle(double,double,double,double)	A7	The rectangle between two corners, its ring from the low corner round.	
 Shape.Tops	A7	The highest course a loft's surface reaches in each column it covers.	
+Shape.Turned(Turn,double,double)	A7	The shape after a turn about a centre, its heights kept; for a line of one width or an area.	
 ShapeContact	O1	How two shapes on one grid touch: apart, at a single corner, along an edge, or sharing ground.	
 ShapeContact.Apart	O1	No column of either touches the other, with at least one column of gap between them.	
 ShapeContact.Corner	O1	They meet at corners only, so every step between them is diagonal.	

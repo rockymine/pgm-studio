@@ -245,9 +245,9 @@ public sealed class MaskAreaTests
         var smooth = line.Smoothed(0.5);
 
         await Assert.That(smooth.Scale).IsEqualTo(2);
-        await Assert.That(smooth.Points.Count).IsGreaterThan(line.Points.Count);
-        foreach (var (x, z) in line.Points)
-            await Assert.That(smooth.E(x, z)).IsEqualTo(0).Within(1e-9);
+        await Assert.That(smooth.Line!.Points.Count).IsGreaterThan(line.Line!.Points.Count);
+        foreach (var point in line.Line!.Points)
+            await Assert.That(smooth.E(point[0], point[1])).IsEqualTo(0).Within(1e-9);
         await Assert.That(smooth.E(10, 0)).IsEqualTo(0).Within(1e-9);
     }
 }

@@ -138,6 +138,39 @@ public sealed class Shape
     public static Shape Polygon(IReadOnlyList<double[]> corners, Func<int, (double[]? In, double[]? Out)>? handles = null)
         => new(ShapeKind.Area, corners, handles: handles is null ? null : [.. Enumerable.Range(0, corners.Count).Select(handles)]);
 
+    /// <summary>The shape after a turn about a centre, its heights kept; for a line of one width or an area.</summary>
+    public Shape Turned(Turn turn, double centreX, double centreZ)
+    {
+        if (Kind is not (ShapeKind.Line or ShapeKind.Area) || _widths is not null)
+            throw new InvalidOperationException("Only a line of one width or an area is turned.");
+        double[] At(double[] point)
+        {
+            var (x, z) = turn.About(point[0], point[1], centreX, centreZ);
+            return [x, z, .. point[2..]];
+        }
+        return new(Kind, [.. Points.Select(At)], halfWidth: HalfWidth, axes: Axes?.Turned(turn, centreX, centreZ), ends: _ends,
+                   handles: [.. _handles.Select(handle => (handle.In is null ? null : At(handle.In), handle.Out is null ? null : At(handle.Out)))]);
+    }
+
+    /// <summary>An ellipse's centre, the middle of any other area, or the place half way along a line.</summary>
+    public (double X, double Z) Centre => Kind switch
+    {
+        ShapeKind.Line => PointAlong(Arcs[^1] / 2),
+        ShapeKind.Area => Axes is { } axes ? (axes.CentreX, axes.CentreZ) : PgmStudio.Geom.Polygon.Centroid(Outline),
+        _ => throw new InvalidOperationException("Only a line or an area has a centre."),
+    };
+
+    /// <summary>The box round an area, or round a line's points and its half-width past them.</summary>
+    public Geom.Rectangle Bounds => Kind switch
+    {
+        ShapeKind.Line => Around(Points).Grown(HalfWidth),
+        ShapeKind.Area => Axes?.Bounds ?? Around(Outline),
+        _ => throw new InvalidOperationException("Only a line or an area has bounds."),
+    };
+
+    private static Geom.Rectangle Around(IReadOnlyList<double[]> points) =>
+        PgmStudio.Geom.Rectangle.Around(points.Select(point => (point[0], point[1])));
+
     private IReadOnlyList<double[]> CornerRing()
     {
         if (_handles.Count == 0) return Points.All(corner => corner.Length == 2) ? Points : [.. Points.Select(corner => corner[..2])];
@@ -174,7 +207,7 @@ public sealed class Shape
         if (Kind != ShapeKind.Line) throw new InvalidOperationException("Only a line has hits.");
         if (Points.Count < 2 || HalfWidth <= 0 || Polyline.Length(Points) <= 0) return [];
         var reach = HalfWidth * 2 + 2;
-        var (minX, minZ, maxX, maxZ) = PgmStudio.Geom.Rectangle.Around(Points.Select(point => (point[0], point[1])));
+        var (minX, minZ, maxX, maxZ) = Around(Points);
         var found = new List<(int X, int Z, PolylineHit Hit)>();
         for (var z = (int)Math.Floor(minZ - reach); z <= (int)Math.Ceiling(maxZ + reach); z++)
         for (var x = (int)Math.Floor(minX - reach); x <= (int)Math.Ceiling(maxX + reach); x++)
@@ -330,7 +363,7 @@ public sealed class Shape
     public static IEnumerable<Column> Inside(IReadOnlyList<double[]> ring)
     {
         if (ring.Count < 3) yield break;
-        var (minX, minZ, maxX, maxZ) = PgmStudio.Geom.Rectangle.Around(ring.Select(point => (point[0], point[1])));
+        var (minX, minZ, maxX, maxZ) = Around(ring);
         int x0 = (int)Math.Floor(minX), x1 = (int)Math.Ceiling(maxX) - 1;
         int z0 = (int)Math.Floor(minZ), z1 = (int)Math.Ceiling(maxZ) - 1;
         var inside = PgmStudio.Geom.Polygon.CentresInside([.. ring], x0, z0, x1, z1);

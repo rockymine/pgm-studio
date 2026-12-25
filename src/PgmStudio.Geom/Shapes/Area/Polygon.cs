@@ -60,6 +60,22 @@ public static class Polygon
         return inside;
     }
 
+    /// <summary>The middle of the area inside <paramref name="ring"/>; the mean of its corners where it has none.</summary>
+    public static (double X, double Z) Centroid(IReadOnlyList<double[]> ring)
+    {
+        double twiceArea = 0, sumX = 0, sumZ = 0;
+        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        {
+            var cross = ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+            twiceArea += cross;
+            sumX += (ring[j][0] + ring[i][0]) * cross;
+            sumZ += (ring[j][1] + ring[i][1]) * cross;
+        }
+        return Math.Abs(twiceArea) < 1e-9
+            ? (ring.Average(corner => corner[0]), ring.Average(corner => corner[1]))
+            : (sumX / (3 * twiceArea), sumZ / (3 * twiceArea));
+    }
+
     /// <summary>Whether the closed polyline <paramref name="ring"/> crosses itself; two edges that only touch do not cross.</summary>
     public static bool SelfIntersects(IReadOnlyList<IReadOnlyList<double>> ring) => SelfCrossing(ring) is not null;
 

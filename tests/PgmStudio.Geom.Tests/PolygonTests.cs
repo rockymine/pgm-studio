@@ -59,4 +59,15 @@ public sealed class PolygonTests
         await Assert.That(Polygon.SelfCrossing([[0, 0], [8, 0], [8, 6], [2, 6], [2, -3], [0, -3]])).IsEqualTo((2.0, 0.0));
         await Assert.That(Polygon.SelfCrossing([[0, 0], [10, 0], [10, 10], [5, 0], [0, 10]])).IsNull();
     }
+
+    [Test]
+    public async Task The_centroid_is_the_middle_of_the_area_and_not_of_the_corners()
+    {
+        double[][] corner = [[0, 0], [20, 0], [20, 10], [10, 10], [10, 20], [0, 20]];
+        var (x, z) = Polygon.Centroid(corner);
+
+        await Assert.That(x).IsEqualTo(25.0 / 3).Within(1e-9);
+        await Assert.That(z).IsEqualTo(25.0 / 3).Within(1e-9);
+        await Assert.That(Polygon.Centroid([[0, 0], [4, 0], [8, 0]])).IsEqualTo((4.0, 0.0));
+    }
 }
