@@ -170,16 +170,6 @@ public sealed record StrokeProp : PlacedProp
 /// existing terrain: the carve stops at the surface it crosses and never fills what was already air.</summary>
 public sealed record FluidProp : PlacedProp
 {
-    /// <summary>The default bank: a cellular voronoi — gravel picking out the cell edges, coarse dirt just
-    /// inside them, sand in the middle — so a bed reads like patterned ground the map is finished with rather
-    /// than one flat block or a smear of patches.</summary>
-    private static readonly TerrainMaterial DefaultBank = new VoronoiMaterial(1, 5,
-    [
-        new VoronoiBand(new SolidMaterial(Minecraft.Palette.Blocks.Gravel), 2),
-        new VoronoiBand(new SolidMaterial(Minecraft.Palette.Blocks.Dirt, 1), 1),
-        new VoronoiBand(new SolidMaterial(Minecraft.Palette.Blocks.Sand), 1),
-    ]);
-
     /// <summary>What the fluid is drawn as, which is what <see cref="Points"/> means: a
     /// <see cref="FluidShape.Channel"/> strokes them as a centerline, a <see cref="FluidShape.Pool"/> closes
     /// them into a ring and fills it, and a <see cref="FluidShape.Basin"/> closes them into a ring and fills
@@ -232,10 +222,8 @@ public sealed record FluidProp : PlacedProp
     /// outer edge is.</summary>
     public bool ShoreWander { get; init; } = true;
 
-    /// <summary>The bank the bed floor and the shore beach are laid with — a full terrain material, not one
-    /// block, so it can be a solid, a voronoi patchwork or any pattern the painter offers. The shallows show it
-    /// through the fluid, and the beach is the same material meeting the land.</summary>
-    public TerrainMaterial Bank { get; init; } = DefaultBank;
+    /// <summary>The material of the bed and the beach, if any.</summary>
+    public TerrainMaterial? Bank { get; init; }
 
     /// <summary>What fills the bed: water, or lava. The carve, the line, the bowl and the beach are the same
     /// either way; lava is written as stationary lava, and a walk reads it as ground nobody stands on rather

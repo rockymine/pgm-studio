@@ -14,6 +14,7 @@ public static class PaintOperations
     {
         var paint = (MapPaint)pieces[0].Settings!;
         if (paint.Wetted is { } wetted) paint = wetted(Wet(site));
+        site.WaterRules = paint.Held;
         TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.PieceLayers, site.Ground.PieceImages),
             site.Around.SampleOf, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves(),
@@ -36,6 +37,7 @@ public static class PaintOperations
         {
             var columns = site.Map.Pieces.Where(piece => piece.Settings is FluidProp fluid && fluid.Id == water)
                 .SelectMany(piece => FluidSite.Wet(site, context, piece, (FluidProp)piece.Settings!))
+                .Concat(context.StackWater?.Columns.Where(column => column.Value.Body == water).Select(column => column.Key) ?? [])
                 .SelectMany(at => at.Within((int)width).CellsAlongZ().Where(near => at.DistanceTo(near) <= width))
                 .ToHashSet();
             site.Watered.UnionWith(columns);

@@ -66,6 +66,8 @@ public static class LayoutFields
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.fluid", "fluid", TerrainThemeRules.HeldToNothing, Severity.Complaint,
             new StatedId(), paint => Held(paint, ".fluid", near => near is { Modifier: null or "", Place: null or "" } ? near.Fluid : null),
             Ids: paint => Props(paint.Layout).Where(prop => Text(prop, "kind") == "fluid").Select(prop => Text(prop, "id"))
+                .Concat((paint.Layout.Modifiers ?? []).Where(modifier => modifier.Op is ModifierOps.River or ModifierOps.Coast)
+                    .Select(modifier => (string?)modifier.Id))
                 .OfType<string>().ToHashSet(StringComparer.Ordinal)),
     ];
 

@@ -2,6 +2,7 @@ using PgmStudio.Build.Change;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Palette;
@@ -44,7 +45,11 @@ public sealed class FluidSite
             : FluidBed.ShoreCells(fluid.Points, fluid.Radius, fluid.Form, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed, fluid.Ends));
         var (drawn, frame) = (fluid.ToFrame(), piece.Placement.Frame);
         return new FluidSettings([new FluidBody([.. columns.Select(column => column with { At = drawn.ToLocal(column.At) })], [.. shore.Select(at => at with { At = drawn.ToLocal(at.At) })], fluid.Bank)], fluid.FluidBlock,
-            (x, z) => frame.ToMap((x, z)) is var at ? site.Around.SampleOf(at.X, at.Z) : default, [], dry);
+            (x, z) => frame.ToMap((x, z)) is var at ? site.Around.SampleOf(at.X, at.Z) : default, [], dry)
+        {
+            Bared = [.. here.Bared(columns.Where(column => fluid.Bank is null || column.Bed is null), here.carry.ToMap, drawn.ToLocal)],
+            Ruled = [.. here.Ruled(columns, drawn.ToLocal)],
+        };
     }
 
     /// <summary>The map columns one copy of a drawn fluid fills, read ahead of its placing.</summary>
@@ -66,9 +71,13 @@ public sealed class FluidSite
             taken.UnionWith(columns.Select(column => column.At));
             var shore = here.Shore(here.BankOf(columns, site.Around.SampleOf).Where(at => !taken.Contains(at)));
             taken.UnionWith(shore.Select(at => at.At));
-            bodies.Add(new FluidBody(columns, shore, body.Key is { } named ? water.Beds![named] : Plain.Bank));
+            bodies.Add(new FluidBody(columns, shore, body.Key is { } named ? water.Beds![named] : null));
         }
-        return new FluidSettings(bodies, Plain.FluidBlock, site.Around.SampleOf, here.Falls(water, bodies), []);
+        return new FluidSettings(bodies, Plain.FluidBlock, site.Around.SampleOf, here.Falls(water, bodies), [])
+        {
+            Bared = [.. here.Bared(bodies.SelectMany(body => body.Columns.Where(column => body.Bank is null || column.Bed is null)),
+                column => column, column => column)],
+        };
     }
 
     private static IReadOnlyDictionary<Column, int> Drawn(FluidProp fluid) => fluid switch
@@ -115,6 +124,36 @@ public sealed class FluidSite
         var lines = Reaches.Floors([.. Reaches.Low(stations, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, context.Symmetry.RunsBack(fluid.Points));
         return at => (int)lines[StationOf(at)];
     }
+
+    private IEnumerable<LaidBlock> Ruled(IReadOnlyList<FluidColumn> columns, Func<Column, Column> toBody)
+    {
+        var rules = site.WaterRules.Where(rule => rule.Water == fluid.Id).ToList();
+        if (rules.Count == 0) yield break;
+        var dug = columns.Where(column => column.Bed is >= 1 && column.Bed <= column.Ground)
+            .ToDictionary(column => carry.ToMap(column.At));
+        foreach (var (at, column) in dug)
+        {
+            var (bed, sample) = (column.Bed!.Value, site.Around.SampleOf(at.X, at.Z));
+            var slope = TerrainProfile.LedgeSlope((dx, dz) => (dug.TryGetValue(at.Shifted(dx, dz), out var beside) ? beside.Bed!.Value : bed) + 1);
+            var position = new MaskPosition(at, sample, bed, Slope: slope);
+            if (rules.FirstOrDefault(rule => Mask.AllHold(rule.Masks, position)) is not { } rule) continue;
+            var body = toBody(column.At);
+            for (var depth = 0; depth < rule.Depth && bed - depth > 0 && !BlockRead.Of(site.World, at.X, bed - depth, at.Z).IsAir; depth++)
+            {
+                var (id, data) = rule.Material.Resolve(new BucketContext(at.X, bed - depth, at.Z, TerrainBucket.Surface, depth, SlopeDegrees: slope) { Sample = sample });
+                yield return new LaidBlock(body.X, bed - depth, body.Z, id, data);
+            }
+        }
+    }
+
+    private IEnumerable<LaidBlock> Bared(IEnumerable<FluidColumn> columns, Func<Column, Column> toMap, Func<Column, Column> toBody) =>
+        from column in columns
+        where column.Floor <= column.Line
+        let at = toMap(column.At)
+        where BlockRead.Of(site.World, at.X, column.Floor - 1, at.Z).Is(BlockTag.Surfacing)
+        let block = SoilOperations.Covered(site.World, at.X, column.Floor - 1, at.Z, byFluid: true)
+        let body = toBody(column.At)
+        select block with { X = body.X, Z = body.Z };
 
     private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<Column> Dry) Water() =>
         fluid.Shape == FluidShape.Basin ? (Basin(), []) : Dug();

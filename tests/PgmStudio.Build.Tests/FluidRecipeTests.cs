@@ -97,7 +97,14 @@ public sealed class FluidRecipeTests
         var ground = top.Keys.ToList();
         var water = Columns.Of(new ColumnRect(-15, -9, 15, 9)).ToDictionary(at => at, _ => new WetColumn(Top + 2, "river"));
 
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, new Fold(FoldMode.MirrorX, 0, 0), StackWater: new StackedWater(water)));
+        var beds = new Dictionary<string, TerrainMaterial>
+        {
+            ["river"] = new VoronoiMaterial(1, 5,
+                [new VoronoiBand(new SolidMaterial(Blocks.Gravel), 2), new VoronoiBand(new SolidMaterial(Blocks.Sand), 1)]),
+        };
+
+        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, new Fold(FoldMode.MirrorX, 0, 0),
+            StackWater: new StackedWater(water, beds)));
 
         await Assert.That(ground.Except(water.Keys).Select(at => world.GetBlock(at.X, Top, at.Z)).Distinct().Count()).IsGreaterThan(2);
         await Assert.That(ground.Where(at => world.GetBlock(at.X, Top, at.Z) != world.GetBlock(-1 - at.X, Top, at.Z))).IsEmpty();

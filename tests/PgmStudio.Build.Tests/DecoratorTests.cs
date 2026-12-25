@@ -1462,13 +1462,14 @@ public sealed class DecoratorTests
     [Test]
     public async Task A_channels_bank_is_a_material_the_shallows_and_the_beach_share()
     {
-        // The bed floor and the shore are one material, not one block — a voronoi of sand, gravel and coarse
-        // dirt by default. So the floor under the water and the beach beside it are drawn from the same palette.
+        // The bed floor and the shore are one material, so the floor under the water and the beach beside it are
+        // drawn from the same palette.
         var (world, top) = Plateau();
-        var bank = new HashSet<int> { Blocks.Sand, Blocks.Gravel, Blocks.Dirt };
+        var bank = new HashSet<int> { Blocks.Sand };
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Shore = 4, Seed = 5,
+            Bank = new SolidMaterial(Blocks.Sand),
         }]));
 
         // The bed floor under the centreline is one of the bank's blocks.
@@ -1909,15 +1910,15 @@ public sealed class DecoratorTests
     }
 
     [Test]
-    public async Task Water_the_stack_made_lays_the_floor_it_covers_with_the_default_bank()
+    public async Task Water_the_stack_made_leaves_the_floor_it_covers_as_the_ground_was()
     {
         var (world, top) = Trench();
+        var floor = Enumerable.Range(10, 5).Select(x => world.GetBlock(x, 4, 10)).ToList();
         var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), _ => 7);
         Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: Stacked(water)));
 
-        foreach (var x in Enumerable.Range(10, 5))
-            await Assert.That(new[] { Blocks.Gravel, Blocks.Dirt, Blocks.Sand }).Contains(world.GetBlock(x, 4, 10).Id);
+        await Assert.That(Enumerable.Range(10, 5).Select(x => world.GetBlock(x, 4, 10))).IsEquivalentTo(floor);
     }
 
     /// <summary>The water a stack made, from each cell's surface, all of one body.</summary>
@@ -1926,18 +1927,19 @@ public sealed class DecoratorTests
         new(surfaces.ToDictionary(cell => cell.Key, cell => new WetColumn(cell.Value, body)), beds, fallFloor);
 
     [Test]
-    public async Task Water_the_stack_made_lies_on_the_bed_its_body_states_and_every_other_on_the_default_bank()
+    public async Task Water_the_stack_made_lies_on_the_bed_its_body_states_and_every_other_on_the_ground()
     {
         var (world, top) = Trench();
         var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), x => new WetColumn(7, x < 13 ? "stated" : "plain"));
         var beds = new Dictionary<string, TerrainMaterial> { ["stated"] = new SolidMaterial(Blocks.Clay) };
+        var floor = world.GetBlock(13, 4, 10);
         Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
                                                       StackWater: new StackedWater(water, beds)));
 
         foreach (var x in new[] { 10, 11, 12 })
             await Assert.That(world.GetBlock(x, 4, 10).Id).IsEqualTo(Blocks.Clay).Because("the body states a bed");
         foreach (var x in new[] { 13, 14 })
-            await Assert.That(new[] { Blocks.Gravel, Blocks.Dirt, Blocks.Sand }).Contains(world.GetBlock(x, 4, 10).Id);
+            await Assert.That(world.GetBlock(x, 4, 10)).IsEqualTo(floor);
     }
 
     /// <summary>A plateau with a channel cut along z 10 from its west edge, x 0..4, down to a floor at y4.</summary>

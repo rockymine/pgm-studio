@@ -13,6 +13,9 @@ public sealed record MapPaint(IReadOnlyList<(string Name, TerrainTheme Theme)> T
     /// <summary>The ids of the rules held to a fluid.</summary>
     public IReadOnlyList<string> Waters { get; init; } = [];
 
+    /// <summary>Those rules, once laid.</summary>
+    public IReadOnlyList<PaintRule> Held { get; init; } = [];
+
     /// <summary>This paint with those rules laid.</summary>
     public Func<Func<string, double, IReadOnlySet<Column>>, MapPaint>? Wetted { get; init; }
 

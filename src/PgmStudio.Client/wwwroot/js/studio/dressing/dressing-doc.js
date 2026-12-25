@@ -24,15 +24,7 @@ export function defaultProp(kind, seed) {
       return { ...base, points: [], radius: 3, style: "solid", coverage: 0.7, route: false,
                pave: { kind: "solid", id: 13, data: 0 } };
     case "fluid":
-      // A three-block-wide canal, cut two deep, meeting the land through a shore beach, over a bank of
-      // cellular gravel / coarse dirt / sand. The bank is a full terrain material, not one block — the same
-      // pattern the painter tiles. Numbers + the material mirror the C# FluidProp defaults.
-      return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8, shore: 2, shoreWander: true, bank: {
-        kind: "voronoi", seed: 1, cellSize: 5, rise: 0, bands: [
-          { material: { kind: "solid", id: 13, data: 0 }, depth: 2 },
-          { material: { kind: "solid", id: 3, data: 1 }, depth: 1 },
-          { material: { kind: "solid", id: 12, data: 0 }, depth: 1 },
-        ] } };
+      return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8, shore: 2, shoreWander: true };
     case "flora":
       return { ...base, points: [], spec: { coverage: 0.45, scale: 12, octaves: 3, fernShare: 0.25, flowerShare: 0.18, flowerScale: 18, tallShare: 0, deadBushShare: 0, cactusShare: 0, lilyShare: 0, mushroomShare: 0, cropShare: 0, ripeness: 1 } };
     case "chest":
