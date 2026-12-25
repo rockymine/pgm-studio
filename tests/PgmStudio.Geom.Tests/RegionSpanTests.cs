@@ -66,7 +66,7 @@ public sealed class RegionSpanTests
 
         await Assert.That(RegionSpan.Blocks(rect)).IsEqualTo(new ColumnRect(-10, -10, 15, 10));
         await Assert.That(RegionSpan.Cells(rect).Count()).IsEqualTo(25 * 20);
-        await Assert.That(RegionSpan.HoldsBlock(rect, 14, 9)).IsTrue();
-        await Assert.That(RegionSpan.HoldsBlock(rect, 15, 9)).IsFalse();
+        await Assert.That(RegionSpan.Contains(rect, new Column(14, 9))).IsTrue();
+        await Assert.That(RegionSpan.Contains(rect, new Column(15, 9))).IsFalse();
     }
 }

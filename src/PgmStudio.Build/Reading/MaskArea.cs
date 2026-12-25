@@ -63,7 +63,7 @@ public sealed class MaskArea
         _points = points;
         _ring = [.. points.Append(points[0]).Select(point => new[] { point.X, point.Z })];
         Scale = scale ?? RegionSpan.Cells(Rectangle.Around(points)).Select(column => column.Centre)
-            .Where(centre => Polygon.PointInRing(centre[0], centre[1], _ring)).Select(centre => Polyline.Nearest(_ring, centre[0], centre[1]).Distance)
+            .Where(centre => Polygon.Contains(_ring, centre[0], centre[1])).Select(centre => Polyline.Nearest(_ring, centre[0], centre[1]).Distance)
             .Append(1).Max();
     }
 
@@ -185,7 +185,7 @@ public sealed class MaskArea
                 return _axes.Out(x, z);
             case Field.Polygon:
                 var edge = Polyline.Nearest(_ring, x, z).Distance / Scale;
-                return Polygon.PointInRing(x, z, _ring) ? Math.Max(0, 1 - edge) : 1 + edge;
+                return Polygon.Contains(_ring, x, z) ? Math.Max(0, 1 - edge) : 1 + edge;
             default:
                 return 0;
         }
@@ -195,7 +195,7 @@ public sealed class MaskArea
     public bool Holds(double x, double z, bool edge = true) => Holds(x, z, _field == Field.Ellipse ? 0 : E(x, z), edge);
 
     private bool Holds(double x, double z, double e, bool edge) =>
-        _field == Field.Ellipse ? (_axes with { Edge = edge }).Holds(x, z) : edge ? e <= 1 : e < 1;
+        _field == Field.Ellipse ? (_axes with { Edge = edge }).Contains(x, z) : edge ? e <= 1 : e < 1;
 
     /// <summary>This area after a turn about a centre, its distances measured from the image's own middle.</summary>
     public MaskArea Image(Turn turn, double centreX, double centreZ) =>

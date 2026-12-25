@@ -41,7 +41,7 @@ public static class ResourceSources
         var byType = new Dictionary<string, (int total, int renewable, List<BlockOut> srcs)>();
         foreach (var b in blocks)
         {
-            if (bounds is { } drawn && !RegionSpan.HoldsBlock(drawn, b.X, b.Z)) continue;
+            if (bounds is { } drawn && !RegionSpan.Contains(drawn, new Column(b.X, b.Z))) continue;
             if (!byType.TryGetValue(b.Type, out var e)) { e = (0, 0, []); order.Add(b.Type); }
             e.total++;
             if (Covered(b, renewables)) e.renewable++;

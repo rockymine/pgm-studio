@@ -180,7 +180,7 @@ public static class RegionFootprint
         switch (Word(region))
         {
             case "rectangle" or "cuboid":
-                return (Corners(region) ?? Corners(DocAccess.DictOf(region, "bounds_2d"))) is { } rect ? rect.Covers : null;
+                return (Corners(region) ?? Corners(DocAccess.DictOf(region, "bounds_2d"))) is { } rect ? rect.Contains : null;
             case "circle": return Round(region, "center", edge: true);
             case "sphere": return Round(region, "origin", edge: true);
             case "cylinder": return Round(region, "base", edge: false);
@@ -192,7 +192,7 @@ public static class RegionFootprint
             case "point":
             {
                 double atX = At(region, "position", "x"), atZ = At(region, "position", "z");
-                return new Rectangle(atX, atZ, atX, atZ).Grown(SamePoint).Covers;
+                return new Rectangle(atX, atZ, atX, atZ).Grown(SamePoint).Contains;
             }
             case "half":
                 return Half(At(region, "origin", "x"), At(region, "origin", "z"), At(region, "normal", "x"), At(region, "normal", "z"));
@@ -249,11 +249,11 @@ public static class RegionFootprint
     private static Func<double, double, bool>? Round(Dict region, string centre, bool edge)
     {
         if (Number(region, "radius") is not { } radius) return null;
-        return Ellipse.Circle(At(region, centre, "x"), At(region, centre, "z"), radius, edge).Holds;
+        return Ellipse.Circle(At(region, centre, "x"), At(region, centre, "z"), radius, edge).Contains;
     }
 
     private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
-        normalX == 0 && normalZ == 0 ? null : new HalfPlane(originX, originZ, normalX, normalZ).HoldsPoint;
+        normalX == 0 && normalZ == 0 ? null : new HalfPlane(originX, originZ, normalX, normalZ).Contains;
 
     /// <summary>The finite bounds an entry states under <c>min</c> and <c>max</c>, or null.</summary>
     /// <param name="stated">The entry.</param>

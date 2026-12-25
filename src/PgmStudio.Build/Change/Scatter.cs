@@ -48,7 +48,7 @@ internal static class Scatter
             var (x, z, _) = view.Drawn(i);
             foreach (var lump in lumps)
             {
-                if (!lump.Reach.Covers(x, z)) continue;
+                if (!lump.Reach.Contains(x, z)) continue;
                 var e = lump.Outline.E(x, z) + jag * ValueNoise.Fractal(x, z, 4, 2, lump.Seed);
                 if (e < 1) change[i] += lump.Rise * (1 - Math.Pow(Math.Max(e, 0), power));
             }

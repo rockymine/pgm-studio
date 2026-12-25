@@ -83,7 +83,7 @@ public sealed class RingBendTests
         var coast = RingBend.Draw(ring, wander: 4, step: 8, seed: 11, side: BendSide.In)!.Value;
 
         foreach (var drawn in coast.Ring)
-            await Assert.That(Polygon.PointInRing(drawn[0], drawn[1], ring) || OnEdge(drawn, ring)).IsTrue()
+            await Assert.That(Polygon.Contains(ring, drawn[0], drawn[1]) || OnEdge(drawn, ring)).IsTrue()
                 .Because($"({drawn[0]}, {drawn[1]}) is outside the ring it was cut from");
     }
 
@@ -151,7 +151,7 @@ public sealed class RingBendTests
         var coast = RingBend.Draw(ring, wander: 4, step: 8, seed: 11, side: BendSide.Out)!.Value;
 
         foreach (var drawn in coast.Ring)
-            await Assert.That(Polygon.PointInRing(drawn[0], drawn[1], ring) && !OnEdge(drawn, ring)).IsFalse()
+            await Assert.That(Polygon.Contains(ring, drawn[0], drawn[1]) && !OnEdge(drawn, ring)).IsFalse()
                 .Because($"({drawn[0]}, {drawn[1]}) is inside the ring it was cut from");
     }
 
@@ -163,8 +163,8 @@ public sealed class RingBendTests
         var ring = Square();
         var coast = RingBend.Draw(ring, wander: 4, step: 8, seed: 11, side: BendSide.Both)!.Value;
 
-        var inside = coast.Ring.Count(p => Polygon.PointInRing(p[0], p[1], ring) && !OnEdge(p, ring));
-        var outside = coast.Ring.Count(p => !Polygon.PointInRing(p[0], p[1], ring) && !OnEdge(p, ring));
+        var inside = coast.Ring.Count(p => Polygon.Contains(ring, p[0], p[1]) && !OnEdge(p, ring));
+        var outside = coast.Ring.Count(p => !Polygon.Contains(ring, p[0], p[1]) && !OnEdge(p, ring));
 
         await Assert.That(inside).IsGreaterThan(0);
         await Assert.That(outside).IsGreaterThan(0);

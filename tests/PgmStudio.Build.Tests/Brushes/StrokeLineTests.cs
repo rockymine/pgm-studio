@@ -64,6 +64,6 @@ public sealed class StrokeLineTests
 
         for (var x = -4; x < 16; x++)
             for (var z = -4; z < 14; z++)
-                await Assert.That(line.Holds(x + 0.5, z + 0.5)).IsEqualTo(cells.Contains((x, z)));
+                await Assert.That(line.Contains(x + 0.5, z + 0.5)).IsEqualTo(cells.Contains((x, z)));
     }
 }

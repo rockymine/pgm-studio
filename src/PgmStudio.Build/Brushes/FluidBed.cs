@@ -178,7 +178,7 @@ public static class FluidBed
         {
             var wobble = edge <= 0 ? 0 : edge * (PatternNoise.Value(x, z, seed + 5, WidthNoiseScale) - 0.5);
             var reach = Polyline.Nearest(closed, x + 0.5, z + 0.5).Distance;
-            var inset = Polygon.PointInRing(x + 0.5, z + 0.5, outline) ? reach : -reach;
+            var inset = Polygon.Contains(outline, x + 0.5, z + 0.5) ? reach : -reach;
             if (inset + wobble > 0) yield return (x, z, Math.Max(0, inset + wobble));
         }
     }

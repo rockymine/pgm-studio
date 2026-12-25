@@ -29,12 +29,12 @@ public class BrowserGeometryTests
     private static readonly Dictionary<string, Func<JsonObject, JsonNode?>> Answers = new()
     {
         // polygon.js
-        ["pointInRing"] = ask => Flags(Points(ask["at"]).Select(at => Polygon.PointInRing(at[0], at[1], Points(ask["ring"])))),
+        ["pointInRing"] = ask => Flags(Points(ask["at"]).Select(at => Polygon.Contains(Points(ask["ring"]), at[0], at[1]))),
         ["ringSelfIntersects"] = ask => Polygon.SelfIntersects(Points(ask["ring"])),
         ["rasterisePolygon"] = ask => Picture(Inside(ask)),
         ["clipHalfPlane"] = ask => Picture(Shape.Inside(Points(ask["ring"])).Where(cell =>
             new HalfPlane(Number(ask["origin"]![0]), Number(ask["origin"]![1]), (int)ask["normal"]![0]!, (int)ask["normal"]![1]!)
-                .HoldsBlock(cell.X, cell.Z))),
+                .Contains(new Column(cell.X, cell.Z)))),
         ["polysOverlap"] = ask => ShapeRelation.Of(
             Columns.Of(Shape.Inside(Points(ask["first"]))), Columns.Of(Shape.Inside(Points(ask["second"])))).Joins,
 
@@ -75,13 +75,13 @@ public class BrowserGeometryTests
 
         // decompose-cut.js
         ["enclosedVertices"] = ask => new JsonArray([.. Points(ask["ring"]).Index()
-            .Where(vertex => Polygon.PointInRing(vertex.Item[0], vertex.Item[1], Points(ask["lasso"]))).Select(vertex => (JsonNode)vertex.Index)]),
+            .Where(vertex => Polygon.Contains(Points(ask["lasso"]), vertex.Item[0], vertex.Item[1])).Select(vertex => (JsonNode)vertex.Index)]),
         ["polygonArea"] = ask => Rounded(PolygonSimplify.SignedArea(Points(ask["ring"]))),
         ["splitPiece"] = ask => Picture(Inside(ask)),
 
         // shape.js
         ["toRing"] = ask => Line(ShapeOf(ask["shape"]!).Outline),
-        ["containsPoint"] = ask => Flags(Points(ask["at"]).Select(at => ShapeOf(ask["shape"]!).Holds(at[0], at[1]))),
+        ["containsPoint"] = ask => Flags(Points(ask["at"]).Select(at => ShapeOf(ask["shape"]!).Contains(at[0], at[1]))),
         ["toBounds"] = ask => Bounds(Around(ShapeOf(ask["shape"]!))),
         ["boundsOfShapes"] = ask => Bounds(Rectangle.Around(ask["shapes"]!.AsArray().Select(shape => Around(ShapeOf(shape!))))),
         ["rectToPolygon"] = ask => Line(ShapeOf(ask["shape"]!).Outline),

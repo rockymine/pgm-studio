@@ -166,7 +166,7 @@ public partial class WoolObjectivesStep
             if (mons.Count > 0) cand.Included = true;
             else { cand.Included = false; cand.ExcludeReason = "No wool monument names this wool."; }
             // a wool sitting in its owner's own spawn can't be captured → decorative
-            if (cand.Owner.Length > 0 && protection.TryGetValue(cand.Owner, out var zones) && zones.Any(zone => zone.Covers(cand.X, cand.Z)))
+            if (cand.Owner.Length > 0 && protection.TryGetValue(cand.Owner, out var zones) && zones.Any(zone => zone.Contains(cand.X, cand.Z)))
             { cand.Included = false; cand.ExcludeReason = "It sits inside its owner's spawn."; }
 
             candidates.Add(cand);

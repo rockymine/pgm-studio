@@ -31,7 +31,7 @@ public sealed class ComposedSketchCoverageTests
                 var covered = true;
                 for (var x = rect.MinX; x < rect.MaxX && covered; x++)
                     for (var z = rect.MinZ; z < rect.MaxZ && covered; z++)
-                        covered = atSurface.Any(s => Polygon.PointInRing(x + 0.5, z + 0.5, s.Vertices!));
+                        covered = atSurface.Any(s => Polygon.Contains(s.Vertices!, x + 0.5, z + 0.5));
                 if (!covered) failures.Add($"seed {seed}: piece '{piece.Id}' at surface {plan.Surface} not covered");
             }
         }

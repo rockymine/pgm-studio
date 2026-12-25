@@ -96,7 +96,7 @@ public partial class WoolSpawnStep
                 .GroupBy(source => (source.X, source.Y, source.Z))
                 .Select(slots => slots.First() with { Count = slots.Sum(slot => slot.Count) });
             return w.HasRoom
-                ? held.Where(source => w.Rooms.Any(r => RegionSpan.HoldsBlock(r, source.X, source.Z)))
+                ? held.Where(source => w.Rooms.Any(r => RegionSpan.Contains(r, new Column(source.X, source.Z))))
                       .OrderByDescending(source => source.Count).FirstOrDefault()
                 : held.OrderBy(source => Away(w, new Column(source.X, source.Z).Centre)).FirstOrDefault();
         }

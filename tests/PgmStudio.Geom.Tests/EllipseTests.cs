@@ -9,9 +9,9 @@ public sealed class EllipseTests
     public async Task A_circle_holds_the_points_within_its_radius_and_its_rim_only_when_told()
     {
         var circle = Ellipse.Circle(10, -4, 5);
-        await Assert.That(circle.Holds(13, 0)).IsTrue();
-        await Assert.That((circle with { Edge = false }).Holds(13, 0)).IsFalse();
-        await Assert.That(circle.Holds(14, 0)).IsFalse();
+        await Assert.That(circle.Contains(13, 0)).IsTrue();
+        await Assert.That((circle with { Edge = false }).Contains(13, 0)).IsFalse();
+        await Assert.That(circle.Contains(14, 0)).IsFalse();
     }
 
     [Test]
@@ -31,7 +31,7 @@ public sealed class EllipseTests
                 double x = centreX + stepX / 2.0, z = centreZ + stepZ / 2.0;
                 double across = x - centreX, up = z - centreZ, squared = up * up + across * across;
                 var expected = edge ? squared <= radius * radius : squared < radius * radius;
-                if (circle.Holds(x, z) != expected || Ellipse.Holds(radius, across, up, edge) != expected) apart++;
+                if (circle.Contains(x, z) != expected || Ellipse.Contains(radius, across, up, edge) != expected) apart++;
             }
         }
         await Assert.That(apart).IsEqualTo(0);
@@ -42,7 +42,7 @@ public sealed class EllipseTests
     {
         var turned = new Ellipse(0, 0, 4, 2, 0, Edge: false).Turned(Turn.FlipX, 0, 0);
         await Assert.That(turned.Edge).IsFalse();
-        await Assert.That(turned.Holds(4, 0)).IsFalse();
+        await Assert.That(turned.Contains(4, 0)).IsFalse();
     }
 
     [Test]

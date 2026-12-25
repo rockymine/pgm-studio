@@ -14,8 +14,8 @@ public sealed class ShapeTests
         await Assert.That(rectangle.Kind).IsEqualTo(ShapeKind.Area);
         await Assert.That(rectangle.Cells().ToHashSet().SetEquals(
             Enumerable.Range(2, 4).SelectMany(x => new[] { 3, 4 }.Select(z => new Column(x, z))))).IsTrue();
-        await Assert.That(rectangle.Holds(5.5, 4.5)).IsTrue();
-        await Assert.That(rectangle.Holds(6.5, 4.5)).IsFalse();
+        await Assert.That(rectangle.Contains(5.5, 4.5)).IsTrue();
+        await Assert.That(rectangle.Contains(6.5, 4.5)).IsFalse();
     }
 
     [Test]
@@ -76,8 +76,8 @@ public sealed class ShapeTests
         var line = Shape.Line([[0, 0.5], [10, 0.5]], 2);
 
         await Assert.That(line.Kind).IsEqualTo(ShapeKind.Line);
-        await Assert.That(line.Holds(5, 2)).IsTrue();
-        await Assert.That(line.Holds(5, 3)).IsFalse();
+        await Assert.That(line.Contains(5, 2)).IsTrue();
+        await Assert.That(line.Contains(5, 3)).IsFalse();
     }
 
     [Test]
@@ -150,7 +150,7 @@ public sealed class ShapeTests
 
         for (var x = -4; x < 16; x++)
             for (var z = -4; z < 14; z++)
-                await Assert.That(line.Holds(x + 0.5, z + 0.5)).IsEqualTo(cells.Contains((x, z)));
+                await Assert.That(line.Contains(x + 0.5, z + 0.5)).IsEqualTo(cells.Contains((x, z)));
     }
 
     [Test]
@@ -171,7 +171,7 @@ public sealed class ShapeTests
         var point = Shape.Point(3.7, -1.2);
 
         await Assert.That(point.Cells()).IsEquivalentTo(new Column[] { (3, -2) });
-        await Assert.That(point.Holds(3.1, -1.9)).IsTrue();
+        await Assert.That(point.Contains(3.1, -1.9)).IsTrue();
         await Assert.That(point.Outline).IsEmpty();
     }
 
@@ -196,7 +196,7 @@ public sealed class ShapeTests
         await Assert.That(round.Contains((12, 0))).IsTrue();
         await Assert.That(round.Contains((-2, 1))).IsFalse();
         await Assert.That(round.Contains((13, 0))).IsFalse();
-        await Assert.That(round.All(cell => Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2, ends: LineEnds.Round).Holds(cell.X + 0.5, cell.Z + 0.5))).IsTrue();
+        await Assert.That(round.All(cell => Shape.Line([[0.5, 0.5], [10.5, 0.5]], 2, ends: LineEnds.Round).Contains(cell.X + 0.5, cell.Z + 0.5))).IsTrue();
     }
 
     [Test]

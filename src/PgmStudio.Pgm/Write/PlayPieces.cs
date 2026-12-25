@@ -19,7 +19,7 @@ public readonly record struct PlayPiece(
     int[][]? Ring = null)
 {
     /// <summary>Whether it stands on <paramref name="column"/>.</summary>
-    public bool Holds(Column column) => Ring is { } ring ? new RegionRing(ring).Columns().Contains(column) : RegionSpan.HoldsBlock(Rect, column.X, column.Z);
+    public bool Holds(Column column) => Ring is { } ring ? new RegionRing(ring).Columns().Contains(column) : RegionSpan.Contains(Rect, column);
 }
 
 /// <summary>

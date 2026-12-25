@@ -20,9 +20,9 @@ public sealed class HalfPlaneTests
     public async Task A_plane_may_state_a_fractional_normal_and_holds_its_own_points()
     {
         var half = new HalfPlane(2, 0, 0.5, 0.25);
-        await Assert.That(half.HoldsPoint(2, 0)).IsTrue();
-        await Assert.That(half.HoldsPoint(0, 4.5)).IsTrue();
-        await Assert.That(half.HoldsPoint(0, 3.5)).IsFalse();
+        await Assert.That(half.Contains(2, 0)).IsTrue();
+        await Assert.That(half.Contains(0, 4.5)).IsTrue();
+        await Assert.That(half.Contains(0, 3.5)).IsFalse();
     }
 
     [Test]
@@ -123,7 +123,7 @@ public sealed class HalfPlaneTests
         var disagreements = new List<(int X, int Z)>();
         for (var z = minZ; z <= maxZ; z++)
             for (var x = minX; x <= maxX; x++)
-                if (drawn[(z - minZ) * width + (x - minX)] != pieces.Any(piece => piece.HoldsBlock(x, z)))
+                if (drawn[(z - minZ) * width + (x - minX)] != pieces.Any(piece => piece.Contains(new Column(x, z))))
                     disagreements.Add((x, z));
         return disagreements;
     }

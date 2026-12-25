@@ -34,7 +34,7 @@ public static class RingPull
             foreach (var pull in along.OrderBy(pull => pull.At))
             {
                 double x = from[0] + alongX * pull.At, z = from[1] + alongZ * pull.At;
-                var inward = Polygon.PointInRing(x + acrossX * 0.5, z + acrossZ * 0.5, ring) ? 1 : -1;
+                var inward = Polygon.Contains(ring, x + acrossX * 0.5, z + acrossZ * 0.5) ? 1 : -1;
                 drawn.Add([Math.Round(x + inward * acrossX * pull.In, 1), Math.Round(z + inward * acrossZ * pull.In, 1)]);
             }
         }

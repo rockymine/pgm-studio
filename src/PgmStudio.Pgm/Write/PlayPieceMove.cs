@@ -171,7 +171,7 @@ public static class PlayPieceMove
         foreach (var (id, point, protection, footprint) in rooms)
         {
             Rectangle? bound = footprint ?? (protection.Count == 1 ? protection[0].Bounds : null);
-            if (bound is { } inside && !inside.Holds(PlayPieces.Marker(point)))
+            if (bound is { } inside && !inside.Contains(PlayPieces.Marker(point)))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its {(footprint is null ? "region" : "building")}",
                     Field: "placed", Subjects: [PlayIds.Marker(id)])));
@@ -397,7 +397,7 @@ public static class PlayPieceMove
                     $"a wing of the house of '{id}' would be less than {RoomFrames.LeastWing} blocks across and have no inside",
                     Field: "placed", Subjects: [id])));
             if (house.Room is { } room && Column.Holding(marker.X, marker.Z) is var standing
-                && !RegionSpan.HoldsBlock(room, standing.X, standing.Z))
+                && !RegionSpan.Contains(room, new Column(standing.X, standing.Z)))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its room's wing", Field: "placed",
                     Subjects: [PlayIds.Marker(id)])));
@@ -427,7 +427,7 @@ public static class PlayPieceMove
         MapIntent intent, IEnumerable<(string Id, List<RegionRing> Protection, Rectangle? Footprint)> rooms)
     {
         foreach (var (id, protection, footprint) in rooms)
-            if (footprint is { } house && protection.Count == 1 && !protection[0].Bounds.Holds(house))
+            if (footprint is { } house && protection.Count == 1 && !protection[0].Bounds.Contains(house))
                 return (null, Findings.Of(new Finding(RoomFrameRules.FootprintOffPiece,
                     $"the building of '{id}' would reach outside the region of its room", Field: "part",
                     Subjects: [id])));

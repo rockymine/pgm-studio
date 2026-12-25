@@ -61,7 +61,7 @@ public partial class ProtectionStep
         }
     }
 
-    protected override string? OwnerOf(Rectangle drawn) => AuthoredSpawn ?? spawns.FirstOrDefault(s => drawn.Covers(s.X, s.Z))?.Key;
+    protected override string? OwnerOf(Rectangle drawn) => AuthoredSpawn ?? spawns.FirstOrDefault(s => drawn.Contains(s.X, s.Z))?.Key;
 
     // A spawn no copy reaches keeps the protection it was loaded with, so a team's further spawn keeps its own.
     protected override void Write()

@@ -20,8 +20,8 @@ public readonly record struct Ellipse(double CentreX, double CentreZ, double Rad
         new(centreX, centreZ, radius, radius, 0, edge);
 
     /// <summary>Whether the ellipse holds the point.</summary>
-    public bool Holds(double x, double z) =>
-        RadiusX == RadiusZ ? Holds(RadiusX, x - CentreX, z - CentreZ, Edge)
+    public bool Contains(double x, double z) =>
+        RadiusX == RadiusZ ? Contains(RadiusX, x - CentreX, z - CentreZ, Edge)
         : Edge ? Out(x, z) <= 1 : Out(x, z) < 1;
 
     /// <summary>How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.</summary>
@@ -40,7 +40,7 @@ public readonly record struct Ellipse(double CentreX, double CentreZ, double Rad
     }
 
     /// <summary>Whether a circle about the origin holds the point, on the plan or in a section.</summary>
-    public static bool Holds(double radius, double across, double up, bool edge = true) =>
+    public static bool Contains(double radius, double across, double up, bool edge = true) =>
         up * up + across * across is var squared && (edge ? squared <= radius * radius : squared < radius * radius);
 
     /// <summary>The radius of a circle of that <paramref name="area"/>.</summary>

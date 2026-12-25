@@ -48,8 +48,8 @@ public static class GeometryLayer
         [Trigonometry.Id] = ["Heading.YawTo", "Heading.Direction", "Vec3.Turned", "Vec3.Length", "Column.DistanceTo"],
         [CellCentre.Id] = ["Column.Holding", "Column.OnHalves", "RegionSpan.Blocks"],
         [Grouping.Id] = ["Columns.Components", "Columns.Reached"],
-        [Inside.Id] = ["ColumnRect.Contains", "Rectangle.Covers", "RegionSpan.HoldsBlock", "BlockCuboid.Contains"],
-        [Distance.Id] = ["Column.DistanceTo", "Ellipse.Holds", "Polyline.Nearest", "Columns.DistanceTo"],
+        [Inside.Id] = ["ColumnRect.Contains", "Rectangle.Contains", "RegionSpan.Contains", "BlockCuboid.Contains"],
+        [Distance.Id] = ["Column.DistanceTo", "Ellipse.Contains", "Polyline.Nearest", "Columns.DistanceTo"],
         [Neighbourhood.Id] = ["Column.Beside", "Column.Steps", "Columns.Rings", "Columns.Grown", "BlockStep.Faces"],
         [Turn.Id] = ["Turns.Direction", "Turns.Linear", "Turns.About", "Sides.Opposite", "Sides.Turned"],
         [Coordinate.Id] =
