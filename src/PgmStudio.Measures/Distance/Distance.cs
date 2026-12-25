@@ -144,41 +144,33 @@ public static class Distance
         var state = new byte[bounds.Area * height];
         int At(int x, int y, int z) => bounds.IndexOf((x, z)) * height + y;
         bool Inside(int x, int y, int z) => bounds.Contains(x, z) && y is >= 0 and < height;
-        var floor = new Queue<BlockPlace>();
+        var floor = new List<BlockPlace>();
         foreach (var (x, z, bottom, top) in filled)
             for (var y = Math.Max(bottom, 0); y <= Math.Min(top, height - 1); y++)
             {
                 state[At(x, y, z)] = y == 0 ? held : carrying;
-                if (y == 0) floor.Enqueue((x, y, z));
+                if (y == 0) floor.Add((x, y, z));
             }
-        Spread(floor, held, null);
+        foreach (var _ in BlockMass.Reached(floor, Taking(held))) { }
 
         var groups = new List<Unheld>();
         foreach (var (x, z) in bounds.CellsAlongZ())
             for (var y = 1; y < height; y++)
             {
                 if (state[At(x, y, z)] != carrying) continue;
-                var blocks = new List<BlockPlace>();
                 state[At(x, y, z)] = grouped;
-                Spread(new Queue<BlockPlace>([(x, y, z)]), grouped, blocks);
+                List<BlockPlace> blocks = [.. BlockMass.Reached([(x, y, z)], Taking(grouped))];
                 groups.Add(new(blocks, blocks.Any(block => BlockStep.Corners.Select(step => step.From(block)).Any(near =>
                     Inside(near.X, near.Y, near.Z) && state[At(near.X, near.Y, near.Z)] == held))));
             }
         return groups;
 
-        void Spread(Queue<BlockPlace> open, byte mark, List<BlockPlace>? reached)
+        Func<BlockPlace, bool> Taking(byte mark) => next =>
         {
-            while (open.TryDequeue(out var block))
-            {
-                reached?.Add(block);
-                foreach (var face in BlockStep.Faces)
-                {
-                    var (x, y, z) = face.From(block);
-                    if (!Inside(x, y, z) || state[At(x, y, z)] != carrying) continue;
-                    state[At(x, y, z)] = mark;
-                    open.Enqueue((x, y, z));
-                }
-            }
-        }
+            var (x, y, z) = next;
+            if (!Inside(x, y, z) || state[At(x, y, z)] != carrying) return false;
+            state[At(x, y, z)] = mark;
+            return true;
+        };
     }
 }

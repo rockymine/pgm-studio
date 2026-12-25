@@ -44,10 +44,6 @@ public sealed record PropLanding(IBlockSource World, IReadOnlyList<BlockPlace> W
     {
         var held = body.Where(block => block with { Y = block.Y - 1 } is var under && !body.Contains(under) && under.Y >= 0
             && !BlockRead.Of(world, under.X, under.Y, under.Z).IsAir).ToHashSet();
-        var frontier = new Queue<BlockPlace>(held);
-        while (frontier.TryDequeue(out var at))
-            foreach (var next in BlockStep.Faces.Select(face => face.From(at)))
-                if (body.Contains(next) && held.Add(next)) frontier.Enqueue(next);
-        return held;
+        return [.. BlockMass.Reached(held, next => body.Contains(next) && held.Add(next))];
     }
 }
