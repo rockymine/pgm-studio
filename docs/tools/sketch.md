@@ -597,8 +597,12 @@ tread's own height, **in front of** the flight rather than beside it.
 
 **A stair walled in by the land is named too.** `stair cut into the land` (same read) complains where natural ground
 stands 4 blocks or more over both sides of a climbing shape, on more than 0.15 of its sides, and the floor does not
-wear that ground. A stair along a cliff has one side walled and passes. A `road` modifier along the line eases the
-land down, and a `canyon` modifier cuts a gully with natural sides.
+wear that ground. A stair along a cliff has one side walled and passes.
+
+**The fix depends on where the way leads, and the author chooses it.** The straight cut shows the layers of the ground.
+A way that leads underground gets a retaining wall in its own material, which makes the transition clear. A way to a
+lower part of the map gets the land eased down with a `road` modifier, and a `canyon` modifier suits a place where a
+gully fits. Layers that show at the edge or the front of the map, where it meets the void, are normal.
 
 Four further fields decide how a shape meets the ground under it and the modifiers over it. `height_mode` —
 `level`, `raise`, `sink` or `drape` — makes a shape stand at its own statement over the ground rather than be

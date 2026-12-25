@@ -19,6 +19,9 @@ public sealed class StairCutWorldTests
     private const string SplitCliffs =
         """{"id":"west","type":"rectangle","operation":"add","min_x":-20,"min_z":-35,"max_x":-2,"max_z":-15,"height":18},{"id":"east","type":"rectangle","operation":"add","min_x":3,"min_z":-15,"max_x":20,"max_z":5,"height":18},""";
 
+    private const string Walls =
+        """{"id":"wall-west","type":"rectangle","operation":"add","min_x":-4,"min_z":-30,"max_x":-2,"max_z":0,"height":15,"theme":"flags"},{"id":"wall-east","type":"rectangle","operation":"add","min_x":3,"min_z":-30,"max_x":5,"max_z":0,"height":15,"theme":"flags"},{"id":"lintel","type":"rectangle","operation":"add","min_x":-4,"min_z":0,"max_x":5,"max_z":1,"floor":14,"height":1,"theme":"flags"},""";
+
     private const string Template =
         """
         {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}},"flags":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
@@ -62,6 +65,10 @@ public sealed class StairCutWorldTests
     [Test]
     public async Task A_stair_with_a_cliff_left_of_one_half_and_right_of_the_other_passes() =>
         await Assert.That(Failed(Board("", under: SplitCliffs))).DoesNotContain("stair");
+
+    [Test]
+    public async Task A_cut_stair_held_back_by_walls_in_their_own_material_passes() =>
+        await Assert.That(Failed(Board("", under: Terraces + Walls))).DoesNotContain("stair");
 
     [Test]
     public async Task A_road_along_the_stair_eases_the_hill_and_nothing_fails() =>
