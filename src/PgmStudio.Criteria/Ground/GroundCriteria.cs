@@ -31,7 +31,7 @@ public static class GroundCriteria
         new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.FacingWalls), Limit.Most(nameof(CutSides), CutSides, MeasureUnit.Share)) with
         {
             Against = BlockGroups.NaturalGround,
-            Fix = "A canyon modifier makes a gully with natural sides, a stair on ground that already falls cuts nothing, and a way underground is carved.",
+            Fix = "A road modifier along the stair eases the land down to it, a canyon modifier makes a gully with natural sides, a stair on ground that already falls cuts nothing, and a way underground is carved.",
         };
 
     /// <summary>The largest share of its sides where a stair may have facing walls.</summary>

@@ -43,8 +43,7 @@ internal static class StepReadings
         var read = FacingWalls.All(space, ground, piece => subject.Only?.Any(word => space.Record.Is(piece, word)) != false).Where(shape => shape.Walls.Sides > 0).Select(shape => new Reading(
             Value: Math.Round((double)shape.Walls.Facing / shape.Walls.Sides, 3), Subject: space.Whole(shape.Piece),
             Where: [.. shape.Walls.Walled.Select(cell => (cell.X, space.Surface![cell] - 1, cell.Z))],
-            Says: (shape.Walls.Taken > 0 ? $"it took {Wording.Count(shape.Walls.Taken, "block")} of land away and " : "it ")
-                + $"has walls of {FacingWalls.Deep} or more of {ground.Name} facing each other on {shape.Walls.Facing} of its {shape.Walls.Sides} sides")).ToList();
+            Says: $"it has walls of {FacingWalls.Deep} or more of {ground.Name} facing each other on {shape.Walls.Facing} of its {shape.Walls.Sides} sides")).ToList();
         return read.Count > 0 ? read : null;
     }
 

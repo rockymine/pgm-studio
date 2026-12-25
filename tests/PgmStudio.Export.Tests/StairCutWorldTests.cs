@@ -16,6 +16,9 @@ public sealed class StairCutWorldTests
 
     private const string Cliff = """{"id":"cliff","type":"rectangle","operation":"add","min_x":3,"min_z":-35,"max_x":20,"max_z":5,"height":18},""";
 
+    private const string SplitCliffs =
+        """{"id":"west","type":"rectangle","operation":"add","min_x":-20,"min_z":-35,"max_x":-2,"max_z":-15,"height":18},{"id":"east","type":"rectangle","operation":"add","min_x":3,"min_z":-15,"max_x":20,"max_z":5,"height":18},""";
+
     private const string Template =
         """
         {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}},"flags":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
@@ -39,7 +42,7 @@ public sealed class StairCutWorldTests
     private static IEnumerable<string> Failed(string layout) => Judged(layout).Where(judgement => !judgement.Met).Select(judgement => judgement.Subject.Piece?.Unit ?? "");
 
     [Test]
-    public async Task A_stair_dug_into_a_grass_hill_is_complained_about_with_the_blocks_it_took()
+    public async Task A_stair_dug_into_a_grass_hill_is_complained_about()
     {
         var fault = Judged(Board(Hill)).Single(judgement => judgement.Subject.Piece?.Unit == "stair");
 
@@ -55,6 +58,10 @@ public sealed class StairCutWorldTests
     [Test]
     public async Task A_stair_along_a_cliff_it_did_not_cut_passes() =>
         await Assert.That(Failed(Board("", under: Cliff))).DoesNotContain("stair");
+
+    [Test]
+    public async Task A_stair_with_a_cliff_left_of_one_half_and_right_of_the_other_passes() =>
+        await Assert.That(Failed(Board("", under: SplitCliffs))).DoesNotContain("stair");
 
     [Test]
     public async Task A_road_along_the_stair_eases_the_hill_and_nothing_fails() =>
