@@ -1,3 +1,4 @@
+using System.Data;
 using LinqToDB;
 using LinqToDB.Data;
 using LinqToDB.DataProvider.MySql;
@@ -123,6 +124,17 @@ public sealed class PgmDb : DataConnection
         await using var tx = await BeginTransactionAsync(ct);
         var answered = await write();
         await tx.CommitAsync(ct);
+        return answered;
+    }
+
+    /// <summary>One write at read committed, kept where <paramref name="keeps"/> accepts the answer; never nested.</summary>
+    public async Task<T> InOneWriteAsync<T>(Func<Task<T>> write, Func<T, bool> keeps, CancellationToken ct = default)
+    {
+        if (Transaction is not null)
+            throw new InvalidOperationException("a write that may be rolled back cannot run inside another write");
+        await using var tx = await BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        var answered = await write();
+        if (keeps(answered)) await tx.CommitAsync(ct);
         return answered;
     }
 }

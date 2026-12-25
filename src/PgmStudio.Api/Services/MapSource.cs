@@ -25,22 +25,7 @@ namespace PgmStudio.Api.Services;
 /// on the answer as its warnings.</summary>
 public sealed record MapSourceApplied(Refusal? Refusal, MapSourceDto? Answer = null);
 
-/// <summary>
-/// A map stored from its source: the layout and the intent it is built from, and the refinement stating everything
-/// they cannot, applied onto them before anything is judged. A plan is not a member of the source.
-///
-/// <para>Everything the source can be refused for is decided before the stored map is touched: whether it states
-/// both halves of its base, whether each document binds onto its record, whether the refinement says what it
-/// means, a style or theme the gate refuses, a person nobody could be called, and a drawing the finish would
-/// refuse. Only then is the map replaced — its layout and its intent stored as one change, the
-/// drawing rasterized, the intent projected and the credits written — so a refused source leaves the board it
-/// would have replaced. A dry run decides all of it, stores nothing, and answers the layout and intent it would
-/// have stored.</para>
-///
-/// <para>The map's row is replaced and what hangs off the slug is not: its notes, its history, and the pictures
-/// kept of it. Every document answers <c>RQ3</c> for a field its reader has nowhere to keep, the path prefixed
-/// with the member it was stated under.</para>
-/// </summary>
+/// <summary>A map stored from its layout, intent and refinement, replacing the map under the slug in one write.</summary>
 public static class MapSource
 {
     /// <summary>The documents a source states, as its body spells them, each read by its own reader.</summary>
@@ -153,6 +138,10 @@ public static class MapSource
         if (string.IsNullOrWhiteSpace(name))
             return Refuse(400, "no name given", new Finding(RequestRules.Unreadable,
                 "the request has no `name`, and the game settings have no `meta.name`", Field: "name"));
+        foreach (var (text, field) in new[] { (request.Name, "name"), (NameOf(intentJson), "intent.meta.name") })
+            if (text?.EnumerateRunes().Count() is { } length && length > MapRepository.NameLength)
+                return Refuse(400, "name too long", new Finding(RequestRules.Unreadable,
+                    $"the name of `{field}` is {length} characters, more than {MapRepository.NameLength}", Field: field));
 
         // The gate every other road to a stored layout runs: a house is stamped from the style that arrives here.
         var styles = MaterialCheck.Check(layoutJson);
@@ -186,7 +175,7 @@ public static class MapSource
 
         // The views an author kept are pictures of the board rather than part of it, so a rebuild keeps them.
         var keptViews = existing is null ? null : await artifacts.LoadAsync(existing.Id, ArtifactKind.MapViewsJson, ct);
-        var mapId = await MapOrigin.ReplacingAsync(repo, slug, name, MapProgress.Sketch, await Callers.OriginatorOfAsync(http), ct);
+        var originator = await Callers.OriginatorOfAsync(http);
         artifacts.Stamp = artifacts.Stamp with
         {
             OriginJson = request.Origin is { } origin ? JsonSerializer.Serialize(origin, MapArtifactStore.Json) : null,
@@ -194,8 +183,9 @@ public static class MapSource
             Discarded = discarded,
         };
 
-        try
+        return await db.InOneWriteAsync(async () =>
         {
+            var mapId = await MapOrigin.ReplacingAsync(repo, slug, name, MapProgress.Sketch, originator, ct);
             if (keptViews is not null) await artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, keptViews, ct);
             if (keptPlaces is not null) await artifacts.SaveAsync(mapId, ArtifactKind.PlacesJson, keptPlaces, ct);
             await artifacts.SaveAsync(mapId, ArtifactKind.RefinementJson, Encoding.UTF8.GetBytes(kept ?? "{}"), ct);
@@ -203,22 +193,14 @@ public static class MapSource
                 Encoding.UTF8.GetBytes(layoutJson), ct);
             var finished = await SketchFinish.WriteAsync(mapId, prepared,
                 new WorldFeatureWriter.ScanSource(layoutRevision, 0), repo, features, ct);
-            if (finished.Refusal is { } refused)
-            {
-                await repo.DeleteMapAsync(mapId, ct);
-                return new(refused);
-            }
+            if (finished.Refusal is { } refused) return new MapSourceApplied(refused);
 
             // Then the intent, which stores it and projects the document from it — and only then the credits,
             // because that projection is what would overwrite them.
             var applied = await IntentWrite.StoreAndProjectAsync(
                 repo, reader, writer, artifacts, new FeatureData(db, artifacts, features), players, slug, mapId,
                 intentJson, expected: null, ct);
-            if (applied.Refusal is { } unprojected)
-            {
-                await repo.DeleteMapAsync(mapId, ct);
-                return new(unprojected);
-            }
+            if (applied.Refusal is { } unprojected) return new MapSourceApplied(unprojected);
             if (Credits(intentJson) is { Count: > 0 } people)
             {
                 await MapAuthors.ReplaceAsync(db, mapId, people, ct);
@@ -226,14 +208,9 @@ public static class MapSource
             }
 
             var change = await log.LatestAsync(slug, ct);
-            return new(null, new MapSourceDto(slug, change, existing is not null, edits, finished.Cells,
-                finished.Islands, configure));
-        }
-        catch
-        {
-            await repo.DeleteMapAsync(mapId, ct);
-            throw;
-        }
+            return new MapSourceApplied(null, new MapSourceDto(slug, change, existing is not null, edits,
+                finished.Cells, finished.Islands, configure));
+        }, keeps: written => written.Refusal is null, ct);
     }
 
     /// <summary>What the source changes in the documents the slug holds at its latest change — every document
