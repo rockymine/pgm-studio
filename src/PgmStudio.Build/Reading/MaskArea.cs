@@ -192,8 +192,10 @@ public sealed class MaskArea
     }
 
     /// <summary>Whether the area holds the point, its rim counted where <paramref name="edge"/> is true.</summary>
-    public bool Holds(double x, double z, bool edge) =>
-        _field == Field.Ellipse ? (_axes with { Edge = edge }).Holds(x, z) : edge ? E(x, z) <= 1 : E(x, z) < 1;
+    public bool Holds(double x, double z, bool edge = true) => Holds(x, z, _field == Field.Ellipse ? 0 : E(x, z), edge);
+
+    private bool Holds(double x, double z, double e, bool edge) =>
+        _field == Field.Ellipse ? (_axes with { Edge = edge }).Holds(x, z) : edge ? e <= 1 : e < 1;
 
     /// <summary>This area after a turn about a centre, its distances measured from the image's own middle.</summary>
     public MaskArea Image(Turn turn, double centreX, double centreZ) =>
@@ -261,7 +263,7 @@ public sealed class MaskArea
     {
         if (Bounds is not { } bounds) yield break;
         foreach (var column in RegionSpan.Cells(bounds))
-            if (column.Centre is var centre && Holds(centre[0], centre[1], edge: false)) yield return (column, E(centre[0], centre[1]));
+            if (column.Centre is var centre && E(centre[0], centre[1]) is var e && Holds(centre[0], centre[1], e, edge: false)) yield return (column, e);
     }
 
     /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>

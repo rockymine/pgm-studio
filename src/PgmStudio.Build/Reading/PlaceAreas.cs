@@ -35,9 +35,6 @@ public static class PlaceAreas
     private static MaskArea Box(Rectangle box) =>
         MaskArea.Of(Shape.Rectangle(box.MinX, box.MinZ, box.MaxX, box.MaxZ));
 
-    /// <summary>Whether <paramref name="area"/> holds the point, its rim counted.</summary>
-    public static bool Holds(MaskArea area, double x, double z) => area.Holds(x, z, edge: true);
-
     /// <summary>Every place of <paramref name="placesJson"/> that draws, by id. Null or empty text, or text that does
     /// not read, has no places.</summary>
     public static IReadOnlyDictionary<string, MaskArea> Of(string? placesJson)

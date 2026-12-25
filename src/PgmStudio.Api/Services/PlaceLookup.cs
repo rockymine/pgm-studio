@@ -30,7 +30,7 @@ public static class PlaceLookup
     {
         var middle = column.Centre;
         for (var at = outlines.Count - 1; at >= 0; at--)
-            if (outlines[at].Area is { } area && PlaceAreas.Holds(area, middle[0], middle[1])) return outlines[at].Id;
+            if (outlines[at].Area is { } area && area.Holds(middle[0], middle[1])) return outlines[at].Id;
         return null;
     }
 }

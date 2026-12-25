@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Geom.Tests;
 
-/// <summary>Which points an ellipse holds, a circle among them, and where a move comes from.</summary>
+/// <summary>Which points an ellipse holds, a circle among them.</summary>
 public sealed class EllipseTests
 {
     [Test]
