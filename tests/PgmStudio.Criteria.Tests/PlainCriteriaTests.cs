@@ -294,6 +294,29 @@ public sealed class PlainCriteriaTests
             await Assert.That(faults[0].Raised().Message).Contains($"short of {place.Stated} at (2, ").And.Contains("a road ends at house, spawn");
     }
 
+    /// <summary>A road ends at the ground of a room without a building, and at the walls of one that has them.</summary>
+    [Test]
+    [Arguments(5, false, 0)]
+    [Arguments(6, false, 1)]
+    [Arguments(5, true, 2)]
+    public async Task A_road_ends_at_the_ground_of_an_open_room_and_at_the_walls_of_a_built_one(int from, bool walled, int gap)
+    {
+        var spawn = new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Protection = [(Rectangle)ColumnRect.FromSize(-4, -4, 9, 9)] };
+        var intent = new MapIntent { Spawns = [spawn] }.Played();
+        var room = intent.Spawns[0].Stamp.For(PieceKinds.House);
+        var (road, pad) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.SpawnPoint, room.Unit, room.Image));
+        var record = Field(top: 8);
+        record.List(new Piece(room, new Placement(new Frame(new Column(0, 0)), Height.OnGround), Use: PieceKinds.Spawn));
+        record.List(new Piece(pad, new Placement(new Frame(new Column(0, 0)), Height.OnGround), room));
+        record.LayRect(-1, -1, 1, 1, 9, 9, pad, StampParts.Pad);
+        if (walled) record.LayRect(-2, -2, 2, 2, 9, 12, room, StampParts.House);
+        record.Road(road, [(40, 0), (from, 0)], 8);
+
+        var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Standing: new Standing(intent, record), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
+
+        await Assert.That(ends.Where(end => end.Place == room.Stated).Select(end => end.Gap)).Contains(gap);
+    }
+
     /// <summary>A road meets another by its band, and runs short of the void one column before the edge.</summary>
     [Test]
     [Arguments(14, 40, true)]
