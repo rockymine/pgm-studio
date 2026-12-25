@@ -22,14 +22,14 @@ public sealed class CarveWorldTests
          "groups":[]} }],
          "modifiers": [
            { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
-             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } },
+             "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } },
            {{{carves}}} ]}
         """;
 
     private const string Tunnel =
         """
         { "id": "tunnel", "op": "tunnel", "seed": 3,
-          "mask": { "areas": [ { "kind": "line", "points": [[-20.5, 0.5], [20.5, 0.5]], "width": 5 } ], "mirror": false } }
+          "mask": { "areas": [ { "type": "polyline", "vertices": [[-20.5, 0.5], [20.5, 0.5]], "radius": 2.5 } ], "mirror": false } }
         """;
 
     private static MapIntent Intent() => new()
@@ -69,7 +69,7 @@ public sealed class CarveWorldTests
         const string strip = """[[-10, 2], [10, 2], [10, 4], [-10, 4]]""";
         var trenched = Board(Tunnel)
             .Replace("[[-10, -20], [10, -20], [10, 20], [-10, 20]]", "[[-10, -20], [10, -20], [10, 2], [-10, 2]]")
-            .Replace("\"modifiers\": [", "\"modifiers\": [ { \"id\": \"strip\", \"op\": \"level\", \"top\": 15, \"inner\": 1, \"outer\": 1, \"mask\": { \"areas\": [ { \"kind\": \"polygon\", \"points\": " + strip + " } ], \"mirror\": false } },");
+            .Replace("\"modifiers\": [", "\"modifiers\": [ { \"id\": \"strip\", \"op\": \"level\", \"top\": 15, \"inner\": 1, \"outer\": 1, \"mask\": { \"areas\": [ { \"type\": \"polygon\", \"vertices\": " + strip + " } ], \"mirror\": false } },");
         var built = BuiltWorlds.Of(trenched, Intent());
         var plain = BuiltWorlds.Of(trenched.Replace("\"op\": \"tunnel\",", "\"op\": \"tunnel\", \"off\": true,"), Intent());
 
@@ -133,7 +133,7 @@ public sealed class CarveWorldTests
     {
         const string unnamed = """
             { "id": "", "op": "shaft", "floor": 4,
-              "mask": { "areas": [ { "kind": "ellipse", "at": [-24.5, 24.5], "rx": 2, "rz": 2 } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "ellipse", "center_x": -24.5, "center_z": 24.5, "radius": 2 } ], "mirror": false } }
             """;
         var layout = Board(Tunnel + "," + unnamed);
         var built = BuiltWorlds.Of(layout, Intent());
@@ -156,7 +156,7 @@ public sealed class CarveWorldTests
     {
         var built = BuiltWorlds.Of(Board("""
             { "id": "shaft", "op": "shaft", "floor": 14,
-              "mask": { "areas": [ { "kind": "ellipse", "at": [0.5, 0.5], "rx": 2, "rz": 2 } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "ellipse", "center_x": 0.5, "center_z": 0.5, "radius": 2 } ], "mirror": false } }
             """), Intent());
 
         await Assert.That(built.World.GetBlock(0, 29, 0).Id).IsEqualTo(Blocks.Air);
@@ -170,7 +170,7 @@ public sealed class CarveWorldTests
     {
         var wall = """
             { "id": "wall", "op": "level", "top": 30, "inner": 1, "outer": 1,
-              "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -41], [10, -41], [10, 41], [-10, 41]] } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -41], [10, -41], [10, 41], [-10, 41]] } ], "mirror": false } }
             """;
         WalkPath? Across(string carves)
         {
@@ -212,9 +212,9 @@ public sealed class CarveWorldTests
     {
         const string carves = """
             { "id": "tunnel", "op": "tunnel", "seed": 3, "dress": false,
-              "mask": { "areas": [ { "kind": "line", "points": [[-30, -10], [-20, -10]], "width": 5 } ], "mirror": true } },
+              "mask": { "areas": [ { "type": "polyline", "vertices": [[-30, -10], [-20, -10]], "radius": 2.5 } ], "mirror": true } },
             { "id": "shaft", "op": "shaft", "floor": 4, "dress": false,
-              "mask": { "areas": [ { "kind": "polygon", "points": [[-5, -34], [0, -34], [0, -29], [-5, -29]] } ], "mirror": true } }
+              "mask": { "areas": [ { "type": "polygon", "vertices": [[-5, -34], [0, -34], [0, -29], [-5, -29]] } ], "mirror": true } }
             """;
         var hill = Board(carves).Replace("[[-10, -20], [10, -20], [10, 20], [-10, 20]]", "[[-30, -20], [-20, -20], [-20, -4], [-30, -4]]")
             .Replace("\"mirror\": false", "\"mirror\": true");

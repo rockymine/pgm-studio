@@ -19,10 +19,10 @@ public sealed class ModifierWordsTests
     }
 
     [Test]
-    public async Task Every_mask_kind_the_vocabulary_names_is_listed_once()
+    public async Task Every_outline_kind_the_vocabulary_names_is_listed_once()
     {
-        await Assert.That(MaskKinds.All.Order()).IsEquivalentTo(Constants(typeof(MaskKinds)).Order());
-        await Assert.That(MaskKinds.All).Contains(MaskKinds.Line);
+        await Assert.That(OutlineKinds.All.Order()).IsEquivalentTo(Constants(typeof(OutlineKinds)).Order());
+        await Assert.That(OutlineKinds.Drawn).DoesNotContain(OutlineKinds.Board);
     }
 
     [Test]

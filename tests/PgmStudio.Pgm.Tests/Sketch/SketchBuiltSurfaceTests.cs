@@ -48,7 +48,7 @@ public sealed class SketchBuiltSurfaceTests
         "groups": [ { "id": "land", "mirrors": false, "shapeIds": ["land"] } ]
       } }],
       "modifiers": [ { "id": "hill", "op": "mound", "rise": 8,
-        "mask": { "areas": [ { "kind": "ellipse", "at": [20, 20], "rx": 12, "rz": 12 } ], "mirror": false } } ]
+        "mask": { "areas": [ { "type": "ellipse", "center_x": 20, "center_z": 20, "radius": 12 } ], "mirror": false } } ]
     }
     """;
 

@@ -212,7 +212,7 @@ public sealed class WorldBuilderTests
              "groups":[]} }],
              "modifiers": [
                { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
-                 "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
+                 "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
             """;
         var built = WorldBuilder.Build(hill, SampleIntent() with { Wools = [], Observer = null });
         var hillStep = built.Provenance.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Modifier, "hill", 0));
@@ -257,7 +257,7 @@ public sealed class WorldBuilderTests
         const string painted =
             """
             {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1},"snow":{"depth":3}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
-             "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"kind":"ellipse","at":[-24.5,-20.5],"rx":2,"rz":2}],"mirror":false}}],
+             "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"type":"ellipse","center_x":-24.5, "center_z":-20.5,"radius":2}],"mirror":false}}],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":12},
                {"id":"b","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":-26,"max_z":-26,"height":12,"theme":"rocky"},

@@ -315,7 +315,7 @@ public sealed class PieceListTests
         CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,
-            Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = MaskKinds.Ellipse, At = [9, 9], Rx = 2 }] } }],
+            Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new StatedOutline { Type = OutlineKinds.Ellipse, CenterX = 9, CenterZ = 9, Radius = 2 }] } }],
         }.ToJson()),
         Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 

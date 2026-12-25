@@ -14,7 +14,7 @@ public sealed class MoldWorldTests
         """;
 
     private const string Cave =
-        """{"id":"way","op":"tunnel","mouth":0,"cover":1,"dress":false,"mask":{"areas":[{"kind":"line","points":[[-14,0,6],[0,6,8],[14,0,6]],"width":5}],"mirror":false}}""";
+        """{"id":"way","op":"tunnel","mouth":0,"cover":1,"dress":false,"mask":{"areas":[{"type":"polyline","vertices":[[-14,0,6],[0,6,8],[14,0,6]],"radius":2.5}],"mirror":false}}""";
 
     [Test]
     public async Task The_mold_holds_the_blocks_the_map_has_without_the_cave_and_not_with_it()
