@@ -3,25 +3,12 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Change;
 
-/// <summary>
-/// The operations that follow a line or fill an area at a stated height: a river and a lake, which make water,
-/// and a road. Each answers the change it makes to every column's height; a river and a lake also write the
-/// surface their water stands at into <c>waters</c> for each column they wet.
-/// </summary>
+/// <summary>The River, Coast and Road operations, each answering the change to every column's height.</summary>
 internal static class Paths
 {
     private static double[] None(AreaView view) => new double[view.E.Length];
 
-    /// <summary>
-    /// A river along a line, flowing from its first point to its last. The bed is the ground the line follows
-    /// <c>depth</c> down, in the <see cref="Reaches"/> water holds, and one level the whole way on a line that
-    /// <see cref="MaskArea.RunsBothWays"/>. Water already standing where it runs is ground at its surface, so a
-    /// river leaving a lake leaves at the lake's level. The channel is the mask's width; its banks climb from the water's surface by
-    /// the river's depth over <c>bank</c> blocks, and where the ground stands higher than that they climb on at a
-    /// block a block until they meet it, so a river below its banks runs in a valley rather than a slot. <c>water</c> blocks of water
-    /// stand in it, and the ring of columns beside the water is raised to the surface where it is lower, so no water
-    /// stands over its bank.
-    /// </summary>
+    /// <summary>A river along a line, cut to a bed that never climbs, with water standing in it.</summary>
     public static double[] River(ModifierSpec spec, AreaView view, Ground ground, double[] waters)
     {
         var change = None(view);
@@ -91,50 +78,6 @@ internal static class Paths
         if (at == 0) return 0;
         if (at >= arc.Length) return arc.Length - 1;
         return along - arc[at - 1] <= arc[at] - along ? at - 1 : at;
-    }
-
-    /// <summary>
-    /// A lake in an area: its bed lies <c>depth</c> under the surface in the middle and rises to a block under it at
-    /// the rim. Ground outside lower than the surface is held at it within <c>shore</c> blocks, easing back to the
-    /// ground, so no water stands against air; ground higher than it falls to the water at a block a block, so a
-    /// lake on a slope has a shore rather than a wall, and a column under another body's water is left as it lies. The surface is <c>level</c>, or one block under the ground a tenth
-    /// of the rim stands at or below.
-    /// </summary>
-    public static double[] Lake(ModifierSpec spec, AreaView view, Ground ground, double[] waters)
-    {
-        var change = None(view);
-        if (!view.Is(ShapeKind.Area)) return change;
-        double depth = spec.Depth ?? ModifierDefaults.LakeDepth, shore = spec.Shore ?? ModifierDefaults.LakeShore;
-        var scale = view.Area.Scale;
-        var surface = spec.Level is { } stated ? Math.Floor(stated) : RimLevel(view, ground, Math.Max(shore, 1)) - 1;
-        if (!double.IsFinite(surface)) return change;
-
-        for (var i = 0; i < change.Length; i++)
-        {
-            var height = ground.Heights[i];
-            var e = view.E[i];
-            if (e <= 1)
-            {
-                var bed = Math.Floor(surface - 1 - (depth - 1) * Math.Pow(Math.Clamp(1 - e, 0, 1), 0.6));
-                change[i] = Math.Min(height, bed) - height;
-                if (double.IsNaN(waters[i]) || waters[i] < surface) waters[i] = surface;
-                continue;
-            }
-            var beyond = (e - 1) * scale;
-            if (height > surface)
-            {
-                var underWater = ground.Standing?[i] is { } still && still > height;
-                if (!underWater && beyond <= shore + ModifierDefaults.WaterBankReach)
-                    change[i] = Math.Min(height, surface + beyond * ModifierDefaults.WaterBankSlope) - height;
-                continue;
-            }
-            if (beyond > shore) continue;
-            var ease = Modifiers.SmoothStep(0, shore, beyond);
-            var shaped = Math.Max(height, surface) * (1 - ease) + height * ease;
-            if (beyond <= 1.5) shaped = Math.Max(shaped, surface);
-            change[i] = shaped - height;
-        }
-        return change;
     }
 
     /// <summary>

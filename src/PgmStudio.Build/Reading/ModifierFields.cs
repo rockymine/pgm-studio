@@ -21,7 +21,6 @@ public static class ModifierFields
         [ModifierOps.Scarp] = [.. Ground, "height", "side", "cliff", "talus", "apron"],
         [ModifierOps.Canyon] = [.. Ground, "depth", "bed", "wall", "ledges"],
         [ModifierOps.River] = [.. Ground, "depth", "water", "bank", "bed_material"],
-        [ModifierOps.Lake] = [.. Ground, "depth", "level", "shore", "bed_material"],
         [ModifierOps.Road] = [.. Ground, "grade", "shoulder"],
         [ModifierOps.Gullies] = [.. Ground, "count", "depth", "wander", "sharpness"],
         [ModifierOps.Warp] = [.. Ground, "amount", "cell"],

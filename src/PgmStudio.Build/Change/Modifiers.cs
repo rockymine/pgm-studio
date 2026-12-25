@@ -21,15 +21,7 @@ public static class Modifiers
     public static MaskArea Followed(ModifierOp op, MaskArea area) =>
         op is ModifierOp.Canyon or ModifierOp.River or ModifierOp.Road ? area.Smoothed(PathStep) : area;
 
-    /// <summary>
-    /// Runs one modifier over <paramref name="heights"/>, in place. Column <c>i</c> stands at
-    /// (<paramref name="xs"/>[i], <paramref name="zs"/>[i]) — its centre, not its corner — and the three arrays
-    /// are the same length. A River or a Lake writes the height its water surface stands at into
-    /// <paramref name="waters"/>[i] for each column it wets, replacing what an earlier modifier wrote there; a
-    /// caller that wants the water passes an array of the same length, filled with <see cref="double.NaN"/> where
-    /// there is none. <paramref name="standing"/> is the water earlier modifiers left, in the same form, which a
-    /// River reads as ground at its surface.
-    /// </summary>
+    /// <summary>Runs one modifier over the heights in place, noting the surface of any water it makes.</summary>
     public static void Apply(ModifierSpec spec, double[] heights, double[] xs, double[] zs, double[]? waters = null,
                              double[]? standing = null)
     {
@@ -62,7 +54,6 @@ public static class Modifiers
                 ModifierOp.Gullies => Landforms.Gullies(spec, view, ground),
                 ModifierOp.Warp => Landforms.Warp(spec, view, ground),
                 ModifierOp.River => Paths.River(spec, view, ground, stepWater),
-                ModifierOp.Lake => Paths.Lake(spec, view, ground, stepWater),
                 ModifierOp.Road => Paths.Road(spec, view, ground),
                 ModifierOp.Profile => Landforms.Profile(spec, view, ground),
                 ModifierOp.Coast => Paths.Coast(spec, view, ground, stepWater),

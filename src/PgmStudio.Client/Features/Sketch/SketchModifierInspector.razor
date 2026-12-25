@@ -86,12 +86,6 @@
       @NumberRow("Skirt", Bank, 4, unit: "blocks", term: "skirt", min: 0)
       @BedRow
       break;
-    case ModifierOps.Lake:
-      @NumberRow("Water level", Level, null, unit: "world y", note: WaterLevelNote)
-      @NumberRow("Depth", Depth, 3, unit: "blocks", min: 0, step: "0.5")
-      @NumberRow("Skirt", Shore, 3, unit: "blocks", term: "skirt", min: 0)
-      @BedRow
-      break;
     case ModifierOps.Road:
       @NumberRow("Grade", Grade, 0.25, help: "The most it climbs for each block along its run.", min: 0, step: "0.05")
       @NumberRow("Skirt", Shoulder, 4, unit: "blocks", term: "skirt", min: 0)

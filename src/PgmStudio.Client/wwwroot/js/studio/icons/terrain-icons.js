@@ -19,7 +19,6 @@
     "terrain-canyon": [["path",{"d":"M2 8h5l1 10h8l1-10h5"}],["path",{"d":"M9 13h6"}]],
     "terrain-profile": [["path",{"d":"M3 19h4l1-5h4l1-6h8"}]],
     "terrain-river": [["path",{"d":"M2 10h6l2 8h4l2-8h6"}],["path",{"d":"M9 14q1.5 1.5 3 0t3 0"}]],
-    "terrain-lake": [["path",{"d":"M2 11h3c.7 5 3 8 7 8s6.3-3 7-8h3"}],["path",{"d":"M6 14q1.5 1.5 3 0t3 0 3 0 3 0"}]],
     "terrain-road": [["path",{"d":"M4 19h12a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h12"}]],
     "terrain-roughness": [["polyline",{"points":"3 14 5 11 7 15 9 10 11 16 13 11 15 15 17 12 19 14 21 13"}],["path",{"d":"M3 20h18"}]],
     "terrain-marks": [["path",{"d":"M3 20h18"}],["line",{"x1":"7","y1":"20","x2":"7","y2":"15.5"}],["line",{"x1":"17","y1":"20","x2":"17","y2":"9.5"}],["circle",{"cx":"7","cy":"14","r":"1.5"}],["circle",{"cx":"17","cy":"8","r":"1.5"}],["path",{"d":"M8.5 14c4 0 5-6 7-6"}]],
