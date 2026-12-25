@@ -3,7 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria a map's intent answers by what it states: an observer spawn, and objectives named so players tell them apart.</summary>
+/// <summary>The criteria a map's intent answers by what it states: an observer spawn and its place, and objectives named so players tell them apart.</summary>
 public static class StatementCriteria
 {
     /// <summary>The intent states where observers spawn.</summary>
@@ -18,6 +18,10 @@ public static class StatementCriteria
     public static readonly Criterion ObserverAtHeight = Criterion.Complaint("observer at height", CriteriaGroups.Zones,
         "The observer stand stands at its stated height.", Subject.Map, "observerAtHeight") with { Alias = ExportRules.ObserverSeated };
 
+    /// <summary>The observer spawns within two blocks of the middle line between the teams.</summary>
+    public static readonly Criterion ObserverBetweenTeams = Criterion.Complaint("observer between teams", CriteriaGroups.Zones,
+        "The observer spawns at the middle or between the teams.", Subject.Map, "observerBetweenTeams");
+
     /// <summary>Every statement criterion, each a complaint.</summary>
-    public static readonly IReadOnlyList<Criterion> All = [ObserverStated, PointNamed, ObserverAtHeight];
+    public static readonly IReadOnlyList<Criterion> All = [ObserverStated, PointNamed, ObserverAtHeight, ObserverBetweenTeams];
 }

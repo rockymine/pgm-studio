@@ -7,6 +7,28 @@ namespace PgmStudio.Geom;
 /// <param name="NormalZ">The normal's z.</param>
 public readonly record struct HalfPlane(double OriginX, double OriginZ, double NormalX, double NormalZ)
 {
+    /// <summary>The plane whose line lies equally far from two points, its normal from the first to the second.</summary>
+    public static HalfPlane Between((double X, double Z) first, (double X, double Z) second) =>
+        new((first.X + second.X) / 2, (first.Z + second.Z) / 2, second.X - first.X, second.Z - first.Z);
+
+    /// <summary>This plane turned onto the board axis its normal lies nearer; null on a diagonal.</summary>
+    public HalfPlane? OnAxis() => Math.Abs(NormalX) == Math.Abs(NormalZ) ? null
+        : Math.Abs(NormalX) > Math.Abs(NormalZ) ? this with { NormalZ = 0 } : this with { NormalX = 0 };
+
+    /// <summary>How many blocks a point lies from the plane's line.</summary>
+    public double Away(double x, double z)
+    {
+        var (footX, footZ) = Foot(x, z);
+        return new Vec3(footX - x, 0, footZ - z).Length;
+    }
+
+    /// <summary>The point on the plane's line nearest to a point.</summary>
+    public (double X, double Z) Foot(double x, double z)
+    {
+        var (imageX, imageZ) = Image(x, z);
+        return ((x + imageX) / 2, (z + imageZ) / 2);
+    }
+
     /// <summary>Whether PGM holds the point, by its own arithmetic: unit normal, then <c>n · p ≥ n · origin</c>.</summary>
     public bool Contains(double x, double z)
     {
