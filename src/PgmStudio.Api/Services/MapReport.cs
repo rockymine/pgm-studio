@@ -100,7 +100,7 @@ internal sealed class MapReport(
         try
         {
             var doc = await reader.ReadDocAsync(map, ct);
-            coverage = await CoverageReads.OfAsync(map.Id, doc, DeclaredGoals.Of(doc, intent), feature, ct);
+            coverage = await CoverageReads.OfAsync(map.Id, doc, feature, ct);
         }
         catch (Exception fault) when (fault is InvalidOperationException or ArgumentException or FormatException
                                           or KeyNotFoundException or JsonException)

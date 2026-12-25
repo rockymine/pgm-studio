@@ -16,7 +16,7 @@ public sealed class WorldUrlImportTests
 {
     /// <summary>A zipped world holding one 16 × 16 bedrock platform from y0 up to <paramref name="top"/>, served
     /// by the test studio's archive host at <paramref name="path"/>.</summary>
-    private static string Serve(string path, int top)
+    internal static string Serve(string path, int top)
     {
         var world = new VoxelWorld();
         for (var x = 0; x < 16; x++)

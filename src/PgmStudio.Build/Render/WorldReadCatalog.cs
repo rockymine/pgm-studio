@@ -132,7 +132,7 @@ public static class WorldReadCatalog
             + "markers deep inside walls is measured between the cells outside them."),
 
         new("goals", null,
-            "How each monument, core and wool room of a built board is found, as numbers: the location the way to it ends "
+            "How each monument, core, wool room, control point and flag of a built board is found, as numbers: the location the way to it ends "
             + "at, how many blocks of walking distance lie between it and open sky and what roofs it, the share "
             + "of the locations within 48 blocks whose eye sees it, the ways into the ground within 4 blocks of its "
             + "box with their widths, and every spawn's way to it with the share "
@@ -140,7 +140,7 @@ public static class WorldReadCatalog
             + "roofed share and the sky switches. Each roof and each hiding is named by the build step that "
             + "laid its blocks. A wool room adds how much of each of its four faces meets the void within 3 "
             + "blocks. These are the numbers the goal checks judge, read whether or not they cross a "
-            + "limit.",
+            + "limit; no check judges a control point or a flag yet.",
             "A goal is seen when one line from the eye to the middle of its box is clear, so a goal whose "
             + "middle sits behind a pillar reads hidden from there even where its edges show."),
 

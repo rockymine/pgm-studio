@@ -23,8 +23,6 @@ public static class MapExportLoader
         long mapId, Dict doc, byte[]? layoutBytes, FeatureData feature, MapArtifactStore artifacts,
         PlayerLookup players, CancellationToken ct, bool overrideRefusals = false)
     {
-        // A map is intent-authored iff it holds an intent — corpus maps have none, which is what scopes
-        // the traversability judgement below to maps the studio itself authored.
         var isIntent = await artifacts.HasAsync(mapId, ArtifactKind.MapIntentJson, ct);
 
         // A sketch-originated map resolves the stored intent against the world it builds, and one that states no
@@ -39,14 +37,12 @@ public static class MapExportLoader
         IReadOnlyList<int>? worldBlocks = null;
         IReadOnlyList<(string Type, int X, int Y, int Z)> resources = [];
         IReadOnlyList<BlockPlace> banners = [];
-        Findings? walkChecks = null;
+        Findings? goalEdits = null;
         if (isIntent && layoutBytes is null)
         {
             banners = await feature.BannersAsync(mapId, ct);
-            var ground = (await feature.WalkAsync(mapId, doc, ct: ct)).Ground;
             var (zones, segments) = await feature.ZonesAsync(mapId, doc, ct);
-            walkChecks = ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, segments is null ? null : zones.SealedVoid(),
-                segments is null ? Findings.None : GoalEdits.Check(doc, zones));
+            goalEdits = segments is null ? null : GoalEdits.Check(doc, zones);
             if (await artifacts.LoadAsync(mapId, ArtifactKind.WorldBlocksJson, ct) is { } census)
                 worldBlocks = JsonSerializer.Deserialize<int[]>(census);
             resources = (await feature.ResourceBlocksAsync(mapId, ct)).Select(b => (b.Type, b.X, b.Y, b.Z)).ToList();
@@ -54,7 +50,7 @@ public static class MapExportLoader
 
         var accounts = layoutBytes is null ? null : await AccountsAsync(Encoding.UTF8.GetString(layoutBytes), players, ct);
         var places = layoutBytes is null ? null : await artifacts.LoadPlacesAsync(mapId, ct);
-        return MapExport.Write(doc, layoutBytes, isIntent, walkChecks, intent, worldBlocks, resources, accounts, banners,
+        return MapExport.Write(doc, layoutBytes, isIntent, goalEdits, intent, worldBlocks, resources, accounts, banners,
                                          places, overrideRefusals);
     }
 
