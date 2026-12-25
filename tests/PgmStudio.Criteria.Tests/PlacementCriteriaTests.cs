@@ -23,14 +23,21 @@ public sealed class PlacementCriteriaTests
     }
 
     [Test]
-    public async Task Four_copies_at_one_turn_fail_both_and_four_turns_pass_both()
+    public async Task Copies_at_one_turn_are_named_by_the_nearest_copy_rule_alone_and_four_turns_pass_both()
     {
         var same = Failing.Of(new Space(Placed(Tree("a", 0, 0), Tree("b", 10, 0), Tree("c", 20, 0), Tree("d", 30, 0))), PlacementCriteria.All);
         var turned = Failing.Of(new Space(Placed(Tree("a", 0, 0), Tree("b", 10, 90), Tree("c", 20, 180), Tree("d", 30, 270))), PlacementCriteria.All);
 
-        foreach (var criterion in PlacementCriteria.All)
-            await Assert.That(same.Count(judgement => judgement.Criterion == criterion)).IsEqualTo(4);
+        await Assert.That(same.Select(judgement => judgement.Criterion)).IsEquivalentTo(Enumerable.Repeat(PlacementCriteria.NearestTreeTurned, 4));
         await Assert.That(turned).IsEmpty();
+    }
+
+    [Test]
+    public async Task Copies_that_differ_from_their_nearest_one_and_use_two_turns_are_named_by_the_turns_rule_alone()
+    {
+        var two = Failing.Of(new Space(Placed(Tree("a", 0, 0), Tree("b", 10, 90), Tree("c", 20, 0), Tree("d", 30, 90))), PlacementCriteria.All);
+
+        await Assert.That(two.Select(judgement => judgement.Criterion)).IsEquivalentTo(Enumerable.Repeat(PlacementCriteria.TreeTurnsUsed, 4));
     }
 
     [Test]

@@ -23,8 +23,12 @@ internal static class PastReadings
     /// <summary>The width of the way past a piece that leaves one; to a named piece, 0 where it leads through.</summary>
     internal static TakesReading Width(MeasureWay walk) => (space, subject, against, broken) =>
         Taken(space, subject) is not { } taken ? null
-        : WaysPast.Width(space, taken, broken, walk, against?.Word) is not var (width, way) || (width == 0 && against is null) ? []
+        : WaysPast.Width(space, taken, broken, walk, Read(space, subject, against)) is not var (width, way) || (width == 0 && against is null) ? []
         : [new Reading(Value: width, Says: $"the way {Named(way)} is {width} blocks wide beside it")];
+
+    private static Func<TeamWay, bool> Read(Space space, Subject subject, Other? against) =>
+        against is not null ? way => way.Word == against.Word
+        : way => !space.PastSpawnToWool(subject.Piece, way.Word);
 
     private static string Named(TeamWay way) => $"of {way.Team} to {way.To.Stated}";
 

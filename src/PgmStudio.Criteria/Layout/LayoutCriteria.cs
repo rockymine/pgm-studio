@@ -106,8 +106,8 @@ public static class LayoutCriteria
 
     /// <summary>The middle zone keeps 10 blocks to every wool's room.</summary>
     public static readonly Criterion MiddleZoneOffWoolRooms = Complaint("middle zone off wool rooms", "The middle zone comes no nearer than 10 blocks to a wool's room.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", BuildZoneCriteria.WoolClearance, MeasureUnit.Blocks),
-        LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(BoardRegions.MiddleZone), Against = PieceKinds.WoolRoom };
+        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", WoolClearance, MeasureUnit.Blocks),
+        LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(PieceKinds.BuildArea), Against = PieceKinds.WoolRoom };
 
     /// <summary>A gap at a wool room toward the front is at least 14 blocks wide.</summary>
     public static readonly Criterion WoolRoomFrontGap = Gap("wool room front gap", "A gap at a wool room toward the front is at least 14 blocks wide.",
@@ -166,6 +166,8 @@ public static class LayoutCriteria
         SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolRoomFrontGap, WoolRoomHomeGap, SpawnFrontGap, SpawnHomeGap, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
         WoolSpawnRatio, WoolSpawnSpread, WoolFrontBalance, GroundOffWays, SharedAttackWay,
     ];
+
+    private const int WoolClearance = 10;
 
     private const int FrontGap = 14;
 
