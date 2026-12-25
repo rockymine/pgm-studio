@@ -22,15 +22,21 @@ public static class LineHeights
     /// <summary>A difference with its sign.</summary>
     public static string Signed(int difference) => difference > 0 ? $"+{difference}" : difference.ToString();
 
-    /// <summary>A difference that is more than a walk, as its word and signed height.</summary>
-    public static string Event(string word, int difference) =>
-        $"{(word is "barrier" or "drop" ? word.ToUpperInvariant() : word)} {Signed(difference)}";
+    /// <summary>The kind past a walk of a station's word, or null for <c>wall</c> and <c>void</c>.</summary>
+    public static StepKind? Kind(string word, int? difference) =>
+        difference is { } height && Step.KindOf(height) != StepKind.Walk && word == Step.Word(height) ? Step.KindOf(height) : null;
+
+    /// <summary>A difference as word and signed height, falls in capitals.</summary>
+    public static string Event(string word, int difference) => Kind(word, difference) switch
+    {
+        StepKind.Fall => $"{word.ToUpperInvariant()} {Signed(difference)}",
+        StepKind.Climb => $"{word} {Signed(difference)}, {Step.Blocks(difference)} {(Step.Blocks(difference) == 1 ? "block" : "blocks")}",
+        _ => $"{word} {Signed(difference)}",
+    };
 
     /// <summary>The last column of a station's row: its event, its signed difference, or nothing where level.</summary>
-    public static string Cell(string word, int? difference) => word switch
-    {
-        "void" => "void",
-        "barrier" or "drop" or "scramble" => Event(word, difference!.Value),
-        _ => difference is null or 0 ? "" : Signed(difference.Value),
-    };
+    public static string Cell(string word, int? difference) =>
+        word == "void" ? "void"
+        : Kind(word, difference) is not null ? Event(word, difference!.Value)
+        : difference is null or 0 ? "" : Signed(difference.Value);
 }

@@ -20,16 +20,14 @@ public static class GroundFixes
     private static readonly Fix Single = new("single blocks", (tops, movable, _) => Levelling.OfSingleBlocks(tops, movable));
     private static readonly Fix Contours = new("contours", (tops, movable, _) => Clearing.OfNarrowArms(tops, movable));
     private static readonly Fix Strips = new("edge strips", (tops, movable, _) => EdgeShift.OfEdgeStrips(tops, movable));
-    private static readonly Fix Walls = new("walls", (tops, movable, _) => Settling.OfSteepWalls(tops, movable));
+    private static readonly Fix Tall = new("tall differences", (tops, movable, _) => Settling.OfTallDifferences(tops, movable));
     private static readonly Fix Corners = new("corners", (tops, movable, _) => Levelling.OfRightAngles(tops, movable));
     private static readonly Fix Creases = new("creases", (tops, movable, _) => EdgeShift.OfCreases(tops, movable));
     private static readonly Fix Staircases = new("staircases", (tops, movable, _) => EdgeShift.OfStraightEdges(tops, movable));
     private static readonly Fix Edges = new("step edges", EdgeShift.OfLongEdges);
     private static readonly Fix OnLines = new("single blocks on lines", (tops, movable, _) => Levelling.OfSingleBlocks(tops, movable), GroundHold.Line);
 
-    /// <summary>The fixes, in the order they run. A fix listed twice runs again over the ground the fixes between
-    /// left.</summary>
-    private static readonly Fix[] Chain = [Single, Contours, Walls, Corners, Single, Creases, Staircases, Corners, Edges, Corners, Strips, OnLines];
+    private static readonly Fix[] Chain = [Single, Contours, Tall, Corners, Single, Creases, Staircases, Corners, Edges, Corners, Strips, OnLines];
 
     /// <summary>How many fixes run.</summary>
     public static int Count => Chain.Length;

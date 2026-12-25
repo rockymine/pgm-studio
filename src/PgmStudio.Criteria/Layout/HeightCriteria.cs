@@ -11,9 +11,9 @@ public static class HeightCriteria
     /// <summary>The least height a door leaves, in blocks.</summary>
     public const int LeastDoorHeight = Walk.Headroom;
 
-    /// <summary>A monument or core hangs at most 12 blocks over the ground.</summary>
-    public static readonly Criterion GoalHangsLow = Criterion.Complaint("goal hangs low", CriteriaGroups.Goals,
-        "A monument or core hangs at most 12 blocks over the ground.", Subject.Region(LayoutRoles.GoalBody), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least),
+    /// <summary>A monument or core is raised at most 12 blocks over the ground.</summary>
+    public static readonly Criterion GoalNotRaisedTooHigh = Criterion.Complaint("goal not raised too high", CriteriaGroups.Goals,
+        "A monument or core is raised at most 12 blocks over the ground.", Subject.Region(LayoutRoles.GoalBody), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least),
         Limit.Most("float", ObjectiveDefaults.MaxFloat, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.FloatCap };
 
     /// <summary>The door of a house leaves 2 blocks of height to walk through.</summary>
@@ -67,7 +67,7 @@ public static class HeightCriteria
         new Limit(nameof(CeilingMost), BuildCeiling.OverGround, CeilingMost, MeasureUnit.Blocks)) with { Against = LayoutRoles.BuildCeiling };
 
     /// <summary>A monument or core has the air under it that it states.</summary>
-    public static readonly Criterion GoalKeepsFloat = Criterion.Complaint("goal keeps float", CriteriaGroups.Goals,
+    public static readonly Criterion GoalRaisedAsStated = Criterion.Complaint("goal raised as stated", CriteriaGroups.Goals,
         "Every column under a monument or core holds as much air as its float, plants and a chest counted as air.", Subject.Region(PlayRegions.Goal), "keepsItsFloat") with { Alias = ObjectiveRules.FloatShort };
 
     /// <summary>An approach wall stands at most 4 blocks over the ground beside it.</summary>
@@ -75,11 +75,11 @@ public static class HeightCriteria
         "An approach wall stands at most 4 blocks over the ground beside it.", Subject.Each(PieceKinds.Wall), OverTheGroundBeside,
         Limit.Most(nameof(WallMost), WallMost, MeasureUnit.Blocks)) with { Alias = LayoutRules.WallHeight };
 
-    /// <summary>The floor of a spawn room lies one walked step over the ground beside it at most.</summary>
+    /// <summary>The floor of a spawn room lies one walked block over the ground beside it at most.</summary>
     public static readonly Criterion SpawnLevelWithGround = LevelWithGround("spawn level with ground",
         "The floor of a spawn room lies at most 1 block over the ground beside it.", PieceKinds.Spawn);
 
-    /// <summary>The floor of a wool room lies one walked step over the ground beside it at most.</summary>
+    /// <summary>The floor of a wool room lies one walked block over the ground beside it at most.</summary>
     public static readonly Criterion WoolRoomLevelWithGround = LevelWithGround("wool room level with ground",
         "The floor of a wool room lies at most 1 block over the ground beside it.", PieceKinds.WoolRoom);
 
@@ -95,8 +95,8 @@ public static class HeightCriteria
     /// <summary>Every one of them, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All =
     [
-        GoalHangsLow, DoorHighEnough, WallOverItsPorch, RoomShellUnderCeiling, CloudOverCeiling, MarkerOverCeiling, GoalUnderCeiling, CeilingNearGround,
-        GoalKeepsFloat, WallNotTooHigh, SpawnLevelWithGround, WoolRoomLevelWithGround, BankNotTooHigh,
+        GoalNotRaisedTooHigh, DoorHighEnough, WallOverItsPorch, RoomShellUnderCeiling, CloudOverCeiling, MarkerOverCeiling, GoalUnderCeiling, CeilingNearGround,
+        GoalRaisedAsStated, WallNotTooHigh, SpawnLevelWithGround, WoolRoomLevelWithGround, BankNotTooHigh,
     ];
 
     private static Criterion LevelWithGround(string name, string asks, string room) =>

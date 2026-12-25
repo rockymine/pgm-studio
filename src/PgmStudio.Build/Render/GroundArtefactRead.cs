@@ -36,7 +36,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         [ArtefactKinds.EvenStairs] = $"{GroundArtefacts.StairTreads}+ equal treads, {GroundArtefacts.StairShortestTread}+ long",
         [ArtefactKinds.Seam] = $"a step over {Step.MaxWalk} where two build steps' ground meets",
         [ArtefactKinds.Lip] = $"a drop of {GroundJoins.LipDrop}+ the ground on both sides does not lead into",
-        [ArtefactKinds.FlatFace] = $"a flat's rim with ground {GroundJoins.FaceRise}+ above or below it",
+        [ArtefactKinds.FlatJoin] = $"a flat's rim with ground {GroundJoins.FaceRise}+ above or below it",
     };
 
     /// <summary>The word a kind is served under.</summary>
@@ -53,7 +53,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         GroundArtefactKind.StraightEdge => ArtefactKinds.StraightEdge,
         GroundArtefactKind.Seam => ArtefactKinds.Seam,
         GroundArtefactKind.Lip => ArtefactKinds.Lip,
-        GroundArtefactKind.FlatFace => ArtefactKinds.FlatFace,
+        GroundArtefactKind.FlatJoin => ArtefactKinds.FlatJoin,
         _ => ArtefactKinds.EvenStairs,
     };
 
@@ -116,7 +116,7 @@ public sealed record GroundArtefactRead(int Columns, IReadOnlyList<LaidArtefact>
         static string Short(string kind) => kind switch
         {
             ArtefactKinds.LoneBlock => "lone", ArtefactKinds.SpurTip => "spur", ArtefactKinds.StraightEdge => "straight",
-            ArtefactKinds.EvenStairs => "stairs", ArtefactKinds.FlatFace => "face", _ => kind,
+            ArtefactKinds.EvenStairs => "stairs", ArtefactKinds.FlatJoin => "join", _ => kind,
         };
     }
 }

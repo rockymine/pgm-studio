@@ -123,8 +123,8 @@ internal static class Readings
     internal static IEnumerable<Reading>? Lips(Space space, Subject subject, Other? against, int broken) =>
         Ground(space) is { } ground ? Runs(space, GroundJoins.Lips(ground), broken) : null;
 
-    internal static IEnumerable<Reading>? FlatFaces(Space space, Subject subject, Other? against, int broken) =>
-        Ground(space) is { } ground ? Runs(space, GroundJoins.FlatFaces(ground), broken) : null;
+    internal static IEnumerable<Reading>? FlatJoins(Space space, Subject subject, Other? against, int broken) =>
+        Ground(space) is { } ground ? Runs(space, GroundJoins.FlatJoins(ground), broken) : null;
 
     internal static IEnumerable<Reading>? Unheld(Space space, Subject subject, Other? against, int broken) => Loose(space, subject, against!, touching: false);
 

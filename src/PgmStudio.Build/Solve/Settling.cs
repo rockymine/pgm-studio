@@ -13,18 +13,18 @@ public static class Settling
     /// <summary>The fewest blocks a step stands for its top to be cut as well as its foot raised.</summary>
     public const int Cut = 4;
 
-    /// <summary>How far from a wall, in columns, the ground settles.</summary>
+    /// <summary>How far from a tall difference, in columns, the ground settles.</summary>
     public const int Reach = 4;
 
     /// <summary>The most passes the ground settles over.</summary>
     public const int Passes = 6;
 
-    /// <summary>The ground settled around every steep wall whose head and foot may both move.</summary>
-    public static Dictionary<Column, int> OfSteepWalls(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
+    /// <summary>The ground settled around every tall difference whose head and foot may both move.</summary>
+    public static Dictionary<Column, int> OfTallDifferences(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
     {
         var around = new HashSet<Column>();
-        foreach (var wall in SteepWalls.Of(tops).Where(wall => movable(wall.Head) && movable(wall.Foot)))
-            around.UnionWith(wall.Head.Within(Reach).Cells().Where(cell => wall.Head.SideStepsTo(cell) <= Reach));
+        foreach (var tall in TallDifferences.Of(tops).Where(tall => movable(tall.Head) && movable(tall.Foot)))
+            around.UnionWith(tall.Head.Within(Reach).Cells().Where(cell => tall.Head.SideStepsTo(cell) <= Reach));
         return Settle(tops, around, movable);
     }
 

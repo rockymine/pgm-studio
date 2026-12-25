@@ -599,8 +599,8 @@ the one an author states to mean forty-five degrees.
 
 **What a voxel column cannot do is a step smaller than one block.** The gradient decides how often a
 one-block step falls, never how big it is: a 1:2 ramp is the same sequence of one-block steps as a 1:1 stair
-with a flat cell between each pair. `slopes` reads a one-block rise as `. walked` and a two-block rise as
-`: scramble`, so the whole design space of a climb is where its steps fall.
+with a flat cell between each pair. `slopes` reads a one-block rise as `. walk` and a two-block rise as
+`: climb 1 block`, so the whole design space of a climb is where its steps fall.
 
 **And a flight has to arrive somewhere.** Nothing in the document says a shape is a flight, so nothing used to
 say where one ends: a quad that tops out level with the ground beside it for a single cell and then falls

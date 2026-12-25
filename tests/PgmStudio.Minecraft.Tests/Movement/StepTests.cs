@@ -21,10 +21,12 @@ public sealed class StepTests
     [Test]
     [Arguments(0, StepKind.Walk, "walk")]
     [Arguments(1, StepKind.Walk, "walk")]
-    [Arguments(-3, StepKind.Walk, "walk")]
-    [Arguments(2, StepKind.Climb, "scramble")]
-    [Arguments(3, StepKind.Wall, "barrier")]
-    [Arguments(-4, StepKind.Drop, "drop")]
+    [Arguments(-1, StepKind.Walk, "walk")]
+    [Arguments(-2, StepKind.Drop, "drop")]
+    [Arguments(-3, StepKind.Drop, "drop")]
+    [Arguments(-4, StepKind.Fall, "fall")]
+    [Arguments(2, StepKind.Climb, "climb")]
+    [Arguments(3, StepKind.Climb, "climb")]
     public async Task A_signed_step_has_one_kind_and_one_word(int rise, StepKind kind, string word)
     {
         await Assert.That(Step.KindOf(rise)).IsEqualTo(kind);

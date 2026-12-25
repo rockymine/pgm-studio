@@ -47,7 +47,7 @@ public sealed class StepCriteriaTests
     [Test]
     public async Task A_cliff_across_every_way_is_reported_with_its_height_and_is_no_verdict()
     {
-        var step = Judge(StepCriteria.WayStepsWalked, (x, _) => x < 20 ? 10 : 14).Single();
+        var step = Judge(StepCriteria.WayWalked, (x, _) => x < 20 ? 10 : 14).Single();
 
         await Assert.That(step.Criterion.Verdict).IsNull();
         await Assert.That(step.Measured).IsEqualTo(4);
@@ -57,14 +57,14 @@ public sealed class StepCriteriaTests
     [Test]
     public async Task A_cliff_with_a_stair_beside_it_is_walked_round()
     {
-        await Assert.That(Judge(StepCriteria.WayStepsWalked, (x, z) => z == 0 ? Math.Clamp(x - 8, 10, 14) : x < 20 ? 10 : 14)).IsEmpty();
+        await Assert.That(Judge(StepCriteria.WayWalked, (x, z) => z == 0 ? Math.Clamp(x - 8, 10, 14) : x < 20 ? 10 : 14)).IsEmpty();
     }
 
     [Test]
     public async Task A_step_onto_a_bridge_or_off_a_ladder_is_none()
     {
-        await Assert.That(Judge(StepCriteria.WayStepsWalked, (x, _) => x < 20 ? 10 : 14, bridged: x => x == 20)).IsEmpty();
-        await Assert.That(Judge(StepCriteria.WayStepsWalked, (x, _) => x < 20 ? 10 : 14, lift: true)).IsEmpty();
+        await Assert.That(Judge(StepCriteria.WayWalked, (x, _) => x < 20 ? 10 : 14, bridged: x => x == 20)).IsEmpty();
+        await Assert.That(Judge(StepCriteria.WayWalked, (x, _) => x < 20 ? 10 : 14, lift: true)).IsEmpty();
     }
 
     [Test]
@@ -191,7 +191,7 @@ public sealed class StepCriteriaTests
     [Test]
     public async Task A_stair_right_at_a_door_is_told_with_the_side_and_both_heights() =>
         await Assert.That(Doors(StepCriteria.DoorLevel, (ahead, _) => ahead < 2 ? 10 : 11).Single().Says)
-            .StartsWith("1 level block lies between its east door and a step up, where the ground outside is higher, y 10 over y 9");
+            .StartsWith("1 level block lies between its east door and where the ground outside goes up, y 10 over y 9");
 
     [Test]
     public async Task The_strip_before_a_door_is_told_with_its_door_and_its_reach()

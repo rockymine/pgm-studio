@@ -67,7 +67,7 @@ public sealed class CausesTests
     [Test]
     public async Task A_block_under_a_goal_or_a_chest_is_asked_for_its_owner_and_never_for_its_paint()
     {
-        foreach (var name in new[] { "goal keeps float", "chest on a block" })
+        foreach (var name in new[] { "goal raised as stated", "chest on a block" })
         {
             var criterion = CriteriaCatalogue.All.Single(criterion => criterion.Name == name);
             await Assert.That(MeasureCatalogue.Cause(criterion.Relation, criterion.Reads)).IsEqualTo(LogQuestion.Owner);

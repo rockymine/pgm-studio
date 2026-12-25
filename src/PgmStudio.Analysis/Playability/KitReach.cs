@@ -29,23 +29,19 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public static class KitReach
 {
-    /// <summary>What one wool costs this team to reach: the cheapest crossing, and whether the kit pays
-    /// for it.</summary>
+    /// <summary>What one wool costs this team to reach: the cheapest crossing and whether the kit pays.</summary>
     /// <param name="Color">The wool to be captured.</param>
-    /// <param name="Owner">The team that defends it, or empty where the document names none. A team's own
-    /// wool is reported like any other and never held against it: this budget is what capturing a wool costs,
-    /// and a defender has no capture to pay for.</param>
-    /// <param name="X">Where it stands, east–west.</param>
-    /// <param name="Z">Where it stands, north–south.</param>
-    /// <param name="BlocksNeeded">How many blocks the cheapest path asks the player to place — bridging
-    /// void, and climbing anything steeper than a step.</param>
-    /// <param name="Blocks">How far round that cheapest crossing goes, in blocks walked.</param>
-    /// <param name="Drops">How many falls over the free height it takes on the way.</param>
-    /// <param name="Reachable">Whether any path exists at all, at any cost.</param>
-    /// <param name="WithinBudget">Whether the kit grants enough blocks to pay for it.</param>
-    /// <param name="Reading">The walk in a sentence, with the numbers in it.</param>
+    /// <param name="Owner">The defending team, or empty; own wool never counts.</param>
+    /// <param name="X">Where it stands, west to east.</param>
+    /// <param name="Z">The same, north to south.</param>
+    /// <param name="BlocksNeeded">Blocks placed on the cheapest path: bridging and climbing.</param>
+    /// <param name="Blocks">How far that crossing goes, in blocks walked.</param>
+    /// <param name="Falls">Falls over the free height on the way.</param>
+    /// <param name="Reachable">Whether any path exists at any cost.</param>
+    /// <param name="WithinBudget">Whether the kit grants enough blocks.</param>
+    /// <param name="Reading">The walk in a sentence, with numbers.</param>
     public sealed record WoolReach(string Color, string Owner, int X, int Z, int BlocksNeeded, int Blocks,
-        int Drops, bool Reachable, bool WithinBudget, string Reading);
+        int Falls, bool Reachable, bool WithinBudget, string Reading);
     /// <summary>What one team's spawn kit can reach.</summary>
     /// <param name="Team">The team, by id.</param>
     /// <param name="Kit">The kit it spawns with, by name.</param>
@@ -128,7 +124,7 @@ public static class KitReach
                     _ => $"needs {need} blocks to place and the kit gives only {budget}",
                 };
                 perWool.Add(new WoolReach(color, wool.Owner, wx, wz, need, cost?.Distance ?? -1,
-                    cost?.Drops ?? 0, reachable, within, reading));
+                    cost?.Falls ?? 0, reachable, within, reading));
             }
             teams.Add(new TeamReach(team, kitId, budget, water, perWool));
         }

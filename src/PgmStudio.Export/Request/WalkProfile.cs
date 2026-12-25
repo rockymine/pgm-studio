@@ -14,17 +14,14 @@ namespace PgmStudio.Export;
 /// </summary>
 public static class WalkProfile
 {
-    /// <summary>One step of a route that is not a plain walk — a scramble, a barrier, a drop, or the climb onto
-    /// or off a stated wall: the cell it lands on, the signed rise from the place before it, and its word.</summary>
+    /// <summary>A step that leaves a walk or crosses a stated wall: cell, signed rise, word.</summary>
     public readonly record struct Event(int X, int Z, int Rise, string Word);
 
     /// <summary>The word for a step onto or off a wall's claim, which the worst step leaves out.</summary>
     public const string WallWord = PieceKinds.Wall;
 
-    /// <summary>The steps of a route that are not a plain walk, and their totals: how many climbed, how
-    /// many fell, and the largest in either direction that is not a stated wall — zero where the route never
-    /// left a walk — and the steepest climb over a stretch of the route (<see cref="WalkGrade.Steepest"/>).</summary>
-    public sealed record Profile(IReadOnlyList<Event> Events, int Rises, int Falls, int WorstStep, WalkClimb? Climb);
+    /// <summary>The non-walk steps of a route, their up and down counts, and its steepest climb.</summary>
+    public sealed record Profile(IReadOnlyList<Event> Events, int Up, int Down, int GreatestDifference, WalkClimb? Climb);
 
     /// <summary>The profile of <paramref name="path"/> over the world <paramref name="provenance"/> records:
     /// its events and their totals, a cell <paramref name="blocksPerCell"/> blocks across.</summary>
@@ -102,10 +99,10 @@ public static class WalkProfile
     {
         var text = new StringBuilder();
         text.Append($"ROUTE ({from.X}, {from.Z}) -> ({to.X}, {to.Z}) aim {aim}: {path.Cost.Distance} blocks, "
-            + $"{path.Cost.Blocks} placed, {path.Cost.Drops} drop(s), worst drop {path.Cost.WorstDrop}\n");
+            + $"{path.Cost.Blocks} placed, {path.Cost.Falls} fall(s), worst fall {path.Cost.WorstFall}\n");
 
         text.Append($"  {WorldReadCatalog.Heights}\n");
-        text.Append("  place            y   step\n");
+        text.Append("  place            y   difference\n");
         for (var i = 0; i < path.Places.Count; i++)
         {
             var place = path.Places[i];
@@ -113,15 +110,15 @@ public static class WalkProfile
             if (i > 0)
             {
                 var word = StepWordAt(path, i, provenance);
-                if (word != "walk") text.Append("   ").Append(word).Append(' ').Append(LineHeights.Signed(place.Y - path.Places[i - 1].Y));
+                if (word != "walk") text.Append("   ").Append(LineHeights.Event(word, place.Y - path.Places[i - 1].Y));
             }
             text.Append('\n');
         }
 
-        text.Append($"rises {profile.Rises}, falls {profile.Falls}, worst step {profile.WorstStep}: ");
+        text.Append($"up {profile.Up}, down {profile.Down}, greatest difference {profile.GreatestDifference}: ");
         text.Append(profile.Events.Count == 0
             ? "walked end to end"
-            : string.Join("; ", profile.Events.Select(step => $"{step.Word} {LineHeights.Signed(step.Rise)} at ({step.X}, {step.Z})")));
+            : string.Join("; ", profile.Events.Select(step => $"{LineHeights.Event(step.Word, step.Rise)} at ({step.X}, {step.Z})")));
         text.Append('\n');
         text.Append(WalkGrade.Describe(profile.Climb)).Append('\n');
 

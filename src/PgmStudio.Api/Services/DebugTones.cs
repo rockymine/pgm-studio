@@ -174,7 +174,7 @@ public static class DebugTones
     private static IReadOnlyList<DebugTone> Held(params DebugTone[] tones) => [.. tones.Where(tone => tone.Columns.Count > 0)];
 
     /// <summary>What walking to a column costs, by the measurement the columns are coloured by.</summary>
-    public static readonly string[] ByWalk = ["placed", "distance", "drops"];
+    public static readonly string[] ByWalk = ["placed", "distance", "falls"];
 
     private const int WalkBands = 8;
     private const int NearColor = 0x2f6d4f, FarColor = 0xe8c54e;
@@ -182,8 +182,8 @@ public static class DebugTones
     /// <summary>The ground of a walk in equal bands of what reaching it costs, nearest first.</summary>
     public static IReadOnlyList<DebugTone> Walked(WalkGround ground, IReadOnlyDictionary<WalkPlace, WalkCost> field, string by)
     {
-        int Read(WalkCost cost) => by switch { "distance" => cost.Distance, "drops" => cost.Drops, _ => cost.Blocks };
-        var unit = by switch { "distance" => "blocks away", "drops" => "blocks fallen", _ => "blocks placed" };
+        int Read(WalkCost cost) => by switch { "distance" => cost.Distance, "falls" => cost.Falls, _ => cost.Blocks };
+        var unit = by switch { "distance" => "blocks away", "falls" => "blocks fallen", _ => "blocks placed" };
         var cheapest = field.GroupBy(entry => entry.Key.Cell).ToDictionary(group => group.Key, group => group.Min(entry => Read(entry.Value)));
 
         var tones = new List<DebugTone>();

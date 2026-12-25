@@ -40,9 +40,9 @@ public static class ArtefactKinds
     public const string Lip = "lip";
 
     /// <summary>The rim of a large flat with ground five or more blocks above or below it.</summary>
-    public const string FlatFace = "flat-face";
+    public const string FlatJoin = "flat-join";
 
     /// <summary>Every kind, in the order the read lists them.</summary>
     public static readonly string[] All =
-        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, Seam, Lip, FlatFace];
+        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, Seam, Lip, FlatJoin];
 }

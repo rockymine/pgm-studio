@@ -19,7 +19,7 @@ public sealed class WalkProfileTests
     [Test]
     public async Task A_route_that_never_leaves_a_walk_has_no_events()
     {
-        var path = Path((0, 0, 10), (1, 0, 10), (2, 0, 11), (3, 0, 9));   // rises of 0, 1, -2 — all within a walk
+        var path = Path((0, 0, 10), (1, 0, 10), (2, 0, 11), (3, 0, 10));   // rises of 0, 1, -1: all within a walk
         await Assert.That(WalkProfile.Events(path, new WorldProvenance())).IsEmpty();
     }
 
@@ -30,9 +30,9 @@ public sealed class WalkProfileTests
         var events = WalkProfile.Events(path, new WorldProvenance());
 
         await Assert.That(events.Count).IsEqualTo(3);
-        await Assert.That(events[0]).IsEqualTo(new WalkProfile.Event(1, 0, 2, "scramble"));
-        await Assert.That(events[1]).IsEqualTo(new WalkProfile.Event(2, 0, 8, "barrier"));
-        await Assert.That(events[2]).IsEqualTo(new WalkProfile.Event(3, 0, -10, "drop"));
+        await Assert.That(events[0]).IsEqualTo(new WalkProfile.Event(1, 0, 2, "climb"));
+        await Assert.That(events[1]).IsEqualTo(new WalkProfile.Event(2, 0, 8, "climb"));
+        await Assert.That(events[2]).IsEqualTo(new WalkProfile.Event(3, 0, -10, "fall"));
     }
 
     /// <summary>A plan's wall is a step the map states, so the climb onto it and the drop off it are the
@@ -47,10 +47,10 @@ public sealed class WalkProfileTests
         var profile = WalkProfile.Of(path, provenance, 1);
 
         await Assert.That(profile.Events.Select(step => step.Word).ToList())
-            .IsEquivalentTo(new[] { "scramble", WalkProfile.WallWord, WalkProfile.WallWord });
-        await Assert.That(profile.WorstStep).IsEqualTo(2).Because("the scramble is the ground's worst step");
-        await Assert.That(profile.Rises).IsEqualTo(2);
-        await Assert.That(profile.Falls).IsEqualTo(1);
+            .IsEquivalentTo(new[] { "climb", WalkProfile.WallWord, WalkProfile.WallWord });
+        await Assert.That(profile.GreatestDifference).IsEqualTo(2).Because("the one-block climb is the ground's worst step");
+        await Assert.That(profile.Up).IsEqualTo(2);
+        await Assert.That(profile.Down).IsEqualTo(1);
     }
 
     [Test]

@@ -11,9 +11,9 @@ public static class GroundCriteria
     public static readonly Criterion GroundJoinsWithoutLip = Criterion.Complaint("ground joins without lip", CriteriaGroups.Ground,
         "No lip runs along LongestLip columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.Lip), Limit.Most(nameof(LongestLip), LongestLip, MeasureUnit.Columns));
 
-    /// <summary>No flat face runs along <see cref="LongestFlatFace"/> columns or more.</summary>
+    /// <summary>No flat join runs along <see cref="LongestFlatJoin"/> columns or more.</summary>
     public static readonly Criterion FlatJoinsLand = Criterion.Complaint("flat joins land", CriteriaGroups.Ground,
-        "No flat face runs along LongestFlatFace columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.FlatFace), Limit.Most(nameof(LongestFlatFace), LongestFlatFace, MeasureUnit.Columns));
+        "No flat join runs along LongestFlatJoin columns or more.", Subject.Map, new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Count, MeasuredPlaces.FlatJoin), Limit.Most(nameof(LongestFlatJoin), LongestFlatJoin, MeasureUnit.Columns));
 
     /// <summary>Ground lies over every column of bedrock at the bottom of the world.</summary>
     public static readonly Criterion BedrockUnderGround = Criterion.Complaint("bedrock under ground", CriteriaGroups.Ground,
@@ -25,23 +25,23 @@ public static class GroundCriteria
         "Every column of ground has a block at y 0, save under the roof of an enclosure.", Subject.Map,
         new MeasureAsked(MeasureName.Cover, MeasureWay.Underneath, MeasureValue.Count, MeasuredPlaces.Void), Limit.Most("unmarked columns", 0, MeasureUnit.Columns)) with { Alias = EditZoneRules.UnmarkedIsland };
 
-    /// <summary>A stair is not walled in by natural ground.</summary>
+    /// <summary>Natural ground does not stand higher on both sides of a stair.</summary>
     public static readonly Criterion StairCutIntoLand = Criterion.Complaint("stair cut into the land", CriteriaGroups.Ground,
-        "Walls of natural ground face each other on at most the share CutSides of the sides of a climbing shape.", Subject.Map with { Only = [PieceKinds.Shape] },
-        new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.FacingWalls), Limit.Most(nameof(CutSides), CutSides, MeasureUnit.Share)) with
+        "Natural ground stands higher on both sides at most on the share CutSides of the sides of a climbing shape.", Subject.Map with { Only = [PieceKinds.Shape] },
+        new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.LandBothSides), Limit.Most(nameof(CutSides), CutSides, MeasureUnit.Share)) with
         {
             Against = BlockGroups.NaturalGround,
             Fix = "A way that leads underground gets a retaining wall in its own material, and a way to a lower part of the map gets the land eased down with a road modifier. A canyon modifier suits a place where a gully fits.",
         };
 
-    /// <summary>The largest share of its sides where a stair may have facing walls.</summary>
+    /// <summary>The largest share of its sides where land may stand higher on both sides of a stair.</summary>
     public const double CutSides = 0.15;
 
     /// <summary>The most columns a lip may run along.</summary>
     public const int LongestLip = 5;
 
-    /// <summary>The most columns a flat face may run along.</summary>
-    public const int LongestFlatFace = 7;
+    /// <summary>The most columns a flat join may run along.</summary>
+    public const int LongestFlatJoin = 7;
 
     /// <summary>Every ground criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [GroundJoinsWithoutLip, FlatJoinsLand, BedrockUnderGround, GroundMarkedOverVoid, StairCutIntoLand];

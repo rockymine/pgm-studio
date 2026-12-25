@@ -51,7 +51,7 @@ public sealed class StairCutWorldTests
 
         await Assert.That(fault.Met).IsFalse();
         await Assert.That(fault.Measured!.Value).IsGreaterThan(GroundCriteria.CutSides);
-        await Assert.That(fault.Says!).Contains("facing each other");
+        await Assert.That(fault.Says!).Contains("higher on both sides");
     }
 
     [Test]

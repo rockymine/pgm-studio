@@ -20,7 +20,7 @@ internal static class StepReadings
           group way by step into ways
           select Of(ways.Key, $"on the way of {string.Join(" and ", ways.Select(way => way.Team).Distinct())} to {ways.First().To.Stated}", Subject.Map);
 
-    /// <summary>At each end of a climbing shape, the least step off it onto other ground.</summary>
+    /// <summary>At each end of a climbing shape, the least difference off it onto other ground.</summary>
     internal static IEnumerable<Reading>? OffItsEnd(Space space, Subject subject, Other? against, int broken)
     {
         if (space.Ground is not { } ground) return null;
@@ -34,18 +34,18 @@ internal static class StepReadings
         return ends.Count > 0 ? ends : null;
     }
 
-    /// <summary>For each climbing shape, the share of its sides where walls of the land <paramref name="against"/> names face each other.</summary>
+    /// <summary>For each climbing shape, the share of its sides where the land <paramref name="against"/> names stands higher on both sides.</summary>
     internal static IEnumerable<Reading>? Walled(Space space, Subject subject, Other? against, int broken)
     {
         var ground = BlockGroups.Named(against?.Word) ?? throw new InvalidOperationException($"the catalogue holds no group '{against?.Word}'");
-        var read = FacingWalls.All(space, ground, piece => subject.Only?.Any(word => space.Record.Is(piece, word)) != false).Where(shape => shape.Walls.Sides > 0).Select(shape => new Reading(
-            Value: Math.Round((double)shape.Walls.Facing / shape.Walls.Sides, 3), Subject: space.Whole(shape.Piece),
-            Where: [.. shape.Walls.Walled.Select(cell => (cell.X, space.Surface![cell] - 1, cell.Z))],
-            Says: $"it has walls of {FacingWalls.Deep} or more of {ground.Name} facing each other on {shape.Walls.Facing} of its {shape.Walls.Sides} sides")).ToList();
+        var read = LandBothSides.All(space, ground, piece => subject.Only?.Any(word => space.Record.Is(piece, word)) != false).Where(shape => shape.Sides.Sides > 0).Select(shape => new Reading(
+            Value: Math.Round((double)shape.Sides.Both / shape.Sides.Sides, 3), Subject: space.Whole(shape.Piece),
+            Where: [.. shape.Sides.Higher.Select(cell => (cell.X, space.Surface![cell] - 1, cell.Z))],
+            Says: $"{ground.Name} stands {LandBothSides.Deep} or more higher on both sides at {shape.Sides.Both} of its {shape.Sides.Sides} sides")).ToList();
         return read.Count > 0 ? read : null;
     }
 
-    /// <summary>For each patch of a region, the highest step off it onto other ground, or that it holds no ground.</summary>
+    /// <summary>For each patch of a region, the greatest difference off it onto other ground, or that it holds no ground.</summary>
     internal static IEnumerable<Reading>? OffTheRegion(Space space, Subject subject, Other? against, int broken)
     {
         if (space.Ground is not { } ground || space.Regions?.GetValueOrDefault(subject.Word!) is not { IsEmpty: false } region) return null;
@@ -84,7 +84,7 @@ internal static class StepReadings
     internal static IEnumerable<Reading>? OutOfTheRoom(Space space, Subject subject, Other? against, int broken) =>
         space.Ground is { } ground && PlacedReadings.At(space, subject) is { Seat: var seat }
             && Steps.LeastOut(ground, seat, Outside(Subject.Columns(space.Record, subject.Word!))) is { } height
-                ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a step of {height} blocks")] : null;
+                ? [new Reading(Value: height, Where: [Under(seat)], Says: $"every way out has a difference of {height} blocks")] : null;
 
     /// <summary>For each side of a door approach, and no other region, the highest step up on the easiest way off.</summary>
     internal static IEnumerable<Reading>? UpOffTheDoors(Space space, Subject subject, Other? against, int broken) =>
@@ -93,14 +93,14 @@ internal static class StepReadings
             var before = front.Ahead(new DoorReach(RoomFloor.AheadReach - 1, RoomFloor.BesideReach - 1));
             return front.Doors.Min(door => Steps.LeastOut(ground, door, place => !before.Contains(place.Cell), ahead, falls: false))
                 ?? (rises.Count > 0 ? rises.Min(step => step.Height) : null);
-        }, (front, _, height) => $"every way {RoomFloor.AheadReach} blocks off its {front.Side.Word()} door has a step up of {height}");
+        }, (front, _, height) => $"every way {RoomFloor.AheadReach} blocks off its {front.Side.Word()} door goes {height} up");
 
     /// <summary>For each side of a door approach, and no other region, the level blocks before a step up.</summary>
     internal static IEnumerable<Reading>? AheadToAStepUp(Space space, Subject subject, Other? against, int broken) =>
         OffTheDoors(space, subject, front => front.Sill.Around(front.Sill.Strip(front.Side, RoomFloor.AheadReach)), 1, (ground, front, ahead, rises) =>
             rises.Count == 0 ? null : front.Doors.SelectMany(door => Steps.OnFoot(ground, door, 0, ahead, falls: false)).Max(place => -front.Sill.InFrom(front.Side, place.Cell)),
             (front, rises, blocks) => rises.MinBy(step => -front.Sill.InFrom(front.Side, step.To.Cell)) is var step
-                ? $"{Wording.Count(blocks, "level block")} {(blocks == 1 ? "lies" : "lie")} between its {front.Side.Word()} door and a step up, where the ground outside is higher, y {step.To.Y - 1} over y {step.From.Y - 1}" : "");
+                ? $"{Wording.Count(blocks, "level block")} {(blocks == 1 ? "lies" : "lie")} between its {front.Side.Word()} door and where the ground outside goes up, y {step.To.Y - 1} over y {step.From.Y - 1}" : "");
 
     private static IEnumerable<Reading>? OffTheDoors(Space space, Subject subject, Func<DoorFront, ColumnRect> crossed, int rise,
         Func<WalkGround, DoorFront, Func<WalkPlace, bool>, IReadOnlyList<WalkStep>, int?> measured, Func<DoorFront, IReadOnlyList<WalkStep>, int, string> says)
@@ -124,7 +124,7 @@ internal static class StepReadings
 
     private static Reading Of(WalkStep step, string where, Subject? of = null) => new(Value: Math.Abs(step.Height),
         Where: [Under(step.From), Under(step.To)], Subject: of,
-        Says: $"a step {(step.Height > 0 ? "up" : "down")} of {Math.Abs(step.Height)} blocks {where}");
+        Says: $"{Math.Abs(step.Height)} {(step.Height > 0 ? "up" : "down")} {where}");
 
     private static BlockPlace Under(WalkPlace place) => (place.X, place.Y - 1, place.Z);
 }
