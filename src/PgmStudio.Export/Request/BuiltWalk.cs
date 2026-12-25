@@ -26,7 +26,7 @@ public static class BuiltWalk
     /// <summary>The walk's ground on a built board, and what the block rules of its document keep players from editing.</summary>
     public static (WalkGround Ground, Columns? Uneditable, Findings Unbreakable) Edited(BuiltWorld built, Dict? doc)
     {
-        var zones = doc is null ? null : BridgeableColumns.Zones(built.World, doc);
+        var zones = doc is null ? null : BridgeableColumns.Zones(built.World, doc, record: built.Provenance);
         var doors = zones is null
             ? null
             : built.Provenance.PiecesLaying(StampParts.HouseDoor).Where(piece => piece.Use == PieceKinds.WoolRoom)

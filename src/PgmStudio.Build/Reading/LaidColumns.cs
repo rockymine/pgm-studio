@@ -74,9 +74,10 @@ public static class LaidColumns
         var topOnGround = HeightDifference.TopOnGround(provenance, PieceKinds.Snow);
         foreach (var (x, z, read) in WorldColumns.Of(world))
         {
-            foreach (var run in read)
+            var held = Extent.Flooded(provenance, x, 0, z) ? Without([.. read], [0]) : [.. read];
+            foreach (var run in held)
                 if (Lift(run) is { } lift) lifts.Add((x, z, lift));
-            var runs = read.Where(run => !Blocks.Is(run.BlockId, BlockTag.Passed)).ToList();
+            var runs = held.Where(run => !Blocks.Is(run.BlockId, BlockTag.Passed)).ToList();
             if (passedAt.TryGetValue((x, z), out var through)) runs = Without(runs, through);
             if (over.TryGetValue((x, z), out var raised))
                 foreach (var span in raised.Runs()) runs = OutOfTheSky(runs, span, x, z, props);

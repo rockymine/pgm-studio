@@ -3,6 +3,7 @@ using PgmStudio.Measures;
 using PgmStudio.Pgm;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
@@ -10,10 +11,11 @@ namespace PgmStudio.Export;
 public static class BridgeableColumns
 {
     /// <summary>The whole edit pass over a world the studio has just built.</summary>
-    public static Editability.Result Zones(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16)
+    public static Editability.Result Zones(VoxelWorld world, Dictionary<string, object?> doc, int margin = 16, WorldProvenance? record = null)
     {
         var y0 = new HashSet<Column>();
         var marks = new HashSet<Column>();
+        var water = new List<Column>();
         var over = Editability.RegionBbox(doc, margin);
         foreach (var (chunkX, chunkZ) in world.ChunkCoords)
         {
@@ -24,9 +26,10 @@ public static class BridgeableColumns
                 var floor = BlockRead.Of(world, x, 0, z);
                 if (floor.IsAir) continue;
                 y0.Add((x, z));
+                if (record is not null && Extent.Flooded(record, x, 0, z)) water.Add((x, z));
                 if (BlockGroups.IsFloorMark(floor.Id)) marks.Add((x, z));
             }
         }
-        return Editability.Compute(doc, y0, over, floorMarks: marks);
+        return Editability.Compute(doc, y0, over, floorMarks: marks, water: Columns.Of(water));
     }
 }
