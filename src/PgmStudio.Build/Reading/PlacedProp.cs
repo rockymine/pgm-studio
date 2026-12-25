@@ -310,6 +310,10 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
     /// <summary>The recipe's key in <see cref="DressingDoc.Styles"/>. What the document carries.</summary>
     [JsonPropertyName("style")] public string StyleKey { get; init; } = "";
 
+    /// <summary>Whether it is copied onto every side of the symmetry, as one stating nothing is; false stands it once.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Mirrors { get; init; }
+
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public RecipeStyle Style { get; init; } = new();
 

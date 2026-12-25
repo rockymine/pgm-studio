@@ -479,12 +479,21 @@ public sealed record SpawnIntent
 /// <summary>The observer/default spawn point.</summary>
 public sealed record ObserverIntent
 {
-    /// <summary>Where observers watch from.</summary>
+    /// <summary>Where observers watch from: the middle of their pad, <c>y</c> its course.</summary>
     public Pt Point { get; init; }
 
     /// <summary>Which way they face on arriving, in degrees.</summary>
     public double Yaw { get; init; }
+
+    /// <summary>The sign holders beside the pad, which leave the default platform out; null lays both by default.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SignHolder>? SignHolders { get; init; }
 }
+
+/// <summary>Two blocks of bedrock side by side with two signs on them, the map's name on the left and its authors on the right.</summary>
+/// <param name="Point">The middle of the edge between blocks and signs, <c>y</c> its course.</param>
+/// <param name="Facing">The side its signs face.</param>
+public readonly record struct SignHolder(Pt Point, [property: WordSet(typeof(EdgeWords))] string Facing);
 
 /// <summary>One objective wool: defended by <see cref="Owner"/> in its <see cref="Protection"/> region,
 /// dispensed at <see cref="Spawn"/> (a point — the wool's <c>location</c> is the int-floored version), and

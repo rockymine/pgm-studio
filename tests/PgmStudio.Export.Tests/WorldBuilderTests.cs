@@ -80,6 +80,25 @@ public sealed class WorldBuilderTests
         await Assert.That(built.Standing.Observer!.Yaw).IsEqualTo(0);
     }
 
+    /// <summary>Stated sign holders take the default platform's place: the pad is set into what the map builds at
+    /// its stated height, a holder stands where it is stated, and the yaw stays.</summary>
+    [Test]
+    [Arguments(1)]
+    [Arguments(0)]
+    public async Task Stated_sign_holders_leave_the_pad_in_the_floor_the_map_builds(int holders)
+    {
+        var holder = new SignHolder(new Pt(0, 2, -2), EdgeWords.South);
+        var intent = SampleIntent() with { Observer = new ObserverIntent { Point = new Pt(0, 1, 0), Yaw = 90, SignHolders = [.. Enumerable.Repeat(holder, holders)] } };
+        var built = WorldBuilder.Build(Layout, intent);
+
+        var laid = built.Provenance.BlocksOf(built.Provenance.Pieces.Single(piece => piece.Id.Kind == PieceKinds.Observer).Id);
+        await Assert.That(built.World.GetBlock(0, 1, 0)).IsEqualTo((Blocks.Bedrock, 0));
+        await Assert.That(laid.Sum(cell => cell.Value.Count)).IsEqualTo(holders == 0 ? 4 : 8);   // the pad, two blocks and two signs
+        await Assert.That(built.World.GetBlock(-1, 2, -3).Id).IsEqualTo(holders == 0 ? Blocks.Air : Blocks.Bedrock);
+        await Assert.That(built.World.GetBlock(-1, 2, -2).Id).IsEqualTo(holders == 0 ? Blocks.Air : Blocks.WallSign);
+        await Assert.That((built.SpawnY, built.Standing.Observer!.Yaw)).IsEqualTo((2, 90d));
+    }
+
     /// <summary>An observer off the middle gets one holder, on the side toward the board's centre, and is turned
     /// to look over its signs into the middle: the standing the map.xml is written from carries
     /// the turn.</summary>

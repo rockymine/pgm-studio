@@ -36,7 +36,7 @@ public sealed class StatementCriteriaTests
     {
         var intent = new MapIntent { Observer = new ObserverIntent { Point = new Pt(0, 24, 0) } };
         var record = new WorldProvenance();
-        Placer.Place(new VoxelWorld(), record, ObserverRecipe.Build(new([PgmStudio.Geom.Side.North], "Outback", ["alice"], ["ctw"])),
+        Placer.Place(new VoxelWorld(), record, ObserverRecipe.Build(ObserverRecipe.Default([PgmStudio.Geom.Side.North], "Outback", ["alice"], ["ctw"])),
             new Placement(default, new Height.Absolute(floor)), ObserverRecipe.Piece);
 
         var faults = Failing.Of(new Space(record, new VoxelWorld(), Standing: new Standing(intent, record)), StatementCriteria.ObserverAtHeight);

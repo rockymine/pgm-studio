@@ -23,8 +23,9 @@ public static class PropPieces
     {
         var line = prop is StrokeProp { Points.Count: > 1 } stroke ? stroke.Line() : null;
         var height = (prop as IPointPlacement)?.Height ?? Height.OnGround;
-        return fold.Images(FrameOf(prop, line)).Select((frame, copy) => new Piece(id.At(copy),
-            new Placement(frame, height, WritesOf(prop)), Recipe: RecipeOf(prop),
+        var frame = FrameOf(prop, line);
+        return (prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame)).Select((image, copy) => new Piece(id.At(copy),
+            new Placement(image, height, WritesOf(prop)), Recipe: RecipeOf(prop),
             Shape: line is null ? null : Shape.Line([.. fold.ImageRing(line, copy).Select(ColumnOf)], ((StrokeProp)prop).Radius), Settings: prop));
     }
 

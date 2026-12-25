@@ -16,7 +16,8 @@ public static class Images
     /// <summary>The lowest block at which each column differs from its image, or null without a symmetry.</summary>
     /// <param name="space">What may be read.</param>
     /// <param name="without">The piece kinds whose blocks may differ.</param>
-    public static IReadOnlyDictionary<Column, Unmatched>? Unlike(Space space, IReadOnlyList<string> without)
+    /// <param name="apart">The kind whose unreached stands may differ, or null.</param>
+    public static IReadOnlyDictionary<Column, Unmatched>? Unlike(Space space, IReadOnlyList<string> without, string? apart = null)
     {
         if (space is not { World: { } world, Mirror: { Order: > 1 } fold, Record: var record }) return null;
         var copy = fold.Copies[0];
@@ -41,7 +42,7 @@ public static class Images
         }
         return broken;
 
-        bool LeftOut(Column cell, int y) => record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
+        bool LeftOut(Column cell, int y) => Joined.Beside(space, apart, (cell.X, y, cell.Z)) || record.BlockAt(cell.X, y, cell.Z)?.Piece.Kind is { } kind && without.Contains(kind);
     }
 
     /// <summary>The columns of a piece without a copy or equal ground at their image, or null without a symmetry.</summary>

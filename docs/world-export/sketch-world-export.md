@@ -323,15 +323,34 @@ team holds, which is why it is one chest rather than two designs.
 The observer/default spawn (`ObserverIntent.Point`) gets its own recipe, `ObserverRecipe`: a **2×2
 bedrock pad** the observer stands on the middle of, and **one, two or four sign holders** beside it. The pad
 covers the four cells round the integer corner the point snaps to, so a board whose middle is the corner (0, 0)
-gets a pad on x and z −1..0. It is placed at the observer's **authored, floating Y** — *not* terrain-snapped,
+gets a pad on x and z −1..0.
+
+**A map either takes the default stand or builds its own floor and states its sign holders.** `observer.signHolders`
+in the intent decides it. Absent, the default below is laid: the pad, the holders and a stone platform under them.
+Stated, only the pad and the listed holders are laid, so the default platform is gone, and an empty list lays the pad alone.
+
+| Field | Says |
+|---|---|
+| `observer.point` | the corner in the middle of the pad; with stated holders `y` is exactly the pad's course |
+| `signHolders[].point` | the corner between the holder's two blocks and its two signs; `y` is their course, one over the floor they stand on |
+| `signHolders[].facing` | the side the signs face: `north`, `south`, `west` or `east` |
+
+**The floor round a stated stand is any piece of the map.** It is an object built out of parts (`recipe`) at a stated
+height, or an island drawn on a layer. A placement or a layer group states `mirrors: false` so that it stands once. The
+criterion `observer floats` reports it where a player reaches it. On ground the players reach, the stand is the pad and its
+holders alone, and the ground matches its image as everywhere. As long as no player does, `symmetry held` asks no
+image of it and `piece held` lets it hang in the air. Where the floor holds blocks at the pad's four columns and course, the
+pad takes their place.
+
+**The default stand is placed at the observer's authored, floating Y**, *not* terrain-snapped,
 §5 — and lifted above the highest block in its own footprint where the board builds something there, since the
 floor course is bedrock written through whatever occupies those cells; the criterion `observer at height` complains of a lift.
 
 **A holder is a 1×2 bedrock wall one row out from the pad, and the row between them carries its two signs.**
 The signs hang on the holder's face toward the pad at the floor plus one. The pad lies level in a **default
 platform** of stone, one block wider on every side than the pad, the sign rows and the holders, so the holders
-stand on it and a stand over the void is walkable to its signs. The platform is a stand-in for a piece the map
-builds itself, and the criterion `observer decorated` complains wherever it is laid (`GET /map/{slug}/criteria`).
+stand on it and a stand over the void is walkable to its signs. The platform is a stand-in for a floor the map
+builds itself, and the criterion `observer decorated` reports it wherever it is laid (`GET /map/{slug}/criteria`).
 Top-down, a stand with a holder to the north and one to the south (`H` = holder, `s` = sign, `P` = pad, `.` = the
 platform, the platform's course under the signs and holders too):
 
@@ -346,7 +365,7 @@ platform, the platform's course under the signs and holders too):
 ....
 ```
 
-**Which sides carry a holder is read off the map, not stated.** The observer is **on the middle** when every
+**Which sides of the default stand carry a holder is read off the map.** The observer is **on the middle** when every
 image of its corner under the board's symmetry lies within a block of it — a mirror board's mirror line, a
 turned board's centre. There:
 
@@ -610,7 +629,7 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the dressing |
 | `GoalRecipes.Marker` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
-| `ObserverRecipe.Build` | `floor`, `holders`, `signs` | `observer` |
+| `ObserverRecipe.Build` | `floor`, `platform` where the default is laid, `holders`, `signs` | `observer` |
 | `StructureRecipes.Pad` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
 | `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's destroyable stamp |
 | `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |

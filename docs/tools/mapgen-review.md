@@ -154,7 +154,7 @@ element present: it kept a capture board's topology under a destroy goal.
 
 ## The objectives
 
-**MG19 — The observer spawn takes no kit.** `ObserverIntent` carries a point and a yaw and nothing else, so
+**MG19 — The observer spawn takes no kit.** `ObserverIntent` carries a point, a yaw and its sign holders and nothing else, so
 observers arrive with whatever the server hands them. An observer wants its own kit variant — the flight and
 the tools for watching a match rather than playing one — and the intent has nowhere to put it.
 

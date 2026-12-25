@@ -134,7 +134,8 @@ public static class PlayPieceMove
         if (id == PlayIds.Observer && intent.Observer is { } observer)
         {
             if (BlockStep(part, PlayPieces.Observer(observer), placed, out var step) is { } stopped) return (null, stopped);
-            return (intent with { Observer = observer with { Point = observer.Point + step } }, Findings.None);
+            var holders = observer.SignHolders?.Select(holder => holder with { Point = holder.Point + step }).ToList();
+            return (intent with { Observer = observer with { Point = observer.Point + step, SignHolders = holders } }, Findings.None);
         }
 
         return Refuse(RequestRules.NoSuchSubject, "id", $"the map has no play piece with the id '{id}'", id);

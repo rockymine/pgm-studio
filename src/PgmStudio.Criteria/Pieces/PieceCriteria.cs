@@ -13,7 +13,7 @@ public static class PieceCriteria
 
     /// <summary>A piece reaches the floor along faces through ground, objects or an enclosure, or touches what does.</summary>
     public static readonly Criterion PieceHeld = Criterion.Complaint("piece held", CriteriaGroups.Pieces,
-        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does.", Subject.Map, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
+        "A piece of ground or object reaches the floor along faces through ground, objects or an enclosure, or touches what does, or carries the observer stand where no player reaches.", Subject.Map with { Apart = PieceKinds.Observer }, new MeasureAsked(MeasureName.Distance, MeasureWay.Steps, MeasureValue.Count, MeasuredPlaces.LooseBlocks)) with { Against = Carrying };
 
     /// <summary>A piece meets what holds it along a face, never only along an edge or at a corner.</summary>
     public static readonly Criterion PieceMeetsByFace = Criterion.Complaint("piece meets by face", CriteriaGroups.Pieces,

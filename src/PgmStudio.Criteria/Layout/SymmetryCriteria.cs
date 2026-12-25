@@ -10,7 +10,7 @@ public static class SymmetryCriteria
 
     /// <summary>No patch of columns differs from its symmetry image in air, fluid or solid block, flora and observers aside.</summary>
     public static readonly Criterion SymmetryHeld = Criterion.Complaint("symmetry held", CriteriaGroups.Layout,
-        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora, observers and goals aside.", Subject.Map with { Without = [PieceKinds.Observer, PieceKinds.Flora, .. Goals] }, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnlikeItsImage), Limit.Most(nameof(Patch), Patch - 1, MeasureUnit.Columns));
+        "No patch of columns differs from its symmetry image in air, fluid or solid block, flora, observers, goals and what carries the observer stand where no player reaches aside.", Subject.Map with { Without = [PieceKinds.Observer, PieceKinds.Flora, .. Goals], Apart = PieceKinds.Observer }, new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.UnlikeItsImage), Limit.Most(nameof(Patch), Patch - 1, MeasureUnit.Columns));
 
     /// <summary>A drawn shape stands at each of its images too; a report only.</summary>
     public static readonly Criterion ShapeMirrored = new("shape mirrored", CriteriaGroups.Layout,

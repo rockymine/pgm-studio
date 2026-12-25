@@ -1,6 +1,8 @@
 using PgmStudio.Build;
 using PgmStudio.Build.Lay;
 using PgmStudio.Geom;
+using PgmStudio.Intent;
+using PgmStudio.Minecraft.Movement;
 using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
@@ -117,6 +119,27 @@ public sealed class RecordCriteriaTests
 
         await Assert.That(Met(record, "observer floats")).IsFalse();
     }
+
+    [Test]
+    [Arguments(0, false)]
+    [Arguments(40, true)]
+    public async Task An_observer_stand_on_ground_floats_where_no_player_reaches_that_ground(int away, bool floats)
+    {
+        var record = Board();
+        record.LayRect(away - 5, -5, away + 5, 5, 0, 10, new PieceId(PieceKinds.Shape, "island", 0));
+        record.Lay([(away, 0)], 11, 11, ObserverRecipe.Piece, StampParts.Floor);
+        var places = Enumerable.Range(-5, 11).Select(x => new WalkPlace(x, 0, 11)).ToHashSet();
+        var space = new Space(record, Ground: new WalkGround(places, new HashSet<WalkPlace>(), ColumnRect.FromSize(-10, -10, 60, 21)),
+            Standing: Standing.Stated(new MapIntent { Spawns = [new SpawnIntent { Team = "red", Point = new Pt(0.5, 11, 0.5) }] }));
+
+        await Assert.That(CriteriaCatalogue.Judge(space, RecordCriteria.All).Single(judgement => judgement.Criterion.Name == "observer floats").Met).IsEqualTo(floats);
+    }
+
+    [Test]
+    [Arguments("observer decorated")]
+    [Arguments("observer floats")]
+    public async Task A_default_platform_and_a_stand_on_played_ground_are_reports(string name) =>
+        await Assert.That(RecordCriteria.All.Single(criterion => criterion.Name == name).Verdict).IsNull();
 
     [Test]
     public async Task A_default_platform_seats_the_stand_and_is_flagged_as_default()

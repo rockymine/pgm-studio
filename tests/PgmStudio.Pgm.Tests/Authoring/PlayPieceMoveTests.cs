@@ -569,6 +569,17 @@ public sealed class PlayPieceMoveTests
         var (moved, _) = PlayPieceMove.Apply(Fanned(), PlayIds.Observer, null, new Rectangle(53, 47, 54, 48));
 
         await Assert.That(moved!.Observer!.Point).IsEqualTo(new Pt(53.5, 30, 47.5));
+        await Assert.That(moved.Observer.SignHolders).IsNull();
+    }
+
+    [Test]
+    public async Task The_sign_holders_of_the_observer_move_with_it()
+    {
+        var stated = Fanned() with { Observer = new ObserverIntent { Point = new Pt(50.5, 30, 50.5), SignHolders = [new SignHolder(new Pt(50, 31, 48), EdgeWords.South)] } };
+
+        var (moved, _) = PlayPieceMove.Apply(stated, PlayIds.Observer, null, new Rectangle(53, 47, 54, 48));
+
+        await Assert.That(moved!.Observer!.SignHolders).IsEquivalentTo([new SignHolder(new Pt(53, 31, 45), EdgeWords.South)]);
     }
 
     [Test]

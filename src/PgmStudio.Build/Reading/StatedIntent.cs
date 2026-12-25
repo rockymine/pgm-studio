@@ -102,6 +102,13 @@ public static class StatedIntent
                     $"wall {at} of `{prefix}structures.walls` is not two or more `points`, each an x and a z",
                     Field: $"{prefix}structures.walls[{at}].points"));
         if (refused.Count > 0) return new Refusal(400, "not a wall", refused);
+        var holders = intent.Observer?.SignHolders ?? [];
+        for (var at = 0; at < holders.Count; at++)
+            if (SideWords.OfWord(holders[at].Facing) is null)
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"sign holder {at} of the observer faces '{holders[at].Facing}', not one of {string.Join(", ", EdgeWords.All)}",
+                    Field: $"{prefix}observer.signHolders[{at}].facing"));
+        if (refused.Count > 0) return new Refusal(400, "not a side", refused);
         foreach (var (rings, field) in RegionsOf(intent, prefix))
             for (var at = 0; at < rings.Count; at++)
                 if (rings[at]?.Points is not { Length: >= 3 } corners || corners.Any(corner => corner is not { Length: 2 }))

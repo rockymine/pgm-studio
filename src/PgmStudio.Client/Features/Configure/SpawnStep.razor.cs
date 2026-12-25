@@ -276,11 +276,12 @@ public partial class SpawnStep
             return (JsonNode)o;
         }).ToArray());
         if (observer is { } o)
-            Wizard.Intent["observer"] = new JsonObject
-            {
-                ["point"] = new JsonObject { ["x"] = o.X, ["y"] = o.Y, ["z"] = o.Z },
-                ["yaw"] = o.Yaw,
-            };
+        {
+            var stated = Wizard.Intent["observer"] as JsonObject ?? [];
+            stated["point"] = new JsonObject { ["x"] = o.X, ["y"] = o.Y, ["z"] = o.Z };
+            stated["yaw"] = o.Yaw;
+            Wizard.Intent["observer"] = stated.DeepClone();
+        }
         Wizard.MarkDirty();
     }
 

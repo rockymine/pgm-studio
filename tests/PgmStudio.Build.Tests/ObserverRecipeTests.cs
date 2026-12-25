@@ -6,6 +6,7 @@ using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Lay;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Tests;
@@ -25,7 +26,7 @@ public sealed class ObserverRecipeTests
     public async Task A_pad_and_four_holders_with_eight_signs()
     {
         var w = new VoxelWorld();
-        Placer.Place(w, new WorldProvenance(), ObserverRecipe.Build(new ObserverSettings(FourSides, "Outback", ["alice", "bob"], ["ctw"])), AtNinety, RecordFixtures.Built);
+        Placer.Place(w, new WorldProvenance(), ObserverRecipe.Build(ObserverRecipe.Default(FourSides, "Outback", ["alice", "bob"], ["ctw"])), AtNinety, RecordFixtures.Built);
 
         // The pad: the four cells round the anchor's corner.
         foreach (var (x, z) in new[] { (-1, -1), (0, -1), (-1, 0), (0, 0) })
@@ -80,7 +81,7 @@ public sealed class ObserverRecipeTests
                                                               int authorsZ)
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(new ObserverSettings([side], "Outback", ["alice"], ["ctw"])), AtNinety, RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(ObserverRecipe.Default([side], "Outback", ["alice"], ["ctw"])), AtNinety, RecordFixtures.Built);
 
         await Assert.That((await SignLinesAt(world, nameX, 91, nameZ))[2]).Contains("Outback");
         await Assert.That((await SignLinesAt(world, authorsX, 91, authorsZ))[0]).Contains("made by");
@@ -91,13 +92,40 @@ public sealed class ObserverRecipeTests
     public async Task One_holder_stamps_the_pad_and_that_holder_alone()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(new ObserverSettings([Side.North], "Outback", ["alice"], ["ctw"])), AtNinety, RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(ObserverRecipe.Default([Side.North], "Outback", ["alice"], ["ctw"])), AtNinety, RecordFixtures.Built);
 
         var cells = Enumerable.Range(-6, 12).SelectMany(x => Enumerable.Range(-6, 12).Select(z => (x, z))).ToList();
         await Assert.That(cells.Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Bedrock)).IsEqualTo(4);
         await Assert.That(cells.Count(c => world.GetBlock(c.x, 90, c.z).Id == Blocks.Stone)).IsEqualTo(20);
         await Assert.That(world.GetBlock(-1, 91, 2).Id).IsEqualTo(Blocks.Air);
         await Assert.That(world.GetBlock(-1, 91, 1).Id).IsEqualTo(Blocks.Air);
+    }
+
+    /// <summary>A stated sign holder stands with its signs on the side they face, the name on the left of a reader.</summary>
+    [Test]
+    [Arguments(Side.South, 9, 19, 9, 20, 10, 20)]
+    [Arguments(Side.North, 9, 20, 10, 19, 9, 19)]
+    [Arguments(Side.East, 9, 19, 10, 20, 10, 19)]
+    [Arguments(Side.West, 10, 19, 9, 19, 9, 20)]
+    public async Task A_stated_holder_stands_behind_its_signs(Side facing, int holderX, int holderZ, int nameX, int nameZ, int authorsX, int authorsZ)
+    {
+        var world = new VoxelWorld();
+        var stand = new ObserverSettings([new HolderPlace(ObserverRecipe.Facing(facing, (10, 20)), 3)], null, "Outback", ["alice"], ["ctw"]);
+        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(stand), AtNinety, RecordFixtures.Built);
+
+        await Assert.That(world.GetBlock(holderX, 93, holderZ)).IsEqualTo((Blocks.Bedrock, 0));
+        await Assert.That((await SignLinesAt(world, nameX, 93, nameZ))[2]).Contains("Outback");
+        await Assert.That((await SignLinesAt(world, authorsX, 93, authorsZ))[0]).Contains("made by");
+    }
+
+    /// <summary>A stand that states no holder is its pad alone, with no platform.</summary>
+    [Test]
+    public async Task An_empty_list_of_holders_lays_the_pad_alone()
+    {
+        var stamp = ObserverRecipe.Build(new ObserverSettings([], null, "Outback", ["alice"], ["ctw"]));
+
+        await Assert.That(stamp.Walk(ObserverRecipe.Piece).Select(owned => owned.Part.Name)).IsEquivalentTo([StampParts.Floor]);
+        await Assert.That(stamp.Footprint).IsEquivalentTo(new Column[] { (-1, -1), (0, -1), (-1, 0), (0, 0) });
     }
 
     /// <summary>On a two-team board's mirror line the holders stand toward the two teams, on the axis between
@@ -169,7 +197,7 @@ public sealed class ObserverRecipeTests
     public async Task The_map_sign_names_the_modes_the_map_carries(string[] modes, string label)
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(new ObserverSettings(FourSides, "Outback", ["alice"], modes)), AtNinety, RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(ObserverRecipe.Default(FourSides, "Outback", ["alice"], modes)), AtNinety, RecordFixtures.Built);
 
         var lines = await SignLinesAt(world, -1, 91, -2);
         await Assert.That(lines[1]).Contains(label);
@@ -182,7 +210,7 @@ public sealed class ObserverRecipeTests
     public async Task A_map_with_no_objective_names_no_mode()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(new ObserverSettings(FourSides, "Outback", ["alice"], [])), AtNinety, RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(ObserverRecipe.Default(FourSides, "Outback", ["alice"], [])), AtNinety, RecordFixtures.Built);
 
         var lines = await SignLinesAt(world, -1, 91, -2);
         await Assert.That(lines[1]).Contains("Outback");
@@ -196,7 +224,7 @@ public sealed class ObserverRecipeTests
     public async Task A_map_naming_no_author_gets_no_authors_sign()
     {
         var world = new VoxelWorld();
-        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(new ObserverSettings(FourSides, "Outback", [], ["ctw"])), AtNinety, RecordFixtures.Built);
+        Placer.Place(world, new WorldProvenance(), ObserverRecipe.Build(ObserverRecipe.Default(FourSides, "Outback", [], ["ctw"])), AtNinety, RecordFixtures.Built);
 
         // The map-name sign still stands on every holder; the authors cell beside it is empty.
         await Assert.That(world.GetBlock(-1, 91, -2).Id).IsEqualTo(Blocks.WallSign);
