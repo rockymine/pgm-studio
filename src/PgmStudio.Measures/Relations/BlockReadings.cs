@@ -27,6 +27,7 @@ internal static class BlockReadings
 
     internal static IEnumerable<Reading>? ToneShare(Space space, Subject subject, Other? against, int broken)
     {
+        if (subject.Piece is { } piece && space.Record.IsOpenRoom(piece)) return null;
         if (GroupShare.Laid(space, subject) is not { } own || GroupShare.Beside(space, subject, bare: false) is not { } ring
             || GroupShare.ToneShare(own, ring) is not { } share) return null;
         return [new(Value: Math.Round(share, 3), Where: [.. ring.Select(block => block.At)],

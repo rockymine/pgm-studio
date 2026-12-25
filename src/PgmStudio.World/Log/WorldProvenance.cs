@@ -228,6 +228,10 @@ public sealed class WorldProvenance
         return whole;
     }
 
+    /// <summary>Whether <paramref name="house"/> is a pad on open ground, with no block round it.</summary>
+    public bool IsOpenRoom(PieceId house) =>
+        house.Kind == PieceKinds.House && BlocksOf(house).Count == 0 && WholeOf(house).Count > 0;
+
     /// <summary>The smallest box holding every block of <paramref name="piece"/> as a whole, or null where it owns none.</summary>
     public BlockCuboid? BoxOf(PieceId piece) => Around(WholeOf(piece));
 
