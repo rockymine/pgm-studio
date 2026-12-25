@@ -195,14 +195,6 @@ public sealed class WorldProvenance
         return top;
     }
 
-    /// <summary>Which blocks each piece turned to air, the pieces in the order of their names.</summary>
-    public IReadOnlyList<(PieceId Piece, IReadOnlyCollection<BlockPlace> Blocks)> Removals() =>
-        [.. _steps.Where(step => step.Removed.Count > 0).GroupBy(step => step.Piece)
-            .Select(piece => (piece.Key, (IReadOnlyCollection<BlockPlace>)piece.SelectMany(step => step.Removed)
-                .SelectMany(part => part.Columns)
-                .SelectMany(column => column.Value.Courses().Select(course => new BlockPlace(column.Key.X, course, column.Key.Z))).ToHashSet()))
-            .Where(piece => piece.Item2.Count > 0).OrderBy(piece => piece.Key.Stated, StringComparer.Ordinal)];
-
     /// <summary>Every block <paramref name="piece"/> owns, or only those of <paramref name="part"/> where given, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> BlocksOf(PieceId piece, string? part = null)
     {

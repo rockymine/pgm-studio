@@ -11,8 +11,8 @@ public sealed class MoldPictureTests
     [Test]
     public async Task The_mold_is_drawn_both_ways_up()
     {
-        var upright = BoardIsometric.Mold(Removed, 0, 4, "test", upsideDown: false);
-        var turned = BoardIsometric.Mold(Removed, 0, 4, "test", upsideDown: true);
+        var upright = BoardIsometric.Mold([Removed[0].Blocks], 0, 4, "test", upsideDown: false);
+        var turned = BoardIsometric.Mold([Removed[0].Blocks], 0, 4, "test", upsideDown: true);
 
         await Assert.That(upright).IsNotNull();
         await Assert.That(turned!.SequenceEqual(upright!)).IsFalse();

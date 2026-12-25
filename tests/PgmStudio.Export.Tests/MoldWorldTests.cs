@@ -1,6 +1,7 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Measures;
 
 namespace PgmStudio.Export.Tests;
 
@@ -20,7 +21,8 @@ public sealed class MoldWorldTests
     {
         var (with, without) = (Built(Layout.Replace("CAVE", Cave)), Built(Layout.Replace("CAVE", "")));
 
-        var mold = with.Provenance.Removals().Single(piece => piece.Piece.Unit == "way").Blocks;
+        var mold = Losses.Of(with.Provenance).Where(loss => loss.How == Taken.Removed && loss.By.Piece.Unit == "way")
+            .SelectMany(loss => loss.Blocks).ToHashSet();
         var gone = new HashSet<BlockPlace>();
         for (var x = -24; x < 24; x++)
             for (var z = -24; z < 24; z++)
