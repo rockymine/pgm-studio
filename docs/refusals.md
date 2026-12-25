@@ -161,6 +161,9 @@ every criterion the map fails, which is a report where the criterion has no verd
 longer. What both fail is listed once, with the number of the built map. A complaint of the drawn board that the built map
 meets is gone. A refusal of the drawn board stays, and so does what the built map could not judge.
 
+**A thing that hangs in the air is no ground.** The board's islands and holes leave out a thing over the void that no
+block face ties to the bottom of the world, as `piece held` asks, unless a player walks onto it.
+
 **`GET /map/{slug}/findings` builds nothing**, so it lists every complaint of the drawn board. Hills, stairs and
 modifiers still change the walks behind them. The pre-flight says which remain.
 
