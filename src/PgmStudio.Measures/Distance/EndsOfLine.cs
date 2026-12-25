@@ -11,7 +11,7 @@ namespace PgmStudio.Measures;
 /// <param name="Place">The place in words.</param>
 public readonly record struct EndOfLine(Column End, int? Gap, Column At, string Place);
 
-/// <summary>Reads how the paving at both ends of a road meets a piece, a cave mouth, another road or the void in a build region.</summary>
+/// <summary>Reads how the paving at both ends of a road meets a place a road may end at.</summary>
 public static class EndsOfLine
 {
     /// <summary>What an end may lie at besides a piece, in words.</summary>
@@ -60,7 +60,11 @@ public static class EndsOfLine
             from held in space.Record.StackAt(cell.X, cell.Z)
             let piece = space.Record.WholePieceOf(held.Piece)
             where other.Names(space.Record, piece, held.Part)
-            select (cell, piece.Stated)];
+            select (cell, piece.Stated),
+            .. from room in StatedRoom.All(space)
+               where other.Names(space.Record, room.Piece) && space.Record.IsOpenRoom(room.Piece)
+               from cell in room.Columns
+               select (cell, room.Piece.Stated)];
 
     private static List<(Column At, string Place)> Open(Space space, IReadOnlyDictionary<Column, int> surface)
     {

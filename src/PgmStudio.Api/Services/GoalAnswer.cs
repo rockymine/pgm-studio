@@ -9,11 +9,11 @@ using PgmStudio.World;
 
 namespace PgmStudio.Api.Services;
 
-/// <summary>How one monument, core or wool room of a built board is found, as text and on the wire.</summary>
+/// <summary>How one goal of a built board is found, as text and on the wire.</summary>
 /// <param name="space">The built board.</param>
-/// <param name="kind"><c>monument</c>, <c>core</c> or <c>wool room</c>.</param>
+/// <param name="kind">What it is, as <see cref="Contracts.GoalReadDto"/> names kinds.</param>
 /// <param name="name">Its own name.</param>
-/// <param name="owner">The team it belongs to, as the intent names it.</param>
+/// <param name="owner">The defending team in the intent; empty when nobody's.</param>
 /// <param name="subject">The part of it a player looks for.</param>
 /// <param name="aim">Which walk each spawn takes.</param>
 internal sealed class GoalAnswer(Space space, string kind, string name, string owner, Subject subject, WalkAim aim)
@@ -34,12 +34,14 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
             .OrderByDescending(Attacks).ThenBy(Team, StringComparer.Ordinal).Select(walk => (walk, WayStations.Of(space, sought, walk.Places))),
     ];
 
-    /// <summary>Every monument, core and wool room of the board, in that order.</summary>
+    /// <summary>Every monument, core, wool room, control point and flag post of the board, in that order.</summary>
     public static IReadOnlyList<GoalAnswer> All(Space space, WalkAim aim) =>
     [
         .. (space.Stated.Destroyables ?? []).Select(goal => (Kind: "monument", Name: goal.GoalName, goal.Owner, Subject: new Subject(goal.Stamp, StampParts.Body)))
             .Concat((space.Stated.Cores ?? []).Select(core => (Kind: "core", Name: core.GoalName, core.Owner, Subject: new Subject(core.Stamp, StampParts.Casing))))
             .Concat(StatedRoom.All(space).Where(room => room.Word == PieceKinds.WoolRoom).Select(room => (Kind: "wool room", Name: room.Id, Owner: room.Team, Subject: new Subject(room.Piece))))
+            .Concat((space.Stated.ControlPoints ?? []).Select(point => (Kind: "control point", Name: PlayIds.GoalName(point.Id, point.Name, ""), Owner: "", Subject: new Subject(point.Stamp, StampParts.Pad))))
+            .Concat((space.Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => (Kind: "flag", Name: FlagName(flag, post, space.Stated.Teams), Owner: flag.Team, Subject: new Subject(post.Stamp)))))
             .Where(goal => Lookout.Box(space.Record, goal.Subject) is not null)
             .Select(goal => new GoalAnswer(space, goal.Kind, goal.Name, goal.Owner, goal.Subject, aim)),
     ];
@@ -50,7 +52,7 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
     {
         var crowd = Crowded();
         var rise = Rise();
-        return new GoalReadDto(kind, name, IntentNaming.TeamId(owner), [Box.MinX, Box.MinY, Box.MinZ, Box.MaxX, Box.MaxY, Box.MaxZ],
+        return new GoalReadDto(kind, name, Defender(), [Box.MinX, Box.MinY, Box.MinZ, Box.MaxX, Box.MaxY, Box.MaxZ],
             sought is { Seat: var seat } ? WalkReads.Spot(seat) : null, sought?.Outlook.SkyWalk,
             sought?.Roof is { } roof ? [roof.X, roof.Y, roof.Z] : null, sought?.Roof is { } over ? LaidBy([over]) : null,
             sought?.Outlook.Around ?? 0, Share(sought?.Outlook.Seen ?? 0), LaidBy(sought?.Outlook.Hiders ?? []),
@@ -64,7 +66,7 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
     /// <summary>The answer as lines of text, each number with the build step whose blocks roof, hide or crowd the goal.</summary>
     public IEnumerable<string> Lines()
     {
-        yield return $"{kind} '{name}' of team '{IntentNaming.TeamId(owner)}', box ({Box.MinX}, {Box.MinY}, {Box.MinZ}) to ({Box.LastX}, {Box.LastY}, {Box.LastZ})";
+        yield return $"{kind} '{name}' of {(owner.Length == 0 ? "nobody" : $"team '{Defender()}'")}, box ({Box.MinX}, {Box.MinY}, {Box.MinZ}) to ({Box.LastX}, {Box.LastY}, {Box.LastZ})";
         if (sought is { Seat: var seat, Outlook: var outlook })
         {
             yield return $"  reached at {At(seat)}";
@@ -108,6 +110,11 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
     ];
 
     private bool Attacks(Approach walk) => !string.Equals(walk.From.Team, owner, StringComparison.OrdinalIgnoreCase);
+
+    private string Defender() => owner.Length == 0 ? "" : IntentNaming.TeamId(owner);
+
+    private static string FlagName(FlagIntent flag, FlagPostIntent post, IEnumerable<TeamDef>? teams) =>
+        post.Name.Length > 0 ? post.Name : flag.Called(teams) is { Length: > 0 } called ? called : "Flag";
 
     private static string Team(Approach walk) => IntentNaming.TeamId(walk.From.Team);
 

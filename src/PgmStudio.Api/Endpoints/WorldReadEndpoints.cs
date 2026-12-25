@@ -972,11 +972,9 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
     }
 }
 
-/// <summary>GET /api/map/{slug}/goals: how each monument, core and wool room of a built board is found. Every number the
-/// goal checks are judged on, whether or not it crosses its limit, with the build step whose blocks roof or hide
-/// each goal.</summary>
+/// <summary>GET /api/map/{slug}/goals: how every goal of a built board is found, with each team's walk to it.</summary>
 [Queued]
-[Operation(Area.World, "Measure how each monument and core is found from the spawns")]
+[Operation(Area.World, "Measure how each goal is found from the spawns")]
 internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<List<GoalReadDto>>
 {
@@ -1008,7 +1006,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
         var answers = GoalAnswer.All(WalkReads.Space(read), aim);
         if (TextAnswer.Wanted(HttpContext))
         {
-            IEnumerable<string> lines = answers.Count == 0 ? ["the board has no monument, core or wool room"] : answers.SelectMany(answer => answer.Lines());
+            IEnumerable<string> lines = answers.Count == 0 ? ["the board has no monument, core, wool room, control point or flag"] : answers.SelectMany(answer => answer.Lines());
             await TextAnswer.WriteAsync(HttpContext, string.Join('\n', lines) + "\n", ct);
             return;
         }

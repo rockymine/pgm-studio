@@ -2367,8 +2367,8 @@ stated: a claiming stroke holds the cells it covers, so a tree or an object keep
 planted over. It is not a claim that players walk here — a protected verge and a road are the same
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
 
-**A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, a
-monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
+**A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, the
+protected ground of a room without a building, a monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
 named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
 (`DR-END`) names each end that stops short with the nearest place and the blocks between.

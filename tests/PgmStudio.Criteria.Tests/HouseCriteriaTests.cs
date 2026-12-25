@@ -68,4 +68,29 @@ public sealed class HouseCriteriaTests
 
         await Assert.That(CriteriaCatalogue.Judge(new Space(record, world), HouseCriteria.HouseStandsOut).Single().Met).IsEqualTo(met);
     }
+
+    [Test]
+    [Arguments(false, 0)]
+    [Arguments(true, 1)]
+    public async Task A_room_without_a_building_is_not_asked_whether_it_stands_out(bool walled, int asked)
+    {
+        var room = new PieceId(PieceKinds.House, "spawn:red", 0);
+        var pad = new PieceId(PieceKinds.SpawnPoint, "spawn:red", 0);
+        var (world, record) = (new VoxelWorld(), new WorldProvenance());
+        record.LayRect(-5, -5, 7, 7, 0, 9);
+        foreach (var cell in ColumnRect.FromSize(-5, -5, 13, 13).Cells()) world.SetBlock(cell.X, 9, cell.Z, Blocks.Stone);
+        record.List(new Piece(room, new Placement(new Frame(new Column(1, 1)), Height.OnGround), Use: PieceKinds.Spawn));
+        record.List(new Piece(pad, new Placement(new Frame(new Column(1, 1)), Height.OnGround), room));
+        record.LayRect(0, 0, 2, 2, 10, 10, pad, StampParts.Pad);
+        foreach (var cell in ColumnRect.FromSize(0, 0, 3, 3).Cells()) world.SetBlock(cell.X, 10, cell.Z, Blocks.Stone);
+        if (walled)
+        {
+            record.LayRect(3, 0, 3, 2, 10, 12, room, StampParts.House);
+            for (var y = 10; y <= 12; y++) for (var z = 0; z <= 2; z++) world.SetBlock(3, y, z, Blocks.Stone);
+        }
+
+        var judged = CriteriaCatalogue.Judge(new Space(record, world), HouseCriteria.HouseStandsOut);
+
+        await Assert.That(judged.Count(judgement => !judgement.Met)).IsEqualTo(asked);
+    }
 }
