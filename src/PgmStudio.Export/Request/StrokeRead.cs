@@ -56,14 +56,14 @@ public static class StrokeRead
         }
 
         var events = stations.Where(station => station.Word is "barrier" or "scramble" or "drop")
-            .Select(station => $"{Word(station.Word)} {Signed(station.Step!.Value)} at ({station.X}, {station.Z})")
+            .Select(station => $"{LineHeights.Event(station.Word, station.Step!.Value)} at ({station.X}, {station.Z})")
             .ToList();
+
+        var totals = LineHeights.Count(stations.Select(station => station.Step ?? 0));
 
         return new Walked(id, image, routes.Count, built.Provenance.PiecesLaying(StampParts.Paving).Contains(route), stations,
             stations.Count(station => station.Paved),
-            stations.Count(station => station.Step is > 0), stations.Count(station => station.Step is < 0),
-            stations.Where(station => station.Step is not null)
-                    .Select(station => Math.Abs(station.Step!.Value)).DefaultIfEmpty(0).Max(),
+            totals.Up, totals.Down, totals.Greatest,
             events, Materials(stations), Runs(stations), Gaps(stations));
     }
 
@@ -131,7 +131,7 @@ public static class StrokeRead
         foreach (var station in walked.Stations)
             text.Append($"  ({station.X,5}, {station.Z,5})  {station.Ground?.ToString() ?? "",6}  ")
                 .Append($"{(station.Paved ? "yes" : "no"),5}  {station.Material ?? "",-28}  ")
-                .Append($"{Step(station)}\n");
+                .Append($"{LineHeights.Cell(station.Word, station.Step)}\n");
 
         text.Append($"rises {walked.Rises}, falls {walked.Falls}, worst step {walked.WorstStep}: ")
             .Append(walked.Events.Count == 0 ? "walked end to end" : string.Join("; ", walked.Events))
@@ -148,15 +148,4 @@ public static class StrokeRead
             .Append('\n');
         return text.ToString();
     }
-
-    private static string Step(Station station) => station.Word switch
-    {
-        "void" => "void",
-        "barrier" or "drop" or "scramble" => $"{Word(station.Word)} {Signed(station.Step!.Value)}",
-        _ => station.Step is null or 0 ? "" : Signed(station.Step.Value),
-    };
-
-    private static string Word(string word) => word is "barrier" or "drop" ? word.ToUpperInvariant() : word;
-
-    private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString();
 }

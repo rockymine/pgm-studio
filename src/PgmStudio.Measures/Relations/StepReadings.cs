@@ -9,8 +9,6 @@ namespace PgmStudio.Measures;
 
 internal static class StepReadings
 {
-    private const int LeastRise = 2;
-
     /// <summary>Every step past a walked one on the ways of each team, on the walk of <paramref name="walk"/>.</summary>
     internal static TakesReading Stepped(MeasureWay walk) => (space, subject, against, broken) =>
         space.Ground is not { } ground || space.Stated.Spawns.Count == 0 ? null
@@ -29,7 +27,7 @@ internal static class StepReadings
         var standing = space.Once(nameof(Distance.Standing), () => Distance.Standing(space, ground));
         if (!standing.TryGetValue(subject.OnePiece(), out var places)) return null;
         var (low, high) = (places.Min(place => place.Y), places.Max(place => place.Y));
-        if (high - low < LeastRise) return null;
+        if (high - low < HeightDifference.ClimbingLeast) return null;
         var off = Steps.Off(places, ground).ToList();
         var ends = new[] { ("low", low), ("high", high) }.SelectMany(end => off.Where(step => step.From.Y == end.Item2)
             .OrderBy(step => Math.Abs(step.Height)).Take(1).Select(step => Of(step, $"at its {end.Item1} end"))).ToList();

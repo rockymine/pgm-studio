@@ -66,21 +66,17 @@ public static class Transect
             previousSurface = stationSurface;
         }
 
-        var rises = stations.Count(station => station.Step is > 0);
-        var falls = stations.Count(station => station.Step is < 0);
-        var worst = stations.Where(station => station.Step is not null)
-            .Select(station => Math.Abs(station.Step!.Value)).DefaultIfEmpty(0).Max();
+        var totals = LineHeights.Count(stations.Select(station => station.Step ?? 0));
         var barriers = stations.Count(station => station.Word == "barrier");
         var scrambles = stations.Count(station => station.Word == "scramble");
         var drops = stations.Count(station => station.Word == "drop");
         var events = stations.Where(station => station.Word is "barrier" or "scramble" or "drop")
-            .Select(station =>
-                $"{EventLabel(station.Word)} {Signed(station.Step!.Value)} at ({station.X}, {station.Z})")
+            .Select(station => $"{LineHeights.Event(station.Word, station.Step!.Value)} at ({station.X}, {station.Z})")
             .ToList();
 
         var near = Beside(provenance, cells, beside);
 
-        return new Walked(stations, rises, falls, worst, barriers, scrambles, drops, events, near);
+        return new Walked(stations, totals.Up, totals.Down, totals.Greatest, barriers, scrambles, drops, events, near);
 
         PieceId? Overhead(Column cell, int? top, int? stood) =>
             top is { } highest && stood is { } feet && highest - 1 >= feet + PgmStudio.Minecraft.Movement.Walk.Headroom
@@ -102,7 +98,7 @@ public static class Transect
         foreach (var station in walked.Stations)
             written.AppendLine($"  ({station.X,5}, {station.Z,5})  {Cell(station.Ground),6}  "
                 + $"{Cell(station.Surface),7}  {Cell(station.Fluid),5}  {Cell(station.Top),4}  "
-                + $"{station.Standing ?? "",-18}  {StepDisplay(station)}");
+                + $"{station.Standing ?? "",-18}  {LineHeights.Cell(station.Word, station.Step)}");
 
         var summary = $"rises {walked.Rises}, falls {walked.Falls}, worst step {walked.WorstStep}: "
             + $"{walked.Barriers} barrier, {walked.Scrambles} scramble, {walked.Drops} drop";
@@ -121,17 +117,6 @@ public static class Transect
     /// <summary>A claim as a reader names it — <c>kind unit</c>, with <c>#image</c> where it is an orbit image
     /// rather than the authored unit itself.</summary>
     private static string Named(string kind, string unit, int image) => image == 0 ? $"{kind} {unit}" : $"{kind} {unit}#{image}";
-
-    private static string StepDisplay(Station station) => station.Word switch
-    {
-        "void" => "void",
-        "barrier" or "drop" or "scramble" => $"{EventLabel(station.Word)} {Signed(station.Step!.Value)}",
-        _ => station.Step is null or 0 ? "" : Signed(station.Step.Value),
-    };
-
-    private static string EventLabel(string word) => word is "barrier" or "drop" ? word.ToUpperInvariant() : word;
-
-    private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString();
 
     /// <summary>Every distinct claim within <paramref name="radius"/> cells of any station, the first cell it
     /// was met at scanning the stations in order. Empty, not merely unsearched, where <paramref name="radius"/>
