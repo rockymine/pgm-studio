@@ -181,7 +181,7 @@ public static class SketchLayoutCheck
         var fold = layout.Fold();
         if (!fold.KeepsBlocks)
             findings.Add(new Finding(SketchRules.CentreSplitsBlocks,
-                $"the centre ({fold.CenterX}, {fold.CenterZ}) under '{fold.Mode.Word()}' puts a copy off the block grid",
+                $"the centre ({fold.CentreX}, {fold.CentreZ}) under '{fold.Mode.Word()}' puts a copy off the block grid",
                 Severity.Refusal, Field: "symmetry"));
 
         foreach (var drawn in LayoutFields.Shapes(layout))

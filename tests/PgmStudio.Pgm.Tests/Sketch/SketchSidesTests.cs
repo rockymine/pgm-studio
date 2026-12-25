@@ -91,9 +91,9 @@ public sealed class SketchSidesTests
     // z -landTo, every column of it at course 8; the band stands at course 10.
     private static List<Shape> Hugged(int landTo)
     {
-        var centerline = Enumerable.Range(0, 81).Select(step => new[] { step * 0.5, 0.0 }).ToList();
+        var centreline = Enumerable.Range(0, 81).Select(step => new[] { step * 0.5, 0.0 }).ToList();
         int? Top(Column at) => at is var (x, z) && x is >= -5 and <= 45 && z >= -landTo && z <= 1 ? (z >= -2 ? 10 : 8) : null;
-        return SideLoft.Rungs(centerline, 1.5, left: true, new SketchSide { Setback = [4, 6], Rise = [2, 2] },
+        return SideLoft.Rungs(centreline, 1.5, left: true, new SketchSide { Setback = [4, 6], Rise = [2, 2] },
             new Rng(5), Top, laid: cell => cell.Z is >= -10 and <= -3, own: cell => cell.Z is >= -2 and <= 1);
     }
 
@@ -131,7 +131,7 @@ public sealed class SketchSidesTests
     [Arguments(true)]
     public async Task Neighbouring_rungs_neither_crowd_nor_cross_nor_climb_past_the_sides_limit(bool dramatic)
     {
-        var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
+        var line = Centreline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
         var side = new SketchSide { Setback = [4, 9], Rise = [-6, 14], Dramatic = dramatic };
         var limit = dramatic ? SideLoft.DramaticClimb : SideLoft.Climb;
 
@@ -179,7 +179,7 @@ public sealed class SketchSidesTests
     private static (List<(Column Cell, double Arc)> Unraised, double Length) UnraisedBesideTheBends(int seed)
     {
         var (with, plain) = (Tops(BendingRoad(sides: true, seed)), Tops(BendingRoad(sides: false, seed)));
-        var line = Centerline.Of(Bends);
+        var line = Centreline.Of(Bends);
         var arcs = new double[line.Count];
         for (var at = 1; at < line.Count; at++)
             arcs[at] = arcs[at - 1] + Math.Sqrt(Math.Pow(line[at][0] - line[at - 1][0], 2) + Math.Pow(line[at][1] - line[at - 1][1], 2));
@@ -260,7 +260,7 @@ public sealed class SketchSidesTests
     [Test]
     public async Task A_shelved_side_has_three_points_across_at_most_and_is_uneven_along_the_line()
     {
-        var line = Centerline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
+        var line = Centreline.Of([[0.5, 0.5], [20.5, 14.5], [30.5, 40.5], [10.5, 60.5]]);
         var side = new SketchSide { Setback = [3, 6], Rise = [9, 13], Dramatic = true, Shelf = true };
 
         var rungs = SideLoft.Rungs(line, 0, left: false, side, new Rng(7), _ => 4, _ => false, _ => false);

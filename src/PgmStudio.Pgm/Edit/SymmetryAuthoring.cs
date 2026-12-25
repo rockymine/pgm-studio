@@ -16,8 +16,8 @@ using Dict = Dictionary<string, object?>;
 public static class SymmetryAuthoring
 {
     /// <summary>The symmetry a request states, refused where its mode names none.</summary>
-    public static Fold Stated(string mode, double centerX, double centerZ) =>
-        new(FoldModes.OfWord(mode) ?? throw MakesNoCopy(mode), centerX, centerZ);
+    public static Fold Stated(string mode, double centreX, double centreZ) =>
+        new(FoldModes.OfWord(mode) ?? throw MakesNoCopy(mode), centreX, centreZ);
 
     private static EditException MakesNoCopy(string word) => EditException.Unreadable(
         $"symmetry '{word}' is not one of {string.Join(", ", Enum.GetValues<FoldMode>().Where(mode => mode.Order() > 1).Select(mode => mode.Word()))}",
@@ -72,7 +72,7 @@ public static class SymmetryAuthoring
         var region = new Dict
         {
             ["id"] = newId, ["type"] = "mirror", ["source_id"] = sourceId,
-            ["origin"] = new Dict { ["x"] = fold.CenterX, ["y"] = 0.0, ["z"] = fold.CenterZ },
+            ["origin"] = new Dict { ["x"] = fold.CentreX, ["y"] = 0.0, ["z"] = fold.CentreZ },
             ["normal"] = new Dict { ["x"] = nx, ["y"] = 0.0, ["z"] = nz },
         };
         if (src.GetValueOrDefault("bounds_2d") is Dict b) region["bounds_2d"] = OrbitBounds2d(b, fold);

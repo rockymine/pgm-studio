@@ -10,7 +10,7 @@ public sealed class StrokeLineTests
     private static readonly double[][] BentLine = [[0, 0], [20, 0], [30, 20], [50, 24]];
 
     private static IReadOnlyList<double[]> Band(IReadOnlyList<double[]> drawn, double radius, StrokeEdge edge, uint seed)
-        => StrokeLine.Of(Centerline.Of(drawn), radius, edge, seed).Outline;
+        => StrokeLine.Of(Centreline.Of(drawn), radius, edge, seed).Outline;
 
     // The band's width measured across the line at a given x — the distance between its two sides there.
     private static double WidthAcross(IReadOnlyList<double[]> ring, double x)

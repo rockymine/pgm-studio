@@ -56,7 +56,7 @@ public static class SymmetrySupport
         return modes.ToJsonString();
     }
 
-    public static string CenterCell(double cx, double cz) => $"{AxisWidth(cx)}x{AxisWidth(cz)}";
+    public static string CentreCell(double cx, double cz) => $"{AxisWidth(cx)}x{AxisWidth(cz)}";
 
     private static int AxisWidth(double coord)
     {
@@ -90,7 +90,7 @@ public static class SymmetryStore
         return new SymmetryRow
         {
             MapId = mapId, Status = status,
-            CenterX = r.Cx, CenterZ = r.Cz,
+            CentreX = r.Cx, CentreZ = r.Cz,
             PrimaryType = ptype, PrimaryConfidence = pconf, PrimaryUserOverride = false,
             ModesJson = SymmetrySupport.ModesJson(r),
         };
@@ -99,7 +99,7 @@ public static class SymmetryStore
     /// <summary>Reconstruct the historic symmetry.json shape (status/modes/center/center_cell/primary).</summary>
     public static JsonObject ToJson(SymmetryRow row)
     {
-        JsonObject? center = row.CenterX is { } cx && row.CenterZ is { } cz
+        JsonObject? centre = row.CentreX is { } cx && row.CentreZ is { } cz
             ? new JsonObject { ["cx"] = cx, ["cz"] = cz } : null;
         JsonObject? primary = null;
         if (row.PrimaryType is { } pt)
@@ -107,13 +107,13 @@ public static class SymmetryStore
             primary = new JsonObject { ["type"] = pt, ["confidence"] = row.PrimaryConfidence ?? 0.0 };
             if (row.PrimaryUserOverride) primary["user_override"] = true;
         }
-        JsonNode? centerCell = center is null ? null : SymmetrySupport.CenterCell(row.CenterX!.Value, row.CenterZ!.Value);
+        JsonNode? centreCell = centre is null ? null : SymmetrySupport.CentreCell(row.CentreX!.Value, row.CentreZ!.Value);
         return new JsonObject
         {
             ["status"] = row.Status,
             ["modes"] = JsonNode.Parse(row.ModesJson),
-            ["center"] = center,
-            ["center_cell"] = centerCell,
+            ["center"] = centre,
+            ["center_cell"] = centreCell,
             ["primary"] = primary,
         };
     }

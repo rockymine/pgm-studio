@@ -59,10 +59,10 @@ public readonly record struct SpawnPad(int MinX, int MinZ, int Size, bool Shifte
     public const int Narrow = 1;
 
     /// <summary>The pad's centre along x, the point the export writes.</summary>
-    public double CenterX => Footprint.CenterX;
+    public double CentreX => Footprint.CentreX;
 
-    /// <inheritdoc cref="CenterX"/>
-    public double CenterZ => Footprint.CenterZ;
+    /// <inheritdoc cref="CentreX"/>
+    public double CentreZ => Footprint.CentreZ;
 
     /// <summary>Whether <paramref name="coordinate"/> sits on a block grid line (integer) as opposed to a
     /// block centre (.5) — the parity that picks the size.</summary>

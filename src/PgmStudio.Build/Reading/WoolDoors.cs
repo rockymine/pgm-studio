@@ -17,7 +17,7 @@ public static class WoolDoors
     {
         var ground = new Lazy<Columns>(() => Ground(Columns.Of(SketchRasterizer.Rasterize(layoutJson)), intent));
         var symmetry = intent.Symmetry;
-        var centre = (symmetry?.CenterX ?? 0, symmetry?.CenterZ ?? 0);
+        var centre = (symmetry?.CentreX ?? 0, symmetry?.CentreZ ?? 0);
         return wool => wool.Doors.Count > 0 || wool.Protection.Count == 0
             ? wool.Doors
             : [StatedDoor.Centred(Side(wool.Protection, ground.Value.Contains, centre))];

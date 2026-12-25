@@ -296,7 +296,6 @@ public static class ShapeEmitter
                 }
                 else
                 {
-                    // centered (I+I): two straight legs, the wool bridging them across the top.
                     t.Add(new(ColumnRect.FromSize(0, 0, laneWidth, H), CompoundParts.Entry));
                     t.Add(new(ColumnRect.FromSize(W - laneWidth, 0, laneWidth, H), CompoundParts.Entry));
                     room = ColumnRect.FromSize(laneWidth, 0, gap, rd);

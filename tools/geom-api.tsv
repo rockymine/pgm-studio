@@ -80,11 +80,11 @@ BodyOnSlope.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at
 BodyOnSlope.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
-Centerline	O8	The dense curve a drawn open chain of points is read as.	
-Centerline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
-Centerline.Even(IReadOnlyList<double[]>,int)	O8	The line as steps parts of equal length, its two ends kept.	
-Centerline.Of(IReadOnlyList<double[]>)	O8	The drawn points as the dense curve.	
-Centerline.SmoothSamples	O8	Curve samples per drawn segment.	
+Centreline	O8	The dense curve a drawn open chain of points is read as.	
+Centreline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
+Centreline.Even(IReadOnlyList<double[]>,int)	O8	The line as steps parts of equal length, its two ends kept.	
+Centreline.Of(IReadOnlyList<double[]>)	O8	The drawn points as the dense curve.	
+Centreline.SmoothSamples	O8	Curve samples per drawn segment.	
 Column	A4	One block column of the world: every block at X, Z whatever its height.	
 Column.At(double)	A4	The point at the middle of the column at height.	
 Column.AxisHolding(double)	A4	The block on one axis whose span from its corner to one past it holds at.	
@@ -121,8 +121,8 @@ ColumnRect.Between(ColumnRect)	A2	The columns between two rectangles that face e
 ColumnRect.Box(int,int)	A2	The blocks of this rect from minY to maxY, both included, as a BlockCuboid, which ends one past its last block.	
 ColumnRect.Cells()	A2	Every column it holds, row by row.	
 ColumnRect.CellsAlongZ()	A2	Every column it holds, one line along z after the other.	
-ColumnRect.CenterX	A2		geom-manifest
-ColumnRect.CenterZ	A2		geom-manifest
+ColumnRect.CentreX	A2		geom-manifest
+ColumnRect.CentreZ	A2		geom-manifest
 ColumnRect.Centre	A2	Its middle column, the lower of the two middle columns along a side of even span.	
 ColumnRect.ClearTo(ColumnRect)	A2	The first and last clear column on the way to other, or null where the two touch or overlap.	
 ColumnRect.Contains(Column)	A2	Whether the column lies inside.	
@@ -354,7 +354,7 @@ LineWidths.Of(IReadOnlyList<(doubleLeft,doubleRight)>)	A7	A share for each point
 LineWidths.ShareAt(double,int,int)	A7	The share position points along a line, straight between two points.	
 LineWidths.Tapered	A7	Whole at the middle of the line and 0.35 at both ends.	
 LobedOutline	O9	An ellipse pulled in and out as it goes round: lobes bulges spaced evenly about its centre, each reaching wobble of the radius past the ellipse and drawing in as far between them, the whole turned by turn degrees.	
-LobedOutline.Of(double,double,double,double,int,int,double,double,double)	O9	The outline's points points, evenly round from the ellipse's +x side, each rounded to a tenth of a block.	
+LobedOutline.Of(double,double,double,double,int,int,double,double,double)	O9	A lobed ellipse's points from its +x side round, each to a tenth of a block.	
 Loft	O9	Arceon's loft: a surface drawn through a run of frames, each frame a line of clicked blocks.	
 Loft.Blocks(IReadOnlyList<Shape>,int)	O9	The block under every sample, one per sample in the order drawn, so a block can repeat.	
 Neighbours	A4	Which columns count as touching: those that share an edge, or those that share an edge or a corner.	
@@ -376,7 +376,7 @@ PolygonSimplify.Simplify(IReadOnlyList<double[]>,IEnumerable<IReadOnlyList<doubl
 Polyline	A7	Distance from a point to a polyline of [x, z] points, in two dimensions.	
 Polyline.IsClosed(IReadOnlyList<double[]>)	A7	Whether a polyline ends where it starts, so it has no ends.	
 Polyline.Length(IReadOnlyList<double[]>)	A7	The total length of a polyline.	
-Polyline.Nearest(IReadOnlyList<double[]>,double,double)	A7	The nearest point on centerline; under two points, everything is infinitely far.	
+Polyline.Nearest(IReadOnlyList<double[]>,double,double)	A7	The nearest point on centreline; under two points, everything is infinitely far.	
 PolylineHit	A7	A point against a polyline: distance to it, how far along as fraction and blocks, and its side.	
 RectJoint	O12	Where two rectangles of a layout abut: their indices and the stretch of the first one's side they share.	
 RectLayout	O12	Rectangles laid beside each other and the joints where they abut, read off the rectangles alone.	
@@ -415,9 +415,9 @@ RegionSpan.Cells(Rectangle)	A3	Every block column a rectangle holds.
 RegionSpan.Contains(Rectangle,Column)	A3	Whether a block column is inside a rectangle, tested at its centre.	
 RegionSpan.HoldsBlock(double,double,int)	A3	Whether the block at block is inside the bounds, tested at its centre.	
 RegionSpan.HoldsPoint(double,double,double)	A3	Whether a point lies inside the bounds: on or between the two, both edges included.	
-Ribbon	O9	Offset a centerline polyline into a closed strip outline — the boundary you get by stroking a path with a width, the "points around a spline" step.	
-Ribbon.Uniform(IReadOnlyList<double[]>,double)	O9	Offset centerline by ±width/2 into a closed ring (left side forward, right side back).	
-Ribbon.Varied(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<double>)	O9	A variable-width, possibly asymmetric strip: each centerline point is offset outward by leftOffset[i] along its left normal and rightOffset[i] along its right normal.	
+Ribbon	O9	Offset a centreline polyline into a closed strip outline — the boundary you get by stroking a path with a width, the "points around a spline" step.	
+Ribbon.Uniform(IReadOnlyList<double[]>,double)	O9	The closed ring half a width either side of a line; empty under two points.	
+Ribbon.Varied(IReadOnlyList<double[]>,IReadOnlyList<double>,IReadOnlyList<double>)	O9	The closed ring with its own offset at each point and side; empty where counts differ.	
 RingBend	O9	A rectilinear outline drawn as a coast: the ring resampled along its long edges, each inserted point pulled off its edge by a deterministic wander, and RingRounding's handles fitted over the result.	
 RingBend.Coast	O9	A drawn coast: the resampled ring, the handles over it, how many points were inserted, and how many of those had no room on the side asked for and stayed on their edge.	
 RingBend.Draw(IReadOnlyList<double[]>,double,double,uint,double,double,BendSide,IReadOnlySet<int>?,Func<double,double,(doubleX,doubleZ)>?)	O9	The coast for ring, or null where the drawn ring crosses itself — a wander wide enough, or a step short enough, to fold the outline over its own far side.	

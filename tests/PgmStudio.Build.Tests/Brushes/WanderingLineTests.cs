@@ -16,7 +16,7 @@ public sealed class WanderingLineTests
     [Test]
     public async Task A_line_that_does_not_wander_is_the_smoothed_line_itself()
     {
-        var plain = Centerline.Of(BentLine);
+        var plain = Centreline.Of(BentLine);
         var still = WanderingLine.Of(BentLine, wander: 0, length: null, seed: 5);
         await Assert.That(still.Count).IsEqualTo(plain.Count);
         for (var i = 0; i < plain.Count; i++)

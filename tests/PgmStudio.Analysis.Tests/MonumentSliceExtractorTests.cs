@@ -24,7 +24,7 @@ public class MonumentSliceExtractorTests
             : (byte)((packed[b] & 0x0F) | ((value & 0x0F) << 4));
     }
 
-    // Monument block at (5,8,5). Center is air; bedrock at (5,7,5); a sign at (5,7,6); green stained
+    // Monument block at (5,8,5). Centre is air; bedrock at (5,7,5); a sign at (5,7,6); green stained
     // glass at (6,8,5); an armour stand standing at feet y=5 holding green wool on its head.
     private const int Cx = 5, Cy = 8, Cz = 5;
 
@@ -103,11 +103,11 @@ public class MonumentSliceExtractorTests
     [Test]
     public async Task MonumentBlock_IsTheAirCentre()
     {
-        var center = Cell(Extract(), 0, 0, 0);
-        await Assert.That(center.IsMonument).IsTrue();
-        await Assert.That(center.IsAir).IsTrue();
-        await Assert.That(center.BlockId).IsEqualTo(0);
-        await Assert.That((center.WorldX, center.WorldY, center.WorldZ)).IsEqualTo((Cx, Cy, Cz));
+        var centre = Cell(Extract(), 0, 0, 0);
+        await Assert.That(centre.IsMonument).IsTrue();
+        await Assert.That(centre.IsAir).IsTrue();
+        await Assert.That(centre.BlockId).IsEqualTo(0);
+        await Assert.That((centre.WorldX, centre.WorldY, centre.WorldZ)).IsEqualTo((Cx, Cy, Cz));
     }
 
     [Test]

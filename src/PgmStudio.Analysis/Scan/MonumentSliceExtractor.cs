@@ -13,13 +13,13 @@ namespace PgmStudio.Analysis.Scan;
 /// wool "placed" when an objective wool block appears in this placement region).</summary>
 public readonly record struct MonumentTarget(
     string MapSlug, string WoolId, string WoolColor, string MonumentId, string Team,
-    int CenterX, int CenterY, int CenterZ);
+    int CentreX, int CentreY, int CentreZ);
 
 /// <summary>One cell of a monument's surrounding slice — one row in <c>monument_slices.parquet</c>.
 /// <c>(Dx,Dy,Dz)</c> is the offset from the monument block; the block itself is <c>(0,0,0)</c>.</summary>
 public sealed record MonumentSliceCell(
     string MapSlug, string WoolId, string WoolColor, string MonumentId, string Team,
-    int CenterX, int CenterY, int CenterZ,
+    int CentreX, int CentreY, int CentreZ,
     int Dx, int Dy, int Dz,
     int WorldX, int WorldY, int WorldZ,
     int BlockId, int BlockData, string BlockName,
@@ -62,7 +62,7 @@ public static class MonumentSliceExtractor
             foreach (var cell in Beside(m).Cells())
             {
                 footprint.Add(cell);
-                foreach (var dy in TopDown) needed.Add((cell.X, m.CenterY + dy, cell.Z));
+                foreach (var dy in TopDown) needed.Add((cell.X, m.CentreY + dy, cell.Z));
             }
 
         var (blockMap, tileList, entityList) = RegionScan.Read(chunks, (x, y, z) => needed.Contains((x, y, z)));
@@ -81,8 +81,8 @@ public static class MonumentSliceExtractor
                 int? attachY = null;
                 for (var y = (int)Math.Floor(fy); y <= (int)Math.Floor(fy + EntityReach); y++)
                 {
-                    if (y < m.CenterY - 2 || y > m.CenterY + 2) continue;
-                    if (attachY is null || Math.Abs(y - m.CenterY) < Math.Abs(attachY.Value - m.CenterY)) attachY = y;
+                    if (y < m.CentreY - 2 || y > m.CentreY + 2) continue;
+                    if (attachY is null || Math.Abs(y - m.CentreY) < Math.Abs(attachY.Value - m.CentreY)) attachY = y;
                 }
                 if (attachY is null) continue;
                 var key = (m.MonumentId, fx, attachY.Value, fz);
@@ -94,8 +94,8 @@ public static class MonumentSliceExtractor
             foreach (var dy in TopDown)
                 foreach (var cell in Beside(m).Cells())
                 {
-                    var (dx, dz) = new Column(m.CenterX, m.CenterZ).OffsetTo(cell);
-                    var (wx, wy, wz) = (cell.X, m.CenterY + dy, cell.Z);
+                    var (dx, dz) = new Column(m.CentreX, m.CentreZ).OffsetTo(cell);
+                    var (wx, wy, wz) = (cell.X, m.CentreY + dy, cell.Z);
                     var (id, data) = blocks.GetValueOrDefault((wx, wy, wz), (0, 0));
 
                     string? tileId = null, signText = null, tileJson = null;
@@ -115,7 +115,7 @@ public static class MonumentSliceExtractor
 
                     rows.Add(new MonumentSliceCell(
                         m.MapSlug, m.WoolId, m.WoolColor, m.MonumentId, m.Team,
-                        m.CenterX, m.CenterY, m.CenterZ,
+                        m.CentreX, m.CentreY, m.CentreZ,
                         dx, dy, dz, wx, wy, wz,
                         id, data, Blocks.Name(id, data),
                         IsMonument: dx == 0 && dy == 0 && dz == 0, IsAir: id == 0,
@@ -124,7 +124,7 @@ public static class MonumentSliceExtractor
         return rows;
     }
 
-    private static ColumnRect Beside(MonumentTarget monument) => new Column(monument.CenterX, monument.CenterZ).Within(1);
+    private static ColumnRect Beside(MonumentTarget monument) => new Column(monument.CentreX, monument.CentreZ).Within(1);
 
     // --- NBT → JSON (preserves the full tile-entity / entity payload as a string column) ---
 

@@ -20,9 +20,9 @@ internal sealed class TestBoard
     private MapIntent intent;
 
     /// <summary>A board turned or mirrored by <paramref name="mirror"/>, about the origin where no centre is stated.</summary>
-    public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24, double centerX = 0, double centerZ = 0)
+    public TestBoard(string mirror = "rot_180", string name = "Test Board", int observerY = 24, double centreX = 0, double centreZ = 0)
     {
-        symmetry = new Fold(FoldModes.Asked(mirror), centerX, centerZ);
+        symmetry = new Fold(FoldModes.Asked(mirror), centreX, centreZ);
         var teams = symmetry.Order switch
         {
             4 => new[] { "red", "blue", "green", "yellow" },

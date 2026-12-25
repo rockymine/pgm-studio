@@ -21,7 +21,7 @@ public sealed class SpawnPadTests
         var pad = SpawnPad.Fit(10, 10, Open, PadUse.Standing)!.Value;
 
         await Assert.That(pad.Size).IsEqualTo(SpawnPad.Straddling);
-        await Assert.That((pad.CenterX, pad.CenterZ)).IsEqualTo((10d, 10d));
+        await Assert.That((pad.CentreX, pad.CentreZ)).IsEqualTo((10d, 10d));
         await Assert.That(pad.Shifted).IsFalse();
     }
 
@@ -32,7 +32,7 @@ public sealed class SpawnPadTests
         var pad = SpawnPad.Fit(10.5, 10.5, Open, PadUse.Standing)!.Value;
 
         await Assert.That(pad.Size).IsEqualTo(SpawnPad.Centred);
-        await Assert.That((pad.CenterX, pad.CenterZ)).IsEqualTo((10.5, 10.5));
+        await Assert.That((pad.CentreX, pad.CentreZ)).IsEqualTo((10.5, 10.5));
     }
 
     /// <summary>Ground too narrow for the centred square narrows the pad to the marker's own block rather
@@ -44,7 +44,7 @@ public sealed class SpawnPadTests
         var pad = SpawnPad.Fit(10.5, 10.5, new ColumnRect(8, 9, 13, 11), PadUse.Standing)!.Value;
 
         await Assert.That(pad.Size).IsEqualTo(SpawnPad.Narrow);
-        await Assert.That((pad.CenterX, pad.CenterZ)).IsEqualTo((10.5, 10.5));
+        await Assert.That((pad.CentreX, pad.CentreZ)).IsEqualTo((10.5, 10.5));
     }
 
     /// <summary>A pad the ground pushes off its marker says so, because the exported point follows the pad
@@ -76,7 +76,7 @@ public sealed class SpawnPadTests
         var pad = SpawnPad.Fit(marker, marker, allowed: null, PadUse.Standing)!.Value;
 
         await Assert.That(pad.Size).IsEqualTo(size);
-        await Assert.That((pad.CenterX, pad.CenterZ)).IsEqualTo((centre, centre));
+        await Assert.That((pad.CentreX, pad.CentreZ)).IsEqualTo((centre, centre));
         await Assert.That(pad.Shifted).IsFalse();
     }
 
@@ -101,7 +101,7 @@ public sealed class SpawnPadTests
 
         await Assert.That(pad.Size).IsEqualTo(size);
         await Assert.That((pad.MinX, pad.MinZ)).IsEqualTo((min, min));
-        await Assert.That((pad.CenterX, pad.CenterZ)).IsEqualTo((marker, marker));
+        await Assert.That((pad.CentreX, pad.CentreZ)).IsEqualTo((marker, marker));
     }
 
     /// <summary>And the ring around it is nobody's business: a marking pad on a block centre stays one block

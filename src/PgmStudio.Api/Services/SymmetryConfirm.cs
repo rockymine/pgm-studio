@@ -51,8 +51,8 @@ public static class SymmetryConfirm
 
         if (stated.ContainsKey("cx") || stated.ContainsKey("cz"))
         {
-            row.CenterX = stated["cx"]?.GetValue<double>() ?? row.CenterX ?? 0.0;
-            row.CenterZ = stated["cz"]?.GetValue<double>() ?? row.CenterZ ?? 0.0;
+            row.CentreX = stated["cx"]?.GetValue<double>() ?? row.CentreX ?? 0.0;
+            row.CentreZ = stated["cz"]?.GetValue<double>() ?? row.CentreZ ?? 0.0;
         }
 
         await SymmetryStore.SaveAsync(db, row, ct);

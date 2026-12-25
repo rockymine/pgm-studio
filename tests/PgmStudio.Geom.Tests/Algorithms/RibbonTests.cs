@@ -2,7 +2,7 @@
 namespace PgmStudio.Geom.Tests;
 
 /// <summary>
-/// Ribbon offsetting: a straight 2-point centerline becomes a 4-corner rectangle ring exactly <c>width</c>
+/// Ribbon offsetting: a straight 2-point centreline becomes a 4-corner rectangle ring exactly <c>width</c>
 /// across; the variable-width strip matches a uniform one when its offsets are constant; degenerate inputs
 /// (too few points, mismatched offset lists) return empty.
 /// </summary>
@@ -11,7 +11,7 @@ public sealed class RibbonTests
     private static double[] P(double x, double z) => [x, z];
 
     [Test]
-    public async Task A_straight_centerline_becomes_a_rectangle_of_the_given_width()
+    public async Task A_straight_centreline_becomes_a_rectangle_of_the_given_width()
     {
         var ring = Ribbon.Uniform([P(0, 0), P(10, 0)], 4);
         await Assert.That(ring.Count).IsEqualTo(4);
@@ -30,9 +30,9 @@ public sealed class RibbonTests
     [Test]
     public async Task A_constant_varied_strip_matches_the_uniform_one()
     {
-        List<double[]> center = [P(0, 0), P(5, 0), P(10, 0)];
-        var strip = Ribbon.Uniform(center, 4);
-        var varied = Ribbon.Varied(center, [2, 2, 2], [2, 2, 2]);
+        List<double[]> centre = [P(0, 0), P(5, 0), P(10, 0)];
+        var strip = Ribbon.Uniform(centre, 4);
+        var varied = Ribbon.Varied(centre, [2, 2, 2], [2, 2, 2]);
         await Assert.That(varied.Count).IsEqualTo(strip.Count);
         for (var i = 0; i < strip.Count; i++)
         {

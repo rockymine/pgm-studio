@@ -158,8 +158,8 @@ public static class Deserializer
                 break;
             case "circle":
                 var cc = AsDict(Req(d, "center"));
-                r.CenterX = Cd(cc["x"]); r.CenterZ = Cd(cc["z"]); r.Radius = Cd(Req(d, "radius"));
-                r.Bounds2d = Rectangle.Spanning(Or0(r.CenterX) - Or0(r.Radius), Or0(r.CenterZ) - Or0(r.Radius), Or0(r.CenterX) + Or0(r.Radius), Or0(r.CenterZ) + Or0(r.Radius));
+                r.CentreX = Cd(cc["x"]); r.CentreZ = Cd(cc["z"]); r.Radius = Cd(Req(d, "radius"));
+                r.Bounds2d = Rectangle.Spanning(Or0(r.CentreX) - Or0(r.Radius), Or0(r.CentreZ) - Or0(r.Radius), Or0(r.CentreX) + Or0(r.Radius), Or0(r.CentreZ) + Or0(r.Radius));
                 break;
             case "sphere":
                 var so = AsDict(Req(d, "origin"));

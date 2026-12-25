@@ -134,11 +134,11 @@ public static class RegionBuilder
             }
             case "circle":
             {
-                var center = Ensure(region, "center");
-                if (Named(coords, "center_x") is { } cx0) center["x"] = cx0;
-                if (Named(coords, "center_z") is { } cz0) center["z"] = cz0;
+                var centre = Ensure(region, "center");
+                if (Named(coords, "center_x") is { } cx0) centre["x"] = cx0;
+                if (Named(coords, "center_z") is { } cz0) centre["z"] = cz0;
                 if (Named(coords, "radius") is { } rr) region["radius"] = rr;
-                double cx = F(center.GetValueOrDefault("x") ?? 0L), cz = F(center.GetValueOrDefault("z") ?? 0L), r = F(region.GetValueOrDefault("radius") ?? 0L);
+                double cx = F(centre.GetValueOrDefault("x") ?? 0L), cz = F(centre.GetValueOrDefault("z") ?? 0L), r = F(region.GetValueOrDefault("radius") ?? 0L);
                 var nb = Round(cx, cz, r); region["bounds_2d"] = nb; return nb;
             }
             case "block" or "point":

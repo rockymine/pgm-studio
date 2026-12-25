@@ -31,7 +31,7 @@ public static class ShapeEdges
         text.Append(CultureInfo.InvariantCulture, $"EDGES  {shapeId}  layer {layer.Id}");
         if (group is not null) text.Append(CultureInfo.InvariantCulture, $", group {group.Id}");
         text.Append(group is { Mirrors: true } && fold.Order > 1
-            ? FormattableString.Invariant($", drawn again by {fold.Mode.Word()} about ({Number(fold.CenterX)}, {Number(fold.CenterZ)})\n")
+            ? FormattableString.Invariant($", drawn again by {fold.Mode.Word()} about ({Number(fold.CentreX)}, {Number(fold.CentreZ)})\n")
             : "\n");
 
         if (shape.Vertices is not { Length: >= 3 } vertices || shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso))

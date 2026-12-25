@@ -108,7 +108,7 @@ public sealed class FluidSite
             return _ => lowest;
         }
 
-        var centreline = Centerline.Of(fluid.Points);
+        var centreline = Centreline.Of(fluid.Points);
         int StationOf(Column at) => (int)Math.Round(Polyline.Nearest(centreline, at.Centre[0], at.Centre[1]).Arc);
         var lows = bed.GroupBy(cell => StationOf(cell.At)).ToDictionary(station => station.Key, station => (double)station.Min(cell => cell.Ground));
         var stations = Enumerable.Range(0, lows.Keys.Max() + 1).Select(station => lows.GetValueOrDefault(station, double.PositiveInfinity)).ToList();
