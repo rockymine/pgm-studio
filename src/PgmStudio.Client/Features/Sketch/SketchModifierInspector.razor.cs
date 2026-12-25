@@ -83,9 +83,7 @@ public partial class SketchModifierInspector
     private JsonObject? BedJson => Modifier[BedMaterial] as JsonObject;
     private SlotFill BedSlot => SlotFill.Of(BedJson, styles);
 
-    /// <summary>The unbound row: the default bank where no bed is stated, and the material itself where one is
-    /// that no block or pattern names.</summary>
-    private string BedUnbound => BedJson is not null && !BedSlot.Bound ? "Custom" : "Default bank";
+    private string BedUnbound => BedJson is not null && !BedSlot.Bound ? "Custom" : "No bed";
 
     protected override async Task OnInitializedAsync()
     {
@@ -94,7 +92,6 @@ public partial class SketchModifierInspector
         styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
     }
 
-    /// <summary>Lays the picked block or pattern as the bed, or takes the bed back to the default bank.</summary>
     private Task FillBed(SlotFill fill) =>
         fill.ToMaterial(styles) is { } material ? Patch(new JsonObject { [BedMaterial] = material }) : Clear(BedMaterial);
 

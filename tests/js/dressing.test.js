@@ -36,9 +36,7 @@ test("a fresh prop of each kind starts at the same numbers the server does", () 
   assert.equal(defaultProp("fluid").form, "canal");
   assert.equal(defaultProp("fluid").depth, 2);
   assert.equal(defaultProp("fluid").shoreWander, true);
-  // Its bank (bed floor + beach) is a full terrain material, not one block — a cellular voronoi by default.
-  assert.equal(defaultProp("fluid").bank.kind, "voronoi");
-  assert.equal(defaultProp("fluid").bank.bands.length, 3);
+  assert.equal(defaultProp("fluid").bank, undefined);
   // So is a path's paving, which is what lets it take a pattern.
   assert.equal(defaultProp("stroke").pave.kind, "solid");
   // A tree and a boulder are put down with a click, so what is placed is a position and what stands there is

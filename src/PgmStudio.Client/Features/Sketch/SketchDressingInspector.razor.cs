@@ -316,6 +316,8 @@ public partial class SketchDressingInspector
         if (field == PropFields.Pave) strokeStyles = await Library.StrokeStylesAsync(Spec(field));
     }
 
+    private Task FillBank(SlotFill fill) => Set(PropFields.Bank, MaterialOf(fill));
+
     private bool SeedMatters => kind is PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora or PieceKinds.Boulder
         || (kind == PieceKinds.Tree && IsGeneratedTree);
 
