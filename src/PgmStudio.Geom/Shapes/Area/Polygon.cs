@@ -23,8 +23,7 @@ public static class Polygon
         return inside;
     }
 
-    /// <summary>Which cells of a box have their centre inside a ring, row by row.</summary>
-    /// <paramref name="ring"/>, row-major from <c>(minX, minZ)</c>: exactly <see cref="Contains"/> at every
+    /// <summary>Row by row from the lowest corner, whether each cell centre passes <see cref="Contains"/>.</summary>
     public static bool[] CentresInside(IReadOnlyList<IReadOnlyList<double>> ring,
                                        int minX, int minZ, int maxX, int maxZ)
     {

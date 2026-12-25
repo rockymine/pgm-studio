@@ -728,8 +728,8 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   hills and rivers. Water does not count, or a map of nothing but water would read as fully used. Ground within 3
   blocks of a tree, boulder, house or object counts. Collect his verdicts on pictures of such boards first; the definition is his.
 
-- [ ] **TS275 — The masks of the ground solve ask Geom at every column.** `MaskArea.E` asks `EllipseAxes.Out`,
-  `Polyline.Nearest` and `Polygon.PointInRing` per column, each over a list of points, where it had one loop of its own.
+- [ ] **TS275 — The masks of the ground solve ask Geom at every column.** `MaskArea.E` asks `Ellipse.Out`,
+  `Polyline.Nearest` and `Polygon.Contains` per column, each over a list of points, where it had one loop of its own.
   Ground solve on five stored boards, in ms, before and after: cinderhowe 16,085 and 17,757, frostvault 301 and 341
   (its part is the correction passes), hollowcrown 430 and 435, kettlemoor 59 and 65, tarnstead 49 and 51. Runs of
   one version differ by up to a fifth. A member of Geom that answers a whole box at once, as `Polygon.CentresInside`

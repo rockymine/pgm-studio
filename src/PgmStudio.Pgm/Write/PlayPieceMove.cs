@@ -397,7 +397,7 @@ public static class PlayPieceMove
                     $"a wing of the house of '{id}' would be less than {RoomFrames.LeastWing} blocks across and have no inside",
                     Field: "placed", Subjects: [id])));
             if (house.Room is { } room && Column.Holding(marker.X, marker.Z) is var standing
-                && !RegionSpan.Contains(room, new Column(standing.X, standing.Z)))
+                && !RegionSpan.Contains(room, standing))
                 return (null, Findings.Of(new Finding(RequestRules.Unreadable,
                     $"the marker of '{id}' would stand outside its room's wing", Field: "placed",
                     Subjects: [PlayIds.Marker(id)])));

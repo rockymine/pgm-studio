@@ -361,7 +361,7 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 Polygon	A7	Polygon-ring primitives shared across the runtimes.	
-Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Which cells of the box [minX..maxX] × [minZ..maxZ] have their centre inside ring, row-major from (minX, minZ): exactly PointInRing at every (x + 0.5, z + 0.5), with the same crossing test and the same arithmetic, so the two can never disagree about a cell.	
+Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Row by row from the lowest corner, whether each cell centre passes Contains.	
 Polygon.Contains(IReadOnlyList<IReadOnlyList<double>>,double,double)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
 Polygon.SegmentsCross(IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>)	A7	Whether segments a→b and c→d properly cross — each straddles the other's line.	
 Polygon.SelfCrossing(IReadOnlyList<IReadOnlyList<double>>)	A7	Where the closed polyline ring first crosses itself, as SelfIntersects reads a crossing, or null where it does not.	

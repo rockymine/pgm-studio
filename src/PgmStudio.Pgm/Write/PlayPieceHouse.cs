@@ -67,8 +67,7 @@ public static class PlayPieceHouse
                     Field: $"house.wings[{at}]", Subjects: [id]));
         }
         var room = house.Room!.Value;
-        var (x, z) = Column.Holding(point.X, point.Z);
-        if (!RegionSpan.Contains(room, new Column(x, z)))
+        if (!RegionSpan.Contains(room, Column.Holding(point.X, point.Z)))
             return Findings.Of(new Finding(RequestRules.Unreadable,
                 $"the marker of '{id}' would stand outside its room's wing", Field: "house.wings[0]",
                 Subjects: [PlayIds.Marker(id)]));
