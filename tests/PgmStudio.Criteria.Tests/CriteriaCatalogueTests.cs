@@ -13,7 +13,7 @@ public sealed class CriteriaCatalogueTests
 {
     private static readonly Assembly Criteria = typeof(CriteriaCatalogue).Assembly;
 
-    private static readonly string[] Uncatalogued = ["observer at height", "observer between teams", "observer stated", "point named"];
+    private static readonly string[] Uncatalogued = ["observer at height", "observer stated", "point named"];
 
     [Test]
     public async Task Every_criterion_is_judged_by_the_one_judge()

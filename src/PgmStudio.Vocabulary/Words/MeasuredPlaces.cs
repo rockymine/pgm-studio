@@ -15,6 +15,9 @@ public static class MeasuredPlaces
     /// <summary>What takes more blocks than a kit holds.</summary>
     public const string BeyondTheKit = "beyond the kit";
 
+    /// <summary>The middle line between the teams' spawns.</summary>
+    public const string MiddleLine = "middle line";
+
     /// <summary>The walk left once a piece is taken out of the ground.</summary>
     public const string WayRound = "way round";
 

@@ -39,6 +39,7 @@ public static class MeasureCatalogue
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Door), MeasureUnit.Blocks, LogQuestion.Position, typeof(RoomFloor), nameof(RoomFloor.Doors), PlacedReadings.FromDoors),
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Line), MeasureUnit.Blocks, LogQuestion.Position, typeof(EndsOfLine), nameof(EndsOfLine.Of), PlacedReadings.FromLineEnds),
         new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.Copy), MeasureUnit.Blocks, LogQuestion.Position, typeof(Copies), nameof(Copies.Closest), EveryPiece: true),
+        new(new(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.MiddleLine), MeasureUnit.Blocks, LogQuestion.Position, typeof(MiddleLines), nameof(MiddleLines.Nearest), StatedReadings.ToMiddleLine),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), MeasureUnit.Blocks, LogQuestion.Position, typeof(BuildZones), nameof(BuildZones.Rooms), ZoneReadings.ToRooms),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.TeamGap), MeasureUnit.Blocks, LogQuestion.Position, typeof(IslandGaps), nameof(IslandGaps.Of), RegionReadings.TeamGap),
         new(new(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.LandBeside), MeasureUnit.Blocks, LogQuestion.Position, typeof(VoidGoals), nameof(VoidGoals.Of), VoidGoalReadings.ToLand),

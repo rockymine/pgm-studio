@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Vocabulary;
 
@@ -5,6 +6,16 @@ namespace PgmStudio.Measures;
 
 internal static class StatedReadings
 {
+    internal static IEnumerable<Reading>? ToMiddleLine(Space space, Subject subject, Other? against, int broken)
+    {
+        if (MiddleLines.Nearest(space) is not var (at, line)) return null;
+        var (off, (footX, footZ)) = (line.Away(at.X, at.Z), line.Foot(at.X, at.Z));
+        var stands = Column.Holding(at.X, at.Z);
+        return [new(Value: off, Where: [(stands.X, (int)at.Y, stands.Z)],
+            Says: FormattableString.Invariant(
+                $"the observer at ({at.X:0.#}, {at.Z:0.#}) is {off:0.#} blocks off the middle line; ({footX:0.#}, {footZ:0.#}) is on it"))];
+    }
+
     internal static IEnumerable<Reading>? Longest(Space space, Subject subject, Other? against, int broken) =>
         Of(space, subject, Extent.Longest, "{0} blocks on its longest side");
 
