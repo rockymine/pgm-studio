@@ -52,10 +52,11 @@ public static class TerrainThemeScope
         MapPaint Laid(Func<string, double, IReadOnlySet<Column>>? wet)
         {
             var rules = RulesOf(layout, places, wet);
+            IReadOnlyList<PaintRule> held = [.. (rules ?? []).Where(rule => rule.Water is not null)];
             var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
             CellPaint Plain(string layer, int x, int z) =>
                 images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
-            if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Waters = waters };
+            if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Waters = waters, Held = held };
 
         var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
                 .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
@@ -72,7 +73,7 @@ public static class TerrainThemeScope
                     madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name, stood);
             }
             return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z))
-                { Waters = waters };
+                { Waters = waters, Held = held };
         }
 
         var paint = Laid(null);
@@ -139,7 +140,7 @@ public static class TerrainThemeScope
                 && CellsNear(layout, near, places ?? new Dictionary<string, MaskArea>()) is { } cells)
                 masks.Add(new CellsMask(cells));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
-            rules.Add(new PaintRule(material, masks, rule.Id));
+            rules.Add(new PaintRule(material, masks, rule.Id) { Water = WaterOf(rule.Near) });
         }
         return rules.Count == 0 ? null : rules;
     }

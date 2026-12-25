@@ -187,10 +187,17 @@ public sealed class TerrainProfile
     private int Slope(Column cell, CellFacts self)
     {
         int TopAt(int dx, int dz) => _facts.TryGetValue(cell.Shifted(dx, dz), out var n) && !n.IsStructure ? n.Top : self.Top;
-        var degrees = SlopeAt(TopAt, _slopeWindow);
+        return LedgeSlope(TopAt, _slopeWindow);
+    }
+
+    /// <summary><see cref="SlopeAt"/>, with a ledge read as a tread.</summary>
+    public static int LedgeSlope(Func<int, int, int> topAt, int window = SlopeWindow)
+    {
+        var degrees = SlopeAt(topAt, window);
         if (degrees >= LedgeFace || degrees <= LedgeTread) return degrees;
-        var level = (TopAt(1, 0) == self.Top ? 1 : 0) + (TopAt(-1, 0) == self.Top ? 1 : 0)
-                    + (TopAt(0, 1) == self.Top ? 1 : 0) + (TopAt(0, -1) == self.Top ? 1 : 0);
+        var top = topAt(0, 0);
+        var level = (topAt(1, 0) == top ? 1 : 0) + (topAt(-1, 0) == top ? 1 : 0)
+                    + (topAt(0, 1) == top ? 1 : 0) + (topAt(0, -1) == top ? 1 : 0);
         return level >= 3 ? LedgeTread : degrees;
     }
 
