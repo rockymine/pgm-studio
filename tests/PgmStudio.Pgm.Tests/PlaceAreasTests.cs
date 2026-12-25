@@ -19,19 +19,19 @@ public sealed class PlaceAreasTests
     public async Task A_box_holds_its_area_and_nothing_past_it()
     {
         var yard = PlaceAreas.Of(Places)["yard"];
-        await Assert.That(PlaceAreas.Holds(yard, 5, 5)).IsTrue();
-        await Assert.That(PlaceAreas.Holds(yard, 10, 10)).IsTrue().Because("its rim is part of it");
-        await Assert.That(PlaceAreas.Holds(yard, 11, 5)).IsFalse();
+        await Assert.That(yard.Holds(5, 5)).IsTrue();
+        await Assert.That(yard.Holds(10, 10)).IsTrue().Because("its rim is part of it");
+        await Assert.That(yard.Holds(11, 5)).IsFalse();
     }
 
     [Test]
     public async Task A_line_and_a_point_hold_the_ground_within_the_reach_of_them()
     {
         var areas = PlaceAreas.Of(Places);
-        await Assert.That(PlaceAreas.Holds(areas["road"], 10, 20 + PlaceAreas.Reach)).IsTrue();
-        await Assert.That(PlaceAreas.Holds(areas["road"], 10, 20 + PlaceAreas.Reach + 0.5)).IsFalse();
-        await Assert.That(PlaceAreas.Holds(areas["middle"], 40 + PlaceAreas.Reach, 40)).IsTrue();
-        await Assert.That(PlaceAreas.Holds(areas["middle"], 40 + PlaceAreas.Reach + 0.5, 40)).IsFalse();
+        await Assert.That(areas["road"].Holds(10, 20 + PlaceAreas.Reach)).IsTrue();
+        await Assert.That(areas["road"].Holds(10, 20 + PlaceAreas.Reach + 0.5)).IsFalse();
+        await Assert.That(areas["middle"].Holds(40 + PlaceAreas.Reach, 40)).IsTrue();
+        await Assert.That(areas["middle"].Holds(40 + PlaceAreas.Reach + 0.5, 40)).IsFalse();
     }
 
     [Test]

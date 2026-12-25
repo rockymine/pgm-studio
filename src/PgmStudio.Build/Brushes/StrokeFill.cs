@@ -37,7 +37,7 @@ public static class StrokeFill
             .Where(cell => style switch
             {
                 StrokeStyle.Worn => PatternNoise.Unit(cell.X, cell.Z, seed + 11) < coverage,
-                StrokeStyle.Stones => Disc.Holds(stoneRadius, cell.Hit.Distance, cell.Hit.Arc - Math.Round(cell.Hit.Arc / period) * period),
+                StrokeStyle.Stones => Ellipse.Holds(stoneRadius, cell.Hit.Distance, cell.Hit.Arc - Math.Round(cell.Hit.Arc / period) * period),
                 _ => true,
             })
             .Select(cell => new Column(cell.X, cell.Z));
