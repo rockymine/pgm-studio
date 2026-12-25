@@ -254,7 +254,7 @@ public sealed class EyeScene
         if (!_box.Footprint.Contains(at)) return null;
         var (baseY, topY, middle) = Extent(at);
         var body = at.Within(6).Cells().Count(column => StandingTop(column) is { } top && top > baseY + 1);
-        var reach = Math.Max(1.6, Disc.RadiusOf(body) + 0.5);
+        var reach = Math.Max(1.6, Ellipse.RadiusOf(body) + 0.5);
 
         int closest = Math.Max(nearest, (int)reach + 4), furthest = Math.Max(farthest, (int)reach + 12);
 

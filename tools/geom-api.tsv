@@ -213,11 +213,6 @@ CourseSet.Up()	A4	This set moved one course up, the top course dropping off.
 CourseSet.With(int)	A4	This set with course added.	
 Delaunay	O10	The Delaunay triangles over a set of points, where points on one circle are joined by the diagonal nearest to level.	
 Delaunay.Triangulate(IReadOnlyList<double[]>)	O10	The triangles over points, covering their convex hull.	
-Disc	A7	A disc on the plan.	
-Disc.HalfChord(double,double)	A7	Half the length of the chord across from the centre.	
-Disc.Holds(double,double,double,bool)	A7	Whether the disc holds the point, its edge included unless edge is false.	
-Disc.HoldsPoint(double,double)	A7	Whether the disc holds the point.	
-Disc.RadiusOf(double)	A7	The radius of a disc of that area.	
 DistanceTransform	O6	The exact Euclidean distance from every cell of a dense grid to the nearest source cell, by the separable parabola-envelope sweep (Felzenszwalb–Huttenlocher): one pass along each row, one down each column, linear in the grid.	
 DistanceTransform.Inmost(Columns)	O6	The column of held farthest from every column outside it, of several the one nearest the middle.	
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
@@ -229,10 +224,15 @@ EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joi
 EdgeRun.Side	O8	The side of its inner row it runs along.	
 EdgeSpan	A5	A stretch of one side of a rectangle: the side it lies on and the span it covers along that side.	
 EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect's side.	
-EllipseAxes	A7	An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.	
-EllipseAxes.Out(double,double)	A7	How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.	
-EllipseAxes.TurnDegrees	A7	The turn of the x radius from east toward south, in degrees.	
-EllipseAxes.Turned(Turn,double,double)	A7	The ellipse after a turn about the centre (cx, cz).	
+Ellipse	A7	An ellipse on the plan: a centre, two radii, a turn and whether its rim counts.	
+Ellipse.Circle(double,double,double,bool)	A7	The circle about a centre.	
+Ellipse.HalfChord(double,double)	A7	Half the length of a circle chord across from the centre.	
+Ellipse.Holds(double,double)	A7	Whether the ellipse holds the point.	
+Ellipse.Holds(double,double,double,bool)	A7	Whether a circle about the origin holds the point, on the plan or in a section.	
+Ellipse.Out(double,double)	A7	How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.	
+Ellipse.RadiusOf(double)	A7	The radius of a circle of that area.	
+Ellipse.TurnDegrees	A7	The turn of the x radius from east toward south, in degrees.	
+Ellipse.Turned(Turn,double,double)	A7	The ellipse after a turn about the centre (cx, cz).	
 Ellipsoid	A7	An ellipsoid with a centre and three radii along the axes.	
 Ellipsoid.Blocks(IReadOnlyList<Ellipsoid>)	A7	The blocks the ellipsoids reach from course 0 up, a block standing about each whole coordinate, with the smallest Quadric of each and the ellipsoid it is of.	
 Ellipsoid.Quadric(Vec3)	A7	How far out a point stands, squared: 0 at the centre and 1 on the surface.	

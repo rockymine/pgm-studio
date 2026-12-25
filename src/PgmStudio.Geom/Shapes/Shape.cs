@@ -18,31 +18,6 @@ public enum ShapeKind
     Solid,
 }
 
-/// <summary>An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.</summary>
-public readonly record struct EllipseAxes(double CentreX, double CentreZ, double RadiusX, double RadiusZ, double TurnDegrees)
-{
-    private readonly double _cosine = Math.Cos(TurnDegrees * Math.PI / 180);
-    private readonly double _sine = Math.Sin(TurnDegrees * Math.PI / 180);
-
-    /// <summary>The turn of the x radius from east toward south, in degrees.</summary>
-    public double TurnDegrees { get; } = TurnDegrees;
-
-    /// <summary>How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.</summary>
-    public double Out(double x, double z)
-    {
-        double fromX = x - CentreX, fromZ = z - CentreZ;
-        return double.Hypot((fromX * _cosine + fromZ * _sine) / RadiusX, (fromZ * _cosine - fromX * _sine) / RadiusZ);
-    }
-
-    /// <summary>The ellipse after a turn about the centre (<paramref name="cx"/>, <paramref name="cz"/>).</summary>
-    public EllipseAxes Turned(Turn turn, double cx, double cz)
-    {
-        var (x, z) = turn.About(CentreX, CentreZ, cx, cz);
-        var (alongX, alongZ) = turn.Transposes() ? (RadiusZ, RadiusX) : (RadiusX, RadiusZ);
-        return new EllipseAxes(x, z, alongX, alongZ, turn.Reflects() ? -TurnDegrees : TurnDegrees);
-    }
-}
-
 /// <summary>A plan shape as blocks see it: its outline ring, the columns whose centres it holds, and its body where it has one.</summary>
 public sealed class Shape
 {
@@ -64,7 +39,7 @@ public sealed class Shape
     private List<(int A, int B, int C)>? _triangles;
     private Dictionary<Column, int>? _tops;
 
-    private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Solid? body = null, double halfWidth = 0, EllipseAxes? axes = null,
+    private Shape(ShapeKind kind, IReadOnlyList<double[]> points, Solid? body = null, double halfWidth = 0, Geom.Ellipse? axes = null,
                   LineWidths? widths = null, LineEnds ends = LineEnds.Square,
                   IReadOnlyList<Shape>? lines = null, int samples = 0, IReadOnlyList<(double[]? In, double[]? Out)>? handles = null)
     {
@@ -102,7 +77,7 @@ public sealed class Shape
     public double HalfWidth { get; }
 
     /// <summary>The centre, radii and turn of an ellipse; null for every other shape.</summary>
-    public EllipseAxes? Axes { get; }
+    public Geom.Ellipse? Axes { get; }
 
     /// <summary>The body of a solid; null for every other kind.</summary>
     public Solid? Body { get; }
@@ -139,11 +114,11 @@ public sealed class Shape
 
     /// <summary>The ellipse about a centre, its x radius turned <paramref name="turnDegrees"/> from east toward south, its ring points on whole blocks.</summary>
     public static Shape Ellipse(double centreX, double centreZ, double radiusX, double radiusZ, double turnDegrees = 0)
-        => new(ShapeKind.Area, [[centreX, centreZ]], axes: new EllipseAxes(centreX, centreZ, radiusX, radiusZ, turnDegrees));
+        => new(ShapeKind.Area, [[centreX, centreZ]], axes: new Geom.Ellipse(centreX, centreZ, radiusX, radiusZ, turnDegrees));
 
-    private static List<double[]> EllipseRing(EllipseAxes axes)
+    private static List<double[]> EllipseRing(Geom.Ellipse axes)
     {
-        var (centreX, centreZ, radiusX, radiusZ, turnDegrees) = axes;
+        var (centreX, centreZ, radiusX, radiusZ, turnDegrees, _) = axes;
         double turn = turnDegrees * Math.PI / 180, cosTurn = Math.Cos(turn), sinTurn = Math.Sin(turn);
         var ring = new List<double[]>(EllipsePoints);
         for (var at = 0; at < EllipsePoints; at++)

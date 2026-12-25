@@ -43,12 +43,12 @@ internal static class Tunnel
             if (hit.Distance > Math.Min(widest, breathing)) continue;
             var floor = Math.Round(floors.HeightAlong(along)!.Value - sag * Wave.Arch(along, length));
             var axis = floor + CarveDefaults.TunnelLift * breathing;
-            var crown = (int)Math.Ceiling(axis + Disc.HalfChord(breathing, hit.Distance)) - 1;
+            var crown = (int)Math.Ceiling(axis + Ellipse.HalfChord(breathing, hit.Distance)) - 1;
             var cutting = along < mouth || along > length - mouth || crown >= top - cover;
             for (var course = (int)floor; course < top; course++)
             {
                 var over = course + 0.5 - axis;
-                if (!cutting && over > 0 && !Disc.Holds(breathing, hit.Distance, over)) break;
+                if (!cutting && over > 0 && !Ellipse.Holds(breathing, hit.Distance, over)) break;
                 air.Add((x, course, z));
             }
         }

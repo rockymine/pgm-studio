@@ -180,7 +180,7 @@ public sealed class ShapeTests
     {
         var ellipse = Shape.Ellipse(3, 4, 5, 2, 30);
 
-        await Assert.That(ellipse.Axes).IsEqualTo(new EllipseAxes(3, 4, 5, 2, 30));
+        await Assert.That(ellipse.Axes).IsEqualTo(new Ellipse(3, 4, 5, 2, 30));
         await Assert.That(Shape.Polygon([[0, 0], [4, 0], [4, 4]]).Axes).IsNull();
     }
 
@@ -217,14 +217,14 @@ public sealed class ShapeTests
     [Arguments(3.0, 1.6, 1.0)]
     public async Task An_ellipse_says_how_far_out_a_point_lies_in_its_own_radii(double x, double z, double expected)
     {
-        await Assert.That(new EllipseAxes(3, 4, 5, 2, 0).Out(3 + x, 4 + z)).IsEqualTo(expected).Within(1e-12);
-        await Assert.That(new EllipseAxes(3, 4, 5, 2, 90).Out(3 - z, 4 + x)).IsEqualTo(expected).Within(1e-12);
+        await Assert.That(new Ellipse(3, 4, 5, 2, 0).Out(3 + x, 4 + z)).IsEqualTo(expected).Within(1e-12);
+        await Assert.That(new Ellipse(3, 4, 5, 2, 90).Out(3 - z, 4 + x)).IsEqualTo(expected).Within(1e-12);
     }
 
     [Test]
     public async Task A_point_on_a_circles_rim_is_exactly_one_radius_out()
     {
-        await Assert.That(new EllipseAxes(0, 0, 20.5, 20.5, 0).Out(4.5, 20)).IsEqualTo(1);
+        await Assert.That(new Ellipse(0, 0, 20.5, 20.5, 0).Out(4.5, 20)).IsEqualTo(1);
     }
 
     [Test]
@@ -237,7 +237,7 @@ public sealed class ShapeTests
     [Arguments(Turn.AntiTranspose)]
     public async Task A_turned_ellipse_holds_the_turned_points_as_far_out(Turn turn)
     {
-        var ellipse = new EllipseAxes(14, 6, 9, 3, 30);
+        var ellipse = new Ellipse(14, 6, 9, 3, 30);
         var turned = ellipse.Turned(turn, 10, 10);
 
         foreach (var (x, z) in new[] { (1.5, 2.5), (14.5, 6.5), (9.5, 8.5), (30.5, 12.5) })

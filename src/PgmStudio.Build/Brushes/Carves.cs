@@ -60,7 +60,7 @@ public static class Carves
             var centre = column.Centre;
             var jagged = reach * (1 + jag * ValueNoise.Fractal(centre[0], centre[1], 5, 2, spec.Seed));
             if (jagged >= 1) continue;
-            var roof = floor + height * Disc.HalfChord(1, jagged);
+            var roof = floor + height * Ellipse.HalfChord(1, jagged);
             for (var y = (int)Math.Round(floor); y < roof && y < top - cover; y++) air.Add((column.X, y, column.Z));
         }
     }

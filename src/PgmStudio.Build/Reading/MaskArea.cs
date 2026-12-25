@@ -14,7 +14,7 @@ public sealed class MaskArea
     private const double SameTolerance = 1e-6;
     private static readonly Vec3[] Reads = [new(1, 0, 0), new(0, 0, 1), new(1, 0, 1)];
 
-    private readonly EllipseAxes _axes;
+    private readonly Ellipse _axes;
     private readonly (double X, double Z)[] _points = [];
     private readonly IReadOnlyList<double[]> _ring = [];
     private readonly bool _flipped;
@@ -48,7 +48,7 @@ public sealed class MaskArea
 
     private MaskArea(Field field, double scale) { _field = field; Scale = scale; Drawn = this; }
 
-    private MaskArea(EllipseAxes axes)
+    private MaskArea(Ellipse axes)
     {
         _field = Field.Ellipse;
         Drawn = this;
@@ -191,6 +191,10 @@ public sealed class MaskArea
         }
     }
 
+    /// <summary>Whether the area holds the point, its rim counted where <paramref name="edge"/> is true.</summary>
+    public bool Holds(double x, double z, bool edge) =>
+        _field == Field.Ellipse ? (_axes with { Edge = edge }).Holds(x, z) : edge ? E(x, z) <= 1 : E(x, z) < 1;
+
     /// <summary>This area after a turn about a centre, its distances measured from the image's own middle.</summary>
     public MaskArea Image(Turn turn, double centreX, double centreZ) =>
         _field == Field.Board ? this : Imaged(turn, centreX, centreZ).ImageOf(this, turn, centreX, centreZ);
@@ -257,7 +261,7 @@ public sealed class MaskArea
     {
         if (Bounds is not { } bounds) yield break;
         foreach (var column in RegionSpan.Cells(bounds))
-            if (column.Centre is var centre && E(centre[0], centre[1]) is var e and < 1) yield return (column, e);
+            if (column.Centre is var centre && Holds(centre[0], centre[1], edge: false)) yield return (column, E(centre[0], centre[1]));
     }
 
     /// <summary>The areas and each of their images under <paramref name="fold"/>, in order, no outline twice.</summary>

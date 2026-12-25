@@ -35,9 +35,8 @@ public static class PlaceAreas
     private static MaskArea Box(Rectangle box) =>
         MaskArea.Of(Shape.Rectangle(box.MinX, box.MinZ, box.MaxX, box.MaxZ));
 
-    /// <summary>Whether <paramref name="area"/> holds the block-space point (<paramref name="x"/>,
-    /// <paramref name="z"/>): inside it, or on its rim.</summary>
-    public static bool Holds(MaskArea area, double x, double z) => area.E(x, z) <= 1;
+    /// <summary>Whether <paramref name="area"/> holds the point, its rim counted.</summary>
+    public static bool Holds(MaskArea area, double x, double z) => area.Holds(x, z, edge: true);
 
     /// <summary>Every place of <paramref name="placesJson"/> that draws, by id. Null or empty text, or text that does
     /// not read, has no places.</summary>

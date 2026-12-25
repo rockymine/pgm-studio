@@ -249,7 +249,7 @@ public static class RegionFootprint
     private static Func<double, double, bool>? Round(Dict region, string centre, bool edge)
     {
         if (Number(region, "radius") is not { } radius) return null;
-        return new Disc(At(region, centre, "x"), At(region, centre, "z"), radius, edge).HoldsPoint;
+        return Ellipse.Circle(At(region, centre, "x"), At(region, centre, "z"), radius, edge).Holds;
     }
 
     private static Func<double, double, bool>? Half(double originX, double originZ, double normalX, double normalZ) =>
