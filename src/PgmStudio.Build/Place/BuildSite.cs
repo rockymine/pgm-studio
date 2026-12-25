@@ -54,6 +54,9 @@ public sealed class BuildSite
     /// <summary>The log as it stood when the ground was laid.</summary>
     public WorldProvenance LaidGround => laidGround.Value;
 
+    /// <summary>The columns painted as a fluid's, which take no bed or bank of one.</summary>
+    public HashSet<Column> Watered { get; } = [];
+
     /// <summary>The underground sections.</summary>
     public IReadOnlyList<Enclosure> Enclosures => Ground.Enclosures;
 

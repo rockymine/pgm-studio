@@ -8,7 +8,8 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Shadowed">The columns it meets where a rule before it in the list lays instead.</param>
 /// <param name="Runs">The columns it lays as runs along X in each Z row, three integers a run, flat: the row's z,
 /// the first x and the last x.</param>
-public sealed record PaintRuleClaim(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs);
+/// <param name="Judged">Whether the read could tell what the rule takes.</param>
+public sealed record PaintRuleClaim(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
 
 /// <summary>The ground each paint rule takes over a board's decided columns (<see cref="TerrainPainter.Decide"/>).
 /// A column is the rule's that laid its surface, and every rule after that one in the column's list which meets the

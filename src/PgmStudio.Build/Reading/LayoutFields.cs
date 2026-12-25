@@ -58,13 +58,13 @@ public static class LayoutFields
             paint => Held(paint, "", near => (double?)((near.Modifier is { Length: > 0 } ? 1 : 0) + (near.Place is { Length: > 0 } ? 1 : 0) + (near.Fluid is { Length: > 0 } ? 1 : 0))),
             Reason: "`near` takes one modifier, place or fluid"),
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.modifier", "modifier", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new StatedId(), paint => Held(paint, ".modifier", near => near.Place is not { Length: > 0 } ? near.Modifier : null),
+            new StatedId(), paint => Held(paint, ".modifier", near => near is { Place: null or "", Fluid: null or "" } ? near.Modifier : null),
             Ids: paint => (paint.Layout.Modifiers ?? []).Select(modifier => modifier.Id).ToHashSet(StringComparer.Ordinal)),
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.place", "place", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new StatedId("map"), paint => Held(paint, ".place", near => near.Modifier is not { Length: > 0 } ? near.Place : null),
+            new StatedId("map"), paint => Held(paint, ".place", near => near is { Modifier: null or "", Fluid: null or "" } ? near.Place : null),
             Ids: paint => paint.Places),
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.fluid", "fluid", TerrainThemeRules.HeldToNothing, Severity.Complaint,
-            new StatedId(), paint => Held(paint, ".fluid", near => near.Fluid),
+            new StatedId(), paint => Held(paint, ".fluid", near => near is { Modifier: null or "", Place: null or "" } ? near.Fluid : null),
             Ids: paint => Props(paint.Layout).Where(prop => Text(prop, "kind") == "fluid").Select(prop => Text(prop, "id"))
                 .OfType<string>().ToHashSet(StringComparer.Ordinal)),
     ];

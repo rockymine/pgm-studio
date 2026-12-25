@@ -13,7 +13,7 @@ public static class PaintOperations
     public static void Themes(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var paint = (MapPaint)pieces[0].Settings!;
-        Fill(site, paint.Waters);
+        if (paint.Wetted is { } wetted) paint = wetted(Wet(site));
         TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.PieceLayers, site.Ground.PieceImages),
             site.Around.SampleOf, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves(),
@@ -29,17 +29,19 @@ public static class PaintOperations
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
     }
 
-    private static void Fill(BuildSite site, IReadOnlyList<WetCells> waters)
+    // The columns within a width of a fluid's water, kept on the site so no bed or bank is laid over them.
+    private static Func<string, double, IReadOnlySet<Column>> Wet(BuildSite site)
     {
-        if (waters.Count == 0) return;
         var context = DressingContext.Of(site);
-        foreach (var water in waters)
+        return (water, width) =>
         {
-            var wet = site.Map.Pieces.Where(piece => piece.Settings is FluidProp fluid && fluid.Id == water.Fluid)
-                .SelectMany(piece => FluidSite.Wet(site, context, piece, (FluidProp)piece.Settings!)).ToHashSet();
-            water.Cells.Clear();
-            water.Cells.UnionWith(wet.SelectMany(at => at.Within((int)water.Width).CellsAlongZ().Where(near => at.DistanceTo(near) <= water.Width)));
-        }
+            var columns = site.Map.Pieces.Where(piece => piece.Settings is FluidProp fluid && fluid.Id == water)
+                .SelectMany(piece => FluidSite.Wet(site, context, piece, (FluidProp)piece.Settings!))
+                .SelectMany(at => at.Within((int)width).CellsAlongZ().Where(near => at.DistanceTo(near) <= width))
+                .ToHashSet();
+            site.Watered.UnionWith(columns);
+            return columns;
+        };
     }
 
     private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)

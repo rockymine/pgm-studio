@@ -23,8 +23,6 @@ public sealed class FluidSite
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
 
-    private readonly HashSet<Column> painted;
-
     private FluidSite(BuildSite site, DressingContext context, Piece piece, FluidProp fluid)
     {
         (this.site, this.fluid, this.context) = (site, fluid, context);
@@ -33,7 +31,6 @@ public sealed class FluidSite
         others = [.. site.Map.Pieces.Where(copy => copy.Id.Identity == piece.Id.Identity && copy.Id != piece.Id).Select(Carry)];
         depths = Drawn(fluid);
         ground = context.GroundFor(fluid);
-        painted = [.. site.Map.Options.Paint.Waters.SelectMany(water => water.Cells)];
     }
 
     /// <summary>What a drawn fluid is built from here, or null where it finds no column.</summary>
@@ -132,7 +129,7 @@ public sealed class FluidSite
            let line = lineAt(at)
            let map = carry.ToMap(at)
            where top is not null && Pours(map, top.Value, line)
-           select new FluidColumn(at, top.Value, line, context.OpenToFluid(map.X, map.Z) && !painted.Contains(map) ? top : null),
+           select new FluidColumn(at, top.Value, line, context.OpenToFluid(map.X, map.Z) && !site.Watered.Contains(map) ? top : null),
     ];
 
     private IEnumerable<Column> BankOf(IEnumerable<FluidColumn> flooded, Func<int, int, Column> sampleOf) =>
@@ -144,10 +141,10 @@ public sealed class FluidSite
         return
         [
             .. from at in cells
-           let map = carry.ToMap(at)
-           where context.OpenToFluid(map.X, map.Z) && !claims.Holds(map.X, map.Z) && !painted.Contains(map)
-           let top = GroundAt(at, least: 0)
-           where top is not null && !WetInAnother(map, top.Value) && Cover.BlockOver(site.World, map.X, top.Value, map.Z).Id != fluid.FluidBlock
+               let map = carry.ToMap(at)
+               where context.OpenToFluid(map.X, map.Z) && !claims.Holds(map.X, map.Z) && !site.Watered.Contains(map)
+               let top = GroundAt(at, least: 0)
+               where top is not null && !WetInAnother(map, top.Value) && Cover.BlockOver(site.World, map.X, top.Value, map.Z).Id != fluid.FluidBlock
                select new ColumnCourse(at, top.Value),
         ];
     }

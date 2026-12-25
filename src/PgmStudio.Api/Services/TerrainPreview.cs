@@ -73,6 +73,7 @@ public static class TerrainPreview
             if (BlockRead.Top(terrain.World, cell.X, cell.Z, Math.Min(top, VoxelWorld.MaxHeight - 1)) is { } standing)
                 cells.Add(new SurfaceCell(cell.X, cell.Z, standing.Id, standing.Data));
         }
-        return new SketchPaint(cells, (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains, PaintRuleClaims.Of(decided));
+        return new SketchPaint(cells, (x, z) => biome?.At(fold.Canonical(x, z)) ?? Biome.Plains, [.. PaintRuleClaims.Of(decided),
+            .. paint.Waters.Where(rule => rule.Length > 0).Select(rule => new PaintRuleClaim(rule, 0, 0, [], Judged: false))]);
     }
 }

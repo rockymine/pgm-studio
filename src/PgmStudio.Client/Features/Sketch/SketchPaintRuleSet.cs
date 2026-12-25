@@ -31,7 +31,7 @@ public static class SketchPaintRuleSet
 
     /// <summary>The ground one rule took in the last paint: the columns it lays, and the columns it meets where an
     /// earlier rule lays.</summary>
-    public readonly record struct RuleClaim(int Columns, int Shadowed);
+    public readonly record struct RuleClaim(int Columns, int Shadowed, bool Judged = true);
 
     /// <summary>What the last paint says rule <paramref name="id"/> took, or null where it said nothing of it.</summary>
     public static RuleClaim? Claim(string? claimsJson, string id)
@@ -41,7 +41,8 @@ public static class SketchPaintRuleSet
             if (JsonNode.Parse(claimsJson ?? "[]") is not JsonArray claims) return null;
             foreach (var claim in claims.OfType<JsonObject>())
                 if (claim["rule"]?.GetValue<string>() == id)
-                    return new RuleClaim(claim["columns"]?.GetValue<int>() ?? 0, claim["shadowed"]?.GetValue<int>() ?? 0);
+                    return new RuleClaim(claim["columns"]?.GetValue<int>() ?? 0, claim["shadowed"]?.GetValue<int>() ?? 0,
+                        claim["judged"]?.GetValue<bool>() ?? true);
         }
         catch (JsonException) { }
         return null;
@@ -50,6 +51,7 @@ public static class SketchPaintRuleSet
     /// <summary>A rule's claim as its row says it.</summary>
     public static string ClaimText(RuleClaim claim) => claim switch
     {
+        { Judged: false } => "water, not previewed",
         { Columns: 1 } => "claims 1 column",
         { Columns: > 1 } => $"claims {claim.Columns:N0} columns",
         { Shadowed: > 0 } => "claims none: an earlier rule wins",

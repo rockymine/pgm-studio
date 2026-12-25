@@ -71,6 +71,21 @@ public sealed class SketchPaintCellsTests
     }
 
     [Test]
+    public async Task A_rule_held_to_water_is_answered_as_unjudged_rather_than_as_taking_nothing()
+    {
+        const string layout = """
+            {"paint":[{"id":"bed","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":0}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":10,"max_z":10,"height":6}],"groups":[]}}]}
+            """;
+
+        var claim = TerrainPreview.SketchPaintCells(layout, new MapIntent()).Rules.Single();
+
+        await Assert.That(claim.Rule).IsEqualTo("bed");
+        await Assert.That(claim.Judged).IsFalse();
+    }
+
+    [Test]
     public async Task Each_themed_shape_contributes_its_own_surface_block()
     {
         var themes = new Dictionary<string, JsonElement> { ["a"] = Surface(Grass), ["b"] = Surface(Sandstone) };

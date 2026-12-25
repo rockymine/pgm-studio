@@ -51,7 +51,8 @@ public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRu
 /// <param name="Columns">The columns it lays.</param>
 /// <param name="Shadowed">The columns it meets where a rule before it lays instead.</param>
 /// <param name="Runs">The columns it lays as <c>[z, firstX, lastX, …]</c>, one run along X in a Z row each.</param>
-public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs);
+/// <param name="Judged">False for a rule held to a fluid, which this read does not judge.</param>
+public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
 
 /// <summary>
 /// A built world as the solid runs of every column holding anything, which is what the 3-D preview meshes.
