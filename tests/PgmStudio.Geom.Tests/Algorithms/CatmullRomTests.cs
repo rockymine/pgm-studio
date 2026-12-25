@@ -40,4 +40,14 @@ public sealed class CatmullRomTests
         var dense = CatmullRom.Spline([P(0, 0), P(5, 8), P(10, 0)], samplesPerEdge: 16);
         await Assert.That(dense.Count).IsGreaterThan(sparse.Count);
     }
+
+    [Test]
+    public async Task A_spaced_curve_samples_long_segments_more_often()
+    {
+        var curve = CatmullRom.Spaced([P(0, 0), P(4, 0), P(24, 0)], 1);
+
+        await Assert.That(curve.Count).IsEqualTo(4 + 20 + 1);
+        await Assert.That(curve[4]).IsEquivalentTo(P(4, 0));
+        await Assert.That(CatmullRom.Spaced([P(0, 0), P(0.5, 0), P(1, 0)], 1).Count).IsEqualTo(2 + 2 + 1);
+    }
 }

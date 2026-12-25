@@ -250,4 +250,12 @@ public sealed class MaskAreaTests
             await Assert.That(smooth.E(point[0], point[1])).IsEqualTo(0).Within(1e-9);
         await Assert.That(smooth.E(10, 0)).IsEqualTo(0).Within(1e-9);
     }
+
+    [Test]
+    public async Task A_smoothed_line_never_turns_back_at_a_short_leg()
+    {
+        var smooth = MaskArea.Of(Shape.Line([[0, 0], [40, 0], [41, 3], [80, 3]], 2)).Smoothed(0.5).Line!.Points;
+
+        await Assert.That(smooth.Zip(smooth.Skip(1)).All(pair => pair.Second[0] > pair.First[0])).IsTrue();
+    }
 }

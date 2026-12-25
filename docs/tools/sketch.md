@@ -2037,9 +2037,9 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 Spire, Lake, Coast, Lumps and Gullies read an ellipse or a polygon; Shatter reads an ellipse, a polygon or the
 board; Ridge reads a line, an ellipse or a polygon; Warp reads any. An operation
 handed an outline it does not read changes nothing and raises no refusal. Mound, Hollow, Level and Roughness read
-every kind, a line included: their distance `e` is measured from it. Canyon, River and Road follow a line as a
-Catmull-Rom curve through its points rather than as straight segments. Heights an operation states (`top`, `floor`,
-`level`) are world y in the unit of a column's top: a Level at `top` 12 and a Lake at `level` 12 meet flush. A
+every kind, a line included: their distance `e` is measured from it. Canyon, River, Road and Tunnel follow a line as
+the centripetal Catmull-Rom curve a polyline is drawn with, not as straight segments. Heights an operation states
+(`top`, `floor`, `level`) are world y in the unit of a column's top: a Level at `top` 12 and a Lake at `level` 12 meet flush. A
 range (`across`, `heights`, `stretch`) is `[least, most]`, one number standing for both.
 
 **Every modifier states the same five things around its numbers.** `id` is what the list and every read name
