@@ -85,29 +85,10 @@ public sealed class MaskArea
         return _flipped ? hit with { Side = -hit.Side } : hit;
     }
 
-    /// <summary>A line as a curve through its points, sampled every <paramref name="step"/> blocks; any other outline as it is.</summary>
+    /// <summary>A line as the <see cref="CatmullRom"/> curve through its points, sampled every <paramref name="step"/> blocks;
+    /// any other outline as it is.</summary>
     public MaskArea Smoothed(double step) => Line is not { Points.Count: > 2 } line ? this
-        : Standing(new(Shape.Line(Curve(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays });
-
-    private static List<double[]> Curve(IReadOnlyList<double[]> points, double step)
-    {
-        double[][] padded = [points[0], .. points, points[^1]];
-        var curve = new List<double[]>();
-        for (var i = 1; i < padded.Length - 2; i++)
-        {
-            double[] p0 = padded[i - 1], p1 = padded[i], p2 = padded[i + 1], p3 = padded[i + 2];
-            var samples = Math.Max(2, (int)(Polyline.Length([p1, p2]) / step));
-            for (var k = 0; k < samples; k++)
-            {
-                double t = (double)k / samples, t2 = t * t, t3 = t2 * t;
-                double Spline(double a, double b, double c, double d) =>
-                    0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-                curve.Add([Spline(p0[0], p1[0], p2[0], p3[0]), Spline(p0[1], p1[1], p2[1], p3[1])]);
-            }
-        }
-        curve.Add(points[^1][..2]);
-        return curve;
-    }
+        : Standing(new(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays });
 
     private MaskArea Standing(MaskArea outline)
     {

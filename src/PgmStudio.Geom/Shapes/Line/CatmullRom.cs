@@ -9,10 +9,16 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class CatmullRom
 {
-    /// <summary>A dense polyline through <paramref name="points"/> (<paramref name="samplesPerEdge"/> samples
-    /// per segment; endpoints duplicated so the curve passes through the first and last point). Fewer than 3
-    /// points pass through unchanged.</summary>
-    public static List<double[]> Spline(IReadOnlyList<double[]> points, int samplesPerEdge = 12)
+    /// <summary>A dense polyline through <paramref name="points"/>, <paramref name="samplesPerEdge"/> samples a segment;
+    /// fewer than 3 points pass through unchanged.</summary>
+    public static List<double[]> Spline(IReadOnlyList<double[]> points, int samplesPerEdge = 12) =>
+        Sampled(points, (_, _) => samplesPerEdge);
+
+    /// <summary>The curve of <see cref="Spline"/> with a sample about every <paramref name="step"/> blocks, two or more to a segment.</summary>
+    public static List<double[]> Spaced(IReadOnlyList<double[]> points, double step) =>
+        Sampled(points, (from, to) => Math.Max(2, (int)(Polyline.Length([from, to]) / step)));
+
+    private static List<double[]> Sampled(IReadOnlyList<double[]> points, Func<double[], double[], int> samplesBetween)
     {
         if (points.Count < 3) return [.. points.Select(p => new[] { p[0], p[1] })];
         var p = new List<double[]> { points[0] };
@@ -23,9 +29,10 @@ public static class CatmullRom
         {
             double[] p0 = p[i - 1], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2];
             double t0 = 0, t1 = t0 + Knot(p0, p1), t2 = t1 + Knot(p1, p2), t3 = t2 + Knot(p2, p3);
-            for (var s = 0; s < samplesPerEdge; s++)
+            var samples = samplesBetween(p1, p2);
+            for (var s = 0; s < samples; s++)
             {
-                var t = t1 + (t2 - t1) * s / samplesPerEdge;
+                var t = t1 + (t2 - t1) * s / samples;
                 var a1 = Mix(p0, p1, (t1 - t) / (t1 - t0), (t - t0) / (t1 - t0));
                 var a2 = Mix(p1, p2, (t2 - t) / (t2 - t1), (t - t1) / (t2 - t1));
                 var a3 = Mix(p2, p3, (t3 - t) / (t3 - t2), (t - t2) / (t3 - t2));
