@@ -21,7 +21,7 @@ public sealed class ReplaceInOneWriteTests
     private const string Source = "/api/map/weirgate/source";
 
     private const string Places = """
-        {"places":[{"id":"track","name":"Track","shape":"polyline","points":[[-10,0],[10,0]]}]}
+        {"places":[{"id":"track","name":"Track","outline":{"type":"polyline","vertices":[[-10,0],[10,0]],"radius":2}}]}
         """;
 
     private static object Body(int height, string? name = "Weirgate", string metaName = "Weirgate") => new

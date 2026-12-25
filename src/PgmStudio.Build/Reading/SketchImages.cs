@@ -107,7 +107,7 @@ public sealed class SketchImages(SketchLayout? layout)
         var thickness = new Lazy<Func<double, double, double>>(() => SketchRasterizer.HeightFn(shape, Fold));
         double[] At(double[] point)
         {
-            if (point.Length < 2) return point;
+            if (point is not { Length: >= 2 }) return point;
             var (x, z) = image.ToMap(point[0], point[1]);
             return [x, z];
         }

@@ -22,8 +22,8 @@ public sealed class PlacesEndpointsTests
         """;
 
     private const string Places = """
-        {"places":[{"id":"home","name":"Home","shape":"rectangle","points":[[0,0],[10,10]],"holds":"spawn-red"},
-                   {"id":"track","name":"Hill track","shape":"polyline","points":[[5,10],[5,40],[20,60]]}]}
+        {"places":[{"id":"home","name":"Home","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":10,"max_z":10},"holds":"spawn-red"},
+                   {"id":"track","name":"Hill track","outline":{"type":"polyline","vertices":[[5,10],[5,40],[20,60]],"radius":2}}]}
         """;
 
     private static async Task<(HttpClient Client, string Slug)> BoardAsync()
@@ -67,10 +67,10 @@ public sealed class PlacesEndpointsTests
         var (client, slug) = await BoardAsync();
         foreach (var (body, field) in new[]
         {
-            ("""{"places":[{"id":"a","name":"A","shape":"polygon","points":[[0,0],[4,0]]}]}""", "places[0].points"),
-            ("""{"places":[{"id":"a","name":"A","shape":"blob","points":[[0,0]]}]}""", "places[0].shape"),
-            ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0]]},{"id":"a","name":"B","shape":"point","points":[[1,1]]}]}""", "places[1].id"),
-            ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0]],"holds":"core-blue"}]}""", "places[0].holds"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[4,0]]}}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"blob","vertices":[[0,0]]}}]}""", "places[0].outline.type"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"point","vertices":[[0,0]]},"reach":2},{"id":"a","name":"B","outline":{"type":"point","vertices":[[1,1]]},"reach":2}]}""", "places[1].id"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"point","vertices":[[0,0]]},"reach":2,"holds":"core-blue"}]}""", "places[0].holds"),
             ("""{"places":[],"verdict":"maybe"}""", "verdict"),
         })
         {
@@ -88,24 +88,24 @@ public sealed class PlacesEndpointsTests
     {
         var (client, slug) = await BoardAsync();
         const string stated = """
-            {"places":[{"id":"road","name":"Road","shape":"polyline","kind":"road","points":[[-0.5,-0.5,30],[6,12,30],[14,26,31.5]]},
-                       {"id":"forecourt","name":"Forecourt","shape":"polygon","kind":"flat","floor":30,"points":[[-60,22],[-30,18],[-10,24]]},
-                       {"id":"wool-a","name":"Wool room A","shape":"rectangle","kind":"room","floor":50,"points":[[-62,112],[-52,121]]},
-                       {"id":"middle","name":"Middle","shape":"point","points":[[0,30,2]]},
-                       {"id":"track","name":"Hill track","shape":"polyline","points":[[5,10],[5,40]]}]}
+            {"places":[{"id":"road","name":"Road","outline":{"type":"polyline","vertices":[[-0.5,-0.5,30],[6,12,30],[14,26,31.5]],"radius":2},"kind":"road"},
+                       {"id":"forecourt","name":"Forecourt","outline":{"type":"polygon","vertices":[[-60,22],[-30,18],[-10,24]]},"kind":"flat","floor":30},
+                       {"id":"wool-a","name":"Wool room A","outline":{"type":"rectangle","min_x":-62,"min_z":112,"max_x":-52,"max_z":121},"kind":"room","floor":50},
+                       {"id":"middle","name":"Middle","outline":{"type":"point","vertices":[[0,30,2]]},"reach":2},
+                       {"id":"track","name":"Hill track","outline":{"type":"polyline","vertices":[[5,10],[5,40]],"radius":2}}]}
             """;
         var put = await PutAsync(client, slug, stated);
         await Assert.That(put.StatusCode).IsEqualTo(HttpStatusCode.OK).Because(await put.Content.ReadAsStringAsync());
 
         var places = (await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/places")).GetProperty("places");
         await Assert.That(places[0].GetProperty("kind").GetString()).IsEqualTo("road");
-        await Assert.That(places[0].GetProperty("points")[2][2].GetDouble()).IsEqualTo(31.5);
+        await Assert.That(places[0].GetProperty("outline").GetProperty("vertices")[2][2].GetDouble()).IsEqualTo(31.5);
         await Assert.That(places[1].GetProperty("floor").GetDouble()).IsEqualTo(30);
         await Assert.That(places[2].GetProperty("kind").GetString()).IsEqualTo("room");
-        await Assert.That(places[3].GetProperty("points")[0].GetArrayLength()).IsEqualTo(3);
+        await Assert.That(places[3].GetProperty("outline").GetProperty("vertices")[0].GetArrayLength()).IsEqualTo(3);
         await Assert.That(places[4].TryGetProperty("kind", out _)).IsFalse();
         await Assert.That(places[4].TryGetProperty("floor", out _)).IsFalse();
-        await Assert.That(places[4].GetProperty("points")[0].GetArrayLength()).IsEqualTo(2);
+        await Assert.That(places[4].GetProperty("outline").GetProperty("vertices")[0].GetArrayLength()).IsEqualTo(2);
 
         var typed = await client.GetFromJsonAsync<PgmStudio.Vocabulary.PlacesDocument>($"/api/map/{slug}/places");
         await Assert.That(typed!.Places![1].Floor).IsEqualTo(30);
@@ -119,14 +119,24 @@ public sealed class PlacesEndpointsTests
         var (client, slug) = await BoardAsync();
         foreach (var (body, field) in new[]
         {
-            ("""{"places":[{"id":"a","name":"A","shape":"polyline","kind":"village","points":[[0,0],[4,0]]}]}""", "places[0].kind"),
-            ("""{"places":[{"id":"a","name":"A","shape":"polygon","kind":"road","points":[[0,0],[4,0],[4,4]]}]}""", "places[0].kind"),
-            ("""{"places":[{"id":"a","name":"A","shape":"point","kind":"flat","points":[[0,0]]}]}""", "places[0].kind"),
-            ("""{"places":[{"id":"a","name":"A","shape":"polyline","floor":30,"points":[[0,0],[4,0]]}]}""", "places[0].floor"),
-            ("""{"places":[{"id":"a","name":"A","shape":"rectangle","points":[[0,0,30],[4,4,30]]}]}""", "places[0].points"),
-            ("""{"places":[{"id":"a","name":"A","shape":"polyline","points":[[0,0,30],[4,0]]}]}""", "places[0].points"),
-            ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0,30,1]]}]}""", "places[0].points"),
-            ("""{"places":[{"id":"a","name":"A","shape":"polygon","floor":1e400,"points":[[0,0],[4,0],[4,4]]}]}""", "RQ1"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polyline","vertices":[[0,0],[4,0]],"radius":2},"kind":"village"}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[4,0],[4,4]]},"kind":"road"}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"point","vertices":[[0,0]]},"reach":2,"kind":"flat"}]}""", "places[0].kind"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polyline","vertices":[[0,0],[4,0]],"radius":2},"floor":30}]}""", "places[0].floor"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0,30],[4,0,30],[4,4,30]]}}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polyline","vertices":[[0,0,30],[4,0]],"radius":2}}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],null,[4,4]]}}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polyline","vertices":[[0,0],[4,0]]}}]}""", "places[0].outline.radius"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":0,"center_z":0,"radius":0}}]}""", "places[0].outline.radius"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":0,"center_z":0,"radius":5},"reach":2}]}""", "places[0].reach"),
+            ("""{"places":[{"id":"a","name":"A","shape":"point","points":[[0,0]]}]}""", "places[0].outline"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[1e999,0],[4,4]]}}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[4,0],[4,4]],"controls":{"0":{"out":[1e999,2]}}}}]}""", "places[0].outline.controls"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":1e999,"max_z":4}}]}""", "places[0].outline.max_x"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":1e999,"center_z":0,"radius":4}}]}""", "places[0].outline.center_x"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"ellipse","center_x":0,"center_z":0,"radius":1e999}}]}""", "places[0].outline.radius"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"point","vertices":[[0,0,30,1]]},"reach":2}]}""", "places[0].outline.vertices"),
+            ("""{"places":[{"id":"a","name":"A","outline":{"type":"polygon","vertices":[[0,0],[4,0],[4,4]]},"floor":Infinity}]}""", "RQ1"),
         })
         {
             var put = await PutAsync(client, slug, body);
@@ -177,9 +187,9 @@ public sealed class PlacesEndpointsTests
 
     private const string Planned = """
         {"verdict":"approved","places":[
-           {"id":"main-road","name":"Main road","shape":"polyline","kind":"road","points":[[2,5,12],[20,5,16],[40,5,16]]},
-           {"id":"vault","name":"Vault","shape":"rectangle","kind":"room","floor":4,"points":[[50,0],[58,8]]},
-           {"id":"steps","name":"Steps","shape":"rectangle","kind":"stair","floor":4,"points":[[44,0],[50,8]]}]}
+           {"id":"main-road","name":"Main road","outline":{"type":"polyline","vertices":[[2,5,12],[20,5,16],[40,5,16]],"radius":2},"kind":"road"},
+           {"id":"vault","name":"Vault","outline":{"type":"rectangle","min_x":50,"min_z":0,"max_x":58,"max_z":8},"kind":"room","floor":4},
+           {"id":"steps","name":"Steps","outline":{"type":"rectangle","min_x":44,"min_z":0,"max_x":50,"max_z":8},"kind":"stair","floor":4}]}
         """;
 
     private const string Ground = """

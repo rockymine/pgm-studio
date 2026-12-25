@@ -6,7 +6,7 @@ namespace PgmStudio.Vocabulary;
 public class StatedOutline
 {
     /// <summary>What it is drawn as, a word of <see cref="OutlineKinds"/>.</summary>
-    [JsonPropertyName("type")] public virtual string Type { get; set; } = "";
+    [WordSet(typeof(OutlineKinds)), JsonPropertyName("type")] public virtual string Type { get; set; } = "";
 
     /// <summary>A rectangle's west edge.</summary>
     [JsonPropertyName("min_x"), JsonPropertyOrder(-1)] public double? MinX { get; set; }

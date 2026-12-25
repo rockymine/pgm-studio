@@ -1,7 +1,7 @@
 @namespace PgmStudio.Client.Features.Sketch
 
 <Inspector Class="workspace-inspector--place">
-  <DetailHeader Icon="@SketchPlaces.Icon(Place.Shape)" Label="Place" />
+  <DetailHeader Icon="@SketchPlaces.Icon(Place.Outline.Type)" Label="Place" />
   @* The notes fill the panel under the place's own fields, so its Delete closes those fields rather than the
      panel's foot, where the notes' composer stands. *@
   <Section>
@@ -18,10 +18,22 @@
           <Select Slim="false" Options="Kinds" Placeholder="A mark" Value="@(Place.Kind ?? "")" ValueChanged="Kinded" />
         </Field>
       }
-      @if (Place.Shape is PlaceShapes.Rectangle or PlaceShapes.Polygon)
+      @if (Place.Outline.Type is not (OutlineKinds.Point or OutlineKinds.Polyline))
       {
         <Field Label="Floor" Half>
           <NumberField Value="Place.Floor" ValueChanged="Floored" OnCleared="Unfloored" placeholder="No floor" />
+        </Field>
+      }
+      @if (Place.Outline.Type == OutlineKinds.Point)
+      {
+        <Field Label="Reach" Half>
+          <NumberField Value="Place.Reach" ValueChanged="Reached" OnCleared="Unreached" Min="0.5" placeholder="Its own column" />
+        </Field>
+      }
+      @if (Place.Outline is { Type: OutlineKinds.Polyline } line)
+      {
+        <Field Label="Radius" Half>
+          <NumberField Value="line.Radius" ValueChanged="Widened" Min="0.5" />
         </Field>
       }
     </div>
@@ -53,7 +65,7 @@
         OnChange.InvokeAsync(Place with { Name = change.Value?.ToString()?.Trim() ?? "" });
 
     private IReadOnlyList<SelectOption> Kinds =>
-        Select.Words(PlaceKinds.All.Where(kind => PlaceKinds.Shapes(kind).Contains(Place.Shape)), SketchPlaces.KindLabel);
+        Select.Words(PlaceKinds.All.Where(kind => PlaceKinds.Outlines(kind).Contains(Place.Outline.Type)), SketchPlaces.KindLabel);
 
     private Task Kinded(string kind) =>
         OnChange.InvokeAsync(Place with { Kind = string.IsNullOrEmpty(kind) ? null : kind });
@@ -61,6 +73,13 @@
     private Task Floored(double floor) => OnChange.InvokeAsync(Place with { Floor = floor });
 
     private Task Unfloored() => OnChange.InvokeAsync(Place with { Floor = null });
+
+    private Task Reached(double reach) => OnChange.InvokeAsync(Place with { Reach = reach });
+
+    private Task Unreached() => OnChange.InvokeAsync(Place with { Reach = null });
+
+    private Task Widened(double radius) =>
+        OnChange.InvokeAsync(Place with { Outline = new() { Type = OutlineKinds.Polyline, Vertices = Place.Outline.Vertices, Radius = radius } });
 
     private Task Held(string held) =>
         OnChange.InvokeAsync(Place with { Holds = string.IsNullOrEmpty(held) ? null : held });

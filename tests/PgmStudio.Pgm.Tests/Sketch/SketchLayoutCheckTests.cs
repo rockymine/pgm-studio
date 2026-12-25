@@ -53,6 +53,7 @@ public sealed class SketchLayoutCheckTests
     [Arguments("""{"id":"s1","type":"polygon"}""", "has no points")]
     [Arguments("""{"id":"s1","type":"polyline","vertices":[[0,0],[9,0]]}""", "has no radius")]
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9],[4,8]]}""", "numbers in a point")]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],null,[4,8]]}""", "numbers in a point")]
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9,0],[4,8]],"controls":{"0":{"out":[3]}}}""", "numbers in a handle")]
     public async Task A_shape_that_leaves_out_what_its_kind_reads_is_refused(string shape, string says)
     {
@@ -65,10 +66,14 @@ public sealed class SketchLayoutCheckTests
 
     [Test]
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9],[4,8]]}""", 0)]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],null,[4,8]]}""", 0)]
     [Arguments("""{"id":"s1","type":"polyline","radius":2,"vertices":[[0,0],[9]]}""", 0)]
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[4,0],[4,4],[0,4]],"controls":{"0":{"out":[3]}}}""", 32)]
-    public async Task A_stored_shape_short_of_a_number_is_laid_without_it(string shape, int columns) =>
+    public async Task A_stored_shape_short_of_a_number_is_laid_without_it(string shape, int columns)
+    {
         await Assert.That(SketchRasterizer.Rasterize(Layout(shape)).Count).IsEqualTo(columns);
+        await Assert.That(() => SketchRasterizer.Rasterize(Layout(shape, mode: SymmetryModes.All[^1]))).ThrowsNothing();
+    }
 
     [Test]
     public async Task Every_symmetry_mode_a_layout_may_state_is_one_it_knows()

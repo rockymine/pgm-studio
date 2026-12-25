@@ -685,7 +685,7 @@ public sealed class TerrainThemeScopeTests
         """;
 
     private const string HeldPlaces = """
-        {"places": [ {"id": "yard", "name": "Yard", "shape": "rectangle", "points": [[2, 2], [6, 6]]} ]}
+        {"places": [ {"id": "yard", "name": "Yard", "outline": {"type": "rectangle", "min_x": 2, "min_z": 2, "max_x": 6, "max_z": 6}} ]}
         """;
 
     /// <summary>A rule held to a place lays inside that place's area, and only there.</summary>

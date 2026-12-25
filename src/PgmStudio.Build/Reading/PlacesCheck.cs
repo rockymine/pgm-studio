@@ -3,13 +3,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>
-/// What refuses a map's places document: one that does not bind, a place with no id, two places stating one id,
-/// a shape that is not one or that carries the wrong number of points, a height on the wrong shape or on some of a
-/// line's points and not the rest, a kind that is not one or not one the shape takes, and a place holding a play
-/// piece the map has none of. A name may be empty and a place may hold nothing; the document stores what an author
-/// is still drawing.
-/// </summary>
+/// <summary>What refuses a map's places document: its outlines (<see cref="PlaceFields"/>), ids, heights, kinds and what each place holds.</summary>
 public static class PlacesCheck
 {
     /// <summary>The findings that refuse a places document, none where it can be stored.</summary>
@@ -21,7 +15,7 @@ public static class PlacesCheck
             is { } unbound) return Findings.Of(unbound);
         var document = JsonSerializer.Deserialize<PlacesDocument>(json, JsonSerializerOptions.Web) ?? new PlacesDocument();
 
-        var refused = new List<Finding>();
+        var refused = FieldCheck.Of(PlaceFields.Rows, document).ToList();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var places = document.Places ?? [];
         for (var at = 0; at < places.Count; at++)
@@ -34,45 +28,50 @@ public static class PlacesCheck
                 refused.Add(new Finding(RequestRules.Taken, $"the id '{place.Id}' at {field} is already a place's",
                     Field: $"{field}.id", Subjects: [place.Id]));
 
-            var count = place.Points?.Length ?? 0;
-            if (PlaceShapes.Points(place.Shape) is not var (least, most))
-                refused.Add(new Finding(RequestRules.Unreadable,
-                    $"the `shape` of {field} is '{place.Shape}', not one of {string.Join(", ", PlaceShapes.All)}",
-                    Field: $"{field}.shape"));
-            else if (count < least || count > most)
-                refused.Add(new Finding(RequestRules.Unreadable,
-                    $"the {place.Shape} at {field} has {count} points, and a {place.Shape} takes "
-                    + (least == most ? $"{least}" : $"{least} or more"), Field: $"{field}.points"));
-            var raised = place.Points?.Count(point => point is { Length: 3 }) ?? 0;
-            if (place.Points?.Any(point => point is not { Length: 2 or 3 } || !point.All(double.IsFinite)) is true)
+            if (place.Outline is not { } outline)
+            {
+                refused.Add(new Finding(RequestRules.Unreadable, $"the place at {field} has no `outline`", Field: $"{field}.outline"));
+                continue;
+            }
+            var word = outline.Type;
+            var count = outline.Vertices?.Length ?? 0;
+            var raised = outline.Vertices?.Count(point => point is { Length: 3 }) ?? 0;
+            if (Endless(outline) is { } endless)
+                refused.Add(new Finding(RequestRules.Unreadable, $"the `{endless}` of {field} is not a finite number",
+                    Field: $"{field}.outline.{endless}"));
+            if (outline.Vertices?.Any(point => point is { Length: > 3 }) is true)
                 refused.Add(new Finding(RequestRules.Unreadable, $"a point of {field} is not [x, z] or [x, z, y]",
-                    Field: $"{field}.points"));
-            else if (raised > 0 && place.Shape is PlaceShapes.Rectangle or PlaceShapes.Polygon)
+                    Field: $"{field}.outline.vertices"));
+            else if (raised > 0 && word is not (OutlineKinds.Point or OutlineKinds.Polyline))
                 refused.Add(new Finding(RequestRules.Unreadable,
-                    $"the {place.Shape} at {field} gives its points a height, and a {place.Shape} states its `floor`",
-                    Field: $"{field}.points"));
+                    $"the {word} at {field} gives its points a height, and a {word} states its `floor`",
+                    Field: $"{field}.outline.vertices"));
             else if (raised > 0 && raised < count)
                 refused.Add(new Finding(RequestRules.Unreadable,
-                    $"the {place.Shape} at {field} gives {raised} of its {count} points a height, and a {place.Shape} "
-                    + "gives every point one or none", Field: $"{field}.points"));
+                    $"the {word} at {field} gives {raised} of its {count} points a height, and a {word} "
+                    + "gives every point one or none", Field: $"{field}.outline.vertices"));
 
             if (place.Floor is { } floor && !double.IsFinite(floor))
                 refused.Add(new Finding(RequestRules.Unreadable, $"the `floor` of {field} is not a finite number",
                     Field: $"{field}.floor"));
-            else if (place.Floor is not null && place.Shape is PlaceShapes.Point or PlaceShapes.Polyline)
+            else if (place.Floor is not null && word is OutlineKinds.Point or OutlineKinds.Polyline)
                 refused.Add(new Finding(RequestRules.Unreadable,
-                    $"the {place.Shape} at {field} states a `floor`, and a {place.Shape} carries its height on its points",
+                    $"the {word} at {field} states a `floor`, and a {word} carries its height on its points",
                     Field: $"{field}.floor"));
+
+            if (place.Reach is not null && word != OutlineKinds.Point)
+                refused.Add(new Finding(RequestRules.Unreadable,
+                    $"the {word} at {field} states a `reach`, which only a {OutlineKinds.Point} takes", Field: $"{field}.reach"));
 
             if (place.Kind is { } kind && !PlaceKinds.All.Contains(kind))
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"the `kind` of {field} is '{kind}', not one of {string.Join(", ", PlaceKinds.All)}",
                     Field: $"{field}.kind"));
-            else if (place.Kind is { } placed && PlaceShapes.All.Contains(place.Shape)
-                     && !PlaceKinds.Shapes(placed).Contains(place.Shape))
+            else if (place.Kind is { } placed && OutlineKinds.All.Contains(word)
+                     && !PlaceKinds.Outlines(placed).Contains(word))
                 refused.Add(new Finding(RequestRules.Unreadable,
-                    $"the {placed} at {field} is a {place.Shape}, and a {placed} is a "
-                    + string.Join(" or ", PlaceKinds.Shapes(placed)), Field: $"{field}.kind"));
+                    $"the {placed} at {field} is a {word}, and a {placed} is a "
+                    + string.Join(" or ", PlaceKinds.Outlines(placed)), Field: $"{field}.kind"));
 
             if (place.Holds is { Length: > 0 } held && !pieces.Contains(held))
                 refused.Add(new Finding(RequestRules.NoSuchSubject,
@@ -87,4 +86,12 @@ public static class PlacesCheck
                 "the `area` is not [minX, minZ, maxX, maxZ] with each max past its min", Field: "area"));
         return refused;
     }
+
+    private static string? Endless(StatedOutline outline) => new (string Field, IEnumerable<double?> Numbers)[]
+    {
+        ("min_x", [outline.MinX]), ("min_z", [outline.MinZ]), ("max_x", [outline.MaxX]), ("max_z", [outline.MaxZ]),
+        ("center_x", [outline.CenterX]), ("center_z", [outline.CenterZ]), ("radius", [outline.Radius]), ("radius_z", [outline.RadiusZ]), ("turn", [outline.Turn]),
+        ("vertices", outline.Vertices?.SelectMany(point => point ?? []).Cast<double?>() ?? []),
+        ("controls", outline.Controls?.Values.SelectMany(at => new[] { at?.In, at?.Out }).SelectMany(handle => handle ?? []).Cast<double?>() ?? []),
+    }.FirstOrDefault(stated => stated.Numbers.Any(number => number is { } value && !double.IsFinite(value))).Field;
 }

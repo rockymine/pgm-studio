@@ -123,8 +123,8 @@ public sealed class DocumentedBodyTests
     private static async Task<string> PlaceAsync(HttpClient client, string slug)
     {
         var stored = await client.PutAsync($"/api/map/{slug}/places", new StringContent(
-            "{\"verdict\":\"approved\",\"places\":[{\"id\":\"main-road\",\"name\":\"Main road\",\"shape\":\"polyline\","
-            + "\"kind\":\"road\",\"points\":[[-0.5,-0.5,30],[6,12,30],[14,26,31]]}]}", Encoding.UTF8, "application/json"));
+            "{\"verdict\":\"approved\",\"places\":[{\"id\":\"main-road\",\"name\":\"Main road\",\"kind\":\"road\","
+            + "\"outline\":{\"type\":\"polyline\",\"vertices\":[[-0.5,-0.5,30],[6,12,30],[14,26,31]],\"radius\":2}}]}", Encoding.UTF8, "application/json"));
         if (!stored.IsSuccessStatusCode) throw new InvalidOperationException($"no place stored: {await stored.Content.ReadAsStringAsync()}");
         return "main-road";
     }

@@ -110,28 +110,21 @@ export function paintStructural(painter, shapes, selectedId = null) {
   }
 }
 
-/**
- * The map's places: a name over a point, a box, a ring or a line, drawn over the board in the one ink a place
- * takes and labelled at its first point. They make no ground, so none is filled more than a tint; the picked one
- * is drawn in the selection ink.
- */
+const placeAnchor = (outline) => outline.vertices?.[0] ?? toRing(outline)[0];
+
+/** The map's places, each under its name at its outline's first point, the picked one in the selection ink. */
 export function paintPlaces(painter, places, selectedId = null) {
-  for (const place of places ?? []) {
-    const points = place.points ?? [];
-    if (points.length === 0) continue;
-    const picked = place.id === selectedId;
+  for (const { id, name, outline } of places ?? []) {
+    const anchor = outline && placeAnchor(outline);
+    if (!anchor) continue;
+    const picked = id === selectedId;
     const ink = picked ? "var(--accent)" : "var(--canvas-place)";
-    const style = { fill: ink, fillAlpha: 0.12, stroke: ink, strokeAlpha: 0.95, width: picked ? 3 : 2, dash: picked ? null : [6, 4] };
-    if (place.shape === "point") painter.dot(points[0][0], points[0][1], { fill: ink, radiusPx: picked ? 6 : 5 });
-    else if (place.shape === "rectangle" && points.length === 2)
-      painter.rect({ min_x: Math.min(points[0][0], points[1][0]), min_z: Math.min(points[0][1], points[1][1]),
-                     max_x: Math.max(points[0][0], points[1][0]), max_z: Math.max(points[0][1], points[1][1]) }, style);
-    else if (place.shape === "polygon") painter.ring(points, style);
-    else if (place.shape === "polyline")
-      for (let i = 1; i < points.length; i++)
-        painter.line(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1], { stroke: ink, strokeAlpha: 0.95, width: picked ? 4 : 3 });
-    if (place.name)
-      painter.text(place.name, points[0][0], points[0][1],
+    if (outline.type === "point") painter.dot(anchor[0], anchor[1], { fill: ink, radiusPx: picked ? 6 : 5 });
+    else if (outline.type === "polyline")
+      painter.polyline(outline.vertices, { stroke: ink, strokeAlpha: 0.95, width: picked ? 4 : 3 });
+    else painter.ring(toRing(outline), { fill: ink, fillAlpha: 0.12, stroke: ink, strokeAlpha: 0.95, width: picked ? 3 : 2, dash: picked ? null : [6, 4] });
+    if (name)
+      painter.text(name, anchor[0], anchor[1],
         { fill: "var(--canvas-ink)", halo: "var(--bg-canvas)", haloWidth: 3, size: 4, weight: 600, dy: -8 });
   }
 }
@@ -164,17 +157,10 @@ export function paintMasks(painter, masks) {
 
 /** The last drawn place holding (wx, wz), or within `reach` blocks of its point or polyline; null for none. */
 export function placeAt(places, wx, wz, reach) {
-  for (let i = (places ?? []).length - 1; i >= 0; i--) {
-    const place = places[i], points = place.points ?? [];
-    if (place.shape === "point" && points.length && distance(...points[0], wx, wz) <= reach) return place;
-    if (place.shape === "rectangle" && points.length === 2) {
-      const [a, b] = points;
-      if (wx >= Math.min(a[0], b[0]) && wx <= Math.max(a[0], b[0]) && wz >= Math.min(a[1], b[1]) && wz <= Math.max(a[1], b[1])) return place;
-    }
-    if (place.shape === "polygon" && points.length >= 3 && pointInRing(wx, wz, points)) return place;
-    if (place.shape === "polyline" && nearestOnLine(points, wx, wz)?.distance <= reach) return place;
-  }
-  return null;
+  return (places ?? []).findLast(({ outline }) =>
+    outline?.type === "point" ? distance(...outline.vertices[0], wx, wz) <= reach
+    : outline?.type === "polyline" ? nearestOnLine(outline.vertices, wx, wz)?.distance <= reach
+    : !!outline && pointInRing(wx, wz, toRing(outline))) ?? null;
 }
 
 /** The bands a wall through `points` stands in, one per leg: each two blocks across, square at its ends, and run a

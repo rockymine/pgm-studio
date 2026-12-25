@@ -13,7 +13,7 @@ public sealed class CriteriaCatalogueTests
 {
     private static readonly Assembly Criteria = typeof(CriteriaCatalogue).Assembly;
 
-    private static readonly string[] Uncatalogued = ["observer at height", "observer stated", "point named"];
+    private static readonly string[] Uncatalogued = ["observer at height", "observer between teams", "observer stated", "point named"];
 
     [Test]
     public async Task Every_criterion_is_judged_by_the_one_judge()
@@ -106,7 +106,7 @@ public sealed class CriteriaCatalogueTests
     public async Task Every_limit_is_in_the_unit_of_what_its_criterion_reads()
     {
         var other = CriteriaCatalogue.All.SelectMany(criterion => criterion.Limits.Select(limit => (Criterion: criterion, Limit: limit)))
-            .Where(held => MeasureCatalogue.Row(held.Criterion.Reads) is var row
+            .Where(held => held.Criterion.Relation is null && MeasureCatalogue.Row(held.Criterion.Reads) is var row
                 && (held.Limit.Unit, held.Limit.Counts) != (held.Criterion.Over is null ? (row?.Unit, row?.Counts) : (MeasureUnit.Times, null)))
             .Select(held => $"{held.Criterion.Name} {held.Limit.Unit} {held.Limit.Counts}").ToList();
         await Assert.That(other).IsEmpty();

@@ -309,6 +309,10 @@ GridBoundary.TracePerimeter(IEnumerable<Column>)	O8	Clockwise Moore-neighbour bo
 GridBoundary.TurnAt(IReadOnlyList<Column>,int,int)	O8	How sharply the loop bends at index, in degrees from 0 (straight on) to 180 (doubling back), measured over a window of window cells either side.	
 GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell mapped to its TurnAt, for a caller that wants the whole ring measured once rather than a cell at a time.	
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
+HalfPlane.Away(double,double)	out	How many blocks a point lies from the plane's line.	
+HalfPlane.Between((doubleX,doubleZ),(doubleX,doubleZ))	out	The plane whose line lies equally far from two points.	
+HalfPlane.Foot(double,double)	out	The point on the plane's line nearest to a point.	
+HalfPlane.OnAxis()	out	The plane through the same origin along a board axis; null on a diagonal.	
 HalfPlane.Contains(Column)	out	Whether PGM holds the block column, tested at its centre.	
 HalfPlane.Contains(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
 HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds it; a zero normal leaves it.	

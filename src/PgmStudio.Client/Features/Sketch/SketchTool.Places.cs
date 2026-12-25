@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Components;
 using PgmStudio.Contracts;
@@ -63,7 +64,8 @@ public partial class SketchTool
         await handle.InvokeVoidAsync("selectPlace", selectedPlaceId);
     }
 
-    private static readonly JsonSerializerOptions PlacesJson = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions PlacesJson =
+        new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     private async Task ArmPlace(string shape)
     {
@@ -78,12 +80,12 @@ public partial class SketchTool
 
     private async Task PlaceDrawnAsync(string json)
     {
-        var drawn = JsonSerializer.Deserialize<JsonElement>(json);
-        var shape = drawn.GetProperty("shape").GetString() ?? PlaceShapes.Point;
-        var points = drawn.GetProperty("points").Deserialize<double[][]>() ?? [];
+        var outline = JsonSerializer.Deserialize<StatedOutline>(json)!;
+        if (outline.Type == OutlineKinds.Polyline) outline.Radius = SketchPlaces.Reach;
         var number = 1;
         while (PlaceList.Any(place => place.Id == $"place-{number}")) number++;
-        var place = new Place($"place-{number}", $"Place {number}", shape, points);
+        var place = new Place($"place-{number}", $"Place {number}", outline,
+            outline.Type == OutlineKinds.Point ? SketchPlaces.Reach : null);
         selectedPlaceId = place.Id;
         tool = "select";
         await StorePlacesAsync([.. PlaceList, place]);
@@ -135,9 +137,12 @@ public partial class SketchTool
     }
 }
 
-/// <summary>How a place is shown: the glyph for its shape, the name of its kind, and its one thread.</summary>
+/// <summary>How a place is shown: the glyph for its outline, the name of its kind, and its one thread.</summary>
 public static class SketchPlaces
 {
+    /// <summary>How far round a new point and to each side of a new line its ground lies, in blocks.</summary>
+    public const double Reach = 2;
+
     /// <summary>The thread pinned to <paramref name="placeId"/>, or null where it has none yet.</summary>
     public static MapNoteDto? Thread(IEnumerable<MapNoteDto> notes, string? placeId) =>
         placeId is null ? null
@@ -150,11 +155,12 @@ public static class SketchPlaces
         _ => Wording.Capitalised(kind),
     };
 
-    public static string Icon(string shape) => shape switch
+    public static string Icon(string outline) => outline switch
     {
-        PlaceShapes.Point => "pin",
-        PlaceShapes.Rectangle => "rectangle-horizontal",
-        PlaceShapes.Polyline => "spline",
+        OutlineKinds.Point => "pin",
+        OutlineKinds.Rectangle => "rectangle-horizontal",
+        OutlineKinds.Polyline => "spline",
+        OutlineKinds.Ellipse => "circle",
         _ => "pentagon",
     };
 }

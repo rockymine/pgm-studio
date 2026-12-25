@@ -37,7 +37,7 @@ await page.mouse.up();
 await page.locator(".panel-list .list-label", { hasText: "Place 1" }).waitFor({ timeout: 30000 });
 const stored = await api(`/map/${seed.sketchSlug}/places`);
 const place = stored.places?.[0];
-checks.add("the place is stored as a rectangle", place?.shape === "rectangle" && place.points?.length === 2, JSON.stringify(place));
+checks.add("the place is stored as a rectangle", place?.outline?.type === "rectangle" && place.outline.max_x > place.outline.min_x, JSON.stringify(place));
 const changes = await api(`/map/${seed.sketchSlug}/changes`);
 const last = changes.changes.at(-1);
 checks.add("its write is a change naming the places", last.documents.includes("places"), last.documents.join(","));
