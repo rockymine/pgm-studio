@@ -61,7 +61,7 @@ export const isMarker = (propOrKind) => {
 export const pieceOf = (prop, styles = {}) =>
   prop?.kind === "recipe" ? styles?.[prop.style]?.label ?? "object" : prop?.kind;
 
-/** Whether a prop or a kind is a line, a stroke or a channel, not the inside of an outline. */
+/** Whether a prop or a kind is drawn along a line: a stroke or a channel. */
 export const isRoute = (propOrKind) => {
   const prop = typeof propOrKind === "string" ? { kind: propOrKind } : propOrKind;
   if (prop?.kind === "stroke") return true;

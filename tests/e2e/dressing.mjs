@@ -271,6 +271,21 @@ try {
     await page.locator("text=Depth").count() > 0 && await page.locator("text=Form").count() > 0);
   await shot("dressing-fluid.png");
 
+  // Trace a ground cover: a ring, stored as the polygon of its outline.
+  await page.click('button[aria-label^="Ground cover"]');
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.6);
+  await page.mouse.down();
+  for (const [dx, dy] of [[0.5, 0.6], [0.55, 0.7], [0.45, 0.75], [0.4, 0.65]]) {
+    await page.mouse.move(box.x + box.width * dx, box.y + box.height * dy);
+    await page.waitForTimeout(60);
+  }
+  await page.mouse.up();
+  const covers = await until(
+    async () => ((await api(`/map/${seed.sketchSlug}/sketch`)).dressing?.props ?? []).filter(prop => prop.kind === "flora"),
+    found => found.length === 2);
+  checks.add("a traced ground cover is stored with a polygon as its outline",
+    covers.length === 2 && covers.at(-1).outline?.type === "polygon" && covers.at(-1).outline.vertices.length >= 3 && covers.at(-1).points === undefined, JSON.stringify(covers.at(-1)?.outline));
+
   // Drop a chest with a click on ground of its own and give it a stack: the inspector lists what it holds, and the stack is what
   // the stored board carries.
   await page.click('button[aria-label^="Chest"]');
