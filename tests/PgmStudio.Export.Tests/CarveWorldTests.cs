@@ -54,6 +54,33 @@ public sealed class CarveWorldTests
     }
 
     [Test]
+    public async Task A_boulder_tunnel_into_a_steep_hill_leaves_every_column_with_a_thick_roof_its_top()
+    {
+        var built = BuiltWorlds.Of(Board(Tunnel), Intent());
+
+        for (var x = -8; x < 8; x++)
+            for (var z = -5; z < 6; z++)
+                await Assert.That(built.World.GetBlock(x, 29, z).Id).IsNotEqualTo(Blocks.Air).Because($"{x},{z} stands twenty over the floor");
+    }
+
+    [Test]
+    public async Task A_thin_roof_beside_a_boulder_whose_middle_is_covered_stays_closed()
+    {
+        const string strip = """[[-10, 2], [10, 2], [10, 4], [-10, 4]]""";
+        var trenched = Board(Tunnel)
+            .Replace("[[-10, -20], [10, -20], [10, 20], [-10, 20]]", "[[-10, -20], [10, -20], [10, 2], [-10, 2]]")
+            .Replace("\"modifiers\": [", "\"modifiers\": [ { \"id\": \"strip\", \"op\": \"level\", \"top\": 15, \"inner\": 1, \"outer\": 1, \"mask\": { \"areas\": [ { \"kind\": \"polygon\", \"points\": " + strip + " } ], \"mirror\": false } },");
+        var built = BuiltWorlds.Of(trenched, Intent());
+        var plain = BuiltWorlds.Of(trenched.Replace("\"op\": \"tunnel\",", "\"op\": \"tunnel\", \"off\": true,"), Intent());
+
+        var top = Enumerable.Range(0, 40).Last(y => plain.World.GetBlock(0, y, 2).Id != Blocks.Air);
+
+        await Assert.That(top).IsLessThan(20).Because("the trench leaves a thin roof");
+        await Assert.That(built.World.GetBlock(0, 11, 2).Id).IsEqualTo(Blocks.Air).Because("the tunnel reaches under the trench");
+        await Assert.That(built.World.GetBlock(0, top, 2).Id).IsNotEqualTo(Blocks.Air);
+    }
+
+    [Test]
     public async Task A_tunnel_that_ends_under_a_hill_leaves_its_top_closed()
     {
         var built = BuiltWorlds.Of(Board(Tunnel.Replace("[20.5, 0.5]", "[0.5, 0.5, 10]")), Intent());
