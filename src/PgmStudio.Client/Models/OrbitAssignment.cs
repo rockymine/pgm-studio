@@ -20,7 +20,7 @@ public static class OrbitAssignment
         for (var k = 0; k < fold.Order; k++)
         {
             var images = rects.Select(rect => fold.Image(rect, k).Rounded()).ToList();
-            var hit = anchors.FirstOrDefault(anchor => !taken.Contains(anchor.Id) && images[0].Covers(anchor.X, anchor.Z));
+            var hit = anchors.FirstOrDefault(anchor => !taken.Contains(anchor.Id) && images[0].Contains(anchor.X, anchor.Z));
             if (hit.Id is null) continue;   // default(Anchor) → the primary image covers no free anchor
             taken.Add(hit.Id);
             result.Add(new ZoneSet(hit.Id, images));

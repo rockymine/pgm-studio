@@ -191,7 +191,7 @@ public sealed class TeamTerritoryTests
         foreach (var island in IslandDetector.Detect(footprint, minIslandSize: 1))
         {
             var inside = footprint.First(cell =>
-                Polygon.PointInRing(cell.X + 0.5, cell.Z + 0.5, island.Rings[0]));
+                Polygon.Contains(island.Rings[0], cell.X + 0.5, cell.Z + 0.5));
             var owners = TeamTerritory.Assign(footprint,
                 TwoTeams([new SpawnIntent { Team = "red", Point = new Pt(inside.X, 1, inside.Z) }]));
 

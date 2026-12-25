@@ -8,7 +8,7 @@ namespace PgmStudio.Geom;
 public readonly record struct HalfPlane(double OriginX, double OriginZ, double NormalX, double NormalZ)
 {
     /// <summary>Whether PGM holds the point, by its own arithmetic: unit normal, then <c>n · p ≥ n · origin</c>.</summary>
-    public bool HoldsPoint(double x, double z)
+    public bool Contains(double x, double z)
     {
         var (unitX, unitZ, offset) = Plane;
         return unitX * x + unitZ * z >= offset;
@@ -34,8 +34,8 @@ public readonly record struct HalfPlane(double OriginX, double OriginZ, double N
         }
     }
 
-    /// <summary>Whether PGM holds the block column at <paramref name="x"/>, <paramref name="z"/>, tested at its centre.</summary>
-    public bool HoldsBlock(int x, int z) => HoldsPoint(x + 0.5, z + 0.5);
+    /// <summary>Whether PGM holds the block column, tested at its centre.</summary>
+    public bool Contains(Column column) => Contains(column.X + 0.5, column.Z + 0.5);
 }
 
 /// <summary>A convex area as PGM states one: a rectangle intersected with half planes for its slanted edges.</summary>
@@ -44,8 +44,8 @@ public readonly record struct HalfPlane(double OriginX, double OriginZ, double N
 public sealed record ConvexPiece(Rectangle Bounds, IReadOnlyList<HalfPlane> Halves)
 {
     /// <summary>Whether PGM holds the block column, tested at its centre.</summary>
-    public bool HoldsBlock(int x, int z) =>
-        RegionSpan.HoldsBlock(Bounds, x, z) && Halves.All(half => half.HoldsBlock(x, z));
+    public bool Contains(Column column) =>
+        RegionSpan.Contains(Bounds, column) && Halves.All(half => half.Contains(column));
 }
 
 /// <summary>

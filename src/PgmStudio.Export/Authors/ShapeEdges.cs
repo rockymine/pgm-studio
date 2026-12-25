@@ -78,14 +78,14 @@ public static class ShapeEdges
         var length = edge.Arcs[^1];
         if (length < 1e-9) return "a corner drawn twice";
         var beside = edge.PlaceAlong(length / 2).Beside(0.5);
-        var aside = Polygon.PointInRing(beside.X, beside.Z, own) ? -0.5 : 0.5;
+        var aside = Polygon.Contains(own, beside.X, beside.Z) ? -0.5 : 0.5;
 
         var steps = Math.Max(1, (int)Math.Ceiling(length));
         var runs = new List<(string What, double From, double To)>();
         for (var step = 0; step < steps; step++)
         {
             var at = edge.PlaceAlong((step + 0.5) * length / steps).Beside(aside);
-            var what = covers.FirstOrDefault(cover => Polygon.PointInRing(at.X, at.Z, cover.Ring)).Name ?? "void";
+            var what = covers.FirstOrDefault(cover => Polygon.Contains(cover.Ring, at.X, at.Z)).Name ?? "void";
             if (runs.Count > 0 && runs[^1].What == what) runs[^1] = runs[^1] with { To = (step + 1.0) / steps };
             else runs.Add((what, (double)step / steps, (step + 1.0) / steps));
         }

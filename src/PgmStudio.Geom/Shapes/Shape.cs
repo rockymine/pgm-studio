@@ -317,13 +317,13 @@ public sealed class Shape
     }
 
     /// <summary>Whether the point is on a line's band, inside an area's outline, or is the point itself.</summary>
-    public bool Holds(double x, double z) => Kind switch
+    public bool Contains(double x, double z) => Kind switch
     {
         ShapeKind.Point => Math.Floor(x) == Math.Floor(Points[0][0]) && Math.Floor(z) == Math.Floor(Points[0][1]),
         ShapeKind.Loft => Tops.ContainsKey(Column.Holding(x, z)),
-        ShapeKind.Mesh => Triangles.Any(corners => PgmStudio.Geom.Polygon.PointInRing(x, z, [Points[corners.A], Points[corners.B], Points[corners.C]])),
+        ShapeKind.Mesh => Triangles.Any(corners => PgmStudio.Geom.Polygon.Contains([Points[corners.A], Points[corners.B], Points[corners.C]], x, z)),
         ShapeKind.Line => Points.Count >= 2 && HalfWidth > 0 && Polyline.Length(Points) > 0 && OnLine(x, z, null) is not null,
-        _ => Outline.Count >= 3 && PgmStudio.Geom.Polygon.PointInRing(x, z, Outline),
+        _ => Outline.Count >= 3 && PgmStudio.Geom.Polygon.Contains(Outline, x, z),
     };
 
     /// <summary>The columns whose centre is inside <paramref name="ring"/>, x by x.</summary>

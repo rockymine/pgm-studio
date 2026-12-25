@@ -6,11 +6,8 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class Polygon
 {
-    /// <summary>True if <c>(px,pz)</c> is inside the polygon <paramref name="ring"/> (a list of
-    /// <c>[x,z]</c> pairs; the closing repeat is harmless). Even-odd winding rule.
-    /// <para>The pair is taken as any indexable pair, so a ring built as <c>double[][]</c> and one
-    /// deserialized off the wire are the same argument rather than two overloads.</para></summary>
-    public static bool PointInRing(double px, double pz, IReadOnlyList<IReadOnlyList<double>> ring)
+    /// <summary>Whether a point is inside a ring by the even-odd rule.</summary>
+    public static bool Contains(IReadOnlyList<IReadOnlyList<double>> ring, double px, double pz)
     {
         var inside = false;
         if (ring.Count == 0) return inside;
@@ -26,13 +23,7 @@ public static class Polygon
         return inside;
     }
 
-    /// <summary>Which cells of the box <c>[minX..maxX] × [minZ..maxZ]</c> have their centre inside
-    /// <paramref name="ring"/>, row-major from <c>(minX, minZ)</c>: exactly <see cref="PointInRing"/> at every
-    /// <c>(x + 0.5, z + 0.5)</c>, with the same crossing test and the same arithmetic, so the two can never
-    /// disagree about a cell.
-    /// <para>A row's crossings are found once and the row is filled from them, so the cost is one pass over the
-    /// edges per row rather than per cell — what a whole-shape rasterization wants, since a bent coast carries
-    /// hundreds of edges.</para></summary>
+    /// <summary>Row by row from the lowest corner, whether each cell centre passes <see cref="Contains"/>.</summary>
     public static bool[] CentresInside(IReadOnlyList<IReadOnlyList<double>> ring,
                                        int minX, int minZ, int maxX, int maxZ)
     {

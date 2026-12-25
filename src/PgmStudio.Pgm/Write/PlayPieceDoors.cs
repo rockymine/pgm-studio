@@ -54,7 +54,7 @@ public static class PlayPieceDoors
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"door {at} states one coordinate of its point without the other", Field: $"doors[{at}]"));
             if (door.X is { } x && door.Z is { } z && region.Count > 0
-                && !region.Any(ring => ring.Bounds.Covers(x, z)))
+                && !region.Any(ring => ring.Bounds.Contains(x, z)))
                 return Findings.Of(new Finding(RequestRules.Unreadable,
                     $"door {at} of '{id}' at ({x:0.#}, {z:0.#}) stands outside the region of its room",
                     Field: $"doors[{at}]", Subjects: [id]));

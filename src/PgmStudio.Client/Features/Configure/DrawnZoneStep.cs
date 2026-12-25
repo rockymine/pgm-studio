@@ -147,7 +147,7 @@ public abstract class DrawnZoneStep : ComponentBase
     private static List<Rectangle> CoveringFirst(IEnumerable<DrawnRect> zone, OrbitAssignment.Anchor anchor)
     {
         var rects = zone.Select(rect => rect.Bounds).ToList();
-        var covering = rects.FindIndex(rect => rect.Covers(anchor.X, anchor.Z));
+        var covering = rects.FindIndex(rect => rect.Contains(anchor.X, anchor.Z));
         if (covering > 0) { var first = rects[covering]; rects.RemoveAt(covering); rects.Insert(0, first); }
         return rects;
     }

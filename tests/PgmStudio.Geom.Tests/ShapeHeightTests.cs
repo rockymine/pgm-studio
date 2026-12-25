@@ -78,7 +78,7 @@ public sealed class ShapeHeightTests
 
         foreach (var point in Bent.Concat(Across)) await Assert.That(loft.HeightAt(point[0], point[1])!.Value).IsBetween(point[2], point[2] + 1);
         await Assert.That(loft.Cells().Count()).IsEqualTo(loft.Tops.Count);
-        await Assert.That(loft.Holds(-20, 5)).IsFalse();
+        await Assert.That(loft.Contains(-20, 5)).IsFalse();
         await Assert.That(loft.HeightAt(-20, 5)).IsNull();
     }
 
@@ -97,7 +97,7 @@ public sealed class ShapeHeightTests
             var centre = new Column(grid.MinX + at % grid.Width, grid.MinZ + at / grid.Width).Centre;
             await Assert.That(heights[at]).IsEqualTo(mesh.HeightAt(centre[0], centre[1])!.Value).Within(1e-9);
         }
-        await Assert.That(mesh.Cells().All(cell => mesh.Holds(cell.X + 0.5, cell.Z + 0.5))).IsTrue();
+        await Assert.That(mesh.Cells().All(cell => mesh.Contains(cell.X + 0.5, cell.Z + 0.5))).IsTrue();
         await Assert.That(mesh.Cells()).Contains((11, 9));
         await Assert.That(mesh.Cells().Contains((23, 1))).IsFalse();
     }

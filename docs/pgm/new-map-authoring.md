@@ -196,7 +196,7 @@ tests a block at `BlockVectors.center`, so a block `b` is inside when `min ≤ b
 **`PgmStudio.Geom.RegionSpan` is the one place that rule is computed.** Every reader of a region's blocks takes
 them from it: `RegionBoxes` reduces a parsed region through it, and a Configure step, a sketch check, the world
 build and a report each ask it for the blocks of a `Rectangle`. A `Rectangle` carries a region's bounds as PGM reads them
-and is written out unchanged, so at whole blocks its `MaxX` is one past its last block. `Rectangle.Covers` is the
+and is written out unchanged, so at whole blocks its `MaxX` is one past its last block. `Rectangle.Contains` is the
 same point test, both edges included.
 
 The rule: **floor a coordinate iff PGM will not.** A `<block>` or `<point>` region is already block-snapped by

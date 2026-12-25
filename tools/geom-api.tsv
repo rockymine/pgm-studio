@@ -195,7 +195,7 @@ Contours	O8	Traces a height field into contour lines.
 Contours.Of(HeightField,double)	O8	Traces every level of a field at the given spacing, from the lowest whole multiple above its floor to its ceiling.	
 Contours.Trace(HeightField,double)	O8	Traces one level.	
 ConvexPiece	out	A convex area as PGM states one: a rectangle intersected with half planes for its slanted edges.	
-ConvexPiece.HoldsBlock(int,int)	out	Whether PGM holds the block column, tested at its centre.	
+ConvexPiece.Contains(Column)	out	Whether PGM holds the block column, tested at its centre.	
 CourseSet	A4	A set of courses of one column, 0 to 255, equal to another set with the same members.	
 CourseSet.Contains(int)	A4	Whether course is in the set.	
 CourseSet.Count	A4	How many courses the set holds.	
@@ -231,8 +231,8 @@ EdgeSpan.LocalTo(ColumnRect)	A5	The stretch counted from the first cell of rect'
 Ellipse	A7	An ellipse on the plan: a centre, two radii, a turn and whether its rim counts.	
 Ellipse.Circle(double,double,double,bool)	A7	The circle about a centre.	
 Ellipse.HalfChord(double,double)	A7	Half the length of a circle chord across from the centre.	
-Ellipse.Holds(double,double)	A7	Whether the ellipse holds the point.	
-Ellipse.Holds(double,double,double,bool)	A7	Whether a circle about the origin holds the point, on the plan or in a section.	
+Ellipse.Contains(double,double)	A7	Whether the ellipse holds the point.	
+Ellipse.Contains(double,double,double,bool)	A7	Whether a circle about the origin holds the point, on the plan or in a section.	
 Ellipse.Out(double,double)	A7	How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.	
 Ellipse.RadiusOf(double)	A7	The radius of a circle of that area.	
 Ellipse.TurnDegrees	A7	The turn of the x radius from east toward south, in degrees.	
@@ -307,8 +307,8 @@ GridBoundary.TracePerimeter(IEnumerable<Column>)	O8	Clockwise Moore-neighbour bo
 GridBoundary.TurnAt(IReadOnlyList<Column>,int,int)	O8	How sharply the loop bends at index, in degrees from 0 (straight on) to 180 (doubling back), measured over a window of window cells either side.	
 GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell mapped to its TurnAt, for a caller that wants the whole ring measured once rather than a cell at a time.	
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
-HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
-HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
+HalfPlane.Contains(Column)	out	Whether PGM holds the block column, tested at its centre.	
+HalfPlane.Contains(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
 HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds it; a zero normal leaves it.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
 HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
@@ -361,8 +361,8 @@ Neighbours	A4	Which columns count as touching: those that share an edge, or thos
 Neighbours.Eight	A4	The eight columns that share an edge or a corner.	
 Neighbours.Four	A4	The four columns that share an edge.	
 Polygon	A7	Polygon-ring primitives shared across the runtimes.	
-Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Which cells of the box [minX..maxX] × [minZ..maxZ] have their centre inside ring, row-major from (minX, minZ): exactly PointInRing at every (x + 0.5, z + 0.5), with the same crossing test and the same arithmetic, so the two can never disagree about a cell.	
-Polygon.PointInRing(double,double,IReadOnlyList<IReadOnlyList<double>>)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
+Polygon.CentresInside(IReadOnlyList<IReadOnlyList<double>>,int,int,int,int)	A7	Row by row from the lowest corner, whether each cell centre passes Contains.	
+Polygon.Contains(IReadOnlyList<IReadOnlyList<double>>,double,double)	A7	True if (px,pz) is inside the polygon ring (a list of [x,z] pairs; the closing repeat is harmless).	
 Polygon.SegmentsCross(IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<double>)	A7	Whether segments a→b and c→d properly cross — each straddles the other's line.	
 Polygon.SelfCrossing(IReadOnlyList<IReadOnlyList<double>>)	A7	Where the closed polyline ring first crosses itself, as SelfIntersects reads a crossing, or null where it does not.	
 Polygon.SelfIntersects(IReadOnlyList<IReadOnlyList<double>>)	A7	Whether the closed polyline ring crosses itself.	
@@ -390,12 +390,12 @@ Rectangle.Around(IEnumerable<(doubleX,doubleZ)>)	A3	The bounds round every point
 Rectangle.Around(IEnumerable<Rectangle>)	A3	The bounds round every rectangle of region; the region must not be empty.	
 Rectangle.Around(Rectangle)	A3	The smallest bounds holding both.	
 Rectangle.Centre	A3	The point halfway between its bounds.	
-Rectangle.Covers(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
+Rectangle.Contains(double,double)	A3	Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.	
 Rectangle.Depth	A3	How far it reaches along z.	
 Rectangle.Grown(double)	A3	The bounds with margin added on every side.	
 Rectangle.HalfAcross(Vec3)	A3	Half how wide it is to an eye that looks along way, a level direction of unit length.	
 Rectangle.HalfAlong(Vec3)	A3	How far its edge lies from its centre along way, a level direction of unit length.	
-Rectangle.Holds(Rectangle)	A3	Whether inner's bounds lie within these, edges included.	
+Rectangle.Contains(Rectangle)	A3	Whether inner's bounds lie within these, edges included.	
 Rectangle.IsEmpty	A3	Whether it holds no area.	
 Rectangle.Onto(Rectangle,double,double)	A3	Where a point goes as these bounds are stretched onto other.	
 Rectangle.Rounded()	A3	The bounds rounded to whole numbers, as an orbit image is stored.	
@@ -412,7 +412,7 @@ RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Recta
 RegionSpan.Blocks(Rectangle)	A3	The blocks a rectangle holds, max exclusive.	
 RegionSpan.Blocks(double,double)	A3	The first and last block between two bounds, in either order; empty when Last < First.	
 RegionSpan.Cells(Rectangle)	A3	Every block column a rectangle holds.	
-RegionSpan.HoldsBlock(Rectangle,int,int)	A3	Whether the block column at x, z is inside a rectangle.	
+RegionSpan.Contains(Rectangle,Column)	A3	Whether a block column is inside a rectangle, tested at its centre.	
 RegionSpan.HoldsBlock(double,double,int)	A3	Whether the block at block is inside the bounds, tested at its centre.	
 RegionSpan.HoldsPoint(double,double,double)	A3	Whether a point lies inside the bounds: on or between the two, both edges included.	
 Ribbon	O9	Offset a centerline polyline into a closed strip outline — the boundary you get by stroking a path with a width, the "points around a spline" step.	
@@ -446,7 +446,7 @@ Shape.HeightAlong(double)	A7	The height arc blocks along a line, straight betwee
 Shape.HeightAt(double,double)	A7	The height at a place, from a line's nearest point or the surface there; null where none is stated.	
 Shape.Heights(ColumnRect)	A7	A mesh's height at the centre of every column of grid, row by row along x.	
 Shape.Hits(Func<int,int,PolylineHit,double>?)	A7	A line's columns whose centre is within its half-width, past neither square end, in order along it.	
-Shape.Holds(double,double)	A7	Whether the point is on a line's band, inside an area's outline, or is the point itself.	
+Shape.Contains(double,double)	A7	Whether the point is on a line's band, inside an area's outline, or is the point itself.	
 Shape.Inside(IReadOnlyList<double[]>)	A7	The columns whose centre is inside ring, x by x.	
 Shape.Kind	A7	What the shape is.	
 Shape.Line(IReadOnlyList<Column>,double)	A7	The band halfWidth to each side of the line through the centres of columns.	

@@ -38,9 +38,9 @@ public static class RegionSpan
                 yield return (x, z);
     }
 
-    /// <summary>Whether the block column at <paramref name="x"/>, <paramref name="z"/> is inside a rectangle.</summary>
-    public static bool HoldsBlock(Rectangle rect, int x, int z) =>
-        HoldsBlock(rect.MinX, rect.MaxX, x) && HoldsBlock(rect.MinZ, rect.MaxZ, z);
+    /// <summary>Whether a block column is inside a rectangle, tested at its centre.</summary>
+    public static bool Contains(Rectangle rect, Column column) =>
+        HoldsBlock(rect.MinX, rect.MaxX, column.X) && HoldsBlock(rect.MinZ, rect.MaxZ, column.Z);
 
     private static (double Min, double Max) Ordered(double corner, double other) =>
         (Math.Min(corner, other), Math.Max(corner, other));

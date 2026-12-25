@@ -159,7 +159,7 @@ public static class AuthoringContext
     public static string? IslandTeamAt(double x, double z, List<IslandDto> islands, Dictionary<string, string> islandTeams)
     {
         foreach (var isl in islands)
-            if (Polygon.PointInRing(x, z, isl.Ring()) && islandTeams.TryGetValue(isl.Id.ToString(), out var t)) return t;
+            if (Polygon.Contains(isl.Ring(), x, z) && islandTeams.TryGetValue(isl.Id.ToString(), out var t)) return t;
         return null;
     }
 

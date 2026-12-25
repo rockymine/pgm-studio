@@ -40,7 +40,7 @@ public partial class WoolRoomStep
     }
 
     protected override string? OwnerOf(Rectangle drawn) =>
-        wools.FirstOrDefault(w => IsAuthored(w) && drawn.Covers(w.SpawnX, w.SpawnZ))?.Color ?? DrawnUnder(selectedRegionId)?.Owner;
+        wools.FirstOrDefault(w => IsAuthored(w) && drawn.Contains(w.SpawnX, w.SpawnZ))?.Color ?? DrawnUnder(selectedRegionId)?.Owner;
 
     protected override void Write()
     {

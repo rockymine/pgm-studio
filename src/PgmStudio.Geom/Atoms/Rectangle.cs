@@ -20,10 +20,10 @@ public readonly record struct Rectangle(double MinX, double MinZ, double MaxX, d
     public static implicit operator Rectangle(ColumnRect rect) => new(rect.MinX, rect.MinZ, rect.MaxX, rect.MaxZ);
 
     /// <summary>Whether the point lies on or inside the footprint, both edges included, as PGM's region holds it.</summary>
-    public bool Covers(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
+    public bool Contains(double x, double z) => x >= MinX && x <= MaxX && z >= MinZ && z <= MaxZ;
 
     /// <summary>Whether <paramref name="inner"/>'s bounds lie within these, edges included.</summary>
-    public bool Holds(Rectangle inner) =>
+    public bool Contains(Rectangle inner) =>
         inner.MinX >= MinX && inner.MaxX <= MaxX && inner.MinZ >= MinZ && inner.MaxZ <= MaxZ;
 
     /// <summary>The bounds between two corners given in either order.</summary>

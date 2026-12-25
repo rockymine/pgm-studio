@@ -4,7 +4,7 @@ namespace PgmStudio.Geom.Tests;
 
 /// <summary>
 /// <see cref="Polygon.CentresInside"/> answers a whole box a row at a time, and every rasterization of a shape
-/// reads it where it once asked <see cref="Polygon.PointInRing"/> cell by cell — so the two must agree on every
+/// reads it where it once asked <see cref="Polygon.Contains"/> cell by cell — so the two must agree on every
 /// cell, including the ones a vertex or an edge lands exactly on.
 /// </summary>
 public sealed class PolygonTests
@@ -38,7 +38,7 @@ public sealed class PolygonTests
         var disagree = new List<Column>();
         for (var z = minZ; z <= maxZ; z++)
             for (var x = minX; x <= maxX; x++)
-                if (inside[(z - minZ) * width + (x - minX)] != Polygon.PointInRing(x + 0.5, z + 0.5, ring))
+                if (inside[(z - minZ) * width + (x - minX)] != Polygon.Contains(ring, x + 0.5, z + 0.5))
                     disagree.Add((x, z));
 
         await Assert.That(inside.Length).IsEqualTo(width * (maxZ - minZ + 1));

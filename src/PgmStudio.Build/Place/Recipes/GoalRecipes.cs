@@ -42,7 +42,7 @@ public static class GoalRecipes
         var clay = TeamColours.Dyed(Blocks.StainedClay, ObjectiveDefaults.ControlPointColor);
         var square = ObjectiveFootprint.Centred(0, 0, point.Size, point.Size);
         var pad = square.Cells().Select(cell => (Column)cell).Where(cell => point.Shape != ControlPointShapes.Disc
-            || Ellipse.Holds(square.Width / 2.0, cell.Centre[0] - square.CenterX, cell.Centre[1] - square.CenterZ)).ToList();
+            || Ellipse.Contains(square.Width / 2.0, cell.Centre[0] - square.CenterX, cell.Centre[1] - square.CenterZ)).ToList();
         return new Stamp([
             StampPart.Of(StampParts.Pad, pad.Select(cell => new BlockPlace(cell.X, 0, cell.Z)), clay),
             StampPart.Of(StampParts.Air, pad.SelectMany(cell => Enumerable.Range(1, ObjectiveDefaults.ControlPointCaptureHeight - 1).Select(y => new BlockPlace(cell.X, y, cell.Z))), Blocks.Air),

@@ -18,10 +18,10 @@ public sealed class RectangleTests
     {
         var footprint = new Rectangle(10, 20, 14, 26);
 
-        await Assert.That(footprint.Covers(10, 20)).IsTrue();
-        await Assert.That(footprint.Covers(14, 26)).IsTrue();
-        await Assert.That(footprint.Covers(14.5, 26)).IsFalse();
-        await Assert.That(footprint.Covers(9.5, 20)).IsFalse();
+        await Assert.That(footprint.Contains(10, 20)).IsTrue();
+        await Assert.That(footprint.Contains(14, 26)).IsTrue();
+        await Assert.That(footprint.Contains(14.5, 26)).IsFalse();
+        await Assert.That(footprint.Contains(9.5, 20)).IsFalse();
 
         await Assert.That(new ColumnRect(10, 20, 14, 26).Contains(14, 26)).IsFalse();
     }
@@ -33,8 +33,8 @@ public sealed class RectangleTests
     {
         var room = new Rectangle(0.5, 0.5, 8.5, 8.5);
 
-        await Assert.That(room.Covers(0.5, 8.5)).IsTrue();
-        await Assert.That(room.Covers(0.4, 8.5)).IsFalse();
+        await Assert.That(room.Contains(0.5, 8.5)).IsTrue();
+        await Assert.That(room.Contains(0.4, 8.5)).IsFalse();
     }
 
     /// <summary>A volume's centre falls on a half-step whenever its span is odd, because both corners are
@@ -54,8 +54,8 @@ public sealed class RectangleTests
     public async Task A_rectangle_holds_one_whose_bounds_lie_within_its_own_edges_included()
     {
         var room = new Rectangle(-4.5, -4.5, 4.5, 4.5);
-        await Assert.That(room.Holds(new Rectangle(-4.5, 0, 0, 4.5))).IsTrue();
-        await Assert.That(room.Holds(new Rectangle(-4.5, 0, 0, 5))).IsFalse();
+        await Assert.That(room.Contains(new Rectangle(-4.5, 0, 0, 4.5))).IsTrue();
+        await Assert.That(room.Contains(new Rectangle(-4.5, 0, 0, 5))).IsFalse();
     }
 
     /// <summary>Two corners given in any order span the same bounds.</summary>

@@ -48,7 +48,7 @@ internal static class Tunnel
             for (var course = (int)floor; course < top; course++)
             {
                 var over = course + 0.5 - axis;
-                if (!cutting && over > 0 && !Ellipse.Holds(breathing, hit.Distance, over)) break;
+                if (!cutting && over > 0 && !Ellipse.Contains(breathing, hit.Distance, over)) break;
                 air.Add((x, course, z));
             }
         }

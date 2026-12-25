@@ -120,7 +120,7 @@ public static class RingBend
         Math.Sin(x / 13.7 + seed) * Math.Sin(z / 21.3 + seed * 1.7);
 
     private static bool Inside(double x, double z, IReadOnlyList<double[]> ring) =>
-        Polygon.PointInRing(x, z, ring);
+        Polygon.Contains(ring, x, z);
 
     private static double Round(double at) => Math.Round(at, 1);
 }
