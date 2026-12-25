@@ -741,6 +741,10 @@ server's backups.
 
 ## The remainder: work no concept above has claimed
 
+- [ ] **RP184 — A block in the sky hides the ground under it from `ground painted`.** `Relations.GroundPainted` judges the
+      topmost block of each column, so a goal's marker takes its columns out of the count: 14 blocks fewer on the spec
+      `map-bowl-ctw` and 28 on `sonnet55c-quarterhold` once markers over even goals are 4 wide. Judge the topmost block of
+      the ground. The task that takes things in the air out of the ground may settle it.
 - [ ] **WS109 — The ten small shapes of a ground are measures.** `GroundArtefacts` finds holes, lone blocks, spur tips, indents,
       ridges, trenches, fingers, gullies, straight edges and even stairs, and only its text and its picture ask for them. Lips
       and flat faces already stand in `GroundJoins`. Move the ten beside them once a criterion asks for one, so that a verdict and the

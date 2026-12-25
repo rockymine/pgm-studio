@@ -3,7 +3,7 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Build.Tests;
 
-/// <summary>The sky markers of a mirrored board hang over images of each other, for goals stated for every team and for one on the centre.</summary>
+/// <summary>The sky marker of a goal sits on the middle of it, and the markers of a mirrored board hang over images of each other.</summary>
 public sealed class MarkerImageTests
 {
     private static readonly FoldMode[] Modes =
@@ -19,9 +19,10 @@ public sealed class MarkerImageTests
         var fold = new Fold(mode, 0, 0);
         var goals = Enumerable.Range(0, fold.Order).Select(k => fold.Image(ColumnRect.FromSize(12, 31, width, depth), k)).ToList();
 
-        var markers = goals.Select(goal => Columns(MarkerSeat.Over(fold, goal, goals))).ToList();
+        var markers = goals.Select(goal => Columns(MarkerSeat.Over(goal))).ToList();
 
-        await Assert.That(markers[0]).IsEqualTo(ColumnRect.FromSize(12 + (width - 1) / 2 - 1, 31 + (depth - 1) / 2 - 1, 3, 3));
+        await Assert.That((markers[0].Width, markers[0].Depth)).IsEqualTo((width % 2 == 0 ? 4 : 3, depth % 2 == 0 ? 4 : 3));
+        await Assert.That(markers[0].Centre).IsEqualTo(goals[0].Centre);
         foreach (var k in Enumerable.Range(0, fold.Order)) await Assert.That(markers[k]).IsEqualTo(fold.Image(markers[0], k));
     }
 
@@ -39,7 +40,7 @@ public sealed class MarkerImageTests
         var fold = new Fold(mode, 0, centerZ);
         var goal = ColumnRect.FromSize(minX, minZ, width, depth);
 
-        var marker = Columns(MarkerSeat.Over(fold, goal, [goal]));
+        var marker = Columns(MarkerSeat.Over(goal));
 
         await Assert.That((marker.Width, marker.Depth)).IsEqualTo((width % 2 == 0 ? 4 : 3, depth % 2 == 0 ? 4 : 3));
         await Assert.That(marker.Centre).IsEqualTo(goal.Centre);
