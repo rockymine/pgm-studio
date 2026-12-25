@@ -23,7 +23,7 @@ internal static class Scatter
     {
         var change = new double[view.E.Length];
         var drawn = view.Area.Drawn;
-        if (!view.Is(ShapeKind.Area) || drawn.Bounds is not { } bounds) return change;
+        if (!view.Is(ShapeKind.Area) || drawn.Reach is not { } bounds) return change;
         var count = spec.Count ?? ModifierDefaults.LumpsCount;
         var across = spec.Across ?? ModifierDefaults.LumpsAcross;
         var heights = spec.Heights ?? ModifierDefaults.LumpsHeights;

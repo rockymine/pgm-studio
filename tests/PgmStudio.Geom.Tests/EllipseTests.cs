@@ -48,4 +48,22 @@ public sealed class EllipseTests
     [Test]
     public async Task The_radius_of_an_area_is_the_one_of_the_circle_that_covers_it() =>
         await Assert.That(Ellipse.RadiusOf(9 * Math.PI)).IsEqualTo(3).Within(1e-12);
+
+    [Test]
+    public async Task A_turned_ellipse_touches_every_side_of_its_bounds()
+    {
+        var ellipse = new Ellipse(14, 6, 9, 3, 30);
+        var rim = Enumerable.Range(0, 3600).Select(tenth => tenth * Math.PI / 1800).Select(angle =>
+        {
+            var (along, across) = (9 * Math.Cos(angle), 3 * Math.Sin(angle));
+            var turn = Math.PI / 6;
+            return (14 + along * Math.Cos(turn) - across * Math.Sin(turn), 6 + along * Math.Sin(turn) + across * Math.Cos(turn));
+        });
+        var round = Rectangle.Around(rim);
+
+        await Assert.That(ellipse.Bounds.MinX).IsEqualTo(round.MinX).Within(1e-4);
+        await Assert.That(ellipse.Bounds.MaxX).IsEqualTo(round.MaxX).Within(1e-4);
+        await Assert.That(ellipse.Bounds.MinZ).IsEqualTo(round.MinZ).Within(1e-4);
+        await Assert.That(ellipse.Bounds.MaxZ).IsEqualTo(round.MaxZ).Within(1e-4);
+    }
 }
