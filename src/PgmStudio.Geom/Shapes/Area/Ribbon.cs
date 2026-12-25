@@ -49,7 +49,6 @@ public static class Ribbon
         return left;
     }
 
-    // Averaged left-hand unit normal at centerline vertex i.
     private static (double Nx, double Nz) VertexNormal(IReadOnlyList<double[]> c, int i)
     {
         var n = c.Count;
