@@ -2498,7 +2498,7 @@ stone, and `/terrain/fluid-forms` the three channels as actual dug beds — so t
 library instead, each row drawn through the pass that builds it; a boulder's four shapes are labelled with
 the names the library's seeded boulders carry: Erratic, Shattered, Outcrop and Cairn. A stroke's **Material**, a
 channel's **Bed** and a boulder's **Stone** are each picked as a single block or a library pattern and copied
-onto the prop; and a material that is neither
+onto the prop; a material that is neither
 reads as **Custom**. **Seed** is offered only on the kinds that read one: a hand-built tree, a chest and a
 building build the same whatever it is. `POST /terrain/prop-preview` renders one
 on a flat sample patch with one ground, so a placed prop is drawn there whatever storey it names — and a building whose wings make no building is refused there with the same `HJ*`/`HP*`

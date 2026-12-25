@@ -46,8 +46,7 @@ public sealed class FluidSite
         return new FluidSettings([new FluidBody([.. columns.Select(column => column with { At = drawn.ToLocal(column.At) })], [.. shore.Select(at => at with { At = drawn.ToLocal(at.At) })], fluid.Bank)], fluid.FluidBlock,
             (x, z) => frame.ToMap((x, z)) is var at ? site.Around.SampleOf(at.X, at.Z) : default, [], dry)
         {
-            Bared = [.. here.Bared(columns.Where(column => fluid.Bank is null || column.Bed is null), here.carry.ToMap)
-                .Select(block => block with { X = drawn.ToLocal((block.X, block.Z)).X, Z = drawn.ToLocal((block.X, block.Z)).Z })],
+            Bared = [.. here.Bared(columns.Where(column => fluid.Bank is null || column.Bed is null), here.carry.ToMap, drawn.ToLocal)],
         };
     }
 
@@ -75,7 +74,7 @@ public sealed class FluidSite
         return new FluidSettings(bodies, Plain.FluidBlock, site.Around.SampleOf, here.Falls(water, bodies), [])
         {
             Bared = [.. here.Bared(bodies.SelectMany(body => body.Columns.Where(column => body.Bank is null || column.Bed is null)),
-                column => column)],
+                column => column, column => column)],
         };
     }
 
@@ -124,12 +123,14 @@ public sealed class FluidSite
         return at => (int)lines[StationOf(at)];
     }
 
-    private IEnumerable<LaidBlock> Bared(IEnumerable<FluidColumn> columns, Func<Column, Column> toMap) =>
+    private IEnumerable<LaidBlock> Bared(IEnumerable<FluidColumn> columns, Func<Column, Column> toMap, Func<Column, Column> toBody) =>
         from column in columns
         where column.Floor <= column.Line
         let at = toMap(column.At)
         where BlockRead.Of(site.World, at.X, column.Floor - 1, at.Z).Is(BlockTag.Surfacing)
-        select SoilOperations.Covered(site.World, at.X, column.Floor - 1, at.Z, byFluid: true);
+        let block = SoilOperations.Covered(site.World, at.X, column.Floor - 1, at.Z, byFluid: true)
+        let body = toBody(column.At)
+        select block with { X = body.X, Z = body.Z };
 
     private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<Column> Dry) Water() =>
         fluid.Shape == FluidShape.Basin ? (Basin(), []) : Dug();
