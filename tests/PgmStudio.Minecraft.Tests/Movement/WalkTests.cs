@@ -743,4 +743,13 @@ public sealed class WalkTests
         await Assert.That(board.Bridgeable.All(place => ceiling is not { } top || place.Y <= top)).IsTrue();
         await Assert.That(Walk.Between(At(board, (0, 0)), At(board, (14, 0)), board) is not null).IsEqualTo(reached);
     }
+
+    [Test]
+    public async Task A_bridge_takes_its_height_from_ground_under_the_ceiling()
+    {
+        var ground = Enumerable.Range(0, 15).Where(x => x is < 3 or > 11).Select(x => (x, 0, 0, x < 3 ? 9 : 59));
+        var board = WalkGround.OfBuilt(ground, [], [.. Enumerable.Range(3, 9).Select(x => (Column)(x, 0))], ceiling: 40);
+
+        await Assert.That(board.Bridgeable.Select(place => place.Y).Distinct()).IsEquivalentTo([10]);
+    }
 }

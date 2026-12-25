@@ -272,9 +272,9 @@ public sealed record WalkGround(
             if (!floor.TryGetValue(place.Cell, out var lowest) || place.Y < lowest) floor[place.Cell] = place.Y;
 
         var open = granted.Where(cell => !floor.ContainsKey(cell)).ToHashSet();
-        var bridgeable = Levelled(open, floor);
-        if (ceiling is { } top) bridgeable = [.. bridgeable.Select(place => place.Y > top ? place with { Y = top } : place)];
         var all = floor.Keys.Concat(open).ToHashSet();
+        var bridgeable = Levelled(open, ceiling is { } limit ? floor.Where(entry => entry.Value <= limit + Step.MaxWalk).ToDictionary() : floor);
+        if (ceiling is { } top) bridgeable = [.. bridgeable.Select(place => place.Y > top ? place with { Y = top } : place)];
         return new WalkGround(solid.Ground, bridgeable,
             all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(all), 1, water, solid.Clear, solid.Lifts)
         { Jumps = true, Solid = solid.Solid, Ceiling = ceiling };
