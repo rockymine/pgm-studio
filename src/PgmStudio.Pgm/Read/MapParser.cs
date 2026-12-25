@@ -714,17 +714,11 @@ public sealed partial class MapParser
         var monumentRef = wool.GetOrNull("monument");
         if (monumentRef is not null && monumentRef.Length > 0
             && BlockOf(monumentRef, regions, []) is { } referenced)
-            return (referenced, monumentRef);
+            return (referenced.At, monumentRef);
         return (new Vec3(0, 0, 0), null);
     }
 
-    /// <summary>The block a monument region names. A wool's <c>monument</c> is a region reference, and the
-    /// corpus points it at more than a bare <c>&lt;block&gt;</c>: a <c>union</c> of the blocks a team may
-    /// score at — any one of them wins, so the first is the one recorded — and a <c>mirror</c> of another
-    /// team's, which is the block reflected. A composite is walked to the first position it holds; null is a
-    /// region that names no block at all, which is a reference the document cannot answer rather than a
-    /// monument at the origin.</summary>
-    private static Vec3? BlockOf(string regionId, Dictionary<string, Region> regions, HashSet<string> seen)
+    private static (Vec3 At, bool IsBlock)? BlockOf(string regionId, Dictionary<string, Region> regions, HashSet<string> seen)
     {
         // A region may name itself through a chain; the set stops a cycle rather than the stack doing it.
         if (!seen.Add(regionId) || regions.GetValueOrDefault(regionId) is not { } region) return null;
@@ -732,7 +726,7 @@ public sealed partial class MapParser
         switch (region.Type)
         {
             case "block" or "point":
-                return new Vec3(Xml.Or0(region.PosX), Xml.Or0(region.PosY), Xml.Or0(region.PosZ));
+                return (new Vec3(Xml.Or0(region.PosX), Xml.Or0(region.PosY), Xml.Or0(region.PosZ)), region.Type == "block");
 
             case "union" or "intersect" or "complement":
                 foreach (var child in region.Children ?? [])
@@ -743,17 +737,32 @@ public sealed partial class MapParser
             case "mirror" when region.SourceId is { Length: > 0 } mirrored && Xml.Or0(region.NormalY) == 0:
             {
                 if (BlockOf(mirrored, regions, seen) is not { } source) return null;
-                var (rx, rz) = Reflection.Point(source.X, source.Z,
-                    Xml.Or0(region.NormalX), Xml.Or0(region.NormalZ), Xml.Or0(region.OriginX), Xml.Or0(region.OriginZ));
-                return new Vec3(rx, source.Y, rz);
+                var plane = new HalfPlane(Xml.Or0(region.OriginX), Xml.Or0(region.OriginZ),
+                    Xml.Or0(region.NormalX), Xml.Or0(region.NormalZ));
+                return (Mirrored(source.At, plane, source.IsBlock), source.IsBlock);
             }
 
             case "translate" when region.SourceId is { Length: > 0 } moved:
-                return BlockOf(moved, regions, seen) + new Vec3(Xml.Or0(region.OffsetX), Xml.Or0(region.OffsetY), Xml.Or0(region.OffsetZ));
+                if (BlockOf(moved, regions, seen) is not { } origin) return null;
+                return (origin.At + new Vec3(Xml.Or0(region.OffsetX), Xml.Or0(region.OffsetY), Xml.Or0(region.OffsetZ)), origin.IsBlock);
 
             default:
                 return null;
         }
+    }
+
+    // A block is mirrored by its centre, where PGM tests it; a point is mirrored as it stands.
+    private static Vec3 Mirrored(Vec3 at, HalfPlane plane, bool isBlock)
+    {
+        if (!isBlock)
+        {
+            var (x, z) = plane.Image(at.X, at.Z);
+            return new Vec3(x, at.Y, z);
+        }
+        var centre = Column.Holding(at.X, at.Z).Centre;
+        var (imageX, imageZ) = plane.Image(centre[0], centre[1]);
+        var image = Column.Holding(imageX, imageZ);
+        return new Vec3(image.X, at.Y, image.Z);
     }
 
     // ── destroyables (DTM) + objective modes ────────────────────────────────────────

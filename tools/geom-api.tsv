@@ -305,7 +305,7 @@ GridBoundary.Turns(IReadOnlyDictionary<Column,int>,int)	O8	Every boundary cell m
 HalfPlane	out	A PGM half region seen from above: every point on the side its normal points to, the plane included.	
 HalfPlane.HoldsBlock(int,int)	out	Whether PGM holds the block column at x, z, tested at its centre.	
 HalfPlane.HoldsPoint(double,double)	out	Whether PGM holds the point, by its own arithmetic: unit normal, then n · p ≥ n · origin.	
-HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds a mirror region's.	
+HalfPlane.Image(double,double)	O7	The mirror image of a point across the plane, rounded as PGM rounds it; a zero normal leaves it.	
 HalfPlanes	out	A polygon on block corners cut into convex pieces PGM can state, holding exactly the blocks Polygon.CentresInside gives the same ring.	
 HalfPlanes.Cover(IReadOnlyList<(intX,intZ)>)	out	The convex pieces whose union holds the ring's blocks; empty for a ring with no area.	
 HalfPlanes.Margin	out	The distance, in steps of a block centre along a normal, every plane keeps from the nearest centre.	
@@ -404,8 +404,6 @@ RectilinearUnion.Difference(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>)
 RectilinearUnion.EnclosedVoids(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
 RectilinearUnion.Outlines(IReadOnlyList<ColumnRect>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
 RectilinearUnion.Rings(Columns)	O8	The rings round each connected part of columns, the outer one first and its holes after it.	
-Reflection	O7	The mirror image across an upright plane facing any way, as a PGM mirror region states one.	
-Reflection.Point(double,double,double,double,double,double)	O7	A point across the plane through (ox, oz) whose normal is (nx, nz); a zero normal leaves it.	
 RegionSpan	A3	The blocks a PGM region's bounds hold, on one axis or over a Rectangle.	
 RegionSpan.Blocks(Rectangle)	A3	The blocks a rectangle holds, max exclusive.	
 RegionSpan.Blocks(double,double)	A3	The first and last block between two bounds, in either order; empty when Last < First.	
