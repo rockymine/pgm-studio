@@ -37,39 +37,46 @@ public static class TerrainThemeScope
                     shapeTheme[(layer.Id!, s.Id)] = (tid, theme);
         IReadOnlyList<(string Name, TerrainTheme Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)];
 
-        var rules = RulesOf(layout, PlaceAreas.Of(placesJson));
-        var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
-
+        var places = PlaceAreas.Of(placesJson);
+        var waters = (layout?.Paint ?? []).Where(rule => !rule.Off && rule.Material is not null && WaterOf(rule.Near) is not null)
+            .Select(rule => rule.Id).ToList();
         var symmetry = layout.Fold();
         IReadOnlyList<Frame> frames = [default, .. symmetry.Copies];
         var images = symmetry.Order > 1 ? SketchRasterizer.GroundImages(layoutJson) : [];
-        CellPaint Plain(string layer, int x, int z) =>
-            images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
-        if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain);
 
-        // A theme saying its edges are the ground's is composed against the map default, which is the board's
-        // own answer to what its landmass looks like where it stops. Composed here rather than stored
-        // composed, because the same paint scoped onto a board with a different default takes that board's.
-        var cellToShape = SketchRasterizer.ShapeThemeOwners(layoutJson);
+        var cellToShape = shapeTheme.Count == 0 ? [] : SketchRasterizer.ShapeThemeOwners(layoutJson);
         // A shape stating what it is made of is that material whole, so no rule lays over it.
         var madeOf = MadeOfMaterial(layout);
-        PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
+        if (shapeTheme.Count > 0) PaintEnclosures(layoutJson, shapeTheme, madeOf, cellToShape);
+
+        MapPaint Laid(Func<string, double, IReadOnlySet<Column>>? wet)
+        {
+            var rules = RulesOf(layout, places, wet);
+            var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
+            CellPaint Plain(string layer, int x, int z) =>
+                images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
+            if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Waters = waters };
 
         var standing = layers.Where(layer => !layer.OfPiece && layer.Shapes.Any(StandsOnGround))
-            .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
-                .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
-                    new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
-                    shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
+                .ToDictionary(layer => layer.Id!, layer => (IReadOnlyDictionary<string, StandingShape>)layer.Shapes.Where(StandsOnGround)
+                    .DistinctBy(shape => shape.Id).ToDictionary(shape => shape.Id, shape => new StandingShape(
+                        new CellPaint(shapeTheme[(layer.Id!, shape.Id)].Theme, Name: MaterialName(shape.Id)),
+                        shape.HeightMode?.ToLowerInvariant() == HeightModes.Drape, SketchSolids.Is(shape))));
 
-        CellPaint Painted(IReadOnlyList<(string Shape, int Image)> owners, string layer, int x, int z)
-        {
-            if (owners is not [var owner, ..] || !shapeTheme.TryGetValue((layer, owner.Shape), out var theme)) return Plain(layer, x, z);
-            var stood = standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
-                ? new StoodOn(owner.Shape, Painted([.. owners.Where(under => !shapes.ContainsKey(under.Shape))], layer, x, z), shapes) : null;
-            return new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), owner.Image,
-                madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name, stood);
+            CellPaint Painted(IReadOnlyList<(string Shape, int Image)> owners, string layer, int x, int z)
+            {
+                if (owners is not [var owner, ..] || !shapeTheme.TryGetValue((layer, owner.Shape), out var theme)) return Plain(layer, x, z);
+                var stood = standing.TryGetValue(layer, out var shapes) && shapes.ContainsKey(owner.Shape)
+                    ? new StoodOn(owner.Shape, Painted([.. owners.Where(under => !shapes.ContainsKey(under.Shape))], layer, x, z), shapes) : null;
+                return new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), owner.Image,
+                    madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name, stood);
+            }
+            return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z))
+                { Waters = waters };
         }
-        return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z));
+
+        var paint = Laid(null);
+        return waters.Count > 0 ? paint with { Wetted = Laid } : paint;
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
@@ -107,11 +114,10 @@ public static class TerrainThemeScope
     /// <summary>What the build record calls the paint of a shape stating what it is made of.</summary>
     public static string MaterialName(string shapeId) => $"material:{shapeId}";
 
-    /// <summary>A layout's paint rules as the painter reads them, in order, with each <c>near</c> resolved to the
-    /// cells beside the modifier or the place of <paramref name="places"/> it names. A rule switched off, or one
-    /// whose material will not read, is left out; a layout stating none answers null.</summary>
+    /// <summary>The paint rules in order, or null where none is stated.</summary>
     public static IReadOnlyList<PaintRule>? RulesOf(SketchLayout? layout,
-                                                    IReadOnlyDictionary<string, MaskArea>? places = null)
+                                                    IReadOnlyDictionary<string, MaskArea>? places = null,
+                                                    Func<string, double, IReadOnlySet<Column>>? wet = null)
     {
         if (layout?.Paint is not { Count: > 0 } stated) return null;
         var rules = new List<PaintRule>();
@@ -124,7 +130,12 @@ public static class TerrainThemeScope
             List<Mask> masks = [new DepthMask(Math.Max(1, rule.Depth ?? 1))];
             if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
             if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
-            if (rule.Near is { } near
+            if (WaterOf(rule.Near) is { } water)
+            {
+                if (wet is null) continue;
+                masks.Add(new CellsMask(wet(water, Math.Max(0, rule.Near!.Width))));
+            }
+            else if (rule.Near is { } near
                 && CellsNear(layout, near, places ?? new Dictionary<string, MaskArea>()) is { } cells)
                 masks.Add(new CellsMask(cells));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
@@ -132,6 +143,8 @@ public static class TerrainThemeScope
         }
         return rules.Count == 0 ? null : rules;
     }
+
+    private static string? WaterOf(PaintNearJson? near) => near is { Fluid: { Length: > 0 } fluid } ? fluid : null;
 
     private static IReadOnlySet<Column> CellsNear(SketchLayout layout, PaintNearJson near, IReadOnlyDictionary<string, MaskArea> places)
     {

@@ -31,7 +31,7 @@
             <span class="geo-label">@SketchPaintRuleSet.NameOf(rule)
               @if (claim is { } claimed)
               {
-                <span class="stack-row__claim @(claimed.Columns == 0 ? "stack-row__claim--none" : null)">@SketchPaintRuleSet.ClaimText(claimed)</span>
+                <span class="stack-row__claim @(claimed is { Judged: true, Columns: 0 } ? "stack-row__claim--none" : null)">@SketchPaintRuleSet.ClaimText(claimed)</span>
               }
             </span>
             <StackRowTools Index="at" Count="Rules.Count" OnMove="step => Move(id, step)"

@@ -2219,6 +2219,14 @@ takes all the masked ground, and below it lays in patches a *Patch size* wide ov
 undo step and the Blocks overlay repaints. A rule naming a modifier is how a
 river's bank becomes sand.
 
+**Over the API a rule's `near` may name a fluid prop instead.** `{"fluid":"mere","width":0}` takes the columns the
+water of `mere` fills on every copy of it, and a `width` of 2 also the columns within 2 blocks of one. A width of 0
+is the bed of a basin. A channel or a pool digs its bed after the paint, so a width of 0 paints nothing on one, and a
+width of 1 or more shows on its shore. No bed or bank of a fluid is laid on a column such a rule holds.
+
+The water is read before the caves are cut, so water that reaches into a carved place is not painted there. The
+painted preview does not judge such a rule; its row reads *water, not previewed*.
+
 **The map default is the board's; the built-in is stone.** Every bucket of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and
 a bucket a theme leaves unbound resolves to stone rather than borrowing a finish it never asked for. The

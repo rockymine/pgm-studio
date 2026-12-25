@@ -46,12 +46,13 @@ public sealed record BlockPixelsDto(
 /// <param name="Rules">One entry per paint rule, in the order a column meets them.</param>
 public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRuleClaimDto> Rules);
 
-/// <summary>How much ground one paint rule takes on the surface seen from above.</summary>
-/// <param name="Rule">The rule's id.</param>
-/// <param name="Columns">The columns it lays.</param>
-/// <param name="Shadowed">The columns it meets where a rule before it lays instead.</param>
-/// <param name="Runs">The columns it lays as <c>[z, firstX, lastX, …]</c>, one run along X in a Z row each.</param>
-public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs);
+/// <summary>One paint rule's ground, seen from above.</summary>
+/// <param name="Rule">Which rule.</param>
+/// <param name="Columns">How many columns it takes.</param>
+/// <param name="Shadowed">How many it loses to earlier rules.</param>
+/// <param name="Runs">The taken columns as <c>[z, firstX, lastX, …]</c>.</param>
+/// <param name="Judged">False where the rule waits for water.</param>
+public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
 
 /// <summary>
 /// A built world as the solid runs of every column holding anything, which is what the 3-D preview meshes.
