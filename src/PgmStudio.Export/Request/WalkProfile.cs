@@ -136,6 +136,7 @@ public static class WalkProfile
     /// <summary>The unreached answer, for a route the ground does not join.</summary>
     public static string RenderUnreachable(WalkPlace from, WalkPlace to, string aim) =>
         $"ROUTE ({from.X}, {from.Z}) -> ({to.X}, {to.Z}) aim {aim}: unreachable\n";
+
     private static string Named(PieceId owner) =>
         owner.Image == 0 ? $"{owner.Kind} {owner.Unit}" : $"{owner.Kind} {owner.Unit}#{owner.Image}";
 }
