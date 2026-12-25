@@ -23,9 +23,8 @@ public static class StatementCriteria
 
     /// <summary>The observer spawns within two blocks of the middle line between the teams.</summary>
     public static readonly Criterion ObserverBetweenTeams = new("observer between teams", CriteriaGroups.Zones,
-        "The observer spawns at most 2 blocks off the middle line between the teams.", Subject.Map,
-        new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Least, MeasuredPlaces.MiddleLine), Severity.Complaint,
-        [Limit.Most(nameof(ObserverMost), ObserverMost, MeasureUnit.Blocks)]);
+        "The observer spawns at most 2 blocks off the middle line between the teams.", Subject.Map, null, Severity.Complaint,
+        [Limit.Most(nameof(ObserverMost), ObserverMost, MeasureUnit.Blocks)], Relation: "observerBetweenTeams");
 
     /// <summary>Every statement criterion, each a complaint.</summary>
     public static readonly IReadOnlyList<Criterion> All = [ObserverStated, PointNamed, ObserverAtHeight, ObserverBetweenTeams];
