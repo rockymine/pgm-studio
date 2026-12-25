@@ -36,7 +36,7 @@ public static class ResourceRenewables
             var blocks = resourceBlocks.Where(b => b.Type == type).Select(b => (b.X, b.Y, b.Z)).ToList();
             if (blocks.Count == 0) continue;
             // Only ore that sits in a spawn is a renewable candidate; ignore the rest (ambiguous intent).
-            if (!blocks.Any(b => spawns.Any(s => s.Box.Contains(b.X, b.Z)))) continue;
+            if (!blocks.Any(b => spawns.Any(s => RegionSpan.Contains(s.Box, new Column(b.X, b.Z))))) continue;
 
             var slug = type.Replace("_block", "");   // iron / gold / diamond
             var material = type.Replace('_', ' ');    // iron block / gold block / diamond block

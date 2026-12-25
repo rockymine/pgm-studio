@@ -49,6 +49,26 @@ public sealed class ResourceRenewablesTests
         await Assert.That(m.Renewables.Count).IsEqualTo(0);
     }
 
+    // ── ore only touching a spawn from outside → no renewable, full protection stands ──
+    [Test]
+    [Arguments(10, 0)]
+    [Arguments(0, 10)]
+    public async Task Ore_past_the_far_edge_of_a_spawn_is_outside_it(int x, int z)
+    {
+        var m = WithSpawns();
+        SpawnOreProtection.State(m, ResourceRenewables.Apply(m, [("iron_block", x, 8, z)]));
+        await Assert.That(m.Renewables).IsEmpty();
+        await Assert.That(m.ApplyRules.Count(r => r.BlockFilter == "never")).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task Ore_in_the_last_block_of_a_spawn_is_inside_it()
+    {
+        var m = WithSpawns();
+        SpawnOreProtection.State(m, ResourceRenewables.Apply(m, [("iron_block", 9, 8, 9)]));
+        await Assert.That(m.Renewables.Count).IsEqualTo(1);
+    }
+
     // ── ore in spawns → reuse spawns + relax protection ──
     [Test]
     public async Task Iron_in_spawns_reuses_spawns_and_relaxes_protection()
