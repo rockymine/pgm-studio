@@ -38,6 +38,6 @@ public class StatedOutline
     /// <summary>The handles of a polygon's curved edges, by the index of the vertex.</summary>
     [JsonPropertyName("controls"), JsonPropertyOrder(-1)] public Dictionary<string, OutlineControl>? Controls { get; set; }
 
-    /// <summary>Degrees an ellipse is turned from east toward south.</summary>
+    /// <summary>Degrees an ellipse or a solid is turned from east toward south.</summary>
     [JsonPropertyName("turn")] public double? Turn { get; set; }
 }

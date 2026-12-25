@@ -1582,6 +1582,7 @@ public static class SketchRasterizer
     private static double[][] PointsOf(SketchShape s)
     {
         var vertices = s.Vertices ?? [];
+        if (vertices.Any(vertex => vertex is not { Length: >= 2 })) return [];
         return s.AnchorHeights is { } heights && heights.Length == vertices.Length
             ? [.. vertices.Zip(heights, (vertex, height) => new[] { vertex[0], vertex[1], height })]
             : [.. vertices.Select(vertex => new[] { vertex[0], vertex[1] })];

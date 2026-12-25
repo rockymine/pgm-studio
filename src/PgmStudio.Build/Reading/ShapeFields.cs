@@ -33,7 +33,7 @@ public static class ShapeFields
     private static readonly string[] Standing = [ShapeKinds.Box, ShapeKinds.Cylinder];
 
     /// <summary>The rows a shape has to pass before anything may walk its points and handles.</summary>
-    public static IReadOnlyList<FieldRow<DrawnShape>> Paired { get; } =
+    internal static IReadOnlyList<FieldRow<DrawnShape>> Paired { get; } =
     [
         Of<double?>("vertices", "numbers in a point", SketchRules.DrawsNothing, new NumberIn("numbers", Least: 2),
             shape => Pointed.Contains(shape.Type) ? shape.Vertices?.Select(point => (double?)(point?.Length ?? 0)).DefaultIfEmpty().Min() : null,

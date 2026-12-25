@@ -337,6 +337,7 @@ public sealed class SketchSide
 }
 
 /// <summary>One shape: a stated outline or a solid, with its set-algebra role.</summary>
+[JsonSchemaFlatten]
 public sealed class SketchShape : StatedOutline
 {
     /// <summary>What the group lists and the theme scope names this shape by.</summary>

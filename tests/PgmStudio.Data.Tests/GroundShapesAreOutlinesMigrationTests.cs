@@ -2,7 +2,7 @@ using PgmStudio.Migrations;
 
 namespace PgmStudio.Data.Tests;
 
-/// <summary><c>M0128</c> names a ground shape's circle an ellipse and its lasso a polygon, and changes no other circle of a document.</summary>
+/// <summary><c>M0128</c> names a ground shape's circle an ellipse and its lasso a polygon, in a layout and in a refinement, and no other circle of either.</summary>
 [NotInParallel]
 public sealed class GroundShapesAreOutlinesMigrationTests
 {
@@ -14,8 +14,18 @@ public sealed class GroundShapesAreOutlinesMigrationTests
         {"layers":[{"id":"a","type":"circle","layout":{"shapes":[{"id":"r","type":"ellipse","center_x":1,"center_z":2,"radius":3},{"id":"f","type":"polygon","vertices":[[0,0],[9,0],[4,8]]},{"id":"circle","type":"rectangle"}]}}],"notes":[{"type":"lasso"}]}
         """;
 
+    private const string Refinement = """
+        {"addLayers":[{"id":"circle","shapes":[{"id":"d","type":"circle","radius":4}]}],"addShapes":[{"id":"s","type":"lasso","layer":"ground"}],"shapePropsById":{"r":{"type":"circle"}},"shapePropsByHeight":{"9":{"type":"lasso"}},"modifiers":[{"id":"m","type":"circle"}]}
+        """;
+
+    private const string CarriedRefinement = """
+        {"addLayers":[{"id":"circle","shapes":[{"id":"d","type":"ellipse","radius":4}]}],"addShapes":[{"id":"s","type":"polygon","layer":"ground"}],"shapePropsById":{"r":{"type":"ellipse"}},"shapePropsByHeight":{"9":{"type":"polygon"}},"modifiers":[{"id":"m","type":"circle"}]}
+        """;
+
     [Test]
-    public async Task Ground_shapes_state_outline_words_and_a_second_run_changes_nothing()
+    [Arguments("sketch_layout_json", Layout, Carried)]
+    [Arguments("refinement_json", Refinement, CarriedRefinement)]
+    public async Task Ground_shapes_state_outline_words_and_a_second_run_changes_nothing(string kind, string stored, string carried)
     {
         await TestDb.ResetSchemaAsync();
         SchemaMigrator.MigrateDown(TestDb.ConnectionString, 127);
@@ -23,13 +33,13 @@ public sealed class GroundShapesAreOutlinesMigrationTests
         {
             long artifactId;
             await using (var db = TestDb.Connect())
-                artifactId = StoredDocumentRows.Artifact(db, "board", "sketch_layout_json", Layout);
+                artifactId = StoredDocumentRows.Artifact(db, "board", kind, stored);
 
             for (var run = 0; run < 2; run++)
             {
                 SchemaMigrator.MigrateUp(TestDb.ConnectionString, 128);
                 await using (var db = TestDb.Connect())
-                    await Assert.That(StoredDocumentRows.Data(db, artifactId)).IsEqualTo(Carried);
+                    await Assert.That(StoredDocumentRows.Data(db, artifactId)).IsEqualTo(carried);
                 SchemaMigrator.MigrateDown(TestDb.ConnectionString, 127);
             }
         }
