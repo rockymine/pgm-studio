@@ -817,11 +817,9 @@ painter reads off the drawn ground. `artefacts` judges the terraform, and a rive
 are none of them in it. `section` and `column` are the two that keep it, which is why every shipped roof fault
 was visible in a section and invisible from above.
 
-**`traversability` joins two cells only where the ground between them is ground rather than a wall.** A roof
-carries two clear blocks of headroom like any other surface, so an unbounded flood climbs a house and runs a
-route over it — a road blocked by a building reads as one whole component. The bound is `Step.MaxSlope`:
-more than five blocks of rise is a face a player goes round, not up, so a house, a cliff and a wall each stop
-the flood at their own foot while a bank, a ramp or a flight of steps still joins what it climbs between. A
+**`traversability` joins two places wherever a walk can go between them, whatever the rise.** A player carries
+blocks and pays for a climb, so a step of any height the clearance admits counts. The read asks whether a team
+can get to a goal at all, and `walk` says what the way costs. A
 bridged cell carries no height of its own and joins whatever it touches, which is what a build zone means.
 Which void columns are bridged is not the picture's own reading: `Pgm.Editability` answers
 it once, walking the apply rules first-answer-wins on the place scope — a bridge is placed, so a column only

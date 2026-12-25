@@ -20,8 +20,6 @@ public static class FacingWalls
     /// <summary>The share of tones alike from which a floor wears the ground beside it.</summary>
     public const double AlikeFloor = 0.25;
 
-    private const int Climb = 2;
-
     /// <summary>The walls of every piece that climbs and does not wear the ground beside it.</summary>
     /// <param name="space">What is read.</param>
     /// <param name="ground">The blocks that make a wall one of the land.</param>
@@ -45,7 +43,7 @@ public static class FacingWalls
     /// <param name="floor">The columns.</param>
     public static Walls? Of(VoxelWorld world, IReadOnlyDictionary<Column, int> surface, BlockGroup ground, IReadOnlyList<Column> floor)
     {
-        if (floor.Max(cell => surface[cell]) - floor.Min(cell => surface[cell]) < Climb) return null;
+        if (floor.Max(cell => surface[cell]) - floor.Min(cell => surface[cell]) < HeightDifference.ClimbingLeast) return null;
         var foot = floor.ToHashSet();
         var sides = floor.SelectMany(cell => Enum.GetValues<Side>().Select(side => (Inside: cell, Outside: cell.Toward(side), Side: side)))
             .Where(edge => !foot.Contains(edge.Outside)).ToList();
