@@ -36,8 +36,6 @@ public enum ModifierOp
     /// <summary>A bed cut along a line that never climbs, holding water.</summary>
     River,
 
-    /// <summary>A bowl cut into an area, holding water to a level.</summary>
-
     /// <summary>A route graded into the ground along a line.</summary>
     Road,
 
@@ -277,7 +275,6 @@ public static class ModifierDefaults
 
     /// <summary>How far past its stated bank that climb may run to meet higher ground, in blocks.</summary>
     public const double WaterBankReach = 12;
-
 
     public const double RoadGrade = 0.25;
     public const double RoadShoulder = 4;

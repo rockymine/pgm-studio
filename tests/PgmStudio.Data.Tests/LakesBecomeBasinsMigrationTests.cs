@@ -8,15 +8,19 @@ namespace PgmStudio.Data.Tests;
 public sealed class LakesBecomeBasinsMigrationTests
 {
     private const string Layout = """
-        {"modifiers":[{"id":"mere","op":"lake","level":9,"depth":3,"bed_material":{"kind":"solid","id":12},"mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":8,"rz":6}],"mirror":false}},
-                      {"id":"tarn","op":"lake","mask":{"areas":[{"kind":"ellipse","at":[20.5,0.5],"rx":4,"rz":4}],"mirror":false}}],
+        {"modifiers":[
+           {"id":"mere","name":"The mere","op":"lake","level":9,"depth":3,"bed_material":{"kind":"solid","id":12},"mask":{"areas":[{"kind":"ellipse","at":[-24,0],"rx":8,"rz":6}],"mirror":true}},
+           {"id":"tarn","op":"lake","bed_material":{"kind":"solid","id":12},"mask":{"areas":[{"kind":"ellipse","at":[20.5,0.5],"rx":4,"rz":4}],"mirror":false}},
+           {"id":"dry","op":"lake","off":true,"level":9,"mask":{"areas":[{"kind":"ellipse","at":[0,10],"rx":4,"rz":4}],"mirror":true}},
+           {"id":"fed","op":"lake","level":9,"mask":{"areas":[{"kind":"ellipse","at":[0,-10],"rx":4,"rz":4}],"mirror":true}},
+           {"id":"beck","op":"river","mask":{"areas":[{"kind":"line","points":[[0,-10],[30,-10]],"width":3}]}}],
          "paint":[{"id":"edge","material":{"kind":"solid","id":13},"near":{"modifier":"mere","width":2}}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":10}],"groups":[]}}]}
         """;
 
     [Test]
-    public async Task A_lake_becomes_a_crater_and_a_basin_at_its_level_and_a_second_run_changes_nothing()
+    public async Task A_lake_becomes_a_crater_with_its_water_and_a_second_run_changes_nothing()
     {
         await TestDb.ResetSchemaAsync();
         SchemaMigrator.MigrateDown(TestDb.ConnectionString, 126);
@@ -31,16 +35,21 @@ public sealed class LakesBecomeBasinsMigrationTests
             await using (var db = TestDb.Connect())
                 carried = StoredDocumentRows.Data(db, artifactId);
             var layout = JsonNode.Parse(carried)!;
-            var modifiers = layout["modifiers"]!.AsArray();
+            var modifiers = layout["modifiers"]!.AsArray().ToDictionary(modifier => (string)modifier!["id"]!, modifier => modifier!);
             var basins = layout["dressing"]!["props"]!.AsArray();
             var paint = layout["paint"]!.AsArray();
 
-            await Assert.That(modifiers.Select(modifier => (string)modifier!["op"]!)).IsEquivalentTo(["crater", "crater"]);
-            await Assert.That((double)modifiers[0]!["floor"]!).IsEqualTo(6);
-            await Assert.That((double)modifiers[0]!["mask"]!["areas"]![0]!["rx"]!).IsEqualTo(20);
-            await Assert.That(basins.Select(basin => (string)basin!["id"]!)).IsEquivalentTo(["mere-water", "tarn-water"]);
+            await Assert.That(modifiers.Keys).IsEquivalentTo(["mere", "tarn", "tarn-water", "dry", "fed", "fed-water", "beck"]);
+            await Assert.That((double)modifiers["mere"]["floor"]!).IsEqualTo(6);
+            await Assert.That((double)modifiers["mere"]["mask"]!["areas"]![0]!["rx"]!).IsEqualTo(20);
+            await Assert.That((string)modifiers["mere"]["name"]!).IsEqualTo("The mere");
+            await Assert.That((bool)modifiers["dry"]["off"]!).IsTrue();
+
+            await Assert.That(basins.Select(basin => (string)basin!["id"]!)).IsEquivalentTo(["mere-water"])
+                        .Because("a pond mirrored by nothing, or met by a river, is a coast");
             await Assert.That((double)basins[0]!["level"]!).IsEqualTo(8);
-            await Assert.That((double)basins[1]!["level"]!).IsEqualTo(8).Because("the ground round it stands at 10, so the lake stood at 9");
+            await Assert.That((double)modifiers["tarn-water"]["level"]!).IsEqualTo(9).Because("the ground round it stands at 10");
+            await Assert.That((int)modifiers["tarn-water"]["bed_material"]!["id"]!).IsEqualTo(12);
             await Assert.That(paint.Select(rule => (string)rule!["near"]!["fluid"]!)).IsEquivalentTo(["mere-water", "mere-water"]);
             await Assert.That((string)paint[0]!["id"]!).IsEqualTo("mere-water-bed");
 

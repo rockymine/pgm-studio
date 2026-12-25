@@ -39,7 +39,6 @@ public static class ModifierOps
     /// <summary>A River: a bed cut along a line that never climbs, holding water.</summary>
     public const string River = "river";
 
-
     /// <summary>A Road: a route graded into the ground along a line.</summary>
     public const string Road = "road";
 
