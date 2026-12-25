@@ -21,7 +21,7 @@ public static class ApproachWalls
         ColumnRect box, int topY, bool chestOnMinFace, PieceId wallStamp, Func<int, PieceId> chestStamp)
     {
         var thinAlongX = box.Width <= box.Depth;
-        var (middleX, middleZ) = ((int)box.CenterX, (int)box.CenterZ);
+        var (middleX, middleZ) = ((int)box.CentreX, (int)box.CentreZ);
         var wall = thinAlongX
             ? new WallStructure([[middleX, box.MinZ], [middleX, box.MaxZ]], topY, wallStamp)
             : new WallStructure([[box.MinX, middleZ], [box.MaxX, middleZ]], topY, wallStamp);

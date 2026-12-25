@@ -12,25 +12,25 @@ public static class Polyline
 {
     private const double EndTolerance = 1e-9;
 
-    /// <summary>The nearest point on <paramref name="centerline"/>; under two points, everything is infinitely far.</summary>
-    public static PolylineHit Nearest(IReadOnlyList<double[]> centerline, double x, double z)
-        => Locate(centerline, x, z, out _);
+    /// <summary>The nearest point on <paramref name="centreline"/>; under two points, everything is infinitely far.</summary>
+    public static PolylineHit Nearest(IReadOnlyList<double[]> centreline, double x, double z)
+        => Locate(centreline, x, z, out _);
 
     /// <summary>As <see cref="Nearest"/>, and whether the point lies past either end of an open line.</summary>
-    internal static PolylineHit Locate(IReadOnlyList<double[]> centerline, double x, double z, out bool pastEnd)
+    internal static PolylineHit Locate(IReadOnlyList<double[]> centreline, double x, double z, out bool pastEnd)
     {
         pastEnd = false;
-        if (centerline.Count < 2) return new PolylineHit(double.MaxValue, 0, 0, 1);
+        if (centreline.Count < 2) return new PolylineHit(double.MaxValue, 0, 0, 1);
 
         double best = double.MaxValue, bestArc = 0, walked = 0;
         var side = 1;
-        var last = centerline.Count - 2;
-        var closed = IsClosed(centerline);
-        var end = centerline[0];
+        var last = centreline.Count - 2;
+        var closed = IsClosed(centreline);
+        var end = centreline[0];
         for (var i = 0; i <= last; i++)
         {
             var start = end;
-            end = centerline[i + 1];
+            end = centreline[i + 1];
             double ax = start[0], az = start[1], bx = end[0], bz = end[1];
             double vx = bx - ax, vz = bz - az;
             var lengthSq = vx * vx + vz * vz;
@@ -53,16 +53,16 @@ public static class Polyline
     }
 
     /// <summary>Whether a polyline ends where it starts, so it has no ends.</summary>
-    public static bool IsClosed(IReadOnlyList<double[]> centerline)
-        => centerline.Count > 2 && Math.Abs(centerline[0][0] - centerline[^1][0]) < 1e-9
-                                && Math.Abs(centerline[0][1] - centerline[^1][1]) < 1e-9;
+    public static bool IsClosed(IReadOnlyList<double[]> centreline)
+        => centreline.Count > 2 && Math.Abs(centreline[0][0] - centreline[^1][0]) < 1e-9
+                                && Math.Abs(centreline[0][1] - centreline[^1][1]) < 1e-9;
 
     /// <summary>The total length of a polyline.</summary>
-    public static double Length(IReadOnlyList<double[]> centerline)
+    public static double Length(IReadOnlyList<double[]> centreline)
     {
         double total = 0;
-        for (var i = 0; i < centerline.Count - 1; i++)
-            total += Math.Sqrt(Sq(centerline[i + 1][0] - centerline[i][0]) + Sq(centerline[i + 1][1] - centerline[i][1]));
+        for (var i = 0; i < centreline.Count - 1; i++)
+            total += Math.Sqrt(Sq(centreline[i + 1][0] - centreline[i][0]) + Sq(centreline[i + 1][1] - centreline[i][1]));
         return total;
     }
 

@@ -17,7 +17,7 @@ public sealed record StatedRect(string Role, ColumnRect Rect, bool AlongX = fals
     (double X, double Z)? At = null, Columns? Covers = null)
 {
     /// <summary>Its middle over the plan.</summary>
-    public (double X, double Z) Middle => At ?? (Rect.CenterX, Rect.CenterZ);
+    public (double X, double Z) Middle => At ?? (Rect.CentreX, Rect.CentreZ);
 
     /// <summary>How many columns it covers.</summary>
     public int Covered => Covers?.Count ?? Rect.Width * Rect.Depth;

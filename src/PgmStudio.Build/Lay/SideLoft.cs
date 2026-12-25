@@ -79,7 +79,7 @@ public static class SideLoft
     public const double ShelfLeast = 0.3, ShelfMost = 0.7;
 
     /// <summary>The rungs of one side in order along the line, each from its edge out, with a shelf or without.</summary>
-    /// <param name="centerline">The line's dense curve, each point <c>[x, z]</c>.</param>
+    /// <param name="centreline">The line's dense curve, each point <c>[x, z]</c>.</param>
     /// <param name="halfWidth">Blocks from the line to its edge.</param>
     /// <param name="left">Whether the side is on the left of the line as drawn.</param>
     /// <param name="side">The setback and the rise the far points are drawn from.</param>
@@ -87,14 +87,14 @@ public static class SideLoft
     /// <param name="top">The course a column's ground tops at, null where none is.</param>
     /// <param name="laid">Whether a column is ground an earlier standing shape laid.</param>
     /// <param name="own">Whether a column is the line's own band.</param>
-    public static List<Shape> Rungs(IReadOnlyList<double[]> centerline, double halfWidth, bool left, SketchSide side,
+    public static List<Shape> Rungs(IReadOnlyList<double[]> centreline, double halfWidth, bool left, SketchSide side,
         Rng rng, Func<Column, int?> top, Func<Column, bool> laid, Func<Column, bool> own)
     {
         var rungs = new List<Rung>();
-        var length = Polyline.Length(centerline);
+        var length = Polyline.Length(centreline);
         if (length <= 0) return [];
         var climb = side.Dramatic ? DramaticClimb : Climb;
-        var line = Shape.Line(centerline, halfWidth);
+        var line = Shape.Line(centreline, halfWidth);
         var hand = left ? -1 : 1;
         var bays = Bays(line, hand, length);
 

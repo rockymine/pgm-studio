@@ -117,7 +117,7 @@ public sealed class RoomFramesTests
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 9, 9), footprint: null, shellBound: true, 4.5, 4.5, RoomFrames.EntryDoors([new(0, 0, 9, 0)], new ColumnRect(0, 0, 9, 9)), spawn: false, out _)!;
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ, frame.Pad.Size)).IsEqualTo((3, 3, 3));
         await Assert.That(frame.Pad.Shifted).IsFalse();
-        await Assert.That((frame.Pad.CenterX, frame.Pad.CenterZ)).IsEqualTo((4.5, 4.5));
+        await Assert.That((frame.Pad.CentreX, frame.Pad.CentreZ)).IsEqualTo((4.5, 4.5));
     }
 
     [Test]
@@ -137,7 +137,7 @@ public sealed class RoomFramesTests
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 8, 8), footprint: null, shellBound: true, 2, 2, RoomFrames.EntryDoors([new(0, 0, 8, 0)], new ColumnRect(0, 0, 8, 8)), spawn: false, out _)!;
         await Assert.That(frame.Pad.Shifted).IsTrue();
         await Assert.That((frame.Pad.MinX, frame.Pad.MinZ)).IsEqualTo((3, 3));
-        await Assert.That((frame.Pad.CenterX, frame.Pad.CenterZ)).IsEqualTo((4.0, 4.0));
+        await Assert.That((frame.Pad.CentreX, frame.Pad.CentreZ)).IsEqualTo((4.0, 4.0));
     }
 
     [Test]
@@ -145,7 +145,7 @@ public sealed class RoomFramesTests
     {
         var frame = RoomFrames.Resolve(new ColumnRect(0, 0, 10, 10), footprint: null, shellBound: true, 5, 2.5, RoomFrames.EntryDoors([FullTopEntry], new ColumnRect(0, 0, 10, 10)), spawn: false, out var raised)!;
         await Assert.That(raised.Select(finding => (finding.Key, finding.Refuses))).IsEquivalentTo([("WX3", false)]);
-        await Assert.That(frame.Pad.CenterX % 1).IsEqualTo(frame.Pad.CenterZ % 1);
+        await Assert.That(frame.Pad.CentreX % 1).IsEqualTo(frame.Pad.CentreZ % 1);
     }
 
     // ── WX6/WX7 — entries and door widths ───────────────────────────────────────────────────────────────

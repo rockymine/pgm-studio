@@ -247,7 +247,7 @@ public sealed class MaskArea
     public (double X, double Z) FromDrawn(double x, double z, Turn turn) => turn.About(x, z, _aboutX, _aboutZ);
 
     private static MaskArea FoldedBoard(Fold fold) =>
-        new(Field.Board, 1) { _folded = fold, _aboutX = fold.CenterX, _aboutZ = fold.CenterZ };
+        new(Field.Board, 1) { _folded = fold, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ };
 
     /// <summary>The bounds of the outline in blocks, a line's and an ellipse's widened by its scale; null for a board.</summary>
     public Rectangle? Bounds => _field switch
@@ -282,7 +282,7 @@ public sealed class MaskArea
             if (!fanned.Any(drawn.SameOutline)) fanned.Add(drawn);
             foreach (var turn in fold.Mode.Turns())
             {
-                var image = area.Image(turn, fold.CenterX, fold.CenterZ);
+                var image = area.Image(turn, fold.CentreX, fold.CentreZ);
                 if (bothWays) image = image.BothWays();
                 if (!fanned.Any(image.SameOutline)) fanned.Add(image);
             }

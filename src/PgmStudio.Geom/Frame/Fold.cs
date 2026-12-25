@@ -5,10 +5,11 @@ namespace PgmStudio.Geom;
 /// <summary>One board's symmetry: the one place the making of a map asks which orbit member stands for all, where
 /// images lie, how things turn.</summary>
 /// <param name="Mode">How the board repeats.</param>
-/// <param name="CenterX">The x of the symmetry centre.</param>
-/// <param name="CenterZ">The z of the symmetry centre.</param>
+/// <param name="CentreX">The x of the symmetry centre.</param>
+/// <param name="CentreZ">The z of the symmetry centre.</param>
 public sealed record Fold(
-    [property: JsonConverter(typeof(FoldModeConverter))] FoldMode Mode = FoldMode.None, double CenterX = 0, double CenterZ = 0)
+    [property: JsonConverter(typeof(FoldModeConverter))] FoldMode Mode = FoldMode.None,
+    [property: JsonPropertyName("centerX")] double CentreX = 0, [property: JsonPropertyName("centerZ")] double CentreZ = 0)
 {
     /// <summary>A board with no symmetry: every orbit is its one member.</summary>
     public static Fold None { get; } = new();
@@ -61,21 +62,21 @@ public sealed record Fold(
     public bool Reflects(int k) => ImageTurn(k).Reflects();
 
     /// <summary>The <paramref name="k"/>-th image of a point.</summary>
-    public (double X, double Z) Point(double x, double z, int k) => ImageTurn(k).About(x, z, CenterX, CenterZ);
+    public (double X, double Z) Point(double x, double z, int k) => ImageTurn(k).About(x, z, CentreX, CentreZ);
 
     /// <summary>Whether every image of a point lies within <paramref name="reach"/> of it on both axes.</summary>
     public bool HoldsNear(double x, double z, double reach) => Enumerable.Range(1, Order - 1).Select(k => Point(x, z, k))
         .All(image => Math.Abs(image.X - x) <= reach && Math.Abs(image.Z - z) <= reach);
 
     /// <summary>The <paramref name="k"/>-th image of a cell, as a cell.</summary>
-    public Column ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CenterX, CenterZ);
+    public Column ImageCell(int x, int z, int k) => ImageTurn(k).CellAbout(x, z, CentreX, CentreZ);
 
     /// <summary>The cell whose <paramref name="k"/>-th image is this one.</summary>
     public Column AuthoredCell(int x, int z, int k) => Enumerable.Range(0, Order).Select(other => ImageCell(x, z, other))
         .First(cell => ImageCell(cell.X, cell.Z, k) == (x, z));
 
     /// <summary>The <paramref name="k"/>-th image of a rectangle whose bounds are positions, unrounded.</summary>
-    public Rectangle Image(Rectangle rect, int k) => ImageTurn(k).RectAbout(rect, CenterX, CenterZ);
+    public Rectangle Image(Rectangle rect, int k) => ImageTurn(k).RectAbout(rect, CentreX, CentreZ);
 
     /// <summary>Where the <paramref name="k"/>-th image carries a rectangle of columns, as many columns as it holds.</summary>
     public ColumnRect Image(ColumnRect rect, int k) => ColumnRect.Around(

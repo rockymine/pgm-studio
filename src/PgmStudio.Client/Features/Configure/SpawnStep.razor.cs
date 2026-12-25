@@ -156,7 +156,7 @@ public partial class SpawnStep
     // centre, else the spawn centroid, else the origin.
     private (double X, double Z) MapMiddle()
     {
-        if (stated is not null) return (stated.CenterX, stated.CenterZ);
+        if (stated is not null) return (stated.CentreX, stated.CentreZ);
         var corners = islands.SelectMany(isl => isl.Ring()).Select(p => (p[0], p[1])).ToList();
         if (corners.Count > 0) return Rectangle.Around(corners).Centre;
         if (spawns.Count > 0) return (spawns.Average(s => s.X), spawns.Average(s => s.Z));

@@ -56,7 +56,7 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
         var name = DraftDiscard.SketchName;
         string? statedSlug = null;
         var hasFrame = false;
-        double width = DefaultWidth, depth = DefaultDepth, centerX = 0, centerZ = 0;
+        double width = DefaultWidth, depth = DefaultDepth, centreX = 0, centreZ = 0;
         var mode = DefaultMode;
         try
         {
@@ -69,8 +69,8 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
             if (root.TryGetProperty("depth", out var d) && d.ValueKind == JsonValueKind.Number) { depth = d.GetDouble(); hasFrame = true; }
             if (root.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String
                 && m.GetString() is { } mm && SymmetryModes.All.Contains(mm)) { mode = mm; hasFrame = true; }
-            if (root.TryGetProperty("centerX", out var cx) && cx.ValueKind == JsonValueKind.Number) { centerX = cx.GetDouble(); hasFrame = true; }
-            if (root.TryGetProperty("centerZ", out var cz) && cz.ValueKind == JsonValueKind.Number) { centerZ = cz.GetDouble(); hasFrame = true; }
+            if (root.TryGetProperty("centerX", out var cx) && cx.ValueKind == JsonValueKind.Number) { centreX = cx.GetDouble(); hasFrame = true; }
+            if (root.TryGetProperty("centerZ", out var cz) && cz.ValueKind == JsonValueKind.Number) { centreZ = cz.GetDouble(); hasFrame = true; }
         }
         catch { /* empty / invalid body → default name, no frame */ }
 
@@ -79,7 +79,7 @@ public sealed class SketchCreateEndpoint(MapRepository repo, MapArtifactStore ar
         await artifacts.SaveAsync(mapId, ArtifactKind.SketchLayoutJson, 
             Encoding.UTF8.GetBytes(LayoutText.Blank(hasFrame ? Math.Max(16, width) : null, Math.Max(16, depth))), ct);
         await artifacts.SaveAsync(mapId, ArtifactKind.MapIntentJson, JsonSerializer.SerializeToUtf8Bytes(
-            new MapIntent { Symmetry = new Fold(FoldModes.Asked(mode), centerX, centerZ) }, MapArtifactStore.Json), ct);
+            new MapIntent { Symmetry = new Fold(FoldModes.Asked(mode), centreX, centreZ) }, MapArtifactStore.Json), ct);
         await Send.OkAsync(new OriginatedDto(slug), ct);
     }
 }

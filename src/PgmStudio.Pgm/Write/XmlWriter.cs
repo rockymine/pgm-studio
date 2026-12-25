@@ -1148,7 +1148,7 @@ public static partial class XmlWriter
                 e = new XElement("cylinder"); Set(e, "base", C3(r.BaseX, r.BaseY, r.BaseZ)); Set(e, "radius", C(r.Radius));
                 if (r.Height is not null) Set(e, "height", C(r.Height)); break;
             case "circle":
-                e = new XElement("circle"); Set(e, "center", C2(r.CenterX, r.CenterZ)); Set(e, "radius", C(r.Radius)); break;
+                e = new XElement("circle"); Set(e, "center", C2(r.CentreX, r.CentreZ)); Set(e, "radius", C(r.Radius)); break;
             case "sphere":
                 e = new XElement("sphere"); Set(e, "origin", C3(r.OriginX, r.OriginY, r.OriginZ)); Set(e, "radius", C(r.Radius)); break;
             case "block":

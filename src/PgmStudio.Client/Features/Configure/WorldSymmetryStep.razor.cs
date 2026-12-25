@@ -25,10 +25,10 @@ public partial class WorldSymmetryStep
     private List<SymmetryModeDto> modes = new();
     private int islandCount;
     private string? primaryType;
-    private double detCenterX, detCenterZ;
+    private double detCentreX, detCentreZ;
 
     private string? selectedType;   // null = "no symmetry"
-    private double centerX, centerZ;
+    private double centreX, centreZ;
     private WorldCanvas? canvas;
 
     private string Slug => Wizard.Slug;
@@ -45,13 +45,13 @@ public partial class WorldSymmetryStep
         if (Wizard.Intent["symmetry"] is JsonObject sym)
         {
             selectedType = sym["mode"]?.GetValue<string>();
-            centerX = Num(sym, "centerX") ?? detCenterX;
-            centerZ = Num(sym, "centerZ") ?? detCenterZ;
+            centreX = Num(sym, "centerX") ?? detCentreX;
+            centreZ = Num(sym, "centerZ") ?? detCentreZ;
         }
         else
         {
             selectedType = primaryType;
-            centerX = detCenterX; centerZ = detCenterZ;
+            centreX = detCentreX; centreZ = detCentreZ;
             // A detection is confirmed by default; no detection leaves symmetry absent (= "no symmetry").
             if (primaryType is not null) WriteIntent();
         }
@@ -75,7 +75,7 @@ public partial class WorldSymmetryStep
         {
             var symmetry = await Http.GetFromJsonAsync<SymmetryDto>($"api/map/{Slug}/symmetry");
             modes = (symmetry?.Modes ?? []).OrderByDescending(m => m.Confidence).ToList();
-            if (symmetry?.Center is { } centre) { detCenterX = centre.Cx; detCenterZ = centre.Cz; }
+            if (symmetry?.Center is { } centre) { detCentreX = centre.Cx; detCentreZ = centre.Cz; }
             if (symmetry?.Primary is { } primary) primaryType = primary.Type;
         }
         catch { modes = new(); }
@@ -86,21 +86,21 @@ public partial class WorldSymmetryStep
 
     private async Task OnCanvasReady()
     {
-        if (canvas is not null) await canvas.SetSymmetryAsync(selectedType, centerX, centerZ);
+        if (canvas is not null) await canvas.SetSymmetryAsync(selectedType, centreX, centreZ);
     }
 
     private async Task Select(string? type)
     {
         selectedType = type;
         WriteIntent();
-        if (canvas is not null) await canvas.SetSymmetryAsync(selectedType, centerX, centerZ);
+        if (canvas is not null) await canvas.SetSymmetryAsync(selectedType, centreX, centreZ);
     }
 
-    private async Task OnCenter(double v, bool isX)
+    private async Task OnCentre(double v, bool isX)
     {
-        if (isX) centerX = v; else centerZ = v;
+        if (isX) centreX = v; else centreZ = v;
         WriteIntent();
-        if (canvas is not null) await canvas.SetSymmetryAsync(selectedType, centerX, centerZ);
+        if (canvas is not null) await canvas.SetSymmetryAsync(selectedType, centreX, centreZ);
     }
 
     // Confirmed symmetry → intent.symmetry (mode + centre); "no symmetry" removes the slice (generator
@@ -110,7 +110,7 @@ public partial class WorldSymmetryStep
         if (selectedType is null)
             Wizard.Intent.Remove("symmetry");
         else
-            Wizard.Intent["symmetry"] = new JsonObject { ["mode"] = selectedType, ["centerX"] = centerX, ["centerZ"] = centerZ };
+            Wizard.Intent["symmetry"] = new JsonObject { ["mode"] = selectedType, ["centerX"] = centreX, ["centerZ"] = centreZ };
         Wizard.MarkDirty();
     }
 

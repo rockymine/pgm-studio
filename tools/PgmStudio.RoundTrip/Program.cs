@@ -170,7 +170,7 @@ if (islandStudyIdx >= 0 && islandStudyIdx + 2 < args.Length)
         islandStudyIdx + 3 < args.Length && double.TryParse(args[islandStudyIdx + 3], out var studyTol) ? studyTol : 2.0);
 
 // --skeleton-study <regionDir> <map.xml> <outJson> [tolerance]: each island's simplified polygon plus its
-// centerline graph (thinning → merge junction blobs → anchor-aware prune using the map.xml objectives as
+// centreline graph (thinning → merge junction blobs → anchor-aware prune using the map.xml objectives as
 // fixed nodes) for studying lane structure and where objectives sit.
 var skelStudyIdx = Array.IndexOf(args, "--skeleton-study");
 if (skelStudyIdx >= 0 && skelStudyIdx + 3 < args.Length)
@@ -838,10 +838,10 @@ static async Task<int> RunMonumentSlices(string regionDir, string xmlDataPath, s
     Require(byMon.Count == monuments.Count, $"{monuments.Count} distinct monuments present");
     Require(byMon.All(g => g.Count() == PgmStudio.Analysis.Scan.MonumentSliceExtractor.CellsPerMonument), "every monument has exactly 45 cells");
 
-    var centers = back.Where(r => B(r["is_monument"])).ToList();
-    Require(centers.Count == monuments.Count, $"one centre cell per monument ({centers.Count})");
-    var centersAir = centers.Count(r => B(r["is_air"]));
-    Require(centersAir == monuments.Count, $"all {monuments.Count} monument blocks are air (got {centersAir})");
+    var centres = back.Where(r => B(r["is_monument"])).ToList();
+    Require(centres.Count == monuments.Count, $"one centre cell per monument ({centres.Count})");
+    var centresAir = centres.Count(r => B(r["is_air"]));
+    Require(centresAir == monuments.Count, $"all {monuments.Count} monument blocks are air (got {centresAir})");
 
     // Bedrock-below: the cell at (dx,dy,dz)=(0,-1,0) — authors' usual monument base.
     var below = back.Where(r => I(r["dx"]) == 0 && I(r["dy"]) == -1 && I(r["dz"]) == 0).ToList();
@@ -1492,9 +1492,9 @@ sealed class MonumentSliceRow
     [System.Text.Json.Serialization.JsonPropertyName("wool_color")] public string WoolColor { get; set; } = "";
     [System.Text.Json.Serialization.JsonPropertyName("monument_id")] public string MonumentId { get; set; } = "";
     [System.Text.Json.Serialization.JsonPropertyName("team")] public string Team { get; set; } = "";
-    [System.Text.Json.Serialization.JsonPropertyName("center_x")] public int CenterX { get; set; }
-    [System.Text.Json.Serialization.JsonPropertyName("center_y")] public int CenterY { get; set; }
-    [System.Text.Json.Serialization.JsonPropertyName("center_z")] public int CenterZ { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("center_x")] public int CentreX { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("center_y")] public int CentreY { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("center_z")] public int CentreZ { get; set; }
     [System.Text.Json.Serialization.JsonPropertyName("dx")] public int Dx { get; set; }
     [System.Text.Json.Serialization.JsonPropertyName("dy")] public int Dy { get; set; }
     [System.Text.Json.Serialization.JsonPropertyName("dz")] public int Dz { get; set; }
@@ -1515,7 +1515,7 @@ sealed class MonumentSliceRow
     public static MonumentSliceRow From(PgmStudio.Analysis.Scan.MonumentSliceCell c) => new()
     {
         Map = c.MapSlug, WoolId = c.WoolId, WoolColor = c.WoolColor, MonumentId = c.MonumentId, Team = c.Team,
-        CenterX = c.CenterX, CenterY = c.CenterY, CenterZ = c.CenterZ,
+        CentreX = c.CentreX, CentreY = c.CentreY, CentreZ = c.CentreZ,
         Dx = c.Dx, Dy = c.Dy, Dz = c.Dz, WorldX = c.WorldX, WorldY = c.WorldY, WorldZ = c.WorldZ,
         BlockId = c.BlockId, BlockData = c.BlockData, BlockName = c.BlockName,
         IsMonument = c.IsMonument, IsAir = c.IsAir,

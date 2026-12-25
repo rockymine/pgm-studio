@@ -155,6 +155,6 @@ public static class SpawnerGenerator
     public static (double X, double Z) Drop(Pt at)
     {
         var pad = SpawnPad.Marking(at)!.Value;
-        return (pad.CenterX, pad.CenterZ);
+        return (pad.CentreX, pad.CentreZ);
     }
 }

@@ -88,7 +88,7 @@ public static class Images
     {
         var (x, z) = AuthoredOf(iron, fold, k);
         var cube = fold.Image(RoomFrames.IronCube(x, z), k);
-        return iron with { X = cube.CenterX, Z = cube.CenterZ };
+        return iron with { X = cube.CentreX, Z = cube.CentreZ };
     }
 
     /// <summary>Where a room's marker on the <paramref name="k"/>-th image takes its pad, the image of the authored one's place.</summary>
@@ -102,7 +102,7 @@ public static class Images
 
     private static (double X, double Z) AuthoredOf(Pt image, Fold fold, int k)
     {
-        var (x, z) = fold.ImageTurn(k).Inverse().About(image.X, image.Z, fold.CenterX, fold.CenterZ);
+        var (x, z) = fold.ImageTurn(k).Inverse().About(image.X, image.Z, fold.CentreX, fold.CentreZ);
         return Column.OnHalves(x, z);
     }
 

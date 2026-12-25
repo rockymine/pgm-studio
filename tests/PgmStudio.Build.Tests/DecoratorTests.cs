@@ -44,9 +44,9 @@ public sealed class DecoratorTests
 
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props,
-        Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None, double centerX = 0, double centerZ = 0,
+        Func<int, int, KeepOut?>? keptClear = null, FoldMode symmetry = FoldMode.None, double centreX = 0, double centreZ = 0,
         (string Word, Columns Ground)? region = null)
-        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centerX, centerZ),
+        => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centreX, centreZ),
                Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
 
     /// <summary><b>A stroke is turned away by ground somebody drew, and by nothing else.</b> The keep-out mask
@@ -341,7 +341,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60);
         var placed = Decorator.Decorate(world, Context(top,
             [new RecipeProp { Id = "cut", X = 20, Z = 20, Seed = 5, Style = Copied() }],
-            symmetry: FoldMode.Rot90, centerX: 30, centerZ: 30));
+            symmetry: FoldMode.Rot90, centreX: 30, centreZ: 30));
         await Assert.That(placed.Trees).IsEqualTo(4);
         await Assert.That(placed.Declines).IsEmpty();
 
@@ -396,7 +396,7 @@ public sealed class DecoratorTests
         };
         var placed = Decorator.Decorate(world, Context(top,
             [new RecipeProp { Id = "cart", X = 20, Z = 20, Seed = 5, StyleKey = "cart", Style = cart }],
-            symmetry: FoldMode.Rot90, centerX: 30, centerZ: 30));
+            symmetry: FoldMode.Rot90, centreX: 30, centreZ: 30));
 
         await Assert.That(placed.Objects).IsEqualTo(4);
         await Assert.That(placed.Trees).IsEqualTo(0);
@@ -420,7 +420,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60);
         var cart = Cart([0, 0, 0, 5, 0]) with { Label = label };
         var placed = Decorator.Decorate(world, Context(top, [new RecipeProp { Id = "cart", X = 20, Z = 20, Style = cart }],
-            symmetry: FoldMode.Rot180, centerX: 30, centerZ: 30));
+            symmetry: FoldMode.Rot180, centreX: 30, centreZ: 30));
 
         await Assert.That(placed.Declines).IsEmpty();
         await Assert.That(placed.Placements.Select(claim => claim.Piece.Kind)).IsEquivalentTo([label, label]);
@@ -1193,7 +1193,7 @@ public sealed class DecoratorTests
             {
                 Id = "f", Points = [[0, 0], [40, 0], [40, 20], [0, 20]], Seed = 3,
                 Spec = new FloraSpec(CropShare: 0.8, Crops: [.. CropKinds.All], Ripeness: 0.6, Scale: 5),
-            }], symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
+            }], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
         var sown = 0;
         for (var x = 0; x < 40; x++)
@@ -1218,7 +1218,7 @@ public sealed class DecoratorTests
             {
                 Id = "f", Points = [[0, 0], [40, 0], [40, 20], [0, 20]],
                 Spec = new FloraSpec(Coverage: 1.0, CactusShare: 0.5), Seed = 7,
-            }], symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
+            }], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
         int Tall(int x, int z)
         {
@@ -1290,7 +1290,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top,
             [new ChestProp { Id = "loot", X = 10, Z = 12, Items = ABowAndArrows }],
-            symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
+            symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
         await Assert.That(world.GetBlock(10, 8, 12)).IsEqualTo((Blocks.Chest, 2));
@@ -1314,7 +1314,7 @@ public sealed class DecoratorTests
         foreach (var (x, z) in new[] { (10, 12), (29, 27) }) world.SetBlock(x, 17, z, Blocks.Planks);
         var tally = Decorator.Decorate(world, Context(top,
             [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
-            symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
+            symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
         await Assert.That(tally.Chests).IsEqualTo(2);
         await Assert.That(Chests(world).Keys).IsEquivalentTo(new BlockPlace[] { (10, 18, 12), (29, 18, 27) });
@@ -1323,7 +1323,7 @@ public sealed class DecoratorTests
         bare.SetBlock(10, 17, 12, Blocks.Planks);
         var refused = Decorator.Decorate(bare, Context(bareTop,
             [new ChestProp { Id = "deck", X = 10, Z = 12, Height = new Height.Absolute(18), Items = ABowAndArrows }],
-            symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
+            symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
         await Assert.That(refused.Chests).IsEqualTo(0);
         await Assert.That(bare.GetBlock(10, 18, 12).Id).IsEqualTo(Blocks.Air);
         await Assert.That(refused.Declines.Single().Rule).IsEqualTo(DressingRules.NoGround);
@@ -1334,7 +1334,7 @@ public sealed class DecoratorTests
     public async Task A_channel_cuts_a_bed_and_fills_it_with_water()
     {
         // The distinction water is built on: a path repaints the surface, water takes the surface *out*. So the
-        // centerline is water down through several courses, over a bed floor — not a single repainted block.
+        // centreline is water down through several courses, over a bed floor — not a single repainted block.
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top, [new FluidProp
         {
@@ -1399,7 +1399,7 @@ public sealed class DecoratorTests
         {
             Id = "canal", Points = [[2, 20], [58, 20]], Radius = 3, Depth = 2, Seed = 5, Shore = 0, Edge = 0,
             Bank = new SolidMaterial(Blocks.Sand),
-        }], symmetry: FoldMode.Rot180, centerX: 30, centerZ: 20));
+        }], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 20));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
         await Assert.That(lines.Distinct().Single()).IsEqualTo(12);
@@ -1471,7 +1471,7 @@ public sealed class DecoratorTests
             Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Shore = 4, Seed = 5,
         }]));
 
-        // The bed floor under the centerline is one of the bank's blocks.
+        // The bed floor under the centreline is one of the bank's blocks.
         await Assert.That(bank).Contains(world.GetBlock(20, 4, 20).Id);
         // A beach was laid: some grass columns off the water became bank material on the surface, and the water
         // itself is untouched grass nowhere near it.
@@ -1581,7 +1581,7 @@ public sealed class DecoratorTests
         [
             Channel(),
             new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 0.6, LilyShare: 0.5), Seed = 7 },
-        ], symmetry: FoldMode.Rot180, centerX: 20, centerZ: 20));
+        ], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
         var (open, padList) = Water(world, top);
         var pads = padList.ToHashSet();

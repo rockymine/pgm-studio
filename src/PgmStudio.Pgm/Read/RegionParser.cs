@@ -242,7 +242,7 @@ internal sealed class RegionParser
     {
         var c = Xml.Coords2(Xml.Get(elem, "center", "0,0"));
         var radius = double.Parse(Xml.Get(elem, "radius", "0"), CultureInfo.InvariantCulture);
-        var r = new Region { Id = regionId, Type = "circle", CenterX = Xml.Or0(c[0]), CenterZ = Xml.Or0(c[1]), Radius = radius };
+        var r = new Region { Id = regionId, Type = "circle", CentreX = Xml.Or0(c[0]), CentreZ = Xml.Or0(c[1]), Radius = radius };
         r.Bounds2d = Rectangle.Spanning(Xml.Or0(c[0]) - radius, Xml.Or0(c[1]) - radius, Xml.Or0(c[0]) + radius, Xml.Or0(c[1]) + radius);
         return r;
     }

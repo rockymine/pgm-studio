@@ -16,9 +16,9 @@ public sealed class SketchCentreTests
     [Arguments("mirror_x", 0, 0.5, false)]
     [Arguments("mirror_z", 0.5, 0, false)]
     public async Task A_centre_one_block_by_two_is_refused_where_the_copies_cannot_line_up(
-        string mirror, double centerX, double centerZ, bool refused)
+        string mirror, double centreX, double centreZ, bool refused)
     {
-        var layout = new TestBoard(mirror, centerX: centerX, centerZ: centerZ).Land(5, 5, 25, 15, 12).Layout();
+        var layout = new TestBoard(mirror, centreX: centreX, centreZ: centreZ).Land(5, 5, 25, 15, 12).Layout();
 
         var findings = SketchLayoutCheck.Check(layout.ToJson(), LayoutReading.Document)
             .Where(finding => finding.Rule == SketchRules.CentreSplitsBlocks).ToList();

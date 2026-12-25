@@ -26,8 +26,8 @@ public readonly record struct ColumnRect(int MinX, int MinZ, int MaxX, int MaxZ)
     public int LastX => MaxX - 1;
     /// <summary>The last column on the z axis, one before <see cref="MaxZ"/>.</summary>
     public int LastZ => MaxZ - 1;
-    public double CenterX => (MinX + MaxX) / 2.0;
-    public double CenterZ => (MinZ + MaxZ) / 2.0;
+    public double CentreX => (MinX + MaxX) / 2.0;
+    public double CentreZ => (MinZ + MaxZ) / 2.0;
 
     /// <summary>Its middle column, the lower of the two middle columns along a side of even span.</summary>
     public Column Centre => (MinX + (Width - 1) / 2, MinZ + (Depth - 1) / 2);

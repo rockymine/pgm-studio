@@ -25,8 +25,8 @@ public partial class SketchTool
     private string tool = "move";
     private string op = "add";
     private string mode = SymmetryModes.None;
-    private double centerX = 0;     // symmetry centre
-    private double centerZ = 0;
+    private double centreX = 0;
+    private double centreZ = 0;
     private bool mirrorOn = true;
     private bool shapesOn = false;
     private bool chunksOn = true;
@@ -669,14 +669,14 @@ public partial class SketchTool
         if (handle is not null) await handle.InvokeVoidAsync("setMode", picked);
     }
 
-    private async Task OnCenterX(double value)
+    private async Task OnCentreX(double value)
     {
-        if (handle is not null) await handle.InvokeVoidAsync("setCenter", value, centerZ);
+        if (handle is not null) await handle.InvokeVoidAsync("setCenter", value, centreZ);
     }
 
-    private async Task OnCenterZ(double value)
+    private async Task OnCentreZ(double value)
     {
-        if (handle is not null) await handle.InvokeVoidAsync("setCenter", centerX, value);
+        if (handle is not null) await handle.InvokeVoidAsync("setCenter", centreX, value);
     }
 
     /// <summary>The map's symmetry, announced by the bridge on a load and on an edit.</summary>
@@ -684,8 +684,8 @@ public partial class SketchTool
     public void OnSymmetry(string mirrorMode, double cx, double cz)
     {
         mode = mirrorMode;
-        centerX = cx;
-        centerZ = cz;
+        centreX = cx;
+        centreZ = cz;
         StateHasChanged();
     }
 

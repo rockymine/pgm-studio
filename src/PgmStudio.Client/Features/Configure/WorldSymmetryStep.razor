@@ -28,10 +28,10 @@
       <Section Title="Symmetry centre" Term="symmetry centre" Description="It starts at the detected centre." Writes>
         <div class="field-row">
           <Field Label="X">
-            <NumberField Value="centerX" ValueChanged="@(v => OnCenter(v, true))" Step="0.5" disabled="@(selectedType is null)" />
+            <NumberField Value="centreX" ValueChanged="@(v => OnCentre(v, true))" Step="0.5" disabled="@(selectedType is null)" />
           </Field>
           <Field Label="Z">
-            <NumberField Value="centerZ" ValueChanged="@(v => OnCenter(v, false))" Step="0.5" disabled="@(selectedType is null)" />
+            <NumberField Value="centreZ" ValueChanged="@(v => OnCentre(v, false))" Step="0.5" disabled="@(selectedType is null)" />
           </Field>
         </div>
       </Section>

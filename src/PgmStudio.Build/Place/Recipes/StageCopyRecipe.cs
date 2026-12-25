@@ -23,7 +23,7 @@ public static class StageCopyRecipe
 
         var signs = Signs(copy.Number, copy.Stage);
         var (holders, front) = (bounds.Strip(Side.South, 2).LastZ, bounds.Strip(Side.South, 3).LastZ);
-        var first = (int)(bounds.CenterX - 0.5) - (signs.Count - 1) / 2;
+        var first = (int)(bounds.CentreX - 0.5) - (signs.Count - 1) / 2;
         return new Stamp(
         [
             body,

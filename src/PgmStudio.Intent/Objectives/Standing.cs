@@ -71,10 +71,10 @@ public sealed class Standing
         (_log?.LaidBox(score.Stamp, StampParts.Floor, StampParts.Door, StampParts.Air) ?? score.Box).Expand(1);
 
     /// <summary>Where a player spawns: on the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : spawn.Point;
+    public Pt PointOf(SpawnIntent spawn) => PadIn(spawn.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : spawn.Point;
 
     /// <summary>Where a wool spawns: in the middle of the laid pad, or at the stated point.</summary>
-    public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MinY, pad.Footprint.CenterZ) : wool.Spawn;
+    public Pt PointOf(WoolIntent wool) => PadIn(wool.Stamp) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MinY, pad.Footprint.CentreZ) : wool.Spawn;
 
     /// <summary>The ground a spawn is protected on: the stated one, or the default room it was built as.</summary>
     public IReadOnlyList<RegionRing> ProtectionOf(SpawnIntent spawn) => ProtectionOf(spawn.Protection, spawn.Point, spawn.Stamp);

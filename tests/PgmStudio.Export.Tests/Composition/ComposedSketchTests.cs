@@ -76,7 +76,7 @@ public sealed class ComposedSketchTests
                 var piece = wool.Protection.Ground().Bounds;
                 await Assert.That(plan.Rects.Any(rect => rect.Rect.Scaled(plan.Cell) == piece)).IsTrue().Because($"the piece stays on the cells, {because}");
                 await Assert.That(frame.Wall).IsEqualTo(1).Because(because);
-                await Assert.That((frame.Pad.CenterX, frame.Pad.CenterZ)).IsEqualTo((wool.Spawn.X, wool.Spawn.Z)).Because(because);
+                await Assert.That((frame.Pad.CentreX, frame.Pad.CentreZ)).IsEqualTo((wool.Spawn.X, wool.Spawn.Z)).Because(because);
                 foreach (var side in frame.Doors.Select(door => door.Edge))
                 {
                     doors++;

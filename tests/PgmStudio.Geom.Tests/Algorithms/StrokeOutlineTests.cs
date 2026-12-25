@@ -12,7 +12,7 @@ public sealed class StrokeOutlineTests
     private static readonly double[][] BentLine = [[0, 0], [20, 0], [30, 20], [50, 24]];
 
     private static List<double[]> Band(IReadOnlyList<double[]> drawn, double radius, LineWidths? widths = null)
-        => StrokeOutline.Ring(Centerline.Of(drawn), radius, widths);
+        => StrokeOutline.Ring(Centreline.Of(drawn), radius, widths);
 
     // The band's width measured across the line at a given x — the distance between its two sides there.
     private static double WidthAcross(IReadOnlyList<double[]> ring, double x)
@@ -40,9 +40,9 @@ public sealed class StrokeOutlineTests
         // Offsetting each side by the same amount along its own segment normal narrows a corner to
         // width·cos(θ/2); averaging the two normals at the joint is what keeps a turn walkable.
         var ring = Band(BentLine, radius: 5);
-        var centerline = Centerline.Of(BentLine);
+        var centreline = Centreline.Of(BentLine);
 
-        foreach (var point in centerline)
+        foreach (var point in centreline)
         {
             var nearest = ring.Min(edge => Math.Sqrt(
                 (edge[0] - point[0]) * (edge[0] - point[0]) + (edge[1] - point[1]) * (edge[1] - point[1])));
@@ -72,11 +72,11 @@ public sealed class StrokeOutlineTests
     {
         // There is no curve to sample through two points, but a width that varies along the stroke needs
         // somewhere to vary: left at two, a taper reads only its two ends and comes out uniformly thin.
-        var centerline = Centerline.Of(StraightLine);
+        var centreline = Centreline.Of(StraightLine);
 
-        await Assert.That(centerline.Count).IsEqualTo(Centerline.SmoothSamples + 1);
-        await Assert.That(centerline[0]).IsEquivalentTo(StraightLine[0]);      // and the ends do not move
-        await Assert.That(centerline[^1]).IsEquivalentTo(StraightLine[1]);
-        await Assert.That(centerline.All(point => point[1] == 0)).IsTrue();
+        await Assert.That(centreline.Count).IsEqualTo(Centreline.SmoothSamples + 1);
+        await Assert.That(centreline[0]).IsEquivalentTo(StraightLine[0]);      // and the ends do not move
+        await Assert.That(centreline[^1]).IsEquivalentTo(StraightLine[1]);
+        await Assert.That(centreline.All(point => point[1] == 0)).IsTrue();
     }
 }

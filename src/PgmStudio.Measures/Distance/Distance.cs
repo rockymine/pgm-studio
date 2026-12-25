@@ -17,7 +17,7 @@ public static class Distance
     public static double Behind(StatedRect piece, StatedRect region, Fold mirror)
     {
         var (at, middle, centre) = LongerAlongZ(region)
-            ? (piece.Middle.Z, region.Middle.Z, mirror.CenterZ) : (piece.Middle.X, region.Middle.X, mirror.CenterX);
+            ? (piece.Middle.Z, region.Middle.Z, mirror.CentreZ) : (piece.Middle.X, region.Middle.X, mirror.CentreX);
         return Math.Abs(at - centre) - Math.Abs(middle - centre);
     }
 

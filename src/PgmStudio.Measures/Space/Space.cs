@@ -124,10 +124,10 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             .. Stated.Spawns.Select(spawn => At(Room(spawn.Stamp), PieceKinds.Spawn, spawn.Team, PlayRole.Start, Standing!.PointOf(spawn))),
             .. (Stated.Wools ?? []).Select(wool => At(Room(wool.Stamp), PieceKinds.WoolRoom, wool.Owner, PlayRole.Goal, Standing!.PointOf(wool))),
             .. (Stated.ControlPoints ?? []).Select(point => At(point.Stamp, PieceKinds.ControlPoint, "", PlayRole.Goal,
-                Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CenterX, pad.MaxY, pad.Footprint.CenterZ) : point.Anchor)),
+                Standing!.PadOf(point) is { } pad ? new Pt(pad.Footprint.CentreX, pad.MaxY, pad.Footprint.CentreZ) : point.Anchor)),
             .. (Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => At(post.Stamp, PieceKinds.FlagPost, flag.Team, PlayRole.Goal, post.At))),
             .. (Stated.ScoreBoxes ?? []).Select((score, index) => At(new PieceId(PieceKinds.ScoreBox, $"{index}", 0), PieceKinds.ScoreBox, score.Team, PlayRole.Score,
-                new Pt(score.Box.Footprint.CenterX, score.Box.MinY, score.Box.Footprint.CenterZ))),
+                new Pt(score.Box.Footprint.CentreX, score.Box.MinY, score.Box.Footprint.CentreZ))),
         ]);
 
     /// <summary>The block of each wool monument, with the team that brings its wool there.</summary>

@@ -51,11 +51,11 @@ public static class FluidBed
         IReadOnlyList<double[]> points, double radius, double depth, ChannelForm form, double edge, uint seed,
         LineEnds ends = LineEnds.Square)
     {
-        var centerline = Centerline.Of(points);
-        if (centerline.Count < 2 || radius <= 0 || depth <= 0) yield break;
+        var centreline = Centreline.Of(points);
+        if (centreline.Count < 2 || radius <= 0 || depth <= 0) yield break;
 
         var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed);
-        foreach (var (x, z, hit) in Shape.Line(centerline, radius + Math.Max(0, edge) + 1, ends: ends).Hits(reach))
+        foreach (var (x, z, hit) in Shape.Line(centreline, radius + Math.Max(0, edge) + 1, ends: ends).Hits(reach))
         {
             var here = WidthAt(form, radius, edge, x, z, hit, seed);
             if (here <= 0) continue;
@@ -79,12 +79,12 @@ public static class FluidBed
         LineEnds ends = LineEnds.Square)
     {
         if (shoreWidth <= 0) yield break;
-        var centerline = Centerline.Of(points);
-        if (centerline.Count < 2 || radius <= 0) yield break;
+        var centreline = Centreline.Of(points);
+        if (centreline.Count < 2 || radius <= 0) yield break;
 
         var scan = radius + Math.Max(0, edge) + shoreWidth + 1;
         var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed) + ShoreAt(shoreWidth, wander, hit, seed);
-        foreach (var (x, z, hit) in Shape.Line(centerline, scan, ends: ends).Hits(reach))
+        foreach (var (x, z, hit) in Shape.Line(centreline, scan, ends: ends).Hits(reach))
         {
             var halfWidth = WidthAt(form, radius, edge, x, z, hit, seed);
             if (hit.Distance <= halfWidth) continue;   // inside the fluid — that is the bed's, not the beach's

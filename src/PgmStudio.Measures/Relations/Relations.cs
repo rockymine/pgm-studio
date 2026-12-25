@@ -271,7 +271,7 @@ public static class Relations
     private static (double X, double Z, Reading Reading)? OffCentre(Space space, Subject subject)
     {
         if (Extent.Box(space.Record, subject) is not { Footprint: var own } box
-            || RoomFloor.Under(space.Record, Column.Holding(own.CenterX, own.CenterZ)) is not { } floor) return null;
+            || RoomFloor.Under(space.Record, Column.Holding(own.CentreX, own.CentreZ)) is not { } floor) return null;
         var (alongX, alongZ) = Distance.OffMiddle(floor, own);
         return (alongX, alongZ, new Reading(Where: [.. box.Blocks()],
             Says: $"{box.Width} by {box.Depth} over a floor {floor.Width} by {floor.Depth} at {floor.MinX},{floor.MinZ}..{floor.LastX},{floor.LastZ}, "

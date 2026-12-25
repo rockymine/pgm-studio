@@ -714,8 +714,8 @@ public sealed class SymmetryRow
 {
     [PrimaryKey, Column("map_id")] public long MapId { get; set; }
     [Column("status"), NotNull] public string Status { get; set; } = "unconfirmed";  // unconfirmed | confirmed | none
-    [Column("center_x")] public double? CenterX { get; set; }
-    [Column("center_z")] public double? CenterZ { get; set; }
+    [Column("center_x")] public double? CentreX { get; set; }
+    [Column("center_z")] public double? CentreZ { get; set; }
     [Column("primary_type")] public string? PrimaryType { get; set; }
     [Column("primary_confidence")] public double? PrimaryConfidence { get; set; }
     [Column("primary_user_override"), NotNull] public bool PrimaryUserOverride { get; set; }
