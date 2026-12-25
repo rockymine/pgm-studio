@@ -1428,7 +1428,7 @@ edit does. They run in this order:
   side stands exactly a block lower. It reads worst where a staircase beside it is wide, its rows repeating the
   crease's own steps; where one repeats for 3 rows or more, the lower half of the crease is jogged, the first row of
   the lower staircase rising onto the crease's height, so the straight line splits into two offset halves. It runs
-  twice over, so a half still 4 long splits again (`Build.Solve.StaircaseCreases`). A crease between narrow
+  twice over, so a half still 4 long splits again (`Build.Solve.StaircaseCreases` finds them, `EdgeShift` jogs them). A crease between narrow
   staircases, treads of one or two among lines of different lengths, is left: it reads as a slope.
 - **`fix staircases`.** A staircase whose rows repeat the same steps for 6 rows or more side by side reads as a
   block of stairs. Its steps slide a block downhill in blobs about 4 blocks across, wherever a smooth noise field over
