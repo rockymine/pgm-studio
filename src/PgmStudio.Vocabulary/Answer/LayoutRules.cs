@@ -147,13 +147,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string WoolSpawnSpread = "WL9";
 
-    /// <summary>The walking distance from a team's nearest wool to where its team's ground meets the build region between
-    /// the teams is not between 22 and 147 blocks.</summary>
-    /// <remarks>Move the <c>rect</c> of the nearest wool's room piece in <c>pieces</c> until its walking distance to
-    /// the build region is between 22 and 147 blocks.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
-    public const string WoolFrontDistance = "WL10";
-
     /// <summary>A gap beside a room piece is less than 14 blocks across toward the front line.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 14 blocks
     /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
@@ -213,9 +206,9 @@ public static class LayoutRules
     public const string WoolFrontRatio = "WL17";
 
     /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build region
-    /// between the teams is not between 25 and 130 blocks.</summary>
+    /// between the teams is more than 130 blocks.</summary>
     /// <remarks>Move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> until its walking distance to
-    /// the build region is between 25 and 130 blocks.</remarks>
+    /// the build region is at most 130 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string WoolRemoteness = "WL18";
 

@@ -54,10 +54,10 @@ public sealed class BoardGateTests
     }
 
     [Test]
-    public async Task The_wool_floor_binds_the_composer_alone_and_the_spawn_floor_a_drawn_map_too()
+    public async Task The_wool_floor_and_the_spawn_floor_bind_the_composer_and_a_drawn_map()
     {
         await Assert.That(BoardGate.Asked).Contains(LayoutCriteria.WoolOffCrossing).And.Contains(LayoutCriteria.SpawnFromCrossing);
-        await Assert.That(SketchMeasures.Asked).DoesNotContain(LayoutCriteria.WoolOffCrossing).And.Contains(LayoutCriteria.SpawnFromCrossing);
+        await Assert.That(SketchMeasures.Asked).Contains(LayoutCriteria.WoolOffCrossing).And.Contains(LayoutCriteria.SpawnFromCrossing);
     }
 
     [Test]
