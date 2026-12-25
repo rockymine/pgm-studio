@@ -106,7 +106,7 @@ public sealed class RegionBoxesTests
     {
         var registry = new Dictionary<string, Region>
         {
-            ["circle"] = new() { Id = "circle", Type = "circle", CenterX = 0, CenterZ = 0, Radius = 10 },
+            ["circle"] = new() { Id = "circle", Type = "circle", CentreX = 0, CentreZ = 0, Radius = 10 },
         };
 
         await Assert.That(RegionBoxes.FootprintXZ(registry, "circle").Count).IsEqualTo(0);

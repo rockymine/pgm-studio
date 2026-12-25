@@ -93,8 +93,8 @@ public sealed class MirrorCentreWorldTests
     }
 
     /// <summary>A board with a wool room, an even sized monument and a core.</summary>
-    private static TestBoard Furnished(string mirror, double centerX, double centerZ, Rectangle room) =>
-        new TestBoard(mirror, "Mirror Probe", centerX: centerX, centerZ: centerZ)
+    private static TestBoard Furnished(string mirror, double centreX, double centreZ, Rectangle room) =>
+        new TestBoard(mirror, "Mirror Probe", centreX: centreX, centreZ: centreZ)
             .Land(20, 4, 70, 40, 12)
             .Wool(room, new Pt((room.MinX + room.MaxX) / 2, 12, (room.MinZ + room.MaxZ) / 2), Side.North)
             .Monument(new DestroyableIntent { Name = "Monument", Style = "cube-4", Materials = "obsidian", Anchor = new Pt(48, 12, 14), Float = 4 })
@@ -114,8 +114,8 @@ public sealed class MirrorCentreWorldTests
     [Arguments("mirror_d2", 0.5, 0.5)]
     [Arguments("rot_90", 0, 0)]
     [Arguments("rot_90", 0.5, 0.5)]
-    public async Task Every_block_a_copy_stands_on_is_the_block_of_its_original(string mirror, double centerX, double centerZ) =>
-        await CopiesMatch(Furnished(mirror, centerX, centerZ, new Rectangle(24, 8, 40, 20)), mirror,
+    public async Task Every_block_a_copy_stands_on_is_the_block_of_its_original(string mirror, double centreX, double centreZ) =>
+        await CopiesMatch(Furnished(mirror, centreX, centreZ, new Rectangle(24, 8, 40, 20)), mirror,
             SeedFolder.House("spruce-roofed-stone-cottage"), new AuthoredWing([[44, 26], [50, 35]]));
 
     [Test]

@@ -81,9 +81,9 @@ internal static class BoardCompiler
 
     private static Pt Middle(ColumnRect house, int surface)
     {
-        var (x, z) = SpawnPad.IsGridLine(house.CenterX) && SpawnPad.IsGridLine(house.CenterZ)
-            ? (house.CenterX, house.CenterZ)
-            : (Column.Holding(house.CenterX, house.CenterZ).Centre[0], Column.Holding(house.CenterX, house.CenterZ).Centre[1]);
+        var (x, z) = SpawnPad.IsGridLine(house.CentreX) && SpawnPad.IsGridLine(house.CentreZ)
+            ? (house.CentreX, house.CentreZ)
+            : (Column.Holding(house.CentreX, house.CentreZ).Centre[0], Column.Holding(house.CentreX, house.CentreZ).Centre[1]);
         return new Pt(x, surface, z);
     }
 

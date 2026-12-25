@@ -139,7 +139,7 @@ public abstract class ScannedGoalStep<TGoal> : ComponentBase where TGoal : Scann
     private async Task AddManualAsync(ColumnRect drawn)
     {
         var goal = Placed(drawn);
-        (goal.AnchorX, goal.AnchorZ) = (drawn.CenterX, drawn.CenterZ);
+        (goal.AnchorX, goal.AnchorZ) = (drawn.CentreX, drawn.CentreZ);
         goal.Owner = TeamAt(goal.AnchorX, goal.AnchorZ);
         if (await ColumnFloor.RestingYAsync(Http, Slug, goal.AnchorX, goal.AnchorZ) is { } restingY)
         {

@@ -10,20 +10,18 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class Ribbon
 {
-    /// <summary>Offset <paramref name="centerline"/> by ±<paramref name="width"/>/2 into a closed ring (left
-    /// side forward, right side back). Per-vertex averaged normals keep corners ~<paramref name="width"/>
-    /// wide. Needs ≥2 points; fewer returns empty.</summary>
-    public static List<double[]> Uniform(IReadOnlyList<double[]> centerline, double width)
+    /// <summary>The closed ring half a width either side of a line; empty under two points.</summary>
+    public static List<double[]> Uniform(IReadOnlyList<double[]> centreline, double width)
     {
-        var n = centerline.Count;
+        var n = centreline.Count;
         if (n < 2) return [];
         var half = width / 2.0;
         var left = new List<double[]>(n);
         var right = new List<double[]>(n);
         for (var i = 0; i < n; i++)
         {
-            var (nx, nz) = VertexNormal(centerline, i);
-            var p = centerline[i];
+            var (nx, nz) = VertexNormal(centreline, i);
+            var p = centreline[i];
             left.Add([p[0] + nx * half, p[1] + nz * half]);
             right.Add([p[0] - nx * half, p[1] - nz * half]);
         }
@@ -32,20 +30,17 @@ public static class Ribbon
         return left;
     }
 
-    /// <summary>A variable-width, possibly asymmetric strip: each centerline point is offset outward by
-    /// <paramref name="leftOffset"/>[i] along its left normal and <paramref name="rightOffset"/>[i] along its
-    /// right normal. Lets a strip taper and its outline jitter (an organic hull, not a clean rectangle). The
-    /// offset lists must match the centerline length; needs ≥2 points.</summary>
-    public static List<double[]> Varied(IReadOnlyList<double[]> centerline, IReadOnlyList<double> leftOffset, IReadOnlyList<double> rightOffset)
+    /// <summary>The closed ring with its own offset at each point and side; empty where counts differ.</summary>
+    public static List<double[]> Varied(IReadOnlyList<double[]> centreline, IReadOnlyList<double> leftOffset, IReadOnlyList<double> rightOffset)
     {
-        var n = centerline.Count;
+        var n = centreline.Count;
         if (n < 2 || leftOffset.Count != n || rightOffset.Count != n) return [];
         var left = new List<double[]>(n);
         var right = new List<double[]>(n);
         for (var i = 0; i < n; i++)
         {
-            var (nx, nz) = VertexNormal(centerline, i);
-            var p = centerline[i];
+            var (nx, nz) = VertexNormal(centreline, i);
+            var p = centreline[i];
             left.Add([p[0] + nx * leftOffset[i], p[1] + nz * leftOffset[i]]);
             right.Add([p[0] - nx * rightOffset[i], p[1] - nz * rightOffset[i]]);
         }
@@ -54,7 +49,6 @@ public static class Ribbon
         return left;
     }
 
-    // Averaged left-hand unit normal at centerline vertex i.
     private static (double Nx, double Nz) VertexNormal(IReadOnlyList<double[]> c, int i)
     {
         var n = c.Count;

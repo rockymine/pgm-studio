@@ -75,8 +75,8 @@ public sealed class FoldTests
     [Arguments(FoldMode.MirrorD1, 0, 0.5, false)]
     [Arguments(FoldMode.MirrorD2, 0.5, 0.5, true)]
     [Arguments(FoldMode.MirrorD2, 0.5, 0, false)]
-    public async Task A_centre_keeps_blocks_where_every_image_of_a_block_is_one(FoldMode mode, double centerX, double centerZ, bool keeps) =>
-        await Assert.That(new Fold(mode, centerX, centerZ).KeepsBlocks).IsEqualTo(keeps);
+    public async Task A_centre_keeps_blocks_where_every_image_of_a_block_is_one(FoldMode mode, double centreX, double centreZ, bool keeps) =>
+        await Assert.That(new Fold(mode, centreX, centreZ).KeepsBlocks).IsEqualTo(keeps);
 
     [Test]
     [Arguments(0, 0, true)]
@@ -126,5 +126,14 @@ public sealed class FoldTests
             await Assert.That(fold.Carries(drawn, image.Shifted(1, 0), k)).IsFalse();
             await Assert.That(fold.Carries(drawn, image.Shifted(0, 1), k)).IsFalse();
         }
+    }
+
+    [Test]
+    public async Task A_fold_is_written_under_the_stored_names()
+    {
+        var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        var json = System.Text.Json.JsonSerializer.Serialize(new Fold(FoldMode.Rot180, 3, 4), web);
+
+        await Assert.That(json).Contains("\"centerX\":3,\"centerZ\":4");
     }
 }

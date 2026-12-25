@@ -36,7 +36,7 @@ public sealed class M0118_SymmetryStandsInTheIntent : Migration
     {
         if (!root.IsObject || root.Member("symmetry") is { Value.IsObject: true }) return;
         var stated = string.Create(CultureInfo.InvariantCulture,
-            $$"""{"mode":"{{board.Mode.Word()}}","centerX":{{board.CenterX}},"centerZ":{{board.CenterZ}}}""");
+            $$"""{"mode":"{{board.Mode.Word()}}","centerX":{{board.CentreX}},"centerZ":{{board.CentreZ}}}""");
         if (root.Member("symmetry") is { } empty) edits.Replace(empty.Value, stated);
         else edits.Insert(root.Start + 1, $"\"symmetry\":{stated}{(root.Members.Count > 0 ? "," : "")}");
     }) ?? intent;

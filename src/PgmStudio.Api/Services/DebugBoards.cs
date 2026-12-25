@@ -208,7 +208,7 @@ internal static class DebugBoards
 
     /// <summary>Marks the point a board turns about or the middle its halves mirror across.</summary>
     public static void AddCentre(DebugBoard board, Fold fold) =>
-        board.Mark((int)Math.Floor(fold.CenterX), (int)Math.Floor(fold.CenterZ), "centre", "#4fc3f7", DebugMarkShape.Ring);
+        board.Mark((int)Math.Floor(fold.CentreX), (int)Math.Floor(fold.CentreZ), "centre", "#4fc3f7", DebugMarkShape.Ring);
 
     /// <summary>Outlines every shape of the sketch the world is built from, each symmetry copy apart and tagged
     /// with its id. Ground a shape adds is outlined solid and ground it takes away dashed.</summary>

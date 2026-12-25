@@ -24,11 +24,11 @@ public partial class SketchInfoPhase : IAsyncDisposable
     // Settings step — symmetry, owned by the host (it holds the canvas bridge); this phase only renders
     // the controls and raises the change callbacks so the live (hidden) canvas updates.
     [Parameter] public string Mode { get; set; } = SymmetryModes.Rot180;
-    [Parameter] public double CenterX { get; set; }
-    [Parameter] public double CenterZ { get; set; }
+    [Parameter] public double CentreX { get; set; }
+    [Parameter] public double CentreZ { get; set; }
     [Parameter] public EventCallback<string> OnModeChange { get; set; }
-    [Parameter] public EventCallback<double> OnCenterX { get; set; }
-    [Parameter] public EventCallback<double> OnCenterZ { get; set; }
+    [Parameter] public EventCallback<double> OnCentreX { get; set; }
+    [Parameter] public EventCallback<double> OnCentreZ { get; set; }
 
     private static readonly IReadOnlyList<SelectOption> ModeOptions =
         [.. SymmetryModes.Sketched.Select(mode => new SelectOption(mode, SymmetryInfo.Label(mode), SymmetryInfo.Note(mode)))];

@@ -649,7 +649,7 @@ a spline it did not ask for.
 
 **A `polyline` shape and a `stroke` prop are not the same thing, and only one of them is terrain.** The shape
 adds columns — `floor` to `floor + height`, the ground a player stands on. The prop repaints the top
-course of whatever it crosses and adds no cell at all. They share one leaf, `Centerline`, so both flow the
+course of whatever it crosses and adds no cell at all. They share one leaf, `Centreline`, so both flow the
 same way; everything else differs, including the band words: a shape's `stroke_edge` is one of three
 (`solid`, `rough`, `tapered`) because an outline can express nothing else, while a prop's `style` is one of
 five (`worn` and `stones` besides), because a fill can leave gaps and an outline cannot.

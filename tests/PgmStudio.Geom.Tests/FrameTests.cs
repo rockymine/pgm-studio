@@ -57,9 +57,9 @@ public sealed class FrameTests
     [Arguments(FoldMode.MirrorX, 0.5, 0.0)]
     [Arguments(FoldMode.MirrorD1, 0.0, 0.0)]
     [Arguments(FoldMode.MirrorD2, 3.5, -2.5)]
-    public async Task A_symmetry_image_of_a_frame_lands_each_column_on_its_own_image(FoldMode mode, double centerX, double centerZ)
+    public async Task A_symmetry_image_of_a_frame_lands_each_column_on_its_own_image(FoldMode mode, double centreX, double centreZ)
     {
-        var fold = new Fold(mode, centerX, centerZ);
+        var fold = new Fold(mode, centreX, centreZ);
         foreach (var frame in All)
             foreach (var (image, turned) in fold.Images(frame).Index())
             {

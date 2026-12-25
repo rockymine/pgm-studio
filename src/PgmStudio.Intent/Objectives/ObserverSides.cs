@@ -18,7 +18,7 @@ public static class ObserverSides
         if (fold.Order == 1) return ([Heading.SideOf(yaw)], null);
         if (!fold.HoldsNear(anchorX, anchorZ, reach: 1))
         {
-            var side = Sides.Toward((anchorX, anchorZ), (fold.CenterX, fold.CenterZ));
+            var side = Sides.Toward((anchorX, anchorZ), (fold.CentreX, fold.CentreZ));
             return ([side], side.Yaw());
         }
 

@@ -1300,7 +1300,7 @@ public static class SketchRasterizer
     private static List<SideColumn> LoftSides(SketchShape shape, Dictionary<Column, (int Top, int Floor)> cells,
                                               HashSet<Column> claimed, HashSet<Column> band)
     {
-        var centerline = Centerline.Of([.. shape.Vertices!.Select(vertex => new[] { vertex[0], vertex[1] })]);
+        var centreline = Centreline.Of([.. shape.Vertices!.Select(vertex => new[] { vertex[0], vertex[1] })]);
         var rng = new Rng(shape.StrokeSeed ?? 0);
         int? Top(Column cell) => cells.TryGetValue(cell, out var column) ? column.Top - 1 : null;
 
@@ -1308,7 +1308,7 @@ public static class SketchRasterizer
         foreach (var (side, left) in new[] { (shape.Sides!.Left, true), (shape.Sides.Right, false) })
         {
             if (side is null) continue;
-            sides.Add(SideLoft.Rungs(centerline, Math.Abs(shape.Radius ?? 0), left, side, rng, Top,
+            sides.Add(SideLoft.Rungs(centreline, Math.Abs(shape.Radius ?? 0), left, side, rng, Top,
                                      claimed.Contains, band.Contains));
         }
         var lofted = SideLoft.Columns(sides);
@@ -1589,7 +1589,7 @@ public static class SketchRasterizer
         ShapeKinds.Rectangle => Shape.Rectangle(s.MinX ?? 0, s.MinZ ?? 0, s.MaxX ?? 0, s.MaxZ ?? 0),
         ShapeKinds.Circle    => Shape.Circle(s.CenterX ?? 0, s.CenterZ ?? 0, s.Radius ?? 0),
         ShapeKinds.Polygon or ShapeKinds.Lasso => Shape.Polygon(PointsOf(s), HandlesOf(s.Controls)),
-        ShapeKinds.Polyline => StrokeLine.Of(Centerline.Of(PointsOf(s)), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
+        ShapeKinds.Polyline => StrokeLine.Of(Centreline.Of(PointsOf(s)), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
                                                      s.StrokeEnds == "round" ? LineEnds.Round : LineEnds.Square),
         _ => SketchSolids.BodyOf(s) is { } body ? Shape.Of(body) : Shape.Area([]),
     };

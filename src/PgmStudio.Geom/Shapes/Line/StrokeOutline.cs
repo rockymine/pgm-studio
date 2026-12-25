@@ -9,19 +9,19 @@ public static class StrokeOutline
     private const int CapSteps = 8;
 
     /// <summary>The closed outline <paramref name="radius"/> blocks to each side of the line; empty for a bare line.</summary>
-    public static List<double[]> Ring(IReadOnlyList<double[]> centerline, double radius, LineWidths? widths = null,
+    public static List<double[]> Ring(IReadOnlyList<double[]> centreline, double radius, LineWidths? widths = null,
                                       LineEnds ends = LineEnds.Square)
     {
-        if (centerline.Count < 2 || radius <= 0) return [];
-        var count = centerline.Count;
+        if (centreline.Count < 2 || radius <= 0) return [];
+        var count = centreline.Count;
         var ring = widths is null
-            ? Ribbon.Uniform(centerline, radius * 2)
-            : Ribbon.Varied(centerline,
+            ? Ribbon.Uniform(centreline, radius * 2)
+            : Ribbon.Varied(centreline,
                 [.. Enumerable.Range(0, count).Select(at => radius * widths.ShareAt(at, count, 1))],
                 [.. Enumerable.Range(0, count).Select(at => radius * widths.ShareAt(at, count, -1))]);
-        if (ends == LineEnds.Square || ring.Count != 2 * count || Polyline.IsClosed(centerline)) return ring;
-        ring.InsertRange(count, Cap(centerline[^1], ring[count - 1], ring[count]));
-        ring.AddRange(Cap(centerline[0], ring[^1], ring[0]));
+        if (ends == LineEnds.Square || ring.Count != 2 * count || Polyline.IsClosed(centreline)) return ring;
+        ring.InsertRange(count, Cap(centreline[^1], ring[count - 1], ring[count]));
+        ring.AddRange(Cap(centreline[0], ring[^1], ring[0]));
         return ring;
     }
 

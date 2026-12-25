@@ -27,7 +27,7 @@ public sealed record Seated(string Id, string Kind, string Word, string Team, Pl
                .Concat((space.Stated.ControlPoints ?? []).Select(point => (point.Id, point.Stamp, Word: PieceKinds.ControlPoint, Team: "", Role: PlayRole.Goal, At: point.Anchor)))
                .Concat((space.Stated.Flags ?? []).SelectMany(flag => flag.Posts.Select(post => (Id: "", post.Stamp, Word: PieceKinds.FlagPost, flag.Team, Role: PlayRole.Goal, post.At))))
                .Concat((space.Stated.ScoreBoxes ?? []).Select(score => (Id: "", score.Stamp, Word: PieceKinds.ScoreBox, score.Team, Role: PlayRole.Score,
-                   At: new Pt(score.Box.Footprint.CenterX, score.Box.MinY, score.Box.Footprint.CenterZ))))
+                   At: new Pt(score.Box.Footprint.CentreX, score.Box.MinY, score.Box.Footprint.CentreZ))))
            let seat = space.SeatNear(place.At)
            where seat is not null
            select new Seated(string.IsNullOrEmpty(place.Id) ? place.Stamp.Unit : place.Id, place.Stamp.Kind, place.Word, place.Team, place.Role, place.Stamp.Image, seat.Value),
