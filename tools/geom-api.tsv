@@ -76,12 +76,6 @@ BlockStep.Faces	A5	The six steps across a face: east, west, up, down, south, nor
 BlockStep.From(BlockPlace)	A5	The block this step leads to from block.	
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
-Cells	O4	Cell-set primitives over (x, z) pairs: neighbours, flood fill, stretches, the ways round a hole, the bounding box.	
-Cells.HasDiagonalPinch(Columns)	O4	Whether two held columns anywhere meet at a corner alone, the two beside that corner both unheld.	
-Cells.MinVertexCut(Columns,Columns,Columns)	O4	The fewest columns that keep the two ends apart, empty where they already are, null where they touch.	
-Cells.RayCut(Columns,ColumnRect,bool,bool)	O4	The columns from the edge of hole along its median line out to bounds.	
-Cells.ShortestWay(Columns,Columns,Columns)	O4	The shortest walk through within that joins two places and cuts no corner, or empty.	
-Cells.WaysRound(Column,Column,Columns,Columns,bool)	O4	On how many sides of hole, 0 to 2, a route passes, cut along x where horizontal.	
 Centerline	O8	The dense curve a drawn open chain of points is read as.	
 Centerline.Aside(IReadOnlyList<double[]>,IReadOnlyList<double>)	O8	Every point moved to its left by its own distance, square to the points beside it.	
 Centerline.Even(IReadOnlyList<double[]>,int)	O8	The line as steps parts of equal length, its two ends kept.	
@@ -181,10 +175,10 @@ Columns.Reached(IEnumerable<Column>,Neighbours,Func<Column,Column,bool>?)	A4	The
 Columns.Rim(Neighbours)	A4	The columns of the set that have a neighbours step to a column outside it: its rim, round its outside and round every hole.	
 Columns.Rings(int,Neighbours)	A4	The set and the rings round it, out to count steps: entry k holds the columns whose fewest neighbours steps to the set number exactly k, so entry 0 is the set itself.	
 Columns.RunsAlong(ColumnRect)	A4	How many unbroken runs of held columns lie along line, a rectangle one column wide or one column deep, read from its low end.	
+Columns.ShortestWay(Columns,Columns)	O4	The shortest walk through this set that joins two places and cuts no corner, or empty.	
 Columns.SharedWith(Turn,double,double)	A4	The area the set and its image both cover, as a share of what either covers, 0 when empty.	
 Columns.Shifted(Side,int)	A4	Every column moved steps blocks toward side.	
 Columns.Shifted(int,int)	A4	Every column moved by dx and dz.	
-Columns.Shrunk(int,Neighbours)	A4	The set shrunk by steps steps: a column stays while every neighbours step from it is held.	
 Columns.Squares(int)	A4	The columns of the set that a size by size square lying wholly inside it covers: where the set is at least that wide both ways at once.	
 Columns.StepsFrom(IEnumerable<Column>,int?)	A4	How many edge steps through the set each held column lies from the nearest of seeds, a held seed answering 0.	
 Columns.StepsIn(Neighbours,ColumnRect?,int?)	A4	How many edge steps each held column lies in from the set's rim, the rim answering 0.	
@@ -515,11 +509,6 @@ Sides.Outward(Side)	A5	The step from a column on this side of a shape to the col
 Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall standing on a shape's max line.	
 Sides.Toward((doubleX,doubleZ),(doubleX,doubleZ))	A5	The side one point lies on seen from another, east or west on a tie.	
 Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
-Skeleton	O8	Read a 1-cell-wide skeleton (from Algorithms.ZhangSuen.Thin) into its centerline graph — the "twig with branches" structure of a map island.	
-Skeleton.Graph	O8		geom-manifest
-Skeleton.Prune(Graph,double)	O8	Prune the lane graph: drop leaf edges (a branch ending in a dead-end) shorter than minBranchLen, re-tracing after each pass so dissolved junctions merge their through-lanes.	
-Skeleton.Prune(Graph,double,IReadOnlySet<Column>,double)	O8	Anchor-aware prune: as Prune(Graph,double), but a leaf branch is kept regardless of length when its dead-end is within anchorRadius of an anchor cell.	
-Skeleton.Trace(HashSet<Column>)	O8	Trace a 1-cell skeleton into endpoints, junctions, and the edge polylines between them.	
 SlopeLie	A7	How a body lies on ground that rises evenly, its rise stated in blocks per block along x and z.	
 SlopeLie.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at in a column, course 0 at the origin.	
 SlopeLie.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
@@ -608,8 +597,6 @@ Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x to
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
 Vec3.operator-(Vec3,Vec3)	A9		geom-manifest
-ZhangSuen	O8	Zhang–Suen thinning: erode a cell mask to a 1-cell-wide skeleton, preserving connectivity and endpoints.	
-ZhangSuen.Thin(IEnumerable<Column>)	O8	Thin the set of solid cells to a 1-cell-wide skeleton.	
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	
 ZoneFront.Crossing	out	A run of rows where the coasts face each other and no zone spans half the void.	
 ZoneFront.CrossingGap	out	The widest gap, in blocks, across which two coasts still offer a crossing.	

@@ -1,6 +1,7 @@
 using PgmStudio.Build.Composition;
 using PgmStudio.Export.Authors.Composition;
 using PgmStudio.Geom;
+using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests.Composition;
@@ -107,7 +108,7 @@ public class TeamUnitAllocatorTests
     public async Task No_diagonal_pinch_across_many_seeds_and_budgets()
     {
         // every allocated+filled unit's composed mask must be free of a diagonal pinch — the mass-level corner
-        // law (Cells.HasDiagonalPinch), read on the whole rasterized unit, not a pairwise bounding-box touch, so
+        // law (BoardTestSupport.HasDiagonalPinch), read on the whole rasterized unit, not a pairwise bounding-box touch, so
         // a hub arm/bar that a neighbour docks reads clean where a third cell bridges the corner. Non-rectangular
         // hubs (an L/U/Ring the allocator now chooses) are multi-piece, so this is the invariant that holds.
         foreach (var (players, land) in new[] { (6, 700.0), (8, 1600.0), (12, 2800.0), (20, 3800.0) })
@@ -117,7 +118,7 @@ public class TeamUnitAllocatorTests
                 if (alloc is not { } a) continue;
                 var filled = TeamUnitFiller.Fill(a, cell: 4, new ComposeRng(seed));
                 if (filled is null) continue;
-                await Assert.That(Cells.HasDiagonalPinch(Mask(filled.Rects))).IsFalse();
+                await Assert.That(BoardTestSupport.HasDiagonalPinch(Mask(filled.Rects))).IsFalse();
             }
     }
 

@@ -176,6 +176,35 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
     public Columns Reached(IEnumerable<Column> seeds, Neighbours neighbours = Neighbours.Four, Func<Column, Column, bool>? joins = null) =>
         Of(Flood(seeds.Where(Contains), new ulong[_bits.Length], column => column.Beside(neighbours), joins));
 
+    /// <summary>The shortest walk through this set that joins two places and cuts no corner, or empty.</summary>
+    public IReadOnlyList<Column> ShortestWay(Columns from, Columns to)
+    {
+        var length = new Dictionary<Column, double>();
+        var before = new Dictionary<Column, Column>();
+        var frontier = new PriorityQueue<Column, double>();
+        foreach (var start in from.Intersect(this)) { length[start] = 0; frontier.Enqueue(start, 0); }
+        while (frontier.TryDequeue(out var column, out var walked))
+        {
+            if (walked > length[column]) continue;
+            if (to.Contains(column))
+            {
+                var way = new List<Column> { column };
+                while (before.TryGetValue(way[^1], out var last)) way.Add(last);
+                way.Reverse();
+                return way;
+            }
+            foreach (var next in column.Beside(Neighbours.Eight))
+            {
+                if (!Contains(next) || !Contains(next.X, column.Z) || !Contains(column.X, next.Z)) continue;
+                var reached = walked + column.DistanceTo(next);
+                if (length.TryGetValue(next, out var held) && held <= reached) continue;
+                (length[next], before[next]) = (reached, column);
+                frontier.Enqueue(next, reached);
+            }
+        }
+        return [];
+    }
+
     /// <summary>Whether edge steps through the set, clear of <paramref name="without"/>, join <paramref name="from"/> to <paramref name="to"/>.</summary>
     public bool Joins(IEnumerable<Column> from, Columns to, Columns without)
     {
@@ -289,20 +318,6 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
                 column => current.Contains(column) || column.Beside(neighbours).Any(current.Contains));
         }
         return grown;
-    }
-
-    /// <summary>The set shrunk by <paramref name="steps"/> steps: a column stays while every
-    /// <paramref name="neighbours"/> step from it is held.</summary>
-    public Columns Shrunk(int steps, Neighbours neighbours = Neighbours.Four)
-    {
-        var shrunk = this;
-        for (var step = 0; step < steps && !shrunk.IsEmpty; step++)
-        {
-            var current = shrunk;
-            shrunk = Where(current._frame,
-                column => current.Contains(column) && column.Beside(neighbours).All(current.Contains));
-        }
-        return shrunk;
     }
 
     /// <summary>How many times the set's outline bends inward: the count of two by two windows holding exactly

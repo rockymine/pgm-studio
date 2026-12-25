@@ -13,6 +13,11 @@ internal static class BoardTestSupport
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Whether two held columns anywhere meet at a corner alone, the two beside that corner both unheld.</summary>
+    public static bool HasDiagonalPinch(Columns cells) =>
+        cells.Any(column => new[] { -1, 1 }.Any(side =>
+            cells.Contains(column.Shifted(side, 1)) && !cells.Contains(column.Shifted(side, 0)) && !cells.Contains(column.Shifted(0, 1))));
+
     /// <summary>Walk up from the test binary to a checked-in path, given relative to the repo root.</summary>
     public static string RepoPath(params string[] parts)
     {
