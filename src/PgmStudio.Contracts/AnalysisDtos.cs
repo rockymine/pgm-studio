@@ -201,12 +201,13 @@ public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] stri
 /// <param name="Findings">Every finding of the checks.</param>
 /// <param name="Unasked">The checks that did not answer, each with why.</param>
 /// <param name="Log">What the map holds, in words.</param>
-/// <param name="Traversability">The connectivity read the mini-map draws.</param>
+/// <param name="Traversability">The connectivity read the mini-map draws; null for a map whose walk is not checked.</param>
 /// <param name="BuildZone">The middle build zone against the front, or null where unread.</param>
+/// <param name="Places">The spawns and goals of a map whose walk is not checked, each on component 0; null elsewhere.</param>
 public sealed record PreflightDto(
     bool IntentMap, bool ExportReady,
     IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<PgmStudio.Vocabulary.Finding> Unasked, IReadOnlyList<string> Log,
-    TraversabilityDto? Traversability, BuildZoneReadDto? BuildZone = null);
+    TraversabilityDto? Traversability, BuildZoneReadDto? BuildZone = null, IReadOnlyList<NavPointDto>? Places = null);
 
 /// <summary>A run of blocks on one axis, half-open, as a region's bounds are.</summary>
 /// <param name="Min">The first block.</param>

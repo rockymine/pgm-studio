@@ -108,11 +108,10 @@ them one rather than with the contract work that shipped them.
   such step. Add a Configure step stating a count and anchors and filling the tuning the Sketch's rail already
   shares; an imported map needs it (author). `docs/pgm/control-points.md`.
 
-- [ ] **TC32 — A map read from a world asks its build zone by the criteria.** A drawn map answers *no void slit*, *front is
-  crossed* and *straight front covered*. A map read from a world has no build record, so `Preflights.BuildZoneReach` still asks
-  `BuildZoneGap` and `BuildZoneFit` in `PgmStudio.Analysis/Playability` over its scan. The two files and the three rules
-  they raise (`EZ2`, `EZ8`, `EZ9`) go once such a map gives a `Space`. That waits for the author's answer on which walk
-  rules an imported map is asked. `docs/tools/configure.md`.
+- [ ] **WS113 — The finders are measured on maps real players made.** An imported map is configured from their
+  suggestions, and how often each finder names the real goal, spawn or wool source on a community map is not counted.
+  Count it over maps with a `map.xml`, then mend where a finder misses most. Low priority (author).
+  `docs/world-scan/objective-suggestion.md`.
 
 - [ ] **TC9 — The configure tool cannot place a shop.** The API is the way in — an agent adds `shops` to the
   intent it already posts (`docs/pgm/shops.md` §9) — and the wizard has no step for it. What the step states

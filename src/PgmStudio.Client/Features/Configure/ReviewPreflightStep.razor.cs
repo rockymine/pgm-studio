@@ -89,7 +89,7 @@ public partial class ReviewPreflightStep
         var isolated = (data?.Traversability?.Isolated ?? [])
             .Select(i => (i.Kind, i.Name)).ToHashSet();
         var flagColors = FlagColors(teamColors);
-        var points = (data?.Traversability?.Points ?? []).Select(p => new Dot(
+        var points = (data?.Traversability?.Points ?? data?.Places ?? []).Select(p => new Dot(
             p.X, p.Z, p.Kind, DotColor(p.Kind, p.Name, teamColors, flagColors), DotName(p.Kind, p.Name),
             isolated.Contains((p.Kind, p.Name)))).ToList();
         var (protections, rooms, monuments) = LoadAuthoredRegions(teamColors);

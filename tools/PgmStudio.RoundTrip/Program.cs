@@ -46,17 +46,17 @@ if (args.Contains("--help") || args.Contains("-h"))
     Console.WriteLine("PgmStudio.RoundTrip — the corpus harness, and the world read-backs.\n");
     Console.Write(PgmStudio.Build.Render.WorldReadCatalog.Help());
     Console.WriteLine("  --goldens [featureRoot] [--update]");
-    Console.WriteLine("      The four map-level derivations over the whole corpus, against the recorded");
+    Console.WriteLine("      The three map-level derivations over the whole corpus, against the recorded");
     Console.WriteLine("      digest, so a change that moves a verdict says which maps moved.");
     Console.WriteLine("  --surface <regionDir> [--top N]");
     Console.WriteLine("      What the ground of a world is made of, as tables.");
     return 0;
 }
 
-// --goldens [featureRoot] [--update]: run the four map-level derivations — region categories,
-// buildability, traversability, wool availability — over the whole corpus and compare each map against the
+// --goldens [featureRoot] [--update]: run the three map-level derivations — region categories,
+// buildability, wool availability — over the whole corpus and compare each map against the
 // recorded digest, so a change that moves a verdict on a real map says which maps. A feature root (a
-// directory of <slug>/*.parquet world-scan output) enables the three that read terrain; without one only the
+// directory of <slug>/*.parquet world-scan output) enables the two that read terrain; without one only the
 // region categorizer runs. --update re-records instead of comparing.
 var goldIdx = Array.IndexOf(args, "--goldens");
 if (goldIdx >= 0)

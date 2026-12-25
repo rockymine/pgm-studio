@@ -87,11 +87,10 @@ gate's point→component resolver (`LabelAt`) already searches a radius-3 neighb
 kind gates `Connected`/`Isolated`: an isolated destroyable refuses the export with the same `EX1` an
 isolated wool does. It is the one reader every playability derivation takes its places from, so the
 verdict, the coverage read and the kit budget cannot disagree about which journeys a match requires —
-and they are handed the **ground** as one `WalkGround` — the built world's (`BuiltWalk`) on a board the
-studio builds, the scan's (`WorldWalk.Ground`) on a map that ships its own world — so they cannot disagree
+and they are handed the **ground** as one `WalkGround`, the built world's (`BuiltWalk`), so they cannot disagree
 about where those journeys can go either.
-`FeatureData.WalkAsync` is the one place that choice is made: the pre-flight asks its whole answer and every read of
-the ground takes its `.Ground`.
+`FeatureData.WalkAsync` answers it for a map with a layout and nothing for a map read from a world: the pre-flight asks
+its whole answer and every read of the ground takes its `.Ground`.
 
 **A way over one ground is searched once.** The steps between two places and every way searched are kept with the
 `WalkGround` they were found on (`WalkSearches`) and go when it goes, so the next criterion that asks gets the first
@@ -130,15 +129,16 @@ log and by the piece's id, and `map.xml` and every check of a built world ask th
   no pieces of the log, so the build hands them to `Standing` itself.
 - *Enforced:* `StandingTests`, and `DestroyableWorldTests` compares a built intent with the stated one.
 
-### A board the studio builds is judged by the intent, an imported world by its map.xml
+### A board the studio builds is judged by the intent, an imported world is not walked
 `TeamWays` walks the ground open to one team on a built board: the walked ground without the enemy spawns, the team's
 own wool rooms and the zones the intent closes to it. The criterion *everything reached* refuses on it. *Kit pays*,
 *score box reached* and *ground editable* complain on it. The kit's blocks are stated once, in `SpawnKit`, which the
 writer of the kit reads too.
 
 - *Where nobody builds:* a way that needs a placed block is no way, and ground nobody may edit is no fault.
-- *An imported world has no record of its pieces,* so `ImportedWalk` keeps the older checks, which the next entries
-  describe.
+- *An imported world is not walked.* Its author marks it with drawn zones and the finders' suggestions, and the author
+  ruled that nothing else is checked. Its export asks the map file and whether each goal can be broken (`GoalEdits`).
+  The next entries describe the walk of a drawn map.
 - *Enforced:* `TeamWaysTests`, `WalkCriteriaTests`.
 
 ### Protection regions gate traversability per team, and a defender is asked for the border

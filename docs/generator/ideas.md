@@ -311,7 +311,7 @@ layout as the board that shows the over-warning is gone. They build on
   measures every entry in `zones` on its shorter side, while a region is cut against the front lines it lies
   between, so widening one moves it off them, and a mid region too thin says the front lines are too short
   (author). `MD7` already holds the mid region's width along the front lines per band, so settle which question
-  `G2` asks of a region before it carries an edit. Read it beside `EZ2` (`Analysis/Playability/BuildZoneGap.cs`),
+  `G2` asks of a region before it carries an edit. Read it beside *no void slit* (`Criteria/Zones/BuildZoneCriteria.cs`),
   which asks the same relation of the built ground: a coast pulled back from its build region leaving void under
   10 blocks. `docs/generator/`.
 

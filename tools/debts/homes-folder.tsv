@@ -1,7 +1,5 @@
 # homes-folder: A file sits in a folder its project's layout names.
 # file	member	count: the hits this rule still owes; written by codecheck debts homes, and a line may only fall
-src/PgmStudio.Analysis/Playability/BuildZoneFit.cs	-	1
-src/PgmStudio.Analysis/Playability/BuildZoneGap.cs	-	1
 src/PgmStudio.Analysis/Playability/DeadGround.cs	-	1
 src/PgmStudio.Analysis/Playability/EntryDenials.cs	-	1
 src/PgmStudio.Analysis/Playability/GroundCoverage.cs	-	1
@@ -10,7 +8,6 @@ src/PgmStudio.Analysis/Playability/NavPoints.cs	-	1
 src/PgmStudio.Analysis/Playability/ResourceSources.cs	-	1
 src/PgmStudio.Analysis/Playability/Traversability.cs	-	1
 src/PgmStudio.Analysis/Playability/WoolSources.cs	-	1
-src/PgmStudio.Analysis/Playability/WorldWalk.cs	-	1
 src/PgmStudio.Build/Render/BuildRecordText.cs	-	1
 src/PgmStudio.Build/Render/ColumnReport.cs	-	1
 src/PgmStudio.Build/Render/GroundArtefactRead.cs	-	1

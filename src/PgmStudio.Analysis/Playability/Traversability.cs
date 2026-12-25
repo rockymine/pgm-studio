@@ -59,20 +59,14 @@ public static class Traversability
         public string Message => Findings.FirstOrDefault()?.Message ?? "every spawn and objective stands on one walkable ground";
     }
 
-    /// <summary>Whether every spawn and goal stands on one walkable ground; <paramref name="woolSources"/> places a wool stated off it.</summary>
-    public static Result Check(Dict data, IRegionReader regions, WalkGround ground, IReadOnlyList<NavPoint>? declared = null,
-        IReadOnlyList<WoolSources.Source>? woolSources = null)
+    /// <summary>Whether every spawn and goal stands on one walkable ground.</summary>
+    public static Result Check(Dict data, IRegionReader regions, WalkGround ground, IReadOnlyList<NavPoint>? declared = null)
     {
         var box = ground.Bounds;
         var haveLayers = ground.Ground.Count > 0;
 
         var components = Walk.Components(ground);
         var owned = NavPoints.Of(data, regions, box, declared);
-        if (haveLayers && woolSources is { Count: > 0 })
-        {
-            var extent = ColumnRect.Around(ground.Ground.Select(place => place.Cell).ToHashSet());
-            owned = [.. owned.Select(point => WoolSeat(point, extent, woolSources))];
-        }
         var placed = owned.Select(point => new Landing(point, ComponentOf(point, ground, components))).ToList();
 
         // Every goal gates the export refusal — destroyables, cores and control points included (the author's
@@ -150,20 +144,6 @@ public static class Traversability
             ? components.GetValueOrDefault(place)
             : 0;
 
-    private static NavPoint WoolSeat(NavPoint point, ColumnRect extent, IReadOnlyList<WoolSources.Source> sources)
-    {
-        if (point.Kind != "wool") return point;
-        if (point.X >= extent.MinX && point.X < extent.MaxX && point.Z >= extent.MinZ && point.Z < extent.MaxZ) return point;
-
-        var colour = WoolColors.Nearest(point.Name);
-        var ofColour = sources.Where(source => source.Color == colour).ToList();
-        if (ofColour.Where(source => source.Type == "pgm_spawner").MaxBy(source => source.Count) is { } module)
-            return point with { X = module.X, Z = module.Z, Y = null };
-        if (ofColour.Where(source => source.Type is "spawner" or "chest").MaxBy(source => source.Count) is { } handed)
-            return point with { X = handed.X, Z = handed.Z, Y = handed.Y };
-        return point;
-    }
-
     private static Column? BarredNear(Column cell, IReadOnlySet<Column> denied)
     {
         for (var radius = 0; radius <= SnapRadius; radius++)
@@ -199,7 +179,7 @@ public static class Traversability
             if (EntryDenials.For(data, regions, team, over) is not { } barred) continue;
             var denied = barred.Cells;
 
-            var ground = WorldWalk.Without(shared, barred.Bars);
+            var ground = shared.Narrowed(place => !barred.Bars(place));
             var components = Walk.Components(ground);
             var spawns = owned.Where(point => point.Kind == "spawn" && point.Owner == team).ToList();
             var spawnComponents = spawns
@@ -228,7 +208,7 @@ public static class Traversability
             .Union(Columns.Of(protection.Where(denied.Contains)));
         if (patch.IsEmpty) return false;
 
-        var upTo = WorldWalk.Without(shared, place => !patch.Contains(place.Cell) && barred.Bars(place));
+        var upTo = shared.Narrowed(place => patch.Contains(place.Cell) || !barred.Bars(place));
         var components = Walk.Components(upTo);
         var border = ComponentOf(goal, upTo, components);
         return border > 0 && spawns.Any(spawn => ComponentOf(spawn, upTo, components) == border);

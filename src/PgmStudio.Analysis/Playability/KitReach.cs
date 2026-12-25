@@ -94,7 +94,9 @@ public static class KitReach
             // This team's own ground, not everyone's: a route through a region an enter rule bars it from is
             // a route it cannot take, and pricing one is the whole reason the verdict and the export gate
             // could disagree about the same board.
-            var ground = WorldWalk.For(shared, data, regions, team.Length == 0 ? null : team);
+            var ground = team.Length > 0 && EntryDenials.For(data, regions, team, shared.Bounds) is { } barred
+                ? shared.Narrowed(place => !barred.Bars(place))
+                : shared;
 
             // One field from each region the spawn states, and a wool priced from the one that reaches it
             // cheapest: a team spawning in any of them can take that route.

@@ -66,12 +66,8 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
         var rows = await SegmentRowsAsync(mapId, ct: ct);
         if (rows.Count == 0) return null;
         var marks = await db.FloorMarks.Where(m => m.MapId == mapId).Select(m => new { m.WorldX, m.WorldZ }).ToListAsync(ct);
-        var doors = await db.DoorRuns.Where(d => d.MapId == mapId).ToListAsync(ct);
-        var lifts = await db.LiftRuns.Where(l => l.MapId == mapId).ToListAsync(ct);
         return new SegmentIndex(rows.Select(r => (r.WorldX, r.WorldZ, r.WorldYStart, r.WorldYEnd)),
-                                marks.Select(m => new Column(m.WorldX, m.WorldZ)),
-                                doors.Select(d => (d.WorldX, d.WorldZ, d.WorldYStart, d.WorldYEnd)),
-                                lifts.Select(l => (l.WorldX, l.WorldZ, l.WorldYStart, l.WorldYEnd)));
+                                marks.Select(m => new Column(m.WorldX, m.WorldZ)));
     }
 
     /// <summary>The map's segment rows, narrowed in the database by <paramref name="narrow"/> where a read
@@ -134,17 +130,9 @@ public sealed class FeatureData(PgmDb db, MapArtifactStore artifacts, PgmStudio.
             occupied: segments?.OccupiedColumns()), segments);
     }
 
-    private const int WalkMargin = 16;
-
-    /// <summary>What the walk reads of a map: the world the studio builds from its layout, else its scan.</summary>
-    public async Task<PgmStudio.Export.MapWalk> WalkAsync(long mapId, Dict doc, ColumnRect? grid = null, CancellationToken ct = default)
-    {
-        if (await BuiltAsync(mapId, ct) is ({ } built, _)) return PgmStudio.Export.MapWalk.Built(built, doc);
-        var segments = await SegmentsAsync(mapId, ct);
-        var over = grid ?? WorldWalk.Around(Editability.RegionBbox(doc, WalkMargin), segments, WalkMargin);
-        var edit = Editability.Compute(doc, segments?.Y0Columns(), over, floorMarks: segments?.FloorMarks, occupied: segments?.OccupiedColumns());
-        return new PgmStudio.Export.MapWalk(doc, WorldWalk.Ground(segments, over, edit.BreakableAt, edit.BridgeableCells()));
-    }
+    /// <summary>What the walk reads of a map, the world the studio builds from its layout; null without one.</summary>
+    public async Task<PgmStudio.Export.MapWalk?> WalkAsync(long mapId, Dict doc, CancellationToken ct = default) =>
+        await BuiltAsync(mapId, ct) is ({ } built, _) ? PgmStudio.Export.MapWalk.Built(built, doc) : null;
 
     /// <summary>Writes a drawn map's intent into its document as the export does; null without a layout.</summary>
     public async Task<PgmStudio.Build.Builder.BuiltWorld?> ProjectAsync(long mapId, Dict doc, CancellationToken ct)

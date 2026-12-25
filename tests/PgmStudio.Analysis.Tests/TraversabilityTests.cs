@@ -1,7 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
-using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 
 namespace PgmStudio.Analysis.Tests;
@@ -14,15 +13,15 @@ using Dict = Dictionary<string, object?>;
 /// </summary>
 public sealed class TraversabilityTests
 {
-    /// <summary>The verdict over a scanned board's own walk ground.</summary>
-    private static Traversability.Result Walked(Dict data, SegmentIndex? segments,
-        ColumnRect? bbox = null, IReadOnlyList<WoolSources.Source>? woolSources = null)
-        => Traversability.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, segments, bbox), woolSources: woolSources);
+    /// <summary>The verdict over a board's own walk ground.</summary>
+    private static Traversability.Result Walked(Dict data, List<(int X, int Z, int YFloor, int YTopCourse)> runs,
+        ColumnRect? bbox = null)
+        => Traversability.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, runs, bbox));
 
-    /// <summary>A board of flat ground, read the way a scan is: every cell a one-block slab at the world
-    /// floor, so it is both somewhere to stand and ground that reaches y=0.</summary>
-    private static SegmentIndex Flat(IEnumerable<Column> cells)
-        => new(cells.Select(cell => (cell.X, cell.Z, 0, 0)));
+    /// <summary>A board of flat ground: every cell a one-block slab at the world floor, so it is both somewhere
+    /// to stand and ground that reaches y=0.</summary>
+    private static List<(int X, int Z, int YFloor, int YTopCourse)> Flat(IEnumerable<Column> cells)
+        => [.. cells.Select(cell => (cell.X, cell.Z, 0, 0))];
 
     private static Dict Xz(double x, double z) => new() { ["x"] = x, ["z"] = z };
 
@@ -209,7 +208,7 @@ public sealed class TraversabilityTests
             ["wools"] = new List<object?>(),
         };
 
-        var res = Walked(data, null, bbox: new(-10, -10, 10, 10));
+        var res = Walked(data, [], bbox: new(-10, -10, 10, 10));
 
         await Assert.That(res.Connected).IsFalse();
         await Assert.That(res.Isolated.Count).IsEqualTo(2);
@@ -441,43 +440,6 @@ public sealed class TraversabilityTests
         await Assert.That(res.Isolated.Select(i => i.Kind)).Contains("destroyable");
         var destroyable = res.Points.Single(p => p.Point.Kind == "destroyable");
         await Assert.That(destroyable.Component).IsEqualTo(0);   // off the navigable grid — and gating
-    }
-
-    [Test]
-    public async Task A_wool_stated_outside_the_world_is_judged_at_its_source()
-    {
-        // A wool whose location the author never set sits far off the map, while the wool reaches players
-        // from a chest in its room. Judged at the stated point it is off the ground; judged at the chest it
-        // stands on the one strip of ground the spawn is on.
-        var data = new Dict
-        {
-            ["regions"] = new Dict { ["red-spawn"] = Rect(0, 0, 4, 4) },
-            ["spawns"] = new List<object?> { new Dict { ["team"] = "red", ["regions"] = new List<object?> { new Dict { ["region"] = "red-spawn" } } } },
-            ["wools"] = new List<object?>
-            {
-                new Dict { ["color"] = "light blue", ["team"] = "blue", ["location"] = Xz(-210, -201) },
-            },
-            ["apply_rules"] = new List<object?>(),
-        };
-        var surface = new HashSet<Column>();
-        for (var x = 0; x < 30; x++) for (var z = 0; z < 4; z++) surface.Add((x, z));
-        var sources = new List<WoolSources.Source>
-        {
-            new("block", "light_blue", 12, 1, 2, 1),
-            new("chest", "light_blue", 25, 1, 2, 4),
-            new("chest", "red", 3, 1, 2, 4),
-        };
-
-        var unmoved = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10));
-        await Assert.That(unmoved.Connected).IsFalse().Because("the stated location is off the world");
-
-        var moved = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10), woolSources: sources);
-        await Assert.That(moved.Connected).IsTrue();
-        var wool = moved.Points.Single(point => point.Point.Kind == "wool").Point;
-        await Assert.That((wool.X, wool.Z)).IsEqualTo((25, 2)).Because("the chest of the colour, not the loose block");
-
-        var blocksOnly = Walked(data, Flat(surface), bbox: new(-5, -5, 35, 10), woolSources: [sources[0]]);
-        await Assert.That(blocksOnly.Connected).IsFalse().Because("loose wool blocks are decoration as often as a source");
     }
 
     [Test]

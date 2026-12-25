@@ -18,14 +18,8 @@ public static class ZoneFront
     /// <summary>How far, in blocks, a half's coast may stray from its coast under the zone and stay its front.</summary>
     public const int HalfSlack = 3;
 
-    /// <summary>The fewest rows of facing coasts that make a crossing.</summary>
-    public const int CrossingRows = 5;
-
     /// <summary>How far, in blocks, a zone end may stand off the front's end or a mid island's edge.</summary>
     public const int EndSlack = 3;
-
-    /// <summary>The share of the front, inside its end, that counts as the end.</summary>
-    public const double EndShare = 0.05;
 
     private const int NearCentre = 30;
 
