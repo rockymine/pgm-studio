@@ -18,7 +18,7 @@
 import { BUILDING_COLORS, REFUSED_COLOR } from "./primitive-style.js";
 import { strokeRing, strokePath } from "../geometry/stroke.js";
 import { ellipseRing } from "../geometry/turn.js";
-import { isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
+import { isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, outlineRing, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
   from "../dressing/dressing-doc.js";
 import polygonClipping from "../vendor/polygon-clipping.js";
 
@@ -145,7 +145,7 @@ function footprints(prop, image, mirrorPoint, styles) {
   // turning the corners is what makes a quarter-turn image swap a wing's width and depth, exactly as the
   // export does when it fans the same two points.
   if (isRect(prop)) return wingRings(prop).map(ring => ring.map(([x, z]) => mirror(x, z)));
-  return [(prop.points ?? []).map(([x, z]) => mirror(x, z))];
+  return [outlineRing(prop).map(([x, z]) => mirror(x, z))];
 }
 
 /** The four corners of one rect prop's wing, spanning the whole blocks it covers — so the drawn outline is the

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { DressingDoc, defaultProp, isMarker, isRect, MAX_FOOTPRINT, onLayer, propAnchor, propReach, rectFootprint,
+import { DressingDoc, defaultProp, isMarker, isRect, MAX_FOOTPRINT, onLayer, outlineRing, propAnchor, propReach, rectFootprint,
          translateProp } from "../../src/PgmStudio.Client/wwwroot/js/studio/dressing/dressing-doc.js";
 import { DressingController, DRESSING_TOOLS }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/controllers/dressing-controller.js";
@@ -139,7 +139,9 @@ test("a route keeps its direction; an area is simplified as an outline", () => {
 
   drag(tools, "dress:flora", [[0, 0], [10, 0], [10, 10], [0, 10], [0, 5]]);
   assert.equal(doc.props[1].kind, "flora");
-  assert.ok(doc.props[1].points.length >= 3);
+  assert.equal(doc.props[1].outline.type, "polygon");
+  assert.ok(doc.props[1].outline.vertices.length >= 3);
+  assert.equal(doc.props[1].points, undefined);
 });
 
 test("a drag too short to be anything places nothing", () => {
@@ -248,7 +250,41 @@ test("an area's outline is reshaped the same way, so a ground cover can be corre
   tools.beginPointDrag(id, 0);
   tools.onHandleMove(-12, -9);
   tools.onHandleUp();
-  assert.deepEqual(doc.byId(id).points[0], [-12, -9]);
+  assert.deepEqual(doc.byId(id).outline.vertices[0], [-12, -9]);
+});
+
+const ROUND = { kind: "fluid", id: "pond", shape: "pool", outline: { type: "ellipse", center_x: 10, center_z: 4, radius: 6 } };
+const CURVED = { kind: "flora", id: "bed", outline: { type: "polygon", vertices: [[0, 0], [10, 0], [10, 10], [0, 10]],
+  controls: { 1: { out: [14, 4] }, 3: { in: [2, 14] } } } };
+
+test("an area reads by its outline whatever that is drawn as, and moves whole", () => {
+  assert.deepEqual(propAnchor(ROUND), [10, 4]);
+  assert.deepEqual(translateProp(ROUND, 3, -2).outline, { type: "ellipse", center_x: 13, center_z: 2, radius: 6 });
+  assert.deepEqual(translateProp(CURVED, 1, 2).outline.controls[1].out, [15, 6]);
+  assert.deepEqual(outlineRing({ kind: "flora", outline: { type: "point", vertices: [[2.5, 3.5]] } }), [[2, 3], [3, 3], [3, 4], [2, 4]]);
+  assert.equal(outlineRing({ kind: "flora" }).length, 0);
+  const { doc, tools } = controller();
+  doc.add(structuredClone(ROUND));
+  tools.onMouseDown(12, 5, "select");
+  assert.equal(tools.selectedId, "pond");
+  assert.equal(tools.insertPoint(0), false, "an ellipse has no edge that takes a point");
+});
+
+test("a curved edge's handles follow their point through a drag, an insert and a removal", () => {
+  const { doc, tools } = controller();
+  doc.add(structuredClone(CURVED));
+  tools.select("bed");
+  tools.beginPointDrag("bed", 1);
+  tools.onHandleMove(12, 1);
+  tools.onHandleUp();
+  assert.deepEqual(doc.byId("bed").outline.controls, { 1: { out: [16, 5] }, 3: { in: [2, 14] } });
+  assert.ok(tools.insertPoint(0));
+  tools.onHandleUp();
+  assert.deepEqual(Object.keys(doc.byId("bed").outline.controls), ["2", "4"]);
+  tools.beginPointDrag("bed", 2);
+  tools.onHandleUp();
+  assert.ok(tools.deleteSelectedPoint());
+  assert.deepEqual(doc.byId("bed").outline.controls, { 3: { in: [2, 14] } });
 });
 
 test("a marker's grip drags it, and stops at the terrain edge like every other way of moving one", () => {

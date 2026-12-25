@@ -2359,15 +2359,21 @@ Seven things can be placed, in three placement geometries.
 | Tool | Kind | Placed by | Starts as |
 |---|---|---|---|
 | Stroke | `stroke` | tracing a line | gravel, radius 3, `solid`, coverage 0.7, paint rather than a route |
-| Fluid | `fluid` | tracing a line | water, a `canal` radius 3, cut 2 deep, no bank until `bank` states one; `fluid: lava` fills the bed with lava, `shape: pool` fills a drawn ring instead, `shape: basin` fills only the ground in a ring lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
+| Fluid | `fluid` | tracing a line | water, a `canal` radius 3, cut 2 deep, no bank until `bank` states one; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
 | Ground cover | `flora` | tracing a ring | coverage 0.45 at scale 12, with fern and flower shares |
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
 | Boulder | `boulder` | a click | the built-in recipe, a round boulder of size 4, until it is tuned |
 | Chest | `chest` | a click | on the ground, unturned so it fronts north, holding nothing until its stacks are listed |
 
+**A ground cover, a pool and a basin state an `outline`, the words a shape is drawn with.** It is a `rectangle`, a
+`polygon`, whose edges may curve, or an `ellipse`, and for a ground cover also a `point`, its one column. One without an
+outline, or drawn as anything else, is refused `DR-DOC`. A stroke and a channel state `points`, a line. Tracing a ring in the
+editor stores a polygon.
+
 **A picked route or area is reshaped a point at a time, the way a mask is.** A stroke, a fluid or a ground cover
-wears a grip on each of its points, and a grip drags that point alone. Hovering an edge offers a point at its
+wears a grip on each of its points, and a grip drags that point alone, the handles of a curved edge with it. A
+rectangle and an ellipse have no points to grip and move whole. Hovering an edge offers a point at its
 middle, which the press that adds it then drags; a stroke and a fluid channel are routes, so neither has an edge
 from its last point back to its first, where a ground cover and a fluid `pool` or `basin` are rings, drawn closed,
 and do. A press on a grip that does not move
@@ -2425,10 +2431,9 @@ names the water, the blocks not laid and how many of the water's columns the roa
 state a bridge over a river as an object, with its piers in the water if it has any. The complaint goes once the bridge stands there.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
-level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says what its points
-mean — a `channel` strokes them as a centerline and takes its width from `radius`, a `pool` closes them into a
-ring and fills it, which is the only way to make a harbour or a lake with square corners; on a pool `radius`
-is the shelf the bed takes to reach full depth. A `basin` closes them into a ring and cuts nothing: every column
+level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says how it is
+drawn. A `channel` strokes its `points` as a centerline and takes its width from `radius`. A `pool` fills its `outline`,
+and there `radius` is the shelf the bed takes to reach full depth. A `basin` lies in an `outline` too and cuts nothing: every column
 inside it whose ground stands lower than its `level` fills to that level and every other is left as it stood,
 so the ground draws the shore and a ring drawn loose round a dug hollow floods exactly the hollow. A basin
 states its `level`, and one that does not is refused `DR-DOC`; its beach follows the water rather than the
@@ -2649,12 +2654,12 @@ it the recipes a tree, a boulder or a building names by key. One of each:
     "radius": 3, "depth": 2, "form": "stream", "edge": 0.8, "shore": 2, "shoreWander": true,
     "bank": { "kind": "solid", "id": 12, "data": 0 } },
   { "id": "d2b", "kind": "fluid", "seed": 6, "shape": "pool", "layer": "ground", "level": 12,
-    "points": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]], "radius": 6, "depth": 3, "shore": 2,
+    "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "radius": 6, "depth": 3, "shore": 2,
     "bank": { "kind": "solid", "id": 12, "data": 0 } },
   { "id": "d2c", "kind": "fluid", "seed": 7, "shape": "basin", "level": 9,
-    "points": [[4, 16], [30, 16], [30, 34], [4, 34]], "shore": 2 },
+    "outline": { "type": "ellipse", "center_x": 17, "center_z": 25, "radius": 13, "radius_z": 9 }, "shore": 2 },
   { "id": "d3", "kind": "flora", "seed": 3,
-    "points": [[-38, 8], [-26, 8], [-26, 18], [-38, 18]],
+    "outline": { "type": "rectangle", "min_x": -38, "min_z": 8, "max_x": -26, "max_z": 18 },
     "spec": { "coverage": 0.45, "scale": 12, "octaves": 3,
               "fernShare": 0.25, "flowerShare": 0.18, "flowerScale": 18, "tallShare": 0 } },
   { "id": "d4", "kind": "house", "seed": 4, "wings": [ { "corners": [[-22, -16], [-14, -8]] } ],

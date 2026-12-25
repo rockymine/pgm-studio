@@ -276,14 +276,13 @@ public sealed class SketchGeometryEditTests
         {"layers":[{"id":"ground","layout":{"shapes":[],"groups":[]}}],
          "dressing":{"props":[
            {"id":"road","kind":"stroke","points":[[0,0],[10,0]],"radius":3},
-           {"id":"meadow","kind":"flora","points":[[0,0],[10,0],[10,10]]},
+           {"id":"meadow","kind":"flora","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
            {"id":"oak","kind":"tree","at":[4,4]},
-           {"id":"mere","kind":"fluid","shape":"pool","points":[[0,0],[10,0],[10,10]]}]}}
+           {"id":"mere","kind":"fluid","shape":"pool","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}}]}}
         """;
 
     private static double[][] PointsOf(string json, string id) =>
-        [.. Root(json)["dressing"]!["props"]!.AsArray().OfType<JsonObject>()
-            .First(prop => (string?)prop["id"] == id)["points"]!.AsArray()
+        [.. SketchGeometryEdit.PropPoints(json, id)!
             .Select(point => new[] { (double)point![0]!, (double)point[1]! })];
 
     [Test]
@@ -319,6 +318,20 @@ public sealed class SketchGeometryEditTests
 
         await Assert.That(PointsOf(closed.Layout!, "mere")[3]).IsEquivalentTo(new double[] { 5, 5 });
         await Assert.That(kept.Refusal).IsNotNull();
+    }
+
+    [Test]
+    public async Task A_point_put_into_a_curved_ground_cover_moves_the_handles_after_it_on()
+    {
+        const string curved = """
+            {"dressing":{"props":[{"id":"meadow","kind":"flora","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10],[0,10]],
+              "controls":{"0":{"in":[-2,2]},"3":{"in":[2,12]}}}}]}}
+            """;
+        var added = SketchGeometryEdit.InsertVertex(curved, "meadow", after: 0, x: null, z: null, out _);
+        var controls = Root(added.Layout!)["dressing"]!["props"]![0]!["outline"]!["controls"]!.AsObject();
+
+        await Assert.That(controls.Select(handle => handle.Key).ToArray()).IsEquivalentTo(new[] { "4" });
+        await Assert.That((double)controls["4"]!["in"]![1]!).IsEqualTo(12);
     }
 
     [Test]

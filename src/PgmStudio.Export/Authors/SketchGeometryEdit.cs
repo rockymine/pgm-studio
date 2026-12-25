@@ -323,7 +323,7 @@ public static class SketchGeometryEdit
         if (outline.Closed && Polygon.SelfIntersects(ring)) return Folded(shapeId, "a point is moved");
 
         outline.Points[index] = Point(x, z);
-        if (outline.IsShape) Recontrol(outline.Owner, index, outline.Points.Count, shift: null);
+        Recontrol(outline.Owner, index, outline.Points.Count, shift: null);
         return new(root.ToJsonString(), shapeId);
     }
 
@@ -350,11 +350,8 @@ public static class SketchGeometryEdit
         if (outline.Closed && Polygon.SelfIntersects(ring)) return Folded(shapeId, "a point is added");
 
         vertices.Insert(at, Point(px, pz));
-        if (outline.IsShape)
-        {
-            Reheight(outline.Owner, before, ring);
-            Recontrol(outline.Owner, at, vertices.Count, shift: from => from >= at ? from + 1 : from);
-        }
+        Reheight(outline.Owner, before, ring);
+        Recontrol(outline.Owner, at, vertices.Count, shift: from => from >= at ? from + 1 : from);
         return new(root.ToJsonString(), shapeId);
     }
 
@@ -380,20 +377,12 @@ public static class SketchGeometryEdit
         if (outline.Closed && Polygon.SelfIntersects(ring)) return Folded(shapeId, "a point is removed");
 
         vertices.RemoveAt(index);
-        if (outline.IsShape)
-        {
-            Reheight(outline.Owner, before, ring);
-            Recontrol(outline.Owner, index % vertices.Count, vertices.Count, shift: from =>
-                from == index ? null : from > index ? from - 1 : from);
-        }
+        Reheight(outline.Owner, before, ring);
+        Recontrol(outline.Owner, index % vertices.Count, vertices.Count, shift: from =>
+            from == index ? null : from > index ? from - 1 : from);
         return new(root.ToJsonString(), shapeId);
     }
 
-    /// <summary>The points a point edit reaches at <paramref name="id"/>, or the finding that refuses it: a
-    /// shape's <c>vertices</c> where a shape carries the id (<see cref="Outline"/>), else the <c>points</c> of
-    /// the stroke, fluid or ground cover in the layout's dressing that does. A stroke and a fluid channel are
-    /// routes, open and kept to two points; a ground cover and a fluid pool or basin are rings, closed and kept to
-    /// three — the reading the export lays them by and the canvas edits them by.</summary>
     private static GeometryEdit? PointsAt(JsonObject root, string id, out EditedOutline outline)
     {
         outline = default;
@@ -415,18 +404,27 @@ public static class SketchGeometryEdit
                 $"prop '{id}' is a {kind ?? "prop"}, which has no outline a point edit takes",
                 Field: "kind", Subjects: [id]));
 
-        var closed = kind == PieceKinds.Flora
-            || kind == PieceKinds.Fluid && Enum.TryParse<FluidShape>(prop["shape"].Word(), ignoreCase: true, out var form)
-               && form is FluidShape.Pool or FluidShape.Basin;
+        var closed = LiesInOutline(prop);
+        var (owner, member, path) = closed ? (prop["outline"] as JsonObject, "vertices", "outline.vertices") : (prop, "points", "points");
         var least = closed ? 3 : 2;
-        if (prop["points"] is not JsonArray points || points.Count < least)
+        if (owner?[member] is not JsonArray points || points.Count < least)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"prop '{id}' states fewer than {least} points in `points`",
-                Field: "points", Subjects: [id]));
+                $"prop '{id}' states fewer than {least} points in `{path}`",
+                Field: path, Subjects: [id]));
 
-        outline = new(prop, points, closed, IsShape: false);
+        outline = new(owner, points, closed, IsShape: false);
         return null;
     }
+
+    /// <summary>Whether a placement lies in an <c>outline</c>: a ground cover, a pool or a basin.</summary>
+    public static bool LiesInOutline(JsonObject prop) => prop["kind"].Word() == PieceKinds.Flora
+        || prop["kind"].Word() == PieceKinds.Fluid && Enum.TryParse<FluidShape>(prop["shape"].Word(), ignoreCase: true, out var form)
+           && form is FluidShape.Pool or FluidShape.Basin;
+
+    /// <summary>The points of the placement at <paramref name="id"/>, or null.</summary>
+    public static JsonArray? PropPoints(string layoutJson, string id) =>
+        (JsonNode.Parse(layoutJson)?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(prop => prop["id"].Word() == id) is { } prop
+            ? (LiesInOutline(prop) ? prop["outline"]?["vertices"] : prop["points"]) as JsonArray : null;
 
     private readonly record struct EditedOutline(JsonObject Owner, JsonArray Points, bool Closed, bool IsShape)
     {

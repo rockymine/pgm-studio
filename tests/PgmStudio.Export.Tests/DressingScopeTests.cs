@@ -87,7 +87,7 @@ public sealed class DressingScopeTests
                "blocks":[{"id":4,"data":0}]},
               {"kind":"tree","id":"t","x":10,"z":12,"species":"birch","height":22,"seed":9},
               {"kind":"boulder","id":"b","x":-8,"z":4,"form":"cairn","size":4,"seed":11},
-              {"kind":"flora","id":"f","points":[[0,0],[10,0],[10,10]],"spec":{"coverage":0.8},"seed":13}]}
+              {"kind":"flora","id":"f","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]},"spec":{"coverage":0.8},"seed":13}]}
             """));
 
         await Assert.That(props.Count).IsEqualTo(4);

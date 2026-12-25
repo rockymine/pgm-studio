@@ -24,8 +24,8 @@
  */
 
 import { paintDressingPreview, paintMarkerGhost, paintPropHover } from "../render/dressing-render.js";
-import { buildingsOverlap, defaultProp, isMarker, isRect, isRoute, pieceOf, propAnchor, propReach, rectFootprint, rectsJoinUp,
-         onLayer, translateProp, wingCorners, wingRects, withCorners } from "../dressing/dressing-doc.js";
+import { buildingsOverlap, defaultProp, drawnPoints, isMarker, isRect, isRoute, outlineRing, pieceOf, propAnchor, propReach, rectFootprint,
+         rectsJoinUp, onLayer, translateProp, wingCorners, wingRects, withCorners, withDrawnPoints } from "../dressing/dressing-doc.js";
 import { MIN_FOOTPRINT_SPAN, wallNear, wingOffWall } from "../shared/building.js";
 import { douglasPeucker, simplifyRing } from "../geometry/simplify.js";
 import { svgEl, handleRectAttrs, insertGhost } from "../render/svg.js";
@@ -141,10 +141,11 @@ export class DressingController {
    *  it went. */
   deleteSelectedPoint() {
     const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    const kept = prop ? withoutPoint(prop.points, this.#selectedPoint, !isRoute(prop)) : null;
+    const kept = prop ? withoutPoint(drawnPoints(prop), this.#selectedPoint, !isRoute(prop)) : null;
     if (!kept) return false;
+    const gone = this.#selectedPoint;
     this.#selectedPoint = -1;
-    this.#doc.update(prop.id, { points: kept });
+    this.#doc.update(prop.id, withDrawnPoints(prop, kept, at => at >= gone ? at + 1 : at));
     this.refreshHandles();
     this.#callbacks.onPreviewChanged?.();
     this.#callbacks.onChanged?.();
@@ -155,9 +156,10 @@ export class DressingController {
    *  adds it is the drag that places it. Returns true if it went in. */
   insertPoint(edge) {
     const prop = this.#selectedId ? this.#doc.byId(this.#selectedId) : null;
-    const inserted = prop && Array.isArray(prop.points) ? withMidpoint(prop.points, edge, !isRoute(prop)) : null;
+    const inserted = withMidpoint(drawnPoints(prop), edge, !isRoute(prop));
     if (!inserted) return false;
-    this.#doc.update(prop.id, { points: inserted.points });
+    this.#doc.update(prop.id, withDrawnPoints(prop, inserted.points,
+      at => at === inserted.index ? -1 : at > inserted.index ? at - 1 : at));
     this.#selectedPoint = inserted.index;
     this.#pointDrag = { id: prop.id, idx: inserted.index, moved: true };
     this.refreshHandles();
@@ -331,9 +333,10 @@ export class DressingController {
 
   // A picked route or area offers a point at the middle of the edge the pointer is near, as every outline does.
   #offerPoint(prop, wx, wz, activeTool, viewport) {
-    const near = prop && Array.isArray(prop.points) && !isMarker(prop) && !isRect(prop) && this.#editable()
+    const points = drawnPoints(prop);
+    const near = points && this.#editable()
       && (activeTool === "select" || !activeTool) && !this.#pointDrag
-      ? edgeNear(prop.points, !isRoute(prop), toScreen(wx, wz, viewport), viewport, EDGE_REACH)
+      ? edgeNear(points, !isRoute(prop), toScreen(wx, wz, viewport), viewport, EDGE_REACH)
       : null;
     this.#edge = near ? near.edge : -1;
     if (!this.#handlesLayer) return;
@@ -371,10 +374,7 @@ export class DressingController {
   }
 
   // ── point handles ──────────────────────────────────────────────────────────
-  /**
-   * Take hold of one of a prop's points — `idx` into its `points`, or -1 for a marker's own anchor. The
-   * grip's mousedown is a thin adapter over this, so what a drag *does* is reachable without a DOM.
-   */
+  /** Take hold of point `idx` of a prop's {@link drawnPoints}, or of a marker's place with -1. */
   beginPointDrag(id, idx) {
     if (!this.#doc.byId(id)) return false;
     this.#pointDrag = { id, idx, moved: false };
@@ -416,10 +416,10 @@ export class DressingController {
       this.#doc.update(prop.id, { x: bx, z: bz });
     } else {
       // An area prop reshapes its own traced points, one at a time.
-      const points = (prop.points ?? []).map(([x, z]) => [x, z]);
+      const points = (drawnPoints(prop) ?? []).map(([x, z]) => [x, z]);
       if (this.#pointDrag.idx >= points.length) { this.#pointDrag = null; return false; }
       points[this.#pointDrag.idx] = [bx, bz];
-      this.#doc.update(prop.id, { points });
+      this.#doc.update(prop.id, withDrawnPoints(prop, points));
     }
     this.#pointDrag.moved = true;
     this.refreshHandles();
@@ -467,7 +467,7 @@ export class DressingController {
       return;
     }
     const grips = isMarker(prop) ? [{ point: propAnchor(prop), idx: -1 }]
-      : (prop.points ?? []).map((point, i) => ({ point, idx: i }));
+      : (drawnPoints(prop) ?? []).map((point, i) => ({ point, idx: i }));
     grips.forEach(({ point: [wx, wz], idx }) => {
       const sp = toScreen(wx, wz, this.#getViewport());
       const grip = svgEl("rect", {
@@ -545,7 +545,8 @@ export class DressingController {
     const enough = openLine ? 2 : 3;
     if (simplified.length < enough) { this.#callbacks.onPreviewChanged?.(); return; }
 
-    const placed = this.#doc.add({ ...this.#settings[kind], points: simplified, seed: this.#nextSeed(kind) });
+    const drawn = openLine ? { points: simplified } : { outline: { type: "polygon", vertices: simplified } };
+    const placed = this.#doc.add({ ...this.#settings[kind], ...drawn, seed: this.#nextSeed(kind) });
     this.select(placed.id);
     this.#callbacks.onChanged?.();
     this.#callbacks.onPlaced?.();
@@ -588,7 +589,8 @@ function seedFor(kind) { return { path: 5, fluid: 11, flora: 7, house: 13, tree:
 // How far an area prop reaches from its own middle — its bounding radius, which is what a click is measured
 // against. Coarse on purpose: picking is about reaching the thing, not about its exact edge.
 function areaReach(prop) {
-  const points = isRect(prop) ? (prop.wings ?? []).flatMap(wing => wingCorners(wing) ?? []) : (prop.points ?? []);
+  const points = isRect(prop) ? (prop.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
+    : isRoute(prop) ? (prop.points ?? []) : outlineRing(prop);
   if (!points.length) return 0;
   const [ax, az] = propAnchor(prop);
   return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (prop.radius ?? 0);

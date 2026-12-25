@@ -208,7 +208,7 @@ public sealed class RefinementTests
         await Assert.That(crag["type"]!.GetValue<string>()).IsEqualTo("polygon");
         await Assert.That(crag["vertices"]!.AsArray().Count).IsEqualTo(20);
         var layout = JsonNode.Parse(refined.LayoutJson)!;
-        await Assert.That(layout["dressing"]!["props"]![0]!["points"]!.AsArray().Count).IsEqualTo(12);
+        await Assert.That(layout["dressing"]!["props"]![0]!["outline"]!["vertices"]!.AsArray().Count).IsEqualTo(12);
     }
 
     [Test]

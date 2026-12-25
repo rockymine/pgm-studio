@@ -109,10 +109,10 @@ test("a stroke and a channel are routes, and a ground cover, a pool and a basin 
   assert.ok(!isRoute({ kind: "fluid", shape: "pool" }) && !isRoute({ kind: "fluid", shape: "basin" }) && !isRoute("flora"));
   const doc = new DressingDoc();
   const tools = new DressingController(doc, null, null, {});
-  doc.add({ kind: "fluid", shape: "pool", points: [[0, 0], [10, 0], [10, 10]] });
+  doc.add({ kind: "fluid", shape: "pool", outline: { type: "polygon", vertices: [[0, 0], [10, 0], [10, 10]] } });
   const id = doc.props[0].id;
   tools.select(id);
   assert.ok(tools.insertPoint(2), "a pool has an edge from its last point back to its first");
   tools.onHandleUp();
-  assert.deepEqual(doc.byId(id).points.at(-1), [5, 5]);
+  assert.deepEqual(doc.byId(id).outline.vertices.at(-1), [5, 5]);
 });

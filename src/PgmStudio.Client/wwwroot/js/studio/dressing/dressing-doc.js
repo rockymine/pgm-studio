@@ -9,6 +9,7 @@
  */
 
 import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
+import { toRing, translateShape } from "../geometry/shape.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
 export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest", "cloud", "recipe"];
@@ -26,7 +27,7 @@ export function defaultProp(kind, seed) {
     case "fluid":
       return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8, shore: 2, shoreWander: true };
     case "flora":
-      return { ...base, points: [], spec: { coverage: 0.45, scale: 12, octaves: 3, fernShare: 0.25, flowerShare: 0.18, flowerScale: 18, tallShare: 0, deadBushShare: 0, cactusShare: 0, lilyShare: 0, mushroomShare: 0, cropShare: 0, ripeness: 1 } };
+      return { ...base, spec: { coverage: 0.45, scale: 12, octaves: 3, fernShare: 0.25, flowerShare: 0.18, flowerScale: 18, tallShare: 0, deadBushShare: 0, cactusShare: 0, lilyShare: 0, mushroomShare: 0, cropShare: 0, ripeness: 1 } };
     case "chest":
       return { ...base, x: 0, z: 0, turn: 0, items: [] };
     case "cloud":
@@ -60,14 +61,46 @@ export const isMarker = (propOrKind) => {
 export const pieceOf = (prop, styles = {}) =>
   prop?.kind === "recipe" ? styles?.[prop.style]?.label ?? "object" : prop?.kind;
 
-/** Whether a prop — or a kind — is a route, an open line that goes somewhere and keeps two points: a stroke, and a
- *  fluid drawn as a channel. A ground cover and a fluid drawn as a `pool` or a `basin` are rings, closed and kept
- *  to three, which is how the export lays them. */
+/** Whether a prop or a kind is a line, a stroke or a channel, not the inside of an outline. */
 export const isRoute = (propOrKind) => {
   const prop = typeof propOrKind === "string" ? { kind: propOrKind } : propOrKind;
   if (prop?.kind === "stroke") return true;
   return prop?.kind === "fluid" && prop.shape !== "pool" && prop.shape !== "basin";
 };
+
+/** The open ring round the ground a prop's `outline` covers, empty where it draws none. */
+export function outlineRing(prop) {
+  const outline = prop?.outline;
+  if (!outline) return [];
+  if (outline.type === "point") {
+    if (!outline.vertices?.length) return [];
+    const [x, z] = outline.vertices[0].map(Math.floor);
+    return [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]];
+  }
+  return toRing(outline).slice(0, -1);
+}
+
+/** The points of a line, or the vertices of a point or polygon; null for every other prop. */
+export function drawnPoints(prop) {
+  if (!prop || isMarker(prop) || isRect(prop)) return null;
+  if (isRoute(prop)) return prop.points ?? null;
+  return ["point", "polygon"].includes(prop.outline?.type) ? prop.outline.vertices ?? null : null;
+}
+
+/** The patch that gives a prop `points`, `was` the index each had before, or -1. */
+export function withDrawnPoints(prop, points, was = (at) => at) {
+  if (isRoute(prop)) return { points };
+  const { controls, ...outline } = prop.outline;
+  const kept = {};
+  points.forEach(([x, z], at) => {
+    const handles = controls?.[was(at)];
+    if (!handles) return;
+    const [fromX, fromZ] = outline.vertices[was(at)];
+    kept[at] = Object.fromEntries(Object.entries(handles).filter(([, handle]) => handle)
+      .map(([side, handle]) => [side, [handle[0] + x - fromX, handle[1] + z - fromZ]]));
+  });
+  return { outline: { ...outline, vertices: points, ...(Object.keys(kept).length ? { controls: kept } : {}) } };
+}
 
 /** Whether a prop rests on the storey `layer` names. A prop naming no layer rests on the top surface and a
  *  board with no active layer is flat, so either reads as on every storey. */
@@ -188,7 +221,7 @@ export function propAnchor(prop) {
   if (isMarker(prop)) return [prop.x, prop.z];
   const points = isRect(prop)
     ? (prop?.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
-    : (prop?.points ?? []);
+    : isRoute(prop) ? (prop?.points ?? []) : outlineRing(prop);
   if (!points.length) return [0, 0];
   const xs = points.map(([x]) => x), zs = points.map(([, z]) => z);
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
@@ -222,6 +255,7 @@ export function translateProp(prop, dx, dz) {
       return corners ? withCorners(wing, corners.map(shift)) : wing;
     }) };
   }
+  if (!isRoute(prop)) return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
   return { ...prop, points: (prop.points ?? []).map(shift) };
 }
 

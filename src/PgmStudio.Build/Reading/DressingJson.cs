@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using PgmStudio.Geom;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Paint;
@@ -30,23 +31,18 @@ public sealed record DressingDoc
     public static DressingDoc Empty { get; } = new();
 }
 
-/// <summary>
-/// A dressing document — or one prop inside it — did not parse. Thrown rather than swallowed (DR-DOC): the
-/// export gate turns this into a named refusal instead of a map that quietly builds with fewer props than it
-/// was asked for. <see cref="Subject"/> names the prop (by id, or by position when it has none yet);
-/// <see cref="Field"/> names the property inside it that could not be read, or is null when the fault is the
-/// document's shape rather than one field of it; the detail is a predicate about whichever of the two it names.
-/// </summary>
-public sealed class DressingParseException(string subject, string? field, string detail)
-    : Exception(field is null ? $"{subject} {detail}" : $"`{field}` of {subject} {detail}")
+/// <summary>What a dressing document, or one placement in it, cannot be read for.</summary>
+public sealed class DressingParseException(Finding finding) : Exception(finding.Message)
 {
-    public string Subject { get; } = subject;
-    public string? Field { get; } = field;
+    public DressingParseException(string subject, string? field, string detail)
+        : this(new Finding(DressingRules.UnreadableField, field is null ? $"{subject} {detail}" : $"`{field}` of {subject} {detail}",
+            Field: field, Subjects: [subject])) { }
 
-    /// <summary>The same refusal as a <see cref="Finding"/>, which is what the export gate answers in. Thrown
-    /// rather than returned because a parse cannot carry on to collect a second fault, and a finding rather
-    /// than a bare message because every other gate in the studio answers in one.</summary>
-    public Finding Finding => new(DressingRules.UnreadableField, Message, Field: Field, Subjects: [Subject]);
+    public string Subject => Finding.Subjects is [var subject, ..] ? subject : "";
+    public string? Field => Finding.Field;
+
+    /// <summary>The refusal, naming the placement and the field.</summary>
+    public Finding Finding { get; } = finding;
 }
 
 /// <summary>
@@ -74,7 +70,14 @@ public static class DressingJson
         WriteIndented = false,
         AllowOutOfOrderMetadataProperties = true,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutNulls } },
     };
+
+    private static void LeaveOutNulls(JsonTypeInfo type)
+    {
+        if (type.Type != typeof(StatedOutline)) return;
+        foreach (var property in type.Properties) property.ShouldSerialize = (_, value) => value is not null;
+    }
 
     /// <summary>The document, with every placement naming its recipe. A document assembled in code carries its
     /// recipes on the placements and no registry; writing it names them, identical recipes collapsing onto one
@@ -225,6 +228,7 @@ public static class DressingJson
         RecipeProp stated => ForARoom(stated with { Style = Recipe<RecipeStyle>(styles, stated.StyleKey, subject) }, subject),
         ChestProp chest => Checked(chest, subject),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
+        FloraProp or FluidProp when PropOutlineFields.Fault(prop, subject) is { } fault => throw new DressingParseException(fault),
         _ => prop,
     };
 

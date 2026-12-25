@@ -329,7 +329,7 @@ public sealed class HousePropTests
         var (world, top) = Plateau();
         var flora = new FloraProp
         {
-            Id = "f1", Points = [[-20, -20], [20, -20], [20, 20], [-20, 20]],
+            Id = "f1", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[-20, -20], [20, -20], [20, 20], [-20, 20]] },
             Spec = new FloraSpec(Coverage: 1.0, FlowerShare: 0, TallShare: 0),
         };
         Decorator.Decorate(world, Context(top, [House(2, 3, 10, 9), flora]));

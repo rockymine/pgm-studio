@@ -41,7 +41,7 @@ public sealed class FluidSite
         var (columns, dry) = here.Water();
         if (columns.Count == 0 && dry.Count == 0) return null;
         var shore = here.Shore(fluid.Shape == FluidShape.Basin ? here.BankOf(columns, (x, z) => (x, z)) : fluid.Shape == FluidShape.Pool
-            ? FluidBed.PoolShoreCells(fluid.Points, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed)
+            ? FluidBed.PoolShoreCells(fluid.Ring, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed)
             : FluidBed.ShoreCells(fluid.Points, fluid.Radius, fluid.Form, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed, fluid.Ends));
         var (drawn, frame) = (fluid.ToFrame(), piece.Placement.Frame);
         return new FluidSettings([new FluidBody([.. columns.Select(column => column with { At = drawn.ToLocal(column.At) })], [.. shore.Select(at => at with { At = drawn.ToLocal(at.At) })], fluid.Bank)], fluid.FluidBlock,
@@ -82,9 +82,9 @@ public sealed class FluidSite
 
     private static IReadOnlyDictionary<Column, int> Drawn(FluidProp fluid) => fluid switch
     {
-        { Shape: FluidShape.Basin } => FluidBed.BasinCells(fluid.Points, fluid.Edge, fluid.Seed).ToDictionary(at => at, _ => 0),
-        { Points.Count: < 2 } or { Radius: <= 0 } => new Dictionary<Column, int>(),
-        { Shape: FluidShape.Pool } => Depths(FluidBed.PoolCells(fluid.Points, fluid.Radius, fluid.Depth, fluid.Edge, fluid.Seed)),
+        { Shape: FluidShape.Basin } => FluidBed.BasinCells(fluid.Ring, fluid.Edge, fluid.Seed).ToDictionary(at => at, _ => 0),
+        { Radius: <= 0 } or { Shape: FluidShape.Channel, Points.Count: < 2 } => new Dictionary<Column, int>(),
+        { Shape: FluidShape.Pool } => Depths(FluidBed.PoolCells(fluid.Ring, fluid.Radius, fluid.Depth, fluid.Edge, fluid.Seed)),
         _ => Depths(FluidBed.Cells(fluid.Points, fluid.Radius, fluid.Depth, fluid.Form, fluid.Edge, fluid.Seed, fluid.Ends)),
     };
 

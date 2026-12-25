@@ -170,16 +170,20 @@ public sealed record StrokeProp : PlacedProp
 /// existing terrain: the carve stops at the surface it crosses and never fills what was already air.</summary>
 public sealed record FluidProp : PlacedProp
 {
-    /// <summary>What the fluid is drawn as, which is what <see cref="Points"/> means: a
-    /// <see cref="FluidShape.Channel"/> strokes them as a centerline, a <see cref="FluidShape.Pool"/> closes
-    /// them into a ring and fills it, and a <see cref="FluidShape.Basin"/> closes them into a ring and fills
-    /// only the ground in it that stands lower than its <see cref="Level"/>. A harbour or a lake is a pool; a
-    /// canal, a river or a moat is a channel; a hollow the sketch already dug, flooded, is a basin.</summary>
+    /// <summary>What the fluid is drawn as: a channel along <see cref="Points"/>, or a pool or basin inside <see cref="Outline"/>.</summary>
     public FluidShape Shape { get; init; } = FluidShape.Channel;
 
-    /// <summary>The drawn points, as <c>[x, z]</c> pairs — a centerline for a channel, an outline for a pool.
-    /// Two points or more for a channel, three or more for a pool.</summary>
+    /// <summary>The centreline of a channel, two <c>[x, z]</c> pairs or more; empty for a pool or a basin.</summary>
     public IReadOnlyList<double[]> Points { get; init; } = [];
+
+    /// <summary>The ground a pool or a basin lies in: a rectangle, polygon or ellipse; null for a channel.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StatedOutline? Outline { get; init; }
+
+    /// <summary>The ring of <see cref="Outline"/>, empty where it draws none.</summary>
+    [JsonIgnore] public IReadOnlyList<double[]> Ring => Drawn?.Outline ?? [];
+
+    private Shape? Drawn => Outline is null ? null : OutlineReader.ShapeOf(Outline);
 
     /// <summary>Half the channel's fluid width, in blocks. On a <see cref="FluidShape.Pool"/> it is the
     /// <b>shelf</b> instead: how far in from the shore the bed reaches its full depth, so a harbour shelves
@@ -230,8 +234,9 @@ public sealed record FluidProp : PlacedProp
     /// than as a swim.</summary>
     public Fluid Fluid { get; init; } = Fluid.Water;
 
-    /// <summary>The frame of the fluid as drawn, its origin at the first point.</summary>
-    public Frame ToFrame() => Points.Count > 0 ? new Frame(Column.Holding(Points[0][0], Points[0][1])) : default;
+    /// <summary>The frame of the fluid as drawn, its origin at the first point of its line or outline.</summary>
+    public Frame ToFrame() => (Shape == FluidShape.Channel ? Points : Drawn?.Points) is [var first, ..]
+        ? new Frame(Column.Holding(first[0], first[1])) : default;
 
     /// <summary>The block the bed is filled with.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -429,8 +434,8 @@ public sealed record CloudProp : PlacedProp, IPointPlacement
 
 public sealed record FloraProp : PlacedProp
 {
-    /// <summary>The drawn outline, as <c>[x, z]</c> pairs. Three points or more.</summary>
-    public IReadOnlyList<double[]> Points { get; init; } = [];
+    /// <summary>The ground the cover grows on: a point, rectangle, polygon or ellipse.</summary>
+    public StatedOutline? Outline { get; init; }
 
     public FloraSpec Spec { get; init; } = new();
 }

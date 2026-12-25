@@ -960,7 +960,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
         [
             new StrokeProp { Id = "p", Points = [[4, 20], [35, 20]], Radius = 3, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel) },
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
         ]));
 
         var overRoad = Placed(world, [(20, 20), (18, 20), (24, 20)], 8, 10).ToList();
@@ -996,7 +996,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(surfaceBlock: Blocks.Sand);
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0, DeadBushShare: 1.0), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, DeadBushShare: 1.0), Seed = 7 }]));
 
         var grown = Enumerable.Range(0, 40).SelectMany(x => Enumerable.Range(0, 40).Select(z => world.GetBlock(x, 8, z).Id))
             .Where(id => id != Blocks.Air).ToList();
@@ -1021,7 +1021,7 @@ public sealed class DecoratorTests
             top[(x, z)] = height;
         }
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(20), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(20) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var face = top.Keys.Where(cell => cell.X is > 1 and < 18 && cell.Z is > 1 and < 18).ToList();
         await Assert.That(face.All(cell => SurfaceGradient.Degrees(top, cell.X, cell.Z) >= 60)).IsTrue();
@@ -1053,7 +1053,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Strips();
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0, MushroomShare: 0.5), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, MushroomShare: 0.5), Seed = 7 }]));
 
         var grown = Grown(world, top);
         var grass = grown.Where(cell => cell.X < 13).ToList();
@@ -1077,7 +1077,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Strips();
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var grown = Grown(world, top);
         await Assert.That(grown.Any(cell => IsMushroom(cell.Id))).IsFalse();
@@ -1113,7 +1113,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
             [new FloraProp
             {
-                Id = "f", Points = AreaOver(40), Seed = 7,
+                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 7,
                 Spec = new FloraSpec(Coverage: 0.2, CropShare: 1.0, Crops: [CropKinds.Wheat, CropKinds.Potatoes], Scale: 6),
             }]));
 
@@ -1136,7 +1136,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
             [new FloraProp
             {
-                Id = "f", Points = AreaOver(40), Seed = 11,
+                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 11,
                 Spec = new FloraSpec(CropShare: 1.0, Crops: [.. CropKinds.All], Ripeness: 0.5, Scale: 8),
             }]));
 
@@ -1157,7 +1157,7 @@ public sealed class DecoratorTests
         {
             var (world, top) = Field();
             Decorator.Decorate(world, Context(top,
-                [new FloraProp { Id = "f", Points = AreaOver(40), Seed = 5, Spec = new FloraSpec(CropShare: 1.0, Ripeness: ripeness) }]));
+                [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Seed = 5, Spec = new FloraSpec(CropShare: 1.0, Ripeness: ripeness) }]));
             return [.. Sown(top).Select(cell => world.GetBlock(cell.X, 8, cell.Z).Data)];
         }
 
@@ -1175,7 +1175,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Field();
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         var grown = Grown(world, top);
         await Assert.That(grown.Count(cell => cell.X < 13)).IsGreaterThan(200);
@@ -1191,7 +1191,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
             [new FloraProp
             {
-                Id = "f", Points = [[0, 0], [40, 0], [40, 20], [0, 20]], Seed = 3,
+                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 20], [0, 20]] }, Seed = 3,
                 Spec = new FloraSpec(CropShare: 0.8, Crops: [.. CropKinds.All], Ripeness: 0.6, Scale: 5),
             }], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
@@ -1216,7 +1216,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
             [new FloraProp
             {
-                Id = "f", Points = [[0, 0], [40, 0], [40, 20], [0, 20]],
+                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 20], [0, 20]] },
                 Spec = new FloraSpec(Coverage: 1.0, CactusShare: 0.5), Seed = 7,
             }], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
@@ -1250,7 +1250,7 @@ public sealed class DecoratorTests
         for (var y = 9; y < 12; y++)
             world.SetBlock(21, y, z, Blocks.Stone);
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = [[20, 0], [21, 0], [21, 40], [20, 40]], Spec = new FloraSpec(Coverage: 1.0, CactusShare: 1.0), Seed = 3 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[20, 0], [21, 0], [21, 40], [20, 40]] }, Spec = new FloraSpec(Coverage: 1.0, CactusShare: 1.0), Seed = 3 }]));
 
         var standing = Enumerable.Range(0, 40).Where(z => world.GetBlock(20, 8, z).Id == Blocks.Cactus).ToList();
         await Assert.That(standing.Count).IsGreaterThan(0);
@@ -1523,7 +1523,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
         [
             Channel(),
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
         ]));
 
         var (open, pads) = Water(world, top);
@@ -1541,7 +1541,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         KeepOut? kept(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Piece : x is >= 16 and <= 23 ? KeepOut.Beside : null;
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }],
             keptClear: kept));
 
         bool Covered(Column cell) => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air;
@@ -1557,13 +1557,13 @@ public sealed class DecoratorTests
         Decorator.Decorate(water, Context(waterTop,
         [
             Channel(),
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
         ]));
         var (lava, lavaTop) = Plateau();
         Decorator.Decorate(lava, Context(lavaTop,
         [
             Channel(Fluid.Lava),
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, LilyShare: 1.0), Seed = 7 },
         ]));
 
         await Assert.That(Water(water, waterTop).Pads).IsEmpty();
@@ -1581,7 +1581,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top,
         [
             Channel(),
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 0.6, LilyShare: 0.5), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 0.6, LilyShare: 0.5), Seed = 7 },
         ], symmetry: FoldMode.Rot180, centreX: 20, centreZ: 20));
 
         var (open, padList) = Water(world, top);
@@ -1701,7 +1701,7 @@ public sealed class DecoratorTests
             x is >= 19 and <= 21 && z is >= 19 and <= 21 ? KeepOut.Structure : null;
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "harbour", Shape = FluidShape.Pool, Points = [[14, 14], [26, 14], [26, 26], [14, 26]],
+            Id = "harbour", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[14, 14], [26, 14], [26, 26], [14, 26]] },
             Radius = 3, Depth = 2, Shore = 0, Level = 6, Seed = 5,
         }], keptClear: hull));
 
@@ -1794,7 +1794,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "lake", Shape = FluidShape.Pool, Seed = 5, Shore = 0, Edge = 0,
-            Points = [[10, 10], [50, 10], [50, 50], [10, 50]], Radius = 8, Depth = 5,
+            Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [50, 10], [50, 50], [10, 50]] }, Radius = 8, Depth = 5,
         }]));
 
         // Water across the whole ring, corners included — what a stroked channel cannot fill.
@@ -1830,7 +1830,7 @@ public sealed class DecoratorTests
         var (world, top) = Hollow();
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "wash", Shape = FluidShape.Basin, Points = [[10, 10], [30, 10], [30, 30], [10, 30]],
+            Id = "wash", Shape = FluidShape.Basin, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [30, 10], [30, 30], [10, 30]] },
             Level = 6, Shore = 0, Edge = 0, Seed = 5, Bank = new SolidMaterial(Blocks.Sand),
         }]));
 
@@ -1854,7 +1854,7 @@ public sealed class DecoratorTests
         var (world, top) = Hollow();
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "wash", Shape = FluidShape.Basin, Points = [[8, 8], [32, 8], [32, 32], [8, 32]],
+            Id = "wash", Shape = FluidShape.Basin, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[8, 8], [32, 8], [32, 32], [8, 32]] },
             Level = 6, Shore = 2, ShoreWander = false, Edge = 0, Seed = 5, Bank = new SolidMaterial(Blocks.Sand),
         }]));
 
@@ -2086,7 +2086,7 @@ public sealed class DecoratorTests
         var tally = Decorator.Decorate(world, Context(top,
             [new FloraProp
             {
-                Id = "f", Points = [[-40, -40], [40, -40], [40, 0], [-40, 0]],
+                Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[-40, -40], [40, -40], [40, 0], [-40, 0]] },
                 Spec = new FloraSpec(Coverage: 0.6, TallShare: 0.2), Seed = 7,
             }], symmetry: FoldMode.Rot180));
 
@@ -2108,11 +2108,45 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = [[4, 4], [16, 4], [16, 16], [4, 16]], Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[4, 4], [16, 4], [16, 16], [4, 16]] }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
 
         await Assert.That(tally.Plants).IsGreaterThan(50);
         await Assert.That(Placed(world, [(10, 10)], 8, 9)).IsNotEmpty();      // inside
         await Assert.That(Placed(world, [(30, 30), (2, 2), (25, 10)], 8, 9)).IsEmpty();   // outside
+    }
+
+    public static IEnumerable<Func<StatedOutline>> Outlines() =>
+    [
+        () => new() { Type = OutlineKinds.Point, Vertices = [[10.5, 12.5]] },
+        () => new() { Type = OutlineKinds.Rectangle, MinX = 4, MinZ = 5, MaxX = 14, MaxZ = 9 },
+        () => new() { Type = OutlineKinds.Ellipse, CenterX = 15, CenterZ = 15, Radius = 9, RadiusZ = 4, Turn = 30 },
+        () => new() { Type = OutlineKinds.Polygon, Vertices = [[4, 4], [16, 4], [16, 16], [4, 16]], Controls = new() { ["1"] = new() { Out = [24, 10] } } },
+    ];
+
+    [Test]
+    [MethodDataSource(nameof(Outlines))]
+    public async Task Cover_grows_on_the_columns_of_whatever_outline_it_states(StatedOutline outline)
+    {
+        var (world, top) = Plateau();
+        Decorator.Decorate(world, Context(top, [new FloraProp { Id = "f", Outline = outline, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 }]));
+
+        var grown = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air);
+        await Assert.That(grown).IsEquivalentTo(OutlineReader.ShapeOf(outline)!.Cells());
+    }
+
+    [Test]
+    public async Task A_pool_and_a_basin_fill_a_round_outline()
+    {
+        var round = new StatedOutline { Type = OutlineKinds.Ellipse, CenterX = 20, CenterZ = 20, Radius = 6 };
+        foreach (var shape in new[] { FluidShape.Pool, FluidShape.Basin })
+        {
+            var (world, top) = Plateau();
+            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Radius = 2, Depth = 2, Shore = 0, Edge = 0 }]));
+
+            var wet = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.StationaryWater).ToList();
+            await Assert.That(wet.All(cell => cell.Centre is var at && Math.Sqrt((at[0] - 20) * (at[0] - 20) + (at[1] - 20) * (at[1] - 20)) <= 6.5)).IsTrue();
+            await Assert.That(wet.Count).IsBetween(105, 120).Because("a circle of radius 6 covers 113 blocks");
+        }
     }
 
     /// <summary><b>Coverage is the share of the ground that grows, scattered over the whole area.</b> A thin
@@ -2128,7 +2162,7 @@ public sealed class DecoratorTests
         {
             var (world, top) = Plateau(side);
             Decorator.Decorate(world, Context(top,
-                [new FloraProp { Id = "f", Points = [[0, 0], [side, 0], [side, side], [0, side]], Spec = new FloraSpec(Coverage: coverage), Seed = seed }]));
+                [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [side, 0], [side, side], [0, side]] }, Spec = new FloraSpec(Coverage: coverage), Seed = seed }]));
             var grown = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id != Blocks.Air).ToList();
 
             await Assert.That(grown.Count / (double)(side * side)).IsBetween(coverage - 0.06, coverage + 0.06);
@@ -2142,7 +2176,7 @@ public sealed class DecoratorTests
     {
         var lush = Plateau(20, Blocks.Grass);
         var paved = Plateau(20, Blocks.QuartzBlock);
-        var area = new FloraProp { Id = "f", Points = AreaOver(20), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 };
+        var area = new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(20) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 };
 
         await Assert.That(Decorator.Decorate(lush.World, Context(lush.SurfaceTop, [area])).Plants).IsGreaterThan(50);
         await Assert.That(Decorator.Decorate(paved.World, Context(paved.SurfaceTop, [area])).Plants).IsEqualTo(0);
@@ -2154,7 +2188,7 @@ public sealed class DecoratorTests
         // Without the upper-half flag a double plant drops as an item on the first block update.
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0, TallShare: 1.0, FlowerShare: 0), Seed = 7 }]));
+            [new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0, TallShare: 1.0, FlowerShare: 0), Seed = 7 }]));
 
         var tall = Placed(world, top.Keys, 8, 8).Where(b => b.Id == Blocks.DoublePlant).ToList();
         await Assert.That(tall).IsNotEmpty();
@@ -2172,7 +2206,7 @@ public sealed class DecoratorTests
         [
             new TreeProp { Id = "t", X = 20, Z = 20, Seed = 5 },
             new BoulderProp { Id = "b", X = 20, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
         ], keptClear: (x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8 ? KeepOut.Structure : null,
            region: Kept((x, z) => Math.Abs(x - 20) < 8 && Math.Abs(z - 20) < 8)));
 
@@ -2625,7 +2659,7 @@ public sealed class DecoratorTests
             new StrokeProp { Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Style = StrokeStyle.Worn, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel) },
             new TreeProp { Id = "t", X = 12, Z = 12, Seed = 5 },
             new BoulderProp { Id = "b", X = 28, Z = 28, Seed = 3 },
-            new FloraProp { Id = "f", Points = AreaOver(40), Spec = new FloraSpec(), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(), Seed = 7 },
         ];
 
         var first = Plateau();
@@ -2665,7 +2699,7 @@ public sealed class DecoratorTests
                                Pave = new CellMaterial(5, 3, 100, 0, [new SolidMaterial(4), new SolidMaterial(13)]) },
                 new TreeProp { Id = "t", X = 5, Z = 6, Seed = 9, Style = new TreeStyle { Species = "birch", Height = 22 } },
                 new BoulderProp { Id = "b", X = 7, Z = 8, Seed = 11, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 4 } },
-                new FloraProp { Id = "f", Points = [[0, 0], [8, 0], [8, 8]], Spec = new FloraSpec(Coverage: 0.9), Seed = 13 },
+                new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [8, 0], [8, 8]] }, Spec = new FloraSpec(Coverage: 0.9), Seed = 13 },
             ],
         };
 
@@ -2904,7 +2938,7 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau(60);
         var covered = Decorator.Decorate(world, Context(top,
-            [new FloraProp { Id = "f1", Seed = 1, Points = [[16, 16], [24, 16], [24, 24], [16, 24]] }],
+            [new FloraProp { Id = "f1", Seed = 1, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[16, 16], [24, 16], [24, 24], [16, 24]] } }],
             region: GoalAt20));
 
         await Assert.That(covered.Declines).IsEmpty();
@@ -2923,7 +2957,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(60);
         var tally = Decorator.Decorate(world, Context(top,
         [
-            new FloraProp { Id = "f", Points = AreaOver(60), Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
+            new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(60) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
             new TreeProp { Id = "t", X = 44, Z = 34, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
             new BoulderProp { Id = "b", X = 30, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 1 } },
             new HouseProp

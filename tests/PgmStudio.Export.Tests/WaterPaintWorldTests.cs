@@ -11,7 +11,7 @@ public sealed class WaterPaintWorldTests
         {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
          "modifiers":[{"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"kind":"ellipse","at":[-10,0],"rx":9,"rz":9}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":WIDTH}}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"shore":0,"points":[[-22,-12],[2,-12],[2,12],[-22,12]]}]},
+         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"shore":0,"outline":{"type":"polygon","vertices":[[-22,-12],[2,-12],[2,12],[-22,12]]}}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;

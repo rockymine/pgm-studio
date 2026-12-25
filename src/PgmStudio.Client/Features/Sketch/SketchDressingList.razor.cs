@@ -96,6 +96,7 @@ public partial class SketchDressingList
             PieceKinds.Tree => new Row(id, TreeLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Stroke => new Row(id, StrokeLabel(prop), Length(prop), "Length along the line"),
+            PieceKinds.Fluid when prop.TryGetProperty("outline", out _) => new Row(id, Capital(Field(prop, "shape", "pool")), Extent(prop), "Width and depth"),
             PieceKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
             PieceKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
             PieceKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
@@ -163,9 +164,16 @@ public partial class SketchDressingList
     /// <summary>The box an area's outline spans, in whole blocks.</summary>
     private static string Extent(JsonElement prop)
     {
-        var points = Points(prop);
-        if (points.Count == 0) return "";
-        var bounds = Rectangle.Around(points);
+        if (!prop.TryGetProperty("outline", out var stated) || stated.Deserialize<StatedOutline>() is not { } outline) return "";
+        var shape = outline switch
+        {
+            { Type: OutlineKinds.Rectangle, MinX: { } minX, MinZ: { } minZ, MaxX: { } maxX, MaxZ: { } maxZ } => Shape.Rectangle(minX, minZ, maxX, maxZ),
+            { Type: OutlineKinds.Ellipse, CenterX: { } x, CenterZ: { } z, Radius: { } radius } => Shape.Ellipse(x, z, radius, outline.RadiusZ ?? radius, outline.Turn ?? 0),
+            { Type: OutlineKinds.Polygon, Vertices.Length: >= 3 } => Shape.Polygon(outline.Vertices, at => outline.Controls?.GetValueOrDefault($"{at}") is { } handle ? (handle.In, handle.Out) : (null, null)),
+            _ => null,
+        };
+        if (shape is null) return outline.Type == OutlineKinds.Point ? "1 × 1" : "";
+        var bounds = shape.Bounds;
         return $"{Whole(bounds.Width)} × {Whole(bounds.Depth)}";
     }
 
