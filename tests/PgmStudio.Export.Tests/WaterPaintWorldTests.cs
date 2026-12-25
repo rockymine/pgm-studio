@@ -133,4 +133,23 @@ public sealed class WaterPaintWorldTests
         await Assert.That(wet).IsNotEmpty();
         await Assert.That(painted).IsEquivalentTo(wet);
     }
+
+    [Test]
+    [Arguments("\"shore\":0,\"bank\":{\"kind\":\"solid\",\"id\":13}", 1)]
+    [Arguments("\"shore\":0", 7)]
+    public async Task A_rule_lies_over_a_stated_bank_and_over_thick_turf(string fluid, int turf)
+    {
+        var layout = Channel.Replace("\"shore\":0", fluid)
+            .Replace("\"surface\":{\"material\":{\"kind\":\"solid\",\"id\":2},\"depth\":1}",
+                     $"\"surface\":{{\"material\":{{\"kind\":\"solid\",\"id\":2}},\"depth\":{turf}}}");
+        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        var dug = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell] - 2, cell.Z).Id == Water).ToList();
+        var beds = dug.Select(cell => Enumerable.Range(1, ground[cell]).Reverse()
+            .Select(y => built.World.GetBlock(cell.X, y, cell.Z).Id).First(id => id != Water && id != 0));
+
+        await Assert.That(dug).IsNotEmpty();
+        await Assert.That(beds.Distinct()).IsEquivalentTo([Cobble]);
+    }
 }

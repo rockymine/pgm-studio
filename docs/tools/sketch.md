@@ -2228,11 +2228,12 @@ of `mere` fills on every copy of it, and a `width` of 2 also the columns within 
 prop's, or a `river` or `coast` modifier's. No bed or bank of a fluid is laid on a column such a rule holds.
 
 A channel or a pool digs its bed after the paint. The dug bed asks only the rules that name its water, in list order,
-and takes the first whose other conditions it meets; a rule without `near.fluid` never reaches it. Its slope is read
+and takes the first whose other conditions it meets, over a bank the fluid states. A rule without `near.fluid`
+never reaches it. Its slope is read
 from the levels of the dug bed.
 
-The water is read before the caves are cut, so water that reaches into a carved place is not painted there. The
-painted preview does not judge such a rule; its row reads *water, not previewed*.
+A fluid stands on the ground the layers draw and never on a carved floor, so no rule reaches one. The painted
+preview does not judge such a rule; its row reads *water, not previewed*.
 
 **The map default is the board's; the built-in is stone.** Every bucket of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and
