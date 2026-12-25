@@ -25,6 +25,7 @@ public static class PropChecks
         var remarks = new List<Finding>();
         var whole = LaidWhole.Contains(kind);
         var space = new Space(site.Log, site.World, Regions: dressing.Context.Regions, Surface: aloft ? null : dressing.Context.GroundFor(prop));
+        if (prop is RecipeProp { Room: not null }) space = space with { Regions = BesideItsRooms(site, [.. seats.Select(seat => seat.Ready.Piece.Parent).OfType<PieceId>()]) };
         var stopped = Asking.Stops(space, Asked(site, seats, around, at => at.Part == StampParts.Foot, seat => seat.FootUnderWorld), remarks)
             ?? Asking.Loses(site.Log, Asked(site, seats, around, _ => whole), whole ? Kept(site, seats) : [], remarks);
         if (stopped is null) dressing.Answers.AddRange(remarks);
@@ -41,6 +42,13 @@ public static class PropChecks
         List<(Piece, BuildStep)> Footed(Func<HouseSite, IEnumerable<Column>> foot) => [.. built.Select(at => (at.Seat.Piece, OnFoot(site, at.Ready, [.. foot(at.Seat)])))];
         return Asking.Stops(space with { Surface = overBottom }, Footed(seat => seat.Plan.Cells), remarks, PropCriteria.OfHouseWalls)
             ?? Asking.Stops(space, Footed(seat => seat.Covered), remarks, PropCriteria.OfHouseEaves);
+    }
+
+    private static Dictionary<string, Columns> BesideItsRooms(BuildSite site, HashSet<PieceId> rooms)
+    {
+        var own = StatedRoom.All(new Space(site.Log, Standing: site.Standing)).Where(room => rooms.Contains(room.Piece)).Aggregate(Columns.Empty, (all, room) => all.Union(room.Columns));
+        return site.Dressing.Context.Regions!.ToDictionary(region => region.Key,
+            region => region.Key is PlayRegions.SpawnGround or PlayRegions.WoolGround ? region.Value.Except(own) : region.Value);
     }
 
     private static BuildStep OnFoot(BuildSite site, PropSite seat, HashSet<Column> foot) => Commit.Step(site.Log, BuildOperations.Place, seat.Ready.Piece.Id,

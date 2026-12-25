@@ -183,7 +183,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <summary>Which columns hold <paramref name="against"/>, and the piece there where it is no region.</summary>
     /// <param name="against">A region, a stage, or a piece or part.</param>
     /// <param name="seen">The courses asked, blind to anything over them or covered by ground.</param>
-    /// <param name="but">The piece left out with all its images, or null.</param>
+    /// <param name="but">The piece left out with its images and its room, or null.</param>
     public Func<Column, (bool Holds, PieceId? Piece)> Holding(Other against, CourseSet seen, PieceId? but = null)
     {
         if (Array.IndexOf(PlayRegions.All, against.Word) >= 0)
@@ -192,12 +192,13 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         var staged = Array.IndexOf(BuildStages.All, against.Word) < 0 ? []
             : before.Steps.Where(step => step.Stage == against.Word).Select(step => step.Piece).ToHashSet();
         var under = CourseSet.Span(0, seen.Highest);
+        var own = but is { } left ? Record.WholePieceOf(left) : (PieceId?)null;
         return column =>
         {
             var stack = before.StackAt(column.X, column.Z);
             foreach (var held in stack)
             {
-                if (but is { } own && Record.WholePieceOf(held.Piece) is var other && (other.Kind, other.Unit) == (own.Kind, own.Unit)) continue;
+                if (OfOwn(Record.WholePieceOf(held.Piece)) || (own != but && OfOwn(Record.Listed(held.Piece)?.Parent))) continue;
                 if (!against.Names(Record, Record.WholePieceOf(held.Piece)) && !StampParts.Within(held.Part, against.Word) && !staged.Contains(held.Piece)) continue;
                 if (held.Courses.Intersect(under) is not { IsEmpty: false } courses) continue;
                 var over = CourseSet.Span(courses.Highest + 1, seen.Lowest).Union(CourseSet.Span(held.Courses.Highest + 1, held.Courses.Highest + 1));
@@ -205,5 +206,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
             }
             return default;
         };
+
+        bool OfOwn(PieceId? other) => own is not null && other is not null && (other.Value.Kind, other.Value.Unit) == (own.Value.Kind, own.Value.Unit);
     }
 }

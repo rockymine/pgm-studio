@@ -214,23 +214,24 @@ public sealed class WorldProvenance
         return blocks;
     }
 
-    /// <summary>The whole a piece is measured as: the house of a pad, or the piece itself.</summary>
+    /// <summary>The room a pad or a house belongs to, or the piece itself.</summary>
     public PieceId WholePieceOf(PieceId piece) =>
-        Array.IndexOf(PieceKinds.Pads, piece.Kind) >= 0 && Listed(piece)?.Parent is { } house ? house : piece;
+        (piece.Kind == PieceKinds.House || Array.IndexOf(PieceKinds.Pads, piece.Kind) >= 0) && Listed(piece)?.Parent is { } house ? house : piece;
 
-    /// <summary>Every block <paramref name="piece"/> owns, with those of the pad in its floor, column by column.</summary>
+    /// <summary>Every block <paramref name="piece"/> owns, with those of its pad and of what stands for it, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> WholeOf(PieceId piece)
     {
         var whole = BlocksOf(piece);
-        foreach (var pad in piece.Kind != PieceKinds.House ? [] : ChildrenOf(piece).Where(child => WholePieceOf(child.Id) == piece))
-            whole = BlocksOf(pad.Id).Concat(whole).GroupBy(column => column.Key, column => column.Value)
+        foreach (var child in piece.Kind != PieceKinds.House ? [] : ChildrenOf(piece).Where(child => WholePieceOf(child.Id) == piece))
+            whole = BlocksOf(child.Id).Concat(whole).GroupBy(column => column.Key, column => column.Value)
                 .ToDictionary(column => column.Key, column => column.Aggregate((all, courses) => all.Union(courses)));
         return whole;
     }
 
     /// <summary>Whether <paramref name="house"/> is a pad on open ground, with no block round it.</summary>
     public bool IsOpenRoom(PieceId house) =>
-        house.Kind == PieceKinds.House && BlocksOf(house).Count == 0 && WholeOf(house).Count > 0;
+        house.Kind == PieceKinds.House && BlocksOf(house).Count == 0 && WholeOf(house).Count > 0
+        && ChildrenOf(house).All(child => child.Id.Kind != PieceKinds.House || BlocksOf(child.Id).Count == 0);
 
     /// <summary>The smallest box holding every block of <paramref name="piece"/> as a whole, or null where it owns none.</summary>
     public BlockCuboid? BoxOf(PieceId piece) => Around(WholeOf(piece));
