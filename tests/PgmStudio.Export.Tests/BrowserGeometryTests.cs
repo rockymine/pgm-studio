@@ -221,9 +221,9 @@ public class BrowserGeometryTests
         return shape.Type switch
         {
             "rectangle" => Shape.Rectangle(shape.MinX!.Value, shape.MinZ!.Value, shape.MaxX!.Value, shape.MaxZ!.Value),
-            "circle" => Shape.Circle(shape.CenterX!.Value, shape.CenterZ!.Value, shape.Radius!.Value),
+            "ellipse" => OutlineReader.ShapeOf(shape)!,
             "polyline" => StrokeLine.Of(Centreline.Of(shape.Vertices!), shape.Radius ?? 0, Edge(shape.StrokeEdge), shape.StrokeSeed ?? 0, Ends(shape.StrokeEnds)),
-            "polygon" or "lasso" => Shape.Polygon(shape.Vertices!, shape.Controls is not { Count: > 0 } controls ? null
+            "polygon" => Shape.Polygon(shape.Vertices!, shape.Controls is not { Count: > 0 } controls ? null
                 : at => controls.GetValueOrDefault(at.ToString()) is { } handles ? (handles.In, handles.Out) : (null, null)),
             _ => Shape.Of(SketchSolids.BodyOf(shape)!),
         };

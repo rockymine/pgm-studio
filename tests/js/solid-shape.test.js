@@ -14,21 +14,22 @@ const r6 = (v) => Math.round(v * 1e6) / 1e6;
 const box = { id: "b", type: "box", min_x: 0, min_z: 0, max_x: 8, max_z: 4, height: 5, floor: 2 };
 const sphere = { id: "s", type: "sphere", center_x: 10, center_z: 10, radius: 4 };
 
-/** The `public const string` values of ShapeKinds, in declaration order. */
+/** The words the C# spells: the four a canvas draws, and the solids ShapeKinds adds to them. */
 function kindWords() {
-  const cs = readFileSync("src/PgmStudio.Vocabulary/Words/ShapeKinds.cs", "utf8");
-  return [...cs.matchAll(/public const string \w+\s*=\s*"([^"]+)"/g)].map((match) => match[1]);
+  const spelled = (file) => [...readFileSync(`src/PgmStudio.Vocabulary/Words/${file}.cs`, "utf8")
+    .matchAll(/public const string \w+\s*=\s*"([^"]+)"/g)].map((match) => match[1]);
+  return { drawn: spelled("OutlineKinds"), solids: spelled("ShapeKinds") };
 }
 
 test("the solids are the ShapeKinds the C# spells, and each reads a footprint kind", () => {
-  const words = kindWords();
-  assert.deepEqual(Object.keys(SOLID_FOOTPRINTS), words.slice(5));
-  for (const footprint of Object.values(SOLID_FOOTPRINTS)) assert.ok(words.slice(0, 5).includes(footprint), footprint);
+  const { drawn, solids } = kindWords();
+  assert.deepEqual(Object.keys(SOLID_FOOTPRINTS), solids);
+  for (const footprint of Object.values(SOLID_FOOTPRINTS)) assert.ok(drawn.includes(footprint), footprint);
 });
 
 test("a solid is drawn as the footprint it reads", () => {
   assert.equal(footprintOf(box), "rectangle");
-  assert.equal(footprintOf(sphere), "circle");
+  assert.equal(footprintOf(sphere), "ellipse");
   assert.equal(footprintOf({ type: "polygon" }), "polygon");
   assert.ok(isSolid(box) && !isSolid({ type: "rectangle" }));
 });
@@ -78,6 +79,13 @@ test("rotating a solid turns it rather than turning it into a polygon", () => {
   assert.deepEqual([around.type, r6(around.center_x), r6(around.center_z), r6(around.turn)], ["sphere", -10, -10, 180]);
 });
 
+test("an ellipse of two radii is read as a cylinder of the shorter, and as a box round both", () => {
+  const flat = { type: "ellipse", center_x: 0, center_z: 0, radius: 6, radius_z: 4, turn: 0 };
+  const cylinder = asSolid(flat, "cylinder"), box = asSolid(flat, "box");
+  assert.deepEqual([cylinder.radius, cylinder.radius_z], [4, undefined]);
+  assert.deepEqual([box.min_x, box.max_x, box.min_z, box.max_z, box.radius_z], [-6, 6, -4, 4, undefined]);
+});
+
 test("a rectangle or circle is read as a solid and back, and a polygon is neither", () => {
   const ball = asSolid({ id: "r", type: "rectangle", min_x: 0, min_z: 0, max_x: 8, max_z: 6, height: 4 }, "sphere");
   assert.deepEqual([ball.type, ball.center_x, ball.center_z, ball.radius, ball.min_x], ["sphere", 4, 3, 3, undefined]);
@@ -98,6 +106,6 @@ test("a rectangle or circle is read as a solid and back, and a polygon is neithe
 
 test("each footprint offers the solids it can be", () => {
   assert.deepEqual(SOLIDS_OF.rectangle, ["box", "cylinder", "sphere"]);
-  assert.deepEqual(SOLIDS_OF.circle, SOLIDS_OF.rectangle);
+  assert.deepEqual(SOLIDS_OF.ellipse, SOLIDS_OF.rectangle);
   assert.equal(SOLIDS_OF.polyline, undefined);
 });

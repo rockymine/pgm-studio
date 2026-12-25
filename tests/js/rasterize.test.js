@@ -22,7 +22,7 @@ test("a 1×1 rectangle fills the single block it addresses", () => {
 });
 
 test("a circle rasterizes to a filled blocky disc (radius 3 → cell centre test)", () => {
-  const cells = rasterizeShapes([{ type: "circle", operation: "add", center_x: 0, center_z: 0, radius: 3 }]);
+  const cells = rasterizeShapes([{ type: "ellipse", operation: "add", center_x: 0, center_z: 0, radius: 3 }]);
   // Every kept cell's centre is within the 64-gon; a spot check: the centre block is in, a far corner is out.
   assert.ok(cells.has("0,0"));
   assert.ok(cells.has("-1,-1"));

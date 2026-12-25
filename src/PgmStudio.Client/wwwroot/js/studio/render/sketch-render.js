@@ -7,7 +7,7 @@
  */
 
 import { paintShape } from "./shape-render.js";
-import { toRing, footprintOf } from "../geometry/shape.js";
+import { toRing, toBounds, footprintOf, isSolid } from "../geometry/shape.js";
 import { distance, nearestOnLine, stepToward } from "../geometry/polyline.js";
 import { pointInRing } from "../geometry/polygon.js";
 import { primitiveStyle, opColors, OBJECTIVE_COLORS, BUILDING_COLORS, UNKNOWN_KIND_COLOR } from "./primitive-style.js";
@@ -27,16 +27,15 @@ export function paintSketchShape(painter, shape, { selected = false, alpha = 1, 
     painter.ring(toRing(shape), { ...style, fillRule: "evenodd" });
   } else if (kind === "rectangle") {
     paintShape(painter, "rectangle", shape, style);
-  } else if (kind === "circle") {
-    paintShape(painter, "circle", {
-      min_x: shape.center_x - shape.radius, max_x: shape.center_x + shape.radius,
-      min_z: shape.center_z - shape.radius, max_z: shape.center_z + shape.radius,
-    }, style);
+  } else if (kind === "ellipse" && shape.turn && !isSolid(shape)) {
+    painter.ring(toRing(shape), { ...style, fillRule: "evenodd" });
+  } else if (kind === "ellipse") {
+    painter.ellipse(toBounds(shape), style);
   } else if (kind === "polyline") {
     // The band, not the line — a path is filled by what it covers, the same as every other primitive.
     const ring = toRing(shape);
     if (ring.length >= 3) painter.ring(ring, { ...style, fillRule: "evenodd" });
-  } else if ((shape.type === "polygon" || shape.type === "lasso") && (shape.vertices?.length ?? 0) >= 3) {
+  } else if (shape.type === "polygon" && (shape.vertices?.length ?? 0) >= 3) {
     painter.ring(shape.vertices, { ...style, fillRule: "evenodd" }, shape.controls || {});
   }
 }

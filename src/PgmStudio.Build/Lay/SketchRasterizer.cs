@@ -11,14 +11,7 @@ using DrawnShape = PgmStudio.Build.Lay.DrawnShape;
 
 namespace PgmStudio.Build.Lay;
 
-// Rasterizes a sketch layout (the sketch_layout_json blob) into the solid block cells of the finished world
-// (docs/tools/sketch.md). Pure: no DOM, no DB. Rasterize yields the (x,z) footprint; RasterizeColumns also
-// carries each cell's vertical span [YFloor, YTop], where Floor is the shape's elevation and Height its
-// thickness: YTop = base_y + floor + height. Height is a uniform height, or, for a polygon or lasso
-// whose anchor_heights line up with its vertices, a per-vertex thickness TIN-interpolated across the
-// footprint through Triangulation. Mirrors the JS geometry it must agree with (circle = 64-gon, Bézier = 16
-// samples per edge); per-group mirror copies follow the saved group shapeIds.
-
+/// <summary>Turns a sketch layout into the solid block columns of the finished world.</summary>
 public static class SketchRasterizer
 {
     /// <summary>The unit of the piece the play rooms stating a height are laid as.</summary>
@@ -1565,15 +1558,7 @@ public static class SketchRasterizer
         }
     }
 
-    // The thickness sampler for a shape: a per-vertex reading where anchor_heights lines up with the vertices,
-    // else the uniform height (default 1). The result is a thickness above the floor, not an absolute
-    // top.
-    //
-    // A closed ring and an open line read the same statement differently, because their vertices mean
-    // different things. A polygon or lasso encloses its own footprint, so the heights interpolate over a TIN
-    // of it — points in a Bézier fringe fall back to the nearest vertex inside Interpolate. A polyline's
-    // vertices are its centreline and enclose nothing, so every cell of the band around it is somewhere
-    // ALONG the line and the heights interpolate over the arc instead.
+    /// <summary>How many blocks thick a shape stands over its floor at a place.</summary>
     internal static Func<double, double, double> HeightFn(SketchShape s, Fold fold)
     {
         if (s.Image is { } image) return image.Thickness;
@@ -1589,25 +1574,15 @@ public static class SketchRasterizer
         ShapeKinds.Polyline => StrokeLine.Of(Centreline.Of(PointsOf(s)), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
                                                      s.StrokeEnds == "round" ? LineEnds.Round : LineEnds.Square),
         ShapeKinds.Box or ShapeKinds.Cylinder or ShapeKinds.Sphere => Shape.Of(SketchSolids.BodyOf(s)!),
-        _ => OutlineReader.ShapeOf(OutlineOf(s)) ?? Shape.Area([]),
-    };
-
-    private static StatedOutline OutlineOf(SketchShape s) => new()
-    {
-        Type = s.Type switch
-        {
-            ShapeKinds.Circle => OutlineKinds.Ellipse,
-            ShapeKinds.Lasso => OutlineKinds.Polygon,
-            _ => s.Type,
-        },
-        Vertices = PointsOf(s), Controls = s.Controls,
-        MinX = s.MinX ?? 0, MinZ = s.MinZ ?? 0, MaxX = s.MaxX ?? 0, MaxZ = s.MaxZ ?? 0,
-        CenterX = s.CenterX ?? 0, CenterZ = s.CenterZ ?? 0, Radius = s.Radius,
+        ShapeKinds.Polygon =>
+            OutlineReader.ShapeOf(new StatedOutline { Type = s.Type, Vertices = PointsOf(s), Controls = s.Controls }) ?? Shape.Area([]),
+        _ => OutlineReader.ShapeOf(s) ?? Shape.Area([]),
     };
 
     private static double[][] PointsOf(SketchShape s)
     {
         var vertices = s.Vertices ?? [];
+        if (vertices.Any(vertex => vertex is not { Length: >= 2 })) return [];
         return s.AnchorHeights is { } heights && heights.Length == vertices.Length
             ? [.. vertices.Zip(heights, (vertex, height) => new[] { vertex[0], vertex[1], height })]
             : [.. vertices.Select(vertex => new[] { vertex[0], vertex[1] })];

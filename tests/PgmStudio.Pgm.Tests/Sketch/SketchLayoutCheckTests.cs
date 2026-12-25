@@ -27,14 +27,13 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
-    [Arguments("""{"id":"s1","type":"trapezoid","min_x":-5,"max_x":5,"min_z":-5,"max_z":5}""", "has the kind 'trapezoid'")]
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[10,0]]}""", "has 2 points, less than 3")]
-    [Arguments("""{"id":"s1","type":"circle","center_x":0,"center_z":0,"radius":0}""", "has a radius of 0 blocks")]
+    [Arguments("""{"id":"s1","type":"ellipse","center_x":0,"center_z":0,"radius":0}""", "has a radius of 0 blocks")]
     [Arguments("""{"id":"s1","type":"rectangle","min_x":5,"max_x":5,"min_z":-5,"max_z":5}""", "has an area of 0 blocks")]
     // A polygon of three vertices or more with every point on one line: enough vertices to clear the count
     // and no area to draw, which is the fault the same rule already names for a rectangle.
     [Arguments("""{"id":"s1","type":"polygon","vertices":[[7,-10],[7,0],[7,10]]}""", "has an area of 0 blocks")]
-    [Arguments("""{"id":"s1","type":"lasso","vertices":[[-7,-10],[-7,-3],[-7,4],[-7,10]]}""", "has an area of 0 blocks")]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[-7,-10],[-7,-3],[-7,4],[-7,10]]}""", "has an area of 0 blocks")]
     public async Task A_shape_that_draws_no_ground_is_named_with_the_reason_it_draws_none(string shape, string says)
     {
         var findings = SketchLayoutCheck.Check(Layout(shape));
@@ -44,6 +43,32 @@ public sealed class SketchLayoutCheckTests
         await Assert.That(findings.Single().Message).Contains(says);
         await Assert.That(findings.Single().SubjectIds).IsEquivalentTo(new[] { "s1" });
     }
+
+    [Test]
+    [Arguments("""{"id":"s1","type":"blob","center_x":0,"center_z":0,"radius":5}""", "has the kind 'blob'")]
+    [Arguments("""{"id":"s1","type":"ellipse","center_z":0,"radius":5}""", "has no centre along x")]
+    [Arguments("""{"id":"s1","type":"ellipse","center_x":0,"center_z":0}""", "has no radius")]
+    [Arguments("""{"id":"s1","type":"sphere","center_x":0,"radius":5}""", "has no centre along z")]
+    [Arguments("""{"id":"s1","type":"rectangle","min_x":0,"max_x":5,"min_z":0}""", "has no south edge")]
+    [Arguments("""{"id":"s1","type":"polygon"}""", "has no points")]
+    [Arguments("""{"id":"s1","type":"polyline","vertices":[[0,0],[9,0]]}""", "has no radius")]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9],[4,8]]}""", "numbers in a point")]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9,0],[4,8]],"controls":{"0":{"out":[3]}}}""", "numbers in a handle")]
+    public async Task A_shape_that_leaves_out_what_its_kind_reads_is_refused(string shape, string says)
+    {
+        var findings = SketchLayoutCheck.Check(Layout(shape));
+
+        await Assert.That(findings.Refuses).IsTrue();
+        await Assert.That(findings.Any(finding => finding.Message.Contains(says))).IsTrue()
+            .Because(string.Join("; ", findings.Select(finding => finding.Message)));
+    }
+
+    [Test]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[9],[4,8]]}""", 0)]
+    [Arguments("""{"id":"s1","type":"polyline","radius":2,"vertices":[[0,0],[9]]}""", 0)]
+    [Arguments("""{"id":"s1","type":"polygon","vertices":[[0,0],[4,0],[4,4],[0,4]],"controls":{"0":{"out":[3]}}}""", 32)]
+    public async Task A_stored_shape_short_of_a_number_is_laid_without_it(string shape, int columns) =>
+        await Assert.That(SketchRasterizer.Rasterize(Layout(shape)).Count).IsEqualTo(columns);
 
     [Test]
     public async Task Every_symmetry_mode_a_layout_may_state_is_one_it_knows()
@@ -189,7 +214,7 @@ public sealed class SketchLayoutCheckTests
     /// and without this the author's stated grade is simply nowhere in the world.</summary>
     [Test]
     [Arguments("rectangle", "min_x\": 0, \"max_x\": 40, \"min_z\": 0, \"max_z\": 40")]
-    [Arguments("circle", "center_x\": 0, \"center_z\": 0, \"radius\": 20")]
+    [Arguments("ellipse", "center_x\": 0, \"center_z\": 0, \"radius\": 20")]
     public async Task A_kind_that_cannot_read_a_height_per_vertex_says_so(string kind, string bounds)
     {
         var shape = $$"""{"id":"graded","type":"{{kind}}","operation":"add","{{bounds}},"vertices":[[0,0],[20,10],[40,0]],"anchor_heights":[4,20,4]}""";

@@ -654,7 +654,7 @@ public static class Glossary
             "One drawn piece of a sketch layer, such as a rectangle, polygon or line, with a height, that adds ground or cuts it away.",
             [], ["layer", "group", "add", "subtract", "shape kind"]),
         new("shape kind",
-            "What a shape is drawn as: a rectangle, a circle, a polygon, a freehand lasso, or a polyline (a line drawn with a width).",
+            "What a shape is drawn as: a rectangle, an ellipse, a polygon, or a polyline (a line drawn with a width).",
             [], ["shape", "point"]),
         new("shared edge",
             "Where two pieces, or a piece and a build region, touch along a straight stretch of their sides; players cross it.",

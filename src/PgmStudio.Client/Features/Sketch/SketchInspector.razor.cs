@@ -83,7 +83,7 @@ public partial class SketchInspector
 
     private SelectOption[] Forms => Shape?.Footprint switch
     {
-        ShapeKinds.Rectangle or ShapeKinds.Circle => RectangleForms,
+        ShapeKinds.Rectangle or ShapeKinds.Ellipse => RectangleForms,
         _ => [],
     };
 

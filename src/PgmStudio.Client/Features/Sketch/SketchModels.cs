@@ -42,9 +42,8 @@ public sealed record SketchShapeRow(
     public string Name => Type switch
     {
         ShapeKinds.Rectangle => "Rectangle",
-        ShapeKinds.Circle    => "Circle",
+        ShapeKinds.Ellipse   => "Ellipse",
         ShapeKinds.Polygon   => "Polygon",
-        ShapeKinds.Lasso     => "Lasso",
         ShapeKinds.Polyline  => "Polyline",
         ShapeKinds.Box       => "Box",
         ShapeKinds.Cylinder  => "Cylinder",
@@ -56,9 +55,8 @@ public sealed record SketchShapeRow(
     public string Icon => Type switch
     {
         ShapeKinds.Rectangle => "rectangle-horizontal",
-        ShapeKinds.Circle    => "circle",
+        ShapeKinds.Ellipse   => "circle",
         ShapeKinds.Polygon   => "pentagon",
-        ShapeKinds.Lasso     => "lasso",
         ShapeKinds.Polyline  => "spline",
         ShapeKinds.Box       => "box",
         ShapeKinds.Cylinder  => "cylinder",

@@ -107,6 +107,7 @@ public sealed class SketchImages(SketchLayout? layout)
         var thickness = new Lazy<Func<double, double, double>>(() => SketchRasterizer.HeightFn(shape, Fold));
         double[] At(double[] point)
         {
+            if (point.Length < 2) return point;
             var (x, z) = image.ToMap(point[0], point[1]);
             return [x, z];
         }
@@ -115,7 +116,7 @@ public sealed class SketchImages(SketchLayout? layout)
             () => SketchRasterizer.CellsOf(shape).Select(cell => (Column)image.ToMap(cell)),
             (x, z) => { var (fromX, fromZ) = image.ToLocal(x, z); return thickness.Value(fromX, fromZ); });
         var mode = SketchRasterizer.StandingMode(shape) ?? shape.HeightMode;
-        if (shape.Type is ShapeKinds.Polygon or ShapeKinds.Lasso && shape.Vertices is { } vertices)
+        if (shape.Type == ShapeKinds.Polygon && shape.Vertices is { } vertices)
             return new SketchShape
             {
                 Image = carried,

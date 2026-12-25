@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { toRing, circleToRing, sampleBezierEdge, ringCentroid, toBounds, containsPoint, rectToPolygon, boundsOfShapes, translateShape, rotateShape, scaleShape, splitShape, snapShape, BEZIER_SAMPLES }
+import { toRing, ellipseToRing, sampleBezierEdge, ringCentroid, toBounds, containsPoint, rectToPolygon, boundsOfShapes, translateShape, rotateShape, scaleShape, splitShape, snapShape, BEZIER_SAMPLES }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/geometry/shape.js";
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;   // tame float noise from cos/sin
@@ -21,7 +21,7 @@ test("toRing polygon without controls closes back to the first vertex", () => {
 
 test("toRing returns [] for a degenerate polygon/lasso", () => {
   assert.deepEqual(toRing({ type: "polygon", vertices: [[0, 0], [1, 1]] }), []);
-  assert.deepEqual(toRing({ type: "lasso", vertices: null }), []);
+  assert.deepEqual(toRing({ type: "polygon", vertices: null }), []);
 });
 
 test("toRing discretizes a Bézier edge (16 samples, endpoint excluded)", () => {
@@ -36,9 +36,9 @@ test("toRing throws on unknown type", () => {
   assert.throws(() => toRing({ type: "blob" }), /Unknown shape type/);
 });
 
-// ── circleToRing ────────────────────────────────────────────────────────────────
-test("circleToRing rounds to block coords and closes", () => {
-  assert.deepEqual(circleToRing(10, 10, 5, 4),
+// ── ellipseToRing ───────────────────────────────────────────────────────────────
+test("ellipseToRing rounds to block coords and closes", () => {
+  assert.deepEqual(ellipseToRing({ center_x: 10, center_z: 10, radius: 5 }, 4),
     [[15, 10], [10, 15], [5, 10], [10, 5], [15, 10]]);
 });
 
@@ -59,11 +59,11 @@ test("ringCentroid ignores the closing repeat", () => {
 test("toBounds per type", () => {
   assert.deepEqual(toBounds({ type: "rectangle", min_x: 1, min_z: 2, max_x: 3, max_z: 4 }),
     { min_x: 1, min_z: 2, max_x: 3, max_z: 4 });
-  assert.deepEqual(toBounds({ type: "circle", center_x: 0, center_z: 0, radius: 3 }),
+  assert.deepEqual(toBounds({ type: "ellipse", center_x: 0, center_z: 0, radius: 3 }),
     { min_x: -3, min_z: -3, max_x: 3, max_z: 3 });
   assert.deepEqual(toBounds({ type: "polygon", vertices: [[0, 0], [4, 0], [2, 5]] }),
     { min_x: 0, min_z: 0, max_x: 4, max_z: 5 });
-  assert.equal(toBounds({ type: "lasso", vertices: [] }), null);
+  assert.equal(toBounds({ type: "polygon", vertices: [] }), null);
 });
 
 // ── rectToPolygon ─────────────────────────────────────────────────────────────
@@ -96,8 +96,8 @@ test("rectToPolygon omits height fields that were never set", () => {
 test("translateShape moves rectangle / circle / polygon coords", () => {
   assert.deepEqual(translateShape({ type: "rectangle", min_x: 0, min_z: 0, max_x: 4, max_z: 4 }, 5, -2),
     { type: "rectangle", min_x: 5, min_z: -2, max_x: 9, max_z: 2 });
-  assert.deepEqual(translateShape({ type: "circle", center_x: 1, center_z: 1, radius: 3 }, 5, -2),
-    { type: "circle", center_x: 6, center_z: -1, radius: 3 });
+  assert.deepEqual(translateShape({ type: "ellipse", center_x: 1, center_z: 1, radius: 3 }, 5, -2),
+    { type: "ellipse", center_x: 6, center_z: -1, radius: 3 });
   assert.deepEqual(translateShape({ type: "polygon", vertices: [[0, 0], [4, 0], [2, 5]] }, 5, -2).vertices,
     [[5, -2], [9, -2], [7, 3]]);
 });
@@ -121,9 +121,15 @@ test("rotateShape rotates polygon vertices + Bézier controls 90° CW about a pi
 });
 
 test("rotateShape orbits a circle's centre and keeps its radius", () => {
-  const out = rotateShape({ type: "circle", center_x: 2, center_z: 0, radius: 5 }, Math.PI / 2, [0, 0]);
+  const out = rotateShape({ type: "ellipse", center_x: 2, center_z: 0, radius: 5 }, Math.PI / 2, [0, 0]);
   assert.deepEqual([r6(out.center_x), r6(out.center_z)], [0, 2]);
   assert.equal(out.radius, 5);
+});
+
+test("rotateShape turns an ellipse of two radii, and a circle states no turn", () => {
+  const flat = { type: "ellipse", center_x: 2, center_z: 0, radius: 5, radius_z: 3, turn: 300 };
+  assert.equal(r6(rotateShape(flat, Math.PI / 2, [0, 0]).turn), 30);
+  assert.equal(rotateShape({ type: "ellipse", center_x: 2, center_z: 0, radius: 5 }, 1, [0, 0]).turn, undefined);
 });
 
 test("rotateShape promotes a rectangle to a polygon, carrying its height fields", () => {
@@ -156,9 +162,23 @@ test("scaleShape keeps a rectangle axis-aligned (min/max scaled + normalised)", 
 });
 
 test("scaleShape keeps a circle round — centre moves, radius by the geometric mean", () => {
-  const out = scaleShape({ type: "circle", center_x: 2, center_z: 0, radius: 5 }, 2, 2, [0, 0]);
+  const out = scaleShape({ type: "ellipse", center_x: 2, center_z: 0, radius: 5 }, 2, 2, [0, 0]);
   assert.deepEqual([out.center_x, out.center_z], [4, 0]);
   assert.equal(out.radius, 10);   // 5 · sqrt(2·2)
+});
+
+test("scaleShape stretches a circle into an ellipse, and a turned one by the geometric mean", () => {
+  const circle = { type: "ellipse", center_x: 2, center_z: 0, radius: 5 };
+  const wide = scaleShape(circle, 3, 1, [0, 0]);
+  assert.deepEqual([wide.radius, wide.radius_z], [15, 5]);
+  const turned = scaleShape({ ...circle, radius_z: 4, turn: 30 }, 4, 1, [0, 0]);
+  assert.deepEqual([turned.radius, turned.radius_z, turned.turn], [10, 8, 30]);
+  assert.equal(scaleShape({ ...circle, type: "cylinder" }, 4, 1, [0, 0]).radius_z, undefined);
+});
+
+test("toBounds boxes a turned ellipse", () => {
+  const b = toBounds({ type: "ellipse", center_x: 0, center_z: 0, radius: 5, radius_z: 3, turn: 90 });
+  assert.deepEqual([r6(b.max_x), r6(b.max_z)], [3, 5]);
 });
 
 test("scaleShape is pure (source untouched)", () => {
@@ -196,14 +216,14 @@ test("splitShape promotes a rectangle then cuts it", () => {
 
 test("splitShape returns null when the line doesn't cross twice, or for a circle", () => {
   assert.equal(splitShape(SQUARE(), [20, 20], [30, 30]), null);           // misses the shape
-  assert.equal(splitShape({ type: "circle", center_x: 0, center_z: 0, radius: 5 }, [-9, 0], [9, 0]), null);
+  assert.equal(splitShape({ type: "ellipse", center_x: 0, center_z: 0, radius: 5 }, [-9, 0], [9, 0]), null);
 });
 
 // ── boundsOfShapes ────────────────────────────────────────────────────────────
 test("boundsOfShapes unions member bounds (the group bbox)", () => {
   const b = boundsOfShapes([
     { type: "rectangle", min_x: 0, min_z: 0, max_x: 4, max_z: 4 },
-    { type: "circle", center_x: 20, center_z: 10, radius: 5 },   // 15..25 x, 5..15 z
+    { type: "ellipse", center_x: 20, center_z: 10, radius: 5 },   // 15..25 x, 5..15 z
   ]);
   assert.deepEqual(b, { min_x: 0, min_z: 0, max_x: 25, max_z: 15 });
 });
@@ -222,7 +242,7 @@ test("containsPoint per type", () => {
   assert.equal(containsPoint(rect, 5, 5), true);
   assert.equal(containsPoint(rect, 15, 5), false);
 
-  const circ = { type: "circle", center_x: 0, center_z: 0, radius: 5 };
+  const circ = { type: "ellipse", center_x: 0, center_z: 0, radius: 5 };
   assert.equal(containsPoint(circ, 3, 4), true);   // hypot = 5
   assert.equal(containsPoint(circ, 4, 4), false);  // hypot ≈ 5.66
 
@@ -261,8 +281,13 @@ test("snapShape rounds a rectangle and keeps a ≥1 extent", () => {
   assert.deepEqual([s.min_x, s.max_x, s.min_z, s.max_z], [1, 6, 3, 4]);   // z collapsed → forced +1
 });
 
+test("snapShape floors both radii of an ellipse at 1", () => {
+  const s = snapShape({ type: "ellipse", center_x: 0, center_z: 0, radius: 4.6, radius_z: 0.2 });
+  assert.deepEqual([s.radius, s.radius_z], [5, 1]);
+});
+
 test("snapShape rounds a circle centre and floors the radius at 1", () => {
-  const s = snapShape({ type: "circle", center_x: 2.6, center_z: -1.4, radius: 0.3 });
+  const s = snapShape({ type: "ellipse", center_x: 2.6, center_z: -1.4, radius: 0.3 });
   assert.deepEqual([s.center_x, s.center_z, s.radius], [3, -1, 1]);
 });
 

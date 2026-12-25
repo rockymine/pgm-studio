@@ -14,19 +14,19 @@
   {
     "name": "a circle on a block corner",
     "function": "rasterizeShapes",
-    "ask": {"shapes":[{"id":"a","type":"circle","operation":"add","center_x":0,"center_z":0,"radius":6}]},
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":0,"center_z":0,"radius":6}]},
     "answer": {"x":-6,"z":-6,"rows":["...#####....","..########..",".##########.","###########.","############","############","############","############","###########.",".##########.","..########..","...#####...."]}
   },
   {
     "name": "a circle of radius 1",
     "function": "rasterizeShapes",
-    "ask": {"shapes":[{"id":"a","type":"circle","operation":"add","center_x":3,"center_z":3,"radius":1}]},
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":3,"center_z":3,"radius":1}]},
     "answer": {"x":2,"z":2,"rows":["##","##"]}
   },
   {
     "name": "a circle whose centre lies between blocks",
     "function": "rasterizeShapes",
-    "ask": {"shapes":[{"id":"a","type":"circle","operation":"add","center_x":0.5,"center_z":0.5,"radius":6}]},
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":0.5,"center_z":0.5,"radius":6}]},
     "answer": {"x":-6,"z":-5,"rows":["...######...","..#########.",".##########.",".###########",".###########","############",".###########",".###########",".##########.","..#########.","...######..."]},
     "browser": {"x":-5,"z":-5,"rows":["..######...",".#########.","##########.","###########","###########","###########","###########","###########","##########.",".#########.","..######...",".....#....."]},
     "why": "Math.round takes a half up, C#'s Math.Round takes it to the even number."
@@ -34,7 +34,7 @@
   {
     "name": "a circle of radius 5.5",
     "function": "rasterizeShapes",
-    "ask": {"shapes":[{"id":"a","type":"circle","operation":"add","center_x":0,"center_z":0,"radius":5.5}]},
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":0,"center_z":0,"radius":5.5}]},
     "answer": {"x":-6,"z":-6,"rows":[".....#.....","...######..","..########.",".##########",".##########","###########","###########",".##########",".##########","..########.","...######..",".....#....."]},
     "browser": {"x":-5,"z":-5,"rows":["..######..",".########.","##########","##########","##########","##########","##########","##########",".########.","..######..","....#....."]},
     "why": "Math.round takes a half up, C#'s Math.Round takes it to the even number."
@@ -54,7 +54,7 @@
   {
     "name": "a lasso that crosses itself",
     "function": "rasterizeShapes",
-    "ask": {"shapes":[{"id":"a","type":"lasso","operation":"add","vertices":[[0,0],[8,8],[8,0],[0,8]]}]},
+    "ask": {"shapes":[{"id":"a","type":"polygon","operation":"add","vertices":[[0,0],[8,8],[8,0],[0,8]]}]},
     "answer": {"x":0,"z":0,"rows":[".......#","#.....##","##...###","###.####","###.####","##...###","#.....##",".......#"]}
   },
   {
@@ -164,7 +164,7 @@
   {
     "name": "adds, a cut, an add over it and a cut through all",
     "function": "rasterizeShapes",
-    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":16,"max_z":10},{"id":"b","type":"circle","operation":"subtract","center_x":8,"center_z":5,"radius":4},{"id":"c","type":"rectangle","operation":"add","min_x":6,"min_z":3,"max_x":10,"max_z":7,"override":true},{"id":"d","type":"rectangle","operation":"subtract","min_x":12,"min_z":0,"max_x":14,"max_z":10,"override":true}]},
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":16,"max_z":10},{"id":"b","type":"ellipse","operation":"subtract","center_x":8,"center_z":5,"radius":4},{"id":"c","type":"rectangle","operation":"add","min_x":6,"min_z":3,"max_x":10,"max_z":7,"override":true},{"id":"d","type":"rectangle","operation":"subtract","min_x":12,"min_z":0,"max_x":14,"max_z":10,"override":true}]},
     "answer": {"x":0,"z":0,"rows":["############..##","######....##..##","#####......#..##","####..####....##","####..####....##","####..####....##","####..####....##","#####......#..##","######....##..##","############..##"]}
   },
   {
@@ -272,7 +272,7 @@
   {
     "name": "a mirroring group with a cut",
     "function": "rasterizeBoard",
-    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":2,"min_z":2,"max_x":12,"max_z":12},{"id":"b","type":"circle","operation":"subtract","center_x":7,"center_z":7,"radius":3}],"groups":[{"id":"g","shapeIds":["a","b"],"mirrors":true}],"symmetry":{"mode":"mirror_x","centerX":0,"centerZ":0}},
+    "ask": {"shapes":[{"id":"a","type":"rectangle","operation":"add","min_x":2,"min_z":2,"max_x":12,"max_z":12},{"id":"b","type":"ellipse","operation":"subtract","center_x":7,"center_z":7,"radius":3}],"groups":[{"id":"g","shapeIds":["a","b"],"mirrors":true}],"symmetry":{"mode":"mirror_x","centerX":0,"centerZ":0}},
     "answer": {"x":-12,"z":2,"rows":["##########....##########","##########....##########","####...###....###...####","###.....##....##.....###","##......##....##......##","##......##....##......##","###.....##....##.....###","####...###....###...####","##########....##########","##########....##########"]},
     "browser": {"x":-12,"z":2,"rows":["##########....##########","##########....##########","###...####....###...####","##.....###....##.....###","##......##....##......##","##......##....##......##","##.....###....##.....###","###...####....###...####","##########....##########","##########....##########"]},
     "why": "The script turns the outline and asks which block centres it holds, C# turns the blocks themselves: the round cut's slanted edges run through block centres."
@@ -302,7 +302,7 @@
   {
     "name": "a circle whose image is rounded",
     "function": "rasterizeBoard",
-    "ask": {"shapes":[{"id":"a","type":"circle","operation":"add","center_x":6,"center_z":6,"radius":4.5}],"groups":[{"id":"g","shapeIds":["a"],"mirrors":true}],"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0}},
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":6,"center_z":6,"radius":4.5}],"groups":[{"id":"g","shapeIds":["a"],"mirrors":true}],"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0}},
     "answer": {"x":-10,"z":-10,"rows":[".######.............","########............","########............","########............","########............","########............","########............",".######.............","....................","....................","....................","....................",".............######.","............########","............########","............########","............########","............########","............########",".............######."]}
   },
   {
@@ -310,5 +310,17 @@
     "function": "rasterizeBoard",
     "ask": {"shapes":[{"id":"a","type":"box","operation":"add","min_x":4,"min_z":4,"max_x":16,"max_z":10,"height":4,"turn":30}],"groups":[{"id":"g","shapeIds":["a"],"mirrors":true}],"symmetry":{"mode":"rot_90","centerX":0,"centerZ":0}},
     "answer": {"x":-17,"z":-17,"rows":["........................#.........","........................##........",".......................#####......",".......................######.....","......................#######.....","...##................#######......","..#####..............#######......","..#######...........#######.......",".#########..........#######.......","############.......#######........","..############.....######.........","....#########.......#####.........",".....#######..........##..........",".......#####...........#..........",".........##.......................","..................................","..................................","..................................","..................................",".......................##.........","..........#...........#####.......","..........##..........#######.....",".........#####.......#########....",".........######.....############..","........#######.......############",".......#######..........#########.",".......#######...........#######..","......#######..............#####..","......#######................##...",".....#######......................",".....######.......................","......#####.......................","........##........................",".........#........................"]}
+  },
+  {
+    "name": "an ellipse of two radii",
+    "function": "rasterizeShapes",
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":4,"center_z":-2,"radius":12,"radius_z":5}]},
+    "answer": {"x":-8,"z":-7,"rows":["......###########.......","...#################....",".#####################..",".######################.","########################","########################",".######################.",".#####################..","...#################....","......###########......."]}
+  },
+  {
+    "name": "a turned ellipse",
+    "function": "rasterizeShapes",
+    "ask": {"shapes":[{"id":"a","type":"ellipse","operation":"add","center_x":4,"center_z":-2,"radius":12,"radius_z":5,"turn":30}]},
+    "answer": {"x":-7,"z":-9,"rows":[".#######..............","##########............","############..........","###############.......",".##############.......",".################.....","..################....","...#################..","....################..","......###############.",".......##############.",".........#############","...........###########",".............########."]}
   }
 ]

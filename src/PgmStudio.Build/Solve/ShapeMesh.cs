@@ -40,7 +40,7 @@ public static class ShapeMesh
     public static string? Unread(SketchShape shape)
     {
         if (shape.Points is not { Length: > 0 } points) return null;
-        if (shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso))
+        if (shape.Type != ShapeKinds.Polygon)
             return $"states `points` and is a {shape.Type ?? "shape"}";
         if (shape.Frames is { Length: > 0 } || shape.Sides is not null || shape.HeightMode is not null
             || shape.AnchorHeights is not null)

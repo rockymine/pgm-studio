@@ -1,15 +1,15 @@
 /**
- * Unified primitive-shape model — the one vocabulary for rectangle / circle / polygon / lasso,
+ * Unified primitive-shape model — the one vocabulary for rectangle / ellipse / polygon / polyline,
  * used by the sketch tool. (The world canvas hit-tests and renders regions via AABB + `polygon_2d`,
  * not this shape model.) Pure math, NO DOM.
  *
- * A *shape* is `{ type, …params }`: rectangle `{min_x,min_z,max_x,max_z}`, circle
- * `{center_x,center_z,radius}`, polygon|lasso `{vertices:[[x,z],…], controls?}`, path
+ * A *shape* is `{ type, …params }`: rectangle `{min_x,min_z,max_x,max_z}`, ellipse
+ * `{center_x,center_z,radius,radius_z?,turn?}` (one radius is a circle), polygon `{vertices:[[x,z],…], controls?}`, path
  * `{vertices:[[x,z],…], radius, stroke_edge?, stroke_seed?, stroke_ends?}`. Region/sketch metadata (category/color,
  * operation/override) lives on top — not in the geometry.
  *
  * A solid (box, cylinder, sphere) stands in the block grid and is drawn as the footprint of the kind it reads —
- * a box a rectangle's bounds, a cylinder and a sphere a circle — with `turn` swinging a rectangle's footprint about its middle. Every function below that
+ * a box a rectangle's bounds, a cylinder and a sphere an ellipse — with `turn` swinging a rectangle's footprint about its middle. Every function below that
  * switches on a shape's kind switches on {@link footprintOf}, so a solid moves, scales and hit-tests as the
  * footprint it is drawn as.
  *
@@ -27,15 +27,15 @@
 import { pointInRing } from "./polygon.js";
 import { splitPiece } from "./decompose-cut.js";
 import { strokeRing } from "./stroke.js";
-import { ellipseRing } from "./turn.js";
+import { ellipseRing, radians } from "./turn.js";
 
 // Parity constants — must match the C# rasterizer / export (docs/tools/sketch.md, the rasterizer table).
-export const CIRCLE_POINTS  = 64;   // vertices approximating a circle
+export const ELLIPSE_POINTS = 64;
 export const BEZIER_SAMPLES = 16;   // points sampled per curved edge (endpoint excluded)
 
 /** The kind each solid is drawn as. Mirrors `PgmStudio.Vocabulary.ShapeKinds.Footprint`. */
 export const SOLID_FOOTPRINTS = {
-  box: "rectangle", cylinder: "circle", sphere: "circle",
+  box: "rectangle", cylinder: "ellipse", sphere: "ellipse",
 };
 
 /** Whether the shape stands in the block grid. */
@@ -47,38 +47,40 @@ export const footprintOf = (shape) => (isSolid(shape) ? SOLID_FOOTPRINTS[shape.t
 /** The plain kind a solid's footprint is, and the solids a footprint can be read as. */
 export const SOLIDS_OF = {
   rectangle: ["box", "cylinder", "sphere"],
-  circle: ["box", "cylinder", "sphere"],
+  ellipse: ["box", "cylinder", "sphere"],
 };
 
 /** The solid fields a shape drops when it stops being one. */
 const SOLID_FIELDS = ["turn", "tilt", "sunk"];
 
-/**
- * The shape read as the solid `kind`, or as the plain footprint it stands on when `kind` is empty. A rectangle
- * and a circle convert into each other (a circle's radius is half the shorter side), so a box drawn with the
- * rectangle tool can become a sphere in place. Anything else, and a kind the
- * footprint cannot be, is returned as it came. Pure — id, operation, heights and paint ride through.
- */
+/** The shape read as the solid `kind`, or as its plain footprint when `kind` is empty. */
 export function asSolid(shape, kind) {
   const from = footprintOf(shape);
   if (kind && !(SOLIDS_OF[from] ?? []).includes(kind)) return shape;
   if (!kind && !isSolid(shape)) return shape;
   const to = kind ? SOLID_FOOTPRINTS[kind] : from;
   const next = { ...shape, type: kind || from };
-  if (from === "rectangle" && to === "circle") {
+  if (from === "rectangle" && to === "ellipse") {
     const radius = Math.max(1, Math.round(Math.min(shape.max_x - shape.min_x, shape.max_z - shape.min_z) / 2));
     next.center_x = (shape.min_x + shape.max_x) / 2;
     next.center_z = (shape.min_z + shape.max_z) / 2;
     next.radius = radius;
     for (const key of ["min_x", "max_x", "min_z", "max_z"]) delete next[key];
-  } else if (from === "circle" && to === "rectangle") {
-    next.min_x = shape.center_x - shape.radius; next.max_x = shape.center_x + shape.radius;
-    next.min_z = shape.center_z - shape.radius; next.max_z = shape.center_z + shape.radius;
-    for (const key of ["center_x", "center_z", "radius"]) delete next[key];
+  } else if (from === "ellipse" && to === "rectangle") {
+    const { radius, radiusZ } = radiiOf(shape);
+    next.min_x = shape.center_x - radius;  next.max_x = shape.center_x + radius;
+    next.min_z = shape.center_z - radiusZ; next.max_z = shape.center_z + radiusZ;
+    for (const key of ["center_x", "center_z", "radius", "radius_z"]) delete next[key];
+  } else if (kind && from === "ellipse") {
+    next.radius = Math.min(...Object.values(radiiOf(shape)));
+    delete next.radius_z;
   }
   if (!kind) for (const key of SOLID_FIELDS) delete next[key];
   return next;
 }
+
+/** An ellipse's two radii: the second is the first where the shape states one. */
+export const radiiOf = ({ radius, radius_z }) => ({ radius, radiusZ: radius_z ?? radius });
 
 /** A rectangle whose sides run along the axes: the footprint a resize grip can move. */
 export const isAxisRect = (shape) => footprintOf(shape) === "rectangle" && !shape.turn;
@@ -92,20 +94,16 @@ function turnedCorners({ min_x, max_x, min_z, max_z, turn }) {
   return corners.map(([x, z]) => [mx + (x - mx) * cos - (z - mz) * sin, mz + (x - mx) * sin + (z - mz) * cos]);
 }
 
-/**
- * Convert a shape to a **closed** coordinate ring `[[x,z],…]` (last point equals the first — the
- * polygon-clipping convention). Returns `[]` for a degenerate polygon/lasso (< 3 vertices).
- */
+/** The closed ring `[[x,z],…]` of a shape, or `[]` for one of too few points. */
 export function toRing(shape) {
   switch (footprintOf(shape)) {
     case "rectangle": {
       const corners = turnedCorners(shape);
       return [...corners, corners[0]];
     }
-    case "circle":
-      return circleToRing(shape.center_x, shape.center_z, shape.radius);
-    case "polygon":
-    case "lasso": {
+    case "ellipse":
+      return ellipseToRing(shape);
+    case "polygon": {
       const verts = shape.vertices;
       if (!verts || verts.length < 3) return [];
       const controls = shape.controls || {};
@@ -175,7 +173,7 @@ export function translateBounds(b, dx, dz) {
 export function translateShape(shape, dx, dz) {
   if (footprintOf(shape) === "rectangle")
     return { ...shape, min_x: shape.min_x + dx, max_x: shape.max_x + dx, min_z: shape.min_z + dz, max_z: shape.max_z + dz };
-  if (footprintOf(shape) === "circle")
+  if (footprintOf(shape) === "ellipse")
     return { ...shape, center_x: shape.center_x + dx, center_z: shape.center_z + dz };
   if (shape.vertices) {
     const moved = { ...shape, vertices: shape.vertices.map(([x, z]) => [x + dx, z + dz]) };
@@ -199,22 +197,15 @@ function translateControls(controls, dx, dz) {
   return out;
 }
 
-/**
- * Rotate a shape by `angleRad` about `pivot` `[px,pz]`, **baking** the rotation into the geometry (there is
- * no stored angle — groups/mirror/rasterizer just see the moved coords). Positive angle turns clockwise on
- * the canvas (x right, z down). A **rectangle** can't hold a non-axis angle, so it's promoted via
- * `rectToPolygon` first (which carries its height fields); a **circle** keeps its radius and only its centre
- * orbits; **polygon/lasso** rotate their vertices + Bézier control handles. Pure — id / operation / override /
- * height / floor / anchor_heights ride through untouched (height is X/Z-invariant).
- */
+/** The shape turned clockwise by `angleRad` about `pivot`, a rectangle becoming a polygon. */
 export function rotateShape(shape, angleRad, pivot) {
   const [px, pz] = pivot;
   const cos = Math.cos(angleRad), sin = Math.sin(angleRad);
   const rot = (x, z) => [px + (x - px) * cos - (z - pz) * sin, pz + (x - px) * sin + (z - pz) * cos];
   // A solid's footprint keeps its kind: its middle orbits the pivot and the turn it states takes up the angle.
   if (isSolid(shape) && footprintOf(shape) !== "polyline") {
-    const turn = ((((shape.turn ?? 0) + angleRad * 180 / Math.PI) % 360) + 360) % 360;
-    if (footprintOf(shape) === "circle") {
+    const turn = turnedBy(shape.turn, angleRad);
+    if (footprintOf(shape) === "ellipse") {
       const [cx, cz] = rot(shape.center_x, shape.center_z);
       return { ...shape, center_x: cx, center_z: cz, turn };
     }
@@ -222,9 +213,11 @@ export function rotateShape(shape, angleRad, pivot) {
     const halfX = (shape.max_x - shape.min_x) / 2, halfZ = (shape.max_z - shape.min_z) / 2;
     return { ...shape, min_x: cx - halfX, max_x: cx + halfX, min_z: cz - halfZ, max_z: cz + halfZ, turn };
   }
-  if (shape.type === "circle") {
+  if (shape.type === "ellipse") {
     const [cx, cz] = rot(shape.center_x, shape.center_z);
-    return { ...shape, center_x: cx, center_z: cz };
+    const turned = { ...shape, center_x: cx, center_z: cz };
+    if (shape.radius_z != null) turned.turn = turnedBy(shape.turn, angleRad);
+    return turned;
   }
   let s = shape;
   if (s.type === "rectangle") s = rectToPolygon(s);   // one-way promote (an AABB can't hold a free angle)
@@ -233,6 +226,8 @@ export function rotateShape(shape, angleRad, pivot) {
   if (s.controls) moved.controls = rotateControls(s.controls, rot);
   return moved;
 }
+
+const turnedBy = (turn, angleRad) => ((((turn ?? 0) + angleRad * 180 / Math.PI) % 360) + 360) % 360;
 
 /** Rotate a Bézier `controls` dict's absolute in/out points with `rot` (a `(x,z) => [x,z]` transform). */
 function rotateControls(controls, rot) {
@@ -246,13 +241,7 @@ function rotateControls(controls, rot) {
   return out;
 }
 
-/**
- * Scale a shape by (sx, sz) about `anchor` `[ax,az]`, **baking** into geometry. Axis-aligned, so a
- * **rectangle stays a rectangle** (min/max scaled + normalised — no promotion needed, unlike rotation);
- * a **circle** keeps its round shape (centre scaled about the anchor, radius by the geometric mean of
- * |sx|·|sz| — there is no ellipse type); **polygon/lasso** scale their vertices + Bézier controls. Pure —
- * id / operation / override / height / floor / anchor_heights ride through untouched.
- */
+/** The shape scaled by (sx, sz) about `anchor`, along x and z. */
 export function scaleShape(shape, sx, sz, anchor) {
   const [ax, az] = anchor;
   const sc = (x, z) => [ax + (x - ax) * sx, az + (z - az) * sz];
@@ -261,9 +250,14 @@ export function scaleShape(shape, sx, sz, anchor) {
     const [x1, z1] = sc(shape.max_x, shape.max_z);
     return { ...shape, min_x: Math.min(x0, x1), max_x: Math.max(x0, x1), min_z: Math.min(z0, z1), max_z: Math.max(z0, z1) };
   }
-  if (footprintOf(shape) === "circle") {
+  if (footprintOf(shape) === "ellipse") {
     const [cx, cz] = sc(shape.center_x, shape.center_z);
-    return { ...shape, center_x: cx, center_z: cz, radius: shape.radius * Math.sqrt(Math.abs(sx * sz)) };
+    const mean = Math.sqrt(Math.abs(sx * sz));
+    const [alongX, alongZ] = isSolid(shape) || shape.turn ? [mean, mean] : [Math.abs(sx), Math.abs(sz)];
+    const { radius, radiusZ } = radiiOf(shape);
+    const scaled = { ...shape, center_x: cx, center_z: cz, radius: radius * alongX };
+    if (shape.radius_z != null || alongX !== alongZ) scaled.radius_z = radiusZ * alongZ;
+    return scaled;
   }
   if (!shape.vertices) return { ...shape };
   const moved = { ...shape, vertices: shape.vertices.map(([x, z]) => sc(x, z)) };
@@ -283,14 +277,7 @@ function scaleControls(controls, sc) {
   return out;
 }
 
-/**
- * Snap every coordinate of a shape to the block grid — the invariant that keeps the sketch
- * block-accurate: a placed point lands on a grid intersection, never between blocks, so what the author
- * draws is exactly what rasterizes (the same integer cells the C# `SketchRasterizer` and the export
- * consume). Pure — returns a new shape; id / operation / override / height fields ride through untouched
- * (heights own their own rounding). Rectangles keep a ≥1 extent, circles a ≥1 radius. Bézier control
- * handles snap too, so the *whole* stored shape is integer; the curve still samples smoothly between them.
- */
+/** The shape with every coordinate on a whole block, at least one block in size. */
 export function snapShape(shape) {
   const rnd = (v) => Math.round(v);
   if (footprintOf(shape) === "rectangle") {
@@ -299,8 +286,9 @@ export function snapShape(shape) {
     if (max_z <= min_z) max_z = min_z + 1;
     return { ...shape, min_x, max_x, min_z, max_z };
   }
-  if (footprintOf(shape) === "circle")
-    return { ...shape, center_x: rnd(shape.center_x), center_z: rnd(shape.center_z), radius: Math.max(1, rnd(shape.radius)) };
+  if (footprintOf(shape) === "ellipse")
+    return { ...shape, center_x: rnd(shape.center_x), center_z: rnd(shape.center_z), radius: Math.max(1, rnd(shape.radius)),
+             ...(shape.radius_z == null ? {} : { radius_z: Math.max(1, rnd(shape.radius_z)) }) };
   if (shape.vertices) {
     const snapped = { ...shape, vertices: shape.vertices.map(([x, z]) => [rnd(x), rnd(z)]) };
     if (shape.controls) snapped.controls = snapControls(shape.controls, rnd);
@@ -333,18 +321,11 @@ function segCross(a, b, p, q) {
   return { point: [p[0] + tPQ * sx, p[1] + tPQ * sz], tAB, tPQ };
 }
 
-/**
- * Split a shape into **two** polygons along the slice segment a→b (the cut tool). The segment must
- * cross the shape's outline at least twice; the cut runs between the first and last crossing along a→b
- * (for a concave >2-crossing shape this takes the outermost pair). A rectangle is promoted via
- * {@link rectToPolygon} first; circles are unsupported. Returns `[shapeA, shapeB]` (plain polygons that
- * keep the source's operation / override / height / floor — Bézier controls and per-vertex
- * anchor_heights are dropped on a cut), or `null` if the segment doesn't make a clean two-way cut. Pure.
- */
+/** The two polygons a cut from a to b leaves, or null where it does not cross the outline twice. */
 export function splitShape(shape, a, b) {
   let s = shape;
   if (s.type === "rectangle") s = rectToPolygon(s);
-  if ((s.type !== "polygon" && s.type !== "lasso") || !s.vertices || s.vertices.length < 3) return null;
+  if (s.type !== "polygon" || !s.vertices || s.vertices.length < 3) return null;
   const ring = s.vertices;
   const crossings = [];
   for (let i = 0; i < ring.length; i++) {
@@ -365,9 +346,10 @@ export function splitShape(shape, a, b) {
   return res.map(p => ({ type: "polygon", ...carry, vertices: p.exterior }));
 }
 
-/** Approximate a circle as a closed polygon ring, vertices rounded to the nearest block. */
-export function circleToRing(cx, cz, radius, nPoints = CIRCLE_POINTS) {
-  const pts = ellipseRing(cx, cz, radius, radius, 0, nPoints).map(([x, z]) => [Math.round(x), Math.round(z)]);
+/** Approximate an ellipse as a closed polygon ring, vertices rounded to the nearest block. */
+export function ellipseToRing(shape, nPoints = ELLIPSE_POINTS) {
+  const { radius, radiusZ } = radiiOf(shape);
+  const pts = ellipseRing(shape.center_x, shape.center_z, radius, radiusZ, ellipseTurn(shape), nPoints).map(([x, z]) => [Math.round(x), Math.round(z)]);
   pts.push(pts[0]);
   return pts;
 }
@@ -396,7 +378,9 @@ export function ringCentroid(ring) {
   return [sumX / n, sumZ / n];
 }
 
-/** Axis-aligned bounds `{min_x,min_z,max_x,max_z}` of a shape (null for a degenerate polygon/lasso). */
+const ellipseTurn = (shape) => (isSolid(shape) ? 0 : shape.turn ?? 0);
+
+/** Axis-aligned bounds `{min_x,min_z,max_x,max_z}` of a shape (null for a degenerate polygon). */
 export function toBounds(shape) {
   switch (footprintOf(shape)) {
     case "rectangle": {
@@ -408,13 +392,14 @@ export function toBounds(shape) {
       const { min_x, min_z, max_x, max_z } = shape;
       return { min_x, min_z, max_x, max_z };
     }
-    case "circle": {
-      const { center_x, center_z, radius } = shape;
-      return { min_x: center_x - radius, min_z: center_z - radius,
-               max_x: center_x + radius, max_z: center_z + radius };
+    case "ellipse": {
+      const { center_x, center_z } = shape, { radius, radiusZ } = radiiOf(shape);
+      const turn = radians(ellipseTurn(shape)), cos = Math.cos(turn), sin = Math.sin(turn);
+      const acrossX = Math.hypot(radius * cos, radiusZ * sin), acrossZ = Math.hypot(radius * sin, radiusZ * cos);
+      return { min_x: center_x - acrossX, min_z: center_z - acrossZ,
+               max_x: center_x + acrossX, max_z: center_z + acrossZ };
     }
-    case "polygon":
-    case "lasso": {
+    case "polygon": {
       const verts = shape.vertices;
       if (!verts || !verts.length) return null;
       const xs = verts.map(([x]) => x), zs = verts.map(([, z]) => z);
@@ -435,8 +420,7 @@ export function toBounds(shape) {
   }
 }
 
-/** Union AABB `{min_x,min_z,max_x,max_z}` of several shapes' bounds (the group bbox); null if none has
- *  bounds. Degenerate polygons/lassos (no vertices) are skipped. */
+/** The bounds round every shape that has some, or null. */
 export function boundsOfShapes(shapes) {
   let b = null;
   for (const s of shapes) {
@@ -449,21 +433,19 @@ export function boundsOfShapes(shapes) {
   return b;
 }
 
-/**
- * True if `(x,z)` is inside the shape. Per-type: rectangle = bounds, circle = radius, polygon/lasso/path =
- * ray-cast over the **same closed ring that is rendered** (`toRing`, so Bézier curve bulge and a polyline's band
- * are both included — the hit shape matches the drawn outline). A degenerate polygon/lasso (< 3 vertices),
- * or a polyline of fewer than two points, contains nothing.
- */
+/** Whether a point is inside the outline the shape is drawn with. */
 export function containsPoint(shape, x, z) {
   switch (footprintOf(shape)) {
     case "rectangle":
       if (shape.turn) return pointInRing(x, z, toRing(shape));
       return x >= shape.min_x && x <= shape.max_x && z >= shape.min_z && z <= shape.max_z;
-    case "circle":
-      return Math.hypot(x - shape.center_x, z - shape.center_z) <= shape.radius;
+    case "ellipse": {
+      const fromX = x - shape.center_x, fromZ = z - shape.center_z, { radius, radiusZ } = radiiOf(shape);
+      if (radius === radiusZ) return Math.hypot(fromX, fromZ) <= radius;
+      const turn = radians(ellipseTurn(shape)), cos = Math.cos(turn), sin = Math.sin(turn);
+      return Math.hypot((fromX * cos + fromZ * sin) / radius, (fromZ * cos - fromX * sin) / radiusZ) <= 1;
+    }
     case "polygon":
-    case "lasso":
     case "polyline": {
       const ring = toRing(shape);
       return ring.length >= 4 && pointInRing(x, z, ring);

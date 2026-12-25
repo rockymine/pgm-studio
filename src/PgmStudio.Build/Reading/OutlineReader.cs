@@ -30,5 +30,7 @@ public static class OutlineReader
 
     private static Func<int, (double[]? In, double[]? Out)>? HandlesOf(Dictionary<string, OutlineControl>? controls) =>
         controls is null || controls.Count == 0 ? null
-            : at => controls.GetValueOrDefault(at.ToString()) is { } control ? (control.In, control.Out) : (null, null);
+            : at => controls.GetValueOrDefault(at.ToString()) is { } control ? (Paired(control.In), Paired(control.Out)) : (null, null);
+
+    private static double[]? Paired(double[]? handle) => handle is { Length: >= 2 } ? handle : null;
 }

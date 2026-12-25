@@ -101,10 +101,10 @@ public sealed class RefinementTests
     {
         var refined = Apply("""
             {"addShapes":[
-              {"id":"tor","type":"circle","operation":"add","center_x":20,"center_z":20,"radius":4},
+              {"id":"tor","type":"ellipse","operation":"add","center_x":20,"center_z":20,"radius":4},
               {"id":"quay","type":"rectangle","operation":"add","min_x":0,"max_x":4,"min_z":0,"max_z":4,
                "group":"harbour"},
-              {"id":"lost","type":"circle","operation":"add","center_x":0,"center_z":0,"radius":2,"layer":"attic"}]}
+              {"id":"lost","type":"ellipse","operation":"add","center_x":0,"center_z":0,"radius":2,"layer":"attic"}]}
             """);
 
         var groups = Layers(refined)[0]!["layout"]!["groups"]!.AsArray();

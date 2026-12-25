@@ -4,12 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Lay;
 
-/// <summary>
-/// The surface a shape stating <c>frames</c> is laid as: the loft through its own points and every further
-/// frame, read as a thickness over the shape's floor. A polygon's and a lasso's frames are closed rings, a
-/// polyline's are open lines. A point <c>[x, z, height]</c> is the middle of the top course of a column
-/// <c>height</c> thick, so the surface runs through every stated point.
-/// </summary>
+/// <summary>The surface a shape stating <c>frames</c> is laid as, through the middle of the top block at every stated point.</summary>
 public static class ShapeLoft
 {
     /// <summary>Samples of a section per block of its length.</summary>
@@ -18,15 +13,14 @@ public static class ShapeLoft
     /// <summary>How far apart two points may lie and still be one, in blocks.</summary>
     private const double Same = 1e-6;
 
-    /// <summary>Whether the shape states frames a loft can be laid through: a polygon, a lasso or a polyline
-    /// with a height at each of its own points and at least one further frame of points.</summary>
+    /// <summary>Whether the shape states frames a loft can be laid through.</summary>
     public static bool Is(SketchShape shape) => Unread(shape) is null && shape.Frames is { Length: > 0 };
 
     /// <summary>Why a stated <c>frames</c> is not read, or null where it is or none is stated.</summary>
     public static string? Unread(SketchShape shape)
     {
         if (shape.Frames is not { Length: > 0 } frames) return null;
-        if (shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Lasso or ShapeKinds.Polyline))
+        if (shape.Type is not (ShapeKinds.Polygon or ShapeKinds.Polyline))
             return $"states `frames` and is a {shape.Type ?? "shape"}";
         var least = shape.Type == ShapeKinds.Polyline ? 2 : 3;
         if (shape.Vertices is not { } vertices || vertices.Length < least

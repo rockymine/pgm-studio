@@ -117,7 +117,7 @@
         }
       </Section>
     }
-    @if (Shape.Type == "polygon" || Shape.Type == "lasso")
+    @if (Shape.Type == ShapeKinds.Polygon)
     {
       <Section Title="Surface slope" Description="@SlopeDescription">
         @if (SlopeControls.Count >= 2)
