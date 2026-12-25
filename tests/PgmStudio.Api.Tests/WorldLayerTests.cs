@@ -2,7 +2,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Build;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Scan;
 using PgmStudio.World;
 using PgmStudio.Vocabulary;
 

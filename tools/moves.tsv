@@ -191,3 +191,11 @@ src/PgmStudio.Build/Solve/SteepWalls.cs	PgmStudio.Geom	PgmStudio.Build	the corre
 src/PgmStudio.Build/Solve/StepEdges.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
 src/PgmStudio.Build/Render/TextGrid.cs	PgmStudio.Geom	PgmStudio.Build	the text reads of a built world print their grids by it
 src/PgmStudio.Vocabulary/Words/UndersideSpec.cs	PgmStudio.Geom	PgmStudio.Vocabulary	the browser writes it and the build reads it, and they share only the words
+src/PgmStudio.Analysis/Scan/FeatureExtractors.cs	PgmStudio.Build	PgmStudio.Analysis	only the scan of an imported world asks it, which the readings rule allows in that folder
+src/PgmStudio.Analysis/Scan/SurfaceExtractors.cs	PgmStudio.Build	PgmStudio.Analysis	only the scan of an imported world asks it, which the readings rule allows in that folder
+src/PgmStudio.Analysis/Scan/MonumentSliceExtractor.cs	PgmStudio.Build	PgmStudio.Analysis	only the scan of an imported world asks it, which the readings rule allows in that folder
+SurfaceExtractors.FloorMarkerIds	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
+SurfaceExtractors.FloorMarkerMaxY	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
+FeatureExtractors.SegmentExclude(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
+FeatureExtractors.IsSolid(int,int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
+FeatureExtractors.IsFloorMark(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor

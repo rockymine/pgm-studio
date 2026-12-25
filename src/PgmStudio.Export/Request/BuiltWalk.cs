@@ -14,7 +14,6 @@ using PgmStudio.Minecraft.Palette;
 namespace PgmStudio.Export;
 
 using Dict = Dictionary<string, object?>;
-using PgmStudio.Build.Scan;
 
 /// <summary>The ground a walk runs over on a board the studio built: its blocks, with doors, seals and lava crossed as the map document allows.</summary>
 public static class BuiltWalk

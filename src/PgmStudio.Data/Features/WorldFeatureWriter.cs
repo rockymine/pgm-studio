@@ -12,7 +12,6 @@ using PgmStudio.Minecraft;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Analysis.Suggest;
-using PgmStudio.Build.Scan;
 
 namespace PgmStudio.Data.Features;
 

@@ -1,6 +1,5 @@
 using PgmStudio.World;
 using PgmStudio.Export.Authors.Composition;
-using PgmStudio.Build.Scan;
 using PgmStudio.Build.Builder;
 using PgmStudio.Import;
 using PgmStudio.Minecraft.Movement;
