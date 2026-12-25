@@ -33,6 +33,9 @@ public static class BlockGroups
     /// <summary>What a tree and a plant root in.</summary>
     public const string RootingSoil = "rooting soil";
 
+    /// <summary>What land looks like where nobody built: grass, earth, sand, gravel and snow.</summary>
+    public const string NaturalGround = "natural ground";
+
     /// <summary>What wears a dye, as the paint of a team's land does.</summary>
     public const string TeamColours = "team colours";
 
@@ -106,6 +109,7 @@ public static class BlockGroups
     public static IReadOnlyList<BlockGroup> All { get; } =
     [
         new(RootingSoil, [(Blocks.Grass, null), (Blocks.Dirt, null)]),
+        new(NaturalGround, [(Blocks.Grass, null), (Blocks.Dirt, null), (Blocks.Sand, null), (Blocks.Gravel, null), (Blocks.SnowLayer, null), (Blocks.SnowBlock, null)]),
         new(TeamColours, Every(BlockTag.Dyed)),
         new(CarriesSnow, [.. Every(BlockTag.Full), (Blocks.SnowLayer, null)]),
         new(Snow, [(Blocks.SnowLayer, null), (Blocks.SnowBlock, null)]),

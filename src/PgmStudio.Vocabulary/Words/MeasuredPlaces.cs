@@ -216,6 +216,9 @@ public static class MeasuredPlaces
     /// <summary>The part of a road's stated width a player walks on.</summary>
     public const string RoadLeft = "road left to walk";
 
+    /// <summary>Walls that face each other across a climbing shape.</summary>
+    public const string FacingWalls = "facing walls";
+
     /// <summary>Every place.</summary>
     public static readonly string[] All =
     [
@@ -226,6 +229,6 @@ public static class MeasuredPlaces
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, Lost,
         LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, FacingWalls,
     ];
 }
