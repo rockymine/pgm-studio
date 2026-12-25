@@ -300,16 +300,6 @@ public sealed class SketchGroup
     [JsonPropertyName("shapeIds")] public List<string> ShapeIds { get; set; } = [];
 }
 
-/// <summary>Bézier control points for a polygon edge (the segment leaving / arriving at a vertex).</summary>
-public sealed class SketchControl
-{
-    /// <summary>The handle on the segment arriving at the vertex, as an <c>[x, z]</c> offset from it.</summary>
-    [JsonPropertyName("in")]  public double[]? In { get; set; }
-
-    /// <summary>The handle on the segment leaving it.</summary>
-    [JsonPropertyName("out")] public double[]? Out { get; set; }
-}
-
 /// <summary>Which sides of a polyline are lofted, named as the line is drawn from its first point to its
 /// last.</summary>
 public sealed class SketchSides
@@ -399,9 +389,8 @@ public sealed class SketchShape
     /// which is the one shape not stored as its own outline.</summary>
     [JsonPropertyName("vertices")] public double[][]? Vertices { get; set; }
 
-    /// <summary>Bézier handles per polygon edge, keyed by the vertex the edge leaves. Absent leaves every
-    /// edge straight.</summary>
-    [JsonPropertyName("controls")] public Dictionary<string, SketchControl>? Controls { get; set; }
+    /// <summary>Bézier handles per polygon edge, keyed by the vertex the edge leaves; absent, every edge is straight.</summary>
+    [JsonPropertyName("controls")] public Dictionary<string, OutlineControl>? Controls { get; set; }
 
     // A path is the one shape not stored as its own outline: Vertices are an OPEN centerline and Radius its
     // half-width, and the band those imply is derived wherever a ring is wanted. That keeps it editable as

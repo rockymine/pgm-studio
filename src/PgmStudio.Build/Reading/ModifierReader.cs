@@ -71,27 +71,14 @@ internal static class ModifierReader
     };
 
     /// <summary>One outline as the operations measure it, or null where the document states too little to draw one.</summary>
-    internal static MaskArea? AreaOf(MaskAreaJson area)
+    internal static MaskArea? AreaOf(MaskAreaJson area) =>
+        area.Kind == MaskKinds.Board ? MaskArea.Board
+        : OutlineReader.ShapeOf(OutlineOf(area)) is { } shape ? MaskArea.Of(shape) : null;
+
+    private static StatedOutline OutlineOf(MaskAreaJson area) => new()
     {
-        switch (area.Kind)
-        {
-            case MaskKinds.Board:
-                return MaskArea.Board;
-            case MaskKinds.Ellipse:
-                if (area.At is not { Length: >= 2 } at) return null;
-                var (radiusX, radiusZ) = (area.Rx ?? area.Rz ?? 0, area.Rz ?? area.Rx ?? 0);
-                if (!(radiusX > 0) || !(radiusZ > 0) || !double.IsFinite(at[0]) || !double.IsFinite(at[1])) return null;
-                return MaskArea.Of(Shape.Ellipse(at[0], at[1], radiusX, radiusZ, area.Angle ?? 0));
-            case MaskKinds.Polygon:
-                if (area.Points is not { Length: >= 3 } points || points.Any(point => point is not { Length: >= 2 })) return null;
-                return MaskArea.Of(Shape.Polygon(points));
-            case MaskKinds.Line:
-                if (area.Points is not { Length: >= 2 } path || path.Any(point => point is not { Length: >= 2 })
-                    || !(area.Width > 0) || path.Any(point => !double.IsFinite(point[0]) || !double.IsFinite(point[1])))
-                    return null;
-                return MaskArea.Of(Shape.Line(path, area.Width.Value / 2));
-            default:
-                return null;
-        }
-    }
+        Type = area.Kind == MaskKinds.Line ? OutlineKinds.Polyline : area.Kind,
+        Vertices = area.Points, CenterX = area.At?.ElementAtOrDefault(0), CenterZ = area.At is { Length: >= 2 } at ? at[1] : null,
+        Radius = area.Kind == MaskKinds.Line ? area.Width / 2 : area.Rx ?? area.Rz, RadiusZ = area.Rz, Turn = area.Angle,
+    };
 }

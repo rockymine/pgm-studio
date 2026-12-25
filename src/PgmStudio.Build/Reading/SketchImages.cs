@@ -110,7 +110,7 @@ public sealed class SketchImages(SketchLayout? layout)
             var (x, z) = image.ToMap(point[0], point[1]);
             return [x, z];
         }
-        SketchControl Handle(SketchControl drawn) => new() { In = drawn.In is { } into ? At(into) : null, Out = drawn.Out is { } away ? At(away) : null };
+        OutlineControl Handle(OutlineControl drawn) => new() { In = drawn.In is { } into ? At(into) : null, Out = drawn.Out is { } away ? At(away) : null };
         var carried = new ShapeImage(
             () => SketchRasterizer.CellsOf(shape).Select(cell => (Column)image.ToMap(cell)),
             (x, z) => { var (fromX, fromZ) = image.ToLocal(x, z); return thickness.Value(fromX, fromZ); });
