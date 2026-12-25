@@ -30,7 +30,7 @@ internal sealed class SideNames(IEnumerable<string> stated, List<TeamDef> teams,
         return _taken.Add(fronted) ? fronted : Numbered(fronted, 2);
     }
 
-    /// <summary>The name of a monument's image, which is never empty. The names held are those of its own team.</summary>
+    /// <summary>The name of a monument's image among its own team's names, never empty.</summary>
     public string Monument(string name, TeamDef owner, int k)
     {
         if (name.Length > 0) return Kept(name, k);
@@ -38,7 +38,7 @@ internal sealed class SideNames(IEnumerable<string> stated, List<TeamDef> teams,
             if (PieceDefaults.MonumentName(owner.Name, index) is var own && _taken.Add(own)) return own;
     }
 
-    /// <summary>The name of an image among its own team's names: turned, and numbered only where the team has it, or an empty one for an unnamed piece.</summary>
+    /// <summary>The turned name, numbered where the team already has it; empty when unnamed.</summary>
     public string Kept(string name, int k)
     {
         if (name.Length == 0) return "";

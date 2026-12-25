@@ -234,7 +234,6 @@ public static class SymmetryExpander
         });
     }
 
-    // The names each team's own goals hold: two teams may each have a goal of one name.
     private static Dictionary<string, SideNames> TeamNames<T>(
         List<T> goals, Func<T, string> owner, Func<T, string> name, List<TeamDef> teams, Fold fold) =>
         teams.ToDictionary(team => team.Id, team => new SideNames(goals.Where(goal => owner(goal) == team.Id).Select(name), teams, fold));
