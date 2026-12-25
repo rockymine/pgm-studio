@@ -6,7 +6,7 @@ namespace PgmStudio.Pgm.Tests.Sketch;
 
 /// <summary>
 /// The draw-phase path primitive. A path is the one shape stored as something other than its own outline —
-/// an open centerline plus a half-width — so the thing under test is that the band those imply reaches every
+/// an open centreline plus a half-width — so the thing under test is that the band those imply reaches every
 /// consumer that expects a ring: the footprint, the column, and the mirror image.
 /// </summary>
 public sealed class SketchPolylineShapeTests
@@ -38,9 +38,9 @@ public sealed class SketchPolylineShapeTests
     }
 
     [Test]
-    public async Task A_path_covers_the_band_around_its_centerline()
+    public async Task A_path_covers_the_band_around_its_centreline()
     {
-        // The centerline is what was clicked; the footprint is the band. A path that rasterized as its line
+        // The centreline is what was clicked; the footprint is the band. A path that rasterized as its line
         // would be one cell wide, and one that rasterized as nothing would leave the plate showing.
         var tops = Tops(Layout(radius: 3));
 

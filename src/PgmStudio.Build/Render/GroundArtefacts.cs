@@ -1,3 +1,4 @@
+using PgmStudio.Build.Solve;
 using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Movement;
@@ -102,36 +103,33 @@ public static class GroundArtefacts
         }
 
         var single = new HashSet<Column>();
+        foreach (var block in SingleBlocks.Of(surface))
+        {
+            if (!block.Cell.Beside().Append(block.Cell).All(cell => grid.At(cell) is not null || !surface.ContainsKey(cell))) continue;
+            var kind = KindOf(block);
+            Mark(kind, block.Cell, kind switch
+            {
+                GroundArtefactKind.Hole => block.Beside[0] - block.Top,
+                GroundArtefactKind.LoneBlock => block.Top - block.Beside[^1],
+                _ => 1,
+            });
+            single.Add(block.Cell);
+        }
         foreach (var cell in grid.Bounds.Cells())
         {
-            if (grid.At(cell) is not { } here) continue;
-            if (Orthogonal(grid, cell) is not { } around)
-            {
-                if (Outline(grid, cell) is not { } edge) continue;
-                var edgeKind = edge.All(next => here > next) ? GroundArtefactKind.SpurTip
-                    : edge.All(next => here < next) ? GroundArtefactKind.Indent : (GroundArtefactKind?)null;
-                if (edgeKind is not { } onEdge) continue;
-                Mark(onEdge, cell, 1);
-                single.Add(cell);
-                continue;
-            }
-            int higher = 0, lower = 0;
-            foreach (var next in around) { if (here > next) higher++; else if (here < next) lower++; }
-            var kind = (GroundArtefactKind?)null;
-            var measure = 1;
-            if (lower == 4) (kind, measure) = (GroundArtefactKind.Hole, around.Min() - here);
-            else if (higher == 4 && cell.Beside(Neighbours.Eight).All(next => grid.At(next) is not { } top || top < here))
-                (kind, measure) = (GroundArtefactKind.LoneBlock, here - around.Max());
-            else if (higher >= 3) kind = GroundArtefactKind.SpurTip;
-            else if (lower == 3) kind = GroundArtefactKind.Indent;
-            else if (here > around[0] && here > around[1] || here > around[2] && here > around[3])
-                kind = GroundArtefactKind.Ridge;
+            if (single.Contains(cell) || grid.At(cell) is not { } here || Orthogonal(grid, cell) is not { } around) continue;
+            if (here > around[0] && here > around[1] || here > around[2] && here > around[3])
+                Mark(GroundArtefactKind.Ridge, cell, 1);
             else if (here < around[0] && here < around[1] || here < around[2] && here < around[3])
-                kind = GroundArtefactKind.Trench;
-            if (kind is not { } named) continue;
-            Mark(named, cell, measure);
+                Mark(GroundArtefactKind.Trench, cell, 1);
+            else continue;
             single.Add(cell);
         }
+
+        GroundArtefactKind KindOf(SingleBlock block) =>
+            !block.Raised ? block.Alone ? GroundArtefactKind.Hole : GroundArtefactKind.Indent
+            : block.Alone && block.Cell.Beside(Neighbours.Eight).All(next => grid.At(next) is not { } top || top < block.Top)
+                ? GroundArtefactKind.LoneBlock : GroundArtefactKind.SpurTip;
 
         Arms(grid, single, raised: true, (cell, width) => Mark(GroundArtefactKind.Finger, cell, width));
         Arms(grid, single, raised: false, (cell, width) => Mark(GroundArtefactKind.Gully, cell, width));
@@ -194,17 +192,12 @@ public static class GroundArtefacts
             piece.Max(cell => measures[cell]));
     }
 
-    private static int[]? Orthogonal(Grid grid, Column cell) => Tops(grid, cell.Beside());
-
-    private static int[]? Outline(Grid grid, Column cell)
-        => cell.Beside().Where(grid.Holds).ToList() is { Count: 3 } held ? Tops(grid, held) : null;
-
-    private static int[]? Tops(Grid grid, IEnumerable<Column> cells)
+    private static int[]? Orthogonal(Grid grid, Column cell)
     {
         var tops = new List<int>(4);
-        foreach (var cell in cells)
+        foreach (var beside in cell.Beside())
         {
-            if (grid.At(cell) is not { } top) return null;
+            if (grid.At(beside) is not { } top) return null;
             tops.Add(top);
         }
         return [.. tops];
@@ -321,27 +314,19 @@ public static class GroundArtefacts
     private sealed class Grid
     {
         private readonly int?[] _tops;
-        private readonly bool[] _held;
 
-        private Grid(ColumnRect bounds) => (Bounds, _tops, _held) = (bounds, new int?[bounds.Area], new bool[bounds.Area]);
+        private Grid(ColumnRect bounds) => (Bounds, _tops) = (bounds, new int?[bounds.Area]);
 
         public ColumnRect Bounds { get; }
 
         /// <summary>The top of a column of ground, or null for any other.</summary>
         public int? At(Column cell) => Bounds.Contains(cell) ? _tops[Bounds.IndexOf(cell)] : null;
 
-        /// <summary>Whether the surface holds the column, ground or not.</summary>
-        public bool Holds(Column cell) => Bounds.Contains(cell) && _held[Bounds.IndexOf(cell)];
-
         public static Grid Of(IReadOnlyDictionary<Column, int> surface, Func<int, int, bool>? isGround)
         {
             var grid = new Grid(ColumnRect.Around(surface.Keys));
             foreach (var (cell, top) in surface)
-            {
-                var index = grid.Bounds.IndexOf(cell);
-                grid._held[index] = true;
-                if (isGround is null || isGround(cell.X, cell.Z)) grid._tops[index] = top;
-            }
+                if (isGround is null || isGround(cell.X, cell.Z)) grid._tops[grid.Bounds.IndexOf(cell)] = top;
             return grid;
         }
     }

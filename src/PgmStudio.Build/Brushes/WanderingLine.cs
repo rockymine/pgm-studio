@@ -24,7 +24,7 @@ public static class WanderingLine
     /// <param name="seed">What the noise is drawn from.</param>
     public static List<double[]> Of(IReadOnlyList<double[]> vertices, double wander, int? length, uint seed)
     {
-        var line = Centerline.Of(vertices);
+        var line = Centreline.Of(vertices);
         var reach = Math.Clamp(wander, 0, MaxWander);
         if (reach <= 0 || line.Count < 2) return line;
         var period = Math.Clamp(length ?? DefaultLength, MinLength, MaxLength);
@@ -43,7 +43,7 @@ public static class WanderingLine
             var grain = 2 * PatternNoise.Value(at, 1, seed + Salt, Math.Max(1, period / 2)) - 1;
             return reach * fade * Math.Clamp(Swing(at, period, flip, seed + Salt) + 0.25 * grain, -1, 1);
         }
-        return Centerline.Aside(Centerline.Even(line, steps), [.. Enumerable.Range(0, steps + 1).Select(Offset)]);
+        return Centreline.Aside(Centreline.Even(line, steps), [.. Enumerable.Range(0, steps + 1).Select(Offset)]);
     }
 
     private static double Swing(int at, int period, int flip, uint seed)

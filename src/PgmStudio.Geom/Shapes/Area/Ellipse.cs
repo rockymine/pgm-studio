@@ -31,6 +31,16 @@ public readonly record struct Ellipse(double CentreX, double CentreZ, double Rad
         return double.Hypot((fromX * _cosine + fromZ * _sine) / RadiusX, (fromZ * _cosine - fromX * _sine) / RadiusZ);
     }
 
+    /// <summary>The box round the ellipse as it is turned.</summary>
+    public Rectangle Bounds
+    {
+        get
+        {
+            double acrossX = double.Hypot(RadiusX * _cosine, RadiusZ * _sine), acrossZ = double.Hypot(RadiusX * _sine, RadiusZ * _cosine);
+            return new(CentreX - acrossX, CentreZ - acrossZ, CentreX + acrossX, CentreZ + acrossZ);
+        }
+    }
+
     /// <summary>The ellipse after a turn about the centre (<paramref name="cx"/>, <paramref name="cz"/>).</summary>
     public Ellipse Turned(Turn turn, double cx, double cz)
     {

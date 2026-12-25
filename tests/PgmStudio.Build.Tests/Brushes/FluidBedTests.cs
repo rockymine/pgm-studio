@@ -9,14 +9,14 @@ public sealed class FluidBedTests
     private static readonly double[][] Straight = [[4, 20], [36, 20]];
 
     [Test]
-    public async Task A_channel_bed_is_a_bowl_deepest_on_the_centerline()
+    public async Task A_channel_bed_is_a_bowl_deepest_on_the_centreline()
     {
         // The whole reason water needs its own carve rather than the path's flat repaint: the fill has to sit
         // in a U, so the deepest cut is on the line the author drew and it rises to a single block at the shore.
         var cells = FluidBed.Cells([[4, 20.5], [36, 20.5]], radius: 4, depth: 4, ChannelForm.Canal, edge: 0, seed: 5).ToList();
         await Assert.That(cells).IsNotEmpty();
 
-        // Somewhere along the run, the centerline is cut to the full depth and the band's outermost cells to one.
+        // Somewhere along the run, the centreline is cut to the full depth and the band's outermost cells to one.
         var onLine = cells.Where(cell => cell.Z == 20).ToList();
         await Assert.That(onLine.Max(cell => cell.Depth)).IsEqualTo(4);
         await Assert.That(cells.Min(cell => cell.Depth)).IsEqualTo(1);
@@ -32,7 +32,7 @@ public sealed class FluidBedTests
     }
 
     [Test]
-    public async Task A_deeper_channel_cuts_a_deeper_centerline()
+    public async Task A_deeper_channel_cuts_a_deeper_centreline()
     {
         int Centre(double depth)
             => FluidBed.Cells(Straight, radius: 3, depth, ChannelForm.Canal, edge: 0, seed: 5).Where(cell => cell.Z == 20).Max(cell => cell.Depth);

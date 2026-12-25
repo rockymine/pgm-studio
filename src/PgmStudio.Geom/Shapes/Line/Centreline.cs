@@ -1,7 +1,7 @@
 namespace PgmStudio.Geom;
 
 /// <summary>The dense curve a drawn open chain of points is read as.</summary>
-public static class Centerline
+public static class Centreline
 {
     /// <summary>Curve samples per drawn segment. A parity constant: the JS twin in
     /// <c>geometry/stroke.js</c> must smooth by the same count or the drawn band and the exported one

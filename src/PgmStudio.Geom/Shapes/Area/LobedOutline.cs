@@ -8,18 +8,17 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class LobedOutline
 {
-    /// <summary>The outline's <paramref name="points"/> points, evenly round from the ellipse's +x side, each
-    /// rounded to a tenth of a block. A wobble of nought is the plain ellipse, and equal radii a circle.</summary>
-    /// <param name="centerX">The centre on the x axis.</param>
-    /// <param name="centerZ">The centre on the z axis.</param>
+    /// <summary>A lobed ellipse's points from its +x side round, each to a tenth of a block.</summary>
+    /// <param name="centreX">The centre on the x axis.</param>
+    /// <param name="centreZ">The centre on the z axis.</param>
     /// <param name="radiusX">The radius along x before the turn.</param>
     /// <param name="radiusZ">The radius along z before the turn.</param>
     /// <param name="points">How many points the outline is drawn with.</param>
     /// <param name="lobes">How many bulges it carries.</param>
-    /// <param name="wobble">How far a bulge reaches, as a fraction of the radius it swells.</param>
+    /// <param name="wobble">A bulge's reach, as a fraction of the radius.</param>
     /// <param name="phase">Where round the outline the first bulge stands, in radians.</param>
-    /// <param name="turnDegrees">How far the whole outline is turned about its centre.</param>
-    public static double[][] Of(double centerX, double centerZ, double radiusX, double radiusZ, int points,
+    /// <param name="turnDegrees">How far the outline is turned about its centre.</param>
+    public static double[][] Of(double centreX, double centreZ, double radiusX, double radiusZ, int points,
                                 int lobes, double wobble, double phase, double turnDegrees)
     {
         var turn = turnDegrees * Math.PI / 180;
@@ -29,8 +28,8 @@ public static class LobedOutline
             var angle = 2 * Math.PI * index / points;
             var swell = 1 + wobble * Math.Cos(lobes * angle + phase);
             double x = radiusX * swell * Math.Cos(angle), z = radiusZ * swell * Math.Sin(angle);
-            ring[index] = [Math.Round(centerX + x * Math.Cos(turn) - z * Math.Sin(turn), 1),
-                           Math.Round(centerZ + x * Math.Sin(turn) + z * Math.Cos(turn), 1)];
+            ring[index] = [Math.Round(centreX + x * Math.Cos(turn) - z * Math.Sin(turn), 1),
+                           Math.Round(centreZ + x * Math.Sin(turn) + z * Math.Cos(turn), 1)];
         }
         return ring;
     }

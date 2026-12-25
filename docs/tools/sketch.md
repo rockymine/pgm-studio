@@ -649,7 +649,7 @@ a spline it did not ask for.
 
 **A `polyline` shape and a `stroke` prop are not the same thing, and only one of them is terrain.** The shape
 adds columns — `floor` to `floor + height`, the ground a player stands on. The prop repaints the top
-course of whatever it crosses and adds no cell at all. They share one leaf, `Centerline`, so both flow the
+course of whatever it crosses and adds no cell at all. They share one leaf, `Centreline`, so both flow the
 same way; everything else differs, including the band words: a shape's `stroke_edge` is one of three
 (`solid`, `rough`, `tapered`) because an outline can express nothing else, while a prop's `style` is one of
 five (`worn` and `stones` besides), because a fill can leave gaps and an outline cannot.
@@ -1396,7 +1396,8 @@ edit does. They run in this order:
 
 - **`fix single blocks`.** A column standing a block or more above three of its neighbours is cut to the
   highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the
-  three higher ones, over the whole board at once and twice over (`Build.Solve.SingleBlocks`). A column on the
+  three higher ones, over the whole board at once and twice over (`Build.Solve.SingleBlocks` finds them,
+  `Levelling` moves them, and the artefacts read asks the same finder). A column on the
   board's outline has three neighbours and is judged against those; a corner, with two, is not judged. It takes
   the holes, lone blocks, spur tips and indents, the knobs along the outline, and the ends of a ridge
   or trench one block wide, and leaves every shape two blocks wide or wider. It leaves terrace edges a little
@@ -2757,8 +2758,8 @@ criterion *prop stands whole* reports each block the finished map lacks of them.
 the wood under the lowest leaf and the wood stacked on the foot. A cloud names each lobe, `lobe/1` the main one.
 
 **A cloud is a closed body.** Its lobes are filled whole over the flat base, and the fix `single blocks` of the ground
-(`SingleBlocks.Even`) runs over its top once, which takes the lone block off each dome. The outer layer is clear glass, the
-inside white and the underside light grey.
+(`Levelling.OfSingleBlocks`) runs over its top once, which takes the lone block off each dome. The outer layer is clear
+glass, the inside white and the underside light grey.
 
 **A tree keeps its trunk.** Where another piece would take a block of the trunk the tree is not placed (`tree keeps its
 trunk`). A trunk block in the ground is a complaint (`trunk over the ground`), and so is a crown that loses more than half to

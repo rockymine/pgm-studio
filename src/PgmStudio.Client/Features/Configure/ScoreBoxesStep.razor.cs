@@ -118,7 +118,7 @@ public partial class ScoreBoxesStep
     private async Task OnRectDrawn((double MinX, double MinZ, double MaxX, double MaxZ) r)
     {
         var drawn = Ctx.DrawnBlocks(r.MinX, r.MinZ, r.MaxX, r.MaxZ);
-        if (await ColumnFloor.RestingYAsync(Http, Slug, drawn.CenterX, drawn.CenterZ, playLevel) is not { } y) return;
+        if (await ColumnFloor.RestingYAsync(Http, Slug, drawn.CentreX, drawn.CentreZ, playLevel) is not { } y) return;
         var box = new Box
         {
             Id = nextId++, Team = teams.FirstOrDefault()?.Id ?? "",

@@ -91,7 +91,7 @@ public static class Serializer
                 if (r.Height is not null) b["height"] = C(r.Height);
                 break;
             case "circle":
-                b["center"] = new Dict { ["x"] = C(r.CenterX), ["z"] = C(r.CenterZ) };
+                b["center"] = new Dict { ["x"] = C(r.CentreX), ["z"] = C(r.CentreZ) };
                 b["radius"] = C(r.Radius);
                 break;
             case "sphere":

@@ -103,7 +103,7 @@ public class BrowserGeometryTests
         ["regionToBounds2d"] = ask => Bounds(Deserializer.RegionFromDict(Dict(ask["region"]!)).Bounds2d!.Value),
 
         // stroke.js
-        ["strokeCenterline"] = ask => Line(Centerline.Of(Points(ask["points"]))),
+        ["strokeCenterline"] = ask => Line(Centreline.Of(Points(ask["points"]))),
         ["strokePath"] = ask => Line(PathOf(ask)),
         ["strokeRing"] = ask => Line(StrokeLine.Of(PathOf(ask), Number(ask["radius"]), Edge((string?)ask["style"]), Seed(ask["seed"]), Ends((string?)ask["ends"])).Outline),
         ["valueNoise"] = ask => new JsonArray([.. ask["at"]!.AsArray().Select(at =>
@@ -222,7 +222,7 @@ public class BrowserGeometryTests
         {
             "rectangle" => Shape.Rectangle(shape.MinX!.Value, shape.MinZ!.Value, shape.MaxX!.Value, shape.MaxZ!.Value),
             "circle" => Shape.Circle(shape.CenterX!.Value, shape.CenterZ!.Value, shape.Radius!.Value),
-            "polyline" => StrokeLine.Of(Centerline.Of(shape.Vertices!), shape.Radius ?? 0, Edge(shape.StrokeEdge), shape.StrokeSeed ?? 0, Ends(shape.StrokeEnds)),
+            "polyline" => StrokeLine.Of(Centreline.Of(shape.Vertices!), shape.Radius ?? 0, Edge(shape.StrokeEdge), shape.StrokeSeed ?? 0, Ends(shape.StrokeEnds)),
             "polygon" or "lasso" => Shape.Polygon(shape.Vertices!, shape.Controls is not { Count: > 0 } controls ? null
                 : at => controls.GetValueOrDefault(at.ToString()) is { } handles ? (handles.In, handles.Out) : (null, null)),
             _ => Shape.Of(SketchSolids.BodyOf(shape)!),

@@ -246,4 +246,47 @@ public sealed class ShapeTests
             await Assert.That(turned.Out(turnedX, turnedZ)).IsEqualTo(ellipse.Out(x, z)).Within(1e-12);
         }
     }
+
+    [Test]
+    [Arguments(Turn.FlipX)]
+    [Arguments(Turn.Transpose)]
+    [Arguments(Turn.Clockwise)]
+    [Arguments(Turn.HalfTurn)]
+    public async Task A_turned_polygon_keeps_its_curved_edges(Turn turn)
+    {
+        var polygon = Shape.Polygon([[0, 0], [20, 0], [20, 20]], at => at == 0 ? (null, [6, -9]) : (null, null));
+        var turned = polygon.Turned(turn, 3, 5);
+
+        foreach (var (drawn, image) in polygon.Outline.Zip(turned.Outline))
+        {
+            var (x, z) = turn.About(drawn[0], drawn[1], 3, 5);
+            await Assert.That(image[0]).IsEqualTo(x).Within(1e-9);
+            await Assert.That(image[1]).IsEqualTo(z).Within(1e-9);
+        }
+    }
+
+    [Test]
+    public async Task A_turned_line_keeps_its_heights_and_its_half_width()
+    {
+        var turned = Shape.Line([[0, 0, 7], [10, 0]], 2).Turned(Turn.Clockwise, 0, 0);
+
+        await Assert.That(turned.HalfWidth).IsEqualTo(2);
+        await Assert.That(turned.Points[0]).IsEquivalentTo(new double[] { 0, 0, 7 });
+        await Assert.That(turned.Points[1]).IsEquivalentTo(new double[] { 0, 10 });
+        await Assert.That(() => Shape.Line([[0, 0], [10, 0]], 2, widths: LineWidths.Tapered).Turned(Turn.FlipX, 0, 0))
+            .Throws<InvalidOperationException>();
+    }
+
+    [Test]
+    public async Task Bounds_and_centre_follow_what_the_shape_covers()
+    {
+        var line = Shape.Line([[0, 0], [10, 0], [10, 10]], 3);
+        var curved = Shape.Polygon([[0, 0], [20, 0], [20, 20], [0, 20]], at => at == 0 ? ([0, 0], [10, -12]) : (null, null));
+
+        await Assert.That(line.Bounds).IsEqualTo(new Rectangle(-3, -3, 13, 13));
+        await Assert.That(line.Centre).IsEqualTo((10.0, 0.0));
+        await Assert.That(curved.Bounds.MinZ).IsLessThan(-3).Because("the curved edge bows past its corners");
+        await Assert.That(curved.Centre.Z).IsLessThan(10);
+        await Assert.That(Shape.Ellipse(4, 6, 8, 3).Centre).IsEqualTo((4.0, 6.0));
+    }
 }

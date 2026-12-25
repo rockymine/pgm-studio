@@ -35,9 +35,9 @@ public sealed class MarkerImageTests
     [Arguments(FoldMode.MirrorZ, 20, -3, 5, 6)]
     [Arguments(FoldMode.MirrorD1, 10, 10, 6, 6)]
     [Arguments(FoldMode.MirrorD2, 10, -16, 6, 6)]
-    public async Task A_goal_that_is_its_own_image_has_a_marker_that_is_its_own_image(FoldMode mode, int minX, int minZ, int width, int depth, double centerZ = 0)
+    public async Task A_goal_that_is_its_own_image_has_a_marker_that_is_its_own_image(FoldMode mode, int minX, int minZ, int width, int depth, double centreZ = 0)
     {
-        var fold = new Fold(mode, 0, centerZ);
+        var fold = new Fold(mode, 0, centreZ);
         var goal = ColumnRect.FromSize(minX, minZ, width, depth);
 
         var marker = Columns(MarkerSeat.Over(goal));

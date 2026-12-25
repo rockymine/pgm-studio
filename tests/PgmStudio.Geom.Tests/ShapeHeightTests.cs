@@ -38,7 +38,7 @@ public sealed class ShapeHeightTests
     [Test]
     public async Task A_smoothed_line_keeps_each_stated_height_where_its_point_was_drawn()
     {
-        var curve = Shape.Line(Centerline.Of(Bent), 2);
+        var curve = Shape.Line(Centreline.Of(Bent), 2);
 
         foreach (var point in Bent) await Assert.That(curve.HeightAt(point[0], point[1])!.Value).IsEqualTo(point[2]).Within(1e-9);
         await Assert.That(curve.HeightAt(8.5, 1.8)!.Value).IsBetween(4, 9);

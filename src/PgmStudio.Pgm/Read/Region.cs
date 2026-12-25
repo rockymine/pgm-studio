@@ -21,7 +21,7 @@ public sealed class Region
     public double? BaseX, BaseY, BaseZ, Height;
     public double? Radius;            // cylinder / circle / sphere
     // circle
-    public double? CenterX, CenterZ;
+    public double? CentreX, CentreZ;
     // sphere / half / mirror origin
     public double? OriginX, OriginY, OriginZ;
     // block / point position

@@ -20,7 +20,7 @@ public static class CloudRecipe
     {
         var body = Ellipsoid.Blocks(CloudShapes.Of(cloud.Form, cloud.Span, cloud.Seed)).ToLookup(block => new Column(block.X, block.Z));
         var courses = body.ToDictionary(column => column.Key, column => column.Aggregate(new CourseSet(), (set, block) => set.With(block.Y)));
-        var evened = SingleBlocks.Even(courses.ToDictionary(column => column.Key, column => column.Value.Highest + 1), column => courses[column].IsRun);
+        var evened = Levelling.OfSingleBlocks(courses.ToDictionary(column => column.Key, column => column.Value.Highest + 1), column => courses[column].IsRun);
         return Stamp.Of(courses.SelectMany(column =>
         {
             var highest = body[column.Key].MaxBy(block => block.Y);

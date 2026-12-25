@@ -54,11 +54,11 @@ public sealed class RegionCounterpartEndpoint(MapRepository repo, MapReader read
         var mode = (p.GetValueOrDefault("mode") as string ?? "").Trim();
 
         double? cx = null, cz = null;
-        if (p.GetValueOrDefault("center") is Dict center) { cx = MapDoc.Num(center.GetValueOrDefault("cx")); cz = MapDoc.Num(center.GetValueOrDefault("cz")); }
+        if (p.GetValueOrDefault("center") is Dict centre) { cx = MapDoc.Num(centre.GetValueOrDefault("cx")); cz = MapDoc.Num(centre.GetValueOrDefault("cz")); }
         if (cx is null || cz is null)   // fall back to the confirmed symmetry centre
         {
             var symRow = await SymmetryStore.LoadAsync(db, map.Id, ct);
-            if (symRow is not null) { cx ??= symRow.CenterX; cz ??= symRow.CenterZ; }
+            if (symRow is not null) { cx ??= symRow.CentreX; cz ??= symRow.CentreZ; }
         }
         if (cx is null || cz is null)
         {
@@ -99,7 +99,7 @@ public sealed class RegionOrbitEndpoint(MapRepository repo, MapReader reader, Ma
         var category = p.GetValueOrDefault("category") as string ?? "other";
 
         var symRow = await SymmetryStore.LoadAsync(db, map.Id, ct);
-        if (symRow is not { Status: "confirmed", PrimaryType: { } mode, CenterX: { } cx, CenterZ: { } cz })
+        if (symRow is not { Status: "confirmed", PrimaryType: { } mode, CentreX: { } cx, CentreZ: { } cz })
         { await Send.OkAsync(new Dict { ["created"] = new List<object?>() }, ct); return; }
 
         var applied = await MapEdit.RunAsync(repo, reader, writer, slug,
