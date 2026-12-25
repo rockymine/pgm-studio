@@ -101,12 +101,12 @@ public sealed class GroundReachTests
     }
 
     [Test]
-    public async Task Blocks_counted_over_the_ceiling_are_said_to_ignore_it()
+    public async Task Blocks_counted_over_the_ceiling_are_said_to_be_placed_below_it_or_broken_out()
     {
         var read = GroundReach.Read(Board(Floors((Main, 5), (Island, 12)), Gap.Cells()), markers: [], maxBuildHeight: 10)!;
 
         await Assert.That(read.Built.Single().Reason).IsEqualTo("above-ceiling");
-        await Assert.That(ReachText.Render(read, 10)).Contains("counted without the ceiling");
+        await Assert.That(ReachText.Render(read, 10)).Contains("placed below it or broken out of a face");
     }
 
     [Test]

@@ -18,7 +18,7 @@ public sealed record WayIn(int Width, WalkPlace Middle, bool Bridged)
         var outside = Walk.Reached(seat, ground with { Jumps = false }, Step.MaxClimb, int.MaxValue, place => round.Contains(place.Cell))
             .SelectMany(place => place.Cell.Beside().Where(cell => !round.Contains(cell))
                 .SelectMany(cell => ground.Stacks.GetValueOrDefault(cell) ?? [])
-                .Where(next => next.Y - place.Y <= Step.MaxClimb && ground.Steps(place, next)))
+                .Where(next => next.Y - place.Y <= Step.MaxClimb && ground.Steps(place, next) && ground.Climbs(place.Y, next.Y, next.Cell)))
             .ToHashSet();
         return
         [

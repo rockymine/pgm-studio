@@ -47,7 +47,7 @@ public static class ReachText
         {
             lines.Add("");
             lines.Add("  no-build-zone   no void the map opens to bridging joins it to ground a player gets to");
-            lines.Add("  above-ceiling   its ground stands over the map's maxbuildheight, where no block is placed; a number of blocks beside it was counted without the ceiling");
+            lines.Add("  above-ceiling   its ground stands over the map's maxbuildheight, where no block is placed; a number beside it counts blocks placed below it or broken out of a face");
         }
         return string.Join("\n", lines);
     }

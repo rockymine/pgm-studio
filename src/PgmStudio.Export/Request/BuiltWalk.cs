@@ -35,13 +35,18 @@ public static class BuiltWalk
         var (ground, props, swum, lifts) =
             LaidColumns.ForWalk(built.World, built.Provenance, built.Columns ?? [], doors);
         var water = swum.Count == 0 ? null : swum;
-        if (zones is null) return (WalkGround.OfBuilt(ground, props, [], water, lifts), null, Findings.None);
+        var ceiling = doc?.GetValueOrDefault("max_build_height") is { } stated ? Convert.ToInt32(stated) : built.Standing.MaxHeight;
+        if (zones is null) return (WalkGround.OfBuilt(ground, props, [], water, lifts, ceiling), null, Findings.None);
 
         var granted = zones.BridgeableCells().ToHashSet();
         foreach (var (x, z, _, top) in props)
             if (BlockRead.Of(built.World, x, top, z).Is(Lava) && zones.PlaceableOverGroundAt((x, z)))
                 granted.Add((x, z));
-        return (WalkGround.OfBuilt(ground, props, granted, water, lifts), zones.SealedVoid(), GoalEdits.Check(doc!, zones));
+        var walk = WalkGround.OfBuilt(ground, props, granted, water, lifts, ceiling) with
+        {
+            Breakable = (x, y, z) => zones.BreakableAt((x, z)) && BlockRead.Of(built.World, x, y, z).Id != Blocks.Bedrock,
+        };
+        return (walk, zones.SealedVoid(), GoalEdits.Check(doc!, zones));
     }
 
     private static IEnumerable<BlockPlace> Monuments(BuiltWorld built)
