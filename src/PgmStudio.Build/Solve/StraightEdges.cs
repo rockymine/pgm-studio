@@ -10,13 +10,16 @@ public sealed record StraightEdge(IReadOnlyList<Column> Heads, Side Down);
 /// <summary>The straight edges of a ground.</summary>
 public static class StraightEdges
 {
+    /// <summary>The fewest blocks an edge runs for to stand out as straight.</summary>
+    public const int Long = 8;
+
     private static readonly Side[] Downhill = [Side.East, Side.West, Side.South, Side.North];
 
     /// <summary>Every straight edge at its full length, one side after the other, then in the order of the columns.</summary>
     /// <param name="tops">The course each column tops at.</param>
     /// <param name="shortest">The fewest blocks an edge runs for.</param>
     /// <param name="rise">The blocks the ground falls, or null for any.</param>
-    public static IEnumerable<StraightEdge> InOrder(IReadOnlyDictionary<Column, int> tops, int shortest, int? rise = null)
+    public static IEnumerable<StraightEdge> InOrder(IReadOnlyDictionary<Column, int> tops, int shortest = Long, int? rise = null)
     {
         foreach (var down in Downhill)
         {

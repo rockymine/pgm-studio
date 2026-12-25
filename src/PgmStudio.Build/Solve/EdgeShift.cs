@@ -27,6 +27,14 @@ public static class EdgeShift
     /// <summary>The most rows both columns are cut over.</summary>
     public const int MostRows = 5;
 
+    /// <summary>The shortest piece a long edge is broken into.</summary>
+    public const int ShortestPiece = 3;
+
+    /// <summary>The longest piece a long edge is broken into.</summary>
+    public const int LongestPiece = 5;
+
+    private const int SaltStride = -99338871;
+
     /// <summary>Jogs the lower half of every crease beside a wide staircase, which splits it into two offset lines.</summary>
     public static Dictionary<Column, int> OfCreases(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable) =>
         MovedTops.Over(tops, CreasePasses, current => MovedTops.Of(current,
@@ -41,6 +49,16 @@ public static class EdgeShift
             let foot = head.Toward(edge.Down)
             where BlobValue(foot.X, foot.Z) >= BlobThreshold
             select Raised(tops, head, edge.Down), movable);
+
+    /// <summary>Moves pieces of every long edge: downhill over a riser one block high, cut back over a taller one.</summary>
+    /// <param name="tops">The ground.</param>
+    /// <param name="movable">Whether a column may move.</param>
+    /// <param name="pass">How many times the edges were broken before.</param>
+    public static Dictionary<Column, int> OfLongEdges(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable, int pass) =>
+        MovedTops.Of(tops,
+            from edge in StraightEdges.InOrder(tops)
+            from head in InPieces(edge, pass)
+            select tops[head] - tops[head.Toward(edge.Down)] == 1 ? Raised(tops, head, edge.Down) : Cut(tops, head), movable);
 
     /// <summary>Cuts back every riser across the board's edge: both columns over half a long step, then the inner one.</summary>
     public static Dictionary<Column, int> OfEdgeStrips(IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
@@ -57,6 +75,20 @@ public static class EdgeShift
     private static (Column Foot, int Top) Raised(IReadOnlyDictionary<Column, int> tops, Column head, Side down) => (head.Toward(down), tops[head]);
 
     private static (Column Head, int Top) Cut(IReadOnlyDictionary<Column, int> tops, Column head) => (head, tops[head] - 1);
+
+    private static IEnumerable<Column> InPieces(StraightEdge edge, int pass)
+    {
+        var last = edge.Heads.Count - 1;
+        var at = 1 + Hash(1) % 3;
+        while (at + ShortestPiece <= last)
+        {
+            var length = Math.Min(ShortestPiece + Hash(at) % (LongestPiece - ShortestPiece + 1), last - at);
+            for (var piece = at; piece < at + length; piece++) yield return edge.Heads[piece];
+            at += length + 2 + Hash(at + 7) % 3;
+        }
+
+        int Hash(int salt) => (int)(ValueNoise.Bits(edge.Heads[0].X, edge.Heads[0].Z, unchecked((salt + 2 * pass * 1013) * SaltStride)) & 0x7FFF);
+    }
 
     private static double BlobValue(int x, int z)
     {

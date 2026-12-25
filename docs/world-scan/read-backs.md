@@ -471,9 +471,9 @@ one or two blocks wide along the end of the board is what was drawn and is no ar
 end is named to its last column. A column higher than its neighbours along one axis and lower along the other is a
 `ridge` only.
 
-**Two kinds make a ground too regular.** A `straight-edge` is a terrace edge whose pair of heights holds for 8
-blocks along an axis, or whose corner holds for 6 cells along a diagonal (`GroundArtefacts.StraightRun`,
-`DiagonalRun`). `even-stairs` are 3 treads or more of one length, each 2 or longer, rising a block at a time
+**Two kinds make a ground too regular.** A `straight-edge` is a terrace edge whose upper height holds for 8
+blocks along an axis (`StraightEdges.Long`), or whose corner holds for 6 cells along a diagonal
+(`GroundArtefacts.DiagonalRun`). The ground below may fall further along the way. `fix step edges` asks the same finder. `even-stairs` are 3 treads or more of one length, each 2 or longer, rising a block at a time
 (`StairTreads`, `StairShortestTread`); a run of one-block treads is a 1:1 ramp, which an author asks for, so it is
 not counted. Cells of one kind that touch, corners included, are one artefact. A column on the board's outline,
 its fourth neighbour off the surface, is a `spur-tip` where it stands above its other three and an `indent` where it
