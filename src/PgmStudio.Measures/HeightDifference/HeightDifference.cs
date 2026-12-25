@@ -9,6 +9,9 @@ namespace PgmStudio.Measures;
 /// <summary>The height difference of a piece to the ground: from its lowest block down to the highest block another piece owns under it.</summary>
 public static class HeightDifference
 {
+    /// <summary>The least blocks between the lowest and the highest of a piece for it to count as climbing.</summary>
+    public const int ClimbingLeast = 2;
+
     /// <summary>How far a stated rectangle starts over the ground, in blocks.</summary>
     public static double OverGround(StatedRect rect) => rect.Foot;
 

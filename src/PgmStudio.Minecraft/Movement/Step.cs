@@ -33,11 +33,6 @@ public static class Step
     /// <summary>The longest fall that does no damage, in blocks; four is where fall damage starts.</summary>
     public const int MaxSafeFall = 3;
 
-    /// <summary>The tallest rise that still reads as ground: more than five blocks is a face a player goes round
-    /// rather than up (author). It is what a step <b>is</b> on a picture of where a player can walk, where
-    /// <see cref="MaxWalk"/> is what a step costs.</summary>
-    public const int MaxSlope = 5;
-
     /// <summary>The step from a column whose top is <paramref name="from"/> to the column beside it holding
     /// <paramref name="beside"/>: the least difference to any of its tops.</summary>
     public static int Of(int from, IEnumerable<int> beside) => beside.Min(top => Math.Abs(top - from));

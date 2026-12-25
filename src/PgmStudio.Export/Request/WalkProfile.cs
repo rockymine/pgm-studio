@@ -32,8 +32,8 @@ public static class WalkProfile
     {
         var events = Events(path, provenance);
         var ground = events.Where(step => step.Word != WallWord).ToList();
-        return new Profile(events, events.Count(step => step.Rise > 0), events.Count(step => step.Rise < 0),
-            ground.Count == 0 ? 0 : ground.Max(step => Math.Abs(step.Rise)),
+        var all = LineHeights.Count(events.Select(step => step.Rise));
+        return new Profile(events, all.Up, all.Down, LineHeights.Count(ground.Select(step => step.Rise)).Greatest,
             WalkGrade.Steepest(path.Places, blocksPerCell));
     }
 
@@ -113,7 +113,7 @@ public static class WalkProfile
             if (i > 0)
             {
                 var word = StepWordAt(path, i, provenance);
-                if (word != "walk") text.Append("   ").Append(word).Append(' ').Append(Signed(place.Y - path.Places[i - 1].Y));
+                if (word != "walk") text.Append("   ").Append(word).Append(' ').Append(LineHeights.Signed(place.Y - path.Places[i - 1].Y));
             }
             text.Append('\n');
         }
@@ -121,7 +121,7 @@ public static class WalkProfile
         text.Append($"rises {profile.Rises}, falls {profile.Falls}, worst step {profile.WorstStep}: ");
         text.Append(profile.Events.Count == 0
             ? "walked end to end"
-            : string.Join("; ", profile.Events.Select(step => $"{step.Word} {Signed(step.Rise)} at ({step.X}, {step.Z})")));
+            : string.Join("; ", profile.Events.Select(step => $"{step.Word} {LineHeights.Signed(step.Rise)} at ({step.X}, {step.Z})")));
         text.Append('\n');
         text.Append(WalkGrade.Describe(profile.Climb)).Append('\n');
 
@@ -136,8 +136,6 @@ public static class WalkProfile
     /// <summary>The unreached answer, for a route the ground does not join.</summary>
     public static string RenderUnreachable(WalkPlace from, WalkPlace to, string aim) =>
         $"ROUTE ({from.X}, {from.Z}) -> ({to.X}, {to.Z}) aim {aim}: unreachable\n";
-
-    private static string Signed(int value) => value >= 0 ? $"+{value}" : value.ToString();
 
     private static string Named(PieceId owner) =>
         owner.Image == 0 ? $"{owner.Kind} {owner.Unit}" : $"{owner.Kind} {owner.Unit}#{owner.Image}";
