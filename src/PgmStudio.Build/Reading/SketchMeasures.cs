@@ -10,7 +10,7 @@ public static class SketchMeasures
 {
     /// <summary>The criteria asked of a drawn board.</summary>
     public static readonly IReadOnlyList<Criterion> Asked =
-        [.. LayoutCriteria.All.Except(SketchBoardCheck.Asked).Except([LayoutCriteria.WoolOffCrossing]), .. SpacingCriteria.Walks];
+        [.. LayoutCriteria.All.Except(SketchBoardCheck.Asked), .. SpacingCriteria.Walks];
 
     /// <summary>The finding of each criterion the board of <paramref name="layoutJson"/> and <paramref name="intent"/> fails.</summary>
     public static Findings Check(string layoutJson, MapIntent intent) =>

@@ -197,22 +197,19 @@ and a fall counted but not charged, routing around voids — never the straight 
   (amendment 44), where two wools are the same walk from their spawn: a band learned off the seeds
   has its lower edge wherever the closest one landed, and perfect balance is what the rule asks for
   rather than something it refuses.
-- **WL10 [author]** **The spawn–wool–frontline triangle.** Two reads, both by surface traversal:
-  (a) each wool keeps a real distance to the **frontline edge** — the seam where the mid build band
-  meets the land, the line an attacker crosses (`wool from crossing`, measured at the most exposed
-  wool); (b) across a team's wools the triangle stays **balanced**: per wool, the *defence deficit* is
-  its spawn distance minus its frontline distance, and the deficits' spread stays modest
-  (`wool front balance`). The failure this bans: a front-near wool whose spawn is far (free to
-  capture) beside a back wool whose spawn is adjacent (trivially defended) — the defender always
-  guards the wrong door. Bands learned from the teaching seeds. Two **size-independent, authored-cap**
-  companions: (c) the ratio max ÷ min of the per-wool frontline distances (`wool crossing ratio`) catches
-  the equal-spawn-but-unequal-front boards at any size; (d) the **remoteness cap**
-  (`farthest wool from crossing`, the largest per-wool front distance, any wool count) catches the stalemate
-  the balance reads are blind to — a wool far from the front *and* far from everything can carry a
-  perfectly balanced deficit while forcing the attacker to run the whole board into a defended
-  chokepoint. (e) On a composed board, a **floor** (`wool off crossing`): every wool at least 59 blocks
-  by the walk from the build band. Judged off composed boards: every wool the author called too close to
-  the frontline walked 58 or less, and the nearest one called fine 59 (amendment 46).
+- **WL10 [author]** **The spawn–wool–frontline triangle.** By surface traversal: each wool keeps a real
+  distance to the **frontline edge** — the seam where the mid build band meets the land, the line an
+  attacker crosses (`wool off crossing`, at least 59 blocks by the walk, measured at the most exposed
+  wool; amendments 46 and 62) — and across a team's wools the triangle stays **balanced**: per wool, the
+  *defence deficit* is its spawn distance minus its frontline distance, and the deficits' spread stays
+  modest (`wool front balance`). The failure this bans: a front-near wool whose spawn is far (free to
+  capture) beside a back wool whose spawn is adjacent (trivially defended) — the defender always guards
+  the wrong door. Two **size-independent, authored-cap** companions: the ratio max ÷ min of the per-wool
+  frontline distances (`wool crossing ratio`) catches the equal-spawn-but-unequal-front boards at any
+  size; the **remoteness cap** (`farthest wool from crossing`, the largest per-wool front distance, any
+  wool count) catches the stalemate the balance reads are blind to — a wool far from the front *and* far
+  from everything can carry a perfectly balanced deficit while forcing the attacker to run the whole
+  board into a defended chokepoint.
 - **WL11 [author]** A wool room's **approach steps by 1 level or takes a ramp**: an entry seam at
   **Δ≥2** is un-walkable bare, the same reading `SP8` takes of a spawn's egress and for the same
   reason (EL1's palette steps by 2). The player who crosses that seam is the **attacker** — a team
@@ -1372,3 +1369,7 @@ same commit.
     or zones span 60 percent of the facing coasts, first crossed row to last, and replaces `zoneClosesFront`,
     `crossingHasZone` and `SP11`. `BZ11` is gone: two zones forming one rectangle are one zone. `OB17` and `OB38` are
     gone: `EZ3` refuses a goal nobody can break, and three complaints hold a goal over the void to the land beside it.
+62. **One floor for the wool's walk to the crossing (2026-12-24).** `wool from crossing` (22 to 147 blocks) and
+    `wool off crossing` (at least 59) measured the same walk to two floors. The floor is 59 on every board, the
+    number judged in amendment 46, and `WL10`'s 22 to 147 is gone: `farthest wool from crossing` already holds every
+    wool under 130, and its own floor of 25 is gone with it, since no wool under 59 passes the other.
