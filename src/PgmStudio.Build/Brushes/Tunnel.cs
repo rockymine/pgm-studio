@@ -65,21 +65,22 @@ internal static class Tunnel
             var middle = Column.Holding(stamp.X, stamp.Z);
             var course = Icosphere.MiddleCourse(size / 2, floor);
             var body = Boulder.Body(size, (uint)(spec.Seed * 7919 + stamp.Index), (0, 0));
-            var crown = course + body.Max(block => block.Y);
-            var open = stamp.Along < mouth || stamp.Along > length - mouth
-                       || ground.TopAt(stamp.X, stamp.Z) is { } over && crown >= over - cover;
-            var lowest = new Dictionary<Column, int>();
+            var mouthed = stamp.Along < mouth || stamp.Along > length - mouth;
+            var spans = new Dictionary<Column, (int Low, int High)>();
             foreach (var (x, y, z) in body)
             {
                 var column = middle.Shifted(x, z);
                 var at = course + y;
                 if (at < floor || ground.Top(column.X, column.Z) is not { } top || at >= top) continue;
                 air.Add((column.X, at, column.Z));
-                lowest[column] = Math.Min(at, lowest.GetValueOrDefault(column, at));
+                var (low, high) = spans.GetValueOrDefault(column, (at, at));
+                spans[column] = (Math.Min(at, low), Math.Max(at, high));
             }
-            if (!open) continue;
-            foreach (var (column, low) in lowest)
-                for (var at = low; at < ground.Top(column.X, column.Z); at++) air.Add((column.X, at, column.Z));
+            foreach (var (column, (low, high)) in spans)
+            {
+                if (ground.Top(column.X, column.Z) is not { } top || !mouthed && high < top - cover) continue;
+                for (var at = low; at < top; at++) air.Add((column.X, at, column.Z));
+            }
         }
     }
 

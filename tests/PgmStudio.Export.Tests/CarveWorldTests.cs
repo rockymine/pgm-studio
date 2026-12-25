@@ -54,6 +54,16 @@ public sealed class CarveWorldTests
     }
 
     [Test]
+    public async Task A_boulder_tunnel_into_a_steep_hill_leaves_every_column_with_a_thick_roof_its_top()
+    {
+        var built = BuiltWorlds.Of(Board(Tunnel), Intent());
+
+        for (var x = -8; x < 8; x++)
+            for (var z = -5; z < 6; z++)
+                await Assert.That(built.World.GetBlock(x, 29, z).Id).IsNotEqualTo(Blocks.Air).Because($"{x},{z} stands twenty over the floor");
+    }
+
+    [Test]
     public async Task A_tunnel_that_ends_under_a_hill_leaves_its_top_closed()
     {
         var built = BuiltWorlds.Of(Board(Tunnel.Replace("[20.5, 0.5]", "[0.5, 0.5, 10]")), Intent());
