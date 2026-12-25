@@ -1,7 +1,7 @@
 namespace PgmStudio.Geom;
 
 /// <summary>How a body lies on ground that rises evenly, its rise stated in blocks per block along x and z.</summary>
-public static class SlopeLie
+public static class BodyOnSlope
 {
     private const double Level = 0.05;
 

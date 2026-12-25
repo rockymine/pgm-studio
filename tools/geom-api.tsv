@@ -74,6 +74,9 @@ BlockStep	A5	The step from a block to one that touches it.
 BlockStep.Corners	A5	The twenty steps to a block that shares an edge or a corner and no face.	
 BlockStep.Faces	A5	The six steps across a face: east, west, up, down, south, north.	
 BlockStep.From(BlockPlace)	A5	The block this step leads to from block.	
+BodyOnSlope	A7	How a body lies on ground that rises evenly, its rise stated in blocks per block along x and z.	
+BodyOnSlope.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at in a column, course 0 at the origin.	
+BodyOnSlope.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
 CatmullRom	O9	Centripetal Catmull-Rom spline: interpolate a sparse control polyline into a dense curve that passes through every control point.	
 CatmullRom.Spline(IReadOnlyList<double[]>,int)	O9	A dense polyline through points (samplesPerEdge samples per segment; endpoints duplicated so the curve passes through the first and last point).	
 Centerline	O8	The dense curve a drawn open chain of points is read as.	
@@ -504,9 +507,6 @@ Sides.Outward(Side)	A5	The step from a column on this side of a shape to the col
 Sides.Positive(Side)	A5	Whether the side is the high end of its axis: the wall standing on a shape's max line.	
 Sides.Toward((doubleX,doubleZ),(doubleX,doubleZ))	A5	The side one point lies on seen from another, east or west on a tie.	
 Sides.Turned(Side,Turn)	A5	The side this one becomes under turn.	
-SlopeLie	A7	How a body lies on ground that rises evenly, its rise stated in blocks per block along x and z.	
-SlopeLie.Course((doubleX,doubleZ),int,int)	A7	The course the ground stands at in a column, course 0 at the origin.	
-SlopeLie.Laid(Vec3,(doubleX,doubleZ),double)	A7	The point swung to face uphill and tipped by the ground's angle.	
 Solid	A7	A convex body in the block grid, turned about the vertical, tilted about its width axis and set on a floor.	
 Solid.Columns()	A7	Every run of solid blocks, as the blocks [Floor, Top) at (X, Z), column by column and lowest run first within a column.	
 Solid.Highest	A7	The highest y the body reaches.	

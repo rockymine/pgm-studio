@@ -35,7 +35,7 @@ public static class Boulder
         var half = Math.Max(0.5, part.Size / 2);
         var stretch = part.Stretch ?? new Vec3(1, 1, 1);
         var ball = Icosphere.Of(Smoothness, (point, split) => point.Scaled(split == 0 ? Corner(point, rng, part.Lumps) : Middle(rng, part.Lumps)))
-            .Moved(point => SlopeLie.Laid(point.Scaled(stretch).Turned(turn) * half, rise, SteepestLie) + part.Offset);
+            .Moved(point => BodyOnSlope.Laid(point.Scaled(stretch).Turned(turn) * half, rise, SteepestLie) + part.Offset);
         return BlockPieces.Largest(ball.Blocks(part.Offset));
     }
 
@@ -65,7 +65,7 @@ public static class Boulder
         foreach (var column in body.GroupBy(block => (block.X, block.Z), block => block.Y - 1))
         {
             var (x, z) = column.Key;
-            var ground = SlopeLie.Course(rise, x, z);
+            var ground = BodyOnSlope.Course(rise, x, z);
             var courses = column.Where(course => course >= ground).ToHashSet();
             if (courses.Count == 0) continue;
             var underside = courses.Min();
