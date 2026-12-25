@@ -24,7 +24,7 @@ internal static class Tunnel
                                  [.. line.Points[^1][..2], last ?? either]], drawn.Scale);
 
         var mouth = spec.Mouth ?? CarveDefaults.Mouth;
-        var floors = Profile(spec, stated, drawn.Length, mouth);
+        var floors = Profile(spec, stated, drawn.Length, spec.Mouth is > 0 ? spec.Mouth.Value : CarveDefaults.LevelRun);
         var path = Woven(spec, drawn.Smoothed(1).Line!, drawn.Length);
         if (spec.Brush == CarveBrush.Boulder) Boulders(spec, drawn, path, floors, mouth, ground, air);
         else Tube(spec, drawn, path, floors, mouth, ground, air);
@@ -86,7 +86,7 @@ internal static class Tunnel
     private static double Breathing(CarveSpec spec, double radius, double along) =>
         radius * (1 + (spec.Wander ?? CarveDefaults.TunnelWander) * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
 
-    private static Shape Profile(CarveSpec spec, Shape floors, double length, double mouth)
+    private static Shape Profile(CarveSpec spec, Shape floors, double length, double levelRun)
     {
         var run = Run(length);
         var floor = new double[run.Length];
@@ -97,7 +97,7 @@ internal static class Tunnel
             var held = along;
             if (spec.LevelMouths)
             {
-                var level = Math.Min(mouth, length / 2);
+                var level = Math.Min(levelRun, length / 2);
                 held = length - 2 * level > 0 ? Math.Clamp((along - level) / (length - 2 * level), 0, 1) * length : along;
             }
             floor[i] = floors.HeightAlong(held)!.Value
