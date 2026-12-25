@@ -35,6 +35,15 @@ public static class Images
         return step with { X = dx, Z = dz };
     }
 
+    /// <summary>The side a point lies on seen from a column, turned alike for every image of the two.</summary>
+    public static Side SideToward(this Fold fold, Column column, Pt point)
+    {
+        var canonical = fold.Canonical(column.X, column.Z);
+        var turn = fold.ImageTurn(Enumerable.Range(0, fold.Order).First(k => fold.ImageCell(canonical.X, canonical.Z, k) == column));
+        var (centre, back) = (column.Centre, turn.Inverse());
+        return Sides.Toward(back.Linear(centre[0], centre[1]), back.Linear(point.X, point.Z)).Turned(turn);
+    }
+
     /// <summary>The <paramref name="k"/>-th image of a rectangle, unrounded.</summary>
     public static Rectangle Image(this Rectangle rect, Fold fold, int k) => fold.Image(rect, k);
 

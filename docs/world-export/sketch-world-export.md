@@ -411,25 +411,27 @@ silence is `EX6`, a complaint, so the omission is stated rather than merely visi
 
 ---
 
-## 3. Wool monuments (inside the spawn cube)
+## 3. Wool monuments
 
-Monuments are **part of the spawn cube**, placed in its **corners**. Geometry (bottom-up): a **bedrock
+By default a monument is **part of the spawn cube**, placed in its **corners**. Geometry (bottom-up): a **bedrock
 pedestal elevated one block** off the cube floor (it is *not* the floor) → an **air placement cell** above it
 (the wool goes here) → a **stained-glass cap in that monument's wool colour** above that. A **sign** is mounted
 against the pedestal side.
 
-Monuments are **fully auto-wired** — the exporter derives every monument from the wool set + spawn-cube geometry.
-There is **no manual monument authoring step** (it is removed from the Configure wizard for sketch-origin maps);
-positions are *not* read from a freely-authored `MonumentIntent.Location`.
+A monument with no `location` stated takes a seat of its team's spawn house. There is no manual monument authoring
+step in the Configure wizard for sketch-origin maps.
+
+**A stated `location` is where the monument stands**, inside the spawn or outside it. Its column is read, and it stands
+on the ground there. A `y` that differs from the built block draws the complaint `monument built elsewhere`.
+
+A column that is one of the spawn's seats takes that seat. Outside the spawn house the sign faces the team's spawn point,
+and the sign and glass cap can be broken. The studio never picks a place outside the spawn by itself.
 
 **Placement by wool count** (per capturing team):
 
 - **1–2 wools:** corners **against the wall that has the door**; sign parallel to the door wall.
 - **3–4 wools:** the **other** corners, mirroring the sign position — parallel to the **back wall**.
 - **5+ wools (rare):** **fill the back wall** with monuments.
-
-Because positions are derived from the cube geometry + wool count, the exporter computes monument coords from the
-spawn cube, not from a freely-authored `MonumentIntent.Location`.
 
 **Sign label** (always, 4 lines):
 

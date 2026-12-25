@@ -1,6 +1,5 @@
 using PgmStudio.Pgm;
 using PgmStudio.Vocabulary;
-using PgmStudio.Analysis.Scan;
 using PgmStudio.Analysis.Playability;
 
 namespace PgmStudio.Analysis.Tests;
@@ -28,7 +27,7 @@ public sealed class KitReachTests
     // no walkable ground, and a build zone over the whole board grants placing there → bridgeable (cost 1
     // each). The grant is what makes it a crossing: ground no rule names is void nobody may bridge.
     // woodAmount = kit block budget.
-    private static (Dict data, SegmentIndex ground) Scenario(int woodAmount, int woolPadTop = 0)
+    private static (Dict data, List<(int, int, int, int)> ground) Scenario(int woodAmount, int woolPadTop = 0)
     {
         var data = new Dict
         {
@@ -52,14 +51,14 @@ public sealed class KitReachTests
             for (var x = 0; x < 3; x++) rows.Add((x, z, 0, 0));
             for (var x = 8; x < 11; x++) rows.Add((x, z, 0, woolPadTop));
         }
-        return (data, new SegmentIndex(rows));
+        return (data, rows);
     }
 
     [Test]
     public async Task Bridge_cost_is_the_gap_width_and_fits_a_sufficient_kit()
     {
         var (data, ground) = Scenario(woodAmount: 10);
-        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground));
+        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground));
 
         var wool = res.Teams.Single().Wools.Single();
         await Assert.That(res.Teams.Single().Budget).IsEqualTo(10);
@@ -86,7 +85,7 @@ public sealed class KitReachTests
             },
         };
 
-        var team = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground)).Teams.Single();
+        var team = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground)).Teams.Single();
 
         await Assert.That(team.Budget).IsEqualTo(19);
         await Assert.That(team.WaterBucket).IsTrue();
@@ -96,7 +95,7 @@ public sealed class KitReachTests
     public async Task A_kit_short_of_the_gap_warns_but_stays_reachable()
     {
         var (data, ground) = Scenario(woodAmount: 3);
-        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground));
+        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground));
 
         var wool = res.Teams.Single().Wools.Single();
         await Assert.That(res.Teams.Single().Budget).IsEqualTo(3);
@@ -113,7 +112,7 @@ public sealed class KitReachTests
         // The same five-cell gap, with the wool's pad standing four blocks over the spawn's: five blocks to
         // bridge, and three more to climb the four (a rise of Δ costs Δ−1).
         var (data, ground) = Scenario(woodAmount: 10, woolPadTop: 4);
-        var wool = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground)).Teams.Single().Wools.Single();
+        var wool = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground)).Teams.Single().Wools.Single();
 
         await Assert.That(wool.BlocksNeeded).IsEqualTo(8);
         await Assert.That(wool.Reachable).IsTrue();
@@ -139,7 +138,7 @@ public sealed class KitReachTests
             new Dict { ["region"] = "keep", ["enter"] = "only-blue" },
         };
 
-        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground));
+        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground));
         var wool = res.Teams.Single().Wools.Single();
 
         await Assert.That(wool.Reachable).IsFalse();
@@ -165,7 +164,7 @@ public sealed class KitReachTests
             new Dict { ["region"] = "keep", ["enter"] = "only-red" },
         };
 
-        var wool = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground)).Teams.Single().Wools.Single();
+        var wool = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground)).Teams.Single().Wools.Single();
 
         await Assert.That(wool.Reachable).IsTrue();
         await Assert.That(wool.BlocksNeeded).IsEqualTo(5);
@@ -199,7 +198,7 @@ public sealed class KitReachTests
             new Dict { ["region"] = "keep", ["enter"] = "only-blue" },
         };
 
-        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), ScannedGround.Of(data, ground));
+        var res = KitReach.Check(data, RegionFootprint.ReaderOf(data), BoardGround.Of(data, ground));
         var wool = res.Teams.Single().Wools.Single();
 
         await Assert.That(wool.Owner).IsEqualTo("red");

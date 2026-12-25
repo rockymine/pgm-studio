@@ -67,7 +67,7 @@ public static class StageAnswers
     private static IEnumerable<Finding> MovedMonuments(BuildSite site)
     {
         foreach (var wool in site.Map.Intent.Wools ?? [])
-            foreach (var stated in wool.Monuments)
+            foreach (var stated in wool.Monuments.Where(monument => monument.Placed))
                 if (site.Standing.MonumentsOf(wool).FirstOrDefault(monument => monument.Team == stated.Team) is { Location: var carried }
                     && Cell(stated.Location) != Cell(carried))
                     yield return new Finding(ObjectiveRules.MonumentDerived,

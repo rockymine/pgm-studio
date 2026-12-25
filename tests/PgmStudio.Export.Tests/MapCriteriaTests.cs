@@ -19,7 +19,7 @@ public sealed class MapCriteriaTests
     [
         "PgmStudio.Build/Place/HouseOperations.cs", "PgmStudio.Build/Place/HouseSite.cs", "PgmStudio.Build/Place/PropLanding.cs",
         "PgmStudio.Export/Request/ClaimRaster.cs", "PgmStudio.Analysis/Playability/Traversability.cs", "PgmStudio.Analysis/Playability/KitReach.cs",
-        "PgmStudio.Analysis/Playability/DeadGround.cs", "PgmStudio.Analysis/Scan/ImportedWalk.cs",
+        "PgmStudio.Analysis/Playability/DeadGround.cs",
     ];
 
     [Test]

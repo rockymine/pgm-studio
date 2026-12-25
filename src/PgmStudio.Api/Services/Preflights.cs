@@ -36,8 +36,8 @@ public static class Preflights
         var intent = await artifacts.LoadJsonOrEmptyAsync<MapIntent>(map.Id, ArtifactKind.MapIntentJson, ct);
 
         ExportAnswer answer;
-        WalkGround? ground;
         MapWalk? walk = null;
+        List<NavPointDto>? places = null;
         var layout = await artifacts.LoadLayoutAsync(map.Id, ct);
         if (layout is not null)
         {
@@ -50,33 +50,32 @@ public static class Preflights
             answer = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
             walk = answer.Walk ?? (built.Ended is null ? null : MapWalk.Built(built, doc));
-            ground = walk?.Ground;
         }
         else
         {
-            ground = (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground;
             var (sealing, scanned) = await feature.ZonesAsync(map.Id, doc, ct);
             answer = new ExportAnswer([], Findings.None, MapFileCheck.Of(new ComposedMap(doc, Standing.Stated(intent), Authored: true,
-                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))), ImportedWalk.Of(doc, RegionFootprint.ReaderOf(doc), ground, scanned is null ? null : sealing.SealedVoid(),
-                scanned is null ? Findings.None : GoalEdits.Check(doc, sealing), DeclaredGoals.Of(doc, intent)));
+                await feature.BannersAsync(map.Id, ct), MapXmlFile.Includes(doc, isIntent: true, intent))),
+                scanned is null ? Findings.None : GoalEdits.Check(doc, sealing));
+            places = [.. NavPoints.Of(doc, RegionFootprint.ReaderOf(doc), await feature.RegionFrameAsync(map.Id, doc, ct),
+                DeclaredGoals.Of(doc, intent)).Select(point => Dto(point, component: 0))];
         }
 
         var played = intent.Played();
         var log = new List<string> { Written(doc, played) };
 
-        var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
+        var (zones, _) = await feature.ZonesAsync(map.Id, doc, ct);
         var unasked = answer.NotAsked is { } missing ? new List<Finding> { missing } : [];
         var overVoid = OverTheVoid(zones, played, log, unasked);
-        var (reach, buildZone) = layout is not null
-            ? ([], walk?.Space is { } space ? BuildZones.Front(space) : null)
-            : BuildZoneReach(zones, segments?.OccupiedColumns() ?? [], intent, log, unasked);
+        var buildZone = walk?.Space is { } space ? BuildZones.Front(space) : null;
         if (buildZone is { Pieces: 0 }) buildZone = null;
         if (buildZone is not null) log.Add(Line(buildZone));
-        IReadOnlyList<Finding> found = [.. answer.Raised, .. overVoid, .. reach];
+        IReadOnlyList<Finding> found = [.. answer.Raised, .. overVoid];
         found = (filter ?? new FindingFilter()).Of(found);
 
         return new PreflightDto(true, answer.Refusal is null, found, unasked, log,
-            ground is null ? null : Connected(doc, ground, DeclaredGoals.Of(doc, intent)), buildZone is null ? null : Dto(buildZone));
+            walk?.Ground is { } ground ? Connected(doc, ground, DeclaredGoals.Of(doc, intent)) : null,
+            buildZone is null ? null : Dto(buildZone), places);
     }
 
     /// <summary>The pre-flight as text: the log, the checks not asked, the findings, and whether the export is open.</summary>
@@ -110,7 +109,7 @@ public static class Preflights
         var walked = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), ground, declared);
         return new TraversabilityDto(
             walked.Connected, walked.ComponentCount, [.. walked.Findings], walked.HaveLayers,
-            walked.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),
+            walked.Points.Select(p => Dto(p.Point, p.Component)).ToList(),
             walked.Isolated.Select(i => new IsolatedPointDto(i.Kind, i.Name, i.For)).ToList());
     }
 
@@ -135,7 +134,7 @@ public static class Preflights
         foreach (var w in intent.Wools ?? [])
         {
             placements.Add(($"{WoolName(w)} wool", w.Spawn.X, w.Spawn.Z));
-            foreach (var m in w.Monuments) placements.Add(($"{WoolName(w)} monument", m.Location.X, m.Location.Z));
+            foreach (var m in w.Monuments.Where(m => m.Placed)) placements.Add(($"{WoolName(w)} monument", m.Location.X, m.Location.Z));
         }
 
         // Only an explicit void verdict fails (off-grid placements are outside the analysed box — left to
@@ -151,22 +150,6 @@ public static class Preflights
 
         static string Team(string id) => string.IsNullOrWhiteSpace(id) ? "team" : id;
         static string WoolName(WoolIntent w) => string.IsNullOrWhiteSpace(w.Color) ? w.Owner : w.Color;
-    }
-
-    private static (IReadOnlyList<Finding> Findings, ZoneFront.Reading? Reading) BuildZoneReach(
-        Editability.Result zones, IReadOnlySet<Column> occupied, MapIntent intent, List<string> log, List<Finding> unasked)
-    {
-        if ((intent.Build ?? new BuildIntent()).ModeFor(intent) != BuildModes.Void) return ([], null);
-        if (!zones.HasY0)
-        {
-            unasked.Add(Finding.NotAsked("whether the build areas reach their coasts is not asked, because the world has no scan of its lowest layer", "build areas"));
-            return ([], null);
-        }
-        var gaps = BuildZoneGap.Check(zones.Front, occupied);
-        if (gaps.Count == 0) log.Add("Build areas: every build area reaches the coast beside it.");
-        var (fit, reading) = BuildZoneFitOf(zones, intent);
-        if (fit.Count == 0) log.Add("Build areas: the middle build area closes the front between the teams.");
-        return ([.. gaps, .. fit], reading);
     }
 
     // The middle zone's measures in one line, every span as its first and last block.
@@ -198,11 +181,8 @@ public static class Preflights
             reading.Halves is { } halves ? Ends(halves) : null, reading.Diagonal, reading.Joined);
     }
 
-    private static (Findings Findings, ZoneFront.Reading? Reading) BuildZoneFitOf(Editability.Result zones, MapIntent intent)
-    {
-        var (first, second) = ZoneStatements.Teams(Standing.Stated(intent));
-        return (BuildZoneFit.Check(zones.Front, first, second), BuildZoneFit.Read(zones.Front, first, second));
-    }
+    private static NavPointDto Dto(NavPoint point, int component) =>
+        new(point.Kind, point.Name, point.X, point.Z, component);
 
     private static int ListCount(Dict doc, string key) => (doc.GetValueOrDefault(key) as List<object?>)?.Count ?? 0;
     private static int DictCount(Dict doc, string key) => (doc.GetValueOrDefault(key) as Dict)?.Count ?? 0;

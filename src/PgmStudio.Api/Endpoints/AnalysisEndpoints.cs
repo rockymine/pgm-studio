@@ -37,8 +37,7 @@ public sealed class RegionsEndpoint(MapRepository repo, MapReader reader) : Endp
     }
 }
 
-/// <summary>GET /api/map/{slug}/editability — which columns a player may edit and what makes each one
-/// editable, plus what the pass has to say about the result (<c>EZ1</c> to <c>EZ4</c>).</summary>
+/// <summary>Answers where a player may edit a map and why, with the findings of that pass.</summary>
 [Queued]
 [Operation(Area.Configure, "Say which columns a player may edit, and why")]
 public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<EditabilityDto>
@@ -52,12 +51,10 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
         await feature.ProjectAsync(map.Id, doc, ct);
         var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
 
-        // The dead-ground read needs somewhere to stand, so it is asked only of a scanned map — the walk over
-        // an unscanned one has no ground in it and would report the whole board as fine.
+        var walk = segments is null ? null : await feature.WalkAsync(map.Id, doc, ct);
         IReadOnlyList<Finding> findings = segments is null
             ? []
-            : [.. DeadGround.Check(zones.SealedVoid(),
-                  (await feature.WalkAsync(map.Id, doc, grid: zones.Over, ct: ct)).Ground, doc, RegionFootprint.ReaderOf(doc)),
+            : [.. walk is null ? Findings.None : DeadGround.Check(zones.SealedVoid(), walk.Ground, doc, RegionFootprint.ReaderOf(doc)),
                .. GoalEdits.Check(doc, zones)];
 
         var rows = Enumerable.Range(0, zones.Height)
@@ -68,7 +65,15 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
     }
 }
 
-/// <summary>GET /api/map/{slug}/traversability — spawn↔wool connectivity.</summary>
+/// <summary>The refusal of a walk read over a map that ships its own world.</summary>
+internal static class Undrawn
+{
+    public static Task RefuseAsync(HttpContext http, CancellationToken ct) =>
+        Refusals.WriteAsync(http, 404, "no drawn map to walk",
+            [new Finding(SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
+}
+
+/// <summary>Answers whether every spawn and goal of a drawn map stands on one walkable ground.</summary>
 [Queued]
 [Operation(Area.Configure, "Say whether each spawn can walk to each wool")]
 public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<TraversabilityDto>
@@ -79,8 +84,9 @@ public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader,
     {
         if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
 
-        var res = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals,
-            await feature.WoolSourcesAsync(map.Id, doc, ct));
+        if (await feature.WalkAsync(map.Id, doc, ct) is not { } walk) { await Undrawn.RefuseAsync(HttpContext, ct); return; }
+
+        var res = Traversability.Check(doc, RegionFootprint.ReaderOf(doc), walk.Ground, goals);
         await Send.OkAsync(new TraversabilityDto(
             res.Connected, res.ComponentCount, [.. res.Findings], res.HaveLayers,
             res.Points.Select(p => new NavPointDto(p.Point.Kind, p.Point.Name, p.Point.X, p.Point.Z, p.Component)).ToList(),
@@ -88,12 +94,10 @@ public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader,
     }
 }
 
-/// <summary>GET /api/map/{slug}/coverage — where the ground is lived on and where it is dead: the traffic
-/// corridors between every pair of waypoints, each waypoint's own ring, the prop-decorated fringe, and the
-/// dead patches named with coordinates. <c>?format=png</c> answers the same grid as the coverage picture.</summary>
+/// <summary>Answers where a drawn map's ground is lived on and where it is dead, as data or a picture.</summary>
 [Queued]
 [Operation(Area.World, "Map where the ground is lived on and where it is dead")]
-public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<CoverageDto>
+public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<CoverageDto>
 {
     public override void Configure()
     {
@@ -103,9 +107,9 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
+        if (await repo.WithDocOfRouteAsync(reader, HttpContext, ct) is not ({ } map, { } doc)) return;
 
-        var res = await CoverageReads.OfAsync(map.Id, doc, goals, feature, ct);
+        if (await CoverageReads.OfAsync(map.Id, doc, feature, ct) is not { } res) { await Undrawn.RefuseAsync(HttpContext, ct); return; }
 
         // One picture, so the view name has nothing to select and is not read — this is the one PNG route
         // with no view to get wrong.
@@ -131,8 +135,7 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
     }
 }
 
-/// <summary>GET /api/map/{slug}/kit-reach — can a fresh spawn bridge to each wool with only the
-/// placeable blocks its spawn kit grants? (budget-aware traversability).</summary>
+/// <summary>Answers whether each spawn kit pays for the bridge to each wool of a drawn map.</summary>
 [Queued]
 [Operation(Area.Configure, "Say whether a fresh spawn can bridge to each wool with its kit")]
 public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<KitReach.Result>
@@ -143,7 +146,9 @@ public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, Featu
     {
         if (await repo.WithGoalsOfRouteAsync(reader, artifacts, HttpContext, ct) is not ({ } map, { } doc, { } goals)) return;
 
-        var res = KitReach.Check(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(map.Id, doc, ct: ct)).Ground, goals);
+        if (await feature.WalkAsync(map.Id, doc, ct) is not { } walk) { await Undrawn.RefuseAsync(HttpContext, ct); return; }
+
+        var res = KitReach.Check(doc, RegionFootprint.ReaderOf(doc), walk.Ground, goals);
         await Send.OkAsync(res, ct);
     }
 }

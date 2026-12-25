@@ -613,8 +613,6 @@ ZhangSuen.Thin(IEnumerable<Column>)	O8	Thin the set of solid cells to a 1-cell-w
 ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	
 ZoneFront.Crossing	out	A run of rows where the coasts face each other and no zone spans half the void.	
 ZoneFront.CrossingGap	out	The widest gap, in blocks, across which two coasts still offer a crossing.	
-ZoneFront.CrossingRows	out	The fewest rows of facing coasts that make a crossing.	
-ZoneFront.EndShare	out	The share of the front, inside its end, that counts as the end.	
 ZoneFront.EndSlack	out	How far, in blocks, a zone end may stand off the front's end or a mid island's edge.	
 ZoneFront.FacingSlack	out	The least slack, in blocks, a facing row's gap may exceed the zone's median gap by.	
 ZoneFront.Grid	out	The columns a front is read over, row by row from MinZ, x first.	

@@ -97,9 +97,12 @@
                 </svg>
               </div>
               <p class="text-muted">
-                <Badge Class="@(data?.Traversability is { Connected: true } ? "badge--success" : "badge--error")">
-                  @(data?.Traversability is { Connected: true } ? "Connected" : $"{data?.Traversability?.ComponentCount} separate parts")
-                </Badge>
+                @if (data?.Traversability is { } walked)
+                {
+                  <Badge Class="@(walked.Connected ? "badge--success" : "badge--error")">
+                    @(walked.Connected ? "Connected" : $"{walked.ComponentCount} separate parts")
+                  </Badge>
+                }
                 @foreach (var (key, label, index) in Legend(v).Select((entry, index) => (entry.Key, entry.Label, index)))
                 {
                   @(index > 0 ? " · " : "")
@@ -107,7 +110,10 @@
                   else if (key.Length > 0) { <strong>@key</strong>@(" " + label) }
                   else { @label }
                 }.
-                A <span class="preflight-key--cut-off">red outline</span> marks anything that can't be reached.
+                @if (data?.Traversability is not null)
+                {
+                  @:A <span class="preflight-key--cut-off">red outline</span> marks anything that can't be reached.
+                }
               </p>
             }
 

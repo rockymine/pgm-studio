@@ -705,8 +705,12 @@ public sealed record MonumentIntent
     /// <summary>The team that captures the wool here, by id.</summary>
     public string Team { get; init; } = "";
 
-    /// <summary>The block the wool is placed on.</summary>
+    /// <summary>The block the wool is placed on; left at zero to take a seat in the spawn house.</summary>
     public Pt Location { get; init; }
+
+    /// <summary>Whether a column is stated, in the spawn or out of it.</summary>
+    [JsonIgnore]
+    public bool Placed => Location != default;
 }
 
 /// <summary>
@@ -1014,6 +1018,14 @@ public sealed record FlagIntent
     /// <summary>What carrying it does, once the defaults are applied.</summary>
     [JsonIgnore]
     public string CarrierEffect => Carrier ?? (Owned ? FlagCarriers.None : FlagCarriers.Lowered);
+
+    /// <summary>The flag's name, else its team's; empty for nobody's unnamed flag.</summary>
+    public string Called(IEnumerable<TeamDef>? teams) =>
+        Name.Length > 0 ? Name
+        : !Owned ? ""
+        : teams?.FirstOrDefault(team => IntentNaming.TeamId(team.Id) == IntentNaming.TeamId(Team)) is { Name.Length: > 0 } owner
+            ? $"{owner.Name} Flag"
+            : $"{TeamPalette.Label(Team)} Flag";
 
     /// <summary>The banner's dye: the flag's own, else its team's colour as a dye, else white.</summary>
     public string BannerColor(IEnumerable<TeamDef>? teams) =>

@@ -1,29 +1,13 @@
-using PgmStudio.Minecraft.Movement;
-﻿using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Playability;
 
-using Dict = Dictionary<string, object?>;
-
 /// <summary>The ground a match uses, the ground under something placed, and the dead ground between them.</summary>
 public static class GroundCoverage
 {
-
-    /// <summary>The ground a waypoint claims for itself — the ring a fight over it happens on, the same ten
-    /// blocks the goal standoff keeps props out of.</summary>
-    public const int PoiRadius = 10;
-
     /// <summary>Dead patches smaller than this are slivers between corridors, not places — counted in the
     /// totals but not named.</summary>
     public const int PatchFloor = 25;
-
-    /// <summary>How close two teams' walks have to agree for a cell to count as ground they arrive at
-    /// together. One octile diagonal, so a meeting line stays connected across a diagonal run.</summary>
-    public const int MeetingSlack = 2;
-
-    /// <summary>A meeting stretch smaller than this is the line clipping a corner, not a way across.</summary>
-    public const int CrossingFloor = 8;
 
     /// <summary>Cell classes, indexed by the codes in <see cref="Result.Cells"/>.</summary>
     public static readonly string[] Classes = ["void", "reached", "decorated", "dead", "route"];
@@ -36,9 +20,6 @@ public static class GroundCoverage
     };
 
     public const byte Void = 0, Reached = 1, Decorated = 2, Dead = 3, Route = 4;
-
-    /// <summary>How far a marker's cell may be off the ground and still be read as standing on it.</summary>
-    private const int SnapRadius = 3;
 
     /// <summary>One contiguous stretch of dead ground: how big, where its centre sits, and how far its
     /// nearest cell stands from ground the match uses — the numbers that say whether it wants a prop, a
@@ -63,81 +44,6 @@ public static class GroundCoverage
         int GroundCells, int ReachedCells, int DecoratedCells, int DeadCells,
         double DeadShare, IReadOnlyList<Patch> DeadPatches, int UnnamedDeadPatches, bool HaveRoutes,
         int[] Traffic, int Journeys, IReadOnlyList<Marker> Markers);
-
-    /// <summary>Which ground its journeys use, one cell a column; <paramref name="declared"/> are goals the document cannot carry yet.</summary>
-    public static Result Read(Dict data, IRegionReader regions, WalkGround walked,
-        IReadOnlyList<NavPoint>? declared = null)
-    {
-        var box = walked.Bounds;
-
-        // The waypoints, seated on the storey each names the way the traversability gate seats its points.
-        var points = NavPoints.Of(data, regions, box, declared);
-        var origins = new List<WalkPlace>();
-        var markers = new List<Marker>();
-        foreach (var point in points)
-        {
-            if (point.Cell.NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is not { } cell) continue;
-            if ((point with { X = cell.X, Z = cell.Z }).Seat(walked) is not { } seat) continue;
-            markers.Add(new Marker(point.Kind, seat.X, seat.Z));
-            origins.Add(seat);
-        }
-        foreach (var seat in Crossings(points, walked))
-        {
-            markers.Add(new Marker("crossing", seat.X, seat.Z));
-            origins.Add(seat);
-        }
-        var waypoints = markers.Select(marker => (marker.X, marker.Z)).ToList();
-
-        // The traffic skeleton: a corridor between every pair of waypoints. All pairs rather than a curated
-        // set, because defenders travel to defend, attackers rotate goal to goal, and mid fights happen
-        // between spawns — every pair is a journey someone makes, and every one aims at a place the map
-        // actually has rather than at open ground. The crossings are in that set too, so an attacker's
-        // approach from the middle is walked and not only the defender's walk to their own objective.
-        //
-        // A corridor and not a fattened line. One shortest path must commit to one side of a hole, so the
-        // other side reads unused however many players take it — and going round a hole is the single most
-        // valuable thing a shape does. The ribbon carries both, and carries them in proportion.
-        //
-        // One field per waypoint, not one per pair. A field is a solve plus a measured route to every place
-        // it reaches, and the pair walk asks for each waypoint's field once for every pair it appears in —
-        // so a board of N waypoints paid for N(N-1) fields where N answer every pair between them.
-        var routeCells = new HashSet<Column>();
-        var traffic = new Dictionary<Column, int>();
-        var journeys = 0;
-        var fields = origins.Select(origin => Walk.Field(origin, walked)).ToList();
-        for (var i = 0; i < origins.Count; i++)
-            for (var j = i + 1; j < origins.Count; j++)
-            {
-                var ribbon = Walk.Corridor(fields[i], fields[j], origins[j], Walk.Detour);
-                if (ribbon.Count == 0) continue;
-                journeys++;
-                // A ribbon carries places; two storeys of one column both covered is one cell covered once,
-                // because the picture has one pixel for them and a journey does not use the cell twice.
-                foreach (var cell in ribbon.Select(place => place.Cell).Distinct())
-                    traffic[cell] = traffic.GetValueOrDefault(cell) + 1;
-                if (Walk.Between(origins[i], origins[j], walked) is { } path)
-                    foreach (var cell in path.Cells) routeCells.Add(cell);
-            }
-
-        // The ground the match uses: every cell some journey's corridor covers, plus each waypoint's own ring.
-        // The COUNT is kept rather than the union — a cell one journey clips and a cell every journey runs
-        // down are both "reached", and which of the two a piece of ground is is most of what a coverage read
-        // was wanted for.
-        var used = new HashSet<Column>(traffic.Keys);
-        used.UnionWith(Dilated([.. waypoints], PoiRadius));
-
-        return Classed(box, walked.Ground.Select(place => (Column)place.Cell).Distinct(), used.Contains, traffic, journeys, routeCells, markers);
-
-        static HashSet<Column> Dilated(IReadOnlyCollection<Column> seeds, int radius)
-        {
-            var grown = new HashSet<Column>();
-            foreach (var (x, z) in seeds)
-                for (var dz = -radius; dz <= radius; dz++)
-                for (var dx = -radius; dx <= radius; dx++)
-                    grown.Add((x + dx, z + dz));
-            return grown;
-        }
-    }
 
     /// <summary>The class of every ground cell, and its dead patches, from the ways already walked.</summary>
     /// <param name="box">The cells the answer covers.</param>
@@ -175,34 +81,6 @@ public static class GroundCoverage
             standing.Count, standing.Count - unused.Count, decorated.Count, dead.Count,
             standing.Count == 0 ? 0 : (double)dead.Count / standing.Count,
             patches, unnamed, route.Count > 0, trafficGrid, journeys, markers);
-    }
-
-    /// <summary>Where the two teams meet, as one seat per crossing — the origins an attacker's route starts
-    /// from rather than ends at. <see cref="Walk.Crossings"/> derives them; what is done here is the snapping,
-    /// since a marker is a named place and the walk runs over seats.
-    ///
-    /// <para>Empty unless exactly two teams hold spawns: with one team there is no middle, and with four the
-    /// pairwise middles are six lines that no longer describe one crossing each.</para></summary>
-    private static List<WalkPlace> Crossings(IReadOnlyList<NavPoint> points, WalkGround walked)
-    {
-        var byTeam = points.Where(point => point.Kind == "spawn" && point.Owner.Length > 0)
-            .GroupBy(point => point.Owner).ToList();
-        if (byTeam.Count != 2) return [];
-
-        var sides = byTeam.Select(team => Seats(team, walked)).ToList();
-        return Walk.Crossings(sides[0], sides[1], walked, MeetingSlack, CrossingFloor);
-    }
-
-    /// <summary>The places a set of markers stand on, snapped onto the ground the walk runs over — a marker
-    /// names a cell and a walk starts at a storey of one.</summary>
-    private static List<WalkPlace> Seats(IEnumerable<NavPoint> points, WalkGround walked)
-    {
-        var seats = new List<WalkPlace>();
-        foreach (var point in points)
-            if (point.Cell.NearestWithin(SnapRadius, near => walked.Footprint.Contains(near)) is { } cell
-                && (point with { X = cell.X, Z = cell.Z }).Seat(walked) is { } seat)
-                seats.Add(seat);
-        return seats;
     }
 
     /// <summary>Per-cell cardinal step count over the ground to the nearest reached cell — one multi-source

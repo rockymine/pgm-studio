@@ -52,7 +52,7 @@ public static class RoomCheck
                     + $"{RoomFrames.IronSpan} by {RoomFrames.IronSpan} cube inside its region and at least "
                     + $"{RoomFrames.IronGap} blocks from the room", Severity.Complaint, Subjects: [spawn.Id]));
 
-            var captured = Captured(wools, spawn.Team);
+            var captured = MonumentSeats.Needed(spawn, intent.Spawns, wools, shells);
             var built = Built("spawn", spawn.Id, spawn.House, room.Frame with { Reflected = spawn.Reflected }, captured);
             findings.AddRange(built.Refused);
             if (built.Stated || room.Frame.Doors.Count == 0) continue;
@@ -72,7 +72,7 @@ public static class RoomCheck
         var wools = intent.Wools ?? [];
         if (intent.Spawns.FirstOrDefault(spawn => spawn.Id == id) is { } spawn)
             return Built("spawn", spawn.Id, spawn.House, RoomFraming.SpawnRoom(spawn, shells.Spawn).Frame,
-                         Captured(wools, spawn.Team));
+                         MonumentSeats.Needed(spawn, intent.Spawns, wools, shells));
         if (wools.FirstOrDefault(wool => wool.Id == id) is { } wool)
             return Built("wool", wool.Id, wool.House, RoomFraming.WoolFrame(wool, shells.Wool, doorsOf?.Invoke(wool)), 0);
         return null;
@@ -93,9 +93,6 @@ public static class RoomCheck
                 + "team captures", Field: "house.monuments", Subjects: [id]));
         return new BuiltInterior(frame, interior, seated, (spawn ? house?.Monuments : house?.Chests) is not null, refused);
     }
-
-    private static int Captured(IReadOnlyList<WoolIntent> wools, string team) =>
-        wools.Count(wool => wool.Monuments.Any(monument => monument.Team == team));
 
     private static bool Authored(PieceId stamp) => string.IsNullOrEmpty(stamp.Kind) || stamp.Image == 0;
 
