@@ -467,7 +467,9 @@ one block wide along an axis, and a `finger` or `gully` is an arm one or two blo
 
 **The read and the ground's fixes ask the same finders.** `SingleBlocks` finds the first four kinds and `NarrowArms`
 the other four, for the read as for `fix single blocks` and `fix contours`. The outline is no edge of an arm: ground
-two blocks wide where the board ends is what was drawn, and the read names no arm there.
+one or two blocks wide along the end of the board is what was drawn and is no arm, while an arm that runs out to the
+end is named to its last column. A column higher than its neighbours along one axis and lower along the other is a
+`ridge` only.
 
 **Two kinds make a ground too regular.** A `straight-edge` is a terrace edge whose pair of heights holds for 8
 blocks along an axis, or whose corner holds for 6 cells along a diagonal (`GroundArtefacts.StraightRun`,

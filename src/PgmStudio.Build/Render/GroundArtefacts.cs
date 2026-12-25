@@ -105,16 +105,20 @@ public static class GroundArtefacts
             var (kind, measure) = Named(ground, block);
             Mark(kind, block.Cell, measure);
         }
-        foreach (var (cell, without) in NarrowArms.Raised(ground).Where(arm => !single.ContainsKey(arm.Key) && AwayFromHouses(arm.Key)))
+        foreach (var (cell, without) in NarrowArms.Raised(ground).Where(arm => IsArm(arm.Key) && !InTrench(arm.Key)))
         {
-            var ridge = BetweenTwo(ground, cell, beside => beside < ground[cell]);
+            var ridge = OnRidge(cell);
             Mark(ridge ? GroundArtefactKind.Ridge : GroundArtefactKind.Finger, cell, ridge ? 1 : ground[cell] - without);
         }
-        foreach (var (cell, without) in NarrowArms.Sunk(ground).Where(arm => !single.ContainsKey(arm.Key) && AwayFromHouses(arm.Key)))
+        foreach (var (cell, without) in NarrowArms.Sunk(ground).Where(arm => IsArm(arm.Key) && !OnRidge(arm.Key)))
         {
-            var trench = BetweenTwo(ground, cell, beside => beside > ground[cell]);
+            var trench = InTrench(cell);
             Mark(trench ? GroundArtefactKind.Trench : GroundArtefactKind.Gully, cell, trench ? 1 : without - ground[cell]);
         }
+        bool IsArm(Column cell) => !single.ContainsKey(cell) && AwayFromHouses(cell);
+        bool OnRidge(Column cell) => BetweenTwo(ground, cell, beside => beside < ground[cell]);
+        bool InTrench(Column cell) => !OnRidge(cell) && BetweenTwo(ground, cell, beside => beside > ground[cell]);
+
         StraightEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
         EvenStairs(grid, (cell, tread) => Mark(GroundArtefactKind.EvenStairs, cell, tread));
         marks[GroundArtefactKind.Lip] = new(GroundJoins.Lips(ground));
