@@ -1420,7 +1420,7 @@ edit does. They run in this order:
 - **`fix corners`.** Where two straight edges of a height line meet square, the corner is cut a block if it points
   out of the ground at or above that height and filled a block if it points into it: the corner column and the first
   column along each edge drop to the height line under it, or rise onto it. A corner counts where its shorter edge
-  runs straight for 3 blocks and its longer for 4 (`Build.Solve.RightAngles`), the size an author marks a right
+  runs straight for 3 blocks and its longer for 4 (`Build.Solve.RightAngles` finds them, `Levelling` moves them), the size an author marks a right
   angle from; the square the contour fix smooths by leaves such corners behind.
 - **`fix single blocks #2`.** The first fix again, over the single blocks a cut corner leaves.
 - **`fix creases`.** A crease is where two staircases running down a slope side by side stand a block apart: a
