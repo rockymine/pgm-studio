@@ -34,9 +34,9 @@ public sealed class SketchGroundStagesTests
       } }],
       "modifiers": [
         { "id": "hill", "op": "mound", "rise": 5,
-          "mask": { "areas": [ { "kind": "ellipse", "at": [52, 18], "rx": 6, "rz": 6 } ], "mirror": true } },
+          "mask": { "areas": [ { "type": "ellipse", "center_x": 52, "center_z": 18, "radius": 6 } ], "mirror": true } },
         { "op": "mound", "rise": 3,
-          "mask": { "areas": [ { "kind": "ellipse", "at": [52, -18], "rx": 5, "rz": 5 } ], "mirror": true } }
+          "mask": { "areas": [ { "type": "ellipse", "center_x": 52, "center_z": -18, "radius": 5 } ], "mirror": true } }
       ]
     }
     """;

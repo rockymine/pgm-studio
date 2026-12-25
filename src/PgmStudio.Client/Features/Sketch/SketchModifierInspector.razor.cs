@@ -33,7 +33,7 @@ public partial class SketchModifierInspector
         Talus = "talus", Apron = "apron", Jag = "jag", Taper = "taper", Height = "height", Side = "side",
         Depth = "depth", Bed = "bed", Wall = "wall", Ledges = "ledges", Water = "water", Bank = "bank",
         Level = "level", Grade = "grade", Shoulder = "shoulder", Count = "count",
-        Sharpness = "sharpness", Amount = "amount", Width = "width", Leaving = "leaves", Shelf = "shelf",
+        Sharpness = "sharpness", Amount = "amount", Radius = "radius", Leaving = "leaves", Shelf = "shelf",
         Across = "across", Heights = "heights", Stretch = "stretch", Angle = "angle", Tilt = "tilt", Gap = "gap",
         StepsField = "steps", Start = "start", End = "end", BedMaterial = "bed_material", Cover = "cover",
         Mouth = "mouth", Sag = "sag", LadderField = "ladder", DressField = "dress";
@@ -175,8 +175,10 @@ public partial class SketchModifierInspector
 
     private Task SetMirror(bool on) => PatchMask(mask => mask["mirror"] = on);
 
+    private double LineWidth(int index) => Number(Areas[index], Radius) * 2 ?? DefaultLineWidth;
+
     private Task SetLineWidth(int index, double width) =>
-        PatchMask(mask => mask["areas"]![index]![Width] = width);
+        PatchMask(mask => mask["areas"]![index]![Radius] = width / 2);
 
     /// <summary>Ticks or clears one shape in the area's <c>leaves</c>. The key is dropped when none is left, and
     /// a shape that has since been deleted is dropped with it.</summary>

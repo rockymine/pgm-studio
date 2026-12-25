@@ -11,9 +11,9 @@ namespace PgmStudio.Build.Tests;
 /// <summary>The fields each operation is said to read, held against the ground and the space it makes with and without them.</summary>
 public sealed class ModifierFieldsTests
 {
-    private const string Line = """{"kind":"line","points":[[6,20],[34,24]],"width":12}""";
-    private const string Bore = """{"kind":"line","points":[[4,20],[20,22,24],[36,24]],"width":5}""";
-    private const string Rings = """{"kind":"ellipse","at":[15,20],"rx":10,"rz":9},{"kind":"ellipse","at":[25,20],"rx":10,"rz":9}""";
+    private const string Line = """{"type":"polyline","vertices":[[6,20],[34,24]],"radius":6}""";
+    private const string Bore = """{"type":"polyline","vertices":[[4,20],[20,22,24],[36,24]],"radius":2.5}""";
+    private const string Rings = """{"type":"ellipse","center_x":15, "center_z":20,"radius":10,"radius_z":9},{"type":"ellipse","center_x":25, "center_z":20,"radius":10,"radius_z":9}""";
 
     /// <summary>What a field needs beside it before it can show.</summary>
     private static readonly Dictionary<string, string> Beside = new()
@@ -47,6 +47,43 @@ public sealed class ModifierFieldsTests
             .IsEqualTo((RequestRules.Unread, (Severity?)Severity.Complaint, "modifiers[0].depth"));
         await Assert.That(finding.Message).Contains("slope");
     }
+
+    [Test]
+    [Arguments("""{"type":"line","vertices":[[0,0],[9,0]],"radius":3}""", SketchRules.NamesNothing, "type")]
+    [Arguments("""{"kind":"ellipse","at":[0,0],"rx":4}""", SketchRules.NamesNothing, "type")]
+    [Arguments("""{"type":"point","vertices":[[0,0]]}""", SketchRules.NamesNothing, "type")]
+    [Arguments("""{"type":"ellipse","center_x":0,"radius":4}""", SketchRules.DrawsNothing, "center_z")]
+    [Arguments("""{"type":"polyline","vertices":[[0,0],[9,0]]}""", SketchRules.DrawsNothing, "radius")]
+    [Arguments("""{"type":"polygon","vertices":[[0,0,5],[9,0,5],[9,9,5]]}""", SketchRules.DrawsNothing, "vertices")]
+    [Arguments("""{"type":"rectangle","min_x":0,"min_z":0,"max_x":1e999,"max_z":4}""", SketchRules.DrawsNothing, "max_x")]
+    public async Task A_mask_area_that_draws_nothing_is_refused_by_its_field(string area, string rule, string field)
+    {
+        var finding = SketchLayoutCheck.Check(Masked(area), LayoutReading.Document).Single(found => found.Severity == Severity.Refusal);
+
+        await Assert.That((finding.Rule, finding.Field)).IsEqualTo((rule, $"modifiers[0].mask.areas[1].{field}"));
+        await Assert.That(finding.Message).Contains("area of modifier 'it'");
+    }
+
+    [Test]
+    [Arguments("""{"type":"polyline","vertices":[[0,0,8],[9,0,12]],"radius":3}""")]
+    [Arguments("""{"type":"rectangle","min_x":0,"min_z":0,"max_x":9,"max_z":4}""")]
+    [Arguments("""{"type":"polygon","vertices":[[0,0],[9,0],[9,9]],"controls":{"0":{"out":[4,-3]}}}""")]
+    public async Task A_mask_area_that_draws_is_taken(string area) =>
+        await Assert.That(SketchLayoutCheck.Check(Masked(area), LayoutReading.Document).Where(found => found.Field?.StartsWith("modifiers") == true)).IsEmpty();
+
+    [Test]
+    [Arguments("""{"id":"s","type":"ellipse","center_x":1e999,"center_z":0,"radius":4,"height":3}""", "center_x")]
+    [Arguments("""{"id":"s","type":"polygon","vertices":[[0,0],[9,0],[9,1e999]],"height":3}""", "vertices")]
+    public async Task A_ground_shape_with_a_number_that_is_not_finite_is_refused(string shape, string field)
+    {
+        var finding = SketchLayoutCheck.Check($$"""{"layers":[{"id":"ground","layout":{"shapes":[{{shape}}],"groups":[]} }]}""").Single();
+
+        await Assert.That((finding.Rule, finding.Severity, finding.Field))
+            .IsEqualTo((SketchRules.DrawsNothing, (Severity?)Severity.Refusal, $"layers[0].layout.shapes[0].{field}"));
+    }
+
+    private static string Masked(string area) =>
+        $$"""{"layers":[],"modifiers":[{"id":"it","op":"noise","mask":{"areas":[{"type":"board"},{{area}}]} }]}""";
 
     private static string[] Trials(string field) => field switch
     {
@@ -83,7 +120,7 @@ public sealed class ModifierFieldsTests
         var layout = SketchLayout.Parse($$"""
             {"fixes":0,"layers":[{"id":"ground","base_y":0,"layout":{"groups":[],"shapes":[
               {"id":"board","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":40,"max_z":40,"height":20}]} }],
-             "modifiers":[{"id":"rough","op":"noise","sizes":[{"cell":14,"octaves":2,"rise":7}],"mask":{"areas":[{"kind":"board"}]} },
+             "modifiers":[{"id":"rough","op":"noise","sizes":[{"cell":14,"octaves":2,"rise":7}],"mask":{"areas":[{"type":"board"}]} },
               {{stated.ToJsonString()}}]}
             """)!;
         return string.Join(";", SketchRasterizer.RasterizeColumns(layout.ToJson()).Select(column => $"{column.X},{column.Z},{column.YTop}"))

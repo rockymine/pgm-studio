@@ -6,7 +6,7 @@ namespace PgmStudio.Build.Reading;
 public static class PlaceFields
 {
     private static readonly OutlineUse Drawn =
-        new("places", "places[].outline", OutlineKinds.All, RequestRules.Unreadable, RequestRules.Unreadable, Severity.Refusal);
+        new("places", "places[].outline", OutlineKinds.Drawn, RequestRules.Unreadable, RequestRules.Unreadable, Severity.Refusal);
 
     /// <summary>Every checked field.</summary>
     public static IReadOnlyList<FieldRow<PlacesDocument>> Rows { get; } =

@@ -28,7 +28,7 @@ public sealed class SketchTerraformTests
                                double radius = 10, double rise = 6, bool mirror = false, string leaves = "") =>
         $$"""
         { "id": "{{id}}", "op": "mound", "rise": {{Num(rise)}}, {{extra}}
-          "mask": { "areas": [ { "kind": "ellipse", "at": [{{Num(x)}}, {{Num(z)}}], "rx": {{Num(radius)}}, "rz": {{Num(radius)}} } ],
+          "mask": { "areas": [ { "type": "ellipse", "center_x": {{Num(x)}}, "center_z": {{Num(z)}}, "radius": {{Num(radius)}} } ],
                     "mirror": {{(mirror ? "true" : "false")}}{{leaves}} } }
         """;
 
@@ -93,7 +93,7 @@ public sealed class SketchTerraformTests
     {
         var plain = SketchRasterizer.RasterizeColumns(Layout("").ToJson());
         var unknown = SketchRasterizer.RasterizeColumns(Layout(
-            """{ "id": "x", "op": "bogus", "mask": { "areas": [{ "kind": "board" }], "mirror": false } }""").ToJson());
+            """{ "id": "x", "op": "bogus", "mask": { "areas": [{ "type": "board" }], "mirror": false } }""").ToJson());
 
         await Assert.That(unknown.SequenceEqual(plain)).IsTrue();
     }
@@ -207,7 +207,7 @@ public sealed class SketchTerraformTests
         var layout = SketchLayout.Parse($$"""
             { "symmetry": { "mode": "none", "centerX": 20, "centerZ": 20 }, "layers": [ {{slab}} ],
               "modifiers": [ { "id": "dig", "op": "crater", "floor": 0,
-                "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 6, "rz": 6 } ], "mirror": false } } ] }
+                "mask": { "areas": [ { "type": "ellipse", "center_x": 20.5, "center_z": 20.5, "radius": 6 } ], "mirror": false } } ] }
             """)!;
 
         var middle = SketchRasterizer.RasterizeColumns(layout.ToJson()).Single(column => column.X == 20 && column.Z == 20);
@@ -218,7 +218,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task Modifiers_run_in_list_order_and_over_each_others_result()
     {
-        const string level = """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "kind": "board" }], "mirror": false } }""";
+        const string level = """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "board" }], "mirror": false } }""";
         var hillThenLevel = Layout(Hill() + "," + level);
         var levelThenHill = Layout(level + "," + Hill());
 
@@ -326,7 +326,7 @@ public sealed class SketchTerraformTests
                         .ToDictionary(column => column.Cell, column => column.YTop);
 
     private const string BoardLevel =
-        """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "kind": "board" }], "mirror": false } }""";
+        """{ "id": "flat", "op": "level", "top": 10, "mask": { "areas": [{ "type": "board" }], "mirror": false } }""";
 
     [Test]
     public async Task Step_zero_is_the_ground_the_shapes_alone_build()
@@ -476,14 +476,14 @@ public sealed class SketchTerraformTests
     private static string River(string id = "river", int depth = 2, int water = 1, string extra = "", bool mirror = false) =>
         $$"""
         { "id": "{{id}}", "op": "river", "depth": {{depth}}, "water": {{water}}, "bank": 3, {{extra}}
-          "mask": { "areas": [ { "kind": "line", "points": [[0.5, 20.5], [39.5, 20.5]], "width": 4 } ],
+          "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 20.5], [39.5, 20.5]], "radius": 2 } ],
                     "mirror": {{(mirror ? "true" : "false")}} } }
         """;
 
     private static string Sea(string extra = "") =>
         $$"""
         { "id": "sea", "op": "coast", "depth": 3, "shelf": 1, {{extra}}
-          "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 8, "rz": 8 } ], "mirror": false } }
+          "mask": { "areas": [ { "type": "ellipse", "center_x": 20.5, "center_z": 20.5, "radius": 8 } ], "mirror": false } }
         """;
 
     [Test]
@@ -504,7 +504,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task Ground_a_later_modifier_raises_to_the_surface_is_dry()
     {
-        const string plateau = """{ "id": "plateau", "op": "level", "top": 12, "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 6, "rz": 6 } ], "mirror": false } }""";
+        const string plateau = """{ "id": "plateau", "op": "level", "top": 12, "mask": { "areas": [ { "type": "ellipse", "center_x": 20.5, "center_z": 20.5, "radius": 6 } ], "mirror": false } }""";
         var layout = Layout(River() + "," + plateau);
         var water = Surfaces(layout);
 
@@ -527,7 +527,7 @@ public sealed class SketchTerraformTests
     {
         const string bend = """
             { "id": "stream", "op": "river", "depth": 2, "water": 1, "bank": 3,
-              "mask": { "areas": [ { "kind": "line", "points": [[2.5, 6.5], [18.5, 10.5]], "width": 4 } ], "mirror": true } }
+              "mask": { "areas": [ { "type": "polyline", "vertices": [[2.5, 6.5], [18.5, 10.5]], "radius": 2 } ], "mirror": true } }
             """;
         var layout = Layout(bend, mode: "rot_180");
         var water = Surfaces(layout);
@@ -551,8 +551,8 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_line_with_no_width_or_a_single_point_draws_nothing()
     {
-        const string widthless = """{ "id": "r", "op": "river", "mask": { "areas": [ { "kind": "line", "points": [[0.5, 20.5], [39.5, 20.5]] } ], "mirror": false } }""";
-        const string single = """{ "id": "r", "op": "river", "mask": { "areas": [ { "kind": "line", "points": [[0.5, 20.5]], "width": 4 } ], "mirror": false } }""";
+        const string widthless = """{ "id": "r", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 20.5], [39.5, 20.5]] } ], "mirror": false } }""";
+        const string single = """{ "id": "r", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 20.5]], "radius": 2 } ], "mirror": false } }""";
 
         foreach (var modifier in new[] { widthless, single })
         {
@@ -573,8 +573,8 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_ridge_a_scarp_and_a_canyon_move_the_built_ground()
     {
-        const string ridge = """{ "id": "r", "op": "ridge", "rise": 5, "wander": 0, "mask": { "areas": [ { "kind": "line", "points": [[0.5, 10.5], [39.5, 10.5]], "width": 6 } ], "mirror": false } }""";
-        const string canyon = """{ "id": "c", "op": "canyon", "depth": 5, "mask": { "areas": [ { "kind": "line", "points": [[0.5, 30.5], [39.5, 30.5]], "width": 8 } ], "mirror": false } }""";
+        const string ridge = """{ "id": "r", "op": "ridge", "rise": 5, "wander": 0, "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 10.5], [39.5, 10.5]], "radius": 3 } ], "mirror": false } }""";
+        const string canyon = """{ "id": "c", "op": "canyon", "depth": 5, "mask": { "areas": [ { "type": "polyline", "vertices": [[0.5, 30.5], [39.5, 30.5]], "radius": 4 } ], "mirror": false } }""";
         var layout = Layout(ridge + "," + canyon, fixes: false);
 
         await Assert.That(Top(layout, 20, 10)).IsEqualTo(13);
@@ -587,7 +587,7 @@ public sealed class SketchTerraformTests
     {
         var layout = Layout("""
             { "id": "coast", "op": "coast", "level": 7, "shelf": 6, "depth": 4,
-              "mask": { "areas": [ { "kind": "polygon", "points": [[0, 0], [12, 0], [12, 40], [0, 40]] } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "polygon", "vertices": [[0, 0], [12, 0], [12, 40], [0, 40]] } ], "mirror": false } }
             """);
         var water = Surfaces(layout);
 
@@ -600,9 +600,9 @@ public sealed class SketchTerraformTests
     }
 
     private const string LineThroughTheHill =
-        """{ "kind": "line", "points": [[2.5, 20.5], [20.5, 22.5], [38.5, 20.5]], "width": 8 }""";
+        """{ "type": "polyline", "vertices": [[2.5, 20.5], [20.5, 22.5], [38.5, 20.5]], "radius": 4 }""";
 
-    private const string AreaOnTheHill = """{ "kind": "ellipse", "at": [20.5, 20.5], "rx": 10, "rz": 10 }""";
+    private const string AreaOnTheHill = """{ "type": "ellipse", "center_x": 20.5, "center_z": 20.5, "radius": 10 }""";
 
     [Test]
     [Arguments(ModifierOps.Ridge, LineThroughTheHill)]
@@ -613,11 +613,11 @@ public sealed class SketchTerraformTests
     [Arguments(ModifierOps.River, LineThroughTheHill)]
     [Arguments(ModifierOps.Road, LineThroughTheHill)]
     [Arguments(ModifierOps.Gullies, AreaOnTheHill)]
-    [Arguments(ModifierOps.Warp, """{ "kind": "board" }""")]
+    [Arguments(ModifierOps.Warp, """{ "type": "board" }""")]
     [Arguments(ModifierOps.Profile, LineThroughTheHill)]
     [Arguments(ModifierOps.Coast, AreaOnTheHill)]
     [Arguments(ModifierOps.Lumps, AreaOnTheHill)]
-    [Arguments(ModifierOps.Shatter, """{ "kind": "board" }""")]
+    [Arguments(ModifierOps.Shatter, """{ "type": "board" }""")]
     public async Task Every_landform_word_the_vocabulary_names_runs_over_the_ground_a_hill_left(string op, string area)
     {
         var hill = Hill(radius: 14, rise: 10);
@@ -654,7 +654,7 @@ public sealed class SketchTerraformTests
     [Arguments(true)]
     public async Task A_river_down_a_slope_keeps_its_falls_and_stands_its_own_depth_everywhere(bool intoSea)
     {
-        var layout = Layout(Hill(x: 0.5, z: 20.5, radius: 26, rise: 14) + "," + River() + (intoSea ? "," + Sea().Replace("[20.5, 20.5]", "[32.5, 20.5]") : ""));
+        var layout = Layout(Hill(x: 0.5, z: 20.5, radius: 26, rise: 14) + "," + River() + (intoSea ? "," + Sea().Replace("\"center_x\": 20.5", "\"center_x\": 32.5") : ""));
         var water = SketchRasterizer.WaterOf(layout.ToJson());
         var tops = Tops(layout);
         var river = water.Where(column => column.Value.Body == "river").ToList();
@@ -706,7 +706,7 @@ public sealed class SketchTerraformTests
     {
         const string outflow = """
             { "id": "outflow", "op": "river", "depth": 2, "water": 1, "bank": 3,
-              "mask": { "areas": [ { "kind": "line", "points": [[20.5, 20.5], [39.5, 20.5]], "width": 4 } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "polyline", "vertices": [[20.5, 20.5], [39.5, 20.5]], "radius": 2 } ], "mirror": false } }
             """;
         var layout = Layout(Sea("\"level\": 7,") + "," + outflow);
         var tops = Tops(layout);
@@ -764,7 +764,7 @@ public sealed class SketchTerraformTests
     {
         var water = SketchRasterizer.WaterOf(Layout("""
             { "id": "sea", "op": "coast", "level": 7, "shelf": 6, "depth": 4,
-              "mask": { "areas": [ { "kind": "polygon", "points": [[0, 0], [12, 0], [12, 40], [0, 40]] } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "polygon", "vertices": [[0, 0], [12, 0], [12, 40], [0, 40]] } ], "mirror": false } }
             """).ToJson());
 
         await Assert.That(water.Count).IsGreaterThan(0);

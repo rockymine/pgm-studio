@@ -312,7 +312,7 @@ public sealed class SketchRasterizerTests
               "height":18,"min_x":-5,"min_z":40,"max_x":5,"max_z":50}],
            "groups":[{"id":"team","mirrors":false,"shapeIds":["s0"]}]}}],
          "modifiers":[{"id":"rise","op":"mound","rise":6,"mask":{"mirror":false,
-           "areas":[{"kind":"polygon","points":[[-18,20],[18,20],[18,60],[-18,60]]}]}}]}
+           "areas":[{"type":"polygon","vertices":[[-18,20],[18,20],[18,60],[-18,60]]}]}}]}
         """;
 
         var top = SketchRasterizer.RasterizeColumns(board).ToDictionary(c => (c.X, c.Z), c => c.YTop);
@@ -555,7 +555,7 @@ public sealed class SketchRasterizerTests
             {"id":"terrace","type":"rectangle","operation":"add","min_x":-20,"max_x":20,"min_z":30,"max_z":50,
              "floor":0,"height":18,"relief_scope":"hold"}],
           "groups":[{"id":"team","name":"Team","mirrors":true,"shapeIds":["meadow","terrace"]}]}}],
-         "modifiers":[{"id":"flat","op":"level","top":15,"mask":{"areas":[{"kind":"board"}],"mirror":true}}]}
+         "modifiers":[{"id":"flat","op":"level","top":15,"mask":{"areas":[{"type":"board"}],"mirror":true}}]}
         """);
 
         int Top(int x, int z) => columns.Single(column => column.X == x && column.Z == z).YTop;
@@ -580,7 +580,7 @@ public sealed class SketchRasterizerTests
             {"id":"q","type":"rectangle","operation":"add","min_x":-40,"max_x":-10,"min_z":-40,"max_z":-10,"floor":0,"height":4}],
           "groups":[{"id":"team","name":"Team","mirrors":true,"shapeIds":["q"]}]}}],
          "modifiers":[{"id":"knoll","op":"mound","rise":10,
-           "mask":{"areas":[{"kind":"ellipse","at":[-24.5,-24.5],"rx":7,"rz":7}],"mirror":true}}]}
+           "mask":{"areas":[{"type":"ellipse","center_x":-24.5, "center_z":-24.5,"radius":7}],"mirror":true}}]}
         """);
 
         int Top(int x, int z) => columns.Single(column => column.X == x && column.Z == z).YTop;

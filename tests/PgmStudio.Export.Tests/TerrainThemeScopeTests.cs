@@ -664,7 +664,7 @@ public sealed class TerrainThemeScopeTests
     {
         var layout = SketchLayout.Parse($$"""
             { "layers": [ { "id": "ground", "base_y": 0, "layout": { "shapes": [], "groups": [] } } ],
-              "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "kind": "line", "points": [[0, 0], [8, 0]], "width": 4 } ] } } ],
+              "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0, 0], [8, 0]], "radius": 2 } ] } } ],
               {{DocumentedPaint}} }
             """);
         var rules = TerrainThemeScope.RulesOf(layout)!;
@@ -680,7 +680,7 @@ public sealed class TerrainThemeScopeTests
           "layers": [ { "id": "ground", "base_y": 0, "layout": { "shapes": [
             { "id": "a", "type": "rectangle", "operation": "add", "min_x": -20, "min_z": -20, "max_x": 20, "max_z": 20, "height": 4 } ],
             "groups": [] } } ],
-          "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "kind": "line", "points": [[0, 0], [8, 0]], "width": 4 } ] } } ],
+          "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0, 0], [8, 0]], "radius": 2 } ] } } ],
           "paint": [ { "id": "yard", "material": { "kind": "solid", "id": 12 }, "near": { "place": "yard", "width": 0 } } ] }
         """;
 

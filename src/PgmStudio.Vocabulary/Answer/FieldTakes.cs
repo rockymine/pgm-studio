@@ -93,6 +93,17 @@ public sealed record NumberIn(string Unit = "", double? Least = null, double? Mo
     private static string Written(double number) => number.ToString("0.##", CultureInfo.InvariantCulture);
 }
 
+/// <summary>Numbers that all have an end, read as the name of the first field that holds one without, or null.</summary>
+public sealed record FiniteNumbers : FieldTakes<string?>
+{
+    public override string Fault => FieldFaults.OutOfRange;
+
+    public override string Spoken(IReadOnlyCollection<string> ids) => "finite numbers";
+
+    public override FieldMiss? Miss(string? value, FieldRow row, IReadOnlyCollection<string> ids) =>
+        new(value!, $"holds a number in `{value}` that is not finite");
+}
+
 /// <summary>An id stated elsewhere.</summary>
 /// <param name="In">Where the id is stated, if not in the same document.</param>
 public sealed record StatedId(string? In = null) : FieldTakes<string?>

@@ -176,13 +176,26 @@ export function translateShape(shape, dx, dz) {
   if (footprintOf(shape) === "ellipse")
     return { ...shape, center_x: shape.center_x + dx, center_z: shape.center_z + dz };
   if (shape.vertices) {
-    const moved = { ...shape, vertices: shape.vertices.map(([x, z]) => [x + dx, z + dz]) };
+    const moved = { ...shape, vertices: shape.vertices.map(([x, z, ...height]) => [x + dx, z + dz, ...height]) };
     // Bézier handles are absolute coords — move them with the vertices, else the curve distorts and the
     // handles stay behind (freshly built so translate stays pure — no mutating the source's controls).
     if (shape.controls) moved.controls = translateControls(shape.controls, dx, dz);
     return moved;
   }
   return { ...shape };
+}
+
+/** `outline` with the vertices `points`, each handle moved with its vertex; `was` names the index a point had, or -1. */
+export function withVertices({ controls, ...outline }, points, was = (at) => at) {
+  const kept = {};
+  points.forEach(([x, z], at) => {
+    const handles = controls?.[was(at)];
+    if (!handles) return;
+    const [fromX, fromZ] = outline.vertices[was(at)];
+    kept[at] = Object.fromEntries(Object.entries(handles).filter(([, handle]) => handle)
+      .map(([side, handle]) => [side, [handle[0] + x - fromX, handle[1] + z - fromZ]]));
+  });
+  return { ...outline, vertices: points, ...(Object.keys(kept).length ? { controls: kept } : {}) };
 }
 
 /** Translate a Bézier `controls` dict (`{ "i": { in?, out? } }`, absolute coords) by (dx,dz) — new object. */

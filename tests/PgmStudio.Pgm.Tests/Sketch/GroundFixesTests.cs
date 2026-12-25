@@ -28,7 +28,7 @@ public sealed class GroundFixesTests
           "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]], "points": [[70.5, 30.5, 20], [0.5, -40.5, 4]] }
       ], "groups": [] } }],
       "modifiers": [
-        { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+        { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
           "sizes": [ { "cell": 3, "octaves": 1, "rise": 3 } ], "seed": 7 }
       ]{{extra}}
     }
