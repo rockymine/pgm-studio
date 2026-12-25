@@ -9,9 +9,8 @@ namespace PgmStudio.Geom;
 /// </summary>
 public static class CatmullRom
 {
-    /// <summary>A dense polyline through <paramref name="points"/> (<paramref name="samplesPerEdge"/> samples
-    /// per segment; endpoints duplicated so the curve passes through the first and last point). Fewer than 3
-    /// points pass through unchanged.</summary>
+    /// <summary>A dense polyline through <paramref name="points"/>, <paramref name="samplesPerEdge"/> samples a segment;
+    /// fewer than 3 points pass through unchanged.</summary>
     public static List<double[]> Spline(IReadOnlyList<double[]> points, int samplesPerEdge = 12) =>
         Sampled(points, (_, _) => samplesPerEdge);
 
