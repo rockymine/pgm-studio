@@ -2109,7 +2109,7 @@ word is not `bed`, which is a Canyon's flat floor share. A modifier that states 
 lake of two beds each keep their own and their beaches are measured from their own water. A `bed_material` that
 does not read as a material is dropped and the water lays no bed; it is not refused.
 
-**No grass lies under water.** Where a fluid states no bed, the ground under it keeps what its theme laid. Grass,
+**No grass lies under water, unless a fluid's own `bank` names it.** Where a fluid states no bed, the ground under it keeps what its theme laid. Grass,
 podzol, mycelium and farmland under a fluid take the first block below them that is none of these, and dirt where
 there is none. A block under a building turns to dirt instead, since a house has no theme to show. Lava counts as
 water does, and the swap follows the paint, so a paint rule cannot lay grass under either.
