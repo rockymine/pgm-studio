@@ -116,7 +116,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("side"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Side { get; set; }
 
-    /// <summary>How deep a Canyon, River, Lake or Gullies cuts, in blocks.</summary>
+    /// <summary>How deep a Canyon, River or Gullies cuts, in blocks.</summary>
     [JsonPropertyName("depth"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Depth { get; set; }
 
@@ -140,20 +140,11 @@ public sealed class SketchModifierJson
     [JsonPropertyName("bank"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Bank { get; set; }
 
-    /// <summary>The height a Lake's water surface stands at, as a world y like <c>top</c>; absent, one under
-    /// the ground a tenth of its rim stands at or below, so one cleft in the rim does not drain it.</summary>
+    /// <summary>The height a Coast's sea stands at, as a world y; absent, it is read off the rim.</summary>
     [JsonPropertyName("level"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Level { get; set; }
 
-    /// <summary>Over how many blocks a Lake's shore is held at the water and eases back to the ground.</summary>
-    [JsonPropertyName("shore"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Shore { get; set; }
-
-    /// <summary>The material laid under a River's, Lake's or Coast's water: the floor it covers and the beach at
-    /// its edge. A terrain material in the form a theme's buckets take (<c>{"kind": "solid", "id": 13}</c>, a
-    /// pattern, a band stack), read by the world build; absent, the water lies on the default bank, a gravel,
-    /// coarse dirt and sand patchwork. The name differs from <see cref="Bed"/>, which is a Canyon's flat floor
-    /// share.</summary>
+    /// <summary>The material laid under a River's or Coast's water and on its beach.</summary>
     [JsonPropertyName("bed_material"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JsonElement? BedMaterial { get; set; }
 

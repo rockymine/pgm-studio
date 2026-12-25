@@ -544,7 +544,7 @@ line.
 
 **The modifier stack moves a mesh, and its change fades in from held ground.** A mesh is ground like any drawn
 landmass, held only where it states `relief_scope: hold`. A pit is a `crater` modifier drawn over it, and
-standing water is a `lake`; neither has a second form. A column of a mesh's outline takes a share of each
+standing water is a `basin` fluid in that hollow; neither has a second form. A column of a mesh's outline takes a share of each
 modifier's change by its distance from the nearest held column: none within 3 blocks, all of it from 10, and
 in between the share its distance gives (`SketchTerraform.FadeIn`). So noise stated over the whole board leaves
 a road, its lofted sides and a flat as they were laid, leaves the mesh where it meets them, and roughens it in
@@ -1439,24 +1439,24 @@ edit does. They run in this order:
   the lower staircase rising onto the crease's height, so the straight line splits into two offset halves. It runs
   twice over, so a half still 4 long splits again (`Build.Solve.StaircaseCreases` finds them, `EdgeShift` jogs them). A crease between narrow
   staircases, treads of one or two among lines of different lengths, is left: it reads as a slope.
-- **`fix staircases`.** A staircase whose rows repeat the same steps for 6 rows or more side by side reads as a
-  block of stairs. Its steps slide a block downhill in blobs about 4 blocks across, wherever a smooth noise field over
-  the columns stands at or over one half, so the rows stop repeating each other: the column at the foot of a riser one
-  block high rises onto the step (`Build.Solve.StaircaseSmear`). The field depends on the column alone, so the
-  same ground smears alike every build.
+- **`fix staircases`.** The edge of a step one block high that runs straight for 6 blocks or more moves downhill in
+  blobs about 4 blocks across, wherever a smooth noise field over the columns stands at or over one half: the column
+  at its foot rises onto it (`Build.Solve.StraightEdges` finds the edges, `EdgeShift` moves them). On a wide staircase
+  the rows so stop repeating each other. A single terrace edge moves the same way, since no staircase is asked for.
+  The field depends on the column alone, so the same ground smears alike every build.
 - **`fix corners #2`.** The corners again, over the right angles a slid blob leaves at its sides.
 - **`fix step edges`.** Where a step's edge runs straight along an axis for 8 blocks or more, pieces of it 3 to 5
   blocks long move a block downhill, with gaps of 2 to 4 between them: over a riser one block high the ground below
   rises onto the step, and over a taller riser the step is cut back a block, since rising there only makes a taller
   face. Where the pieces fall is hashed from the edge and from how many times the fix ran before, so neighbouring steps
-  are staggered (`Build.Solve.StepEdges`).
+  are staggered (`Build.Solve.StraightEdges` finds the edges, `EdgeShift` moves the pieces).
 - **`fix corners #3`.** The corners again, over the right angles a moved piece leaves.
 - **`fix edge strips`.** Where the board's outermost column and the one inside it stand level and climb along the
   edge together, each riser runs straight across both: a face two blocks wide, the edge's version of the even stairs.
   At each the upper step gives way: on a step of 4 rows or more both columns drop a block over half of it, at most 5,
   and the inner column of the row after, which moves the riser along the edge; on a shorter step the inner column of
   its first row drops, which sets the riser back behind the outline. A riser of one block before a step of one row is
-  a slope and stays, and nothing is raised (`Build.Solve.EdgeStrips`). The edge is a column beside one off the
+  a slope and stays, and nothing is raised (`Build.Solve.EdgeStrips` finds the risers, `EdgeShift` moves them). The edge is a column beside one off the
   surface.
 - **`fix single blocks on lines`.** The first fix's evening once more, reaching held lines as well: it takes the
   single blocks the passes before it left and those a crest's end, a road's band or a cliff's foot leaves, which an
@@ -1917,7 +1917,7 @@ steps the ground through the stack.
 
 **The dock offers the operations in five families.** After Select and Move come four flyout groups, each showing
 the operation last picked from it and a chevron that lists the rest: *Ground* (Mound, Hollow, Level, Butte,
-Spire), *Lines* (Ridge, Scarp, Canyon, Profile, Road), *Water* (River, Lake, Coast), *Texture* (Roughness,
+Spire), *Lines* (Ridge, Scarp, Canyon, Profile, Road), *Water* (River, Coast), *Texture* (Roughness,
 Lumps, Shatter, Gullies, Warp) and, in a group of its own, *Carve* (Tunnel, Chamber, Shaft).
 Picking an operation arms its tool, `modifier:<op>`. Each operation has its own glyph, drawn as a profile or a plan
 of the ground (*Icons*, below).
@@ -1955,7 +1955,7 @@ modifier's name across the rest of the row; picking it opens the modifier. Its o
 picked, *Move up*, *Move down* and *Switch off*, which keeps its numbers and leaves it out of the build. The inspector
 heads with what the operation does and edits its name, its numbers two to a row with its mode and *Soft rim*, and its
 seed. A number the operation works out for itself when it is not stated — a Level's or Butte's or Spire's *Top*, a
-Lake's *Water level* or a Coast's *Sea level*, a *Floor*, a *Heading* — takes its own row, reads *Auto* while empty and
+Coast's *Sea level*, a *Floor*, a *Heading* — takes its own row, reads *Auto* while empty and
 says under the box what it takes then (*Auto: the median ground plus 12.*). *Soft rim* is a number with a default, 0,
 a hard edge, never an empty box. The width over which an operation eases into the ground around it is its *Skirt*,
 in blocks, on every operation that has one. The eye in its header is the row's eye, the one switch. Its *Area*
@@ -1968,7 +1968,7 @@ is one undo step.
 **The inspector carries every operation's numbers.** Each operation has the fields the table under *The modifier
 stack* gives it; Scarp adds a *Raised side* choice (the side of the run, walking along it as it was traced), Profile
 its *Steps* and Roughness its *Sizes* as sections of their own, and an area with lines has a *Line width* field for
-each line; River, Lake and Coast add a *Bed* row that picks the
+each line; River and Coast add a *Bed* row that picks the
 block or pattern under their water (`bed_material`). *Excluded shapes* lists the drawn shapes as checkboxes:
 each ticked shape's columns are left out of that one modifier (`mask.leaves`), which is how one Mound spares a
 plinth that the rest of the stack still shapes. *Changed N columns* under the operation's description is how many
@@ -2030,7 +2030,6 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `scarp` | Scarp | on a `line`: lifts the ground on the `side` hand (1 right, −1 left, walking along the line) by `height`, rising over `cliff` blocks on the line, and eases the other hand up by `apron` of `height` falling to nothing over `talus` blocks; the lift ends at the mask's edge | `height` 6, `side` 1, `cliff` 2, `talus` 5, `apron` 0.3 |
 | `canyon` | Canyon | on a `line`: cuts a floor `bed` of the half width across, `depth` under the ground the line follows, its walls climbing to the rim as the distance across to the power `wall`, in steps of `ledges` blocks when it states any; only cuts | `depth` 12, `bed` 0.35, `wall` 2.5, `ledges` 0 |
 | `river` | River | on a `line`: cuts a bed `depth` under the lowest ground across its channel that never climbs, held level in reaches and stepping down in falls (two blocks or more, after ten of reach, and sooner wherever holding would stand its water above its banks), water an earlier modifier left being ground at its surface so a river leaving a lake leaves at its level; on a line the symmetry runs back onto itself the bed holds one level the whole way, a canal; banks climb from the water by the river's depth over `bank` blocks and on at a block a block to higher ground, so a river below its banks runs in a valley rather than a slot; **makes water** | `depth` 2, `water` 1, `bank` 4, `bed_material` (absent: none) |
-| `lake` | Lake | in an area: cuts a bed `depth` under the surface in the middle and a block under it at the rim, holds lower ground within `shore` blocks outside at the surface, easing back to the ground, and brings higher ground down to the water at a block a block, so a lake on a slope has a shore rather than a wall; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below, so one cleft in the rim does not drain it), `depth` 3, `shore` 3, `bed_material` (absent: none) |
 | `road` | Road | on a `line`: grades the ground along it to climb or fall no more than `grade` blocks a block, its ends holding the ground they stand on, level across the mask's width with shoulders easing into the ground over `shoulder` blocks | `grade` 0.25, `shoulder` 4 |
 | `gullies` | Gullies | in an area: cuts `count` grooves running outward from its centroid between a quarter of `scale` and `scale`, each up to `depth` deep, bent by `wander` and narrowed by `sharpness`; only cuts | `count` 8, `depth` 3, `wander` 0.9, `sharpness` 3 |
 | `warp` | Warp | resamples the ground inside at positions shifted by noise, up to `amount` blocks, in swirls `cell` blocks across | `amount` 6, `cell` 24 |
@@ -2043,12 +2042,12 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the south wall of the drawn shaft, which every copy turns with it | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
 
 **Which masks an operation reads.** Scarp, Canyon, Profile, River and Road read a `line` and nothing else; Butte,
-Spire, Lake, Coast, Lumps and Gullies read an ellipse or a polygon; Shatter reads an ellipse, a polygon or the
+Spire, Coast, Lumps and Gullies read an ellipse or a polygon; Shatter reads an ellipse, a polygon or the
 board; Ridge reads a line, an ellipse or a polygon; Warp reads any. An operation
 handed an outline it does not read changes nothing and raises no refusal. Mound, Hollow, Level and Roughness read
 every kind, a line included: their distance `e` is measured from it. Canyon, River, Road and Tunnel follow a line as
 the centripetal Catmull-Rom curve a polyline is drawn with, not as straight segments. Heights an operation states
-(`top`, `floor`, `level`) are world y in the unit of a column's top: a Level at `top` 12 and a Lake at `level` 12 meet flush. A
+(`top`, `floor`, `level`) are world y in the unit of a column's top: a Level at `top` 12 and a Coast at `level` 12 meet flush. A
 range (`across`, `heights`, `stretch`) is `[least, most]`, one number standing for both.
 
 **Every modifier states the same five things around its numbers.** `id` is what the list and every read name
@@ -2100,9 +2099,8 @@ from the roof that always leave two blocks of headroom under them, and coal and 
 every draw hashed at the folded cell so the two halves of a board match. The sketch's 3-D view draws the ground's
 top and so does not show a carve; `render/eye`, `column` and `transect` read the built world and do.
 
-**River, Lake and Coast make water, and the world build fills it.** Each wets the columns it cut and states the
-height its water surface stands at: a River's channel stands at its bed plus `water`, a Lake's cut at its `level`,
-a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
+**River and Coast make water, and the world build fills it.** Each wets the columns it cut and states the
+height its water surface stands at: a River's channel stands at its bed plus `water`, a Coast's sea at its `level`. A wet column is dry again where a later modifier raises its ground to the surface
 or above, so the stack answers only the cells that hold water at its end (`SketchRasterizer.WaterOf`), cached with the columns so a read of the water and of the ground
 cannot disagree. Each cell answers its surface and the id of the modifier whose water it is (`WetColumn`). The world
 build hands that map to the dressing pass, which fills it before any prop is placed and
@@ -2116,7 +2114,7 @@ second time.
 with the material the modifier states, a terrain material in the form a theme's buckets take (`{"kind": "solid",
 "id": 13}`, a pattern, a band stack); the inspector's *Bed* row picks a block or one of the library's patterns. The
 word is not `bed`, which is a Canyon's flat floor share. A modifier that states none lays no bed. The dressing pass floods the cells one bed at a time, so a river and a
-lake of two beds each keep their own and their beaches are measured from their own water. A `bed_material` that
+coast of two beds each keep their own and their beaches are measured from their own water. A `bed_material` that
 does not read as a material is dropped and the water lays no bed; it is not refused.
 
 **No grass lies under water, unless a fluid's own `bank` names it.** Where a fluid states no bed, the ground under it keeps what its theme laid. Grass,
@@ -2132,7 +2130,7 @@ still water. Only the stack's water does this; a placed `basin` or channel prop 
 wall, and the falling columns are in the void, so no read-back counts them as the water's cells.
 
 **Water that touches is one body, and the stack settles it before it answers.** A body is one modifier's water at
-one surface, so each reach of a River is a body and its falls stand. Where a River crosses a Lake, or any two
+one surface, so each reach of a River is a body and its falls stand. Where a River crosses a Coast, or any two
 bodies meet at different surfaces, the lower takes the higher as far as its own wet columns reach, so the junction
 stands at one level rather than a step of water hanging over a channel, and each column that takes a surface takes
 the modifier it came from with it, and with that modifier's bed. A River reach above that River's lowest one is a

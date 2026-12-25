@@ -105,6 +105,17 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
+    public async Task A_modifier_with_an_unknown_operation_is_refused()
+    {
+        var findings = SketchLayoutCheck.Check(Layout(Rect, """
+            ,"modifiers":[{"id":"mere","op":"flatten"},{"id":"rise","op":"mound"}]
+            """));
+        var refusal = findings.Refusals.Single();
+
+        await Assert.That(refusal.Message).Contains("'mere' has the operation 'flatten'");
+    }
+
+    [Test]
     [Arguments(300, 12, "has a top of 312 blocks, more than 255 blocks")]
     [Arguments(-40, 12, "has a floor of -40 blocks, less than 0 blocks")]
     public async Task A_column_the_world_cannot_hold_is_named_as_the_height_it_states(double floor, double height, string says)

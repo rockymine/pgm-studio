@@ -33,8 +33,7 @@ public enum GroundArtefactKind
     /// <summary>The floor of a sunk arm one or two blocks wide (<see cref="NarrowArms"/>).</summary>
     Gully,
 
-    /// <summary>A terrace edge that keeps one line, along an axis or a diagonal, for
-    /// <see cref="GroundArtefacts.StraightRun"/> blocks or more.</summary>
+    /// <summary>A long edge of a step that keeps one line (<see cref="StraightEdges"/>), or one diagonal.</summary>
     StraightEdge,
 
     /// <summary>A staircase of <see cref="GroundArtefacts.StairTreads"/> or more treads of one length, each
@@ -63,11 +62,7 @@ public sealed record GroundArtefact(
 /// <summary>The small-scale artefacts of a ground, none beside a house; cells of one kind that touch are one.</summary>
 public static class GroundArtefacts
 {
-    /// <summary>The shortest run a terrace edge keeps one line for to be a straight edge, in blocks, along an
-    /// axis.</summary>
-    public const int StraightRun = 8;
-
-    /// <summary>The same along a diagonal, in cells: six diagonal cells span eight and a half blocks.</summary>
+    /// <summary>The fewest cells of a straight edge along a diagonal; six span eight and a half blocks.</summary>
     public const int DiagonalRun = 6;
 
     /// <summary>The fewest equal treads a staircase is even over.</summary>
@@ -119,7 +114,9 @@ public static class GroundArtefacts
         bool OnRidge(Column cell) => BetweenTwo(ground, cell, beside => beside < ground[cell]);
         bool InTrench(Column cell) => !OnRidge(cell) && BetweenTwo(ground, cell, beside => beside > ground[cell]);
 
-        StraightEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
+        foreach (var edge in StraightEdges.InOrder(ground))
+            foreach (var cell in edge.Heads) Mark(GroundArtefactKind.StraightEdge, cell, edge.Heads.Count);
+        DiagonalEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
         EvenStairs(grid, (cell, tread) => Mark(GroundArtefactKind.EvenStairs, cell, tread));
         marks[GroundArtefactKind.Lip] = new(GroundJoins.Lips(ground));
         marks[GroundArtefactKind.FlatFace] = new(GroundJoins.FlatFaces(ground));
@@ -187,26 +184,22 @@ public static class GroundArtefacts
             piece.Max(cell => measures[cell]));
     }
 
-    private static void StraightEdges(Grid grid, Action<Column, int> mark)
+    private static void DiagonalEdges(Grid grid, Action<Column, int> mark)
     {
-        foreach (var (along, across) in new[] { (Side.East, Side.South), (Side.East, Side.North), (Side.South, Side.East), (Side.South, Side.West) })
-            Runs(Lines(grid.Bounds, along.Outward()), StraightRun,
-                cell => grid.At(cell) is { } upper && grid.At(cell.Toward(across)) is { } lower && upper > lower
-                    ? (upper, lower) : null, mark);
         foreach (var (toX, toZ) in new[] { (Side.East, Side.South), (Side.East, Side.North) })
             foreach (var (sideX, sideZ) in new[] { (toX, toZ.Opposite()), (toX.Opposite(), toZ) })
                 Runs(Lines(grid.Bounds, default(Column).Toward(toX).Toward(toZ)), DiagonalRun,
                     cell => grid.At(cell) is { } upper && grid.At(cell.Toward(sideX)) is { } one && grid.At(cell.Toward(sideZ)) is { } other
-                        && one < upper && other < upper ? (upper, 0) : null, mark);
+                        && one < upper && other < upper ? upper : null, mark);
     }
 
     private static void Runs(IEnumerable<IEnumerable<Column>> lines, int least,
-        Func<Column, (int, int)?> key, Action<Column, int> mark)
+        Func<Column, int?> key, Action<Column, int> mark)
     {
         foreach (var line in lines)
         {
             var run = new List<Column>();
-            (int, int)? held = null;
+            int? held = null;
             void Close()
             {
                 if (run.Count >= least) foreach (var cell in run) mark(cell, run.Count);

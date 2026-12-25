@@ -32,7 +32,7 @@ public partial class SketchModifierInspector
         Outer = "outer", Seed = "seed", Cell = "cell", Octaves = "octaves", Wander = "wander", Cliff = "cliff",
         Talus = "talus", Apron = "apron", Jag = "jag", Taper = "taper", Height = "height", Side = "side",
         Depth = "depth", Bed = "bed", Wall = "wall", Ledges = "ledges", Water = "water", Bank = "bank",
-        Level = "level", Shore = "shore", Grade = "grade", Shoulder = "shoulder", Count = "count",
+        Level = "level", Grade = "grade", Shoulder = "shoulder", Count = "count",
         Sharpness = "sharpness", Amount = "amount", Width = "width", Leaving = "leaves", Shelf = "shelf",
         Across = "across", Heights = "heights", Stretch = "stretch", Angle = "angle", Tilt = "tilt", Gap = "gap",
         StepsField = "steps", Start = "start", End = "end", BedMaterial = "bed_material", Cover = "cover",
@@ -77,8 +77,7 @@ public partial class SketchModifierInspector
     /// <summary>The shapes that are ground, which are the ones a modifier has columns of to leave out.</summary>
     private IReadOnlyList<SketchShapeRow> Leavable => [.. Shapes.Where(shape => shape.Operation != "subtract")];
 
-    /// <summary>Whether this operation makes water, and so states the bed under it.</summary>
-    private bool WetOp => Op is ModifierOps.River or ModifierOps.Lake or ModifierOps.Coast;
+    private bool WetOp => Op is ModifierOps.River or ModifierOps.Coast;
 
     private JsonObject? BedJson => Modifier[BedMaterial] as JsonObject;
     private SlotFill BedSlot => SlotFill.Of(BedJson, styles);
