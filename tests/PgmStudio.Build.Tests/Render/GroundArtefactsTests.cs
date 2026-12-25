@@ -89,10 +89,9 @@ public sealed class GroundArtefactsTests
     }
 
     [Test]
-    public async Task Only_the_drops_into_them_are_found_at_a_corner_or_against_a_column_that_is_not_ground()
+    public async Task Only_the_drops_into_it_are_found_against_a_column_that_is_not_ground()
     {
         var surface = Ground(9, 9, (x, z) => x == 4 && z == 4 ? 7 : 10);
-        surface[(0, 0)] = 3;
         var found = GroundArtefacts.Find(surface, (x, z) => (x, z) != (5, 4));
         await Assert.That(found.Select(artefact => artefact.Kind).Distinct()).IsEquivalentTo([GroundArtefactKind.Lip]);
     }
@@ -161,6 +160,51 @@ public sealed class GroundArtefactsTests
 
         var wide = GroundArtefacts.Find(Ground(24, 24, Arm(4)));
         await Assert.That(Of(wide, GroundArtefactKind.Finger)).IsEmpty();
+    }
+
+    [Test]
+    public async Task The_outline_is_no_edge_of_an_arm()
+    {
+        var strip = GroundArtefacts.Find(Ground(2, 20, (_, _) => 10));
+        await Assert.That(strip).IsEmpty();
+
+        var step = GroundArtefacts.Find(Ground(12, 5, (x, _) => x < 2 ? 11 : 10));
+        await Assert.That(Of(step, GroundArtefactKind.Finger)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_corner_that_drops_is_a_gully()
+    {
+        var surface = Ground(9, 9, (_, _) => 10);
+        surface[(0, 0)] = 3;
+        var gully = Of(GroundArtefacts.Find(surface), GroundArtefactKind.Gully).Single();
+        await Assert.That(gully.Cells).IsEquivalentTo(new[] { new Column(0, 0) });
+        await Assert.That(gully.Measure).IsEqualTo(7);
+    }
+
+    [Test]
+    public async Task An_arm_that_runs_out_to_the_outline_is_named_to_its_end()
+    {
+        var ridge = Of(GroundArtefacts.Find(Ground(9, 9, (x, _) => x == 4 ? 11 : 10)), GroundArtefactKind.Ridge).Single();
+        await Assert.That(ridge.Cells.Count).IsEqualTo(9);
+    }
+
+    [Test]
+    public async Task A_column_higher_along_one_axis_and_lower_along_the_other_is_a_ridge_only()
+    {
+        var found = GroundArtefacts.Find(Ground(9, 9, (x, z) => (x, z) == (4, 4) ? 10 : x == 4 ? 11 : z == 4 ? 9 : 10));
+        await Assert.That(Of(found, GroundArtefactKind.Ridge).Any(ridge => ridge.Cells.Contains((4, 4)))).IsTrue();
+        await Assert.That(Of(found, GroundArtefactKind.Trench).Any(trench => trench.Cells.Contains((4, 4)))).IsFalse();
+        await Assert.That(Of(found, GroundArtefactKind.Gully).Any(gully => gully.Cells.Contains((4, 4)))).IsFalse();
+    }
+
+    [Test]
+    public async Task The_middle_of_an_arms_flat_top_belongs_to_the_arm()
+    {
+        var surface = Ground(24, 24, (x, z) => x + z is >= 21 and <= 23 ? 11 : 10);
+        var arm = Of(GroundArtefacts.Find(surface), GroundArtefactKind.Finger).Single();
+        await Assert.That(arm.Cells.Contains((11, 11))).IsTrue();
+        await Assert.That(arm.Measure).IsEqualTo(1);
     }
 
     [Test]

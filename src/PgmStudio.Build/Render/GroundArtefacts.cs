@@ -27,10 +27,10 @@ public enum GroundArtefactKind
     /// <summary>A column lower than both neighbours on one axis: a groove one block wide.</summary>
     Trench,
 
-    /// <summary>The top of a raised arm one or two blocks wide.</summary>
+    /// <summary>The top of a raised arm one or two blocks wide (<see cref="NarrowArms"/>).</summary>
     Finger,
 
-    /// <summary>The floor of a sunk arm one or two blocks wide.</summary>
+    /// <summary>The floor of a sunk arm one or two blocks wide (<see cref="NarrowArms"/>).</summary>
     Gully,
 
     /// <summary>A terrace edge that keeps one line, along an axis or a diagonal, for
@@ -60,13 +60,7 @@ public sealed record GroundArtefact(
     GroundArtefactKind Kind, IReadOnlyList<Column> Cells, Column At, int Top,
     int MinX, int MinZ, int MaxX, int MaxZ, int Measure, string? Beside = null);
 
-/// <summary>
-/// The small-scale artefacts of a ground surface, found by local predicates over the columns' top courses. A
-/// column a caller does not count as ground is treated as missing, so nothing is found against a house. A column
-/// on the board's outline, with three neighbours and the fourth off the surface, is a spur tip where it stands above
-/// all three and an indent where it stands below them; every other kind needs all four neighbours.
-/// Cells of one kind that touch, corners included, are one artefact.
-/// </summary>
+/// <summary>The small-scale artefacts of a ground, none beside a house; cells of one kind that touch are one.</summary>
 public static class GroundArtefacts
 {
     /// <summary>The shortest run a terrace edge keeps one line for to be a straight edge, in blocks, along an
@@ -102,41 +96,31 @@ public static class GroundArtefacts
             cells[cell] = Math.Max(measure, cells.GetValueOrDefault(cell));
         }
 
-        var single = new HashSet<Column>();
-        foreach (var block in SingleBlocks.Of(surface))
-        {
-            if (!block.Cell.Beside().Append(block.Cell).All(cell => grid.At(cell) is not null || !surface.ContainsKey(cell))) continue;
-            var kind = KindOf(block);
-            Mark(kind, block.Cell, kind switch
-            {
-                GroundArtefactKind.Hole => block.Beside[0] - block.Top,
-                GroundArtefactKind.LoneBlock => block.Top - block.Beside[^1],
-                _ => 1,
-            });
-            single.Add(block.Cell);
-        }
-        foreach (var cell in grid.Bounds.Cells())
-        {
-            if (single.Contains(cell) || grid.At(cell) is not { } here || Orthogonal(grid, cell) is not { } around) continue;
-            if (here > around[0] && here > around[1] || here > around[2] && here > around[3])
-                Mark(GroundArtefactKind.Ridge, cell, 1);
-            else if (here < around[0] && here < around[1] || here < around[2] && here < around[3])
-                Mark(GroundArtefactKind.Trench, cell, 1);
-            else continue;
-            single.Add(cell);
-        }
-
-        GroundArtefactKind KindOf(SingleBlock block) =>
-            !block.Raised ? block.Alone ? GroundArtefactKind.Hole : GroundArtefactKind.Indent
-            : block.Alone && block.Cell.Beside(Neighbours.Eight).All(next => grid.At(next) is not { } top || top < block.Top)
-                ? GroundArtefactKind.LoneBlock : GroundArtefactKind.SpurTip;
-
-        Arms(grid, single, raised: true, (cell, width) => Mark(GroundArtefactKind.Finger, cell, width));
-        Arms(grid, single, raised: false, (cell, width) => Mark(GroundArtefactKind.Gully, cell, width));
-        StraightEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
-        EvenStairs(grid, (cell, tread) => Mark(GroundArtefactKind.EvenStairs, cell, tread));
         var ground = isGround is null ? surface
             : surface.Where(column => isGround(column.Key.X, column.Key.Z)).ToDictionary(column => column.Key, column => column.Value);
+        bool AwayFromHouses(Column cell) => cell.Beside().Append(cell).All(near => ground.ContainsKey(near) || !surface.ContainsKey(near));
+        var single = SingleBlocks.Of(ground).Where(block => AwayFromHouses(block.Cell)).ToDictionary(block => block.Cell);
+        foreach (var block in single.Values)
+        {
+            var (kind, measure) = Named(ground, block);
+            Mark(kind, block.Cell, measure);
+        }
+        foreach (var (cell, without) in NarrowArms.Raised(ground).Where(arm => IsArm(arm.Key) && !InTrench(arm.Key)))
+        {
+            var ridge = OnRidge(cell);
+            Mark(ridge ? GroundArtefactKind.Ridge : GroundArtefactKind.Finger, cell, ridge ? 1 : ground[cell] - without);
+        }
+        foreach (var (cell, without) in NarrowArms.Sunk(ground).Where(arm => IsArm(arm.Key) && !OnRidge(arm.Key)))
+        {
+            var trench = InTrench(cell);
+            Mark(trench ? GroundArtefactKind.Trench : GroundArtefactKind.Gully, cell, trench ? 1 : without - ground[cell]);
+        }
+        bool IsArm(Column cell) => !single.ContainsKey(cell) && AwayFromHouses(cell);
+        bool OnRidge(Column cell) => BetweenTwo(ground, cell, beside => beside < ground[cell]);
+        bool InTrench(Column cell) => !OnRidge(cell) && BetweenTwo(ground, cell, beside => beside > ground[cell]);
+
+        StraightEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
+        EvenStairs(grid, (cell, tread) => Mark(GroundArtefactKind.EvenStairs, cell, tread));
         marks[GroundArtefactKind.Lip] = new(GroundJoins.Lips(ground));
         marks[GroundArtefactKind.FlatFace] = new(GroundJoins.FlatFaces(ground));
 
@@ -156,6 +140,17 @@ public static class GroundArtefacts
         }
         return found;
     }
+
+    private static (GroundArtefactKind Kind, int Measure) Named(IReadOnlyDictionary<Column, int> ground, SingleBlock block)
+    {
+        if (!block.Raised) return block.Alone ? (GroundArtefactKind.Hole, block.Beside[0] - block.Top) : (GroundArtefactKind.Indent, 1);
+        return block.Alone && block.Cell.Beside(Neighbours.Eight).All(next => !ground.TryGetValue(next, out var top) || top < block.Top)
+            ? (GroundArtefactKind.LoneBlock, block.Top - block.Beside[^1]) : (GroundArtefactKind.SpurTip, 1);
+    }
+
+    private static bool BetweenTwo(IReadOnlyDictionary<Column, int> ground, Column cell, Func<int, bool> asked) =>
+        new[] { Side.East, Side.South }.Any(side => ground.TryGetValue(cell.Toward(side), out var one) && asked(one)
+            && ground.TryGetValue(cell.Toward(side.Opposite()), out var other) && asked(other));
 
     private static IEnumerable<GroundArtefact> Seams(Grid grid, Func<int, int, string?> laidBy,
         IReadOnlyDictionary<Column, int> surface)
@@ -190,39 +185,6 @@ public static class GroundArtefacts
         var bounds = part.Bounds;
         return new GroundArtefact(kind, piece, at, surface[at], bounds.MinX, bounds.MinZ, bounds.LastX, bounds.LastZ,
             piece.Max(cell => measures[cell]));
-    }
-
-    private static int[]? Orthogonal(Grid grid, Column cell)
-    {
-        var tops = new List<int>(4);
-        foreach (var beside in cell.Beside())
-        {
-            if (grid.At(beside) is not { } top) return null;
-            tops.Add(top);
-        }
-        return [.. tops];
-    }
-
-    private static void Arms(Grid grid, HashSet<Column> single, bool raised, Action<Column, int> mark)
-    {
-        int LevelUpward(Column cell) => grid.At(cell) is { } top ? raised ? top : -top : int.MinValue;
-        var bounds = grid.Bounds;
-        var lowest = new int[bounds.Area];
-        foreach (var middle in bounds.Cells())
-        {
-            var least = LevelUpward(middle);
-            if (least != int.MinValue)
-                foreach (var cell in middle.Within(1).Cells()) least = Math.Min(least, LevelUpward(cell));
-            lowest[bounds.IndexOf(middle)] = least;
-        }
-        foreach (var cell in bounds.Cells())
-        {
-            if (grid.At(cell) is not { } top || lowest[bounds.IndexOf(cell)] == LevelUpward(cell) || single.Contains(cell)) continue;
-            if (cell.Within(1).Cells().Any(middle => bounds.Contains(middle) && lowest[bounds.IndexOf(middle)] >= LevelUpward(cell))) continue;
-            if (Orthogonal(grid, cell) is not { } around) continue;
-            var standsOut = raised ? top - around.Min() : around.Max() - top;
-            if (standsOut > 0) mark(cell, standsOut);
-        }
     }
 
     private static void StraightEdges(Grid grid, Action<Column, int> mark)
