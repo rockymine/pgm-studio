@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\PgmStudio.Fields\PgmStudio.Fields.csproj" />
     <ProjectReference Include="..\..\src\PgmStudio.Geom\PgmStudio.Geom.csproj" />
   </ItemGroup>
 

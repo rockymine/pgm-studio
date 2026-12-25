@@ -19,6 +19,7 @@ public sealed class ValueNoiseTests
     public async Task The_hash_reproduces_the_32_bit_integer_values(int ix, int iz, int seed, double expected)
     {
         await Assert.That(ValueNoise.Hash(ix, iz, seed)).IsEqualTo(expected).Within(1e-15);
+        await Assert.That(ValueNoise.Bits(ix, iz, seed)).IsEqualTo((uint)Math.Round(expected * 4294967296.0));
     }
 
     [Test]

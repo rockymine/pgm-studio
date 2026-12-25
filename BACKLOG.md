@@ -724,6 +724,13 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   hills and rivers. Water does not count, or a map of nothing but water would read as fully used. Ground within 3
   blocks of a tree, boulder, house or object counts. Collect his verdicts on pictures of such boards first; the definition is his.
 
+- [ ] **TS275 — The masks of the ground solve ask Geom at every column.** `MaskArea.E` asks `EllipseAxes.Out`,
+  `Polyline.Nearest` and `Polygon.PointInRing` per column, each over a list of points, where it had one loop of its own.
+  Ground solve on five stored boards, in ms, before and after: cinderhowe 16,085 and 17,757, frostvault 301 and 341
+  (its part is the correction passes), hollowcrown 430 and 435, kettlemoor 59 and 65, tarnstead 49 and 51. Runs of
+  one version differ by up to a fifth. A member of Geom that answers a whole box at once, as `Polygon.CentresInside`
+  does, would win it back. `docs/tools/sketch.md`.
+
 ## Opening the studio to other people: sign-in, a server, and what a caller may ask for
 
 The access rules, the Discord sign-in, tokens for callers without a browser and the read-only client are in
@@ -740,6 +747,10 @@ server's backups.
 
 ## The remainder: work no concept above has claimed
 
+- [ ] **RP184 — A block in the sky hides the ground under it from `ground painted`.** `Relations.GroundPainted` judges the
+      topmost block of each column, so a goal's marker takes its columns out of the count: 14 blocks fewer on the spec
+      `map-bowl-ctw` and 28 on `sonnet55c-quarterhold` once markers over even goals are 4 wide. Judge the topmost block of
+      the ground. The task that takes things in the air out of the ground may settle it.
 - [ ] **WS109 — The ten small shapes of a ground are measures.** `GroundArtefacts` finds holes, lone blocks, spur tips, indents,
       ridges, trenches, fingers, gullies, straight edges and even stairs, and only its text and its picture ask for them. Lips
       and flat faces already stand in `GroundJoins`. Move the ten beside them once a criterion asks for one, so that a verdict and the

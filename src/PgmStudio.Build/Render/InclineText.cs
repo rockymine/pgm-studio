@@ -2,7 +2,6 @@ using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
-using PgmStudio.Geom.Render;
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 

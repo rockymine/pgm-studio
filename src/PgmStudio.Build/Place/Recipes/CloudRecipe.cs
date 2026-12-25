@@ -1,3 +1,4 @@
+using PgmStudio.Build.Solve;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;

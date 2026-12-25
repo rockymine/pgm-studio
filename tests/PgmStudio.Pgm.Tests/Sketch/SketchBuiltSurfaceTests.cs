@@ -103,8 +103,7 @@ public sealed class SketchBuiltSurfaceTests
         // Half a block up, a contour at a whole level crosses midway between a cell below it and one standing
         // at it — the edge of the step — rather than through the centre of the upper cell.
         var land = SketchRasterizer.BuiltSurfaces(Layout(wallOnItsOwnLayer: true))["land"];
-        var footprint = land.Footprint;
-        foreach (var (x, z) in footprint.Land())
-            await Assert.That(land.Continuous[footprint.Index(x, z)]).IsEqualTo(land.At(x, z) + 0.5);
+        foreach (var column in land.Land)
+            await Assert.That(land.Continuous[land.Land.Bounds.IndexOf(column)]).IsEqualTo(land.At(column.X, column.Z) + 0.5);
     }
 }

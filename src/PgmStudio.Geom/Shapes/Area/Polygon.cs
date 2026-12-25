@@ -13,10 +13,15 @@ public static class Polygon
     public static bool PointInRing(double px, double pz, IReadOnlyList<IReadOnlyList<double>> ring)
     {
         var inside = false;
-        for (int i = 0, j = ring.Count - 1; i < ring.Count; j = i++)
+        if (ring.Count == 0) return inside;
+        var before = ring[^1];
+        var zj = before[1];
+        for (var i = 0; i < ring.Count; i++)
         {
-            double xi = ring[i][0], zi = ring[i][1], xj = ring[j][0], zj = ring[j][1];
-            if (zi > pz != zj > pz && px < (xj - xi) * (pz - zi) / (zj - zi) + xi) inside = !inside;
+            var at = ring[i];
+            var zi = at[1];
+            if (zi > pz != zj > pz && px < (before[0] - at[0]) * (pz - zi) / (zj - zi) + at[0]) inside = !inside;
+            (before, zj) = (at, zi);
         }
         return inside;
     }
