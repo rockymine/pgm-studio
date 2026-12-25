@@ -111,7 +111,7 @@ public static class TerrainThemeScope
     /// cells beside the modifier or the place of <paramref name="places"/> it names. A rule switched off, or one
     /// whose material will not read, is left out; a layout stating none answers null.</summary>
     public static IReadOnlyList<PaintRule>? RulesOf(SketchLayout? layout,
-                                                    IReadOnlyDictionary<string, Geom.Relief.MaskArea>? places = null)
+                                                    IReadOnlyDictionary<string, MaskArea>? places = null)
     {
         if (layout?.Paint is not { Count: > 0 } stated) return null;
         var rules = new List<PaintRule>();
@@ -125,7 +125,7 @@ public static class TerrainThemeScope
             if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
             if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
             if (rule.Near is { } near
-                && CellsNear(layout, near, places ?? new Dictionary<string, Geom.Relief.MaskArea>()) is { } cells)
+                && CellsNear(layout, near, places ?? new Dictionary<string, MaskArea>()) is { } cells)
                 masks.Add(new CellsMask(cells));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
             rules.Add(new PaintRule(material, masks, rule.Id));
@@ -133,7 +133,7 @@ public static class TerrainThemeScope
         return rules.Count == 0 ? null : rules;
     }
 
-    private static IReadOnlySet<Column> CellsNear(SketchLayout layout, PaintNearJson near, IReadOnlyDictionary<string, Geom.Relief.MaskArea> places)
+    private static IReadOnlySet<Column> CellsNear(SketchLayout layout, PaintNearJson near, IReadOnlyDictionary<string, MaskArea> places)
     {
         var sketch = new SketchImages(layout);
         var areas = (near.Modifier, near.Place) switch

@@ -5,7 +5,6 @@ using PgmStudio.Build.Render;
 using PgmStudio.Export;
 using FastEndpoints;
 using PgmStudio.Analysis.Playability;
-using PgmStudio.Geom.Render;
 using PgmStudio.Api.Services;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Map;

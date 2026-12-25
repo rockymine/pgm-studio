@@ -1,7 +1,6 @@
 using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-using PgmStudio.Geom.Render;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Render;

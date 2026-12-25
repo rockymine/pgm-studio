@@ -1,5 +1,5 @@
 // The relief contour overlay: what the server's traced lines look like when they are drawn. The tracing
-// itself is C# (PgmStudio.Geom.Relief.Contours) and is tested there — what this holds is the reading the
+// itself is C# (PgmStudio.Geom.Algorithms.Contours) and is tested there — what this holds is the reading the
 // overlay adds on top of it, which is entirely a drawing decision: which lines are index lines, which carry
 // a label, and where the label sits.
 import { test } from "node:test";

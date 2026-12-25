@@ -1,3 +1,4 @@
+using PgmStudio.Geom.Algorithms;
 using PgmStudio.Export.Authors;
 using PgmStudio.Render.Colour;
 using PgmStudio.Build.Builder;
@@ -18,7 +19,6 @@ using PgmStudio.Data.Map;
 using PgmStudio.Data.Schema;
 using PgmStudio.Export;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -582,7 +582,7 @@ public sealed class SketchReliefEndpoint(MapRepository repo, MapArtifactStore ar
         var withHeights = Query<bool>("heights", isRequired: false);
         ReliefGroupContoursDto Entry(string group, HeightField field)
         {
-            var box = ColumnRect.FromSize(field.Footprint.MinX, field.Footprint.MinZ, field.Footprint.Width, field.Footprint.Depth);
+            var box = field.Land.Bounds;
             return new(
                 group, Solved: false, field.Min, field.Max, box.MinX, box.MinZ, box.LastX, box.LastZ,
                 [.. Contours.Of(field, interval).Select(line => new ContourLineDto(
@@ -595,17 +595,8 @@ public sealed class SketchReliefEndpoint(MapRepository repo, MapArtifactStore ar
         await Send.OkAsync(new ReliefContoursDto(interval, groups), ct);
     }
 
-    /// <summary>The field's block heights over its own box, row-major, with null where the footprint holds no
-    /// land. The box is rectangular and a landmass is not, so the holes have to be in the answer rather than
-    /// left for a reader to infer from a shape it does not have.</summary>
-    private static IReadOnlyList<int?> Grid(HeightField field)
-    {
-        var footprint = field.Footprint;
-        var cells = new int?[footprint.Width * footprint.Depth];
-        for (var index = 0; index < cells.Length; index++)
-            if (footprint.InsideAt(index)) cells[index] = field.Blocks[index];
-        return cells;
-    }
+    private static IReadOnlyList<int?> Grid(HeightField field) =>
+        [.. field.Land.Bounds.Cells().Zip(field.Blocks, (cell, top) => field.Land.Contains(cell) ? top : (int?)null)];
 }
 
 /// <summary>POST /api/map/{slug}/sketch/modifiers/changes — how many columns each modifier of the posted layout

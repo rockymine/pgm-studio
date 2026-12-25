@@ -209,4 +209,42 @@ public sealed class ShapeTests
         await Assert.That(outline.Max(point => point[0])).IsEqualTo(23).Within(1e-9);
         await Assert.That(outline.All(point => double.Hypot(point[0] - Math.Clamp(point[0], 0, 20), point[1]) <= 3 + 1e-9)).IsTrue();
     }
+
+    [Test]
+    [Arguments(0.0, 0.0, 0.0)]
+    [Arguments(5.0, 0.0, 1.0)]
+    [Arguments(0.0, 2.0, 1.0)]
+    [Arguments(10.0, 0.0, 2.0)]
+    [Arguments(3.0, 1.6, 1.0)]
+    public async Task An_ellipse_says_how_far_out_a_point_lies_in_its_own_radii(double x, double z, double expected)
+    {
+        await Assert.That(new EllipseAxes(3, 4, 5, 2, 0).Out(3 + x, 4 + z)).IsEqualTo(expected).Within(1e-12);
+        await Assert.That(new EllipseAxes(3, 4, 5, 2, 90).Out(3 - z, 4 + x)).IsEqualTo(expected).Within(1e-12);
+    }
+
+    [Test]
+    public async Task A_point_on_a_circles_rim_is_exactly_one_radius_out()
+    {
+        await Assert.That(new EllipseAxes(0, 0, 20.5, 20.5, 0).Out(4.5, 20)).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(Turn.FlipX)]
+    [Arguments(Turn.FlipZ)]
+    [Arguments(Turn.Transpose)]
+    [Arguments(Turn.Clockwise)]
+    [Arguments(Turn.Anticlockwise)]
+    [Arguments(Turn.HalfTurn)]
+    [Arguments(Turn.AntiTranspose)]
+    public async Task A_turned_ellipse_holds_the_turned_points_as_far_out(Turn turn)
+    {
+        var ellipse = new EllipseAxes(14, 6, 9, 3, 30);
+        var turned = ellipse.Turned(turn, 10, 10);
+
+        foreach (var (x, z) in new[] { (1.5, 2.5), (14.5, 6.5), (9.5, 8.5), (30.5, 12.5) })
+        {
+            var (turnedX, turnedZ) = turn.About(x, z, 10, 10);
+            await Assert.That(turned.Out(turnedX, turnedZ)).IsEqualTo(ellipse.Out(x, z)).Within(1e-12);
+        }
+    }
 }

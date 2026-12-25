@@ -6,7 +6,6 @@ using PgmStudio.Fields.Random;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using DrawnShape = PgmStudio.Build.Lay.DrawnShape;
@@ -701,17 +700,15 @@ public static class SketchRasterizer
         var surfaces = new Dictionary<string, HeightField>(StringComparer.Ordinal);
         foreach (var (groupId, cells) in cellsOfGroup)
         {
-            var bounds = ColumnRect.Around(cells.Select(cell => new Column(cell.X, cell.Z)));
-            var footprint = new Footprint(bounds.MinX, bounds.MinZ, bounds.Width, bounds.Depth);
-            footprint.Add(cells.Select(cell => new Column(cell.X, cell.Z)));
-            var blocks = new int[footprint.Cells];
-            var continuous = new double[footprint.Cells];
+            var land = Geom.Columns.Of(cells.Select(cell => new Column(cell.X, cell.Z)));
+            var blocks = new int[land.Bounds.Area];
+            var continuous = new double[land.Bounds.Area];
             foreach (var (x, z, top) in cells)
             {
-                blocks[footprint.Index(x, z)] = top;
-                continuous[footprint.Index(x, z)] = top + 0.5;
+                blocks[land.Bounds.IndexOf((x, z))] = top;
+                continuous[land.Bounds.IndexOf((x, z))] = top + 0.5;
             }
-            surfaces[groupId] = new HeightField(footprint, continuous, blocks);
+            surfaces[groupId] = new HeightField(land, continuous, blocks);
         }
         return surfaces;
     }

@@ -172,3 +172,22 @@ AuthorNames.IsAccountUuid(string)	PgmStudio.Client	PgmStudio.Vocabulary	the brow
 DressingEdit	PgmStudio.Build	PgmStudio.Export	the edits of the dressing document sit beside the other edits an author makes
 DressingEditResult	PgmStudio.Build	PgmStudio.Export	the answer of those edits
 DressingReportFile	PgmStudio.Build	PgmStudio.Export	the dressing report is a file of the world folder, and only the world folder writes it
+src/PgmStudio.Build/Change/Landforms.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Change/Modifiers.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Change/ModifierGround.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Change/ModifierSpec.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Change/Paths.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Change/Reaches.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Change/Scatter.cs	PgmStudio.Geom	PgmStudio.Build	only the build moves the ground by the modifiers a sketch states, and Geom holds no landform
+src/PgmStudio.Build/Lay/Underside.cs	PgmStudio.Geom	PgmStudio.Build	the layer build is the only caller, where a floating layer gets its lowest course
+src/PgmStudio.Build/Reading/MaskArea.cs	PgmStudio.Geom	PgmStudio.Build	the reader makes the outline of a stated mask and its images, and every stage of the build reads it
+src/PgmStudio.Build/Solve/ContourSmoothing.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/EdgeStrips.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/RightAngles.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/SingleBlocks.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/StaircaseCreases.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/StaircaseSmear.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/SteepWalls.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/StepEdges.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Render/TextGrid.cs	PgmStudio.Geom	PgmStudio.Build	the text reads of a built world print their grids by it
+src/PgmStudio.Vocabulary/Words/UndersideSpec.cs	PgmStudio.Geom	PgmStudio.Vocabulary	the browser writes it and the build reads it, and they share only the words

@@ -31,12 +31,11 @@ Every arrow points at something the project is allowed to reach; read it bottom-
    ├── Measures ──> Geom, Vocabulary, World, Minecraft   (atomic measures over geometry and the build record)
    ├── Intent  ──> Geom, World, Vocabulary               (what a map is played for: teams, objectives, regions, symmetry)
    ├── Minecraft ──> Geom                                (what the game fixes: the Anvil format, the blocks)
-   ├── Geom    ──> Fields                                (geometry; the noise in its relief)
    ├── World   ──> Vocabulary                            (the build record: which step and thing laid each column)
    ├── Migrations ──> Build                              (the DB schema, and what carries stored rows forward)
    └── Contracts ──> Vocabulary                          (the words the DTOs are written in)
 
-  Pure leaves (no project references):  Fields   Vocabulary
+  Pure leaves (no project references):  Fields   Geom   Vocabulary
 ```
 
 **A shape both halves of the studio need sits in `Geom`.** `BlockCuboid`, the 3-D block volume every objective, scan
@@ -44,8 +43,7 @@ region and stamped volume is, is read by the WASM client and by every project th
 `Geom` is the one leaf all of them reach.
 
 **`Fields` holds numbers over coordinates.** `Noise/`, `Cells/`, `Grids/` and `Random/` take plain numbers and a seed and
-answer a number or an index. The project knows no block and no shape. `Geom` references it against the
-table of homes, and `tools/debts/homes-reference.tsv` lists those uses.
+answer a number or an index. The project knows no block and no shape.
 
 **`Vocabulary` does the same for the words.** A `Finding` is raised by gates in `Build`, `Pgm`, `Analysis` and
 `Export`, answered by `Api`, and rendered by the WASM client, so the record, the rule ids it cites and the reading
@@ -88,7 +86,7 @@ Both are checked by the `.csproj` files rather than by convention: `Analysis` ha
 
 | Kind | Projects | Charter |
 |---|---|---|
-| **Pure leaves** | `Fields`, `Geom` (over `Fields` alone), `Vocabulary` (and `Contracts`, over `Vocabulary` alone) | number fields over coordinates · geometry algorithms and the shapes measured in them · the finding shape, the rule ids and the closed word sets · wire DTOs |
+| **Pure leaves** | `Fields`, `Geom`, `Vocabulary` (and `Contracts`, over `Vocabulary` alone) | number fields over coordinates · geometry algorithms and the shapes measured in them · the finding shape, the rule ids and the closed word sets · wire DTOs |
 | **Format and domain logic** | `Pgm`, `Intent`, `Analysis`, `Minecraft`, `Measures`, `Build`, `Criteria` | the `map.xml` model, codec and edits · what a map is played for · NTS-backed derivations · what the game fixes (the Anvil format, the blocks, their textures) · atomic measures over geometry and the build record, each way and value once in one catalogue · what the studio builds and reads in a world · the criteria a built world is judged by, each naming one relation of the catalogue |
 | **Persistence and ingest** | `Data`, `Migrations`, `Import` | rows, repositories and stores · the DB schema · the map document read from and written to rows, and the parquet→relational CLI |
 | **The export path** | `Export` | a built world → `map.xml`, its checks, its files and its pictures, DB-free — what every driver needs and nothing else |
@@ -117,7 +115,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 | `Data` | `Access/` · `Compose/` · `Features/` · `Map/` · `Schema/` · `Theme/` |
 | `Export` | `Authors/` · `Files/` · `Request/` |
 | `Fields` | `Cells/` · `Grids/` · `Noise/` · `Random/` |
-| `Geom` | `Algorithms/` · `Alignment/` · `Atoms/` · `Frame/` · `Raster/` · `Relation/` · `Relief/` · `Render/` · `Shapes/` |
+| `Geom` | `Alignment/` · `Atoms/` · `Frame/` · `Raster/` · `Relation/` · `Shapes/` |
 | `Import` | flat |
 | `Intent` | `Match/` · `Objectives/` · `Regions/` · `Symmetry/` |
 | `Measures` | `Cover/` · `Distance/` · `Extent/` · `HeightDifference/` · `Relations/` · `Sight/` · `Space/` |
@@ -254,7 +252,7 @@ and the harness; its `FromJson` is the production codec.
 
 | Project | Verdict | What it needs |
 |---|---|---|
-| `Geom` | **Exemplary.** `Fields` is its one project reference and every consumer can take it — the model the others are measured against. Its growth is the right kind: `Algorithms/` and `Relief/` are pure. | the noise leaves with the relief |
+| `Geom` | **Exemplary.** It references no project and every consumer can take it, the model the others are measured against. | none |
 | `Contracts` | **Earns its place** — the only model project `Client` can see. | none |
 | `World` | **New and small.** The build record both `Pgm` and `Build` write, below both. | none |
 | `Vocabulary` | **Earns its place** — the only leaf a gate below `Api`, the HTTP surface and the client all reach, which is what one finding shape and one spelling of each word require. | none |

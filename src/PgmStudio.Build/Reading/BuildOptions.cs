@@ -3,7 +3,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build;
 using PgmStudio.World;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft;
 using PgmStudio.Build.Paint;
 using PgmStudio.Vocabulary;

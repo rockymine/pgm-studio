@@ -6,14 +6,17 @@ public static class ValueNoise
     private const double Range = 4294967296.0;
 
     /// <summary>A hashed value in [0, 1) for a lattice point.</summary>
-    public static double Hash(int ix, int iz, int seed)
+    public static double Hash(int ix, int iz, int seed) => Bits(ix, iz, seed) / Range;
+
+    /// <summary>The 32 bits <see cref="Hash"/> is made of.</summary>
+    public static uint Bits(int ix, int iz, int seed)
     {
         unchecked
         {
             var mixed = ix * 374761393 + iz * 668265263 + seed * 2147483647;
             mixed = (mixed ^ (int)((uint)mixed >> 13)) * 1274126177;
             mixed ^= (int)((uint)mixed >> 16);
-            return (uint)mixed / Range;
+            return (uint)mixed;
         }
     }
 

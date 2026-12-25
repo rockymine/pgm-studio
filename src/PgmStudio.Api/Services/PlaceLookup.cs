@@ -1,7 +1,6 @@
 using PgmStudio.Vocabulary;
 using PgmStudio.Contracts;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Api.Services;

@@ -20,7 +20,29 @@ public enum ShapeKind
 }
 
 /// <summary>An ellipse's centre, its two radii and the turn of its x radius from east toward south, in degrees.</summary>
-public readonly record struct EllipseAxes(double CentreX, double CentreZ, double RadiusX, double RadiusZ, double TurnDegrees);
+public readonly record struct EllipseAxes(double CentreX, double CentreZ, double RadiusX, double RadiusZ, double TurnDegrees)
+{
+    private readonly double _cosine = Math.Cos(TurnDegrees * Math.PI / 180);
+    private readonly double _sine = Math.Sin(TurnDegrees * Math.PI / 180);
+
+    /// <summary>The turn of the x radius from east toward south, in degrees.</summary>
+    public double TurnDegrees { get; } = TurnDegrees;
+
+    /// <summary>How far out a point lies in the ellipse's own radii: 0 at its centre, 1 on its rim.</summary>
+    public double Out(double x, double z)
+    {
+        double fromX = x - CentreX, fromZ = z - CentreZ;
+        return double.Hypot((fromX * _cosine + fromZ * _sine) / RadiusX, (fromZ * _cosine - fromX * _sine) / RadiusZ);
+    }
+
+    /// <summary>The ellipse after a turn about the centre (<paramref name="cx"/>, <paramref name="cz"/>).</summary>
+    public EllipseAxes Turned(Turn turn, double cx, double cz)
+    {
+        var (x, z) = turn.About(CentreX, CentreZ, cx, cz);
+        var (alongX, alongZ) = turn.Transposes() ? (RadiusZ, RadiusX) : (RadiusX, RadiusZ);
+        return new EllipseAxes(x, z, alongX, alongZ, turn.Reflects() ? -TurnDegrees : TurnDegrees);
+    }
+}
 
 /// <summary>A plan shape as blocks see it: its outline ring, the columns whose centres it holds, and its body where it has one.</summary>
 public sealed class Shape

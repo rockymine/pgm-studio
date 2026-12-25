@@ -26,10 +26,12 @@ public static class Polyline
         var side = 1;
         var last = centerline.Count - 2;
         var closed = IsClosed(centerline);
+        var end = centerline[0];
         for (var i = 0; i <= last; i++)
         {
-            var (ax, az) = (centerline[i][0], centerline[i][1]);
-            var (bx, bz) = (centerline[i + 1][0], centerline[i + 1][1]);
+            var start = end;
+            end = centerline[i + 1];
+            double ax = start[0], az = start[1], bx = end[0], bz = end[1];
             double vx = bx - ax, vz = bz - az;
             var lengthSq = vx * vx + vz * vz;
             var segment = Math.Sqrt(lengthSq);

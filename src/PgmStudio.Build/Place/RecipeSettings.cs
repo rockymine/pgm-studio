@@ -5,7 +5,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Geom.Relief;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
