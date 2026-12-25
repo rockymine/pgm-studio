@@ -21,7 +21,11 @@ public sealed class MapImporter(PgmDb db, MapArtifactStore artifacts)
         int WoolBlocks, int ResourceBlocks, int ChestItems, int SpawnerBlocks, int Segments, int Artifacts,
         int MonumentCandidates);
 
-    public async Task<Counts> ImportDirAsync(string slug, string dir)
+    /// <summary>Import the output directory, replacing any map under <paramref name="slug"/> in one write.</summary>
+    public Task<Counts> ImportDirAsync(string slug, string dir) =>
+        db.InOneWriteAsync(() => ReplaceAsync(slug, dir), keeps: _ => true);
+
+    private async Task<Counts> ReplaceAsync(string slug, string dir)
     {
         var repo = new MapRepository(db);
         var existing = await repo.GetBySlugAsync(slug);

@@ -81,6 +81,29 @@ public sealed class OneWriteTests
         await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.MapViewsJson)).IsEquivalentTo(After);
     }
 
+    /// <summary>A write that answers a refusal is rolled back, however far it got.</summary>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_write_whose_answer_is_not_kept_leaves_what_was_there(bool kept)
+    {
+        await TestDb.ResetSchemaAsync();
+        await using var db = TestDb.Connect();
+        var artifacts = new MapArtifactStore(db);
+        var mapId = await InsertMapAsync(db);
+        await artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, Before);
+
+        var answered = await db.InOneWriteAsync(async () =>
+        {
+            await artifacts.SaveAsync(mapId, ArtifactKind.MapViewsJson, After);
+            return "answered";
+        }, keeps: _ => kept);
+
+        await Assert.That(answered).IsEqualTo("answered");
+        await Assert.That(await artifacts.LoadAsync(mapId, ArtifactKind.MapViewsJson))
+            .IsEquivalentTo(kept ? After : Before);
+    }
+
     private static Task<long> InsertMapAsync(PgmDb db) =>
         db.InsertWithInt64IdentityAsync(new MapRow
         {

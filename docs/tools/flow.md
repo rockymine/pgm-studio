@@ -237,6 +237,9 @@ would have replaced. Only then are the documents stored as **one change** on the
 above every change the slug has answered. A browser tab that read the old board is therefore refused `RQ13` when
 it saves, rather than writing it back over the new one (`docs/refusals.md`).
 
+**A replacement is one write.** A fault or a caller that hangs up part way leaves the stored map as it was. A
+map name of more than 255 characters is refused `400` before anything is touched.
+
 **A source says where it was built and why.** It may state its `origin` — `{repo, commit, path, dirty}`, where
 its documents were built — and a `note` of at most 1,000 characters, and both are kept on the change it lands
 as.

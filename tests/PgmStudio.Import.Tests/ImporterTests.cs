@@ -78,4 +78,30 @@ public sealed class ImporterTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    /// <summary>An import that fails part way leaves the map it would have replaced.</summary>
+    [Test]
+    public async Task An_import_that_fails_leaves_the_map_it_would_replace()
+    {
+        await TestDb.ResetSchemaAsync();
+        var dir = Path.Combine(Path.GetTempPath(), "pgm-import-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(dir, "xml_data.json"),
+                JsonSerializer.Serialize(Serializer.ToDict(MapParser.ParseXmlString(SampleXml))));
+            await using var db = TestDb.Connect();
+            var importer = new MapImporter(db, new MapArtifactStore(db));
+            await importer.ImportDirAsync("synthetic", dir);
+            var before = await db.Maps.SingleAsync();
+
+            // A feature file that is no parquet fails the import after the old map's row is gone.
+            await File.WriteAllTextAsync(Path.Combine(dir, "wools.parquet"), "not parquet");
+            await Assert.That(async () => await importer.ImportDirAsync("synthetic", dir)).Throws<Exception>();
+
+            await Assert.That((await db.Maps.SingleAsync()).Id).IsEqualTo(before.Id);
+            await Assert.That(await db.Teams.CountAsync(team => team.MapId == before.Id)).IsEqualTo(2);
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }

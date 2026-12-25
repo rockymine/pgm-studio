@@ -84,7 +84,8 @@ internal static class ImportRules
 /// (<see cref="WorldUrlImport.NewAsync"/>).
 /// </summary>
 [Operation(Area.Configure, "Import a zipped world from a link as a new map")]
-public sealed class ImportUrlEndpoint(MapRepository repo, WorldFeatureWriter writer, ImportPolicy policy, IHttpClientFactory httpFactory)
+public sealed class ImportUrlEndpoint(
+    MapRepository repo, WorldFeatureWriter writer, PgmDb db, ImportPolicy policy, IHttpClientFactory httpFactory)
     : EndpointWithoutRequest<WorldScanDto>
 {
     public override void Configure()
@@ -96,7 +97,7 @@ public sealed class ImportUrlEndpoint(MapRepository repo, WorldFeatureWriter wri
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await ImportBody.ReadAsync(HttpContext, ct) is not { } body) return;
-        var imported = await WorldUrlImport.NewAsync(repo, writer, policy, httpFactory, Logger,
+        var imported = await WorldUrlImport.NewAsync(repo, writer, db, policy, httpFactory, Logger,
             body["url"]?.GetValue<string>(), body["slug"]?.GetValue<string>(), await Callers.OriginatorOfAsync(HttpContext), ct);
         if (imported.Refusal is { } refusal) { await Refusals.WriteAsync(HttpContext, refusal, ct); return; }
         await Send.OkAsync(imported.Scan!, ct);
@@ -181,7 +182,7 @@ public sealed class ImportCandidatesEndpoint(MapRepository repo, ImportPolicy po
 /// not already a map). Rolls back the row on failure.
 /// </summary>
 [Operation(Area.Configure, "Import a local world folder as a new map")]
-public sealed class ImportFolderEndpoint(MapRepository repo, WorldFeatureWriter writer, ImportPolicy policy)
+public sealed class ImportFolderEndpoint(MapRepository repo, WorldFeatureWriter writer, PgmDb db, ImportPolicy policy)
     : EndpointWithoutRequest<WorldScanDto>
 {
     public override void Configure()
@@ -198,7 +199,7 @@ public sealed class ImportFolderEndpoint(MapRepository repo, WorldFeatureWriter 
         catch (JsonException fault) { await Refusals.UnreadableAsync(HttpContext, "invalid json body", fault, ct); return; }
 
         var imported = await WorldFolderImport.FromAsync(
-            repo, writer, policy, Logger,
+            repo, writer, db, policy, Logger,
             body["folder"]?.GetValue<string>() ?? "", body["slug"]?.GetValue<string>(),
             await Callers.OriginatorOfAsync(HttpContext), ct);
         if (imported.Refusal is { } refusal) { await Refusals.WriteAsync(HttpContext, refusal, ct); return; }
