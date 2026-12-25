@@ -80,15 +80,14 @@ public sealed class SketchLayoutCheckTests
     }
 
     [Test]
-    public async Task A_stated_lake_is_refused_and_told_what_replaces_it()
+    public async Task A_modifier_with_an_unknown_operation_is_refused()
     {
         var findings = SketchLayoutCheck.Check(Layout(Rect, """
-            ,"modifiers":[{"id":"mere","op":"lake"},{"id":"rise","op":"mound"}]
+            ,"modifiers":[{"id":"mere","op":"flatten"},{"id":"rise","op":"mound"}]
             """));
         var refusal = findings.Refusals.Single();
 
-        await Assert.That(refusal.Message).Contains("'mere' has the operation 'lake'");
-        await Assert.That(refusal.Message).Contains("a 'crater' modifier with a 'basin' fluid");
+        await Assert.That(refusal.Message).Contains("'mere' has the operation 'flatten'");
     }
 
     [Test]

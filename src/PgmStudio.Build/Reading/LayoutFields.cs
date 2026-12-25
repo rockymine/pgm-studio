@@ -28,9 +28,9 @@ public static class LayoutFields
                 new FieldPlace<string?>($"{entry.Where}.id", entry.Group.Id, $"a group on layer '{entry.Layer}'", Subject(entry.Group.Id))),
             Ids: layout => [.. Groups(layout).Select(entry => entry.Group.Id).OfType<string>()]),
         new FieldRow<SketchLayout, string?>(Layout, "modifiers[].op", "operation", RequestRules.Unreadable, Severity.Refusal,
-            new TextThat("run: a lake is a 'crater' modifier with a 'basin' fluid over it", op => op != "lake"),
-            layout => (layout.Modifiers ?? []).Select((modifier, at) =>
-                new FieldPlace<string?>($"modifiers[{at}].op", modifier.Op, $"modifier '{modifier.Id}'", [modifier.Id]))),
+            new WordOf(ModifierOps.All), layout => (layout.Modifiers ?? []).Select((modifier, at) =>
+                new FieldPlace<string?>($"modifiers[{at}].op", modifier.Op, $"modifier '{modifier.Id}'", [modifier.Id])),
+            MustState: true),
         new FieldRow<SketchLayout, string?>(Layout, "things[].id", "id", SketchRules.ThingIdTwice, Severity.Refusal,
             new OwnId(), layout => Pieces(layout, "id", piece => piece.Id), MustState: true,
             Ids: layout => [.. PieceIds(layout)]),
