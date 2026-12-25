@@ -70,13 +70,13 @@ public sealed class GoalSightCriteriaTests
     private static readonly Subject RedHouse = new Subject(Red.For(PieceKinds.House)) with { Word = PieceKinds.Spawn };
     private static readonly PieceId Room = new(PieceKinds.WoolRoom, "wool", 0);
 
-    private static Space Strip(PieceId goal, int half = 0, int rise = 0, bool walled = false, int roofedFrom = int.MaxValue, bool enclosed = false, int secondFrom = 5)
+    private static Space Strip(PieceId goal, int half = 0, int rise = 0, bool walled = false, int roofedFrom = int.MaxValue, bool enclosed = false, int secondFrom = 5, Func<int, int, bool>? level = null)
     {
         var (record, world, places) = (new WorldProvenance(), new VoxelWorld(), new HashSet<WalkPlace>());
         for (var x = 0; x <= Length + half; x++)
             for (var z = -half; z <= half; z++)
             {
-                var top = 10 + (Math.Abs(x - Length) <= Platform && Math.Abs(z) <= Platform ? rise : 0);
+                var top = 10 + ((level?.Invoke(x - Length, z) ?? Math.Max(Math.Abs(x - Length), Math.Abs(z)) <= Platform) ? rise : 0);
                 record.LayRect(x, z, x, z, 0, top - 1);
                 places.Add(new WalkPlace(x, z, top));
             }
@@ -155,11 +155,20 @@ public sealed class GoalSightCriteriaTests
 
     [Test]
     [Arguments(12, false)]
-    [Arguments(6, true)]
-    public async Task A_goal_raised_high_needs_level_ground_beside_it(int rise, bool met)
+    [Arguments(6, null)]
+    public async Task A_goal_raised_high_needs_level_ground_beside_it(int rise, bool? met)
     {
         var judged = Asked(Strip(Monument, half: 6, rise)).SingleOrDefault(judgement => judgement.Criterion == GoalSightCriteria.GoalStandsLow);
-        await Assert.That(judged is null or { Met: true }).IsEqualTo(met);
-        if (!met) await Assert.That(judged!.Measured!.Value).IsLessThan(GoalSightCriteria.PlatformLeast);
+        await Assert.That(judged?.Met).IsEqualTo(met);
+        if (met is false) await Assert.That(judged!.Measured!.Value).IsLessThan(GoalSightCriteria.PlatformLeast);
+    }
+
+    [Test]
+    public async Task A_goal_raised_high_with_level_ground_beside_it_meets_the_rule_with_its_number()
+    {
+        var platform = Strip(Monument, half: 6, rise: 12, level: (x, z) => (Math.Abs(x) <= 2 && z is >= -4 and <= 3) || (x == 3 && z == 0));
+        var judged = Asked(platform).Single(judgement => judgement.Criterion == GoalSightCriteria.GoalStandsLow);
+        await Assert.That(judged.Met).IsTrue();
+        await Assert.That(judged.Measured).IsEqualTo(GoalSightCriteria.PlatformLeast);
     }
 }

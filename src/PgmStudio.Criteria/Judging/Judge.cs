@@ -9,7 +9,7 @@ namespace PgmStudio.Criteria;
 /// <summary>Judges any criterion by the subject, the measure and the limits it states.</summary>
 public static class Judge
 {
-    /// <summary>One judgement for each reading of a subject, or one of nothing to judge; none where the space cannot answer.</summary>
+    /// <summary>One judgement for each reading, one met for an empty list, and none for null.</summary>
     public static IEnumerable<Judgement> Ask(Space space, Criterion criterion, PieceId? only = null) => Ask(space, criterion, only, found: []);
 
     /// <summary>The same judgements with neither causes nor suggestions.</summary>
