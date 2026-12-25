@@ -206,12 +206,12 @@ public static class SymmetryExpander
         List<DestroyableIntent>? authored, List<TeamDef> teams, Fold fold)
     {
         if (authored is null) return null;
-        var names = new SideNames(authored.Select(goal => goal.Name), teams, fold);
+        var names = TeamNames(teams, fold);
         return Carried(authored, goal => goal.Owner, teams, fold, (src, owner, k) => src with
         {
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
-            Name = names.Monument(src.Name, owner, k),
+            Name = names(owner).Monument(src.Name, owner, k),
             Anchor = src.Anchor.AnchorImage((src.Extent.Width, src.Extent.Depth), fold, k),
             Size = src.Size?.Image(fold, k),
             Core = src.Core?.Image(fold, k),
@@ -220,14 +220,25 @@ public static class SymmetryExpander
     }
 
     // PGM names an unnamed core for its team.
-    private static List<CoreIntent>? FillCores(List<CoreIntent>? authored, List<TeamDef> teams, Fold fold) =>
-        authored is null ? null : Carried(authored, core => core.Owner, teams, fold, (src, owner, k) => src with
+    private static List<CoreIntent>? FillCores(List<CoreIntent>? authored, List<TeamDef> teams, Fold fold)
+    {
+        if (authored is null) return null;
+        var names = TeamNames(teams, fold);
+        return Carried(authored, core => core.Owner, teams, fold, (src, owner, k) => src with
         {
             Owner = owner.Id,
             Id = "", Stamp = src.Stamp.At(k),
+            Name = names(owner).Kept(src.Name, k),
             Anchor = src.Anchor.AnchorImage(ObjectiveFootprint.Core(src.Size), fold, k),
             Box = src.Box?.Image(fold, k),
         });
+    }
+
+    private static Func<TeamDef, SideNames> TeamNames(List<TeamDef> teams, Fold fold)
+    {
+        var held = new Dictionary<string, SideNames>();
+        return team => held.TryGetValue(team.Id, out var names) ? names : held[team.Id] = new SideNames([], teams, fold);
+    }
 
     private static List<ScoreBoxIntent>? FillScoreBoxes(List<ScoreBoxIntent>? authored, List<TeamDef> teams, Fold fold) =>
         authored is null ? null : Carried(authored, box => box.Team, teams, fold, (src, team, k) => src with

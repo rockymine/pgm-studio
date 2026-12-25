@@ -140,11 +140,39 @@ public sealed class SymmetryWholeTeamTests
             .IsEqualTo(4);
 
     [Test]
-    public async Task A_monument_named_for_no_side_has_its_team_in_front()
+    [Arguments("Front Monument", "Front Monument")]
+    [Arguments("Obelisk", "Obelisk")]
+    [Arguments("East Monument", "West Monument")]
+    [Arguments("Red Monument", "Blue Monument")]
+    public async Task The_image_of_a_monument_keeps_its_plain_name(string stated, string image)
         => await Assert.That(Expanded(new MapIntent
         {
-            Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "Obelisk", Anchor = new Pt(30, 12, 30) }],
-        }).Destroyables![1].Name).IsEqualTo("Blue Obelisk");
+            Destroyables = [new DestroyableIntent { Owner = "red-team", Name = stated, Anchor = new Pt(30, 12, 30) }],
+        }).Destroyables!.Select(goal => goal.Name)).IsEquivalentTo(new[] { stated, image });
+
+    [Test]
+    public async Task Two_monuments_named_for_two_sides_leave_each_team_both_names()
+    {
+        var played = Expanded(new MapIntent
+        {
+            Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "East Monument", Anchor = new Pt(30, 12, 30) },
+                            new DestroyableIntent { Owner = "red-team", Name = "West Monument", Anchor = new Pt(-30, 12, 30) }],
+            Cores = [new CoreIntent { Owner = "red-team", Name = "East Core", Anchor = new Pt(40, 12, 40) },
+                     new CoreIntent { Owner = "red-team", Name = "West Core", Anchor = new Pt(-40, 12, 40) }],
+        });
+
+        await Assert.That(played.Destroyables!.Where(goal => goal.Owner == "blue-team").Select(goal => goal.Name))
+            .IsEquivalentTo(new[] { "West Monument", "East Monument" });
+        await Assert.That(played.Cores!.Where(core => core.Owner == "blue-team").Select(core => core.Name))
+            .IsEquivalentTo(new[] { "West Core", "East Core" });
+    }
+
+    [Test]
+    public async Task A_map_listing_one_team_twice_is_expanded_without_a_copy()
+        => await Assert.That(Expanded(new MapIntent
+        {
+            Destroyables = [new DestroyableIntent { Owner = "red-team", Anchor = new Pt(30, 12, 30) }],
+        }, teams: [Team("red"), Team("red")]).Destroyables!.Count).IsEqualTo(1);
 
     [Test]
     public async Task Every_piece_of_the_played_intent_has_an_id_and_a_name_of_its_own()
