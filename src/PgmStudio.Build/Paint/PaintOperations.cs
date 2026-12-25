@@ -10,11 +10,15 @@ public static class PaintOperations
     /// <summary>Paints every layer with all themes at once, a room's foundation as part of its ground.</summary>
     /// <param name="site">The site, its game pieces placed.</param>
     /// <param name="pieces">The paint of each theme on each image.</param>
-    public static void Themes(BuildSite site, IReadOnlyList<Piece> pieces) =>
-        TerrainPainter.Paint(site.World, site.Log, OverRooms(site), ((MapPaint)pieces[0].Settings!).At,
+    public static void Themes(BuildSite site, IReadOnlyList<Piece> pieces)
+    {
+        var paint = (MapPaint)pieces[0].Settings!;
+        Fill(site, paint.Waters);
+        TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.PieceLayers, site.Ground.PieceImages),
             site.Around.SampleOf, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves(),
             [.. pieces.DistinctBy(piece => piece.Id.Image).OrderBy(piece => piece.Id.Image).Select(piece => piece.Placement.Frame)]);
+    }
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
     /// <param name="site">The site.</param>
@@ -23,6 +27,19 @@ public static class PaintOperations
     {
         var (field, sampleOf) = ((BiomeField)pieces[0].Settings!, site.Around.SampleOf);
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
+    }
+
+    private static void Fill(BuildSite site, IReadOnlyList<WetCells> waters)
+    {
+        if (waters.Count == 0) return;
+        var context = DressingContext.Of(site);
+        foreach (var water in waters)
+        {
+            var wet = site.Map.Pieces.Where(piece => piece.Settings is FluidProp fluid && fluid.Id == water.Fluid)
+                .SelectMany(piece => FluidSite.Wet(site, context, piece, (FluidProp)piece.Settings!)).ToHashSet();
+            water.Cells.Clear();
+            water.Cells.UnionWith(wet.SelectMany(at => at.Within((int)water.Width).CellsAlongZ().Where(near => at.DistanceTo(near) <= water.Width)));
+        }
     }
 
     private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)

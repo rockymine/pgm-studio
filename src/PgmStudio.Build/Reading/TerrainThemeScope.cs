@@ -37,7 +37,8 @@ public static class TerrainThemeScope
                     shapeTheme[(layer.Id!, s.Id)] = (tid, theme);
         IReadOnlyList<(string Name, TerrainTheme Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)];
 
-        var rules = RulesOf(layout, PlaceAreas.Of(placesJson));
+        var waters = new List<WetCells>();
+        var rules = RulesOf(layout, PlaceAreas.Of(placesJson), waters);
         var plain = new CellPaint(mapDefault, Rules: rules, Name: MapThemeName(layout));
 
         var symmetry = layout.Fold();
@@ -45,7 +46,7 @@ public static class TerrainThemeScope
         var images = symmetry.Order > 1 ? SketchRasterizer.GroundImages(layoutJson) : [];
         CellPaint Plain(string layer, int x, int z) =>
             images.TryGetValue((layer, x, z), out var image) ? plain with { Image = image } : plain;
-        if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain);
+        if (shapeTheme.Count == 0) return new MapPaint(named, frames, Plain) { Waters = waters };
 
         // A theme saying its edges are the ground's is composed against the map default, which is the board's
         // own answer to what its landmass looks like where it stops. Composed here rather than stored
@@ -69,7 +70,8 @@ public static class TerrainThemeScope
             return new CellPaint(TerrainTheme.OverGround(theme.Theme, mapDefault), owner.Image,
                 madeOf.Contains((layer, owner.Shape)) ? null : rules, theme.Name, stood);
         }
-        return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z));
+        return new MapPaint(named, frames, (layer, x, z) => Painted(cellToShape.GetValueOrDefault((layer, x, z)) ?? [], layer, x, z))
+            { Waters = waters };
 
         static HashSet<(string Layer, string Shape)> MadeOfMaterial(SketchLayout? layout) =>
             [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes.Where(shape => MaterialOf(shape) is not null)
@@ -111,7 +113,8 @@ public static class TerrainThemeScope
     /// cells beside the modifier or the place of <paramref name="places"/> it names. A rule switched off, or one
     /// whose material will not read, is left out; a layout stating none answers null.</summary>
     public static IReadOnlyList<PaintRule>? RulesOf(SketchLayout? layout,
-                                                    IReadOnlyDictionary<string, MaskArea>? places = null)
+                                                    IReadOnlyDictionary<string, MaskArea>? places = null,
+                                                    ICollection<WetCells>? waters = null)
     {
         if (layout?.Paint is not { Count: > 0 } stated) return null;
         var rules = new List<PaintRule>();
@@ -124,7 +127,13 @@ public static class TerrainThemeScope
             List<Mask> masks = [new DepthMask(Math.Max(1, rule.Depth ?? 1))];
             if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
             if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
-            if (rule.Near is { } near
+            if (rule.Near is { Fluid: { Length: > 0 } fluid } wet)
+            {
+                var water = new WetCells(fluid, Math.Max(0, wet.Width), []);
+                waters?.Add(water);
+                masks.Add(new CellsMask(water.Cells));
+            }
+            else if (rule.Near is { } near
                 && CellsNear(layout, near, places ?? new Dictionary<string, MaskArea>()) is { } cells)
                 masks.Add(new CellsMask(cells));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));

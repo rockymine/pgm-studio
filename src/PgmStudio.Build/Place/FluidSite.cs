@@ -22,24 +22,25 @@ public sealed class FluidSite
     private readonly IReadOnlyList<Frame> others;
     private readonly IReadOnlyDictionary<Column, int> depths;
     private readonly IReadOnlyDictionary<Column, int> ground;
-    private readonly GroundClaims.LayerClaims claims;
 
-    private FluidSite(BuildSite site, Piece piece, FluidProp fluid)
+    private readonly HashSet<Column> painted;
+
+    private FluidSite(BuildSite site, DressingContext context, Piece piece, FluidProp fluid)
     {
-        (this.site, this.fluid, context) = (site, fluid, site.Dressing.Context);
+        (this.site, this.fluid, this.context) = (site, fluid, context);
         Frame Carry(Piece copy) => fluid.ToFrame().Inverse().Then(copy.Placement.Frame);
         carry = Carry(piece);
         others = [.. site.Map.Pieces.Where(copy => copy.Id.Identity == piece.Id.Identity && copy.Id != piece.Id).Select(Carry)];
         depths = Drawn(fluid);
         ground = context.GroundFor(fluid);
-        claims = site.Dressing.Claims(fluid);
+        painted = [.. site.Map.Options.Paint.Waters.SelectMany(water => water.Cells)];
     }
 
     /// <summary>What a drawn fluid is built from here, or null where it finds no column.</summary>
     public static FluidSettings? Of(BuildSite site, Piece piece, FluidProp fluid)
     {
-        var here = new FluidSite(site, piece, fluid);
-        var (columns, dry) = fluid.Shape == FluidShape.Basin ? (here.Basin(), []) : here.Dug();
+        var here = new FluidSite(site, site.Dressing.Context, piece, fluid);
+        var (columns, dry) = here.Water();
         if (columns.Count == 0 && dry.Count == 0) return null;
         var shore = here.Shore(fluid.Shape == FluidShape.Basin ? here.BankOf(columns, (x, z) => (x, z)) : fluid.Shape == FluidShape.Pool
             ? FluidBed.PoolShoreCells(fluid.Points, fluid.Shore, fluid.Edge, fluid.ShoreWander, fluid.Seed)
@@ -49,10 +50,17 @@ public sealed class FluidSite
             (x, z) => frame.ToMap((x, z)) is var at ? site.Around.SampleOf(at.X, at.Z) : default, [], dry);
     }
 
+    /// <summary>The map columns one copy of a drawn fluid fills, read ahead of its placing.</summary>
+    public static IEnumerable<Column> Wet(BuildSite site, DressingContext context, Piece piece, FluidProp fluid)
+    {
+        var here = new FluidSite(site, context, piece, fluid);
+        return here.Water().Columns.Where(column => column.Floor <= column.Line).Select(column => here.carry.ToMap(column.At));
+    }
+
     /// <summary>What the water of the modifier stack is built from, a body for each bed.</summary>
     public static FluidSettings Of(BuildSite site, Piece piece, StackedWater water)
     {
-        var here = new FluidSite(site, piece, Plain);
+        var here = new FluidSite(site, site.Dressing.Context, piece, Plain);
         var taken = new HashSet<Column>();
         var bodies = new List<FluidBody>();
         foreach (var body in water.Columns.GroupBy(column => water.Beds?.ContainsKey(column.Value.Body) == true ? column.Value.Body : null).OrderBy(body => body.Key, StringComparer.Ordinal))
@@ -111,6 +119,9 @@ public sealed class FluidSite
         return at => (int)lines[StationOf(at)];
     }
 
+    private (IReadOnlyList<FluidColumn> Columns, IReadOnlyList<Column> Dry) Water() =>
+        fluid.Shape == FluidShape.Basin ? (Basin(), []) : Dug();
+
     private IReadOnlyList<FluidColumn> Basin() => fluid.Level is not { } level ? []
         : Flooded(depths.Keys, _ => (int)Math.Floor(level));
 
@@ -121,21 +132,25 @@ public sealed class FluidSite
            let line = lineAt(at)
            let map = carry.ToMap(at)
            where top is not null && Pours(map, top.Value, line)
-           select new FluidColumn(at, top.Value, line, context.OpenToFluid(map.X, map.Z) ? top : null),
+           select new FluidColumn(at, top.Value, line, context.OpenToFluid(map.X, map.Z) && !painted.Contains(map) ? top : null),
     ];
 
     private IEnumerable<Column> BankOf(IEnumerable<FluidColumn> flooded, Func<int, int, Column> sampleOf) =>
         FluidBed.BasinShoreCells(flooded.Select(column => column.At).ToHashSet(), fluid.Shore, fluid.ShoreWander, fluid.Seed, sampleOf);
 
-    private IReadOnlyList<ColumnCourse> Shore(IEnumerable<Column> cells) =>
-    [
-        .. from at in cells
+    private IReadOnlyList<ColumnCourse> Shore(IEnumerable<Column> cells)
+    {
+        var claims = site.Dressing.Claims(fluid);
+        return
+        [
+            .. from at in cells
            let map = carry.ToMap(at)
-           where context.OpenToFluid(map.X, map.Z) && !claims.Holds(map.X, map.Z)
+           where context.OpenToFluid(map.X, map.Z) && !claims.Holds(map.X, map.Z) && !painted.Contains(map)
            let top = GroundAt(at, least: 0)
            where top is not null && !WetInAnother(map, top.Value) && Cover.BlockOver(site.World, map.X, top.Value, map.Z).Id != fluid.FluidBlock
-           select new ColumnCourse(at, top.Value),
-    ];
+               select new ColumnCourse(at, top.Value),
+        ];
+    }
 
     private bool WetInAnother(Column map, int top) =>
         (fluid.Shape != FluidShape.Basin || top < fluid.Level) && others.Any(other => depths.ContainsKey(other.ToLocal(map)));

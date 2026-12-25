@@ -50,19 +50,23 @@ public static class LayoutFields
             layout => [new("themes", layout.Themes is { Count: > 0 } || layout.Modifiers is { Count: > 0 } || Props(layout).Any() ? layout : null, "the layout")],
             MustState: true);
 
-    /// <summary>What a paint rule held to a modifier or a place names.</summary>
+    /// <summary>What a paint rule held to a modifier, a place or a fluid names.</summary>
     public static IReadOnlyList<FieldRow<PlacedPaint>> Near { get; } =
     [
         new FieldRow<PlacedPaint, double?>(Layout, "paint[].near", "names", TerrainThemeRules.HeldToNothing, Severity.Complaint,
             new NumberIn("names", Least: 1, Most: 1),
-            paint => Held(paint, "", near => (double?)((near.Modifier is { Length: > 0 } ? 1 : 0) + (near.Place is { Length: > 0 } ? 1 : 0))),
-            Reason: "`near` takes one modifier or one place"),
+            paint => Held(paint, "", near => (double?)((near.Modifier is { Length: > 0 } ? 1 : 0) + (near.Place is { Length: > 0 } ? 1 : 0) + (near.Fluid is { Length: > 0 } ? 1 : 0))),
+            Reason: "`near` takes one modifier, place or fluid"),
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.modifier", "modifier", TerrainThemeRules.HeldToNothing, Severity.Complaint,
             new StatedId(), paint => Held(paint, ".modifier", near => near.Place is not { Length: > 0 } ? near.Modifier : null),
             Ids: paint => (paint.Layout.Modifiers ?? []).Select(modifier => modifier.Id).ToHashSet(StringComparer.Ordinal)),
         new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.place", "place", TerrainThemeRules.HeldToNothing, Severity.Complaint,
             new StatedId("map"), paint => Held(paint, ".place", near => near.Modifier is not { Length: > 0 } ? near.Place : null),
             Ids: paint => paint.Places),
+        new FieldRow<PlacedPaint, string?>(Layout, "paint[].near.fluid", "fluid", TerrainThemeRules.HeldToNothing, Severity.Complaint,
+            new StatedId(), paint => Held(paint, ".fluid", near => near.Fluid),
+            Ids: paint => Props(paint.Layout).Where(prop => Text(prop, "kind") == "fluid").Select(prop => Text(prop, "id"))
+                .OfType<string>().ToHashSet(StringComparer.Ordinal)),
     ];
 
     /// <summary>Every shape of a layout with the path to it.</summary>

@@ -1,0 +1,36 @@
+using PgmStudio.Build.Builder;
+using PgmStudio.Geom;
+using PgmStudio.Intent;
+
+namespace PgmStudio.Export.Tests;
+
+public sealed class WaterPaintWorldTests
+{
+    private const string Layout =
+        """
+        {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
+         "modifiers":[{"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"kind":"ellipse","at":[-10,0],"rx":9,"rz":9}],"mirror":false}}],
+         "paint":[{"id":"lay","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":WIDTH}}],
+         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"shore":0,"points":[[-22,-12],[2,-12],[2,12],[-22,12]]}]},
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
+        """;
+
+    private const int Cobble = 4, Water = 9;
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(2)]
+    public async Task A_rule_on_a_fluid_paints_the_ground_under_its_water_and_as_far_round_it_as_it_states(int width)
+    {
+        var built = BuiltWorlds.Of(Layout.Replace("WIDTH", $"{width}"), new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        var wet = ground.Keys.Where(cell => Enumerable.Range(ground[cell], 8).Any(y => built.World.GetBlock(cell.X, y, cell.Z).Id == Water)).ToList();
+        var wanted = ground.Keys.Where(cell => wet.Any(at => at.DistanceTo(cell) <= width)).ToHashSet();
+        var painted = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id == Cobble).ToHashSet();
+
+        await Assert.That(wet).IsNotEmpty();
+        await Assert.That(painted).IsEquivalentTo(wanted);
+    }
+}
