@@ -20,7 +20,6 @@ using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
 using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Paint;
-using PgmStudio.Build.Scan;
 using PgmStudio.World;
 using PgmStudio.Render.Isometric;
 
@@ -360,7 +359,7 @@ internal sealed class SectionReadEndpoint(MapRepository repo, MapReader reader, 
     {
         if (Plane(read) is not { } plane) return null;
         var every = OptionalInt("every") is { } asked ? Math.Clamp(asked, 1, 8) : 1;
-        return SectionText.Render(read.Built.World, read.Built.Provenance, read.Built.Surface, read.Built.Columns,
+        return SectionText.Render(read.Built.World, read.Built.Provenance, read.Built.GroundLeft(), read.Built.Columns,
             LayoutText.GroundId, plane.Axis, OptionalInt("from") ?? -64, OptionalInt("to") ?? 64, plane.At,
             OptionalInt("ymin"), OptionalInt("ymax"), OptionalInt("depth") ?? 0, every);
     }
@@ -390,10 +389,10 @@ internal sealed class HeightmapReadEndpoint(MapRepository repo, MapReader reader
 
     protected override string? Text(BuiltRead read)
     {
+        var surface = read.Built.GroundLeft();
         var every = OptionalInt("every") is { } asked
-            ? Math.Clamp(asked, 1, 8) : GridReads.DefaultEvery(read.Built.Surface);
-        return HeightmapText.Render(read.Built.Surface, read.Built.Provenance,
-                                    GridReads.Markers(read.Map), every);
+            ? Math.Clamp(asked, 1, 8) : GridReads.DefaultEvery(surface);
+        return HeightmapText.Render(surface, read.Built.Provenance, GridReads.Markers(read.Map), every);
     }
 }
 
@@ -630,7 +629,7 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
         }
 
         var every = Query<int?>("every", isRequired: false) is { } asked ? Math.Clamp(asked, 1, 8) : 1;
-        var grid = SlopeGrid.Build(read.Built.Surface, every);
+        var grid = SlopeGrid.Build(read.Built.GroundLeft(), every);
         if (grid is null)
         {
             await Refusals.WriteAsync(HttpContext, 422, "nothing to grade",
@@ -641,7 +640,7 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, SlopeGrid.Render(grid), ct);
+            await TextAnswer.WriteAsync(HttpContext, SlopeGrid.Render(grid, read.Built.Provenance), ct);
             return;
         }
 

@@ -2,7 +2,7 @@ using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Pgm;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Scan;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Export;
 
@@ -24,7 +24,7 @@ public static class BridgeableColumns
                 var floor = BlockRead.Of(world, x, 0, z);
                 if (floor.IsAir) continue;
                 y0.Add((x, z));
-                if (FeatureExtractors.IsFloorMark(floor.Id)) marks.Add((x, z));
+                if (BlockGroups.IsFloorMark(floor.Id)) marks.Add((x, z));
             }
         }
         return Editability.Compute(doc, y0, over, floorMarks: marks);

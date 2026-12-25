@@ -1,7 +1,7 @@
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Minecraft.Anvil;
 
-namespace PgmStudio.Build.Scan;
+namespace PgmStudio.Analysis.Scan;
 
 /// <summary>A surface-scan cell: the chosen block of a column at world (x,z).</summary>
 public readonly record struct SurfaceBlock(int WorldX, int WorldZ, int WorldY, int BlockId, int BlockData);
@@ -15,7 +15,7 @@ public static class SurfaceExtractors
 
     private static readonly HashSet<int> DefaultBaseExclude = [Blocks.PistonMoving];
 
-    /// <summary>What is never ground on any map; glass is a marker only at the world floor, see <see cref="FloorMarkerIds"/>.</summary>
+    /// <summary>What is never ground on any map; glass is a marker only at the world floor, see <see cref="BlockGroups.FloorMarkerIds"/>.</summary>
     public static readonly IReadOnlySet<int> CleanBaseExclude = new HashSet<int>(Blocks.Ids(BlockTag.Liquid))
     {
         36,                                 // piston_moving_piece (the existing Base default)
@@ -23,13 +23,6 @@ public static class SurfaceExtractors
         55, 75, 76, 131, 132,               // redstone wire, redstone torch (off/on), tripwire hook, tripwire (string)
         30,                                 // cobweb
     };
-
-    /// <summary>Blocks that mark a build region where they lie on the world floor, and are ground anywhere higher.</summary>
-    public static readonly IReadOnlySet<int> FloorMarkerIds = new HashSet<int>(Water) { Blocks.StainedGlass };
-
-    /// <summary>The highest Y a <see cref="FloorMarkerIds"/> block counts as a marker. A marker sheet spans the
-    /// single floor layer, which maps write as a cuboid <c>y = 0..1</c>.</summary>
-    public const int FloorMarkerMaxY = 1;
 
     /// <summary>The Base extractor with the cleaned-base noise exclusion (<see cref="CleanBaseExclude"/>) —
     /// the detection layer for new-map authoring. Carries per-cell <c>WorldY</c> for the
@@ -73,7 +66,7 @@ public static class SurfaceExtractors
                     {
                         int id = ids[(y << 8) | col];
                         if (id == 0 || exclude.Contains(id)) return false;
-                        if (y <= FloorMarkerMaxY && FloorMarkerIds.Contains(id)) return false;   // build-region marker
+                        if (BlockGroups.IsFloorMarker(id, y)) return false;
                         return !erased.Erases(worldX, y, worldZ, id, data[(y << 8) | col]);
                     }
 

@@ -1,11 +1,10 @@
-using PgmStudio.Build.Reading;
 using PgmStudio.Measures;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
-namespace PgmStudio.Build.Scan;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>
 /// One layer of a built world, as a world of its own: the blocks a named sketch layer laid down, and

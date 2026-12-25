@@ -49,6 +49,16 @@ public sealed record BuiltWorld(
     /// <summary>The first air course over the ground of each column, pieces left out.</summary>
     public IReadOnlyDictionary<Column, int> Surface => Ground ?? Empty;
 
+    /// <summary>The course over what is left of each column's drawn ground (<see cref="HeightDifference.LeftOf(Space, Column)"/>), a column cut away left out.</summary>
+    public IReadOnlyDictionary<Column, int> GroundLeft()
+    {
+        var space = new Space(Provenance, World, Surface: Surface);
+        var left = new Dictionary<Column, int>(Surface.Count);
+        foreach (var column in Surface.Keys)
+            if (HeightDifference.LeftOf(space, column) is { } course) left[column] = course;
+        return left;
+    }
+
     private static readonly IReadOnlyDictionary<Column, int> Empty =
         new Dictionary<Column, int>();
 

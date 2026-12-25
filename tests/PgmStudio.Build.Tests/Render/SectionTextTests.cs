@@ -1,3 +1,4 @@
+using PgmStudio.Tests;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
@@ -72,6 +73,23 @@ public sealed class SectionTextTests
 
         var key = text!.Split('\n').First(line => line.StartsWith("KEY"));
         await Assert.That(key).Contains("L storey");
+    }
+
+    [Test]
+    public async Task A_floor_laid_into_the_drawn_ground_prints_as_the_house_that_laid_it()
+    {
+        var world = new VoxelWorld();
+        var record = new WorldProvenance();
+        record.Lay(10, 0, 0, 4);
+        record.Lay(10, 0, 4, 4, new PieceId("house", "barn", 0));
+        for (var y = 0; y <= 4; y++) world.SetBlock(10, y, 0, Blocks.Stone);
+        var surface = new Dictionary<Column, int> { [(10, 0)] = 5 };
+
+        var text = SectionText.Render(world, record, surface, columns: null, groundLayer: "ground",
+            SectionAxis.AlongX, from: 10, to: 10, at: 0, yMin: 3, yMax: 4, depth: 0, every: 1);
+
+        await Assert.That(RowFor(text!, 4, highest: 4)).IsEqualTo(SectionText.House.ToString());
+        await Assert.That(RowFor(text!, 3, highest: 4)).IsEqualTo(SectionText.Ground.ToString());
     }
 
     /// <summary>The glyphs of the row drawn for <paramref name="y"/>, with its label stripped off — rows are

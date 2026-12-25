@@ -23,8 +23,3 @@ src/PgmStudio.Build/Render/SurfaceReport.cs	-	1
 src/PgmStudio.Build/Render/TextGrid.cs	-	1
 src/PgmStudio.Build/Render/Transect.cs	-	1
 src/PgmStudio.Build/Render/WorldReadCatalog.cs	-	1
-src/PgmStudio.Build/Scan/FeatureExtractors.cs	-	1
-src/PgmStudio.Build/Scan/LaidColumns.cs	-	1
-src/PgmStudio.Build/Scan/MonumentSliceExtractor.cs	-	1
-src/PgmStudio.Build/Scan/SurfaceExtractors.cs	-	1
-src/PgmStudio.Build/Scan/WorldLayer.cs	-	1

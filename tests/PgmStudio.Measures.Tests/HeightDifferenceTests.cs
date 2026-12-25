@@ -143,4 +143,71 @@ public class HeightDifferenceTests
 
         await Assert.That(HeightDifference.Floating(record, 1, PieceKinds.Objectives).Keys).IsEquivalentTo(new Column[] { (1, 0) });
     }
+
+    /// <summary>Four columns of ground drawn up to course 10: a lava basin, a thing sunk into it, ground hung overhead and a cut.</summary>
+    private static Space Drawn()
+    {
+        var record = new WorldProvenance();
+        var world = new VoxelWorld();
+        for (var x = 0; x < 3; x++) record.Lay(x, 0, 0, 9);
+        record.Lay(3, 0, 0, 4);
+        record.Lay(0, 0, 8, 9, new PieceId("fluid", "lava", 0));
+        record.Lay(1, 0, 7, 9, new PieceId("object", "teeth", 0));
+        record.Lay(2, 0, 30, 32, new PieceId("shape", "moon", 0));
+        foreach (var (cell, courses) in record.Every.Select(entry => (entry.Cell, entry.Held.Courses)))
+            for (var y = courses.Lowest; y <= courses.Highest; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone);
+        world.SetBlock(0, 9, 0, Blocks.StationaryLava);
+        return new Space(record, world, Surface: Enumerable.Range(0, 4).ToDictionary(x => new Column(x, 0), _ => 10));
+    }
+
+    [Test]
+    [Arguments(0, 9)]
+    [Arguments(1, 10)]
+    [Arguments(2, 10)]
+    [Arguments(3, 5)]
+    public async Task The_ground_left_is_a_fluids_bed_a_sunk_things_course_and_nothing_overhead(int x, int course)
+        => await Assert.That(HeightDifference.LeftOf(Drawn(), new Column(x, 0))).IsEqualTo(course);
+
+    [Test]
+    public async Task A_line_walks_under_ground_that_hangs_overhead()
+    {
+        List<Column> line = [new(1, 0), new(2, 0), new(3, 0)];
+        await Assert.That(HeightDifference.StandingAlong(Drawn(), line)).IsEquivalentTo(new int?[] { 10, 10, 5 });
+    }
+
+    /// <summary>A line over a bank at course 10, a bed at course 4 under water, and a second bank, with one thing laid.</summary>
+    private static int?[] Walked(int floor, int top, params int[] under)
+    {
+        var record = new WorldProvenance();
+        var world = new VoxelWorld();
+        var laid = new Dictionary<Column, CourseSet>();
+        for (var x = 0; x < 4; x++)
+        {
+            var course = x is 1 or 2 ? 4 : 10;
+            record.Lay(x, 0, 0, course - 1);
+            var held = CourseSet.Span(0, course - 1);
+            if (under.Contains(x))
+            {
+                record.Lay(x, 0, floor, top, new PieceId("object", "deck", 0));
+                held = held.Union(CourseSet.Span(floor, top));
+            }
+            foreach (var y in held.Courses()) world.SetBlock(x, y, 0, Blocks.Stone);
+            laid[new Column(x, 0)] = held;
+        }
+        var surface = Enumerable.Range(0, 4).ToDictionary(x => new Column(x, 0), x => x is 1 or 2 ? 4 : 10);
+        var line = Enumerable.Range(0, 4).Select(x => new Column(x, 0)).ToList();
+        return [.. HeightDifference.StandingAlong(new Space(record, world, Surface: surface), line, laid)];
+    }
+
+    [Test]
+    public async Task A_line_walks_over_a_deck_that_it_can_step_onto()
+        => await Assert.That(Walked(10, 10, 1, 2)).IsEquivalentTo(new int?[] { 10, 11, 11, 10 });
+
+    [Test]
+    public async Task A_line_passes_under_a_thing_it_cannot_step_onto()
+        => await Assert.That(Walked(30, 32, 1, 2)).IsEquivalentTo(new int?[] { 10, 4, 4, 10 });
+
+    [Test]
+    public async Task A_line_meets_a_wall_laid_on_the_ground_at_its_top()
+        => await Assert.That(Walked(10, 15, 3)).IsEquivalentTo(new int?[] { 10, 4, 4, 16 });
 }

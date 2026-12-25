@@ -36,7 +36,7 @@ public sealed class Readings : IDebtFamily
     private static readonly Pattern ByHand = new(CodeShape.BlockByHand, ["src"], [".cs"], 
         new(@"\bGetBlock\b|\.Chunks\b(?!\.Keys)|\bAnvilRegion\.(?:Sections|Blocks|FullVolume)\b|\bRegionScan\.Read\b"),
         [$"{Measures}/Cover/BlockRead.cs", $"{Measures}/Extent/Contents.cs", "src/PgmStudio.Build/Place/Laying.cs"],
-        ["src/PgmStudio.Minecraft/Anvil", "src/PgmStudio.World/Commit", "src/PgmStudio.Render"]);
+        ["src/PgmStudio.Minecraft/Anvil", "src/PgmStudio.World/Commit", "src/PgmStudio.Render", "src/PgmStudio.Analysis/Scan"]);
 
     /// <inheritdoc/>
     public string Name => "readings";
