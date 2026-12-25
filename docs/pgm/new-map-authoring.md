@@ -181,7 +181,8 @@ the inline `<monument><block>` (`MapParser.ResolveMonument`).
 **A wool's `monument` is a region reference, and the region is not always a bare block.** The corpus points
 it at a `union` of the blocks a team may score at, at a `mirror` of another team's, and at a `translate`;
 `MapParser.BlockOf` walks all four to the position they name — the first block a composite holds, and the
-reflected or offset one for a transform, through `Geom.Reflection`, the one place that formula stands. A
+reflected or offset one for a transform, through `Geom.HalfPlane.Image`, the one place that formula stands.
+A mirrored `<block>` is placed by the image of its centre. A
 reference that names no block at all resolves to **nothing**, which the caller reports as a reference the
 document cannot answer; it must never become a monument at `0,0,0`, because the origin is a real block
 somewhere and every check downstream then measures it.
