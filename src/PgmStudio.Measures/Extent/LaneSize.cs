@@ -37,7 +37,7 @@ public static class LaneSizes
         var room = island.Except(all).Except(closed).Reached(lane.Edges.Select(edge => edge.Outside));
         var begins = Begins(space, lane, Columns.Of(entered.Select(edge => edge.Inside)));
         var far = begins ?? Columns.Of([lane.Columns.MaxBy(door.DistanceTo)]);
-        var way = Cells.ShortestWay(far, door, lane.Columns);
+        var way = lane.Columns.ShortestWay(far, door);
         var others = all.Except(lane.Columns);
         var ground = island.Except(others).Except(closed).Filled();
         bool Closes(StraightCut cut) =>

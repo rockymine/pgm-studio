@@ -1,5 +1,6 @@
 using PgmStudio.Build.Composition;
 using PgmStudio.Geom;
+using PgmStudio.Tests;
 
 namespace PgmStudio.Pgm.Tests.Shapes;
 
@@ -35,7 +36,7 @@ public sealed class CompoundMirrorTests
         var cells = Columns.Of(compound.Rects.Select(piece => piece.Rect).ToList());
         await Assert.That(Overlaps(compound)).IsEqualTo(0);                         // pieces tile without overlap
         await Assert.That(cells.Components().Count).IsEqualTo(1);
-        await Assert.That(Cells.HasDiagonalPinch(cells)).IsFalse();            // edge-aligned joins only (§3)
+        await Assert.That(BoardTestSupport.HasDiagonalPinch(cells)).IsFalse();            // edge-aligned joins only (§3)
     }
 
     [Test]

@@ -51,12 +51,12 @@ public sealed class StraightCutTests
     public async Task The_shortest_way_goes_round_a_gap_and_cuts_no_corner()
     {
         var land = Rect(0, 0, 7, 5).Except(Rect(3, 0, 1, 4));
-        var way = Cells.ShortestWay(Columns.Of([new Column(0, 0)]), Columns.Of([new Column(6, 0)]), land);
+        var way = land.ShortestWay(Columns.Of([new Column(0, 0)]), Columns.Of([new Column(6, 0)]));
 
         await Assert.That(way[0]).IsEqualTo(new Column(0, 0));
         await Assert.That(way[^1]).IsEqualTo(new Column(6, 0));
         await Assert.That(way).Contains(new Column(2, 4)).And.Contains(new Column(3, 4)).And.Contains(new Column(4, 4));
-        await Assert.That(Cells.ShortestWay(Columns.Of([new Column(0, 0)]), Columns.Of([new Column(6, 0)]), land.Except(Rect(3, 4, 1, 1)))).IsEmpty();
+        await Assert.That(land.Except(Rect(3, 4, 1, 1)).ShortestWay(Columns.Of([new Column(0, 0)]), Columns.Of([new Column(6, 0)]))).IsEmpty();
     }
 
     [Test]

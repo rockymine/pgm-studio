@@ -45,7 +45,7 @@ public static class WoolLane
         var filled = island.Filled();
         var elsewhere = others.Intersect(filled);
         if (elsewhere.IsEmpty && filled.Squares(Widest / cell + 1).IsEmpty) return [island.Except(room)];
-        var way = Cells.ShortestWay(fronts, room, island).Where(column => !room.Contains(column)).ToList();
+        var way = island.ShortestWay(fronts, room).Where(column => !room.Contains(column)).ToList();
         if (way.Count == 0) return [];
         if (!elsewhere.IsEmpty) elsewhere = elsewhere.Union(fronts);
 

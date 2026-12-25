@@ -335,9 +335,8 @@ layout as the board that shows the over-warning is gone. They build on
   so it either has the depth for a yard or states a footprint small enough to open one.
 
 - **G127 — The flow graph: junctions, lanes and climbs on the unioned footprint.** `WayGround` measures the
-  ground both sides walk (`shared attack way`) and the ground no way covers (`ground off ways`). `Cells.WaysRound`,
-  `Cells.RayCut` and `Cells.MinVertexCut` answer the ways round a hole. Open is the substrate it was designed to stand on,
-  solved and never built:
+  ground both sides walk (`shared attack way`) and the ground no way covers (`ground off ways`). No read
+  answers the ways round a hole. Open is the substrate the measure was designed to stand on, solved and never built:
 
   > **Junction regions (hubs)** are computed on the **unioned island footprint**, so how the author cut
   > the plan into pieces cannot change the result. Every access **mouth** — a land interface or a bridge
