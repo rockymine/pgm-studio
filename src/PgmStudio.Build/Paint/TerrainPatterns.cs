@@ -354,8 +354,8 @@ public sealed record WallDiagonalMaterial(IReadOnlyList<WallStripe> Runs, int Sl
     public override int GetHashCode() => HashCode.Combine(MaterialHash.Of(Runs), Slope);
 }
 
-/// <summary>A wall frame: <paramref name="Edge"/> on <paramref name="Thickness"/> top and bottom courses and corners of
-/// <paramref name="Angle"/> degrees or more, <paramref name="Fill"/> between.</summary>
+/// <summary><paramref name="Edge"/> frames <paramref name="Fill"/> on <paramref name="Thickness"/> top and bottom courses and corners from
+/// <paramref name="Angle"/> degrees; round walls have no corners, low walls are all edge.</summary>
 public sealed record WallFrameMaterial(TerrainMaterial Edge, TerrainMaterial Fill, int Angle = 45,
                                        int Thickness = 1) : TerrainMaterial
 {

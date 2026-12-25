@@ -1387,7 +1387,7 @@ edit does. They run in this order:
 
 - **`fix single blocks`.** A column standing a block or more above three of its neighbours is cut to the
   highest of the three lower ones, and one a block or more below three of them is filled to the lowest of the
-  three higher ones, over the whole board at once and twice over (`Geom.SingleBlocks`). A column on the
+  three higher ones, over the whole board at once and twice over (`Build.Solve.SingleBlocks`). A column on the
   board's outline has three neighbours and is judged against those; a corner, with two, is not judged. It takes
   the holes, lone blocks, spur tips and indents, the knobs along the outline, and the ends of a ridge
   or trench one block wide, and leaves every shape two blocks wide or wider. It leaves terrace edges a little
@@ -1397,20 +1397,20 @@ edit does. They run in this order:
   takes any raised arm under 3 blocks wide off its slice; the ground at or below each height is then grown and
   shrunk back, which fills any sunk arm as narrow. Every slice is smoothed by the same 3×3 square, so each still
   sits inside the one under it and the result is a ground again: grayscale opening, then closing
-  (`Geom.ContourSmoothing`). The slices are smoothed whole, held ground among them, and only a column
+  (`Build.Solve.ContourSmoothing`). The slices are smoothed whole, held ground among them, and only a column
   the fixes may move takes its smoothed top: putting held ground back between the steps cuts new single blocks
   along its edges. A column off the board is no neighbour, so the outline is never an edge to shrink from. It takes the fingers,
   gullies, ridges and trenches one or two blocks wide, and it too leaves the height lines it smooths straighter.
 - **`fix walls`.** A wall is a step of 6 blocks or more between two columns the fixes may move: a face a hill
   breaks into, which an author smears up and down by hand. Within 4 columns of one, every step taller than 2 settles a
   block at a time, its foot rising and, where it is still 4 or more, its top cut, pass after pass until none there is
-  taller than 2 (`Geom.SteepWalls`). More is filled than cut, so the face becomes steps of one and two
+  taller than 2 (`Build.Solve.SteepWalls`). More is filled than cut, so the face becomes steps of one and two
   leaning out over its foot. A wall a held shape stands for, a level place's or a cliff's, is left, and so is a lower
   step on a slope.
 - **`fix corners`.** Where two straight edges of a height line meet square, the corner is cut a block if it points
   out of the ground at or above that height and filled a block if it points into it: the corner column and the first
   column along each edge drop to the height line under it, or rise onto it. A corner counts where its shorter edge
-  runs straight for 3 blocks and its longer for 4 (`Geom.RightAngles`), the size an author marks a right
+  runs straight for 3 blocks and its longer for 4 (`Build.Solve.RightAngles`), the size an author marks a right
   angle from; the square the contour fix smooths by leaves such corners behind.
 - **`fix single blocks #2`.** The first fix again, over the single blocks a cut corner leaves.
 - **`fix creases`.** A crease is where two staircases running down a slope side by side stand a block apart: a
@@ -1418,26 +1418,26 @@ edit does. They run in this order:
   side stands exactly a block lower. It reads worst where a staircase beside it is wide, its rows repeating the
   crease's own steps; where one repeats for 3 rows or more, the lower half of the crease is jogged, the first row of
   the lower staircase rising onto the crease's height, so the straight line splits into two offset halves. It runs
-  twice over, so a half still 4 long splits again (`Geom.StaircaseCreases`). A crease between narrow
+  twice over, so a half still 4 long splits again (`Build.Solve.StaircaseCreases`). A crease between narrow
   staircases, treads of one or two among lines of different lengths, is left: it reads as a slope.
 - **`fix staircases`.** A staircase whose rows repeat the same steps for 6 rows or more side by side reads as a
   block of stairs. Its steps slide a block downhill in blobs about 4 blocks across, wherever a smooth noise field over
   the columns stands at or over one half, so the rows stop repeating each other: the column at the foot of a riser one
-  block high rises onto the step (`Geom.StaircaseSmear`). The field depends on the column alone, so the
+  block high rises onto the step (`Build.Solve.StaircaseSmear`). The field depends on the column alone, so the
   same ground smears alike every build.
 - **`fix corners #2`.** The corners again, over the right angles a slid blob leaves at its sides.
 - **`fix step edges`.** Where a step's edge runs straight along an axis for 8 blocks or more, pieces of it 3 to 5
   blocks long move a block downhill, with gaps of 2 to 4 between them: over a riser one block high the ground below
   rises onto the step, and over a taller riser the step is cut back a block, since rising there only makes a taller
   face. Where the pieces fall is hashed from the edge and from how many times the fix ran before, so neighbouring steps
-  are staggered (`Geom.StepEdges`).
+  are staggered (`Build.Solve.StepEdges`).
 - **`fix corners #3`.** The corners again, over the right angles a moved piece leaves.
 - **`fix edge strips`.** Where the board's outermost column and the one inside it stand level and climb along the
   edge together, each riser runs straight across both: a face two blocks wide, the edge's version of the even stairs.
   At each the upper step gives way: on a step of 4 rows or more both columns drop a block over half of it, at most 5,
   and the inner column of the row after, which moves the riser along the edge; on a shorter step the inner column of
   its first row drops, which sets the riser back behind the outline. A riser of one block before a step of one row is
-  a slope and stays, and nothing is raised (`Geom.EdgeStrips`). The edge is a column beside one off the
+  a slope and stays, and nothing is raised (`Build.Solve.EdgeStrips`). The edge is a column beside one off the
   surface.
 - **`fix single blocks on lines`.** The first fix's evening once more, reaching held lines as well: it takes the
   single blocks the passes before it left and those a crest's end, a road's band or a cliff's foot leaves, which an

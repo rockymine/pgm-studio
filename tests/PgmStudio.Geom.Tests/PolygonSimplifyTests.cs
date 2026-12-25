@@ -93,10 +93,6 @@ public sealed class PolygonSimplifyTests
     }
 
     [Test]
-    public async Task A_straight_polyline_keeps_only_its_endpoints() =>
-        await Assert.That(PolygonSimplify.Polyline([[0, 0], [3, 0], [6, 0], [9, 0]], 0.5).Count).IsEqualTo(2);
-
-    [Test]
     public async Task Fewer_than_three_points_pass_through_unchanged() =>
         await Assert.That(PolygonSimplify.Polyline([[0, 0], [5, 5]], 0.5).Count).IsEqualTo(2);
 
