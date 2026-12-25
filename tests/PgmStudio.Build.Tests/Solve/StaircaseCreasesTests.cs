@@ -29,7 +29,7 @@ public sealed class StaircaseCreasesTests
     [Test]
     public async Task Two_wide_staircases_a_block_apart_meet_in_one_crease_as_long_as_the_slope()
     {
-        var creases = StaircaseCreases.Find(Offset());
+        var creases = StaircaseCreases.Of(Offset());
         await Assert.That(creases.Count).IsEqualTo(1);
         await Assert.That(creases[0].Cells.Count).IsEqualTo(12);
         await Assert.That(creases[0].Cells.All(cell => cell.X == 4)).IsTrue();
@@ -40,11 +40,11 @@ public sealed class StaircaseCreasesTests
     public async Task The_lower_staircase_rises_a_block_beside_the_lower_half_and_the_crease_gets_shorter()
     {
         var tops = Offset();
-        var moved = StaircaseCreases.Jog(tops, _ => true);
+        var moved = EdgeShift.OfCreases(tops, _ => true);
         await Assert.That(moved).IsNotEmpty();
         foreach (var (cell, top) in moved) await Assert.That(top).IsEqualTo(tops[cell] + 1);
         await Assert.That(moved.Keys.All(cell => cell.X >= 5)).IsTrue();
-        var longest = StaircaseCreases.Find(Applied(tops, moved)).Select(crease => crease.Cells.Count).DefaultIfEmpty(0).Max();
+        var longest = StaircaseCreases.Of(Applied(tops, moved)).Select(crease => crease.Cells.Count).DefaultIfEmpty(0).Max();
         await Assert.That(longest).IsLessThan(12);
     }
 
@@ -52,21 +52,21 @@ public sealed class StaircaseCreasesTests
     public async Task Creases_between_narrow_staircases_are_left_as_they_stand()
     {
         var narrow = Ground(12, 12, (x, z) => 30 - z - x / 2 % 2);
-        await Assert.That(StaircaseCreases.Find(narrow)).IsNotEmpty();
-        await Assert.That(StaircaseCreases.Jog(narrow, _ => true)).IsEmpty();
+        await Assert.That(StaircaseCreases.Of(narrow)).IsNotEmpty();
+        await Assert.That(EdgeShift.OfCreases(narrow, _ => true)).IsEmpty();
     }
 
     [Test]
     public async Task A_flat_edge_a_block_high_is_no_crease()
     {
         var flat = Ground(10, 12, (x, z) => x < 5 ? 11 : 10);
-        await Assert.That(StaircaseCreases.Find(flat)).IsEmpty();
+        await Assert.That(StaircaseCreases.Of(flat)).IsEmpty();
     }
 
     [Test]
     public async Task A_column_that_may_not_move_keeps_its_top()
     {
-        var moved = StaircaseCreases.Jog(Offset(), cell => cell.X != 5);
+        var moved = EdgeShift.OfCreases(Offset(), cell => cell.X != 5);
         await Assert.That(moved.Keys.Any(cell => cell.X == 5)).IsFalse();
     }
 }
