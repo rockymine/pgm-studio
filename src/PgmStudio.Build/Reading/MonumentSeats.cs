@@ -30,7 +30,7 @@ internal static class MonumentSeats
         {
             if (stated[index] is { } at && !teamSeats.Contains(at))
             {
-                if (last) held.Add(new(wool, index, at, Front(fold, at, spawn.Point).Opposite(), Seated: false));
+                if (last) held.Add(new(wool, index, at, fold.SideToward(at, spawn.Point).Opposite(), Seated: false));
                 continue;
             }
             MonumentSlot seat;
@@ -40,14 +40,6 @@ internal static class MonumentSeats
             held.Add(new(wool, index, new Column(seat.X, seat.Z), seat.Wall, Seated: true));
         }
         return held;
-    }
-
-    private static Side Front(Fold fold, Column at, Pt spawn)
-    {
-        var canonical = fold.Canonical(at.X, at.Z);
-        var turn = fold.ImageTurn(Enumerable.Range(0, fold.Order).First(k => fold.ImageCell(canonical.X, canonical.Z, k) == at));
-        var centre = at.Centre;
-        return Sides.Toward((0, 0), turn.Inverse().Linear(spawn.X - centre[0], spawn.Z - centre[1])).Turned(turn);
     }
 
     /// <summary>How many of <paramref name="wools"/> the house of <paramref name="spawn"/> has to seat.</summary>
