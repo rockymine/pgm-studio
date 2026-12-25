@@ -178,7 +178,7 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
             ? BlockPixels.EmptyPixels()
             : BlockPixels.PalettePixels(painted.Cells, cell => BiomeColours.Hex(
                   cell.BlockId, cell.BlockData, painted.BiomeAt(cell.X, cell.Z), cell.X, cell.Z)),
-            [.. painted.Rules.Select(claim => new PaintRuleClaimDto(claim.Rule, claim.Columns, claim.Shadowed, claim.Runs))]), ct);
+            [.. painted.Rules.Select(claim => new PaintRuleClaimDto(claim.Rule, claim.Columns, claim.Shadowed, claim.Runs, claim.Judged))]), ct);
     }
 }
 

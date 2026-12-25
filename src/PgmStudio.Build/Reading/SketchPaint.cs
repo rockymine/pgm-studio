@@ -60,8 +60,7 @@ public sealed class PaintNoiseJson
     [JsonPropertyName("seed")] public int Seed { get; set; } = 1;
 }
 
-/// <summary>The ground near one holder — a modifier of the layout or a place of the map's places — within
-/// <see cref="Width"/> blocks of its shape, on every image the symmetry fans it to. A rule names exactly one.</summary>
+/// <summary>The ground near one modifier, place or fluid prop, on every image.</summary>
 public sealed class PaintNearJson
 {
     /// <summary>The id of the modifier the rule lays beside: within the width of its mask, a line's band or an
@@ -73,6 +72,10 @@ public sealed class PaintNearJson
     /// edge, or within the width of a line or a point.</summary>
     [JsonPropertyName("place"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Place { get; set; }
+
+    /// <summary>The id of a fluid prop: its wet columns are near.</summary>
+    [JsonPropertyName("fluid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Fluid { get; set; }
 
     /// <summary>How far past the holder's edge the rule reaches, in blocks; the inside is near too.</summary>
     [JsonPropertyName("width")] public double Width { get; set; } = 3;

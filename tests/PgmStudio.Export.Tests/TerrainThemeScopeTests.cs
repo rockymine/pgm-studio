@@ -711,4 +711,17 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(TerrainThemeScope.HeldToNothing(
             new MapDocuments(null, HeldLayout.Replace("\"place\": \"yard\"", "\"modifier\": \"river\""), null))).IsEmpty();
     }
+
+    [Test]
+    public async Task A_rule_held_to_a_fluid_the_layout_does_not_state_is_named()
+    {
+        const string layout = """
+            {"paint":[{"id":"bed","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":0}}],
+             "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5}]},"layers":[]}
+            """;
+
+        await Assert.That(TerrainThemeScope.HeldToNothing(new MapDocuments(null, layout, null))).IsEmpty();
+        var held = TerrainThemeScope.HeldToNothing(new MapDocuments(null, layout.Replace("\"fluid\":\"mere\"", "\"fluid\":\"pond\""), null));
+        await Assert.That(held.Single().Rule).IsEqualTo(TerrainThemeRules.HeldToNothing);
+    }
 }
