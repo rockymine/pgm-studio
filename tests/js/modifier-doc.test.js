@@ -24,6 +24,10 @@ test("a traced outline is the new modifier's polygon mask, and another outline j
   assert.equal(addArea(hill, SQUARE).mask.areas.length, 2);
 });
 
+test("a fresh tunnel states that its ends stay under their roof", () => {
+  assert.equal(newModifier([], "tunnel", SQUARE).mouth, 0);
+});
+
 test("a patch replaces the mask whole, drops a number set to null, and drops off once it is false", () => {
   const stack = [{ id: "a", op: "mound", rise: 8, off: true, mask: { areas: [{ kind: "board" }], mirror: true } }];
   const [patched] = patchModifier(stack, "a", { rise: null, off: false, mask: { areas: [], mirror: false } });
