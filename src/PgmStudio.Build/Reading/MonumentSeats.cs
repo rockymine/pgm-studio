@@ -46,7 +46,8 @@ internal static class MonumentSeats
     {
         var canonical = fold.Canonical(at.X, at.Z);
         var turn = fold.ImageTurn(Enumerable.Range(0, fold.Order).First(k => fold.ImageCell(canonical.X, canonical.Z, k) == at));
-        return Sides.Toward((0, 0), turn.Inverse().Linear(spawn.X - (at.X + 0.5), spawn.Z - (at.Z + 0.5))).Turned(turn);
+        var centre = at.Centre;
+        return Sides.Toward((0, 0), turn.Inverse().Linear(spawn.X - centre[0], spawn.Z - centre[1])).Turned(turn);
     }
 
     /// <summary>How many of <paramref name="wools"/> the house of <paramref name="spawn"/> has to seat.</summary>
