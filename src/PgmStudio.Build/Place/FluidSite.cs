@@ -46,7 +46,7 @@ public sealed class FluidSite
         return new FluidSettings([new FluidBody([.. columns.Select(column => column with { At = drawn.ToLocal(column.At) })], [.. shore.Select(at => at with { At = drawn.ToLocal(at.At) })], fluid.Bank)], fluid.FluidBlock,
             (x, z) => frame.ToMap((x, z)) is var at ? site.Around.SampleOf(at.X, at.Z) : default, [], dry)
         {
-            Bared = [.. here.Bared(columns, column => here.carry.ToMap(column))
+            Bared = [.. here.Bared(columns.Where(column => fluid.Bank is null || column.Bed is null), here.carry.ToMap)
                 .Select(block => block with { X = drawn.ToLocal((block.X, block.Z)).X, Z = drawn.ToLocal((block.X, block.Z)).Z })],
         };
     }
@@ -74,7 +74,8 @@ public sealed class FluidSite
         }
         return new FluidSettings(bodies, Plain.FluidBlock, site.Around.SampleOf, here.Falls(water, bodies), [])
         {
-            Bared = [.. here.Bared(bodies.Where(body => body.Bank is null).SelectMany(body => body.Columns), column => column)],
+            Bared = [.. here.Bared(bodies.SelectMany(body => body.Columns.Where(column => body.Bank is null || column.Bed is null)),
+                column => column)],
         };
     }
 

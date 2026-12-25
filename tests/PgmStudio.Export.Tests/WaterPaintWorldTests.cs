@@ -51,4 +51,18 @@ public sealed class WaterPaintWorldTests
         await Assert.That(wet.Select(Top).Distinct()).IsEquivalentTo([Dirt]);
         await Assert.That(ground.Keys.Except(wet).Select(Top).Distinct()).IsEquivalentTo([Grass]);
     }
+
+    [Test]
+    public async Task A_stated_bank_lies_on_the_bed_of_a_basin_in_grass()
+    {
+        var layout = Layout.Replace("\"shore\":0,", "\"shore\":0,\"bank\":{\"kind\":\"solid\",\"id\":4},")
+            .Replace("\"fluid\":\"mere\",\"width\":WIDTH", "\"fluid\":\"other\",\"width\":0");
+        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+
+        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToList();
+
+        await Assert.That(wet).IsNotEmpty();
+        await Assert.That(wet.Select(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id).Distinct()).IsEquivalentTo([Cobble]);
+    }
 }
