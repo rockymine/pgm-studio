@@ -222,11 +222,14 @@ public static class DressingJson
         TreeProp tree => tree with { Style = Recipe<TreeStyle>(styles, tree.StyleKey, subject) },
         BoulderProp boulder => boulder with { Style = Recipe<BoulderStyle>(styles, boulder.StyleKey, subject) },
         HouseProp house => house with { Style = Recipe<HouseStyleRef>(styles, house.StyleKey, subject).Shell },
-        RecipeProp stated => stated with { Style = Recipe<RecipeStyle>(styles, stated.StyleKey, subject) },
+        RecipeProp stated => ForARoom(stated with { Style = Recipe<RecipeStyle>(styles, stated.StyleKey, subject) }, subject),
         ChestProp chest => Checked(chest, subject),
         FluidProp { Shape: FluidShape.Basin, Level: null } => throw new DressingParseException(subject, "level", "is not stated"),
         _ => prop,
     };
+
+    private static RecipeProp ForARoom(RecipeProp stated, string subject) => stated is not { Room: { } room, Style.Label: not PieceKinds.House } ? stated
+        : throw new DressingParseException(subject, "room", $"names '{room}', and its recipe is labelled '{stated.Style.Label}'; a room's house is a recipe labelled '{PieceKinds.House}'");
 
     private static DressingParseException Unturnable(string subject, int turn) =>
         new(subject, "turn", $"is {turn}, not one of {string.Join(", ", IPointPlacement.Turns)}");

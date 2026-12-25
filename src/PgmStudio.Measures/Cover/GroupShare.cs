@@ -62,7 +62,7 @@ public static class GroupShare
         return ring;
 
         bool Stands(Column cell, int y) => BlockRead.Of(world, cell.X, y, cell.Z) is { IsAir: false } block
-            && !block.Is(BlockTag.OnGround) && !(bare && block.Is(Snow)) && (own is null || record.BlockAt(cell.X, y, cell.Z)?.Piece != own);
+            && !block.Is(BlockTag.OnGround) && !(bare && block.Is(Snow)) && (own is null || record.BlockAt(cell.X, y, cell.Z) is not { } held || record.WholePieceOf(held.Piece) != own);
     }
 
     /// <summary>A ring with blocks of a group, without the rim of the land where that is of another.</summary>

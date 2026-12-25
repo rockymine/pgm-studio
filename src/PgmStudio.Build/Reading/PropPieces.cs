@@ -14,6 +14,7 @@ public static class PropPieces
     public static IEnumerable<Piece> Of(ReadMap map, string word) =>
         map.Options.Props.SelectMany((prop, index) => PlacedProp.PieceOf(prop) == word
             ? Copies(prop, new PieceId(word, prop.Id is { Length: > 0 } id ? id : index.ToString(CultureInfo.InvariantCulture), 0), map.Fold)
+                .Select(piece => prop is RecipeProp { Room: { } room } ? piece with { Parent = RoomObjects.HouseOf(map, room, piece) } : piece)
             : []);
 
     /// <summary>One prop as a piece on every side of the symmetry.</summary>

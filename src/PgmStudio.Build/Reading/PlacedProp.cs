@@ -314,6 +314,10 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Mirrors { get; init; }
 
+    /// <summary>The id of the spawn or wool without a building whose house it stands for, or null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Room { get; init; }
+
     /// <summary>The recipe itself, resolved out of the registry when the document was read.</summary>
     [JsonIgnore] public RecipeStyle Style { get; init; } = new();
 

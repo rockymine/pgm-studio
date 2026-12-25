@@ -2666,6 +2666,22 @@ block by block, and a placement of kind `recipe` stands it on the board, one pie
 shape group has; absent, it is copied onto every side of the symmetry. What players reach still has to match its image,
 so it serves a piece off the play, as the floor of the observer spawn is, or a piece that is its own image.
 
+**A recipe labelled `house` can stand for the house of a room.** Its placement states `room`, the id of a spawn or a wool.
+The room itself states `house.style` null, so the studio builds none of its own. The object's piece has the room's house as its parent in the
+build record, and every image of the object belongs to the image of the room it stands in.
+
+- **What is asked of it.** The house criteria read the object, the pad and the room as one house, and a road may end at its walls.
+  A criterion that needs a named door or wings, such as *door off wall*, has nothing to read in it.
+- **Where it may stand.** It may stand on its own room's ground. Every other room, goal and way to a door keeps it off as it
+  does any prop.
+- **What the room still places.** The pad, the marker, the chests, the iron, the redstone line and the wool monuments with their signs keep
+  their blocks, and the object yields to them. The seats inside a house count from the footprint the room states in `house.wings`,
+  so state the object's own rectangle there, or state the cells in `house.chests` and `house.monuments`.
+- **What a player can break.** The room's protection covers the object as it covers a house the studio builds.
+
+The document is refused (`DR-DOC`) for a `room` no spawn or wool has, a recipe with another label, a room that still builds its own
+house, and an image of the object with no room to stand for.
+
 **An object may stand in water or lava, as a boulder may.** Its lowest course lies on the bed under the fluid, its blocks take the
 place of the fluid in their own columns, and the fluid round them stays. An object whose lowest course reaches from the bank over the fluid stands on the bed as well,
 so a deck needs piers as long as the fluid is deep, or a placement with a height of `{"at": y}`, which keeps that course. A tree,
