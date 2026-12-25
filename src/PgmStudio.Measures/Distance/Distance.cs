@@ -121,15 +121,17 @@ public static class Distance
     }
 
     /// <summary>Every face-joined group of carrying blocks with no face path to the floor through carrying blocks.</summary>
-    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries) =>
-        world.ChunkBounds is { } bounds ? Unheld(bounds, Carried(world, record, carries)) : [];
-
-    private static IEnumerable<(int X, int Z, int YBottom, int YTopCourse)> Carried(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
+    public static IReadOnlyList<Unheld> Unheld(VoxelWorld world, WorldProvenance record, Func<RecordedBlock?, bool> carries)
     {
-        foreach (var (x, z, runs) in WorldColumns.Of(world))
-            foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
-                for (var y = run.YBottom; y <= run.YTopCourse; y++)
-                    if (y == 0 || carries(record.BlockAt(x, y, z))) yield return (x, z, y, y);
+        return world.ChunkBounds is { } bounds ? Unheld(bounds, Carried()) : [];
+
+        IEnumerable<(int X, int Z, int YBottom, int YTopCourse)> Carried()
+        {
+            foreach (var (x, z, runs) in WorldColumns.Of(world))
+                foreach (var run in runs.Where(run => !Blocks.Is(run.BlockId, BlockTag.Liquid)))
+                    for (var y = run.YBottom; y <= run.YTopCourse; y++)
+                        if (y == 0 || carries(record.BlockAt(x, y, z))) yield return (x, z, y, y);
+        }
     }
 
     /// <summary>Every face-joined group of filled courses with no face path to course 0.</summary>
