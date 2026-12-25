@@ -135,7 +135,7 @@ public static class Preflights
         foreach (var w in intent.Wools ?? [])
         {
             placements.Add(($"{WoolName(w)} wool", w.Spawn.X, w.Spawn.Z));
-            foreach (var m in w.Monuments) placements.Add(($"{WoolName(w)} monument", m.Location.X, m.Location.Z));
+            foreach (var m in w.Monuments.Where(m => m.Placed)) placements.Add(($"{WoolName(w)} monument", m.Location.X, m.Location.Z));
         }
 
         // Only an explicit void verdict fails (off-grid placements are outside the analysed box — left to

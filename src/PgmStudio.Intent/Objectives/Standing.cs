@@ -111,14 +111,20 @@ public sealed class Standing
         if (_log is null || PadIn(wool.Stamp) is null) return wool.Monuments;
         var built = new List<MonumentIntent>();
         foreach (var team in Capturers(wool))
-            foreach (var spawn in Intent.Spawns.Where(spawn => spawn.Team == team).Reverse())
-                if (CellOf(spawn, wool) is { } cell)
+        {
+            var cells = Intent.Spawns.Where(spawn => spawn.Team == team).Reverse().Select(spawn => CellOf(spawn, wool)).OfType<Pt>().ToList();
+            var stated = wool.Monuments.FirstOrDefault(monument => monument.Team == team && monument.Placed);
+            if (cells.Count > 0)
+                built.Add(new MonumentIntent
                 {
-                    built.Add(new MonumentIntent { Team = team, Location = cell });
-                    break;
-                }
+                    Team = team,
+                    Location = cells.FirstOrDefault(cell => stated is not null && SameColumn(cell, stated.Location), cells[0]),
+                });
+        }
         return built;
     }
+
+    private static bool SameColumn(Pt left, Pt right) => Column.Holding(left.X, left.Z) == Column.Holding(right.X, right.Z);
 
     /// <summary>The wools <paramref name="team"/> captures, in the order its spawn seats their monuments.</summary>
     public IReadOnlyList<WoolIntent> CapturedBy(string team) => [.. (Intent.Wools ?? []).Where(wool => Capturers(wool).Contains(team))];
@@ -160,9 +166,9 @@ public sealed class Standing
 
     private Pt? CellOf(SpawnIntent spawn, WoolIntent wool)
     {
-        var seat = CapturedBy(spawn.Team).Select(captured => captured.Stamp).ToList().IndexOf(wool.Stamp);
-        var monument = _log!.ChildrenOf(spawn.Stamp.For(PieceKinds.House)).Where(piece => piece.Id.Kind == PieceKinds.WoolMonument).ElementAtOrDefault(seat);
-        return seat >= 0 && monument is not null && _log.LaidBox(monument.Id, StampParts.Pedestal) is { } pedestal
+        var index = CapturedBy(spawn.Team).Select(captured => captured.Stamp).ToList().IndexOf(wool.Stamp);
+        var monument = new PieceId(PieceKinds.WoolMonument, $"{spawn.Stamp.Unit}:{index}", spawn.Stamp.Image);
+        return index >= 0 && _log!.LaidBox(monument, StampParts.Pedestal) is { } pedestal
             ? new Pt(pedestal.MinX, pedestal.MaxY, pedestal.MinZ) : null;
     }
 }
