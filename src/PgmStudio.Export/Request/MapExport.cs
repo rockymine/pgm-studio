@@ -29,7 +29,7 @@ public static class MapExport
     /// <param name="doc">The map document.</param>
     /// <param name="layoutBytes">The sketch layout, or null for a map with its own world.</param>
     /// <param name="isIntent">Whether the map was authored in the studio.</param>
-    /// <param name="walkChecks">What the walk checks of the scanned world raised, or null.</param>
+    /// <param name="goalEdits">What the goal edit check of a scanned world raised, or null.</param>
     /// <param name="intent">The stored intent, required with a layout.</param>
     /// <param name="worldBlocks">Every block id the scanned world holds.</param>
     /// <param name="resources">The scanned resource blocks the renewables are read from.</param>
@@ -38,7 +38,7 @@ public static class MapExport
     /// <param name="placesJson">The map's places document.</param>
     /// <param name="overrideRefusals">Exports despite what refuses it.</param>
     public static MapExportResult Write(
-        Dict doc, byte[]? layoutBytes, bool isIntent, Findings? walkChecks, MapIntent? intent,
+        Dict doc, byte[]? layoutBytes, bool isIntent, Findings? goalEdits, MapIntent? intent,
         IReadOnlyCollection<int>? worldBlocks, IReadOnlyList<(string Type, int X, int Y, int Z)> resources,
         IReadOnlyDictionary<string, (string Uuid, string Name)>? accounts = null,
         IReadOnlyCollection<BlockPlace>? banners = null,
@@ -52,7 +52,7 @@ public static class MapExport
 
             var answer = new ExportAnswer([], Findings.None, MapFileCheck.Of(
                 new ComposedMap(doc, isIntent && intent is not null ? Standing.Stated(intent) : null, isIntent, isIntent ? banners ?? [] : null,
-                    MapXmlFile.Includes(doc, isIntent, intent))), walkChecks ?? Findings.None);
+                    MapXmlFile.Includes(doc, isIntent, intent))), goalEdits ?? Findings.None);
             return Past(answer, overrideRefusals, () =>
             {
                 var xml = MapXmlFile.Write(doc, isIntent, intent, worldBlocks, resources);

@@ -206,24 +206,9 @@ where the approach has two decisions, 123 blocks apart at the crossing and 59 by
 answers differently to each side: townside's run home chooses at (20, 110) where the walk in chose at (−5, 60),
 and a defence that may not round the crossing has one decision where the attack has two.
 
-**Two sides arrive together somewhere, and that somewhere is an origin.** The places both sides reach at the
-same cost are the line they meet on; it breaks into one stretch per way across, and each stretch's widest cell
-is the seat players actually use rather than the corner where the line clips a wall (`Walk.Crossings`). A
-coverage read starts an attacker's journey there, and a flow read starts a **chase** there — the defence that
-was already out when the attack came, which is a different origin from the one a respawn starts at and on half
-a corpus of boards a nearer one. The slack and the stretch floor are the caller's, because a cell is one block
-at the built tier and several at the plan tier, so one number would mean two distances.
-
-**A scanned world's ground keeps what is built out from it and drops what floats free.** `WorldWalk.Ground`
-reads a column's lowest block as its base, and a mass whose base stands a clear twelve blocks over the map's
-middle is floating over the void (`IslandDetector.SplitBase`). Such a mass stays out of the walk unless one of
-its places is a free step from a place on the ground beside it, as a beam over the void is from the stairs that
-reach it; a lobby in the sky, touching nothing it can be walked onto from, stays out. A mass that joins can carry
-the next one.
-
 **A walk is narrowed to the side making it.** An `enter` rule keeps a team off ground, so the ground one
-side walks is not the ground another does: `WorldWalk.For` narrows a built world's walk by the rules the map
-states. The studio writes two into every map it compiles:
+side walks is not the ground another does: `EntryDenials` names what a side is barred from, and a built world's
+walk is narrowed by it (`WalkGround.Narrowed`). The studio writes two into every map it compiles:
 a team may not enter another team's **spawn**, and may not enter the **wool room it defends**
 (`docs/pgm/filter-patterns.md` §1.1, §1.2). A marker is snapped on the shared ground and looked up on the
 narrowed one, because snapping on the narrowed one slides a barred objective sideways and reports the walk to
@@ -279,10 +264,7 @@ and arrives at any height on the lift of the place it reaches, and of those it t
 blocks, then falling least, then climbing least. So a ten-block wall with a ladder against it is crossed for no
 block and ten blocks of distance where the bare wall costs nine placed, a fall a ladder catches is no drop,
 and a tunnel at the foot of a water column swims up to its surface. Where neither place is on a lift the step
-is priced exactly as before. On a built world the lifts come from the world's own runs
-(`WorldColumns.ForWalk`); on a scanned one they are read in the import's single world pass
-(`FeatureExtractors.LiftRuns` → `lift_run`, `lift_runs.parquet`), and a map scanned before that store has
-none until it is scanned again.
+is priced exactly as before. The lifts come from the built world's own runs (`WorldColumns.ForWalk`).
 
 **A gap a sprint jump clears is crossed for no block.** On ground read from a world's blocks the walk
 takes running jumps (`PgmStudio.Minecraft.Movement.Jump`, the 1.8 sprint jump a tick at a time): from ground at a gap's rim
@@ -385,17 +367,6 @@ as it refuses an unreachable wool, and the dressing pass's waypoints take the sa
 **A score box is a goal as well.** Each box of the `<score>` module is a goal of kind `scorebox`, seated on its
 region and owned by nobody, since what a box asks is that a player can walk into it at all; `EX1` refuses a board
 whose box no spawn reaches.
-
-**A wool is judged where it is, which is not always where the map says.** A wool's point is its stated
-`location`, and on a map whose author never set one that coordinate can lie outside the world entirely — ten
-corpus CTW maps do this and play fine, because the wool reaches players from a spawner, a chest or blocks in
-its room. `traversability` and `--goldens` hand `Traversability.Check` the wool sources the scan found
-(`FeatureData.WoolSourcesAsync`, the same set wool availability reads), and a wool stated outside the world's
-columns is seated at its colour's source instead: its PGM `<spawner>`, or failing one a spawner block or a
-chest of the colour. Loose wool blocks are no evidence, since they spread over a map as decoration, so a wool
-with none of those stays where it is stated.
-The export gate and preflight judge studio-authored maps, whose wool locations the studio writes, and pass
-none.
 
 The bound is what keeps it honest in both directions. Unbounded, a standoff route wanders; ordered after
 distance, it never moves. And the exposure term is the route's **worst** shortfall rather than its total,
@@ -797,8 +768,7 @@ The rest is **dead**, clustered into 4-connected patches by `Columns.Stretches`;
 cells is named with its area, centroid and the walk to the nearest reached ground.
 
 **A built board answers from `Measures/Extent/WayGround.Between`.** The criterion `ground off ways` asks the same
-reading, so its share is the dead share. An imported map is read by `Analysis/Playability/GroundCoverage.Read` over
-its scanned ground, where the way across the middle of a two-team board is a waypoint too. The JSON carries the
+reading, so its share is the dead share. A map read from a world has no coverage, and the route answers 404. The JSON carries the
 class grid, the traffic grid as one base-36 digit per cell with `journeys` and `busiest`, the dead patches, and
 `markers` for every waypoint; `?format=png` draws the same grid. The read is kept with the built world and keyed on
 the map document (`Api/Services/CoverageReads`), so the JSON and the picture walk the board once.
@@ -850,8 +820,8 @@ redstone line at y 0–1 traces one or two blocks off on the maps that draw one.
 where its filter matches, so one no player's placement matches (a material, ice forming, an explosion)
 abstains and the next rule decides; one over the `player` cause refuses, and one that turns on who places
 stays conditional. A filter that holds only for another cause, such as a spawn's `all(iron block, world)` that
-lets the world renew its iron, refuses a player outright. `Export.BridgeableColumns` hands that set to the render, the same
-set a scanned board's walk, coverage and dead-ground reads take, so `reach` and they cannot disagree about it.
+lets the world renew its iron, refuses a player outright. `Export.BridgeableColumns` hands that set to the built walk
+(`BuiltWalk`), so `reach`, coverage and dead ground cannot disagree about it.
 The export's reachability gate is deliberately not bounded this way: there the question is whether anyone
 *can* get somewhere, and a player carrying blocks pays for the climb.
 

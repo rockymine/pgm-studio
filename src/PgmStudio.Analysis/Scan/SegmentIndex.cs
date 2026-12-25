@@ -1,46 +1,24 @@
-using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Analysis.Scan;
 
 /// <summary>
-/// Vertical-segment terrain index: solid Y-ranges per (x,z) column, and the floor marks — y=0 blocks no
-/// segment holds. The single source for Y=0 presence (buildability void), where a player stands in a column
-/// and whether they can stand there at all (traversability, and every walk over a scanned board), and
-/// air-at-a-point (monument obstruction).
+/// A scanned world's solid Y ranges by column, and its floor marks: y=0 blocks no segment holds.
 /// </summary>
 public sealed class SegmentIndex
 {
     private readonly Dictionary<Column, List<(int ys, int ye)>> _byCol = new();
     private readonly HashSet<Column> _floorMarks;
 
-    private readonly Dictionary<Column, List<(int ys, int ye)>> _doors = new();
-
-    /// <summary>Every ladder, vine and water run, as the feet heights a player climbs or swims through in its
-    /// column.</summary>
-    public IReadOnlyList<(int X, int Z, WalkLift Lift)> Lifts { get; }
-
-    public SegmentIndex(IEnumerable<(int x, int z, int ys, int ye)> rows, IEnumerable<Column>? floorMarks = null,
-        IEnumerable<(int x, int z, int ys, int ye)>? doorRuns = null,
-        IEnumerable<(int x, int z, int low, int high)>? liftRuns = null)
+    public SegmentIndex(IEnumerable<(int x, int z, int ys, int ye)> rows, IEnumerable<Column>? floorMarks = null)
     {
-        Lifts = [.. (liftRuns ?? []).Select(run => (run.x, run.z, new WalkLift(run.low, run.high)))];
         foreach (var (x, z, ys, ye) in rows)
         {
             if (!_byCol.TryGetValue((x, z), out var list)) { list = []; _byCol[(x, z)] = list; }
             list.Add((ys, ye));
         }
         _floorMarks = floorMarks is null ? [] : [.. floorMarks];
-        foreach (var (x, z, ys, ye) in doorRuns ?? [])
-        {
-            if (!_doors.TryGetValue((x, z), out var list)) { list = []; _doors[(x, z)] = list; }
-            list.Add((ys, ye));
-        }
     }
-
-    /// <summary>Every column's solid spans, as <c>(floor, top course)</c>.</summary>
-    public Dictionary<Column, (int Floor, int TopCourse)[]> Spans()
-        => _byCol.ToDictionary(column => column.Key, column => column.Value.Select(run => (Floor: run.ys, TopCourse: run.ye)).ToArray());
 
     /// <summary>Columns whose block at y 0 is a floor mark: solid to PGM's void filter, and nothing to stand on.</summary>
     public IReadOnlySet<Column> FloorMarks => _floorMarks;
@@ -55,36 +33,4 @@ public sealed class SegmentIndex
 
     /// <summary>Every column a solid block stands in, at any height.</summary>
     public HashSet<Column> OccupiedColumns() => [.. _byCol.Keys];
-
-    /// <summary>The columns <see cref="StandingTops"/> finds a surface in.</summary>
-    public HashSet<Column> StandingColumns() => StandingTops().Select(row => new Column(row.x, row.z)).ToHashSet();
-
-    /// <summary>Lowest solid block per column (x, z, y) — the bottom-up base scan that feeds
-    /// floating-mass pruning (a build floating over void reads at its own high Y, the ground below it
-    /// at the terrain Y).</summary>
-    public IEnumerable<(int x, int z, int y)> BaseColumns()
-        => _byCol.Select(kv => (kv.Key.X, kv.Key.Z, kv.Value.Min(s => s.ys)));
-
-    /// <summary>Every surface with <see cref="Walk.Headroom"/> over it and the clear blocks there, doors shut except where <paramref name="opens"/> holds.</summary>
-    public IEnumerable<(int x, int z, int top, int clear)> StandingTops(Func<Column, bool>? opens = null)
-    {
-        foreach (var (cell, segments) in _byCol)
-        {
-            var spans = segments.Select(s => (s.ys, s.ye)).ToList();
-            if (opens is not null && _doors.TryGetValue(cell, out var doors) && opens(cell))
-                spans = Open(spans, doors);
-            foreach (var (top, clear) in Walk.Standing(spans, []))
-                yield return (cell.X, cell.Z, top, clear);
-        }
-    }
-
-    /// <summary>Solid spans with the door runs cut out of them.</summary>
-    private static List<(int ys, int ye)> Open(List<(int ys, int ye)> spans, List<(int ys, int ye)> doors)
-    {
-        foreach (var (doorStart, doorEnd) in doors)
-            spans = [.. spans.SelectMany(span => span.ye < doorStart || span.ys > doorEnd
-                ? [span]
-                : new[] { (span.ys, doorStart - 1), (doorEnd + 1, span.ye) }.Where(part => part.Item1 <= part.Item2))];
-        return spans;
-    }
 }

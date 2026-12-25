@@ -38,14 +38,12 @@ public static class CoverageReads
         Worlds.GetValue(world, _ => new Remembered<GroundCoverage.Result>(DocumentsPerWorld))
               .Of(JsonSerializer.SerializeToUtf8Bytes(doc), read);
 
-    /// <summary>The coverage of a stored map judged by <paramref name="doc"/> against <paramref name="goals"/>:
-    /// walked over its built world where it has one, and over its scanned ground where it has none.</summary>
-    public static async Task<GroundCoverage.Result> OfAsync(
-        long mapId, Dict doc, List<NavPoint> goals, FeatureData feature, CancellationToken ct) =>
+    /// <summary>The coverage of a stored map over its built world, or null for one without a layout.</summary>
+    public static async Task<GroundCoverage.Result?> OfAsync(long mapId, Dict doc, FeatureData feature, CancellationToken ct) =>
         await feature.BuiltAsync(mapId, ct) is ({ } built, var layoutJson)
             ? Of(built, doc, () =>
                 OfBuilt(MapWalk.Built(built, doc, new MapDocuments(built.Intent, layoutJson, null)).Space!))
-            : GroundCoverage.Read(doc, RegionFootprint.ReaderOf(doc), (await feature.WalkAsync(mapId, doc, ct: ct)).Ground, goals);
+            : null;
 
     private static string Marked(string kind) => kind switch
     {

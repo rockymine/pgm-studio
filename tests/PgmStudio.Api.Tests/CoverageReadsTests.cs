@@ -2,11 +2,11 @@ using PgmStudio.Analysis.Playability;
 using PgmStudio.Api.Services;
 using PgmStudio.Build.Reading;
 using PgmStudio.Export;
+using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;
 using System.Text.Json;
 using PgmStudio.Pgm.Authoring;
-using PgmStudio.Pgm;
 
 namespace PgmStudio.Api.Tests;
 
@@ -48,7 +48,7 @@ public sealed class CoverageReadsTests
         GroundCoverage.Result Walk(Dict judged)
         {
             walks++;
-            return GroundCoverage.Read(judged, RegionFootprint.ReaderOf(judged), BuiltWalk.Ground(world, judged), []);
+            return GroundCoverage.Classed(ColumnRect.FromSize(0, 0, 1, 1), [], _ => false, new Dictionary<Column, int>(), 0, [], []);
         }
 
         var first = CoverageReads.Of(world, doc, () => Walk(doc));

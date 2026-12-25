@@ -6,7 +6,6 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PgmStudio.Analysis.Scan;
-using PgmStudio.Minecraft.Movement;
 using PgmStudio.Analysis.Playability;
 using PgmStudio.Pgm;
 using PgmStudio.Intent;
@@ -14,12 +13,12 @@ using PgmStudio.Pgm.Authoring;
 using Dict = System.Collections.Generic.Dictionary<string, object?>;
 
 /// <summary>
-/// A recorded digest of what the four map-level derivations make of the corpus, one entry per map: the region
-/// categorizer, editability, traversability, and wool availability with its resource summary.
+/// A recorded digest of what the three map-level derivations make of the corpus, one entry per map: the region
+/// categorizer, editability, and wool availability with its resource summary.
 ///
 /// <para>It answers a question the unit suites cannot — <b>did a change move a verdict on a real map, and
 /// which ones</b> — because those run on synthetic fixtures chosen to isolate one rule. A corpus map exercises
-/// combinations nobody would write a fixture for, and these four derivations are the ones a refactor is most
+/// combinations nobody would write a fixture for, and these three derivations are the ones a refactor is most
 /// likely to move without noticing: each reads a whole map document and answers in aggregate.</para>
 ///
 /// <para>It is <b>not</b> a claim that the answers may not change, and it is meant to be re-recorded whenever a
@@ -49,16 +48,15 @@ public static class CorpusGoldens
     public sealed record MapEntry(
         [property: JsonPropertyName("regions")] string? Regions,
         [property: JsonPropertyName("build")] string? Build,
-        [property: JsonPropertyName("trav")] string? Trav,
         [property: JsonPropertyName("wool")] string? Wool)
     {
         public string? this[string derivation] => derivation switch
         {
-            "regions" => Regions, "build" => Build, "trav" => Trav, "wool" => Wool, _ => null,
+            "regions" => Regions, "build" => Build, "wool" => Wool, _ => null,
         };
     }
 
-    public static readonly string[] Derivations = ["regions", "build", "trav", "wool"];
+    public static readonly string[] Derivations = ["regions", "build", "wool"];
 
     public sealed record Record([property: JsonPropertyName("maps")] IReadOnlyDictionary<string, MapEntry> Maps)
     {
@@ -69,7 +67,7 @@ public static class CorpusGoldens
     /// <summary>
     /// Run every derivation that has its inputs, over every map given.
     /// <paramref name="featureRoot"/> is a directory of <c>&lt;slug&gt;/*.parquet</c> world-scan output; without
-    /// one only the region categorizer runs, since the other three read the terrain.
+    /// one only the region categorizer runs, since the other two read the terrain.
     /// </summary>
     public static async Task<Record> Compute(
         IReadOnlyList<(string Slug, string XmlPath)> maps, string? featureRoot, Action<string>? note = null)
@@ -86,18 +84,18 @@ public static class CorpusGoldens
             {
                 // A map entering or leaving the supported range is itself a change worth catching, so it is
                 // recorded rather than skipped — and the reason is the whole of the answer.
-                entries[slug] = new MapEntry(Digest($"unsupported: {ex.Message}", "unsupported"), null, null, null);
+                entries[slug] = new MapEntry(Digest($"unsupported: {ex.Message}", "unsupported"), null, null);
                 continue;
             }
             catch (Exception ex)
             {
-                entries[slug] = new MapEntry(Digest(ex.Message, $"unparsed:{ex.GetType().Name}"), null, null, null);
+                entries[slug] = new MapEntry(Digest(ex.Message, $"unparsed:{ex.GetType().Name}"), null, null);
                 note?.Invoke($"  {slug}: {ex.GetType().Name}: {ex.Message}");
                 continue;
             }
 
             var regions = DescribeRegions(doc);
-            string? build = null, trav = null, wool = null;
+            string? build = null, wool = null;
 
             var dir = featureRoot is null ? null : Path.Combine(featureRoot, slug);
             var segments = dir is null ? null : Path.Combine(dir, "layer_segments.parquet");
@@ -106,13 +104,10 @@ public static class CorpusGoldens
                 var index = (await FeatureData.ReadIndex(dir!))!;
                 build = DescribeEditability(Editability.Compute(doc, index.Y0Columns(), floorMarks: index.FloorMarks,
                     occupied: index.OccupiedColumns()));
-                var woolSources = await FeatureData.WoolSourceRows(dir!);
-                woolSources.AddRange(WoolSources.PgmSpawnerSources(doc, RegionFootprint.ReaderOf(doc), Editability.RegionBbox(doc, 8)));
-                trav = DescribeTraversability(Traversability.Check(doc, RegionFootprint.ReaderOf(doc), Ground(doc, index), woolSources: woolSources));
             }
             if (dir is not null && Directory.Exists(dir)) wool = await DescribeWool(doc, dir);
 
-            entries[slug] = new MapEntry(regions, build, trav, wool);
+            entries[slug] = new MapEntry(regions, build, wool);
         }
         return new Record(entries);
     }
@@ -137,24 +132,6 @@ public static class CorpusGoldens
         var counts = r.Counts.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value}");
         return Digest($"{r.MinX},{r.MinZ},{r.MaxX},{r.MaxZ}\ny0={r.HasY0}\n{grid}",
             $"{r.Width}x{r.Height} · {string.Join(" ", counts)}");
-    }
-
-    private static WalkGround Ground(Dict doc, SegmentIndex index)
-    {
-        var over = WorldWalk.Around(Editability.RegionBbox(doc, 16), index, 16);
-        var edit = Editability.Compute(doc, index.Y0Columns(), over, floorMarks: index.FloorMarks, occupied: index.OccupiedColumns());
-        return WorldWalk.Ground(index, over, edit.BreakableAt, edit.BridgeableCells());
-    }
-
-    private static string DescribeTraversability(Traversability.Result r)
-    {
-        var detail = r.Points.Select(p => $"{p.Point.Kind}\t{p.Point.Name}\t{p.Point.X},{p.Point.Z}\tc{p.Component}")
-            .Concat(r.Isolated.Select(p => p.For is { } team
-                ? $"isolated\t{p.Kind}\t{p.Name}\tfor:{team}"
-                : $"isolated\t{p.Kind}\t{p.Name}"))
-            .Append($"layers={r.HaveLayers}").Append(r.Message);
-        return Digest(string.Join("\n", detail),
-            $"connected={r.Connected} components={r.ComponentCount} points={r.Points.Count} {(r.Connected ? "ok" : "warning")}");
     }
 
     private static async Task<string> DescribeWool(Dict doc, string dir)
@@ -189,19 +166,14 @@ public static class FeatureData
         return [.. result.Data.Select(d => d.ToDictionary(kv => kv.Key, kv => (object?)kv.Value))];
     }
 
-    /// <summary>A scanned map's segment index as the database holds it: its segments, floor marks, door runs
-    /// and lift runs, from the files the scan wrote. Null where the map was not scanned.</summary>
+    /// <summary>A scanned map's segment index as the database holds it: its segments and floor marks, from the files
+    /// the scan wrote. Null where the map was not scanned.</summary>
     public static async Task<SegmentIndex?> ReadIndex(string dir)
     {
         var segments = Path.Combine(dir, "layer_segments.parquet");
         if (!File.Exists(segments)) return null;
         var marks = Path.Combine(dir, "floor_marks.parquet");
-        var doors = Path.Combine(dir, "door_runs.parquet");
-        var lifts = Path.Combine(dir, "lift_runs.parquet");
-        return new SegmentIndex(await ReadSegments(segments),
-                                File.Exists(marks) ? await ReadFloorMarks(marks) : null,
-                                File.Exists(doors) ? await ReadSegments(doors) : null,
-                                File.Exists(lifts) ? await ReadSegments(lifts) : null);
+        return new SegmentIndex(await ReadSegments(segments), File.Exists(marks) ? await ReadFloorMarks(marks) : null);
     }
 
     public static async Task<List<Column>> ReadFloorMarks(string path) =>
