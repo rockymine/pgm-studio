@@ -480,9 +480,9 @@ public sealed class SketchTerraformTests
                     "mirror": {{(mirror ? "true" : "false")}} } }
         """;
 
-    private static string Lake(string extra = "") =>
+    private static string Sea(string extra = "") =>
         $$"""
-        { "id": "lake", "op": "lake", "depth": 3, "shore": 3, {{extra}}
+        { "id": "sea", "op": "coast", "depth": 3, "shelf": 1, {{extra}}
           "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 8, "rz": 8 } ], "mirror": false } }
         """;
 
@@ -499,18 +499,6 @@ public sealed class SketchTerraformTests
         await Assert.That(water.Count).IsEqualTo(5 * 40).Because("the channel is five rows across the whole board");
         foreach (var (cell, surface) in water)
             await Assert.That(Top(layout, cell.X, cell.Z)).IsLessThan(surface);
-    }
-
-    [Test]
-    public async Task A_lake_cuts_a_bowl_under_its_level_and_wets_it()
-    {
-        var layout = Layout(Lake("\"level\": 7,"));
-        var water = Surfaces(layout);
-
-        await Assert.That(water[(20, 20)]).IsEqualTo(7);
-        await Assert.That(Top(layout, 20, 20)).IsEqualTo(4).Because("three blocks of water over the bed in the middle");
-        await Assert.That(water.ContainsKey((20, 34))).IsFalse();
-        await Assert.That(water.Keys.All(cell => Top(layout, cell.X, cell.Z) < 7)).IsTrue();
     }
 
     [Test]
@@ -623,7 +611,6 @@ public sealed class SketchTerraformTests
     [Arguments(ModifierOps.Scarp, LineThroughTheHill)]
     [Arguments(ModifierOps.Canyon, LineThroughTheHill)]
     [Arguments(ModifierOps.River, LineThroughTheHill)]
-    [Arguments(ModifierOps.Lake, AreaOnTheHill)]
     [Arguments(ModifierOps.Road, LineThroughTheHill)]
     [Arguments(ModifierOps.Gullies, AreaOnTheHill)]
     [Arguments(ModifierOps.Warp, """{ "kind": "board" }""")]
@@ -645,9 +632,9 @@ public sealed class SketchTerraformTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task No_water_stands_over_a_dry_bank_where_a_river_meets_a_lake(bool riverFirst)
+    public async Task No_water_stands_over_a_dry_bank_where_a_river_meets_a_sea(bool riverFirst)
     {
-        var layout = Layout(riverFirst ? River() + "," + Lake() : Lake() + "," + River());
+        var layout = Layout(riverFirst ? River() + "," + Sea() : Sea() + "," + River());
         var water = Surfaces(layout);
         var tops = Tops(layout);
 
@@ -665,16 +652,17 @@ public sealed class SketchTerraformTests
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task A_river_down_a_slope_keeps_its_falls_and_stands_its_own_depth_everywhere(bool intoLake)
+    public async Task A_river_down_a_slope_keeps_its_falls_and_stands_its_own_depth_everywhere(bool intoSea)
     {
-        var layout = Layout(Hill(x: 0.5, z: 20.5, radius: 26, rise: 14) + "," + River() + (intoLake ? "," + Lake() : ""));
+        var layout = Layout(Hill(x: 0.5, z: 20.5, radius: 26, rise: 14) + "," + River() + (intoSea ? "," + Sea().Replace("[20.5, 20.5]", "[32.5, 20.5]") : ""));
         var water = SketchRasterizer.WaterOf(layout.ToJson());
         var tops = Tops(layout);
         var river = water.Where(column => column.Value.Body == "river").ToList();
 
         await Assert.That(river.Select(column => column.Value.Surface).Distinct().Count()).IsGreaterThan(1)
                     .Because("the river falls as the hill does");
-        foreach (var ((x, z), column) in river)
+        // Inside the sea the floor lies under the sea, not under the reach.
+        foreach (var ((x, z), column) in river.Where(wet => !intoSea || double.Hypot(wet.Key.X + 0.5 - 32.5, wet.Key.Z + 0.5 - 20.5) > 8))
             await Assert.That(column.Surface - tops[(x, z)]).IsLessThan(5)
                         .Because($"({x}, {z}) holds its own reach's water, not the height of a reach upstream");
     }
@@ -714,42 +702,18 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_lake_on_a_slope_eases_its_shore_into_it()
-    {
-        // The lake's shore against the hill as the modifiers leave it; the fixes after are their own stages.
-        var hill = Hill(x: 20.5, z: 2.5, radius: 24, rise: 12);
-        var alone = Tops(Layout(hill, fixes: false));
-        var layout = Layout(hill + "," + Lake(), fixes: false);
-        var tops = Tops(layout);
-        var water = SketchRasterizer.WaterOf(layout.ToJson());
-
-        foreach (var ((x, z), top) in tops)
-        {
-            if (water.ContainsKey((x, z))) continue;
-            foreach (var beside in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
-            {
-                if (water.TryGetValue(beside, out var wet))
-                    await Assert.That(top).IsLessThanOrEqualTo(wet.Surface + 1).Because($"{(x, z)} stands over the water beside it as a wall");
-                else if (tops.TryGetValue(beside, out var next) && double.Hypot(x + 0.5 - 20.5, z + 0.5 - 20.5) < 18)
-                    await Assert.That(Math.Abs(top - next)).IsLessThanOrEqualTo(Math.Max(1, Math.Abs(alone[(x, z)] - alone[beside])))
-                                .Because($"the shore between {(x, z)} and {beside} steps more than the ground did");
-            }
-        }
-    }
-
-    [Test]
-    public async Task A_river_leaving_a_lake_leaves_at_its_surface()
+    public async Task A_river_leaving_a_sea_leaves_at_its_surface()
     {
         const string outflow = """
             { "id": "outflow", "op": "river", "depth": 2, "water": 1, "bank": 3,
               "mask": { "areas": [ { "kind": "line", "points": [[20.5, 20.5], [39.5, 20.5]], "width": 4 } ], "mirror": false } }
             """;
-        var layout = Layout(Lake("\"level\": 7,") + "," + outflow);
+        var layout = Layout(Sea("\"level\": 7,") + "," + outflow);
         var tops = Tops(layout);
 
         for (var x = 32; x < 39; x++)
             await Assert.That(tops[(x, 20)]).IsGreaterThanOrEqualTo(7 - 2)
-                        .Because($"({x}, 20) is past the lake's shore, and the river's bed lies its depth under the surface it left at");
+                        .Because($"({x}, 20) is past the sea's shore, and the river's bed lies its depth under the surface it left at");
     }
 
     [Test]
@@ -757,7 +721,7 @@ public sealed class SketchTerraformTests
     [Arguments(false)]
     public async Task Water_that_touches_stands_at_one_surface(bool riverFirst)
     {
-        var water = Surfaces(Layout(riverFirst ? River() + "," + Lake() : Lake() + "," + River()));
+        var water = Surfaces(Layout(riverFirst ? River() + "," + Sea() : Sea() + "," + River()));
 
         foreach (var ((x, z), surface) in water)
             foreach (var beside in new[] { (x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1) })
@@ -769,12 +733,12 @@ public sealed class SketchTerraformTests
     public async Task Each_wet_column_belongs_to_the_modifier_that_wet_it()
     {
         var river = SketchRasterizer.WaterOf(Layout(River()).ToJson());
-        var lake = SketchRasterizer.WaterOf(Layout(Lake("\"level\": 7,")).ToJson());
+        var sea = SketchRasterizer.WaterOf(Layout(Sea("\"level\": 7,")).ToJson());
 
         await Assert.That(river.Count).IsGreaterThan(0);
         await Assert.That(river.Values.All(column => column.Body == "river")).IsTrue();
-        await Assert.That(lake.Count).IsGreaterThan(0);
-        await Assert.That(lake.Values.All(column => column.Body == "lake")).IsTrue();
+        await Assert.That(sea.Count).IsGreaterThan(0);
+        await Assert.That(sea.Values.All(column => column.Body == "sea")).IsTrue();
     }
 
     [Test]
@@ -786,12 +750,12 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_lake_that_meets_a_higher_river_takes_its_surface_and_its_modifier()
+    public async Task A_sea_that_meets_a_higher_river_takes_its_surface_and_its_modifier()
     {
-        var water = SketchRasterizer.WaterOf(Layout(River() + "," + Lake("\"level\": 6,")).ToJson());
+        var water = SketchRasterizer.WaterOf(Layout(River() + "," + Sea("\"level\": 6,")).ToJson());
 
         await Assert.That(water[(20, 26)]).IsEqualTo(new WetColumn(7, "river"))
-            .Because("the lake is one body with the river it meets, and stands at the river's surface");
+            .Because("the sea is one body with the river it meets, and stands at the river's surface");
         await Assert.That(water.Values.Distinct().Single()).IsEqualTo(new WetColumn(7, "river"));
     }
 

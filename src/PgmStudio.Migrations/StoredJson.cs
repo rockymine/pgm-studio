@@ -133,6 +133,10 @@ internal static class StoredJson
 
     /// <summary>Run <paramref name="rule"/> over every stored document containing <paramref name="needle"/>.</summary>
     public static void Rewrite(IDbConnection conn, IDbTransaction tx, string needle, Action<JsonSpan, JsonEdits> rule)
+        => RewriteWhole(conn, tx, needle, document => Carry(document, rule));
+
+    /// <summary>Replace every stored document containing <paramref name="needle"/> by what <paramref name="carry"/> answers, where it answers one.</summary>
+    public static void RewriteWhole(IDbConnection conn, IDbTransaction tx, string needle, Func<byte[], byte[]?> carry)
     {
         foreach (var (table, column) in TextColumns)
         {
@@ -141,11 +145,11 @@ internal static class StoredJson
             using (var reader = sel.ExecuteReader())
                 while (reader.Read()) stored.Add((reader.GetInt64(0), reader.GetString(1)));
             foreach (var (id, text) in stored)
-                if (Carry(Encoding.UTF8.GetBytes(text), rule) is { } updated)
+                if (carry(Encoding.UTF8.GetBytes(text)) is { } updated)
                     Run(conn, tx, $"UPDATE {table} SET {column} = @text WHERE id = @id",
                         ("@text", Encoding.UTF8.GetString(updated)), ("@id", id));
         }
-        RewriteMaps(conn, tx, needle, _ => rule);
+        RewriteMapsWhole(conn, tx, needle, _ => carry);
     }
 
     /// <summary>Run the rule <paramref name="ruleOf"/> gives a composed board's layout over that board's intent.</summary>
@@ -163,6 +167,13 @@ internal static class StoredJson
 
     /// <summary>Run the rule <paramref name="ruleOf"/> gives a map's slug over every document the map keeps or a change recorded.</summary>
     public static void RewriteMaps(IDbConnection conn, IDbTransaction tx, string needle, Func<string, Action<JsonSpan, JsonEdits>> ruleOf)
+        => RewriteMapsWhole(conn, tx, needle, slug =>
+        {
+            var rule = ruleOf(slug);
+            return document => Carry(document, rule);
+        });
+
+    private static void RewriteMapsWhole(IDbConnection conn, IDbTransaction tx, string needle, Func<string, Func<byte[], byte[]?>> carryOf)
     {
         var documents = new List<(long Id, string Slug, byte[] Data)>();
         using (var sel = Command(conn, tx,
@@ -171,7 +182,7 @@ internal static class StoredJson
         using (var reader = sel.ExecuteReader())
             while (reader.Read()) documents.Add((reader.GetInt64(0), reader.GetString(1), (byte[])reader.GetValue(2)));
         foreach (var (id, slug, data) in documents)
-            if (Carry(data, ruleOf(slug)) is { } updated)
+            if (carryOf(slug)(data) is { } updated)
                 Run(conn, tx, "UPDATE map_artifact SET data = @data WHERE id = @id", ("@data", updated), ("@id", id));
 
         var recorded = new List<(long ChangeId, string Slug, string Kind, string Hash, byte[] Packed)>();
@@ -187,7 +198,7 @@ internal static class StoredJson
             if (!carried.TryGetValue((slug, hash), out var next))
             {
                 next = null;
-                if (Carry(Gunzip(packed), ruleOf(slug)) is { } updated)
+                if (carryOf(slug)(Gunzip(packed)) is { } updated)
                 {
                     next = Convert.ToHexStringLower(SHA256.HashData(updated));
                     if (Count(conn, tx, "SELECT COUNT(*) FROM document_blob WHERE hash = @hash", ("@hash", next)) == 0)

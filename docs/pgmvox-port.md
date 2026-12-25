@@ -341,14 +341,14 @@ point of the edge in, and the land falls to its floor course there.
 6,509 one course apart, 3,323 two apart and 4,441 further, the studio 0.82 courses higher in the mean. The road
 and its sides, the hamlet, the monument's flat, the plateau and the shelf stand within 2 courses on every column
 but 2 of 2,132. The differences further than 2 lie where the two builds differ by rule: behind the spawn, where
-pgmvox lets a flat aim at the board's edge; on the lakes' shores, where the studio's `lake` brings ground down
-to the water a block a block; in the pit, a bowl against pgmvox's rings of ledges; and on the ridges, whose rise
+pgmvox lets a flat aim at the board's edge; on the lakes' shores, where the studio brings ground down to
+the water a block a block; in the pit, a bowl against pgmvox's rings of ledges; and on the ridges, whose rise
 pgmvox lets fall along the line.
 
 **An underground section is stated as polygons that enclose, and the export builds it with the rest.** pgmvox's
 first hybrid board, `map-hybrid-r5`, 74 by 196 under a half turn, is stated as one mesh polygon over the land, a
 polygon with a height at each corner for the ramp, four flats, six crests and the road taken over from places, one
-`lake` modifier, and six polygons stating `operation: enclose` for the section: the landing, the low lane, the
+`crater` with a `basin` of water in it, and six polygons stating `operation: enclose` for the section: the landing, the low lane, the
 lane's step, the high lane, the crossing and the wool room, one enclosure under one roof at y 24 with the wool
 room under a lower roof of its own at y 17. The landing
 states the void the floor adds east of the forecourt, the void it holds back, the two west openings, the pillar's

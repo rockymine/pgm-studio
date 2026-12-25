@@ -36,9 +36,6 @@ public enum ModifierOp
     /// <summary>A bed cut along a line that never climbs, holding water.</summary>
     River,
 
-    /// <summary>A bowl cut into an area, holding water to a level.</summary>
-    Lake,
-
     /// <summary>A route graded into the ground along a line.</summary>
     Road,
 
@@ -154,7 +151,7 @@ public sealed record ModifierSpec
     /// <summary>Which hand of a Scarp's line is raised, +1 right and -1 left walking along it.</summary>
     public int? Side { get; init; }
 
-    /// <summary>How deep a Canyon, River, Lake or Gully cuts, in blocks.</summary>
+    /// <summary>How deep a Canyon, River or Gully cuts, in blocks.</summary>
     public double? Depth { get; init; }
 
     /// <summary>The share of a Canyon's half width that is its flat floor.</summary>
@@ -172,11 +169,8 @@ public sealed record ModifierSpec
     /// <summary>Over how many blocks a River's banks ease back to the ground.</summary>
     public double? Bank { get; init; }
 
-    /// <summary>The height a Lake's water surface stands at; absent, one under the ground a tenth of its rim stands at or below.</summary>
+    /// <summary>The height a Coast's sea stands at; absent, it is read off the rim.</summary>
     public double? Level { get; init; }
-
-    /// <summary>Over how many blocks a Lake's shore is held at the water and eases back to the ground.</summary>
-    public double? Shore { get; init; }
 
     /// <summary>The steepest a Road climbs or falls, in blocks per block.</summary>
     public double? Grade { get; init; }
@@ -276,15 +270,11 @@ public static class ModifierDefaults
     /// <summary>The run a River's bed holds level before it may fall, in blocks.</summary>
     public const double RiverReach = 10;
 
-    /// <summary>How steeply a River's valley side, or a Lake's shore, climbs from the water to meet higher ground,
-    /// in blocks of rise a block: the steepest a player walks.</summary>
+    /// <summary>How steeply a River's valley side climbs, in blocks of rise a block.</summary>
     public const double WaterBankSlope = 1;
 
-    /// <summary>How far past its stated bank or shore that climb may run to meet higher ground, in blocks.</summary>
+    /// <summary>How far past its stated bank that climb may run to meet higher ground, in blocks.</summary>
     public const double WaterBankReach = 12;
-
-    public const double LakeDepth = 3;
-    public const double LakeShore = 3;
 
     public const double RoadGrade = 0.25;
     public const double RoadShoulder = 4;
