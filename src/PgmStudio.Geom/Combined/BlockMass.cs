@@ -20,7 +20,7 @@ public static class BlockMass
 
     /// <summary>The seeds and every block reached from them face by face, breadth first, as the answer is read.</summary>
     /// <param name="seeds">The blocks the walk starts from, already marked by the caller.</param>
-    /// <param name="join">Asked once per neighbour; must mark what it accepts, else endless.</param>
+    /// <param name="join">Asked at every face, so it must mark what it accepts.</param>
     public static IEnumerable<BlockPlace> Reached(IEnumerable<BlockPlace> seeds, Func<BlockPlace, bool> join)
     {
         var open = new Queue<BlockPlace>(seeds);
