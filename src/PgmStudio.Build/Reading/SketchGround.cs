@@ -98,15 +98,16 @@ public static class SketchGround
         hung.ExceptWith(columns.Where(segment => !thingLayers.Contains(segment.Layer) || segment.YFloor <= 0).Select(segment => (Column)(segment.X, segment.Z)));
         if (hung.Count == 0) return hung;
 
+        var solid = columns.Where(segment => segment.LastY >= segment.YFloor).ToList();
         var loose = Distance.Unheld(ColumnRect.Around(columns.Select(segment => (Column)(segment.X, segment.Z))),
-            columns.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop))).SelectMany(group => group.Blocks).ToHashSet();
-        var rooted = columns.Where(segment => !thingLayers.Contains(segment.Layer) || !loose.Contains((segment.X, segment.YTop, segment.Z))).ToList();
+            solid.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.LastY))).SelectMany(group => group.Blocks).ToHashSet();
+        var rooted = solid.Where(segment => !thingLayers.Contains(segment.Layer) || !loose.Contains((segment.X, segment.LastY, segment.Z))).ToList();
         hung.ExceptWith(rooted.Select(segment => (Column)(segment.X, segment.Z)));
         if (hung.Count == 0) return hung;
 
-        var places = WalkGround.OfSpans(columns.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop)), []);
+        var places = WalkGround.OfSpans(solid.Select(segment => (segment.X, segment.Z, segment.YFloor, segment.LastY)), []);
         var parts = Walk.Components(places, OnFoot);
-        var stood = rooted.Select(segment => new WalkPlace(segment.X, segment.Z, segment.YTop + 1)).ToHashSet();
+        var stood = rooted.Select(segment => new WalkPlace(segment.X, segment.Z, segment.YTop)).ToHashSet();
         var reached = parts.Where(entry => stood.Contains(entry.Key)).Select(entry => entry.Value).ToHashSet();
         hung.ExceptWith(parts.Where(entry => reached.Contains(entry.Value)).Select(entry => entry.Key.Cell));
         return hung;

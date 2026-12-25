@@ -545,6 +545,21 @@ public sealed class MapSourceTests
             .Because("the room stands there now and states its own ground, and only the intent moved");
     }
 
+    /// <summary>A finished sketch stores each run up to its last block, as a world scan does: a shape on floor 8
+    /// with height 12 holds blocks 8 to 19, and the block above them is free.</summary>
+    [Test]
+    public async Task A_finished_sketch_answers_with_its_last_block()
+    {
+        using var client = await FreshAsync();
+        var loaded = await client.PutAsJsonAsync(Source, Body());
+        await Assert.That(loaded.IsSuccessStatusCode).IsTrue().Because(await loaded.Content.ReadAsStringAsync());
+
+        var floor = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/column-floor?x=5&z=5");
+        await Assert.That(floor.GetProperty("y").GetInt32()).IsEqualTo(19);
+        var above = await client.GetFromJsonAsync<JsonElement>("/api/map/weirgate/block-seat?x=5&y=20&z=5");
+        await Assert.That(above.GetProperty("clear").GetBoolean()).IsTrue();
+    }
+
     /// <summary><b>Every route that reads the scan reads the same one.</b> After a layout is shrunk past the
     /// finish, the side view, a single column, the islands, the surface overlay and the region frame all answer
     /// for the board as drawn — and the island the author excluded in Configure stays excluded, since a scan

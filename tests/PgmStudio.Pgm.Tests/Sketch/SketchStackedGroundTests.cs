@@ -39,43 +39,29 @@ public sealed class SketchStackedGroundTests
         await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(board)).IsEmpty();
     }
 
-    /// <summary>The deck dropped to base_y 4 runs through the yard that reaches y8: four courses claimed
-    /// twice, so the two storeys build as one solid mass and the gap is not in the world.</summary>
+    /// <summary>A yard of blocks 0 to 7 under a deck of four blocks: the count named is the blocks both hold,
+    /// and one shared block is a seam.</summary>
     [Test]
-    public async Task Two_layers_claiming_one_columns_blocks_are_reported_once_with_the_count()
+    [Arguments(8, 0)]
+    [Arguments(7, 1)]
+    [Arguments(6, 2)]
+    [Arguments(4, 4)]
+    public async Task Two_layers_are_reported_with_the_blocks_they_share(int baseY, int shared)
     {
         var board = Read(Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 8)),
-                               Layer("deck", 4, Slab("b", 0, 0, 20, 20, 4))));
+                               Layer("deck", baseY, Slab("b", 0, 0, 20, 20, 4))));
 
-        var overlap = SketchLayoutCheck.OverlappingLayerSpans(board).Single();
+        var overlaps = SketchLayoutCheck.OverlappingLayerSpans(board);
+        if (shared <= 1)
+        {
+            await Assert.That(overlaps).IsEmpty();
+            return;
+        }
+
+        var overlap = overlaps.Single();
         await Assert.That(overlap.Lower).IsEqualTo("yard");
         await Assert.That(overlap.Upper).IsEqualTo("deck");
-        await Assert.That(overlap.Courses).IsEqualTo(5);       // yard [0,8] and deck [4,8] share y4..y8
-        await Assert.That(overlap.Cells).IsEqualTo(20 * 20);
-    }
-
-    /// <summary>The seam. A layer spans <c>[base_y, base_y + height]</c> inclusive, so an upper layer placed
-    /// at the lower one's top shares exactly that course — "the deck starts where the walls end", which is
-    /// how `opus5-mineshaft` is authored. One shared course says nothing; two is a slab driven through
-    /// another.</summary>
-    [Test]
-    public async Task One_shared_course_is_the_seam_and_two_is_an_overlap()
-    {
-        // `yard` occupies [0, 8]; `deck` at base_y 8 shares y8 and nothing else.
-        var seam = Read(Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 8)),
-                              Layer("deck", 8, Slab("b", 0, 0, 20, 20, 4))));
-        await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(seam)).IsEmpty();
-
-        // Clear of each other entirely: also silent.
-        var clear = Read(Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 8)),
-                               Layer("deck", 9, Slab("b", 0, 0, 20, 20, 4))));
-        await Assert.That(SketchLayoutCheck.OverlappingLayerSpans(clear)).IsEmpty();
-
-        // One block lower and they share y7 and y8, which is the overlap this reports.
-        var driven = Read(Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 8)),
-                                Layer("deck", 7, Slab("b", 0, 0, 20, 20, 4))));
-        var overlap = SketchLayoutCheck.OverlappingLayerSpans(driven).Single();
-        await Assert.That(overlap.Courses).IsEqualTo(2);
+        await Assert.That(overlap.Courses).IsEqualTo(shared);
         await Assert.That(overlap.Cells).IsEqualTo(20 * 20);
     }
 
@@ -97,9 +83,22 @@ public sealed class SketchStackedGroundTests
 
         var mass = SketchLayoutCheck.DetachedMasses(board).Single();
         await Assert.That(mass.Places).IsEqualTo(8 * 8);
-        await Assert.That(mass.Y).IsEqualTo(35);          // the deck spans [30, 34]; a player stands on 35
+        await Assert.That(mass.Y).IsEqualTo(34);          // the deck holds blocks 30 to 33; a player stands on 34
         await Assert.That(mass.X).IsEqualTo(4);
         await Assert.That(mass.Z).IsEqualTo(4);
+    }
+
+    /// <summary>A deck of blocks 6 to 7 over a yard of blocks 0 to 3 has two blocks of air under it, room for a
+    /// player, so it stands over open ground with no way up.</summary>
+    [Test]
+    public async Task A_deck_with_a_players_height_under_it_is_reported()
+    {
+        var board = Read(Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 4)),
+                               Layer("deck", 6, Slab("b", 4, 4, 12, 12, 2))));
+
+        var mass = SketchLayoutCheck.DetachedMasses(board).Single();
+        await Assert.That(mass.Places).IsEqualTo(8 * 8);
+        await Assert.That(mass.Y).IsEqualTo(8);
     }
 
     /// <summary>A deck a stepped course climbs to is joined. The thinnest slab the rasterizer builds is two
@@ -108,7 +107,7 @@ public sealed class SketchStackedGroundTests
     [Test]
     public async Task A_deck_a_stepped_course_climbs_to_is_joined()
     {
-        // yard [0,4] stands at 5; step [5,6] at 7; deck [7,8] at 9 — two blocks a course, all the way up.
+        // The yard stands at 4, the step's block 5 at 6, the deck's block 7 at 8: two blocks a course, all the way up.
         var board = Read(Board(Layer("yard", 0, Slab("a", 0, 0, 20, 20, 4)),
                                Layer("step", 5, Slab("b", 8, 0, 20, 20, 1)),
                                Layer("deck", 7, Slab("c", 12, 0, 20, 20, 1))));
@@ -158,6 +157,6 @@ public sealed class SketchStackedGroundTests
 
         var detached = findings.Single(finding => finding.Rule == SketchRules.MassUnreached);
         await Assert.That(detached.Severity).IsNull();
-        await Assert.That(detached.Message).Contains("at (4, 65, 4)");
+        await Assert.That(detached.Message).Contains("at (4, 64, 4)");
     }
 }

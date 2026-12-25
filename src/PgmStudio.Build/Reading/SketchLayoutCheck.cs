@@ -561,7 +561,7 @@ public static class SketchLayoutCheck
         return found;
     }
 
-    /// <summary>Every two layers that share more than the course they meet in.</summary>
+    /// <summary>Every two layers that share more than one course.</summary>
     public static List<OverlappingLayers> OverlappingLayerSpans(SketchLayout? state)
     {
         var sketch = new SketchImages(state);
@@ -583,7 +583,7 @@ public static class SketchLayoutCheck
             for (var j = i + 1; j < ordered.Count; j++)
             {
                 if (ordered[i].Layer == ordered[j].Layer) continue;
-                var shared = Math.Min(ordered[i].YTop, ordered[j].YTop) - ordered[j].YFloor + 1;
+                var shared = Math.Min(ordered[i].YTop, ordered[j].YTop) - ordered[j].YFloor;
                 if (shared <= SeamCourses) continue;
                 var pair = (ordered[i].Layer, ordered[j].Layer);
                 found[pair] = found.TryGetValue(pair, out var known)
@@ -602,8 +602,8 @@ public static class SketchLayoutCheck
         var sketch = new SketchImages(state);
         var pieces = SketchRasterizer.PieceLayers(sketch);
         var ground = WalkGround.OfSpans(
-            SketchRasterizer.RasterizeColumns(sketch).Where(segment => !pieces.Contains(segment.Layer))
-                                   .Select(segment => (segment.X, segment.Z, segment.YFloor, segment.YTop)), []);
+            SketchRasterizer.RasterizeColumns(sketch).Where(segment => !pieces.Contains(segment.Layer) && segment.LastY >= segment.YFloor)
+                                   .Select(segment => (segment.X, segment.Z, segment.YFloor, segment.LastY)), []);
         if (ground.Ground.Count == 0) return [];
 
         var components = Walk.Components(ground, JoinedRise);
