@@ -1,4 +1,3 @@
-using PgmStudio.Build.Reading;
 using PgmStudio.Build.Builder;
 using PgmStudio.Measures;
 using PgmStudio.Vocabulary;
@@ -8,7 +7,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
-namespace PgmStudio.Build.Scan;
+namespace PgmStudio.Build.Reading;
 
 /// <summary>A built world's columns with the layer that laid each run, and the runs a walk stands on.</summary>
 public static class LaidColumns

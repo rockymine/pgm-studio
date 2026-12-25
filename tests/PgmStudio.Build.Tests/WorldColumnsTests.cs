@@ -7,7 +7,6 @@ using PgmStudio.Vocabulary;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
-using PgmStudio.Build.Scan;
 using PgmStudio.Intent;
 
 using PgmStudio.Tests;

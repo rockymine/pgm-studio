@@ -113,6 +113,10 @@ them one rather than with the contract work that shipped them.
   Count it over maps with a `map.xml`, then mend where a finder misses most. Low priority (author).
   `docs/world-scan/objective-suggestion.md`.
 
+- [ ] **WS114 — Nothing reads the door and lift runs of an imported map.** The scan writes `door_run` and `lift_run`,
+  and no read asks either since imported maps are not walked. Drop both tables, their two extractors and parquet
+  files. Waits for the author's word, since the migration deletes stored rows. `docs/tools/configure.md`.
+
 - [ ] **TC9 — The configure tool cannot place a shop.** The API is the way in — an agent adds `shops` to the
   intent it already posts (`docs/pgm/shops.md` §9) — and the wizard has no step for it. What the step states
   is the menu: a name, a currency, and a list of material/amount/price rows. Where the keepers stand is

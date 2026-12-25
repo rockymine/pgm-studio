@@ -1,9 +1,9 @@
 using fNbt;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
-using PgmStudio.Build.Scan;
+using PgmStudio.Analysis.Scan;
 
-namespace PgmStudio.Build.Tests;
+namespace PgmStudio.Analysis.Tests;
 
 /// <summary>
 /// Exercises the monument-slice extractor against a synthetic chunk (no real game files, per

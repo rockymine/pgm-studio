@@ -108,7 +108,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 |---|---|
 | `Analysis` | `Playability/` · `Scan/` · `Suggest/` |
 | `Api` | `Access/` · `Endpoints/` · `Http/` · `Services/` |
-| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Lay/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Scan/` · `Solve/` |
+| `Build` | `Brushes/` · `Builder/` · `Change/` · `Composition/` · `Lay/` · `Overlay/` · `Paint/` · `Place/` · `Reading/` · `Render/` · `Solve/` |
 | `Client` | `Components/` · `Features/` · `Layout/` · `Models/` · `Pages/` |
 | `Contracts` | flat |
 | `Criteria` | `Blocks/` · `Goals/` · `Ground/` · `Judging/` · `Layout/` · `Pieces/` · `Zones/` |
@@ -164,13 +164,17 @@ family;
 **`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;
 **`Library/`** is the data a fresh library is seeded with, read by `Place/SeedFolder`.
 
-Its reading folders follow. **`Scan/`** reads a built world back against what the studio
-laid (layers, features, monument slices, the runs a walk stands on); **`Render/`** writes the reads as text.
+`Reading/` also reads a built world back against what the studio laid: its columns by layer and the runs a walk
+stands on (`LaidColumns`), and one layer alone (`WorldLayer`). **`Render/`** writes the reads as text.
 
 **`Analysis/Scan/`** reads the chunks of an imported world into the plain facts a derivation needs (`WorldReader`): blocks by
 position and the signs, armour stands and wool-bearing item frames that carry an author's words. The islands of its ground
-(`IslandDetector`) and the regions of its map document (`RegionAuthoringEncoder`) are read there too. `Analysis/Suggest/`
-says what those facts mean: the goals, and the symmetry of the islands (`SymmetryDetector`).
+(`IslandDetector`) and the regions of its map document (`RegionAuthoringEncoder`) are read there too. So are its
+surfaces, segments, features and monument slices (`SurfaceExtractors`, `FeatureExtractors`,
+`MonumentSliceExtractor`).
+The folder reads blocks by hand: a world nobody recorded has no record to ask.
+
+`Analysis/Suggest/` says what those facts mean: the goals, and the symmetry of the islands (`SymmetryDetector`).
 
 The block vocabulary folder is `Palette/` because `Blocks.cs` declares a class called `Blocks`, and a
 namespace of that name shadows it: `Blocks.Gravel` stops compiling the moment `PgmStudio.Minecraft.Blocks`

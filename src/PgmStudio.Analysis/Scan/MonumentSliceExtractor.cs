@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 
-namespace PgmStudio.Build.Scan;
+namespace PgmStudio.Analysis.Scan;
 
 /// <summary>A wool monument whose surroundings we want to sample. <c>Center</c> is the monument
 /// <c>&lt;block&gt;</c> coordinate from <c>xml_data.json</c> (<c>wools[].monuments[].location</c>) — the

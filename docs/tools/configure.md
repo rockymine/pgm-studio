@@ -130,7 +130,7 @@ run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `S
   decorated world they form masses that merge islands which are not connected.
 - **Floor markers are ground only to PGM's void filter.** PGM reads `(x, 0, z)` alone to decide whether a
   column is void, so authors lay stained glass or water at `y=0` to declare a build area over empty space.
-  `FloorMarkerIds` leaves those blocks out at `y ≤ 1` (`FloorMarkerMaxY`) and nowhere above, since glass higher
+  `BlockGroups.FloorMarkerIds` leaves those blocks out at `y ≤ 1` (`FloorMarkerMaxY`) and nowhere above, since glass higher
   up is often a map's real walking surface. The scan keeps them as floor marks (`floor_marks.parquet`), and
   `SegmentIndex.Y0Columns` is the segments' `y=0` columns and the floor marks together: the one answer to
   whether a column is void.
@@ -139,12 +139,11 @@ run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `S
   that fires later, a swap to anything but air, or a region that does not reduce to boxes leaves the blocks as
   terrain. Only a corpus scan has the XML this needs; a zip or folder import passes `PhantomErasure.None`.
 
-**The walk's segments apply the same floor rule and add what a player passes through.** `FeatureExtractors.Segments`
-leaves out floor markers and every block tagged `BlockTag.Passed`: plants, torches, redstone, signs, plates, rails,
-carpet, banners, ladders, vines, cobwebs, doors and fence gates. Glass, panes and nether brick fence stay
-solid, and a run of them that closes a doorway (two tall or held under something solid, open on both sides in
-a line) is kept as a door run (`door_runs.parquet`). The walk opens a door run where the map lets players
-break blocks in its column (`Editability.Result.BreakableAt`).
+**The scan's segments apply the same floor rule and leave out what a player passes through.**
+`FeatureExtractors.Segments` leaves out floor markers and every block tagged `BlockTag.Passed`: plants, torches,
+redstone, signs, plates, rails, carpet, banners, ladders, vines, cobwebs, doors and fence gates. Glass, panes and
+nether brick fence stay solid. The scan also keeps each run of them that closes a doorway (`door_runs.parquet`): two
+tall or held under something solid, open on both sides in a line. Nothing reads it (`WS114`).
 
 ### Identity
 

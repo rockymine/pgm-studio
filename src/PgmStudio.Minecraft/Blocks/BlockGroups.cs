@@ -138,4 +138,24 @@ public static class BlockGroups
         var block = Blocks.Named(parts[0]) ?? throw new InvalidOperationException($"the catalogue holds no '{parts[0]}'");
         return (block.Id, parts.Length > 1 ? int.Parse(parts[1]) : block.Data);
     }
+
+    /// <summary>Blocks that mark a build region where they lie on the world floor, and are ground anywhere higher.</summary>
+    public static readonly IReadOnlySet<int> FloorMarkerIds = new HashSet<int>(
+        Named(Water)!.Blocks.Select(block => block.Id)) { Palette.Blocks.StainedGlass };
+
+    /// <summary>The highest Y a marker counts at: maps write its cuboid <c>y = 0..1</c>.</summary>
+    public const int FloorMarkerMaxY = 1;
+
+    /// <summary>Whether a block is a build-region marker where it lies.</summary>
+    public static bool IsFloorMarker(int id, int y) => y <= FloorMarkerMaxY && FloorMarkerIds.Contains(id);
+
+    /// <summary>Whether a segment of ground passes over a block, as over one a player walks through.</summary>
+    public static bool SegmentExclude(int id) =>
+        Palette.Blocks.Is(id, BlockTag.Passed) || id is Palette.Blocks.PistonMoving or Palette.Blocks.Barrier;
+
+    /// <summary>Whether a block is ground a player stands on.</summary>
+    public static bool IsSolid(int id, int y) => id != 0 && !SegmentExclude(id) && !IsFloorMarker(id, y);
+
+    /// <summary>Whether a block at y=0 keeps its column from the void and is no ground.</summary>
+    public static bool IsFloorMark(int id) => id != 0 && !IsSolid(id, 0);
 }
