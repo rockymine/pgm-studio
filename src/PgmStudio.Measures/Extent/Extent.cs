@@ -1,4 +1,3 @@
-using PgmStudio.Vocabulary;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -96,7 +95,10 @@ public static class Extent
         (BlockRead.Of(world, x, floor, z).IsAir || Flooded(record, x, floor, z)) && !(HeightDifference.Ground(record, x, z)?.Top >= floor);
 
     /// <summary>Whether block x, y, z is the water of a build area.</summary>
-    public static bool Flooded(WorldProvenance record, int x, int y, int z) => record.BlockAt(x, y, z)?.Piece.Kind == PieceKinds.ZoneWater;
+    public static bool Flooded(WorldProvenance record, int x, int y, int z) => record.BlockAt(x, y, z)?.Piece.ZoneWater == true;
+
+    /// <summary>Every column holding the water of a build area.</summary>
+    public static Columns Flooded(WorldProvenance record) => Columns.Of(record.Every.Where(entry => entry.Held.Piece.ZoneWater).Select(entry => entry.Cell));
 
     /// <summary>Whether a column of a built map is void from its floor course or kill height up.</summary>
     public static bool Void(Space space, Column column) => Void(space.World!, space.Record, column.X, column.Z, space.Zones.Floor);

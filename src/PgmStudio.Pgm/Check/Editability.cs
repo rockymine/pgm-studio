@@ -23,13 +23,13 @@ public static class Editability
     /// <param name="Width">The columns in a row.</param>
     /// <param name="Height">The rows.</param>
     /// <param name="Zone">Each column's place in <see cref="EditZone.All"/>.</param>
-    /// <param name="IsVoid">Whether each column has no block at y=0, or only the water of a build area.</param>
+    /// <param name="IsVoid">Whether each column has no block at y=0 but zone water.</param>
     /// <param name="Bridges">Whether a player may build across each column.</param>
     /// <param name="Counts">How many columns each zone word holds.</param>
     /// <param name="HasY0">Whether the y=0 layer was read.</param>
     /// <param name="Breaks">Whether some player may break a block in each column.</param>
     /// <param name="Places">Whether some player may place a block in each column.</param>
-    /// <param name="Water">The columns void but for the water of a build area, or null.</param>
+    /// <param name="Water">The columns holding zone water at y=0, or null.</param>
     public sealed record Result(
         int MinX, int MinZ, int MaxX, int MaxZ, int Width, int Height,
         byte[] Zone, bool[] IsVoid, bool[] Bridges, Dictionary<string, int> Counts, bool HasY0, bool[] Breaks,
@@ -188,7 +188,7 @@ public static class Editability
     /// <param name="margin">The blocks round the regions where no grid is given.</param>
     /// <param name="floorMarks">The columns with a floor mark at y=0.</param>
     /// <param name="occupied">Every column a block stands in, or null where unread.</param>
-    /// <param name="water">The columns whose only block at y=0 is the water of a build area, or null.</param>
+    /// <param name="water">The columns holding zone water at y=0, or null.</param>
     public static Result Compute(Dict data, HashSet<Column>? y0Columns,
         ColumnRect? bbox = null, int margin = 16,
         IReadOnlySet<Column>? floorMarks = null, IReadOnlySet<Column>? occupied = null, Columns? water = null)

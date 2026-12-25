@@ -362,7 +362,7 @@ public sealed record BuildIntent
     /// <summary>No-build cutouts taken out of the area union, orbited with the areas on symmetric maps.</summary>
     public List<RegionRing> Holes { get; init; } = new();
 
-    /// <summary>Whether still water lies at y 0 over every build area, instead of the outline round them.</summary>
+    /// <summary>Whether still water lies at y 0 under every build area, instead of the outline round them.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Water { get; init; }
 

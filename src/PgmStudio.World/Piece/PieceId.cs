@@ -24,6 +24,10 @@ public readonly record struct PieceId(string Kind, string Unit, int Image)
     [JsonIgnore]
     public (string Kind, string Unit) Identity => (Kind, Unit);
 
+    /// <summary>Whether the piece is the water under the build areas.</summary>
+    [JsonIgnore]
+    public bool ZoneWater => Kind == PieceKinds.ZoneWater;
+
     /// <summary>Whether the piece is ground: of a <see cref="PieceKinds.OfTheGround"/> kind.</summary>
     [JsonIgnore]
     public bool OfTheGround => Array.IndexOf(PieceKinds.OfTheGround, Kind) >= 0;
