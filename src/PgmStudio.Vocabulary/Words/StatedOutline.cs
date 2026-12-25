@@ -5,8 +5,8 @@ namespace PgmStudio.Vocabulary;
 /// <summary>An outline as a document states it, for whatever is drawn with it.</summary>
 public class StatedOutline
 {
-    /// <summary>What it is drawn as.</summary>
-    [JsonPropertyName("type")] [WordSet(typeof(OutlineKinds))] public string Type { get; set; } = "";
+    /// <summary>What it is drawn as, a word of <see cref="OutlineKinds"/>.</summary>
+    [JsonPropertyName("type")] public string Type { get; set; } = "";
 
     /// <summary>The points of a point, polygon or polyline, <c>[x, z]</c>, or <c>[x, z, y]</c> with a height.</summary>
     [JsonPropertyName("vertices")] public double[][]? Vertices { get; set; }
