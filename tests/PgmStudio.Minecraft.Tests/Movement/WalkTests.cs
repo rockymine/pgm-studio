@@ -733,13 +733,14 @@ public sealed class WalkTests
 
     [Test]
     [Arguments(null, true)]
-    [Arguments(20, true)]
+    [Arguments(29, true)]
     [Arguments(19, false)]
-    public async Task No_bridge_is_built_over_the_ceiling(int? ceiling, bool reached)
+    public async Task A_bridge_is_laid_no_higher_than_the_ceiling(int? ceiling, bool reached)
     {
-        var shores = Enumerable.Range(0, 15).Where(x => x is < 3 or > 11).Select(x => (x, 0, 0, 19));
+        var shores = Enumerable.Range(0, 15).Where(x => x is < 3 or > 11).Select(x => (x, 0, 29, 29));
         var board = WalkGround.OfBuilt(shores, [], [.. Enumerable.Range(3, 9).Select(x => (Column)(x, 0))], ceiling: ceiling);
 
+        await Assert.That(board.Bridgeable.All(place => ceiling is not { } top || place.Y <= top)).IsTrue();
         await Assert.That(Walk.Between(At(board, (0, 0)), At(board, (14, 0)), board) is not null).IsEqualTo(reached);
     }
 }

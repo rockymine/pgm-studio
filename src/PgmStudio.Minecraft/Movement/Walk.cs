@@ -258,7 +258,8 @@ public sealed record WalkGround(
     /// <param name="granted">Every column a player may build across.</param>
     /// <param name="water">Cells a player swims, or null on a board with none.</param>
     /// <param name="lifts">Every ladder, vine and water column, by cell.</param>
-    /// <param name="ceiling">The course at and over which nobody places a block, or null without a build ceiling.</param>
+    /// <param name="ceiling">The course at and over which nobody places a block, or null without a build ceiling; a
+    /// bridge is laid no higher.</param>
     public static WalkGround OfBuilt(
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> columns,
         IEnumerable<(int X, int Z, int YFloor, int YTopCourse)> props,
@@ -274,7 +275,7 @@ public sealed record WalkGround(
 
         var open = granted.Where(cell => !floor.ContainsKey(cell)).ToHashSet();
         var bridgeable = Levelled(open, floor);
-        if (ceiling is { } top) bridgeable.RemoveWhere(place => place.Y > top);
+        if (ceiling is { } top) bridgeable = [.. bridgeable.Select(place => place.Y > top ? place with { Y = top } : place)];
         var all = floor.Keys.Concat(open).ToHashSet();
         return new WalkGround(solid.Ground, bridgeable,
             all.Count == 0 ? ColumnRect.FromSize(0, 0, 0, 0) : ColumnRect.Around(all), 1, water, solid.Clear, solid.Lifts)
