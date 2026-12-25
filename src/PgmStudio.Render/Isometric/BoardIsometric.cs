@@ -134,6 +134,44 @@ public static class BoardIsometric
         : string.Create(CultureInfo.InvariantCulture,
             $" - x {box.MinX}..{box.LastX} y {box.MinY}..{box.LastY} z {box.MinZ}..{box.LastZ}");
 
+    private static readonly int[] MoldColours = [0xC8603C, 0x3C7EC8, 0x57A043, 0xC8A32E, 0x8A5BB5, 0x2F9E94, 0xC0527A, 0x7A7A7A];
+
+    /// <summary>What was taken away, as solid cubes with one colour for each piece, or null where the box holds none.</summary>
+    /// <param name="removed">The blocks each piece took away.</param>
+    /// <param name="quarter">Which of <see cref="Corners"/> the camera stands at.</param>
+    /// <param name="scale">Half a cube's width in pixels.</param>
+    /// <param name="upsideDown">Whether the lowest block is drawn highest.</param>
+    /// <param name="within">The box that is drawn, or null for the whole board.</param>
+    public static byte[]? Mold(IReadOnlyList<(string Piece, IReadOnlyCollection<BlockPlace> Blocks)> removed,
+        int quarter, int scale, string name, bool upsideDown, BlockCuboid? within = null)
+    {
+        var coloured = new Dictionary<BlockPlace, int>();
+        for (var index = 0; index < removed.Count; index++)
+            foreach (var cell in removed[index].Blocks)
+                if (within is not { } box || box.Contains(cell.X, cell.Y, cell.Z))
+                    coloured[upsideDown ? new BlockPlace(cell.X, -cell.Y, cell.Z) : cell] = MoldColours[index % MoldColours.Length];
+        if (coloured.Count == 0) return null;
+        var turned = Turn(coloured, quarter);
+        var shown = turned.Where(block => Shows(turned, block.Key)).ToDictionary();
+        var view = upsideDown ? "mold upside down" : "mold";
+        return Paint(shown, scale, $"{name} - {view} from the {Corners[Quarter(quarter)]}{Framed(within)}");
+    }
+
+    /// <summary>For each piece, how many blocks it took away, between which heights, and its floor's columns by height.</summary>
+    public static string MoldText(IReadOnlyList<(string Piece, IReadOnlyCollection<BlockPlace> Blocks)> removed)
+    {
+        var text = new StringBuilder("blocks taken away, and the floor: the columns by the height of their lowest taken block\n\n");
+        foreach (var (piece, blocks) in removed)
+        {
+            var floor = blocks.GroupBy(cell => (cell.X, cell.Z)).Select(column => column.Min(cell => cell.Y))
+                .GroupBy(height => height).OrderBy(height => height.Key);
+            text.Append(CultureInfo.InvariantCulture,
+                $"{piece}  {blocks.Count} blocks  y {blocks.Min(cell => cell.Y)}..{blocks.Max(cell => cell.Y)}\n  floor  ");
+            text.AppendJoin(", ", floor.Select(height => $"y{height.Key} x{height.Count()}")).Append('\n');
+        }
+        return text.ToString();
+    }
+
     // ── the blocks ─────────────────────────────────────────────────────────────────
 
     private static Dictionary<BlockPlace, int> Coloured(VoxelWorld world, BlockCuboid? within)

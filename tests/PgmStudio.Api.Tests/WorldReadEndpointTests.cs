@@ -342,6 +342,14 @@ public sealed class WorldReadEndpointTests
         await Assert.That(picture.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
         await Assert.That(await picture.Content.ReadAsStringAsync()).Contains("no roofed void");
 
+        var mold = await client.GetAsync($"/api/map/{slug}/render/xray?mold=all");
+        await Assert.That(mold.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(await mold.Content.ReadAsStringAsync()).Contains("no block was taken away");
+
+        var unknown = await client.GetAsync($"/api/map/{slug}/render/xray?mold=carve:none");
+        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await unknown.Content.ReadAsStringAsync()).Contains("not a piece that took a block");
+
         var sky = await client.GetAsync($"/api/map/{slug}/render/isometric?box=0,200,0,4,210,4");
         await Assert.That(sky.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
         await Assert.That(await sky.Content.ReadAsStringAsync()).Contains("holds nothing to draw");
