@@ -58,12 +58,13 @@ public static class RegionBoundsDeriver
             if (nx == 0 && nz != 0) return Turn.FlipZ.RectAbout(b, ox, oz);
             return Rectangle.Spanning(double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
         }
+        var plane = new HalfPlane(ox, oz, nx, nz);
         var c = new[]
         {
-            Reflection.Point(b.MinX, b.MinZ, nx, nz, ox, oz),
-            Reflection.Point(b.MinX, b.MaxZ, nx, nz, ox, oz),
-            Reflection.Point(b.MaxX, b.MinZ, nx, nz, ox, oz),
-            Reflection.Point(b.MaxX, b.MaxZ, nx, nz, ox, oz),
+            plane.Image(b.MinX, b.MinZ),
+            plane.Image(b.MinX, b.MaxZ),
+            plane.Image(b.MaxX, b.MinZ),
+            plane.Image(b.MaxX, b.MaxZ),
         };
         return Rectangle.Around(c);
     }

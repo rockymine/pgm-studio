@@ -743,8 +743,8 @@ public sealed partial class MapParser
             case "mirror" when region.SourceId is { Length: > 0 } mirrored && Xml.Or0(region.NormalY) == 0:
             {
                 if (BlockOf(mirrored, regions, seen) is not { } source) return null;
-                var (rx, rz) = Reflection.Point(source.X, source.Z,
-                    Xml.Or0(region.NormalX), Xml.Or0(region.NormalZ), Xml.Or0(region.OriginX), Xml.Or0(region.OriginZ));
+                var (rx, rz) = new HalfPlane(Xml.Or0(region.OriginX), Xml.Or0(region.OriginZ),
+                    Xml.Or0(region.NormalX), Xml.Or0(region.NormalZ)).Image(source.X, source.Z);
                 return new Vec3(rx, source.Y, rz);
             }
 

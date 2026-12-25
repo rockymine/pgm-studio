@@ -26,6 +26,10 @@ public sealed class HalfPlaneTests
     }
 
     [Test]
+    public async Task A_plane_with_a_zero_normal_leaves_a_point_where_it_is() =>
+        await Assert.That(new HalfPlane(2, 0, 0, 0).Image(5, 7)).IsEqualTo((5.0, 7.0));
+
+    [Test]
     public async Task A_point_and_its_image_lie_as_far_from_the_plane_on_either_side()
     {
         await Assert.That(new HalfPlane(2, 0, 3, 0).Image(5, 7)).IsEqualTo((-1.0, 7.0));
