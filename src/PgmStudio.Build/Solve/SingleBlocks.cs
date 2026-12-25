@@ -2,49 +2,43 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Solve;
 
-/// <summary>Evens single blocks of a surface: a column over or under three of its neighbours takes the nearest height of the three.</summary>
+/// <summary>A column that stands over or under at least <see cref="SingleBlocks.StandsOutFrom"/> of its four neighbours.</summary>
+/// <param name="Cell">The column.</param>
+/// <param name="Top">The course it tops at.</param>
+/// <param name="Beside">The tops of the neighbours the surface holds, lowest first.</param>
+public sealed record SingleBlock(Column Cell, int Top, IReadOnlyList<int> Beside)
+{
+    /// <summary>Whether it stands over them; under them where false.</summary>
+    public bool Raised => Beside[SingleBlocks.StandsOutFrom - 1] < Top;
+
+    /// <summary>Whether it stands over or under all four neighbours.</summary>
+    public bool Alone => Beside.Count == 4 && (Raised ? Beside[^1] < Top : Beside[0] > Top);
+
+    /// <summary>The nearest height of the three neighbours it stands out from the most.</summary>
+    public int Nearest => Raised ? Beside[SingleBlocks.StandsOutFrom - 1] : Beside[^SingleBlocks.StandsOutFrom];
+}
+
+/// <summary>The columns of a surface that stand out from the ground beside them on their own.</summary>
 public static class SingleBlocks
 {
-    /// <summary>How many neighbours a column stands out from to be evened, and the fewest it needs.</summary>
+    /// <summary>How many neighbours a column stands out from, and the fewest it needs.</summary>
     public const int StandsOutFrom = 3;
 
-    /// <summary>How many times the surface is evened.</summary>
-    public const int Passes = 2;
-
-    private static readonly Side[] Around = [Side.East, Side.West, Side.South, Side.North];
-
-    /// <summary>The columns evened against the neighbours the surface holds, each with its new top.</summary>
-    public static Dictionary<Column, int> Even(
-        IReadOnlyDictionary<Column, int> tops, Func<Column, bool> movable)
+    /// <summary>Every single block; a column off the surface is no neighbour, so a corner is never one.</summary>
+    /// <param name="tops">The course each column tops at.</param>
+    public static IEnumerable<SingleBlock> Of(IReadOnlyDictionary<Column, int> tops)
     {
-        var current = new Dictionary<Column, int>(tops);
-        var evened = new Dictionary<Column, int>();
-        var neighbours = new List<int>(4);
-        for (var pass = 0; pass < Passes; pass++)
+        foreach (var (cell, top) in tops)
         {
-            var moves = new List<(Column Cell, int Top)>();
-            foreach (var (cell, here) in current)
-            {
-                if (!movable(cell)) continue;
-                neighbours.Clear();
-                foreach (var side in Around)
-                    if (current.TryGetValue(cell.Toward(side), out var next)) neighbours.Add(next);
-                if (neighbours.Count < StandsOutFrom) continue;
-                int higher = neighbours.Count(next => next > here), lower = neighbours.Count(next => next < here);
-                if (higher < StandsOutFrom && lower < StandsOutFrom) continue;
-                neighbours.Sort();
-                moves.Add((cell, higher >= StandsOutFrom
-                    ? neighbours[neighbours.Count - StandsOutFrom]
-                    : neighbours[StandsOutFrom - 1]));
-            }
-            if (moves.Count == 0) break;
-            foreach (var (cell, top) in moves)
-            {
-                current[cell] = top;
-                if (top == tops[cell]) evened.Remove(cell);
-                else evened[cell] = top;
-            }
+            int higher = 0, lower = 0;
+            foreach (var beside in cell.Beside())
+                if (tops.TryGetValue(beside, out var next))
+                {
+                    if (next > top) higher++;
+                    else if (next < top) lower++;
+                }
+            if (higher >= StandsOutFrom || lower >= StandsOutFrom)
+                yield return new SingleBlock(cell, top, [.. cell.Beside().Where(tops.ContainsKey).Select(beside => tops[beside]).Order()]);
         }
-        return evened;
     }
 }

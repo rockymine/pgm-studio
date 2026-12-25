@@ -17,7 +17,7 @@ public static class GroundFixes
     /// <summary>One fix: its name, its change, and the strongest hold whose ground it may move.</summary>
     public sealed record Fix(string Name, Change Change, GroundHold Reach = GroundHold.None);
 
-    private static readonly Fix Single = new("single blocks", (tops, movable, _) => SingleBlocks.Even(tops, movable));
+    private static readonly Fix Single = new("single blocks", (tops, movable, _) => Levelling.OfSingleBlocks(tops, movable));
     private static readonly Fix Contours = new("contours", (tops, movable, _) => ContourSmoothing.Smooth(tops, movable));
     private static readonly Fix Strips = new("edge strips", (tops, movable, _) => EdgeStrips.Trim(tops, movable));
     private static readonly Fix Walls = new("walls", (tops, movable, _) => SteepWalls.Grade(tops, movable));
@@ -25,7 +25,7 @@ public static class GroundFixes
     private static readonly Fix Creases = new("creases", (tops, movable, _) => StaircaseCreases.Jog(tops, movable));
     private static readonly Fix Staircases = new("staircases", (tops, movable, _) => StaircaseSmear.Smear(tops, movable));
     private static readonly Fix Edges = new("step edges", StepEdges.Break);
-    private static readonly Fix OnLines = new("single blocks on lines", (tops, movable, _) => SingleBlocks.Even(tops, movable), GroundHold.Line);
+    private static readonly Fix OnLines = new("single blocks on lines", (tops, movable, _) => Levelling.OfSingleBlocks(tops, movable), GroundHold.Line);
 
     /// <summary>The fixes, in the order they run. A fix listed twice runs again over the ground the fixes between
     /// left.</summary>
