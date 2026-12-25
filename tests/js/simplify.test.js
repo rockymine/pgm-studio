@@ -1,5 +1,5 @@
 // Parity tests for the client polygon simplifier (pure, no DOM). Mirrors C# PgmStudio.Geom.PolygonSimplify
-// / DouglasPeucker — the lasso freehand trace is Douglas–Peucker'd on release so it stores a handful of
+// The lasso freehand trace is Douglas–Peucker'd on release so it stores a handful of
 // anchors, not one per block of travel.
 import { test } from "node:test";
 import assert from "node:assert/strict";

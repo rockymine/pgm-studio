@@ -5,7 +5,6 @@ using PgmStudio.Build.Reading;
 using PgmStudio.Fields.Random;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 using DrawnShape = PgmStudio.Build.Lay.DrawnShape;

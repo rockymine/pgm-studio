@@ -1,6 +1,5 @@
 using System.Globalization;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Render.Image;
 
 namespace PgmStudio.Render.Debug;

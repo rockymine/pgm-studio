@@ -7,7 +7,6 @@ using Microsoft.JSInterop;
 using PgmStudio.Client.Models;
 using PgmStudio.Client.Components;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
 

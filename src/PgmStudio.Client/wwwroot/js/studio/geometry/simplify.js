@@ -2,7 +2,7 @@
  * Douglas–Peucker polygon simplification — collapse a dense ring (a freehand lasso trace, a block-step
  * staircase) into a readable handful of vertices, keeping only the points at real bends. Pure, no DOM.
  *
- * The client twin of C# `PgmStudio.Geom.PolygonSimplify` / `DouglasPeucker` (same algorithm, so a lasso
+ * The client twin of C# `PgmStudio.Geom.PolygonSimplify` (same algorithm, so a lasso
  * reads the same wherever it is simplified): for a closed ring, split at the two farthest-apart vertices
  * into two open chains, run Douglas–Peucker on each, stitch, then drop leftover collinear points. Raising
  * `tolerance` trades fidelity for fewer vertices — a unit staircase straightens once tolerance ≥ ~1.

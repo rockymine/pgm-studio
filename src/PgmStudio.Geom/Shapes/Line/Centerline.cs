@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>The dense curve a drawn open chain of points is read as.</summary>
 public static class Centerline

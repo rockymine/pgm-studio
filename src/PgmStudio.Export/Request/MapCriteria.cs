@@ -1,7 +1,6 @@
 using PgmStudio.Build.Builder;
 using PgmStudio.Criteria;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Movement;
 using PgmStudio.Intent;
 using PgmStudio.Measures;

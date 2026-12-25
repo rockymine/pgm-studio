@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>Finds the void a build zone stops short of a coast by.</summary>
 public static class ZoneGaps

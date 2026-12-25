@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.</summary>
 public static class ZoneFront

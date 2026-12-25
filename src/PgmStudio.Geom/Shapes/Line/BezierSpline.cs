@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// The natural cubic Bézier spline through a run of knots: one cubic per pair of neighbouring knots, the

@@ -223,9 +223,6 @@ DistanceTransform.Inmost(Columns)	O6	The column of held farthest from every colu
 DistanceTransform.Nearest(bool[],int,int)	O6	The index of the source cell nearest each cell of the grid, in the layout ToNearest takes; a source cell answers itself, and a grid with no source answers -1 everywhere.	
 DistanceTransform.ToNearest(ColumnRect,Func<Column,bool>)	O6	The distance from each column of grid to the nearest column in it that source holds, placed as ColumnRect.IndexOf counts.	
 DistanceTransform.ToNearest(bool[],int,int)	O6	The distance, in cells, from each cell of the width by depth grid to the nearest cell of source (row-major, x along a row).	
-DouglasPeucker	O9	Douglas–Peucker polyline simplification: keep the endpoints and every vertex whose perpendicular deviation from the running chord exceeds tolerance, dropping the rest — so a staircased / dense path becomes clean segments with vertices only at real bends.	
-DouglasPeucker.PerpDistance(double[],double[],double[])	O9	Perpendicular distance from p to the segment a–b (point-to-point when a==b).	
-DouglasPeucker.Simplify(IReadOnlyList<double[]>,double)	O9	Simplify an open polyline to the vertices that keep every dropped point within tolerance of the kept outline.	
 EdgeRun	O8	Block edges in one straight line with their inside on one side, from corner to corner.	
 EdgeRun.Inside	O8	The row of blocks along its inner side.	
 EdgeRun.Of(IEnumerable<BlockEdge>)	O8	The straight runs a set of block edges joins into, those along z first.	
@@ -366,7 +363,7 @@ Polygon.SegmentsCross(IReadOnlyList<double>,IReadOnlyList<double>,IReadOnlyList<
 Polygon.SelfCrossing(IReadOnlyList<IReadOnlyList<double>>)	A7	Where the closed polyline ring first crosses itself, as SelfIntersects reads a crossing, or null where it does not.	
 Polygon.SelfIntersects(IReadOnlyList<IReadOnlyList<double>>)	A7	Whether the closed polyline ring crosses itself.	
 PolygonSimplify	O9	Polygon simplification — collapse a dense ring (e.g.	
-PolygonSimplify.Polyline(IReadOnlyList<double[]>,double)	O9	Straighten an OPEN polyline (a lane centerline from a skeleton): keeps the endpoints and the vertices whose perpendicular deviation exceeds tolerance, so a staircased thinned path becomes clean segments with vertices only at real bends.	
+PolygonSimplify.Polyline(IReadOnlyList<double[]>,double)	O9	Straighten an OPEN polyline: keeps the endpoints and the vertices whose perpendicular deviation exceeds tolerance, so a staircased path becomes clean segments with vertices only at real bends.	
 PolygonSimplify.Ring(IReadOnlyList<double[]>,double)	O9	Simplify a closed ring to the vertices that keep every dropped point within tolerance of the kept outline.	
 PolygonSimplify.SignedArea(IReadOnlyList<double[]>)	O9	Absolute area of a ring (shoelace).	
 PolygonSimplify.SimplePolygon	O9	A simplified polygon: an exterior ring and zero or more interior rings (holes), each an open ring (no duplicated closing point).	

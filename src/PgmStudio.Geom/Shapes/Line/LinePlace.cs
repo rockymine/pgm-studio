@@ -16,7 +16,7 @@ public readonly record struct LinePlace(double X, double Z, double AlongX, doubl
     /// <summary>The place <paramref name="blocks"/> further the way the line runs, negative back along it.</summary>
     public LinePlace Ahead(double blocks) => this with { X = X + AlongX * blocks, Z = Z + AlongZ * blocks };
 
-    /// <summary>The place <paramref name="blocks"/> square to the line, toward its <see cref="Algorithms.PolylineHit.Side"/> +1, or the other side where negative.</summary>
+    /// <summary>The place <paramref name="blocks"/> square to the line, toward its <see cref="PolylineHit.Side"/> +1, or the other side where negative.</summary>
     public LinePlace Beside(double blocks) => this with { X = X + -AlongZ * blocks, Z = Z + AlongX * blocks };
 
     /// <summary>How far ahead of it <paramref name="point"/> lies the way the line runs, negative behind it.</summary>

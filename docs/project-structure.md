@@ -115,7 +115,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 | `Data` | `Access/` · `Compose/` · `Features/` · `Map/` · `Schema/` · `Theme/` |
 | `Export` | `Authors/` · `Files/` · `Request/` |
 | `Fields` | `Cells/` · `Grids/` · `Noise/` · `Random/` |
-| `Geom` | `Alignment/` · `Atoms/` · `Frame/` · `Raster/` · `Relation/` · `Shapes/` |
+| `Geom` | `Alignment/` · `Atoms/` · `Combined/` · `Frame/` · `Raster/` · `Relation/` · `Shapes/` |
 | `Import` | flat |
 | `Intent` | `Match/` · `Objectives/` · `Regions/` · `Symmetry/` |
 | `Measures` | `Cover/` · `Distance/` · `Extent/` · `HeightDifference/` · `Relations/` · `Sight/` · `Space/` |

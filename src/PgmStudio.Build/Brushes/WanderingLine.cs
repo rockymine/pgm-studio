@@ -1,5 +1,5 @@
+using PgmStudio.Geom;
 using PgmStudio.Fields.Noise;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Brushes;
 

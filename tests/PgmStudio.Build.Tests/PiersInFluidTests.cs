@@ -5,7 +5,6 @@ using PgmStudio.Build.Lay;
 using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Criteria;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Measures;

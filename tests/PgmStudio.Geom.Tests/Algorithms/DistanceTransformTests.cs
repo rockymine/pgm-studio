@@ -1,4 +1,3 @@
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom.Tests.Algorithms;
 

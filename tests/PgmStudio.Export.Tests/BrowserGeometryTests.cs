@@ -8,7 +8,6 @@ using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Lay;
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Intent;
 using PgmStudio.Pgm;
 
@@ -40,7 +39,7 @@ public class BrowserGeometryTests
             Columns.Of(Shape.Inside(Points(ask["first"]))), Columns.Of(Shape.Inside(Points(ask["second"])))).Joins,
 
         // simplify.js
-        ["douglasPeucker"] = ask => Line(DouglasPeucker.Simplify(Points(ask["points"]), Number(ask["tolerance"]))),
+        ["douglasPeucker"] = ask => Line(PolygonSimplify.Polyline(Points(ask["points"]), Number(ask["tolerance"]))),
         ["simplifyRing"] = ask => Line(PolygonSimplify.Ring(Points(ask["ring"]), Number(ask["tolerance"]))),
 
         // transform.js

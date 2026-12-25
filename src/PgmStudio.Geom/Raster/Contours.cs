@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>One traced contour: the height it follows, the points it passes through, and whether it closes on
 /// itself. An open line is one that ran into the edge of the footprint, which is the common case — a hillside

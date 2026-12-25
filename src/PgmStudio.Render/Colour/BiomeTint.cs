@@ -1,5 +1,5 @@
+using PgmStudio.Geom;
 using PgmStudio.Fields.Noise;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Render.Colour;

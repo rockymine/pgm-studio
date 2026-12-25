@@ -91,4 +91,15 @@ public sealed class PolygonSimplifyTests
         var poly = PolygonSimplify.Simplify(exterior, [bigHole, tinyHole], 0.5, minHoleArea: 4);
         await Assert.That(poly.Holes.Count).IsEqualTo(1);
     }
+
+    [Test]
+    public async Task Fewer_than_three_points_pass_through_unchanged() =>
+        await Assert.That(PolygonSimplify.Polyline([[0, 0], [5, 5]], 0.5).Count).IsEqualTo(2);
+
+    [Test]
+    public async Task A_vertex_stays_only_when_it_is_further_off_the_chord_than_the_tolerance()
+    {
+        await Assert.That(PolygonSimplify.Polyline([[0, 0], [5, 3], [10, 0]], 2.9).Count).IsEqualTo(3);
+        await Assert.That(PolygonSimplify.Polyline([[0, 0], [5, 3], [10, 0]], 3).Count).IsEqualTo(2);
+    }
 }

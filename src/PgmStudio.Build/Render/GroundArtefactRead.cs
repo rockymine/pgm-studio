@@ -4,7 +4,6 @@ using PgmStudio.Minecraft.Movement;
 using PgmStudio.Build.Render;
 using System.Text;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 

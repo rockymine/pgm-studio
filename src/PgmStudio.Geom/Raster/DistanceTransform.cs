@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// The exact Euclidean distance from every cell of a dense grid to the nearest <em>source</em> cell, by the

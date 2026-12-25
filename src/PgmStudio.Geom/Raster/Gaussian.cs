@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>
 /// A Gaussian blur of a dense field, row-major with x along a row (the <see cref="DistanceTransform"/>

@@ -1,6 +1,5 @@
 using PgmStudio.Geom;
 using PgmStudio.Intent;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Houses;
 
 namespace PgmStudio.Build.Tests;

@@ -18,7 +18,6 @@ using PgmStudio.Pgm.Authoring;
 using PgmStudio.Build.Reading;
 using PgmStudio.Analysis.Scan;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Build.Paint;
 using PgmStudio.World;
 using PgmStudio.Render.Isometric;

@@ -1,7 +1,7 @@
-using PgmStudio.Geom.Algorithms;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using PgmStudio.Geom;
 using PgmStudio.Build.Houses;
 using PgmStudio.Build.Paint;
 using PgmStudio.Minecraft.Palette;

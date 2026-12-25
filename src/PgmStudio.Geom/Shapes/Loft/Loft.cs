@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>The surface Arceon draws through lines of points: splines along the lines, and splines across them.</summary>
 public static class Loft

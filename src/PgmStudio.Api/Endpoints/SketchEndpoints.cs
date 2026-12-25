@@ -1,4 +1,3 @@
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Export.Authors;
 using PgmStudio.Render.Colour;
 using PgmStudio.Build.Builder;

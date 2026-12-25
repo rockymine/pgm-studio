@@ -1,4 +1,4 @@
-namespace PgmStudio.Geom.Algorithms;
+namespace PgmStudio.Geom;
 
 /// <summary>How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.</summary>
 public enum LineEnds { Square, Round }

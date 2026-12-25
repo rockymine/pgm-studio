@@ -1,5 +1,4 @@
 using PgmStudio.Build.Brushes;
-using PgmStudio.Geom.Algorithms;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Brushes;

@@ -1,6 +1,5 @@
 using PgmStudio.Fields.Random;
 using PgmStudio.Geom;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Geom.Tests.Algorithms;
 

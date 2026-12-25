@@ -1,7 +1,6 @@
 using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
-using PgmStudio.Geom.Algorithms;
 
 namespace PgmStudio.Build.Brushes;
 
