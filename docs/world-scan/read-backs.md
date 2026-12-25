@@ -103,7 +103,7 @@ without a new route.
 `aim=reach;travel;careful;comfort` draws several walks between the same two places, each in its own colour.
 `distance=x0,z0,x1,z1` measures in a straight line, an arrow labelled with its length.
 
-`artefacts=lip;flat-face` colours the small faults of the ground by kind. The kinds are the ones the `artefacts` read
+`artefacts=lip;flat-join` colours the small faults of the ground by kind. The kinds are the ones the `artefacts` read
 finds.
 
 `shapes=1` outlines every shape the sketch is drawn from, each symmetry copy apart and labelled with its id, on

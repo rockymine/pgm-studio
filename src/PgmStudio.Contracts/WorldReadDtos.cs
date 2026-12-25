@@ -109,7 +109,7 @@ public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X
 /// <param name="WorstFall">The deepest of them, in blocks.</param>
 /// <param name="Aim">The question asked: <c>travel</c> or <c>reach</c>.</param>
 /// <param name="Cells">The route, as <c>[x, z]</c> pairs.</param>
-/// <param name="Places">The route as <c>[x, y, z]</c>, the block the feet are in.</param>
+/// <param name="Places">The route as <c>[x, y, z]</c> at the feet.</param>
 /// <param name="Steps">Every step that leaves a walk, in route order.</param>
 /// <param name="Up">How many of those steps go up.</param>
 /// <param name="Down">How many of those steps go down.</param>
