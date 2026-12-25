@@ -51,26 +51,35 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
               + (reading.Halves is { } halves ? $", halves shifted {halves.Low} and {halves.High}" : "")
               + (reading.Diagonal ? ", read across the slanted line between the teams" : "") + (reading.Joined ? ", halves joined by ground" : "");
         var failed = filter.Of(judged.Where(judgement => !judgement.Met).Select(judgement => judgement.Raised(listed: limit)));
+        var unjudged = read.Built.Ended is null ? NothingToJudge(judged) : new HashSet<Criterion>();
         var criteria = CriteriaCatalogue.All
-            .Select(criterion => new CriterionMetDto(criterion.Name, met.GetValueOrDefault(criterion)))
+            .Select(criterion => new CriterionMetDto(criterion.Name, met.GetValueOrDefault(criterion), unjudged.Contains(criterion)))
             .ToList();
 
+        var reports = listsMet ? filter.Of(judged.Where(judgement => judgement.Met).Select(judgement => judgement.Reported(limit))) : null;
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, Text(judged, failed, filter.Narrows, front), ct);
+            await TextAnswer.WriteAsync(HttpContext, Text(judged, failed, reports, unjudged, filter.Narrows, front), ct);
             return;
         }
-        await Send.OkAsync(new CriteriaReadDto(criteria, failed, front,
-            listsMet ? filter.Of(judged.Where(judgement => judgement.Met).Select(judgement => judgement.Reported(limit))) : null), ct);
+        await Send.OkAsync(new CriteriaReadDto(criteria, failed, front, reports), ct);
     }
 
-    private static string Text(IReadOnlyList<Judgement> judged, IReadOnlyList<Finding> listed, bool narrowed, string? front)
+    private static IReadOnlySet<Criterion> NothingToJudge(IReadOnlyList<Judgement> judged)
+    {
+        var answered = judged.Select(judgement => judgement.Criterion).ToHashSet();
+        return CriteriaCatalogue.All.Where(criterion => !answered.Contains(criterion)).ToHashSet();
+    }
+
+    private static string Text(IReadOnlyList<Judgement> judged, IReadOnlyList<Finding> listed, IReadOnlyList<Finding>? reports,
+        IReadOnlySet<Criterion> unjudged, bool narrowed, string? front)
     {
         var lines = new List<string>
         {
             $"{judged.Count(judgement => !judgement.Met)} of {judged.Count} judgements fail over {CriteriaCatalogue.All.Count} criteria" + (narrowed ? $", {listed.Count} of them asked for" : ""),
         };
         lines.AddRange(listed.Select(finding => $"  {finding.Line}"));
+        lines.AddRange((reports ?? []).Select(report => $"  met {report.Name}: {report.Message}"));
         if (narrowed) return string.Join('\n', lines) + "\n";
         var asked = judged.ToLookup(judgement => judgement.Criterion);
         foreach (var criterion in CriteriaCatalogue.All.Where(asked.Contains))
@@ -80,6 +89,7 @@ internal sealed class CriteriaReadEndpoint(MapRepository repo, MapReader reader,
             lines.Add($"{criterion.Name} ({criterion.Relation ?? $"{criterion.Reads}"}{(criterion.Against is { } other ? $", to {other}" : "")}{(criterion.Over is { } over ? $", over {over}" : "")}{limits}): "
                       + $"{asked[criterion].Count() - failed.Count} met, {failed.Count} {(criterion.Verdict is null ? "reported" : "fail")}");
         }
+        lines.AddRange(CriteriaCatalogue.All.Where(unjudged.Contains).Select(criterion => $"{criterion.Name}: nothing to judge"));
         if (front is not null) lines.Add($"middle build zone: {front}");
         return string.Join('\n', lines) + "\n";
     }

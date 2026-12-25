@@ -33,7 +33,7 @@ internal static class SightReadings
     internal static IEnumerable<Reading>? Platform(Space space, Subject subject, Other? against, int broken)
     {
         if (Lookout.Rise(space, subject) is not { } rise) return null;
-        if (rise.Rise < Lookout.RaisedFrom) return [];
+        if (rise.Rise < Lookout.RaisedFrom) return null;
         var (box, seat, _, _) = Lookout.Of(space, subject)!;
         return
         [

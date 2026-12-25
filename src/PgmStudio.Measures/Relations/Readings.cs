@@ -5,7 +5,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Measures;
 
-/// <summary>Takes a measure of one subject; no reading means nothing breaks the limit, and null that the space lacks what it reads.</summary>
+/// <summary>Takes a measure of one subject; no reading means nothing breaks the limit, and null that there is nothing to judge.</summary>
 /// <param name="space">What may be read.</param>
 /// <param name="subject">The one piece, part or map measured.</param>
 /// <param name="against">The other piece measured to, or null.</param>
@@ -41,14 +41,18 @@ internal static class Readings
             ? Stations(space, subject, line, HeightDifference.Along(space, subject, line), broken, "blocks from one station to the next", between: true)
             : null;
 
-    internal static IEnumerable<Reading>? RoadLeft(Space space, Subject map, Other? against, int broken) =>
-        space is not { World: not null, Layout.Pieces: { } pieces } ? null
-        : from stated in pieces
-          where map.Takes(space.Record, stated.Piece)
-          from taken in (RoadWidths.Of(space, stated, against!) ?? []).GroupBy(width => width.By)
-          let narrowest = taken.MinBy(width => width.Left)
-          select new Reading(Value: narrowest.Left, Where: [.. taken.SelectMany(width => width.Taken).Distinct().Order()], Subject: stated.Piece, Against: taken.Key,
-              Says: $"{taken.Key.Stated} stands on {narrowest.Taken.Count} of the {Wording.Count(narrowest.Drawn, "column")} across the road at ({narrowest.Taken[0].X}, {narrowest.Taken[0].Z})");
+    internal static IEnumerable<Reading>? RoadLeft(Space space, Subject map, Other? against, int broken)
+    {
+        if (space is not { World: not null, Layout.Pieces: { } pieces }) return null;
+        var roads = pieces.Where(stated => map.Takes(space.Record, stated.Piece))
+            .Select(stated => (stated.Piece, Widths: RoadWidths.Of(space, stated, against!))).Where(road => road.Widths is not null).ToList();
+        return roads.Count == 0 ? null
+            : from road in roads
+              from taken in road.Widths!.GroupBy(width => width.By)
+              let narrowest = taken.MinBy(width => width.Left)
+              select new Reading(Value: narrowest.Left, Where: [.. taken.SelectMany(width => width.Taken).Distinct().Order()], Subject: road.Piece, Against: taken.Key,
+                  Says: $"{taken.Key.Stated} stands on {narrowest.Taken.Count} of the {Wording.Count(narrowest.Drawn, "column")} across the road at ({narrowest.Taken[0].X}, {narrowest.Taken[0].Z})");
+    }
 
     internal static IEnumerable<Reading>? Lost(Space space, Subject subject, Other? against, int broken) =>
         subject.Kind == SubjectKind.Map ? Losers(space, subject).SelectMany(piece => (Lost(space, space.Whole(piece), against, broken) ?? []).Select(lost => lost with { Subject = space.Whole(piece) }))

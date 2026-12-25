@@ -8,8 +8,8 @@ namespace PgmStudio.Measures;
 internal static class GoalReadings
 {
     internal static IEnumerable<Reading>? OwnMaterial(Space space, Subject map, Other? against, int broken) =>
-        space.World is { } world && space.Standing is { } standing
-            ? Monuments(space.Stated, standing).Select(goal =>
+        space.World is { } world && space.Standing is { } standing && Monuments(space.Stated, standing).ToList() is { Count: > 0 } monuments
+            ? monuments.Select(goal =>
             {
                 var left = Extent.Selected(world, goal.Box, goal.Materials);
                 return new Reading(Value: left, Where: [.. goal.Box.Blocks()], Subject: goal.Piece,
@@ -26,6 +26,7 @@ internal static class GoalReadings
     {
         if (space.Standing is null) return null;
         var goals = Goals(space);
+        if (goals.Count == 0) return null;
         return goals.SelectMany(goal => Taken(space, goal).Where(loss => goals.Contains(loss.By.Piece) == toGoal)
             .GroupBy(loss => toGoal ? loss.By.Piece : goal)
             .Select(group => Readings.Of([.. group], group.Sum(loss => loss.Courses.Count), "taken by", loss => loss.By.Piece) with { Subject = goal }));

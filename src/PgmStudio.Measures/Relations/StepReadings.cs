@@ -30,8 +30,9 @@ internal static class StepReadings
         var (low, high) = (places.Min(place => place.Y), places.Max(place => place.Y));
         if (high - low < LeastRise) return null;
         var off = Steps.Off(places, ground).ToList();
-        return new[] { ("low", low), ("high", high) }.SelectMany(end => off.Where(step => step.From.Y == end.Item2)
-            .OrderBy(step => Math.Abs(step.Height)).Take(1).Select(step => Of(step, $"at its {end.Item1} end")));
+        var ends = new[] { ("low", low), ("high", high) }.SelectMany(end => off.Where(step => step.From.Y == end.Item2)
+            .OrderBy(step => Math.Abs(step.Height)).Take(1).Select(step => Of(step, $"at its {end.Item1} end"))).ToList();
+        return ends.Count > 0 ? ends : null;
     }
 
     /// <summary>For each patch of a region, the highest step off it onto other ground, or that it holds no ground.</summary>
@@ -57,13 +58,14 @@ internal static class StepReadings
             .SelectMany(level => Columns.Of(level.Select(place => (Column)place.Cell)).Components(),
                 (level, patch) => patch.Select(cell => new WalkPlace(cell.X, cell.Z, level.Key)).ToList())
             .Where(floor => floor.Any(crossed.Contains));
-        return floors.Select(floor =>
+        var read = floors.Select(floor =>
         {
             var sides = Steps.Off(floor, ground).Where(step => Step.IsWalked(step.Height) && OnGround(step.To)).ToList();
             var higher = sides.Count(step => step.Height > 0);
             return sides.Count == 0 ? null : new Reading(Value: (double)higher / sides.Count, Where: [.. floor.Select(Under)],
                 Says: $"the ground is higher on {higher} of the {Wording.Count(sides.Count, "side")} a player steps over onto its floor at y {floor[0].Y - 1}");
-        }).OfType<Reading>();
+        }).OfType<Reading>().ToList();
+        return read.Count > 0 ? read : null;
 
         bool OnGround(WalkPlace place) => space.Record.BlockAt(place.X, place.Y - 1, place.Z) is { } block && against.Names(space.Record, block.Piece, block.Part);
     }

@@ -52,8 +52,9 @@ internal static class PlacedReadings
     {
         if (space.Ground is not { } ground) return null;
         var found = space.Once($"columns {against!.Word}", () => Subject.Columns(space.Record, against.Word, against.Word));
-        var far = RoomFloor.Doors(space.Record, room).Select(entry => entry.Door).Distinct()
-            .Where(door => ((Column)door.Cell).NearestWithin(broken - 1, cell => found.Contains(cell)) is null).ToList();
+        var doors = RoomFloor.Doors(space.Record, room).Select(entry => entry.Door).Distinct().ToList();
+        if (doors.Count == 0) return null;
+        var far = doors.Where(door => ((Column)door.Cell).NearestWithin(broken - 1, cell => found.Contains(cell)) is null).ToList();
         if (far.Count == 0) return [];
         double? nearest = found.Count == 0 ? null : far.Max(door => found.Min(cell => ((Column)door.Cell).StepsTo(cell)));
         return
@@ -65,7 +66,7 @@ internal static class PlacedReadings
 
     internal static IEnumerable<Reading>? FromLineEnds(Space space, Subject road, Other? against, int broken)
     {
-        if (EndsOfLine.Of(space, road, against!) is not { } ends) return null;
+        if (EndsOfLine.Of(space, road, against!) is not { Count: > 0 } ends) return null;
         var far = ends.Where(end => end.Gap is not { } gap || gap >= broken).ToList();
         if (far.Count == 0) return [];
         return
@@ -79,7 +80,9 @@ internal static class PlacedReadings
     internal static IEnumerable<Reading>? DoorToEdge(Space space, Subject room, Other? against, int broken)
     {
         if (space.Regions?.GetValueOrDefault(against!.Word) is not { } edge) return null;
-        var near = (from front in RoomFloor.Fronts(space.Record).Where(front => front.Room == room.Piece)
+        var fronts = RoomFloor.Fronts(space.Record).Where(front => front.Room == room.Piece).ToList();
+        if (fronts.Count == 0) return null;
+        var near = (from front in fronts
                     from door in front.Doors
                     let at = (Column)door.Cell
                     from cell in Ahead(door, at.Toward(front.Side), broken).Prepend(at).Where(edge.Contains)
