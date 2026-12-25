@@ -353,7 +353,6 @@ public partial class SketchDressingInspector
         if (Handle is not null) await Handle.InvokeVoidAsync("updateWing", change.Wing, change.Spec.ToJsonString());
     }
 
-    /// <summary>A building or a ground cover in hand before it is drawn: it has nothing to preview yet.</summary>
     private bool Undrawn => !editingSelection
         && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind == PieceKinds.Flora && prop?["outline"] is null);
 
