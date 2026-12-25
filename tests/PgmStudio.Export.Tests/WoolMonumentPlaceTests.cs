@@ -52,6 +52,30 @@ public sealed class WoolMonumentPlaceTests
     }
 
     [Test]
+    public async Task A_sign_on_the_diagonal_from_its_spawn_turns_with_each_image()
+    {
+        var board = new TestBoard("rot_90", "Diagonal Probe")
+            .Land(-40, -40, 40, -5, Ground)
+            .Spawn(new Rectangle(10, -30, 20, -20), new Pt(15, Ground, -25), 0, Side.South)
+            .Wool(new Rectangle(-20, -30, -10, -20), new Pt(-15, Ground, -25), Side.South);
+        // Blue spawns at (25, 15), exactly diagonal from the centre of column (12, 2).
+        var (built, _) = Built(board, new Pt(12, 0, 2));
+        var fold = built.Intent.Symmetry!;
+
+        var signs = built.Intent.Wools!.Select(wool =>
+        {
+            var at = Held(built, wool);
+            var (x, y, z) = ((int)at.X, (int)at.Y - 1, (int)at.Z);
+            return (wool.Stamp.Image, Side: Sides.All.Single(side => built.World.GetBlock(x + side.Outward().X, y, z + side.Outward().Z).Id == Blocks.WallSign));
+        }).ToList();
+
+        await Assert.That(signs.Count).IsEqualTo(4);
+        var authored = signs.Single(sign => sign.Image == 0).Side;
+        foreach (var (image, side) in signs)
+            await Assert.That(side).IsEqualTo(authored.Turned(fold.ImageTurn(image)));
+    }
+
+    [Test]
     public async Task A_stated_seat_is_taken_and_the_other_wool_takes_the_next_one()
     {
         TestBoard Two() => Board().Wool(new Rectangle(-35, -30, -25, -20), new Pt(-30, Ground, -25), "orange", Side.South);

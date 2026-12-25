@@ -16,7 +16,7 @@ internal static class MonumentSeats
 {
     /// <summary>The monuments of <paramref name="spawn"/>, a wool stated elsewhere given only by the team's last spawn.</summary>
     public static IReadOnlyList<HeldMonument> Of(SpawnIntent spawn, IReadOnlyList<SpawnIntent> spawns,
-        IReadOnlyList<WoolIntent> captured, RoomShells shells)
+        IReadOnlyList<WoolIntent> captured, RoomShells shells, Fold fold)
     {
         var seats = SeatsOf(spawn, shells);
         var teamSeats = TeamSeats(spawn.Team, spawns, shells);
@@ -30,7 +30,7 @@ internal static class MonumentSeats
         {
             if (stated[index] is { } at && !teamSeats.Contains(at))
             {
-                if (last) held.Add(new(wool, index, at, Sides.Toward((at.X, at.Z), (spawn.Point.X, spawn.Point.Z)).Opposite(), Seated: false));
+                if (last) held.Add(new(wool, index, at, Front(fold, at, spawn.Point).Opposite(), Seated: false));
                 continue;
             }
             MonumentSlot seat;
@@ -40,6 +40,13 @@ internal static class MonumentSeats
             held.Add(new(wool, index, new Column(seat.X, seat.Z), seat.Wall, Seated: true));
         }
         return held;
+    }
+
+    private static Side Front(Fold fold, Column at, Pt spawn)
+    {
+        var canonical = fold.Canonical(at.X, at.Z);
+        var turn = fold.ImageTurn(Enumerable.Range(0, fold.Order).First(k => fold.ImageCell(canonical.X, canonical.Z, k) == at));
+        return Sides.Toward((0, 0), turn.Inverse().Linear(spawn.X - (at.X + 0.5), spawn.Z - (at.Z + 0.5))).Turned(turn);
     }
 
     /// <summary>How many of <paramref name="wools"/> the house of <paramref name="spawn"/> has to seat.</summary>

@@ -152,7 +152,7 @@ public static class ReaderTable
     });
 
     private static IEnumerable<Piece> WoolMonuments(ReadMap map) => map.Intent.Spawns.SelectMany(spawn =>
-        MonumentSeats.Of(spawn, map.Intent.Spawns, Standing.Stated(map.Intent).CapturedBy(spawn.Team), map.Options.Shells)
+        MonumentSeats.Of(spawn, map.Intent.Spawns, Standing.Stated(map.Intent).CapturedBy(spawn.Team), map.Options.Shells, map.Intent.Symmetry ?? Fold.None)
             .Select(held => new Piece(new PieceId(PieceKinds.WoolMonument, $"{spawn.Stamp.Unit}:{held.Index}", spawn.Stamp.Image),
                 new Placement(new Frame((held.Cell.X, held.Cell.Z), held.Back.NorthOnto()), Height.OnGround),
                 held.Seated ? spawn.Stamp.For(PieceKinds.House) : null, Settings: new WoolMonumentSettings(TeamColours.SlugOf(held.Wool, map.Intent.Teams)))));
