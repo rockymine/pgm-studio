@@ -31,8 +31,8 @@ public static partial class WorldUrlImport
     /// under the slug stated or the link's last segment, suffixed past a slug already taken. A fault leaves no
     /// map and no files behind.</summary>
     public static async Task<WorldImported> NewAsync(
-        MapRepository repo, WorldFeatureWriter writer, ImportPolicy policy, IHttpClientFactory http, ILogger logger,
-        string? url, string? statedSlug, MapOriginator? originator, CancellationToken ct)
+        MapRepository repo, WorldFeatureWriter writer, PgmDb db, ImportPolicy policy, IHttpClientFactory http,
+        ILogger logger, string? url, string? statedSlug, MapOriginator? originator, CancellationToken ct)
     {
         var (uri, unaddressable) = Address(url, policy);
         if (uri is null) return new(unaddressable);
@@ -47,19 +47,20 @@ public static partial class WorldUrlImport
 
         var worldDir = Path.Combine(policy.Root, slug);
         var regionDir = Path.Combine(worldDir, "region");
-        long? mapId = null;
         try
         {
             var (refused, regionFiles) = await FetchAsync(uri, regionDir, policy, http, ct);
             if (refused is not null) { TryDeleteDir(worldDir); return new(refused); }
 
-            mapId = await MapOrigin.AtAsync(repo, slug, slug, MapProgress.Configure, originator);
-            var counts = await writer.WriteAsync(mapId.Value, regionDir, ct);
+            var counts = await db.InOneWriteAsync(async () =>
+            {
+                var mapId = await MapOrigin.AtAsync(repo, slug, slug, MapProgress.Configure, originator);
+                return await writer.WriteAsync(mapId, regionDir, ct);
+            }, keeps: _ => true, ct);
             return new(null, WorldScans.Of(slug, counts) with { McaFiles = regionFiles });
         }
         catch (Exception fault)
         {
-            if (mapId is { } id) { try { await repo.DeleteMapAsync(id, ct); } catch { /* best effort */ } }
             TryDeleteDir(worldDir);
             logger.LogError(fault, "import-url failed for {Slug}", slug);
             return WorldImported.Refused(500, "import failed", RequestRules.Unhandled,

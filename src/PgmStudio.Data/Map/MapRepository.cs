@@ -10,6 +10,9 @@ namespace PgmStudio.Data.Map;
 /// <summary>Data access for maps and their child rows.</summary>
 public sealed class MapRepository(PgmDb db)
 {
+    /// <summary>The most characters a map's name holds.</summary>
+    public const int NameLength = 255;
+
     /// <summary>Insert a row and return its generated identity.</summary>
     public Task<long> InsertAsync<T>(T row) where T : class => db.InsertWithInt64IdentityAsync(row);
 

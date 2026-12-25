@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Features;
 using PgmStudio.Data.Map;
+using PgmStudio.Data.Schema;
 using PgmStudio.Api.Endpoints;
 using PgmStudio.Vocabulary;
 
@@ -16,26 +17,11 @@ public sealed record WorldImported(Refusal? Refusal, WorldScanDto? Scan = null)
         new(Refusal.At(status, error, new Finding(rule, message, Field: field)));
 }
 
-/// <summary>
-/// Originating a map from a world somebody else built: read the region files under a folder the studio can
-/// see, and store what is in them as a map at the Configure stage.
-///
-/// <para><b>Four things are checked before anything is written</b>, and each is a different answer. The
-/// folder must be one path segment — the imports root is a boundary and a name that could climb out of it is
-/// the request's fault, not a missing world. It must hold a <c>region/</c>, or there is nothing there. It
-/// must <em>not</em> hold a <c>map.xml</c>, because a world that already carries one is a map rather than
-/// ground to originate one from, and the studio deliberately does not read a foreign <c>map.xml</c>. And the
-/// slug it would take must be free, refused outright rather than suffixed past, because the slug is where the
-/// world's files sit.</para>
-///
-/// <para><b>A fault leaves nothing behind.</b> The map row is written before the scan, so a scan that throws
-/// would otherwise leave an empty map on the dashboard; the row is deleted and the fault is answered as the
-/// studio's own.</para>
-/// </summary>
+/// <summary>A new map at the Configure stage, scanned from a world folder under the imports root in one write.</summary>
 public static class WorldFolderImport
 {
     public static async Task<WorldImported> FromAsync(
-        MapRepository repo, WorldFeatureWriter writer, ImportPolicy policy, ILogger logger,
+        MapRepository repo, WorldFeatureWriter writer, PgmDb db, ImportPolicy policy, ILogger logger,
         string folder, string? statedSlug, MapOriginator? originator, CancellationToken ct)
     {
         folder = folder.Trim();
@@ -68,16 +54,17 @@ public static class WorldFolderImport
             return WorldImported.Refused(409, "slug already taken", RequestRules.Taken,
                 $"map '{slug}' already exists", "slug");
 
-        long? mapId = null;
         try
         {
-            mapId = await MapOrigin.AtAsync(repo, slug, slug, MapProgress.Configure, originator);
-            var counts = await writer.WriteAsync(mapId.Value, regionDir, ct);
+            var counts = await db.InOneWriteAsync(async () =>
+            {
+                var mapId = await MapOrigin.AtAsync(repo, slug, slug, MapProgress.Configure, originator);
+                return await writer.WriteAsync(mapId, regionDir, ct);
+            }, keeps: _ => true, ct);
             return new(null, WorldScans.Of(slug, counts));
         }
         catch (Exception fault)
         {
-            if (mapId is { } id) { try { await repo.DeleteMapAsync(id, ct); } catch { /* best effort */ } }
             logger.LogError(fault, "import-folder failed for {Slug}", slug);
             return WorldImported.Refused(500, "import failed", RequestRules.Unhandled,
                 $"the import of world folder '{folder}' failed, and what it had written was rolled back", field: null);
