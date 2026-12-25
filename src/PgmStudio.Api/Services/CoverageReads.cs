@@ -38,8 +38,7 @@ public static class CoverageReads
         Worlds.GetValue(world, _ => new Remembered<GroundCoverage.Result>(DocumentsPerWorld))
               .Of(JsonSerializer.SerializeToUtf8Bytes(doc), read);
 
-    /// <summary>The coverage of a stored map judged by <paramref name="doc"/>, walked over its built world; null for a map
-    /// without a layout.</summary>
+    /// <summary>The coverage of a stored map over its built world, or null for one without a layout.</summary>
     public static async Task<GroundCoverage.Result?> OfAsync(long mapId, Dict doc, FeatureData feature, CancellationToken ct) =>
         await feature.BuiltAsync(mapId, ct) is ({ } built, var layoutJson)
             ? Of(built, doc, () =>

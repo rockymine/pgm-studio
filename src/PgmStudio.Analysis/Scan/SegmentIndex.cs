@@ -3,8 +3,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Analysis.Scan;
 
 /// <summary>
-/// Vertical-segment terrain index: solid Y-ranges per (x,z) column, and the floor marks, the y=0 blocks no
-/// segment holds. The single source for Y=0 presence (buildability void) and for which columns hold a block.
+/// A scanned world's solid Y ranges by column, and its floor marks: y=0 blocks no segment holds.
 /// </summary>
 public sealed class SegmentIndex
 {

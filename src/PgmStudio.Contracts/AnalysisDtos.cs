@@ -201,9 +201,9 @@ public sealed record ArtefactDto([property: WordSet(typeof(ArtefactKinds))] stri
 /// <param name="Findings">Every finding of the checks.</param>
 /// <param name="Unasked">The checks that did not answer, each with why.</param>
 /// <param name="Log">What the map holds, in words.</param>
-/// <param name="Traversability">The connectivity read the mini-map draws; null for a map whose walk is not checked.</param>
+/// <param name="Traversability">The connectivity read the mini-map draws; null on an imported map.</param>
 /// <param name="BuildZone">The middle build zone against the front, or null where unread.</param>
-/// <param name="Places">The spawns and goals of a map whose walk is not checked, each on component 0; null elsewhere.</param>
+/// <param name="Places">An imported map's spawns and goals, all on component 0; else null.</param>
 public sealed record PreflightDto(
     bool IntentMap, bool ExportReady,
     IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, IReadOnlyList<PgmStudio.Vocabulary.Finding> Unasked, IReadOnlyList<string> Log,

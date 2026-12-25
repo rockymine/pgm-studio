@@ -37,9 +37,7 @@ public sealed class RegionsEndpoint(MapRepository repo, MapReader reader) : Endp
     }
 }
 
-/// <summary>GET /api/map/{slug}/editability — which columns a player may edit and what makes each one
-/// editable, plus what the pass has to say about the result (<c>EZ1</c> on a drawn map only, <c>EZ3</c> and
-/// <c>EZ4</c>).</summary>
+/// <summary>Answers where a player may edit a map and why, with the findings of that pass.</summary>
 [Queued]
 [Operation(Area.Configure, "Say which columns a player may edit, and why")]
 public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<EditabilityDto>
@@ -53,7 +51,6 @@ public sealed class EditabilityEndpoint(MapRepository repo, MapReader reader, Fe
         await feature.ProjectAsync(map.Id, doc, ct);
         var (zones, segments) = await feature.ZonesAsync(map.Id, doc, ct);
 
-        // Dead ground is a walk read, asked of a drawn map that has a scan to say where ground stands.
         var walk = segments is null ? null : await feature.WalkAsync(map.Id, doc, ct);
         IReadOnlyList<Finding> findings = segments is null
             ? []
@@ -73,10 +70,10 @@ internal static class Undrawn
 {
     public static Task RefuseAsync(HttpContext http, CancellationToken ct) =>
         Refusals.WriteAsync(http, 404, "no drawn map to walk",
-            [new Finding(SketchRules.NothingStored, "the map has no stored sketch layout, so nothing is walked on it")], ct);
+            [new Finding(SketchRules.NothingStored, "the map has no stored sketch layout")], ct);
 }
 
-/// <summary>GET /api/map/{slug}/traversability — spawn↔wool connectivity of a drawn map.</summary>
+/// <summary>Answers whether every spawn and goal of a drawn map stands on one walkable ground.</summary>
 [Queued]
 [Operation(Area.Configure, "Say whether each spawn can walk to each wool")]
 public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<TraversabilityDto>
@@ -97,9 +94,7 @@ public sealed class TraversabilityEndpoint(MapRepository repo, MapReader reader,
     }
 }
 
-/// <summary>GET /api/map/{slug}/coverage — where the ground of a drawn map is lived on and where it is dead: the traffic
-/// corridors between every pair of waypoints, each waypoint's own ring, the prop-decorated fringe, and the
-/// dead patches named with coordinates. <c>?format=png</c> answers the same grid as the coverage picture.</summary>
+/// <summary>Answers where a drawn map's ground is lived on and where it is dead, as data or a picture.</summary>
 [Queued]
 [Operation(Area.World, "Map where the ground is lived on and where it is dead")]
 public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<CoverageDto>
@@ -140,8 +135,7 @@ public sealed class CoverageEndpoint(MapRepository repo, MapReader reader, Featu
     }
 }
 
-/// <summary>GET /api/map/{slug}/kit-reach — can a fresh spawn bridge to each wool of a drawn map with only the
-/// placeable blocks its spawn kit grants? (budget-aware traversability).</summary>
+/// <summary>Answers whether each spawn kit pays for the bridge to each wool of a drawn map.</summary>
 [Queued]
 [Operation(Area.Configure, "Say whether a fresh spawn can bridge to each wool with its kit")]
 public sealed class KitReachEndpoint(MapRepository repo, MapReader reader, FeatureData feature, MapArtifactStore artifacts) : EndpointWithoutRequest<KitReach.Result>

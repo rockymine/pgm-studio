@@ -23,8 +23,6 @@ public static class MapExportLoader
         long mapId, Dict doc, byte[]? layoutBytes, FeatureData feature, MapArtifactStore artifacts,
         PlayerLookup players, CancellationToken ct, bool overrideRefusals = false)
     {
-        // A map is intent-authored iff it holds an intent — corpus maps have none, which is what scopes
-        // the goal edit judgement below to maps the studio itself authored.
         var isIntent = await artifacts.HasAsync(mapId, ArtifactKind.MapIntentJson, ct);
 
         // A sketch-originated map resolves the stored intent against the world it builds, and one that states no
