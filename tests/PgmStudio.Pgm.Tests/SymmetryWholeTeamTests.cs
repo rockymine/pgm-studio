@@ -168,6 +168,13 @@ public sealed class SymmetryWholeTeamTests
     }
 
     [Test]
+    public async Task A_map_listing_one_team_twice_is_expanded_without_a_copy()
+        => await Assert.That(Expanded(new MapIntent
+        {
+            Destroyables = [new DestroyableIntent { Owner = "red-team", Anchor = new Pt(30, 12, 30) }],
+        }, teams: [Team("red"), Team("red")]).Destroyables!.Count).IsEqualTo(1);
+
+    [Test]
     public async Task Every_piece_of_the_played_intent_has_an_id_and_a_name_of_its_own()
     {
         var played = new MapIntent
