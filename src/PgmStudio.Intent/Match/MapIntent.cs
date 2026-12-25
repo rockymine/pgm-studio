@@ -705,8 +705,12 @@ public sealed record MonumentIntent
     /// <summary>The team that captures the wool here, by id.</summary>
     public string Team { get; init; } = "";
 
-    /// <summary>The block the wool is placed on.</summary>
+    /// <summary>The block the wool is placed on; left at zero to take a seat in the spawn house.</summary>
     public Pt Location { get; init; }
+
+    /// <summary>Whether a column is stated, in the spawn or out of it.</summary>
+    [JsonIgnore]
+    public bool Placed => Location != default;
 }
 
 /// <summary>

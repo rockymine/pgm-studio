@@ -100,6 +100,13 @@ public sealed class GateCriteriaTests
         await Assert.That(Broken(Banded(roomZ: 18), LayoutCriteria.MiddleZoneOffWoolRooms)).IsNull();
     }
 
+    [Test]
+    public async Task A_drawn_board_is_not_asked_how_far_a_zone_keeps_from_a_spawn_room()
+    {
+        await Assert.That(CriteriaCatalogue.Judge(Banded(roomZ: 6), BuildZoneCriteria.ZoneOffSpawnRooms)).IsEmpty();
+        await Assert.That(CriteriaCatalogue.Judge(Banded(roomZ: 6), LayoutCriteria.MiddleZoneOffWoolRooms).Count).IsGreaterThan(0);
+    }
+
     // ── SpawnWoolFloor (WL2, surface distance) ──────────────────────────────────────────────────────────
 
     [Test]

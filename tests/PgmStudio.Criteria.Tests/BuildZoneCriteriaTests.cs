@@ -215,18 +215,18 @@ public sealed class BuildZoneCriteriaTests
     }
 
     [Test]
-    public async Task A_zone_touching_a_spawn_room_or_near_a_wool_room_is_not_off_the_objectives()
+    public async Task A_zone_touching_a_spawn_room_is_not_off_the_spawn_rooms_and_a_wool_room_is_another_rules()
     {
         var touching = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.Spawn, 6, 0, 9, 3))
-            .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
+            .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffSpawnRooms);
         var walled = Zone(Box(10, 0, 23, 19)) with { Wools = [new WoolIntent { Id = "red-wool", Owner = "red", Spawn = new Pt(2, 0, 17) }] };
         var near = Judge(Coasts(), walled, Rooms(PieceKinds.WoolRoom, 0, 15, 3, 19))
-            .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
+            .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffSpawnRooms);
         var clear = Judge(Coasts(), Zone(Box(10, 0, 23, 19)), Rooms(PieceKinds.Spawn, 0, 0, 3, 3))
-            .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffObjectives);
+            .Single(judgement => judgement.Criterion == BuildZoneCriteria.ZoneOffSpawnRooms);
 
         await Assert.That(touching.Met).IsFalse();
-        await Assert.That(near.Met).IsFalse();
+        await Assert.That(near.Met).IsTrue();
         await Assert.That(clear.Met).IsTrue();
     }
 
@@ -236,7 +236,7 @@ public sealed class BuildZoneCriteriaTests
     public async Task A_zone_is_held_off_the_rooms_its_criterion_names_and_no_other(string named, bool met)
     {
         var space = new Space(Rooms(PieceKinds.Spawn, 6, 0, 9, 3), Coasts(), Standing: Standing.Stated(Zone(Box(10, 0, 23, 19))));
-        var asked = BuildZoneCriteria.ZoneOffObjectives with { Against = named };
+        var asked = BuildZoneCriteria.ZoneOffSpawnRooms with { Against = named };
 
         await Assert.That(PgmStudio.Criteria.Judge.Ask(space, asked).Single().Met).IsEqualTo(met);
     }

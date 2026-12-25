@@ -70,7 +70,7 @@ public static class DressingScope
         {
             [PlayRegions.SpawnGround] = Ground(intent.Spawns.SelectMany(spawn => spawn.Protection), intent.Spawns.Select(spawn => spawn.Point)),
             [PlayRegions.WoolGround] = Ground(wools.SelectMany(wool => wool.Protection),
-                wools.SelectMany(wool => wool.Monuments.Select(monument => monument.Location).Prepend(wool.Spawn))),
+                wools.SelectMany(wool => wool.Monuments.Where(monument => monument.Placed).Select(monument => monument.Location).Prepend(wool.Spawn))),
             [PlayRegions.DoorApproach] = Approaches(standing, shells),
             [PlayRegions.KeptClear] = Columns.Of((keepClear ?? [])),
             [PlayRegions.Goal] = GoalStructures(standing, _ => true),
@@ -154,7 +154,7 @@ public static class DressingScope
         foreach (var wool in intent.Wools ?? [])
         {
             At(wool.Spawn.X, wool.Spawn.Z);
-            foreach (var monument in wool.Monuments) At(monument.Location.X, monument.Location.Z);
+            foreach (var monument in wool.Monuments.Where(monument => monument.Placed)) At(monument.Location.X, monument.Location.Z);
         }
         foreach (var destroyable in intent.Destroyables ?? []) At(destroyable.Anchor.X, destroyable.Anchor.Z);
         foreach (var core in intent.Cores ?? []) At(core.Anchor.X, core.Anchor.Z);

@@ -25,6 +25,11 @@ public static class Copies
         return (piece, copies.Where(other => other.Id != id).MinBy(other => other.Placement.Frame.Origin.DistanceTo(piece.Placement.Frame.Origin))!);
     }
 
+    /// <summary>Whether a copy of the recipe of <paramref name="id"/> stands at the turn of the copy nearest to it.</summary>
+    public static bool LikeNeighbours(Space space, PieceId id) =>
+        space.Record.Listed(id)?.Recipe is { } recipe && space.Once($"{nameof(LikeNeighbours)} {id.Kind} {recipe}", () =>
+            Of(space, id).Any(copy => Closest(space, copy.Id) is var (piece, other) && piece.Placement.Frame.Turn == other.Placement.Frame.Turn));
+
     /// <summary>How many turns the copies leave unused while one repeats, or null without a second copy.</summary>
     public static int? Unused(Space space, PieceId id) =>
         Of(space, id) is { Count: > 1 } copies

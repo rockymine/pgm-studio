@@ -106,10 +106,12 @@ spawn (`spawn from crossing`) and every wool (`wool off crossing`) far enough fr
 its spawn (`wool off spawn`), a void a build area bridges within its limit (`void hop`), no build area too narrow
 (`corridor width`), no land that meets at a corner alone (`land meets by edge`), the middle zone clear of the wool rooms
 (`middle zone off wool rooms`) and no wool room on the edge of its spawn's room (`wool room apart from spawn`). On a drawn map the
-same criteria are complaints, except `wool off crossing`, which binds composed boards alone.
+same criteria are complaints.
 
 **A library board is judged as a drawn one is.** Its complaints are the criteria of `SketchMeasures.Asked` it fails, one for
 each criterion however many places fail it, read at the board's own cell.
+
+**Unused ground is judged on the built board alone.** `ground off ways` is not asked of a drawn or library board.
 
 **Every hub hole is at least 12 blocks across.** A ring's hole, and the ring inside a P, double-hole or G, keeps
 `LN6`'s floor for a plain hole, so the composer never draws a slit a player jumps. **Every wool approach gets

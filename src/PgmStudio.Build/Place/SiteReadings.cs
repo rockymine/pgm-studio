@@ -70,9 +70,9 @@ public static class SiteReadings
 
     private static int LevelUnder(IReadOnlyDictionary<Column, int> ground, ColumnRect rect) => Math.Max(1, GroundTops.Highest(ground, rect.Cells(), 1));
 
-    /// <summary>A piece as high over the floor of its room as it is stated over the ground.</summary>
-    public static SiteReading OnRoomFloor(BuildSite site, Piece piece) =>
-        At(piece, ((Height.Absolute)site.Log.Listed(piece.Parent!.Value)!.Placement.Height).Y + 1 + ((Height.Area)piece.Placement.Height).Difference, piece.Settings!);
+    /// <summary>A piece as high over its room's floor as stated over the ground, else on the ground.</summary>
+    public static SiteReading OnRoomFloor(BuildSite site, Piece piece) => piece.Parent is not { } room ? new(piece.Settings!)
+        : At(piece, ((Height.Absolute)site.Log.Listed(room)!.Placement.Height).Y + 1 + ((Height.Area)piece.Placement.Height).Difference, piece.Settings!);
 
     /// <summary>A marker over the build height.</summary>
     public static SiteReading OverBuildHeight(BuildSite site, Piece piece) => At(piece, site.MarkerFloor, piece.Settings!);

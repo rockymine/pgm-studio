@@ -97,7 +97,7 @@ public static class LayoutCriteria
         PieceKinds.Spawn, MeasureValue.Least, BoardRegions.Crossing, Limit.Least("spawn to crossing", 55, MeasureUnit.Blocks), LayoutRules.SpawnFrontDistance);
 
     /// <summary>The nearest wool is at least 59 blocks of walk from the crossing.</summary>
-    public static readonly Criterion WoolOffCrossing = Walk("wool off crossing", "The wool nearest to the crossing of a composed board is at least 59 blocks of walk from it.",
+    public static readonly Criterion WoolOffCrossing = Walk("wool off crossing", "The wool nearest to the crossing is at least 59 blocks of walk from it.",
         PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, Limit.Least("wool to crossing", 59, MeasureUnit.Blocks), LayoutRules.WoolFrontFloor);
 
     /// <summary>The nearest wool is at least 20 blocks of walk from its team's spawn.</summary>
@@ -106,8 +106,8 @@ public static class LayoutCriteria
 
     /// <summary>The middle zone keeps 10 blocks to every wool's room.</summary>
     public static readonly Criterion MiddleZoneOffWoolRooms = Complaint("middle zone off wool rooms", "The middle zone comes no nearer than 10 blocks to a wool's room.",
-        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", BuildZoneCriteria.WoolClearance, MeasureUnit.Blocks),
-        LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(BoardRegions.MiddleZone), Against = PieceKinds.WoolRoom };
+        new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", WoolClearance, MeasureUnit.Blocks),
+        LayoutRules.MidZoneNearWool) with { Subject = Subject.Region(PieceKinds.BuildArea), Against = PieceKinds.WoolRoom };
 
     /// <summary>A gap at a wool room toward the front is at least 14 blocks wide.</summary>
     public static readonly Criterion WoolRoomFrontGap = Gap("wool room front gap", "A gap at a wool room toward the front is at least 14 blocks wide.",
@@ -125,13 +125,9 @@ public static class LayoutCriteria
     public static readonly Criterion SpawnHomeGap = Gap("spawn home gap", "A gap at a spawn toward its own side is at least 12 blocks wide.",
         PieceKinds.Spawn, MeasuredPlaces.GapTowardHome, HomeGap, LayoutRules.RoomHomeGapWidth);
 
-    /// <summary>The nearest wool is 22 to 147 blocks of walk from the crossing.</summary>
-    public static readonly Criterion WoolFromCrossing = Walk("wool from crossing", "The wool nearest to the crossing is 22 to 147 blocks of walk from it.",
-        PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, new Limit("wool to crossing", 22, 147, MeasureUnit.Blocks), LayoutRules.WoolFrontDistance);
-
-    /// <summary>The farthest wool is 25 to 130 blocks of walk from the crossing.</summary>
-    public static readonly Criterion FarthestWoolFromCrossing = Walk("farthest wool from crossing", "The wool farthest from the crossing is 25 to 130 blocks of walk from it.",
-        PieceKinds.WoolRoom, MeasureValue.Greatest, BoardRegions.Crossing, new Limit("farthest wool to crossing", 25, 130, MeasureUnit.Blocks), LayoutRules.WoolRemoteness);
+    /// <summary>The farthest wool is at most 130 blocks of walk from the crossing.</summary>
+    public static readonly Criterion FarthestWoolFromCrossing = Walk("farthest wool from crossing", "The wool farthest from the crossing is at most 130 blocks of walk from it.",
+        PieceKinds.WoolRoom, MeasureValue.Greatest, BoardRegions.Crossing, Limit.Most("farthest wool to crossing", 130, MeasureUnit.Blocks), LayoutRules.WoolRemoteness);
 
     /// <summary>The farthest wool of a team walks at most 1.44 times as far to the crossing as its nearest.</summary>
     public static readonly Criterion WoolCrossingRatio = Walk("wool crossing ratio", "The walk from the crossing to a team's farthest wool over that to its nearest lies within the limit.",
@@ -163,9 +159,11 @@ public static class LayoutCriteria
         LandMeetsByEdge, CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
-        SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolRoomFrontGap, WoolRoomHomeGap, SpawnFrontGap, SpawnHomeGap, WoolFromCrossing, FarthestWoolFromCrossing, WoolCrossingRatio,
+        SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolRoomFrontGap, WoolRoomHomeGap, SpawnFrontGap, SpawnHomeGap, FarthestWoolFromCrossing, WoolCrossingRatio,
         WoolSpawnRatio, WoolSpawnSpread, WoolFrontBalance, GroundOffWays, SharedAttackWay,
     ];
+
+    private const int WoolClearance = 10;
 
     private const int FrontGap = 14;
 

@@ -37,4 +37,11 @@ public sealed class SketchMeasuresTests
             await Assert.That(finding.Measured).IsNotNull();
         }
     }
+
+    [Test]
+    public async Task Unused_ground_is_judged_on_the_built_map_and_never_on_the_drawn_one()
+    {
+        await Assert.That(SketchMeasures.Asked).DoesNotContain(LayoutCriteria.GroundOffWays).And.Contains(LayoutCriteria.SpawnFromCrossing);
+        await Assert.That(CriteriaCatalogue.All).Contains(LayoutCriteria.GroundOffWays);
+    }
 }
