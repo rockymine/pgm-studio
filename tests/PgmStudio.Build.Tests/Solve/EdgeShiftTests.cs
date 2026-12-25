@@ -2,8 +2,8 @@ using PgmStudio.Build.Solve;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Solve;
+
 /// <summary>Edges moved a block: a straight edge one block high smears downhill in blobs.</summary>
-/// <summary>Wide staircases smeared: in a staircase repeating its steps over many rows, steps slide a block downhill
 public sealed class EdgeShiftTests
 {
     private static Dictionary<Column, int> Ground(int width, int depth, Func<int, int, int> top)
