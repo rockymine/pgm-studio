@@ -2,13 +2,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Intent;
 
-/// <summary>
-/// The default shape of a generated DTM/DTC objective — each value the corpus's own centre of mass, so a
-/// bare marker authors a typical structure and the optional plan fields exist for the exceptions.
-/// <para>One home, below both the plan layer that defaults an unauthored field and the stamper that builds
-/// the blocks. They must agree: a compiler that defaults the float to 4 while the stamper assumes 6 produces
-/// a structure at a height nothing asked for, and nothing would report it.</para>
-/// </summary>
+/// <summary>The defaults of a generated destroyable or core, shared by the plan compiler and the stamper.</summary>
 public static class ObjectiveDefaults
 {
     // ── destroyable (DTM) ──────────────────────────────────────────────────────────────────────────────
@@ -19,10 +13,8 @@ public static class ObjectiveDefaults
     /// <summary>Over half the corpus, and the right structure for a goal: opaque, blast-resistant, unmistakable.</summary>
     public const string Materials = "obsidian";
 
-    /// <summary>Blocks of air under a destroyable (DT3): enough that it reads as a monument rather than
-    /// terrain, and that breaking it means committing to the climb. A <b>minimum</b> in spirit —
-    /// <see cref="MaxFloat"/> is the other end.</summary>
-    public const int DestroyableFloat = 4;
+    /// <summary>Blocks of air under a destroyable (DT3).</summary>
+    public const int DestroyableOver = 4;
 
     /// <summary>Whether a goal the studio authors lets its team put a broken block back.</summary>
     public const bool Repairable = false;
@@ -46,11 +38,6 @@ public static class ObjectiveDefaults
     public const string SecondModeAfter = "20m";
 
     // ── control point (CP/KotH) ────────────────────────────────────────────────────────────────────────
-    //
-    // A hill is not a structure that floats: it is ground players stand on, so the pad replaces the top
-    // course of the terrain and the capture volume is the air above it. Everything below is the corpus's
-    // own centre, measured in docs/pgm/control-points.md §6, except the square — that is the author's
-    // ruling (docs/gameplay/approaches.md), and round is legal but not what the studio lays.
 
     /// <summary>The pad's side, in blocks. The corpus capture footprint is 7 × 7 at the median, and the
     /// footprint a capture region covers is the pad's own in more than half of it, so one number answers
@@ -69,7 +56,7 @@ public static class ObjectiveDefaults
     public const int MaxCaptureSeconds = 600;
 
     /// <summary>The most air a destroyable may stand over.</summary>
-    public const int MaxDestroyableFloat = 64;
+    public const int MaxGoalHeight = 64;
 
     /// <summary>How many blocks of the air over the pad count as standing on it. Three is the corpus median,
     /// and it is what makes the point capturable at all: a player on the pad occupies the block one above
@@ -163,29 +150,15 @@ public static class ObjectiveDefaults
     public static (int Size, int Height) CoreCasing(int lava, int lavaHeight, bool openTop) =>
         (lava + 2 * CoreShell, lavaHeight + (openTop ? CoreShell : 2 * CoreShell));
 
-    /// <summary>Blocks of air under the casing. Pairs with <see cref="CoreLeak"/> (DC2).</summary>
-    public const int CoreFloat = 6;
+    /// <summary>Blocks of air under the casing (DC2).</summary>
+    public const int CoreOver = 6;
 
-    /// <summary>How far lava must fall below the casing to count as leaked — the corpus mode, and PGM's own
-    /// default. Pairs with <see cref="CoreFloat"/> (DC2).</summary>
+    /// <summary>How far lava must fall below the casing to leak (DC2).</summary>
     public const int CoreLeak = 5;
 
-    /// <summary>How high over the ground a goal may float, in blocks.</summary>
-    public const int MaxFloat = 12;
+    /// <summary>The height past which a goal is complained about, in blocks.</summary>
+    public const int MaxOver = 12;
 
-    /// <summary>
-    /// How many blocks players must dig into the terrain under a core before its lava can leak (DC2).
-    ///
-    /// <para>Escaping lava free-falls to the first air cell over the terrain, which the float puts at
-    /// <c>B − float</c>, and PGM's leak is one course lower than the leak level reads: its leak region spans
-    /// up to <c>y = B − leak</c> and is tested against the lava block's <b>centre</b>, so a block at
-    /// <c>B − leak</c> is half a block too high and the core leaks at <c>y ≤ B − leak − 1</c>. PGM's own
-    /// <c>leakRequired</c> says the same thing arithmetically — <c>lavaBottom − (B − leak) + 1</c>, reached
-    /// only at <c>y = B − leak − 1</c> (<c>Core.java</c>, <c>CoreMatchModule.leakCheck</c>).</para>
-    ///
-    /// <para>So a core with <c>leak &lt; float</c> leaks the moment its casing is breached and one with
-    /// <c>leak ≥ float</c> makes digging part of the capture. Both are legitimate; the author picks. The
-    /// defaults here give 0 — no dig, matching the corpus centre.</para>
-    /// </summary>
-    public static int DigDepth(int leak, int floatBlocks) => Math.Max(0, leak + 1 - floatBlocks);
+    /// <summary>Blocks to dig under a core before its lava can leak (DC2).</summary>
+    public static int DigDepth(int leak, int over) => Math.Max(0, leak + 1 - over);
 }

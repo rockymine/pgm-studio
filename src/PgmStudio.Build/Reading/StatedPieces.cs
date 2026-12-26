@@ -16,7 +16,7 @@ public static class StatedPieces
         foreach (var goal in (intent.Destroyables ?? []).Where(goal => IntentCheck.Authored(goal.Stamp)))
         {
             var (width, height, depth) = goal.Extent;
-            var body = new StatedRect(LayoutRoles.GoalBody, ColumnRect.FromSize(0, 0, width, depth), Name: goal.Id, Foot: goal.Float, Top: goal.Float + height);
+            var body = new StatedRect(LayoutRoles.GoalBody, ColumnRect.FromSize(0, 0, width, depth), Name: goal.Id, Foot: goal.Height.OverGround ?? 0, Top: (goal.Height.OverGround ?? 0) + height);
             yield return body;
             if (!goal.Seal) yield return body with { Role = LayoutRoles.MonumentBody };
         }
@@ -24,7 +24,7 @@ public static class StatedPieces
         {
             var lava = new StatedRect(LayoutRoles.CoreLava, ColumnRect.FromSize(0, 0, core.Lava, core.Lava), Name: core.Id, Top: core.LavaHeight);
             yield return lava;
-            yield return lava with { Role = LayoutRoles.GoalBody, Foot = core.Float, Top = core.Float + core.LavaHeight };
+            yield return lava with { Role = LayoutRoles.GoalBody, Foot = core.Height.OverGround ?? 0, Top = (core.Height.OverGround ?? 0) + core.LavaHeight };
         }
     }
 

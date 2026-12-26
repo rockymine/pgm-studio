@@ -41,16 +41,16 @@ public sealed class GoalRecipesTests
     }
 
     private static (VoxelWorld World, BlockCuboid Box) Destroyable(DestroyableStyle style, int material = Blocks.Obsidian,
-        int floatBlocks = ObjectiveDefaults.DestroyableFloat, BlockSize? size = null, BlockSize? core = null,
+        int over = ObjectiveDefaults.DestroyableOver, BlockSize? size = null, BlockSize? core = null,
         Dictionary<Column, int>? surface = null) =>
-        Placed(GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(floatBlocks), surface);
+        Placed(GoalRecipes.Destroyable(Stated(new DestroyableIntent { Style = DestroyableStyles.Slug(style), Size = size, Core = core }), material), new Height.Area(over), surface);
 
     private static DestroyableSettings Stated(DestroyableIntent goal, int? floating = null) => new(goal.Extent, goal.BedrockCore, floating);
 
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<Column, int>? surface = null) =>
-        Placed(GoalRecipes.Core(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreFloat), surface);
+        Placed(GoalRecipes.Core(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreOver), surface);
 
-    private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.Height, core.Shell, core.OpenTop);
+    private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.CasingHeight, core.Shell, core.OpenTop);
 
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]
@@ -82,7 +82,7 @@ public sealed class GoalRecipesTests
     public async Task A_destroyable_floats_above_the_surface()
     {
         var (_, box) = Destroyable(DestroyableStyle.Pillar3, surface: FlatSurface(64));
-        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.DestroyableFloat);
+        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.DestroyableOver);
     }
 
     // The footprint drives the base, not the anchor column, so uneven terrain still gives a level structure.
@@ -91,7 +91,7 @@ public sealed class GoalRecipesTests
     {
         var surface = FlatSurface(64);
         surface[(1, 1)] = 70;                       // a bump under one corner of a 3x3
-        var (_, box) = Destroyable(DestroyableStyle.Cube3, floatBlocks: 4, surface: surface);
+        var (_, box) = Destroyable(DestroyableStyle.Cube3, over: 4, surface: surface);
         await Assert.That(box.MinY).IsEqualTo(74);
     }
 
@@ -232,7 +232,7 @@ public sealed class GoalRecipesTests
     public async Task A_core_floats_so_its_lava_can_fall()
     {
         var (_, box) = Core(surface: FlatSurface(64));
-        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.CoreFloat);
+        await Assert.That(box.MinY).IsEqualTo(64 + ObjectiveDefaults.CoreOver);
     }
 
     // ── leak and float are one knob (DC2) ───────────────────────────────────────────
@@ -246,8 +246,8 @@ public sealed class GoalRecipesTests
     [Arguments(3, 3, 1)]    // leak == float still needs the one course the block centre costs
     [Arguments(2, 7, 0)]    // never negative
     [Arguments(8, 5, 4)]    // basalt-reach's authored pair
-    public async Task Dig_depth_is_leak_plus_one_minus_float_never_negative(int leak, int floatBlocks, int expected)
-        => await Assert.That(ObjectiveDefaults.DigDepth(leak, floatBlocks)).IsEqualTo(expected);
+    public async Task Dig_depth_is_leak_plus_one_minus_float_never_negative(int leak, int over, int expected)
+        => await Assert.That(ObjectiveDefaults.DigDepth(leak, over)).IsEqualTo(expected);
 
     [Test]
     public async Task A_bedrock_core_touching_a_face_is_stamped_and_one_filling_the_monument_is_not()

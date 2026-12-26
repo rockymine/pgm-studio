@@ -717,22 +717,7 @@ public sealed record MonumentIntent
     public bool Placed => Location != default;
 }
 
-/// <summary>
-/// One destroyable (DTM) objective: the <see cref="Materials"/> blocks of a <see cref="Style"/> structure
-/// standing over <see cref="Anchor"/>, defended by <see cref="Owner"/> and broken by every other team.
-/// <para>The structure parameters are already resolved here — the plan's optional fields are defaulted by the
-/// compiler, so a consumer never re-decides them. <see cref="Anchor"/> is the marker column, not the
-/// structure's corner: the box is centred on it and floats <see cref="Float"/> blocks above the surface its
-/// footprint spans, so its Y is a function of the terrain rather than an authored number.</para>
-/// <para><see cref="Anchor"/>.Y carries the plan's flat nominal height (or the global surface, for a marker
-/// placed with no piece) purely as information for a caller with no built world to read yet; it is never
-/// authoritative and no consumer downstream of the world build may read it. <see cref="Box"/>.MinY, once the world is built, is the real answer — resolved by
-/// <c>WorldBuilder</c> from the terrain actually built under the column, plus
-/// <see cref="Float"/> — and the only place a compiled-but-unbuilt intent's height claim should be trusted at
-/// all is that it names the right ground column (Anchor.X/Z), not the right ground level.</para>
-/// <para>A <see cref="Grounded"/> goal states its height instead: Anchor.Y is its box's floor, and the stamper
-/// reads it.</para>
-/// </summary>
+/// <summary>One destroyable (DTM) objective, defended by <see cref="Owner"/> and broken by every other team.</summary>
 public sealed record DestroyableIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
@@ -794,33 +779,19 @@ public sealed record DestroyableIntent
     /// so absent is closed.</summary>
     public bool Seal { get; init; }
 
-    /// <summary>Whether the monument stands on or in the ground: its lowest course is <see cref="Anchor"/>.Y,
-    /// whatever ground is there, and it floats nothing. The stamper lays it over the ground inside its box, with
-    /// no plate or chest, and the float check does not ask it.</summary>
-    public bool Grounded { get; init; }
-
-    /// <summary>The marker column. The structure is centred on it and floats above the terrain, so no Y is
-    /// authored, except on a <see cref="Grounded"/> goal, whose Y is its lowest course.</summary>
+    /// <summary>The marker column the structure is centred on.</summary>
     public Pt Anchor { get; init; }
-    /// <summary>Blocks of air between the ground the world build solves under <see cref="Anchor"/>'s column and
-    /// the structure's underside — an offset over the ground as built, not the plan's flat nominal
-    /// surface.</summary>
-    public int Float { get; init; } = ObjectiveDefaults.DestroyableFloat;
+
+    /// <summary>How high it stands: <c>over</c> the ground under it, or <c>at</c> a course with no plate or chest.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.DestroyableOver);
 
     /// <summary>The volume its blocks stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
 }
 
 /// <summary>
-/// One core (DTC) objective: an obsidian casing enclosing lava, defended by <see cref="Owner"/> and breached
-/// by every other team. The destroyable's shape with the casing's own knobs.
-/// <para>The material is not a knob: obsidian is effectively universal in the corpus (DC1), and PGM defaults
-/// to it, so the generator emits no <c>material</c> attribute at all.</para>
-/// <para><see cref="Float"/> and <see cref="Leak"/> are one knob (DC2) — together they state how far players
-/// must dig under the core to make its lava leak (<see cref="DigDepth"/>). Neither means anything alone.</para>
-/// <para><see cref="Anchor"/>.Y is informational only, the same as a destroyable's
-/// (<see cref="DestroyableIntent"/>) — the casing's real floor is <see cref="Box"/>.MinY, resolved from the
-/// terrain the world build actually solved under the column plus <see cref="Float"/>.</para>
+/// One core (DTC) objective: an obsidian casing of lava, defended by <see cref="Owner"/>.
 /// </summary>
 public sealed record CoreIntent
 {
@@ -848,7 +819,7 @@ public sealed record CoreIntent
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
     [JsonIgnore] public string GoalName => PlayIds.GoalName(Id, Name, Owner);
 
-    /// <summary>The marker column. The casing is centred on it and floats above the terrain, so no Y is authored.</summary>
+    /// <summary>The marker column the casing is centred on.</summary>
     public Pt Anchor { get; init; }
     /// <summary>The lava's own footprint, in blocks (2–5). A core is stated by its <b>interior</b> rather
     /// than by a casing size and a wall thickness: those are two numbers that can disagree, and an author
@@ -865,26 +836,24 @@ public sealed record CoreIntent
     [JsonIgnore] public int Size => ObjectiveDefaults.CoreCasing(Lava, LavaHeight, OpenTop).Size;
 
     /// <summary>Its height: the lava's courses, its floor, and the cap where there is one.</summary>
-    [JsonIgnore] public int Height => ObjectiveDefaults.CoreCasing(Lava, LavaHeight, OpenTop).Height;
+    [JsonIgnore] public int CasingHeight => ObjectiveDefaults.CoreCasing(Lava, LavaHeight, OpenTop).Height;
 
     /// <summary>How thick its wall is. Fixed rather than authored — the lava footprint is measured inside
     /// it, so a second thickness knob would only be a way of contradicting the first number.</summary>
     [JsonIgnore] public int Shell => ObjectiveDefaults.CoreShell;
-    /// <summary>Blocks of air between the ground the world build solves under <see cref="Anchor"/>'s column and
-    /// the casing's underside — an offset over the ground as built, not the plan's flat nominal surface.
-    /// Pairs with <see cref="Leak"/> (DC2).</summary>
-    public int Float { get; init; } = ObjectiveDefaults.CoreFloat;
+    /// <summary>How high the casing stands: <c>over</c> the ground under it, or <c>at</c> a course.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
+    public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.CoreOver);
 
-    /// <summary>How far the lava must fall below the casing to count as leaked. Together with
-    /// <see cref="Float"/> it says how far players must dig — <c>max(0, leak − float)</c>.</summary>
+    /// <summary>Blocks the lava must fall below the casing to leak.</summary>
     public int Leak { get; init; } = ObjectiveDefaults.CoreLeak;
 
     /// <summary>The volume its casing and lava stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
 
-    /// <summary>How many blocks players must dig into the terrain under the core before its lava can leak.
-    /// Zero when breaching the casing is enough on its own.</summary>
-    public int DigDepth => ObjectiveDefaults.DigDepth(Leak, Float);
+    /// <summary>Blocks to dig under the core; none for a core <c>at</c> a course.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? DigDepth => Height.OverGround is { } over ? ObjectiveDefaults.DigDepth(Leak, over) : null;
 }
 
 /// <summary>One capture point: a pad of ground a team owns by standing on it, fanned by its position.</summary>
@@ -1365,6 +1334,24 @@ public static class ObjectiveModes
     /// so a pure CTW map gets no ladder however long it runs.</summary>
     public static bool HasDestroyGoal(MapIntent intent) =>
         intent.Destroyables is { Count: > 0 } || intent.Cores is { Count: > 0 };
+}
+
+/// <summary>A goal's height: <c>over</c> the ground or <c>at</c> a course, never over each column's ground.</summary>
+public sealed class GoalHeightJson : JsonConverter<Height>
+{
+    private static readonly HeightJson Stored = new();
+
+    /// <inheritdoc/>
+    public override bool HandleNull => true;
+
+    /// <inheritdoc/>
+    public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        Stored.Read(ref reader, typeToConvert, options) is var height and not Height.Local
+            ? height
+            : throw new JsonException($"an objective states '{HeightJson.Over}' or '{HeightJson.At}'");
+
+    /// <inheritdoc/>
+    public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options) => Stored.Write(writer, value, options);
 }
 
 /// <summary>A world point (spawn location).</summary>

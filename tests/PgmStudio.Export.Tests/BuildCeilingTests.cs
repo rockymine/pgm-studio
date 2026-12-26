@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
@@ -147,7 +148,7 @@ public sealed class BuildCeilingTests
                 {
                     Owner = "red", Name = "Red Core", Anchor = new Pt(0, 0, 0),
                     Lava = 3, LavaHeight = 5,
-                    Float = ObjectiveDefaults.MaxFloat, Leak = ObjectiveDefaults.CoreLeak,
+                    Height = new Height.Area(ObjectiveDefaults.MaxOver), Leak = ObjectiveDefaults.CoreLeak,
                 },
             ],
         });
@@ -156,7 +157,7 @@ public sealed class BuildCeilingTests
             .IsEqualTo(bare.Standing.MaxHeight);
 
         // And a goal cannot reach the DERIVED ceiling at all: the tallest one a core can be is
-        // MaxFloat + the tallest casing the offered interiors imply, which is under BuildCeiling.OverGround.
+        // MaxOver + the tallest casing the offered interiors imply, which is under BuildCeiling.OverGround.
         // The complaint below it is therefore about a ceiling the author stated, not one the ground gave.
         await Assert.That(floated.Standing.BoxOf(floated.Intent.Cores![0])!.Value.LastY)
             .IsLessThanOrEqualTo(bare.Standing.MaxHeight!.Value);
@@ -205,7 +206,7 @@ public sealed class BuildCeilingTests
     /// a goal's own structure tops out over the line players may build to; a core that stated its casing
     /// freely could reach it, since twenty courses of obsidian at the most a goal may float clear the cap by
     /// eleven. A core is chosen from four interiors, so the tallest is five courses of lava under a floor
-    /// and a cap — seven — and <c>MaxFloat + 7 − 1</c> is eighteen against the ceiling's twenty. A
+    /// and a cap — seven — and <c>MaxOver + 7 − 1</c> is eighteen against the ceiling's twenty. A
     /// destroyable's own styles stop at four courses and never come near it.
     ///
     /// <para>So this pins the arithmetic rather than the complaint. The rule stays because the numbers it
@@ -225,7 +226,7 @@ public sealed class BuildCeilingTests
                     {
                         Owner = "red", Name = "Red Core", Anchor = new Pt(0, 0, 0),
                         Lava = lava, LavaHeight = height, OpenTop = open,
-                        Float = ObjectiveDefaults.MaxFloat, Leak = ObjectiveDefaults.CoreLeak,
+                        Height = new Height.Area(ObjectiveDefaults.MaxOver), Leak = ObjectiveDefaults.CoreLeak,
                     },
                 ],
             });
@@ -248,7 +249,7 @@ public sealed class BuildCeilingTests
                 new DestroyableIntent
                 {
                     Owner = "red", Name = "Red Monument", Style = "pillar-3",
-                    Anchor = new Pt(0, 0, 0), Float = ObjectiveDefaults.DestroyableFloat,
+                    Anchor = new Pt(0, 0, 0), Height = new Height.Area(ObjectiveDefaults.DestroyableOver),
                 },
             ],
         };

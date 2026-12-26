@@ -38,8 +38,7 @@ ControlPointIntent.stamp
 ControlPointIntent.stampsOff
 CoreIntent.anchor
 CoreIntent.box
-CoreIntent.digDepth
-CoreIntent.float
+CoreIntent.height
 CoreIntent.id
 CoreIntent.lava
 CoreIntent.lavaHeight
@@ -53,8 +52,7 @@ CoreIntent.stampsOff
 DestroyableIntent.anchor
 DestroyableIntent.box
 DestroyableIntent.core
-DestroyableIntent.float
-DestroyableIntent.grounded
+DestroyableIntent.height
 DestroyableIntent.id
 DestroyableIntent.layer
 DestroyableIntent.materials

@@ -70,7 +70,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task A_goal_the_map_cannot_build_is_named_once_on_its_authored_image()
     {
-        var bad = new DestroyableIntent { Style = "spire", Float = ObjectiveDefaults.MaxFloat + 1 };
+        var bad = new DestroyableIntent { Style = "spire", Height = new Height.Area(ObjectiveDefaults.MaxOver + 1) };
         var core = new CoreIntent { Lava = ObjectiveDefaults.MaxCoreLava + 1, LavaHeight = ObjectiveDefaults.MinCoreLavaHeight - 1 };
         var intent = Clean() with
         {
@@ -96,7 +96,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task A_monument_larger_than_every_preset_stands_only_as_a_seal()
     {
-        var block = new DestroyableIntent { Style = "block", Materials = "end stone", Size = new BlockSize(10, 11, 6), Grounded = true };
+        var block = new DestroyableIntent { Style = "block", Materials = "end stone", Size = new BlockSize(10, 11, 6), Height = new Height.Absolute(5) };
 
         await Assert.That(OneGoal(block with { Seal = true })).IsEmpty();
         var refused = OneGoal(block).Single();
@@ -175,13 +175,13 @@ public sealed class IntentCheckTests
     {
         const string stated = """
             { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
-              "seal": true, "grounded": true, "size": { "width": 10, "height": 11, "depth": 6 },
+              "seal": true, "height": { "at": 14 }, "size": { "width": 10, "height": 11, "depth": 6 },
               "anchor": { "x": -55, "y": 14, "z": 0 } }
             """;
         var goal = System.Text.Json.JsonSerializer.Deserialize<DestroyableIntent>(stated,
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
 
-        await Assert.That(goal.Seal && goal.Grounded).IsTrue();
+        await Assert.That(goal.Seal && goal.Height is Height.Absolute).IsTrue();
         await Assert.That(goal.Size).IsEqualTo(new BlockSize(10, 11, 6));
         await Assert.That(goal.Extent).IsEqualTo(new BlockSize(10, 11, 6));
         await Assert.That(goal.BedrockCore).IsNull();
@@ -195,12 +195,12 @@ public sealed class IntentCheckTests
     {
         MapIntent Floating(int blocks) => Clean() with
         {
-            Destroyables = [new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0), Float = blocks }],
-            Cores = [new CoreIntent { Id = "core-1", Stamp = Stamp("core", 0), Float = blocks }],
+            Destroyables = [new DestroyableIntent { Id = "monument-1", Stamp = Stamp("destroyable", 0), Height = new Height.Area(blocks) }],
+            Cores = [new CoreIntent { Id = "core-1", Stamp = Stamp("core", 0), Height = new Height.Area(blocks) }],
         };
 
-        await Assert.That(Rules(Checked(Floating(ObjectiveDefaults.MaxFloat)))).DoesNotContain(ObjectiveRules.FloatCap);
-        var over = Checked(Floating(ObjectiveDefaults.MaxFloat + 1));
+        await Assert.That(Rules(Checked(Floating(ObjectiveDefaults.MaxOver)))).DoesNotContain(ObjectiveRules.FloatCap);
+        var over = Checked(Floating(ObjectiveDefaults.MaxOver + 1));
         await Assert.That(over.Where(finding => finding.Rule == ObjectiveRules.FloatCap).SelectMany(finding => finding.Subjects ?? []))
             .IsEquivalentTo(new[] { "monument-1", "core-1" });
     }

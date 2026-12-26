@@ -810,8 +810,8 @@ circle becomes an ellipse rather than a ring around it. The parser does not read
 refuses the five corpus maps using it. Read it with that stretch in `RegionParser` and `RegionFootprint`, and take
 it off the refused list. `docs/pgm/supported-maps.md`.
 
-- [ ] **PG47 — The reader asks a core for its float and its leak together.** A core that states a `leak` and no `float`, or
-  a `float` and no `leak`, gets the default for the other without a word, although the two decide one dig together. Add a
+- [ ] **PG47 — The reader asks a core for its height and its leak together.** A core that states a `leak` and no `height`, or
+  a `height` and no `leak`, gets the default for the other without a word, although the two decide one dig together. Add a
   `FieldRow` over `placements.cores` that raises `ObjectiveRules.PairedKnobs` (`DC2`), and give that constant its name,
   group and category. `docs/pgm/destroyables-and-cores.md`. *Evidence: nothing in `src/` raises `DC2`.*
 

@@ -72,20 +72,21 @@ public static class Relations
                 Says: $"its room shares {Wording.Count(shared.EdgeLength, "block")} of edge with the room of '{room.Id}'");
     }
 
-    /// <summary>Whether a goal keeps its float in air, a chest and ground cover included, or null.</summary>
+    /// <summary>Whether a goal stands as high over the ground as stated, or null.</summary>
     public static Reading? KeepsItsFloat(Space space, Subject goal)
     {
         if (space.World is not { } world) return null;
-        var asked = (space.Stated.Destroyables ?? []).Where(stated => !stated.Grounded).Select(stated => (stated.Stamp, stated.Float, stated.StampsOff))
-            .Concat((space.Stated.Cores ?? []).Select(core => (core.Stamp, core.Float, core.StampsOff)))
-            .Where(stated => stated.Stamp == goal.Piece && StampSwitches.On(stated.StampsOff, StampSwitches.FloatCheck)).ToList();
-        if (asked is not [var (_, wanted, _), ..]) return null;
+        var asked = (space.Stated.Destroyables ?? []).Select(stated => (stated.Stamp, Wanted: stated.Height.OverGround, stated.StampsOff))
+            .Concat((space.Stated.Cores ?? []).Select(core => (core.Stamp, Wanted: core.Height.OverGround, core.StampsOff)))
+            .Where(stated => stated.Stamp == goal.Piece && stated.Wanted is not null && StampSwitches.On(stated.StampsOff, StampSwitches.FloatCheck)).ToList();
+        if (asked is not [var (_, over, _), ..]) return null;
+        var wanted = over!.Value;
         var own = goal.BlocksIn(space.Record);
         var air = own.ToDictionary(column => column.Key, column =>
             Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.IsAir || block.Id == Blocks.Chest || Blocks.IsGroundCover(block.Id)).Count);
         var least = air.Values.Min();
         return new Reading(least >= wanted, Where: [.. air.Where(column => column.Value == least).Select(column => (column.Key.X, own[column.Key].Lowest, column.Key.Z)).Order()],
-            Says: $"{least} blocks of air under it, its float is {wanted}");
+            Says: $"{least} blocks of air under it, it is stated {wanted} over the ground");
     }
 
     /// <summary>Whether a piece at course 0 shares a column with the ground, or null for one higher up.</summary>

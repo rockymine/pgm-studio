@@ -1690,7 +1690,7 @@ ground a room brought stays, as the shape it is. Placing ends the tool unless Sh
 
 **A picked piece's rail carries its settings**:
 a spawn's **Facing** with a turn, a destroyable's or core's **Name**, a destroyable's **Design**, **Material** and
-**Float**, a core's **Lava footprint**, **Lava height**, **Casing**, **Float** and **Leak** with the casing and
+**Height**, a core's **Lava footprint**, **Lava height**, **Casing**, **Height** and **Leak** with the casing and
 the dig they imply, a wool's **Colour**, and a control point's **Name**, **Pad** (square or disc), **Taken by**
 (hold or touch), **Capture time** in whole seconds and **Points** (`ObjectiveFields`, the one body both tools
 show). Each is read from the intent by the piece's id and written through `PATCH
@@ -2583,7 +2583,7 @@ hall's runs along the seam and the wing's runs into it, both along it is two ran
 both into it is one longer range. The four are the criteria of `JointCriteria`, asked of
 the rectangles the plan states before a block is laid, so the criteria read of a built map counts none of them.
 The least width of a wing and the ground a house covers are criteria too, of `SizeCriteria`, as are the size of a room and
-its region; `HeightCriteria` holds a door, a porch and a goal's float, and `RoomPlaceCriteria` a spawn and a pad in their room.
+its region; `HeightCriteria` holds a door, a porch and a goal's height, and `RoomPlaceCriteria` a spawn and a pad in their room.
 `StatedCheck` asks all three lists of the rectangles a document states.
 `HouseProp.Check()` names the rule a plan broke — `HJ1` overlapping, `HJ2` a partial touch, `HJ3` a gutter, `HJ4` one
 longer range — each a complaint beside a building that is raised.

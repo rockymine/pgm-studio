@@ -201,19 +201,19 @@ public static class ReaderTable
     {
         var frame = GoalFrame(map, goal.Stamp, FootprintOf(goal));
         var own = frame.Turn.Inverse();
-        return new Piece(goal.Stamp, new Placement(frame, goal.Grounded ? new Height.Absolute(Column.AxisHolding(goal.Anchor.Y)) : new Height.Area(goal.Float)),
-            Settings: new DestroyableSettings(Turned(goal.Extent, own), goal.BedrockCore is { } core ? Turned(core, own) : null, goal.Grounded ? null : goal.Float, goal.Layer),
+        return new Piece(goal.Stamp, new Placement(frame, goal.Height),
+            Settings: new DestroyableSettings(Turned(goal.Extent, own), goal.BedrockCore is { } core ? Turned(core, own) : null, goal.Height.OverGround, goal.Layer),
             Material: Blocks.MaterialOf(DestroyableBlocks.BlockId(DestroyableBlocks.Resolve(goal))));
     });
 
-    private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => !goal.Grounded && StampSwitches.On(goal.StampsOff, StampSwitches.Loot))
+    private static IEnumerable<Piece> DestroyableChests(ReadMap map) => Monuments(map).Where(goal => goal.Height.OverGround is not null && StampSwitches.On(goal.StampsOff, StampSwitches.Loot))
         .Select(goal => DefenceChest(map, goal.Stamp, FootprintOf(goal), goal.Layer));
 
     private static IEnumerable<Piece> Cores(ReadMap map) => (map.Intent.Cores ?? []).Select(core =>
-        new Piece(core.Stamp, new Placement(GoalFrame(map, core.Stamp, FootprintOf(core)), new Height.Area(core.Float)),
-            Settings: new CoreSettings(core.Size, core.Height, core.Shell, core.OpenTop, core.Layer)));
+        new Piece(core.Stamp, new Placement(GoalFrame(map, core.Stamp, FootprintOf(core)), core.Height),
+            Settings: new CoreSettings(core.Size, core.CasingHeight, core.Shell, core.OpenTop, core.Layer)));
 
-    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? []).Where(core => StampSwitches.On(core.StampsOff, StampSwitches.Loot))
+    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? []).Where(core => core.Height.OverGround is not null && StampSwitches.On(core.StampsOff, StampSwitches.Loot))
         .Select(core => DefenceChest(map, core.Stamp, FootprintOf(core), core.Layer));
 
     private static IEnumerable<Piece> ControlPoints(ReadMap map) => (map.Intent.ControlPoints ?? []).Select(point =>

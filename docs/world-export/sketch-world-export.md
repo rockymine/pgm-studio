@@ -312,7 +312,7 @@ the plate after it was laid is heard there, and so is a goal whose ground is too
 none is laid there.
 
 **A core takes no plate** (the author's ruling). A core is won by digging under it until its lava leaks, so
-bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `float`/`leak`
+bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `height`/`leak`
 pair asks for is bounded by the terrain the board has, not by a slab the stamper put there. The chest below
 is a core's all the same.
 
@@ -531,7 +531,7 @@ block between each door and the line, so the zone reaches 2 blocks past the door
 complaint names the fix: a smaller room, or the edge of the zone moved out.
 
 **The float check asks the built world that every monument and core floats** (`OB37`). Under each
-column of the structure there is at least its `float` of air before whatever stands below.
+column of the structure there is at least its height of air before whatever stands below.
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
 complaint of the criterion `goal raised as stated`. A goal the block rules keep from being broken, as over void outside every
 build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
@@ -600,9 +600,9 @@ centre along the other moves half a block toward the low side before its pad is 
 taken for the authored marker, and an intent as it is played states the marker of a copy at the image of that place, for a
 spawn and for a wool room.
 
-**A goal floats by its own float, and a hill is sunk into the ground.** A destroyable floats `Height.Area` its float over its ground, or takes its anchor's course where it is grounded; a
-core floats its float, a flag's banner stands on the ground, and a control point's pad is sunk one course, so
-`Height.Area(-1)` lays it in place of the ground's top block.
+**A goal stands at its stated height, and a hill is sunk into the ground.** A destroyable or a core stated `over` n is
+laid `Height.Area(n)` over its ground, and one stated `at` a course takes that course. A flag's banner stands on the
+ground, and a control point's pad is sunk one course, so `Height.Area(-1)` lays it in place of the ground's top block.
 
 **A recipe builds a piece from what it states.** `RecipeCatalogue.Build` hands the settings of a piece and its material to
 the build of its recipe and gets back the stamp: named parts in a frame of its own, front or back to the north. A seed is

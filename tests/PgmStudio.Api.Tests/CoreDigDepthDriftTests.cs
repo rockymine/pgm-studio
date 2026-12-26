@@ -24,9 +24,9 @@ public sealed class CoreDigDepthDriftTests
     public async Task The_clients_copy_answers_what_the_generator_answers()
     {
         for (var leak = 0; leak <= 32; leak++)
-        for (var floatBlocks = 0; floatBlocks <= 32; floatBlocks++)
-            await Assert.That(CoreDig.Depth(leak, floatBlocks))
-                .IsEqualTo(ObjectiveDefaults.DigDepth(leak, floatBlocks));
+        for (var over = 0; over <= 32; over++)
+            await Assert.That(CoreDig.Depth(leak, over))
+                .IsEqualTo(ObjectiveDefaults.DigDepth(leak, over));
     }
 
     /// <summary>And the rule itself, stated once against PGM rather than derived from either copy: the leak
@@ -37,6 +37,6 @@ public sealed class CoreDigDepthDriftTests
     [Arguments(5, 5, 1)]    // leak == float still costs the course the block centre does
     [Arguments(8, 5, 4)]    // basalt-reach's authored pair
     [Arguments(5, 4, 2)]    // stone_fields' measured dig
-    public async Task The_dig_is_leak_plus_one_less_the_float(int leak, int floatBlocks, int expected)
-        => await Assert.That(ObjectiveDefaults.DigDepth(leak, floatBlocks)).IsEqualTo(expected);
+    public async Task The_dig_is_leak_plus_one_less_the_float(int leak, int over, int expected)
+        => await Assert.That(ObjectiveDefaults.DigDepth(leak, over)).IsEqualTo(expected);
 }
