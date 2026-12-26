@@ -7,17 +7,13 @@ namespace PgmStudio.Contracts;
 /// <param name="Label">The door as an author reads it in the picker.</param>
 public sealed record DoorOptionDto(string Slug, string Label);
 
-/// <summary>One biome a field may name (<c>GET /api/terrain/biomes</c>). Served rather than restated in the
-/// client, because the ids and their names live in <c>Minecraft.Palette.Biome</c> and a second copy is how a
-/// picker comes to offer a biome the export writes as something else.</summary>
+/// <summary>One biome a field may name (<c>GET /api/terrain/biomes</c>).</summary>
 /// <param name="Id">The byte a chunk's <c>Biomes</c> array carries.</param>
 /// <param name="Name">The biome as an author reads it.</param>
-/// <param name="Hex">The grass colour it tints ground with, so a picker shows what choosing it does. Swampland
-/// is two-tone and answers the one its field shows at the origin.</param>
+/// <param name="Hex">The grass colour it tints ground with.</param>
 /// <param name="Foliage">The colour it tints leaves and vines with.</param>
-/// <param name="Water">The colour it tints water with — white everywhere but swampland.</param>
-/// <param name="SharesTintWith">The other biomes whose grass, foliage and water are all this one's: the same
-/// ground in any picture, so choosing between them changes nothing a player sees.</param>
+/// <param name="Water">The colour it tints water with, white outside swampland.</param>
+/// <param name="SharesTintWith">The biomes with the same grass, foliage and water colours.</param>
 public sealed record BiomeOptionDto(int Id, string Name, string Hex, string Foliage, string Water,
                                     IReadOnlyList<string> SharesTintWith);
 

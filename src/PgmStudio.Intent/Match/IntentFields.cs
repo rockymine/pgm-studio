@@ -13,7 +13,7 @@ public static class IntentFields
     [
         Stated("spawns", "spawn", ExportRules.NoSpawn, Severity.Refusal, intent => intent.Spawns.Count > 0),
         Stated("wools, destroyables, cores, controlPoints, flags, scoreBoxes or killPoints",
-            "wool, monument, core, capture point, flag, score box or points for a kill",
+            "wool, monument, core, control point, flag, score box or points for a kill",
             ObjectiveRules.NoObjective, Severity.Complaint, HasObjective),
         new FieldRow<MapIntent, string?>(Document, "wools[].color", "colour", ObjectiveRules.UnknownColor, Severity.Refusal,
             new WordOf(WoolColors.All, WoolColors.IsColor), intent => Wools(intent, "color", wool => wool.Color)),

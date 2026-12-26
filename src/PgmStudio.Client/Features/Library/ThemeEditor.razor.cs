@@ -100,7 +100,7 @@ public partial class ThemeEditor
         {
             if (await Library.GetAsync<ThemeDetail>(LibraryKinds.Themes, id) is not { } detail)
             {
-                note = "Couldn't load the palette. Reload the page to try again.";
+                note = "Couldn't load the theme. Reload the page to try again.";
                 draft = null;
                 return;
             }
@@ -142,7 +142,7 @@ public partial class ThemeEditor
     {
         importError = null;
         var id = await Library.ImportThemeAsync(draftName.Trim(), importJson);
-        if (id is null) { importError = "Couldn't import the JSON. Check that it is a valid palette."; return; }
+        if (id is null) { importError = "Couldn't import the JSON. Check that it is a valid theme."; return; }
         await OnSaved.InvokeAsync("saved");
         Nav.NavigateTo($"/library/{LibraryKinds.ThemesSlug}/{id}");
     }
@@ -234,7 +234,7 @@ public partial class ThemeEditor
         var saved = editingId is { } id
             ? await Library.UpdateAsync<ThemeDetail>(LibraryKinds.Themes, id, request)
             : await Library.CreateAsync<ThemeDetail>(LibraryKinds.Themes, request);
-        if (saved is null) { note = "Couldn't save the palette. Try again."; return; }
+        if (saved is null) { note = "Couldn't save the theme. Try again."; return; }
         note = editingId is null ? "Added to the library." : "Saved.";
         await OnSaved.InvokeAsync("saved");
         if (editingId is null) Nav.NavigateTo($"/library/{LibraryKinds.ThemesSlug}/{saved.Id}");
@@ -246,7 +246,7 @@ public partial class ThemeEditor
         if (draft is null) return;
         var copy = await Library.CreateAsync<ThemeDetail>(LibraryKinds.Themes,
             Saveable(draft) with { Name = $"{draftName.Trim()} copy" });
-        if (copy is null) { note = "Couldn't save a copy of the palette. Try again."; return; }
+        if (copy is null) { note = "Couldn't save a copy of the theme. Try again."; return; }
         Nav.NavigateTo($"/library/{LibraryKinds.ThemesSlug}/{copy.Id}");
     }
 

@@ -31,7 +31,7 @@ internal static class TeamReadings
         if (Measures.Uneditable.Patches(space) is not { } patches) return null;
         var surface = space.Ground!.Stacks;
         return patches.Take(PatchesNamed).Select(patch => new Reading(false, Where: Blocks([patch]), Subject: Subject.Map,
-                Says: $"{patch.Count} columns no build region covers, with no block at height 0"))
+                Says: $"{patch.Count} columns no build zone covers, with no block at height 0"))
             .Concat(patches.Count <= PatchesNamed ? [] :
             [
                 new Reading(false, Where: Blocks(patches.Skip(PatchesNamed)), Subject: Subject.Map, Says: $"{patches.Count - PatchesNamed} smaller patches"),

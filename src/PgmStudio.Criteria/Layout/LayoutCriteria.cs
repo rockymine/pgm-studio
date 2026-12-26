@@ -85,7 +85,7 @@ public static class LayoutCriteria
         new MeasureAsked(MeasureName.Extent, MeasureWay.Along, MeasureValue.Greatest, MeasuredPlaces.MiddleZone), Limit.Most("middle zone length over width", 2, MeasureUnit.Times), LayoutRules.LongMiddle, new Divisor(new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.MiddleZone)));
 
     /// <summary>A build region or water lane is at least 10 blocks wide.</summary>
-    public static readonly Criterion CorridorWidth = Complaint("corridor width", "Every build region and water lane is at least 10 blocks across its shorter side.",
+    public static readonly Criterion CorridorWidth = Complaint("corridor width", "Every build zone and water lane is at least 10 blocks across its shorter side.",
         new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.StatedZone), Limit.Least("corridor width", 10, MeasureUnit.Blocks), LayoutRules.CorridorWidth);
 
     /// <summary>An approach wall closes 10 to 20 blocks of ground.</summary>

@@ -127,7 +127,7 @@ builder.Services.SwaggerDocument(o =>
     {
         tags[nameof(Area.Maps)] = "The map list and one map as a whole: its document, history, views, places and state.";
         tags[nameof(Area.Sketch)] = "Drawing a map's ground: layers, groups, shapes, props, themes and play pieces. docs/tools/sketch.md.";
-        tags[nameof(Area.Configure)] = "Importing and scanning a world, and stating its regions, teams, spawns and objectives. docs/tools/configure.md.";
+        tags[nameof(Area.Configure)] = "Importing and scanning a world, and stating its regions, teams, spawns and goals. docs/tools/configure.md.";
         tags[nameof(Area.World)] = "Reading a built world back: pictures, columns, walks and the build record. docs/world-scan/read-backs.md.";
         tags[nameof(Area.Generator)] = "Composing boards and the plans they are drawn from. docs/tools/generator.md.";
         tags[nameof(Area.Shapes)] = "The shape vocabulary a composed board is built from. docs/tools/shapes.md.";
@@ -135,7 +135,7 @@ builder.Services.SwaggerDocument(o =>
         tags[nameof(Area.Notes)] = "Notes an author leaves on a map, and handing them to an agent.";
         tags[nameof(Area.Access)] = "Who may write: signing in, the whitelist and tokens. docs/access.md.";
         tags[nameof(Area.Rules)] = "Every rule a finding can cite, its level, and the criteria. docs/refusals.md.";
-        tags[nameof(Area.Studio)] = "What the studio says about itself: health, the glossary, the objective words and the Python kit.";
+        tags[nameof(Area.Studio)] = "What the studio says about itself: health, the glossary, the goal words and the Python kit.";
     };
 });
 

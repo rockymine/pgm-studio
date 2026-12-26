@@ -32,7 +32,7 @@ and a fall counted but not charged, routing around voids — never the straight 
 ## Definitions
 
 - **Lane** — an elongated transit piece: length noticeably exceeds width, it carries flow between
-  a dead end / objective and a junction. Not the hub (the junction residual the lanes originate
+  a dead end / goal and a junction. Not the hub (the junction residual the lanes originate
   from), not a stepping stone (standalone).
 - **Connection (a `land` interface) [expert]** — two pieces connect wherever they share **any
   positive-length straight border** — that shared terrain is walkable. A border **narrower than the
@@ -361,7 +361,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
   axis already plays that part. What the author shapes as "the middle" is the **interface between
   the two team territories**, and that interface always connects through bridge zones. Its
   physical forms, author-labeled across the corpus:
-  - **Clean** — one connected build region holding **0..n mid islands** (`isolated-spawn` 0 —
+  - **Clean** — one connected build zone holding **0..n mid islands** (`isolated-spawn` 0 —
     team islands only; `base-2island`/`base-2wool` 2; `base-4team` 4; `rotate-wide-frontline` 7;
     `mirror-big-board`, `odd-facing-three-wool`, and `mirror-tiny-map-cliff` too — the tiny one
     with a single **axis-spanning mid island** carrying its Δ6 cliff). Several authored zones may
@@ -376,7 +376,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
     parallel zones would leave passing the enemy spawn as the only lane-switch point, where its
     clean mid lets players bridge from any interface to any other. **Form choice controls
     rotation options.**
-  - **Hash `#`** — the build region is **fractured** (or holed at the centre) and the mid islands
+  - **Hash `#`** — the build zone is **fractured** (or holed at the centre) and the mid islands
     **interconnect**: every route is directed through them; there is no big region to move freely
     in. `four-team-towers-big` (the archetype: centre hole + four grid-aligned islands),
     `four-team-wool-two-sided`, `isolated-spawn-approaches` (hash with parallel traits: three
@@ -435,7 +435,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
   **authored land holes** (`[]` pockets in the terrain itself — the parallel-mid trace ×2,
   `rotate-wide-frontline` ×4, `four-team-wool-two-sided`, `mirror-big-board`); **land+zone
   enclosure** (the pocket closes only when build zones count — `odd-facing-three-wool`,
-  `four-team-towers-big`, `mirror-big-board`); **zone-touch enclosure** (mid build regions touching
+  `four-team-towers-big`, `mirror-big-board`); **zone-touch enclosure** (mid build zones touching
   team terrain seal the pocket — both `isolated-spawn` seeds). Not mandatory ("not every map has to
   have one, but most do" — author) but measured universal at closure level: the composer treats
   **≥1 closure hole per team side as the default** and holelessness as a sampled exception; a lint
@@ -491,7 +491,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
   axis are one physical island, not a clearance breach; only **interior overlap** (a stone off *both*
   axes under rot_90) stays forbidden.
 - **CT12 [author]** **The CTW strait is 15–40 blocks.** On a two-team wool board, the **direct
-  crossing** between the two team islands — a build region carrying the pair with no third landmass
+  crossing** between the two team islands — a build zone carrying the pair with no third landmass
   in it — spans 15–40 blocks (the walk over the empty cells). Closer is two halves all but merged
   (the flush-fan fault produced literally one landmass); farther is a crossing nobody bridges.
   Chains over stepping stones are **not** straits — each hop is G5's — and a mid island between the
@@ -514,7 +514,7 @@ sketch `tools/seeds/build-interface-dos-and-donts.plan.json`. The sketch informs
 only** — its islands are scaffolding (its `piece-9` dead-end is disclaimed), and it is not part of
 the stat corpus.
 
-- **BZ6 [author]** **The mid build region never interfaces a wool piece — and never contains a
+- **BZ6 [author]** **The mid build zone never interfaces a wool piece — and never contains a
   wool position.** Otherwise players bridge freely through the mid straight into the point and
   there is no gameplay direction. A zone touching a wool room exists only as the *deliberate*
   WL8 two-approach variant (BZ5's wool note), never as mid-band spillover.
@@ -636,7 +636,7 @@ the stat corpus.
   team's wools. Applies with two or more goals owned by one team.
 
 - **GO3 [expert]** **Opposing destroy goals stand 85–150 blocks apart, by walk.** This is what the contest
-  spans: under the band the two objectives are close enough that a rush reaches one before the other team has
+  spans: under the band the two goals are close enough that a rush reaches one before the other team has
   formed, and over it the attacker crosses a board's width into a set defence and the match settles into a
   stalemate. The measure is `GO2`'s walk read across the axis rather than within a team, so one traversal
   answers both. Applies where both teams carry a destroy goal.
@@ -722,7 +722,7 @@ disagree with the one that runs.
   answers it and the compiler resolves it to a face per orbit image, a reflection swapping which face has the
   smaller coordinate. A full 27-slot half-stack loadout each: dark-oak + spruce planks and crafting tables to
   build with, end stone + a redstone block to reinforce, and two Efficiency II iron pickaxes.
-- **ST5 [author]** *Build-region outline*: the build region is marked in the world by an **unpowered
+- **ST5 [author]** *Build-zone outline*: the build zone is marked in the world by an **unpowered
   redstone line at y=1**, one air block clear of the region — so two blocks out from its edge — and
   holding that same one-block clearance from terrain. Only the **void-facing** edges carry a line: an
   edge docked against terrain is already marked by the terrain, and terrain overhanging the region
@@ -745,16 +745,16 @@ disagree with the one that runs.
   from the plate's square: the 5×5 is fixed and the goal did not choose it, so on a goal near a lip it
   overhangs ground that is not the goal's, and a plate taking the tallest column of its own square buries
   itself under something else — on `opus5-tiefkreuz` a sheet of bedrock fifteen blocks *over* the monument it
-  was meant to sit under, with no plate beneath the monument at all. One surface read per objective, used by
+  was meant to sit under, with no plate beneath the monument at all. One surface read per goal, used by
   both the box and the plate. It stops the goal being undermined from below and the ground under it being
   mined out from under it. **A core takes no plate**: a core is won by digging under it until its lava
-  leaks, so bedrock at a fixed depth is a floor laid across the objective's own rules, and a
+  leaks, so bedrock at a fixed depth is a floor laid across the goal's own rules, and a
   `float`/`leak` pair asking to dig deeper than the plate would be one the terrain silently refuses.
   The **defence chest stands on the ground** at the footprint's centre column under both goals, beside
   the monument, not in the space the plate opens under the terrain: the plate is what goes into the
   ground, and a chest three courses down under whole terrain is a supply nobody can see or reach
   (`GoalRecipes.Plate` and `ChestRecipes.Defence`).
-- **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and capture point carries a
+- **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and control point carries a
   small marker — a solid 3×3×3 cube or a 3-D asterisk, the shape a per-call choice — floating clear of
   `BuildIntent.MaxHeight` (a fixed clearance above it, or above the tallest built terrain when no cap
   is authored), so it sits out of build reach by construction. One marker per already-fanned goal
@@ -764,7 +764,7 @@ disagree with the one that runs.
 
   **Three of the four are a constant colour and the fourth changes.** A wool room's marker is the
   wool's own colour and a destroyable's or a core's is the owning team's, because those goals belong
-  to somebody for the whole match. A capture point belongs to nobody until it is taken, so its marker
+  to somebody for the whole match. A control point belongs to nobody until it is taken, so its marker
   is laid in **white wool** and the map recolours it: the marker's box is the point's
   **owner display region**, which PGM paints flat in the holder's dye and restores from the world
   snapshot when the point goes neutral. Wool because `ColorUtils` recolours only a closed set of
@@ -830,7 +830,7 @@ between its two exits rather than at one of them.
    one central island (or a v-symmetric pair, the `ex-10` form). Abutting/coincident images at the axis
    are one island; only interior overlap stays a clearance breach. Shipped as the composer's centre
    crossing (G36), with the pair form biased shallow so two 10×10 squares are the common pair.
-7. **ST5 added (2026-07-31).** The build region is marked in the exported world, from the author's
+7. **ST5 added (2026-07-31).** The build zone is marked in the exported world, from the author's
    teaching seed `build-region-examples.plan.json` — five zones stating the offset, the void-facing
    edge test, the terrain clearance and the corner turn. New rule, no existing rule changed; ST1's
    entrance line is unaffected and stays powered, which is what distinguishes the two on sight.
@@ -988,7 +988,7 @@ between its two exits rather than at one of them.
 
     The rule is now: the cap is **twenty blocks over the highest block the map builds that a player meets** —
     the terrain, and the buildings standing on it. A **made thing is out**, because it is scenery the author
-    hung in the air and a cap tracking it follows an altitude rather than a landform. An **objective is out**
+    hung in the air and a cap tracking it follows an altitude rather than a landform. An **goal is out**
     too, because a goal floats over the ground by design and a cap derived from one could never be beneath
     it, which would make `OB23` — the complaint that a goal stands out of a player's reach — unable to fire.
     Amendment 14's worry is answered by what is excluded rather than by measuring the terrain alone: a shell
@@ -1046,7 +1046,7 @@ re-validated against them.
 serves those (`docs/refusals.md`). Where one id here argues for several limits, each limit the code checks is
 its own constant: `CT4`'s one-team stones are `CT13`, `CT8`'s shared attack route `CT14`, `G8`'s ground off
 every route `LN5`, `WL2`'s band and its touch `WL13` and `WL14`, `WL9`'s ratio `WL15`, `WL10`'s balance,
-ratio, remoteness and floor `WL16` to `WL19`, `SP1`'s missing build region `SP11`, `ST8`'s standoff `ST11`,
+ratio, remoteness and floor `WL16` to `WL19`, `SP1`'s missing build zone `SP11`, `ST8`'s standoff `ST11`,
 and `MD7`'s length `MD8`. A rule that starts being raised gets a
 constant there; an amendment here that changes what a raised rule checks changes that constant's text in the
 same commit.
@@ -1256,7 +1256,7 @@ same commit.
     trip the new rule at ten blocks, which is what `G264` is for; the rule is lint, so composition is
     unaffected.
 
-32. **`ST7`: a capture point's marker is the one that changes colour (2026-09-12).** Author's call. A hill
+32. **`ST7`: a control point's marker is the one that changes colour (2026-09-12).** Author's call. A hill
     carried no marker at all, on the reading that a marker names the team a goal belongs to and a point
     belongs to nobody. The reverse is the useful case: a point's marker is laid white and scoped by the
     point's `owner-display-region`, so it is the board's one signal of who holds what, readable from a spawn.
@@ -1295,7 +1295,7 @@ same commit.
 
     The rule is now: the cap is **twenty blocks over the mean top of the built terrain columns**. The measure
     is the ground the match is played on, taken whole; nothing resting on it is in it — not a house, not a
-    tree, not a spawn hall or a wool cage, not a made thing, not an objective. A goal is still out for
+    tree, not a spawn hall or a wool cage, not a made thing, not a goal. A goal is still out for
     amendment 25's reason: a cap derived from one could never be beneath it and `OB23` could never fire.
 
     The measurement moves with the rule and moves earlier. It is `BuildCeiling.Surface` over

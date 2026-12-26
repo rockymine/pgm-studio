@@ -261,7 +261,7 @@ public partial class ReviewPreflightStep
         foreach (var (kind, mark, label) in new[]
                  {
                      ("spawn", "●", "spawn"), ("wool", "■", "wool"), ("destroyable", "■", "monument"), ("core", "■", "core"),
-                     ("flag", "▲", "flag post"), ("scorebox", "□", "score box"), ("point", "○", "capture point"),
+                     ("flag", "▲", "flag post"), ("scorebox", "□", "score box"), ("point", "○", "control point"),
                  })
             if (v.Points.Any(point => point.Kind == kind)) yield return (mark, label);
         if (v.Monuments.Count > 0) yield return ("◆", "wool monument");

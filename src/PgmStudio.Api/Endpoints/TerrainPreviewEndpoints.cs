@@ -56,10 +56,7 @@ public sealed class TerrainBlocksEndpoint : EndpointWithoutRequest<List<PaintBlo
         => face is { } f ? new FaceLookDto(f.Texture, f.Contrast, f.Colours, f.Construction) : null;
 }
 
-/// <summary>GET /api/terrain/looks — the construction words a block's <c>construction</c> is drawn from,
-/// each with what it means. Served rather than restated by every caller, for the same reason the block
-/// palette is: a second copy on the far side of the wire is a vocabulary free to drift from the one the
-/// table was measured under.</summary>
+/// <summary>GET /api/terrain/looks: the construction words of a block, each with what it means.</summary>
 [Operation(Area.Library, "List the construction words a block is drawn from")]
 public sealed class TerrainLooksEndpoint : EndpointWithoutRequest<List<LookFlagDto>>
 {
@@ -69,11 +66,7 @@ public sealed class TerrainLooksEndpoint : EndpointWithoutRequest<List<LookFlagD
         => Send.OkAsync(BlockLook.Flags.Select(f => new LookFlagDto(f.Key, f.Value)).ToList(), ct);
 }
 
-/// <summary>GET /api/terrain/biomes — every biome 1.8 stores, each with the grass, foliage and water colours
-/// it tints with and the biomes it is the same colour as. Served
-/// rather than restated in the client for the reason the block palette is: the ids and their colours live in
-/// <see cref="Biome"/>, and a second copy on the far side of the wire is a picker free to offer what the
-/// export does not write.</summary>
+/// <summary>GET /api/terrain/biomes: every biome of 1.8 with its tint colours and its look-alikes.</summary>
 [Operation(Area.Library, "List every biome with its colours")]
 public sealed class TerrainBiomesEndpoint : EndpointWithoutRequest<List<BiomeOptionDto>>
 {
@@ -87,25 +80,7 @@ public sealed class TerrainBiomesEndpoint : EndpointWithoutRequest<List<BiomeOpt
             .ToList(), ct);
 }
 
-/// <summary>
-/// GET /api/terrain/patterns — every material kind a theme may be built from, with what it does, the facts
-/// about a cell it varies with, and its fields with their types and defaults
-/// (<see cref="MaterialVocabulary"/>).
-///
-/// <para>Served for the reason <c>GET /api/objectives/vocabulary</c> is: the authoritative list is a set of
-/// records in <c>PgmStudio.Minecraft</c>, which neither the Blazor client nor an agent can reach, and a copy
-/// on the far side of the wire is exactly the drift it would exist to prevent. The fourteen kinds otherwise
-/// appear only inside a refusal message, from which a caller learns that <c>turbulence</c> is a word the parser
-/// accepts and never what it takes or what it draws.</para>
-///
-/// <para><b><c>reads</c> is the field worth reading first.</b> It says which fact about a cell a kind varies
-/// with, and therefore where it is legible at all: a <c>wallRun</c> varies along the perimeter arc and is one
-/// flat colour in the middle of a plateau; a <c>banded</c> stack pointed inward draws rings and answers its
-/// fallback off a footprint; a <c>voronoi</c> reads position alone and works anywhere.</para>
-///
-/// <para>Map-independent and anonymous, like the block list beside it — choosing a pattern happens before
-/// there is a map to choose it for.</para>
-/// </summary>
+/// <summary>GET /api/terrain/patterns: every material kind of a theme, with its fields, types and defaults.</summary>
 [Operation(Area.Library, "List every material kind a theme may use")]
 public sealed class TerrainPatternsEndpoint : EndpointWithoutRequest<List<MaterialKindDto>>
 {

@@ -199,7 +199,7 @@ public sealed class SketchLayoutCheckTests
 
         await Assert.That(bare.Refuses).IsFalse();
         await Assert.That(bare.Severity).IsEqualTo(Severity.Complaint);
-        foreach (var absent in (string[])["palettes", "terraform", "props"])
+        foreach (var absent in (string[])["themes", "terraform", "props"])
             await Assert.That(bare.Message).Contains(absent);
     }
 

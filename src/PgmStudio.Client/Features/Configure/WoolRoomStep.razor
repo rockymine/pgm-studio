@@ -12,7 +12,7 @@
       <Section Title="Wool rooms" Description="Drag a rectangle around a wool's spawn with the rectangle tool. Several rectangles make one larger room. Every other team gets a symmetry copy.">
         @{ var rows = Rows(); }
         <div class="panel-list">
-          @if (wools.Count == 0) { <EmptyState>No wools yet. Confirm them in the Objectives step first.</EmptyState> }
+          @if (wools.Count == 0) { <EmptyState>No wools yet. Confirm them in the Goals step first.</EmptyState> }
           else if (rows.Count == 0) { <EmptyState>No wool rooms yet. Drag a rectangle around a wool's spawn.</EmptyState> }
           @foreach (var row in rows)
           {

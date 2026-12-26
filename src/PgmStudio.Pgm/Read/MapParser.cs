@@ -120,7 +120,7 @@ public sealed partial class MapParser
         if (unread.Count == 0) return;
 
         throw new UnsupportedMapException(
-            $"the map states objective {string.Join(", ", unread)}, which the studio does not read");
+            $"the map states goal {string.Join(", ", unread)}, which the studio does not read");
     }
 
     private MapXml ParseInternal()

@@ -41,7 +41,7 @@ public partial class SketchTool
 
     private static readonly DockItem[] ZoneItems =
     [
-        new(PieceKinds.BuildArea, "Build region", SwatchClass: "canvas-dock-swatch--build"),
+        new(PieceKinds.BuildArea, "Build zone", SwatchClass: "canvas-dock-swatch--build"),
         new(PieceKinds.WaterLane, "Water lane", SwatchClass: "canvas-dock-swatch--water-lane"),
     ];
 
@@ -57,7 +57,7 @@ public partial class SketchTool
                 new(PieceKinds.Core, "Core", Icon: SketchStructuralRow.IconFor(PieceKinds.Core)),
             }
             : [],
-        new(PieceKinds.ControlPoint, "Capture point", Icon: SketchStructuralRow.IconFor(PieceKinds.ControlPoint)),
+        new(PieceKinds.ControlPoint, "Control point", Icon: SketchStructuralRow.IconFor(PieceKinds.ControlPoint)),
         new(PieceKinds.Wall, "Wall", Icon: SketchStructuralRow.IconFor(PieceKinds.Wall)),
         new(PieceKinds.Chest, "Defence chest", Icon: SketchStructuralRow.IconFor(PieceKinds.Chest)),
     ];

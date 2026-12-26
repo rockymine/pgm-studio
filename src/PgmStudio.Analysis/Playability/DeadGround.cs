@@ -54,14 +54,14 @@ public static class DeadGround
             var box = patch.Bounds;
             findings.Add(new Finding(EditZoneRules.DeadGround,
                 $"the ground at x between {box.MinX} and {box.LastX}, z between {box.MinZ} and {box.LastZ}, "
-                + $"{Wording.Count(patch.Count, "column", "columns")}, has no build region over it and no block "
+                + $"{Wording.Count(patch.Count, "column", "columns")}, has no build zone over it and no block "
                 + "at height 0",
                 Severity.Complaint, Subjects: [$"{box.MinX},{box.MinZ}"]));
         }
         if (patches.Count > MostReported)
             findings.Add(new Finding(EditZoneRules.DeadGround,
                 $"the layout has {Wording.Count(patches.Count - MostReported, "further patch", "further patches")} "
-                + "of ground with no build region over it and no block at height 0, across "
+                + "of ground with no build zone over it and no block at height 0, across "
                 + $"{Wording.Count(patches.Skip(MostReported).Sum(patch => patch.Count), "column", "columns")}",
                 Severity.Complaint));
         return findings;

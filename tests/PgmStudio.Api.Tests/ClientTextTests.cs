@@ -359,4 +359,12 @@ public sealed class ClientTextTests
                           + string.Join(" | ", option.Select(text => $"{text.Where} '{text.Words}'")));
         await Holds(wrong, "one form per situation");
     }
+
+    [Test]
+    public async Task Every_library_kind_names_a_glossary_term()
+    {
+        var unnamed = LibraryKinds.All.Where(kind => kind.Blurb.Length == 0).Select(kind => $"{kind.Slug}: {kind.Term}").ToList();
+
+        await Assert.That(unnamed).IsEmpty();
+    }
 }

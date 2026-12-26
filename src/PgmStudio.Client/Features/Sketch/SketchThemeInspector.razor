@@ -4,7 +4,7 @@
    selected it shows what the map falls back to instead, so the column describes the phase when it has no one
    thing to describe.
 
-   Themes are authored in the library, not here — the strip's + copies one onto the map, and a map's palette
+   Themes are authored in the library, not here — the strip's + copies one onto the map, and a map's theme
    edited elsewhere is saved out and copied back. One editor for a theme means one shape for a theme. *@
 
 <Inspector>
@@ -12,14 +12,14 @@
      rather than pushing what the phase is showing down a scroll. *@
   @if (AddOpen)
   {
-    <Section Title="Add from library" Help="Adding a palette copies it to this map. Adding it again updates that copy.">
+    <Section Title="Add from library" Help="Adding a theme copies it to this map. Adding it again updates that copy.">
       <Actions>
         <Button Variant="icon" Icon="x" Title="Close" OnClick="() => AddOpenChanged.InvokeAsync(false)" />
       </Actions>
       <ChildContent>
         @if (libraryThemes.Count == 0)
         {
-          <EmptyState>No palettes in the library yet. Create one with the button below.</EmptyState>
+          <EmptyState>No themes in the library yet. Create one with the button below.</EmptyState>
         }
         else
         {
@@ -44,7 +44,7 @@
   {
   @if (InHand is { } held)
   {
-    <Section Title="Palette" Description="Deleting it from this map returns the shapes painted with it to the default palette.">
+    <Section Title="Theme" Description="Deleting it from this map returns the shapes painted with it to the default theme.">
       <Actions><Badge Kind="neutral">@held</Badge><Badge Kind="accent">in hand</Badge></Actions>
       <ChildContent>
         @if (HeldSourceLine is { } copied)
@@ -74,7 +74,7 @@
           <span class="list-label list-label--mono">@(SelectedGroupId ?? SelectedShapeId)</span>
           @if (SelectionTheme() == Mixed) { <Badge Kind="neutral">mixed</Badge> }
           else if (SelectionTheme() is { Length: > 0 } current) { <Badge Kind="neutral">@current</Badge> }
-          else { <Badge Kind="dim">default palette</Badge> }
+          else { <Badge Kind="dim">default theme</Badge> }
         </div>
         <div class="panel-actions">
           <Button Icon="eraser" Writes OnClick="ClearSelection" Disabled="@(SelectionTheme().Length == 0)">Unpaint</Button>
@@ -91,11 +91,11 @@
          library that holds it. What a row is bound to is said by name; the pictures are the library's own.
          The order is the order a column is built: the paint under everything, the tint over it, then the
          finish stamped where a room stands. *@
-      <Field Label="Default palette">
+      <Field Label="Default theme">
         <div class="lib-bind">
           <Select Options="MapThemes" Value="@Themes.MapTheme" ValueChanged="SetMapDefault"
                   Placeholder="Stone" />
-          <Button Variant="icon" Icon="library" Href="/library/themes" Title="Open the palette library" />
+          <Button Variant="icon" Icon="library" Href="/library/themes" Title="Open the theme library" />
         </div>
       </Field>
 

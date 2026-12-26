@@ -3,7 +3,7 @@
 A zone is a region that states rules for whoever is in it: who may walk in, whether blocks may be placed or broken
 there, whether anyone is hurt, and a kit given inside. A spawn's protection is a zone that lets one team in and
 keeps every block as it is; a wool room is one that turns its defenders away and lets attackers change only what
-the room allows; a build region is one where a player may build over the void; a water lane is a build region
+the room allows; a build zone is one where a player may build over the void; a water lane is a build zone
 that opens later. This document is how the studio writes every one of them, and how an author states one of
 their own.
 
@@ -27,7 +27,7 @@ The slices that write zones of their own each go through it, and their intent sh
 protection (`TeamsGenerator`) is its rings as one region with an `enter` rule naming the team, and every spawn's
 protection gathered into `spawns` carries one `block="never"`. A wool room (`WoolGenerator`) is its rings with an
 `enter` rule turning the defenders away, a `block` rule letting attackers edit only the room's materials, and a
-`use` rule keeping the defenders' hands off their own chest. The build region (`BuildGenerator`) keeps its own
+`use` rule keeping the defenders' hands off their own chest. The build zone (`BuildGenerator`) keeps its own
 region ids — `build-area`, `buildable`, `not-build-area` — and writes its void rule through the writer, as a
 board without a build area writes its one rule over `everywhere`. A water lane is a region and an include
 (`water-lanes.md`), and states no rule of its own.
@@ -41,9 +41,9 @@ player inside may come to `harm`, and the `kit` given inside, by id. Everything 
 zone stating only a kit gives the kit and changes nothing else.
 
 `ZoneGenerator` writes each as the region `zone-` and its id — and the team's slug, for a team's zone — through the
-writer, before the build slice, so a zone's refusal to let blocks be placed decides inside a build region too. A
+writer, before the build slice, so a zone's refusal to let blocks be placed decides inside a build zone too. A
 team's zone fans by team under the board's symmetry, as a spawn's protection does, with the team it lets in
-turned with it; a zone with no team orbits by position, as a build region does.
+turned with it; a zone with no team orbits by position, as a build zone does.
 
 ```json
 "zones": [
@@ -52,5 +52,5 @@ turned with it; a zone with no team orbits by position, as a build region does.
 ]
 ```
 
-A plan states its build regions and water lanes as zones of those two kinds; a plan that states a zone of
+A plan states its build zones and water lanes as zones of those two kinds; a plan that states a zone of
 rules is `G292`, because the layout rules about zones read every zone a plan states.

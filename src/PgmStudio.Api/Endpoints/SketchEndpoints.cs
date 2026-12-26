@@ -182,29 +182,7 @@ public sealed class SketchPaintEndpoint(MapRepository repo, MapArtifactStore art
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/columns — the whole built world as per-column runs, which is what the
-/// 3-D preview draws (docs/tools/sketch.md). The body is the <em>live</em> layout, the same as the paint and
-/// contour previews take, and the stored intent rides along so the structures a map has stated are standing in
-/// the picture.
-///
-/// <para><c>?step=N</c> reads the ground after the first N modifiers that are not switched off (0 is the shapes
-/// alone), which is how the stack is stepped through.</para>
-///
-/// <para>This is the paint overlay widened from the surface to the whole column. That preview resolves every
-/// block and then keeps only each column's top because resolving the rest was the bulk of the call; here the
-/// rest is the answer, so nothing is thrown away. The cost is the build, seconds on a full board, which is why
-/// the client fetches this on entering the preview and not on every edit; the answer is kept with the world
-/// (<see cref="SketchPreviews"/>), so a board previewed again unchanged is read rather than checked and walked
-/// again.</para>
-///
-/// <para>A map begun in Sketch has no intent, and an empty one is the right answer rather than a gap: it
-/// states no objectives, so a preview showing none is showing what is there. 400 on a layout that cannot be
-/// built.</para>
-///
-/// <para><b>What did not land comes back with what did</b>, under <c>warnings</c>: every prop the dressing
-/// pass declined, as a <c>DR-*</c> finding naming the rule, the cell and the prop. The build succeeded, so
-/// these are complaints rather than refusals — but a caller looking at a preview with no tree in it needs to
-/// be told the tree was declined, not left to notice.</para></summary>
+/// <summary>POST /api/map/{slug}/sketch/columns: the built world as per-column runs, for the 3-D preview.</summary>
 [CostlyRead]
 [Queued]
 [Operation(Area.Sketch, "Build the posted layout as column runs for the preview")]

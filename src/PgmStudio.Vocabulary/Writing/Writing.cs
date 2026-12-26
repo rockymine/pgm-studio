@@ -341,7 +341,7 @@ public static class Writing
     }
 
     private static readonly List<(string Name, string Term)> RetiredNames = [.. Glossary.Terms
-        .SelectMany(term => term.AlsoCalled.Select(name => (name, term.Term))).OrderByDescending(pair => pair.name.Length)];
+        .SelectMany(term => term.AlsoCalled.Select(other => (other.Name, term.Term))).OrderByDescending(pair => pair.Name.Length)];
 
     private static readonly List<string> TermsHoldingARetiredName = [.. Glossary.Terms.Select(term => term.Term)
         .Where(term => RetiredNames.Any(pair => !pair.Name.Equals(term, StringComparison.OrdinalIgnoreCase)

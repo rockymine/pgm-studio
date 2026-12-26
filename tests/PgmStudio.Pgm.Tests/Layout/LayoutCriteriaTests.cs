@@ -192,7 +192,7 @@ public sealed class LayoutCriteriaTests
         await Assert.That(judged.Select(one => one.Subject.ToString())).IsEquivalentTo(["wide", "narrow", "water"]);
         await Assert.That(judged.Where(one => !one.Met).Select(one => one.Says!)).IsEquivalentTo(
         [
-            "build region 'narrow' is 5 blocks across its shorter side, at least 10",
+            "build zone 'narrow' is 5 blocks across its shorter side, at least 10",
             "water lane 'water' is 7 blocks across its shorter side, at least 10",
         ]);
     }

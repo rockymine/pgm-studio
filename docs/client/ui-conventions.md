@@ -21,7 +21,7 @@ Read alongside:
   rather than hand-written examples, so the showcase cannot drift from production. It is the visual-regression
   oracle for any change here. It shows the `tokens.css` colours, type scale, typefaces, spacing, radii, shadows and icon sizes as
   swatches that follow the theme toggle, then the components grouped by role — primitives, forms, data and lists,
-  layout and navigation, the filter rail, editor chrome, feedback and problems, and the entry surfaces. Its own
+  layout and navigation, the filter rail, editor chrome, feedback and checks, and the entry surfaces. Its own
   contents rail is a `FilterSidebar` of `FilterPanel`s. A component that gains a parameter or a variant gains its
   example there in the same change; markup written by hand on that page is only markup no component owns (the
   region tree, the cards, the meter).
@@ -90,7 +90,7 @@ the row carries), `DetailHeader` (an inspector head: icon, label, trailing badge
 **Layout** — the shells. `StudioShell` is the page skeleton (`editor-page` + the two bars + body + footer), and
 `Focused` makes it an editor's page: no studio bar and no footer, the studio's menu opened from the `EditorBar`
 instead, with whether that menu is open held by the shell and cascaded to the bar as `StudioMenu`;
-`AppNav` is the studio's own bar on every other page — the `StudioMark` and name (home), the links Maps, Generator, Library, Rules and Glossary, and at the right a search that opens the command palette — the commands, and the maps, glossary terms and rules it finds — icon buttons for the keyboard shortcuts and the design reference, `TextSizeMenu`, the theme and
+`AppNav` is the studio's own bar on every other page — the `StudioMark` and name (home), the links Maps, Generator, Library, Rules and Glossary, and at the right a search that opens the command palette — the commands, and the maps, glossary terms and rules it finds — icon buttons for the keyboard shortcuts and the design reference, `TextSizeMenu`, the palette and
 `AccountMenu`, who is signed in, whose menu holds Tokens, and Users and API docs for an admin; a visitor is shown `SignInButton`, the Discord sign-in, alone and with no menu — the one sign-in the studio draws, which an editor's bar carries in its place. Its links and its four tools sit in one panel, which is the bar's own row on a wide window, a menu sliding in from the left below 960px, and the only form it takes on a focused page, where it carries the search and the account too; in the menu each tool is a row naming itself, and a touch screen is offered no keyboard shortcuts; `Topbar` is a page's bar under it where the page has something to put there — a `Crumbs` trail composed from `Crumb`, a *View
 only* tag on a read-only page seen by someone signed in (a visitor's sign-in in `AppNav` already says why), and the page's actions — and a page whose only crumb would be its own name draws none, its heading being that name; the shell draws a bare `Topbar` for such a page only to tell someone signed in that it opens read-only. A `Button` marked `OmitClosed` is not drawn where its action is closed; `EditorBar` is the one bar the editors draw instead (the `StudioMark` that opens the studio's menu, the crumb
 *Maps / the map's name /* and a `ProgressSwitch` between the map's tools, then for a visitor the `SignInButton` (the studio menu then carries no account), else the *View only* tag, `State`, `History` (Undo and Redo,
@@ -119,7 +119,7 @@ first sentence, wrapped in full rather than cut to one line, since a rule is rea
 every place it fired; a term out of range shows its value against its band. Opening a row lights all its places
 and pressing one lights that one, which the host hears through `OnLight` and draws however it draws. A finding's
 kind is the caller's to set: `Problem.Of(finding)` reads its severity, and `Problem.Of(violation)` reads a plan
-violation's `kind`, which is what tells a value out of range from a problem. `RuleWords` holds the words the client
+violation's `kind`, which is what tells a value out of range from a refusal. `RuleWords` holds the words the client
 puts on a rule — the action names, the family names in pipeline order, the term labels.
 
 **Editor** — feature components that are not vocabulary but have more than one consumer: `SmartSuggestion`,
@@ -410,7 +410,7 @@ removed on its own.
 **A label states what the control can do now, not what its subject is.** Where a button's word is read off one
 fact and its enabled-ness off another, the two contradict each other the moment they disagree — a label naming
 the map's next build over a control disabled by a compile that was refused. So the label follows whatever
-disables it: the plan drawer's footer reads *Compile first* or *Fix 2 problems first*, and the map's
+disables it: the plan drawer's footer reads *Compile first* or *Fix 2 refusals first*, and the map's
 own word only in the state where the button can act.
 
 **A named slot forces the others to be named too.** Blazor stops treating loose markup as `ChildContent` the

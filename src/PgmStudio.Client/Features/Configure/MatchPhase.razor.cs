@@ -26,8 +26,8 @@ public partial class MatchPhase
 
     private static readonly IReadOnlyList<SelectOption> ResultOptions =
     [
-        new(TimeResults.Default, "Objectives then score", "The team furthest along its objectives, then the higher score."),
-        new(TimeResults.Objectives, "Most objectives"),
+        new(TimeResults.Default, "Goals then score", "The team furthest along its goals, then the higher score."),
+        new(TimeResults.Objectives, "Most goals"),
         new(TimeResults.Score, "Highest score"),
         new(TimeResults.Tie, "Tie"),
     ];

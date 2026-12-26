@@ -9,10 +9,10 @@ public static class PieceKinds
     /// <summary>A wool room.</summary>
     public const string WoolRoom = "woolRoom";
 
-    /// <summary>A destroyable objective.</summary>
+    /// <summary>A destroyable goal.</summary>
     public const string Destroyable = "destroyable";
 
-    /// <summary>A core objective.</summary>
+    /// <summary>A core goal.</summary>
     public const string Core = "core";
 
     /// <summary>A control point: a pad a team holds by standing on it.</summary>

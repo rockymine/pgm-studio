@@ -18,7 +18,7 @@ public static class SketchSeamCheck
         var lanes = (intent.WaterLanes?.Rects ?? []).Authored(intent.Symmetry);
         var findings = new List<Finding>();
 
-        foreach (var (zone, what) in areas.Select(area => (area, "build region")).Concat(lanes.Select(lane => (lane, "water lane"))))
+        foreach (var (zone, what) in areas.Select(area => (area, "build zone")).Concat(lanes.Select(lane => (lane, "water lane"))))
         {
             var spawns = intent.Spawns.Where(spawn => spawn.Protection.Any(ring => ShapeRelation.Of(ring.Columns(), zone.Columns()).Joins))
                 .Select(spawn => spawn.Id).ToList();

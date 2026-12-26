@@ -7,12 +7,7 @@ using PgmStudio.Contracts;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>
-/// The Theme phase's inspector (docs/tools/sketch.md, the Palette phase): what is in hand, what the selection is
-/// painted with, and — with nothing selected — what the board falls back to.
-/// <para>It reads the registry the tool holds and writes through the sketch-bridge <see cref="Handle"/>. The
-/// previews and the library lists are its own, because they are HTTP and the tool has no use for them.</para>
-/// </summary>
+/// <summary>The Theme phase's inspector: the theme in hand and what the selection is painted with.</summary>
 public partial class SketchThemeInspector
 {
     /// <summary>The value <see cref="SelectionTheme"/> answers when a group's shapes disagree.</summary>
@@ -159,7 +154,7 @@ public partial class SketchThemeInspector
     {
         if (Handle is null) return;
         var themeJson = await Library.DocumentAsync(LibraryKinds.Themes, picked.Id);
-        if (themeJson is null) { note = "Couldn't read the palette. Try again."; return; }
+        if (themeJson is null) { note = "Couldn't read the theme. Try again."; return; }
 
         // The copy this row already made is what a second copy refreshes, whatever either side has since been
         // renamed to. Only a row nothing on the board came from defines a theme, and that theme records where

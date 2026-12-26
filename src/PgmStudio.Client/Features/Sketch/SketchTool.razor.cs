@@ -139,9 +139,9 @@ public partial class SketchTool
                     () => { if (infoStep < last) { infoStep++; return Task.CompletedTask; } return OpenDraw(); },
                     step => { infoStep = step; return Task.CompletedTask; });
             }
-            if (ThemeActive) return new("Palette", [], 0, NextTo("Decoration"), GoRelief, GoDressing, NoStep);
+            if (ThemeActive) return new("Theme", [], 0, NextTo("Decoration"), GoRelief, GoDressing, NoStep);
             if (DressingActive) return new("Decoration", [], 0, NextTo("Review"), GoTheme, GoReview, NoStep);
-            if (ReliefActive) return new("Terraform", [], 0, NextTo("Palette"), GoDraw, GoTheme, NoStep);
+            if (ReliefActive) return new("Terraform", [], 0, NextTo("Theme"), GoDraw, GoTheme, NoStep);
             if (HistoryActive) return new("History", [], 0, "Next", GoReview, GoDraw, NoStep, Moves: false);
             if (CamerasActive) return new("Review", ReviewSteps, 0, NextTo(ReviewSteps[1]), GoDressing, ShowNotes, StepReview);
             if (NotesActive) return new("Review", ReviewSteps, 1, FinishLabel, ShowCameras, FinishAsync, StepReview, Finishes: true);
@@ -561,7 +561,7 @@ public partial class SketchTool
         new { id = "sketch.phase.info",      keys = "1", label = "Go to Identity", group = "Phases" },
         new { id = "sketch.phase.draw",      keys = "2", label = "Go to Draw",     group = "Phases" },
         new { id = "sketch.phase.relief",    keys = "3", label = "Go to Terraform", group = "Phases" },
-        new { id = "sketch.phase.theme",     keys = "4", label = "Go to Palette",  group = "Phases" },
+        new { id = "sketch.phase.theme",     keys = "4", label = "Go to Theme",  group = "Phases" },
         new { id = "sketch.phase.dressing",  keys = "5", label = "Go to Decoration", group = "Phases" },
         new { id = "sketch.phase.review",    keys = "6", label = "Go to Review",   group = "Phases" },
         new { id = "sketch.phase.history",   keys = "7", label = "Go to History",  group = "Phases" },
@@ -581,8 +581,8 @@ public partial class SketchTool
         new { id = "sketch.chip.blocks",     keys = "alt+4", label = ChipBlocksTitle, group = "Overlays" },
         new { id = "sketch.chip.relief",     keys = "alt+5", label = ChipContoursTitle, group = "Overlays" },
         new { id = "sketch.chip.snap",       keys = "alt+6", label = SnapTitle, group = "Tools" },
-        new { id = "sketch.theme.next",      keys = "]", label = "Next palette",     group = "Palette" },
-        new { id = "sketch.theme.prev",      keys = "[", label = "Previous palette", group = "Palette" },
+        new { id = "sketch.theme.next",      keys = "]", label = "Next theme",     group = "Theme" },
+        new { id = "sketch.theme.prev",      keys = "[", label = "Previous theme", group = "Theme" },
         new { id = "sketch.save",            keys = "mod+s", label = "Save", group = "Everywhere", inField = true },
     ];
 
@@ -1225,8 +1225,8 @@ public partial class SketchTool
     private string? StoppedWord => saveError is not null && downloadRefusal is null ? "Save blocked" : Stopped ? "Download blocked" : null;
 
     private string ProblemsLabel => StoppedWord
-        ?? (problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Left out"
-            : problems.All(p => p.Kind == ProblemKind.Report) ? "Reports" : "Warnings");
+        ?? (problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Declined"
+            : problems.All(p => p.Kind == ProblemKind.Report) ? "Reports" : "Complaints");
 
     /// <summary>The refusal's own sentence where it named no finding, which the list has no row for; the
     /// counts are the button's badge and the list itself.</summary>
