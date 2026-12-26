@@ -598,11 +598,9 @@ internal sealed class ArtefactsReadEndpoint(MapRepository repo, MapReader reader
     }
 }
 
-/// <summary>GET /api/map/{slug}/slopes — the worst step to a neighbour per sampled cell, classed by
-/// <see cref="Walk"/>'s own tiers: the grid a cliff reads as a line in, a ramp as a band crossing it, and an
-/// overdone ground as a page. JSON by default, the same reading as characters on <c>?format=text</c>.</summary>
+/// <summary>GET /api/map/{slug}/slopes: each sampled cell classed walk, climb 1 block or climb 2 or more.</summary>
 [Queued]
-[Operation(Area.World, "Read the worst step to a neighbour per cell")]
+[Operation(Area.World, "Read the greatest height difference to a neighbour per cell")]
 internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest<SlopesDto>
 {
@@ -647,8 +645,8 @@ internal sealed class SlopesReadEndpoint(MapRepository repo, MapReader reader, M
         await Send.OkAsync(new SlopesDto(
             PostedBounds.Of(ColumnRect.Around([grid.Sampled.First, grid.Sampled.Block((cells.LastX, cells.LastZ))])),
             every, grid.Width, grid.Height, SlopeGrid.Rows(grid),
-            grid.Walked, grid.Scrambled, grid.Barrier,
-            [.. grid.Faces.Select(face => new CellRunDto(face.Cells, face.MinX, face.MinZ, face.MaxX, face.MaxZ))]),
+            grid.Walked, grid.ClimbOne, grid.ClimbMore,
+            [.. grid.ClimbRuns.Select(run => new CellRunDto(run.Cells, run.MinX, run.MinZ, run.MaxX, run.MaxZ))]),
             ct);
     }
 }
@@ -925,7 +923,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             new QueryWord("to", "Where it ends, as `x,z`, or `x,z,y`."),
             new QueryWord("aim", "Which route to take: `travel` is the shortest, `reach` the one asking for "
                                + "the fewest placed blocks, `comfort` the least edge-hugging of the routes "
-                               + $"within {Walk.Detour} blocks of the shortest, `careful` the shortest once drops past a block and "
+                               + $"within {Walk.Detour} blocks of the shortest, `careful` the shortest once drops and falls past a block and "
                                + "sprint jumps are charged as walking. They differ, and the difference is the point.",
                 WalkReads.Aims),
             new QueryWord("team", "Whose walk this is. Ground an `enter` rule bars that team from is taken "
@@ -989,11 +987,11 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
             return;
         }
 
-        await Send.OkAsync(new WalkReadDto(true, path.Cost.Distance, path.Cost.Blocks, path.Cost.Drops,
-            path.Cost.WorstDrop, name, [.. path.Cells.Select(cell => new[] { cell.X, cell.Z })],
+        await Send.OkAsync(new WalkReadDto(true, path.Cost.Distance, path.Cost.Blocks, path.Cost.Falls,
+            path.Cost.GreatestFall, name, [.. path.Cells.Select(cell => new[] { cell.X, cell.Z })],
             [.. path.Places.Select(WalkReads.Spot)],
-            [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Rise, step.Word))],
-            profile.Rises, profile.Falls, profile.WorstStep,
+            [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Difference, step.Word))],
+            profile.Up, profile.Down, profile.GreatestDifference,
             [.. beside.Select(near => new WalkNeighbourDto(near.Owner.Kind, near.Owner.Unit, near.Owner.Image,
                 near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)), ct);
     }
@@ -1015,7 +1013,7 @@ internal sealed class GoalsReadEndpoint(MapRepository repo, MapReader reader, Ma
             new QueryWord("aim", "Which way each spawn walks. `reach` places the fewest blocks, taking stairs "
                 + "and ways round, and is the way the goal checks judge; `travel` is the shortest, building up "
                 + $"where that is shorter; `comfort` keeps furthest off an edge within {Walk.Detour} blocks of "
-                + "the shortest; `careful` takes stairs over drops and jumps. Absent is `reach`.", WalkReads.Aims)));
+                + "the shortest; `careful` takes stairs over drops, falls and jumps. Absent is `reach`.", WalkReads.Aims)));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -1134,8 +1132,8 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
 
         await Send.OkAsync(new TransectDto(
             [.. walked.Stations.Select(station => new TransectStationDto(station.X, station.Z, station.Ground,
-                station.Surface, station.Fluid, station.Top, station.Standing, station.Step, station.Word))],
-            walked.Rises, walked.Falls, walked.WorstStep, walked.Barriers, walked.Scrambles, walked.Drops,
+                station.Surface, station.Fluid, station.Top, station.Standing, station.Difference, station.Word))],
+            walked.Up, walked.Down, walked.GreatestDifference, walked.Climbs, walked.Drops, walked.Falls,
             walked.Events,
             [.. walked.Beside.Select(n => new TransectNeighbourDto(n.Kind, n.Unit, n.Image, n.X, n.Z))]), ct);
     }
@@ -1194,8 +1192,8 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
 
         await Send.OkAsync(new StrokeReadDto(walked.Id, walked.Image, walked.Images, walked.ClaimsGround,
             [.. walked.Stations.Select(station => new StrokeStationDto(station.X, station.Z, station.Ground,
-                station.Paved, station.Material, station.Step, station.Word))],
-            walked.Paved, walked.Rises, walked.Falls, walked.WorstStep, walked.Events,
+                station.Paved, station.Material, station.Difference, station.Word))],
+            walked.Paved, walked.Up, walked.Down, walked.GreatestDifference, walked.Events,
             [.. walked.Materials.Select(run => new StrokeRunDto(run.Material, run.Cells))], walked.MaterialRuns,
             [.. walked.Gaps.Select(gap => new StrokeGapDto(gap.FromX, gap.FromZ, gap.ToX, gap.ToZ, gap.Cells))]), ct);
     }

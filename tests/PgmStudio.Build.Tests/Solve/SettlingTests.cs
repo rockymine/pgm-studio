@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Solve;
 
-/// <summary>Steep walls graded: a wall of six blocks or more settles into steps of one and two around it, filled
+/// <summary>Tall differences graded: one of six blocks or more settles into steps of one and two around it, filled
 /// at its foot more than cut at its top, and a lower step or a held wall is left.</summary>
 public sealed class SettlingTests
 {
@@ -34,7 +34,7 @@ public sealed class SettlingTests
     public async Task A_wall_settles_into_steps_of_two_at_most_filled_more_than_cut()
     {
         var tops = Faced();
-        var moved = Settling.OfSteepWalls(tops, _ => true);
+        var moved = Settling.OfTallDifferences(tops, _ => true);
         var after = Applied(tops, moved);
 
         await Assert.That(Tallest(tops)).IsEqualTo(7);
@@ -48,21 +48,21 @@ public sealed class SettlingTests
     public async Task A_step_under_a_wall_is_left_as_it_stands()
     {
         var tops = Ground(24, 12, (x, z) => x < 10 ? 18 : 13);
-        await Assert.That(Settling.OfSteepWalls(tops, _ => true)).IsEmpty();
+        await Assert.That(Settling.OfTallDifferences(tops, _ => true)).IsEmpty();
     }
 
     [Test]
     public async Task A_wall_whose_top_may_not_move_is_left_as_it_stands()
     {
         var tops = Faced();
-        await Assert.That(Settling.OfSteepWalls(tops, cell => cell.X >= 10)).IsEmpty();
+        await Assert.That(Settling.OfTallDifferences(tops, cell => cell.X >= 10)).IsEmpty();
     }
 
     [Test]
     public async Task Only_ground_within_reach_of_a_wall_settles()
     {
         var tops = Faced();
-        var moved = Settling.OfSteepWalls(tops, _ => true);
+        var moved = Settling.OfTallDifferences(tops, _ => true);
         await Assert.That(moved.Keys.All(cell => Math.Abs(cell.X - 9.5) <= Settling.Reach + 1)).IsTrue();
     }
 }

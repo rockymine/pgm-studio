@@ -74,7 +74,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   dripping from ledges and overhangs (the copied tree's hanging strand turned vertical), the occasional ledge shrub
   or exposed root, and **scree** — the boulder scatter shed at a cliff base. It attaches to **faces** read off the
   built world rather than to the top grid; the slope band (`BandAxis.Slope`) is the paint's reading of the same
-  face, and `Materials.CliffAngle` already reads it back to keep a boulder off one (`DR-STEEP`).
+  face, and `Materials.SteepAngle` already reads it back to keep a boulder off one (`DR-STEEP`).
 
 - **G169 — Water that looks like water, and the pond.** The channel, the pool and the basin ship, with `edge` wobbling a boundary. Open: **depth shading** warped off-centre so one bank runs deeper than the
   other; a **shoreline** whose width wanders to zero in places; a **voronoi-patterned** bed and shore (sand, pale

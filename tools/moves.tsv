@@ -187,7 +187,7 @@ src/PgmStudio.Build/Solve/RightAngles.cs	PgmStudio.Geom	PgmStudio.Build	the corr
 src/PgmStudio.Build/Solve/SingleBlocks.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
 src/PgmStudio.Build/Solve/StaircaseCreases.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
 src/PgmStudio.Build/Solve/StaircaseSmear.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
-src/PgmStudio.Build/Solve/SteepWalls.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
+src/PgmStudio.Build/Solve/TallDifferences.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
 src/PgmStudio.Build/Solve/StepEdges.cs	PgmStudio.Geom	PgmStudio.Build	the correction pass of the ground solve is the only one that asks it
 src/PgmStudio.Build/Render/TextGrid.cs	PgmStudio.Geom	PgmStudio.Build	the text reads of a built world print their grids by it
 src/PgmStudio.Vocabulary/Words/UndersideSpec.cs	PgmStudio.Geom	PgmStudio.Vocabulary	the browser writes it and the build reads it, and they share only the words

@@ -159,9 +159,9 @@ public sealed class PlainCriteriaTests
             Build = new BuildIntent { MaxHeight = ceiling }, Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = wanted }],
         }));
 
-        await Assert.That(Failing.Of(With(15, 3), HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalKeepsFloat)).IsEmpty();
+        await Assert.That(Failing.Of(With(15, 3), HeightCriteria.GoalUnderCeiling, HeightCriteria.GoalRaisedAsStated)).IsEmpty();
         await Assert.That(Failing.Of(With(14, 3), HeightCriteria.GoalUnderCeiling).Count).IsEqualTo(1);
-        await Assert.That(Failing.Of(With(15, 4), HeightCriteria.GoalKeepsFloat).Count).IsEqualTo(1);
+        await Assert.That(Failing.Of(With(15, 4), HeightCriteria.GoalRaisedAsStated).Count).IsEqualTo(1);
     }
 
     [Test]
@@ -181,7 +181,7 @@ public sealed class PlainCriteriaTests
         record.LayRect(0, 0, 0, 0, 13, 15, monument, StampParts.Body);
         var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = 3 }] });
 
-        await Assert.That(Failing.Of(new Space(record, world, Standing: stated), HeightCriteria.GoalKeepsFloat).Count == 0).IsEqualTo(holds);
+        await Assert.That(Failing.Of(new Space(record, world, Standing: stated), HeightCriteria.GoalRaisedAsStated).Count == 0).IsEqualTo(holds);
     }
 
     [Test]
@@ -194,7 +194,7 @@ public sealed class PlainCriteriaTests
         record.LayRect(0, 0, 0, 0, 5, 7, monument, StampParts.Body);
         var stated = Standing.Stated(new MapIntent { Destroyables = [new DestroyableIntent { Id = "m", Stamp = monument, Float = wanted }] });
 
-        await Assert.That(Failing.Of(new Space(record, new VoxelWorld(), Standing: stated), HeightCriteria.GoalKeepsFloat).Count == 0).IsEqualTo(holds);
+        await Assert.That(Failing.Of(new Space(record, new VoxelWorld(), Standing: stated), HeightCriteria.GoalRaisedAsStated).Count == 0).IsEqualTo(holds);
     }
 
     [Test]
@@ -205,7 +205,7 @@ public sealed class PlainCriteriaTests
         var site = new StatedRect(LayoutRoles.BoulderSite, ColumnRect.FromSize(0, 0, 1, 1), Name: "rock");
         var space = new Space(new WorldProvenance(), Surface: Ground(x => 60 + x * rise), Layout: new StatedLayout([site]));
 
-        var faults = Failing.Of(space, SlopeCriteria.BoulderOffTheFace);
+        var faults = Failing.Of(space, SlopeCriteria.BoulderOffSteepGround);
 
         await Assert.That(faults.Count).IsEqualTo(holds ? 0 : 1);
         if (!holds) await Assert.That(faults[0].Raised(stands: false).Severity).IsEqualTo(Severity.Decline);

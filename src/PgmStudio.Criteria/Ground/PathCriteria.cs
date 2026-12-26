@@ -4,7 +4,7 @@ using PgmStudio.Minecraft.Movement;
 
 namespace PgmStudio.Criteria;
 
-/// <summary>The criteria that a laid path lies level across its line and is walked along it without a jump or a fall.</summary>
+/// <summary>The criteria that a laid path lies level across its line and is walked along it without placing a block or falling.</summary>
 public static class PathCriteria
 {
     private static readonly Subject Roads = Subject.Map with { Only = [PieceKinds.Stroke] };

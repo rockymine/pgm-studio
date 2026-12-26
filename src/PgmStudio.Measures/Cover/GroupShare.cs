@@ -51,11 +51,11 @@ public static class GroupShare
             var against = cell.Beside(Neighbours.Eight).Select(beside => foot.GetValueOrDefault(beside))
                 .Where(courses => !courses.IsEmpty).ToList();
             var lowest = against.Min(courses => courses.Lowest);
-            var highest = Math.Max(against.Max(courses => courses.Highest), lowest + Step.MaxClimb);
+            var highest = Math.Max(against.Max(courses => courses.Highest), lowest + Step.OneBlockClimb);
             var y = lowest;
             while (y <= highest && Stands(cell, y)) y++;
-            while (y > 0 && y >= lowest - Step.MaxClimb && !Stands(cell, y - 1)) y--;
-            if (y == 0 || y > highest || y < lowest - Step.MaxClimb) continue;
+            while (y > 0 && y >= lowest - Step.OneBlockClimb && !Stands(cell, y - 1)) y--;
+            if (y == 0 || y > highest || y < lowest - Step.OneBlockClimb) continue;
             var ground = BlockRead.Of(world, cell.X, y - 1, cell.Z);
             if (!ground.Is(BlockTag.Liquid) && record.BlockAt(cell.X, y - 1, cell.Z)?.Piece.Built != true) ring.Add(ground);
         }

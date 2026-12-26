@@ -13,9 +13,9 @@ namespace PgmStudio.Export;
 /// <summary>A drawn stroke walked down its centreline, with the courses the record says its image owns, its steps, materials and gaps.</summary>
 public static class StrokeRead
 {
-    /// <summary>One block of the centreline: where a player's feet are, whether it is paved and with what, and the step from the station before.</summary>
+    /// <summary>One block of the centreline: where a player's feet are, whether it is paved and with what, and the height difference from the station before.</summary>
     public readonly record struct Station(
-        int X, int Z, int? Ground, bool Paved, string? Material, int? Step, string Word);
+        int X, int Z, int? Ground, bool Paved, string? Material, int? Difference, string Word);
 
     /// <summary>One surface block the road is paved with, and how many of its stations carry it.</summary>
     public sealed record Run(string Material, int Cells);
@@ -27,7 +27,7 @@ public static class StrokeRead
     /// reading one knows what else there is to read.</summary>
     public sealed record Walked(
         string Id, int Image, int Images, bool ClaimsGround, IReadOnlyList<Station> Stations, int Paved,
-        int Rises, int Falls, int WorstStep, IReadOnlyList<string> Events,
+        int Up, int Down, int GreatestDifference, IReadOnlyList<string> Events,
         IReadOnlyList<Run> Materials, int MaterialRuns, IReadOnlyList<Gap> Gaps);
 
     /// <summary>The named stroke's <paramref name="image"/>-th road, walked. Null where the build record holds no
@@ -55,11 +55,11 @@ public static class StrokeRead
             before = ground;
         }
 
-        var events = stations.Where(station => station.Word is "barrier" or "scramble" or "drop")
-            .Select(station => $"{LineHeights.Event(station.Word, station.Step!.Value)} at ({station.X}, {station.Z})")
+        var events = stations.Where(station => LineHeights.Kind(station.Word, station.Difference) is not null)
+            .Select(station => $"{LineHeights.Event(station.Word, station.Difference!.Value)} at ({station.X}, {station.Z})")
             .ToList();
 
-        var totals = LineHeights.Count(stations.Select(station => station.Step ?? 0));
+        var totals = LineHeights.Count(stations.Select(station => station.Difference ?? 0));
 
         return new Walked(id, image, routes.Count, built.Provenance.PiecesLaying(StampParts.Paving).Contains(route), stations,
             stations.Count(station => station.Paved),
@@ -114,8 +114,7 @@ public static class StrokeRead
         return gaps;
     }
 
-    /// <summary>The walk as characters: the road's own line, a station a row, then what it is made of, where
-    /// the paving stops and every step that is not a plain walk.</summary>
+    /// <summary>The walk as text: stations, materials, paving gaps and non-walk stations.</summary>
     public static string Render(Walked walked)
     {
         var text = new StringBuilder();
@@ -127,13 +126,13 @@ public static class StrokeRead
             .Append($"{walked.Paved} paved\n");
 
         text.Append($"  {WorldReadCatalog.Heights}\n");
-        text.Append("  station        ground  paved  material                       step\n");
+        text.Append("  station        ground  paved  material                       difference\n");
         foreach (var station in walked.Stations)
             text.Append($"  ({station.X,5}, {station.Z,5})  {station.Ground?.ToString() ?? "",6}  ")
                 .Append($"{(station.Paved ? "yes" : "no"),5}  {station.Material ?? "",-28}  ")
-                .Append($"{LineHeights.Cell(station.Word, station.Step)}\n");
+                .Append($"{LineHeights.Cell(station.Word, station.Difference)}\n");
 
-        text.Append($"rises {walked.Rises}, falls {walked.Falls}, worst step {walked.WorstStep}: ")
+        text.Append($"up {walked.Up}, down {walked.Down}, greatest difference {walked.GreatestDifference}: ")
             .Append(walked.Events.Count == 0 ? "walked end to end" : string.Join("; ", walked.Events))
             .Append('\n');
         text.Append("materials: ")

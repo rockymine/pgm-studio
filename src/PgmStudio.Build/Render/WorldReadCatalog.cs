@@ -39,9 +39,9 @@ public static class WorldReadCatalog
             + "goals, houses and fluids printed over it. A fluid is looked through to its bed. `render/debug?contour=4` draws the heights with contour lines."),
 
         new("slopes", null,
-            "The worst step to a neighbour per sampled cell, classed `.` walked, `:` scrambled with a block, "
-            + "`#` a barrier — the same tiers a walk is priced in. A cliff reads as a line, a ramp as a band "
-            + "crossing it, and overdone ground as a page. `faces` names the barrier runs worth checking, "
+            "The worst height difference to a neighbour per sampled cell, classed `.` walk, `:` climb 1 block, "
+            + "`#` climb 2 blocks or more. A cliff reads as a line, a ramp as a band "
+            + "crossing it, and overdone ground as a page. `climb runs` names the runs of `#` worth checking, "
             + "largest first, each with the box to find it in. It reads the ground left at the end, and the text prints "
             + "`H` and `~` over houses and fluids.",
             "The grid samples one block per cell, so a one-block lip inside a cell of four can hide; "
@@ -125,7 +125,7 @@ public static class WorldReadCatalog
             + "caller reads the field its own rule is stated in. `aim` picks which route is measured: the "
             + "shortest (`travel`), the one placing fewest blocks (`reach`), or the least edge-hugging of "
             + "the routes within ten blocks of the shortest (`comfort`). It also says which storey it stood "
-            + "on at every place, which steps it scrambled, dropped or climbed as a barrier, and — with "
+            + "on at every place, where it climbed, dropped or fell, and — with "
             + "`?beside=N` — every distinct thing recorded within N cells of the route.",
             "`from` and `to` are snapped to the nearest ground within 24 blocks, because a marker's stated "
             + "coordinates are a block in a room rather than a cell of terrain. A journey between two "
@@ -149,18 +149,18 @@ public static class WorldReadCatalog
             + "`every` thins the stations, `beside` lists every distinct claim within that many cells of the "
             + "line. It climbs onto a deck a jump reaches and passes under one out of reach. "
             + "Each station carries the ground left at the end, the storey stood on, the fluid line and the "
-            + "highest block in its column, and the step from the station before it, classed walked / scrambled / a barrier / "
-            + "a drop. The read for a claim about a SHAPE — a bank, a wall, a stair, a basin — which a single "
+            + "highest block in its column, and the height difference from the station before it, classed walk / drop / fall / "
+            + "climb. The read for a claim about a SHAPE — a bank, a wall, a stair, a basin — which a single "
             + "column cannot answer because a shape is a profile and never a point. `?format=text` answers "
             + "the same walk as a table, one row a station. Its heights are where a player's feet are, one over the "
             + "block `column` names.",
-            "A transect answers exactly the line asked for and nothing either side of it — a barrier two "
+            "A transect answers exactly the line asked for and nothing either side of it — a cliff two "
             + "cells off the stated points is invisible to it, which is what `beside` is for."),
 
         new("stroke", null,
             "A drawn stroke walked end to end, down its own centreline rather than between its points: per "
-            + "block the ground, whether the paving reaches it, what it is made of and the step from the "
-            + "block before, then the worst step, the material runs and every stretch the paving does not "
+            + "block the ground, whether the paving reaches it, what it is made of and the height difference from the "
+            + "block before, then the greatest difference, the material runs and every stretch the paving does not "
             + "reach. The read for a road a player has to cross, which `walk` cannot answer because that "
             + "walks the way a player would choose. The ground is where a player's feet are, one over the block "
             + "`column` names.",
@@ -213,7 +213,7 @@ public static class WorldReadCatalog
         new("report", null,
             "Everything a drive reads back about a stored map, off one build: the three numbers a board is wrong "
             + "or right by — how much of its ground steps further than a player walks, how many of its props "
-            + "were declined, and the worst step on any route from a spawn to a goal — then every reading in the "
+            + "were declined, and the greatest difference on any route from a spawn to a goal — then every reading in the "
             + "order a reader meets them, each beside the route that answers it alone: the findings, the plan's "
             + "grid and flow, what the build declined, pre-flight, coverage, the heightmap, the "
             + "slopes, reach, two sections, a transect each way through every spawn, goal, house, fluid, boulder "

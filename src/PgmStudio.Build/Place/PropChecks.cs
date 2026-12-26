@@ -62,9 +62,9 @@ public static class PropChecks
         var (context, drawn) = (site.Context, ((IPointPlacement)prop).ToFrame().Origin);
         var stated = new StatedRect(LayoutRoles.BoulderSite, ColumnRect.FromSize(drawn.X, drawn.Z, 1, 1), Name: piece.Id.Unit);
         Finding? Fails(Criterion criterion) => StatedCheck.Declines(criterion, stated, context.GroundFor(prop));
-        if (Fails(SlopeCriteria.BoulderOffTheFace) is { } steep) return PropAnswers.TurnsAway(steep, site.Answers, out var decline) ? decline : null;
-        if (context.CliffAngleAt?.Invoke(prop.Layer, drawn.X, drawn.Z) is { } cliff
-            && Fails(SlopeCriteria.BoulderOffTheCliff with { Limits = [Limit.Most(nameof(SlopeCriteria.ThemeMost), cliff - 1, MeasureUnit.Degrees)] }) is { } painted) site.Answers.Add(painted);
+        if (Fails(SlopeCriteria.BoulderOffSteepGround) is { } steep) return PropAnswers.TurnsAway(steep, site.Answers, out var decline) ? decline : null;
+        if (context.SteepAngleAt?.Invoke(prop.Layer, drawn.X, drawn.Z) is { } cliff
+            && Fails(SlopeCriteria.BoulderOffTheSteepBand with { Limits = [Limit.Most(nameof(SlopeCriteria.ThemeMost), cliff - 1, MeasureUnit.Degrees)] }) is { } painted) site.Answers.Add(painted);
         return null;
     }
 

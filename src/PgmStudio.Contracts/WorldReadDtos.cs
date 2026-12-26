@@ -11,10 +11,10 @@ namespace PgmStudio.Contracts;
 /// <param name="Fluid">The height over the highest water or lava, null for none.</param>
 /// <param name="Top">The height over the column's highest block of any kind.</param>
 /// <param name="Standing">The piece stood on, or <c>storey</c>, or null.</param>
-/// <param name="Step">The rise in <see cref="Surface"/>, or null.</param>
-/// <param name="Word">One of <c>walk</c>, <c>scramble</c>, <c>barrier</c>, <c>drop</c>, <c>void</c>.</param>
+/// <param name="Difference">The signed height difference in <see cref="Surface"/> from the station before, or null.</param>
+/// <param name="Word">One of <c>walk</c>, <c>drop</c>, <c>fall</c>, <c>climb</c>, <c>void</c>.</param>
 public sealed record TransectStationDto(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
-    string? Standing, int? Step, string Word);
+    string? Standing, int? Difference, string Word);
 
 /// <summary>One claim found within reach of a walked line, at the first cell it was met.</summary>
 /// <param name="Kind">The kind of its piece, such as <c>house</c>.</param>
@@ -24,22 +24,18 @@ public sealed record TransectStationDto(int X, int Z, int? Ground, int? Surface,
 /// <param name="Z">Where it was met.</param>
 public sealed record TransectNeighbourDto(string Kind, string Unit, int Image, int X, int Z);
 
-/// <summary>A polyline walked block by block and answered as numbers (<c>GET /api/map/{slug}/transect</c>) —
-/// the read for a claim about a shape, since a bank, a wall, a stair or a basin is a profile and never a
-/// point.</summary>
-/// <param name="Stations">Every station along the line, in the order it was walked.</param>
-/// <param name="Rises">How many stations stepped up from the one before, whatever word the step earned.</param>
-/// <param name="Falls">How many stepped down.</param>
-/// <param name="WorstStep">The largest rise or fall met, in blocks.</param>
-/// <param name="Barriers">How many stations crossed a step steeper than a scramble.</param>
-/// <param name="Scrambles">How many crossed a step a player scrambles up.</param>
-/// <param name="Drops">How many fell further than a player drops for free.</param>
-/// <param name="Events">Every non-walk step as a sentence, in the order the line meets them —
-/// <c>"BARRIER +8 at (-52, 0)"</c>.</param>
-/// <param name="Beside">Every distinct claim within the asked-for reach of any station — empty both where none
-/// stood near the line and where nobody asked.</param>
-public sealed record TransectDto(IReadOnlyList<TransectStationDto> Stations, int Rises, int Falls,
-    int WorstStep, int Barriers, int Scrambles, int Drops, IReadOnlyList<string> Events,
+/// <summary>A polyline walked block by block (<c>GET /api/map/{slug}/transect</c>).</summary>
+/// <param name="Stations">Every station, in the order walked.</param>
+/// <param name="Up">Stations higher than the one before.</param>
+/// <param name="Down">Stations lower than the one before.</param>
+/// <param name="GreatestDifference">The largest difference either way, in blocks.</param>
+/// <param name="Climbs">Stations reached by climbing.</param>
+/// <param name="Drops">Stations reached by a drop without damage.</param>
+/// <param name="Falls">Stations reached by a fall with damage.</param>
+/// <param name="Events">Every station past a walk, as a sentence.</param>
+/// <param name="Beside">Every claim within the asked reach of a station.</param>
+public sealed record TransectDto(IReadOnlyList<TransectStationDto> Stations, int Up, int Down,
+    int GreatestDifference, int Climbs, int Drops, int Falls, IReadOnlyList<string> Events,
     IReadOnlyList<TransectNeighbourDto> Beside);
 
 /// <summary>One station of a drawn stroke's centreline (<c>GET /api/map/{slug}/stroke</c>).</summary>
@@ -48,10 +44,10 @@ public sealed record TransectDto(IReadOnlyList<TransectStationDto> Stations, int
 /// <param name="Ground">Where a player's feet are, one over the block, null over void.</param>
 /// <param name="Paved">Whether the paving was laid on this cell.</param>
 /// <param name="Material">The block stood on, as <c>id:data name</c>, null over void.</param>
-/// <param name="Step">The rise since the station before, or null.</param>
-/// <param name="Word">The step's word, as a transect's station says it.</param>
+/// <param name="Difference">The signed height difference from the station before, or null.</param>
+/// <param name="Word">Its word, as a transect's station says it.</param>
 public sealed record StrokeStationDto(
-    int X, int Z, int? Ground, bool Paved, string? Material, int? Step, string Word);
+    int X, int Z, int? Ground, bool Paved, string? Material, int? Difference, string Word);
 
 /// <summary>One surface block a road is paved with.</summary>
 /// <param name="Material">The block, as <c>id:data name</c>.</param>
@@ -67,37 +63,31 @@ public sealed record StrokeRunDto(string Material, int Cells);
 /// <param name="Cells">How many stations long it is.</param>
 public sealed record StrokeGapDto(int FromX, int FromZ, int ToX, int ToZ, int Cells);
 
-/// <summary>A drawn stroke walked end to end (<c>GET /api/map/{slug}/stroke?id=</c>) — the paving as it was
-/// laid, which <c>walk</c> cannot answer because that walks the way a player would choose.</summary>
+/// <summary>A drawn stroke walked down its centreline (<c>GET /api/map/{slug}/stroke?id=</c>).</summary>
 /// <param name="Id">The stroke's own id.</param>
 /// <param name="Image">Which orbit image was walked.</param>
 /// <param name="Images">How many the orbit has.</param>
-/// <param name="ClaimsGround">Whether the stroke holds the ground it paves against what is placed after it —
-/// paint claims nothing and nothing stands off it.</param>
+/// <param name="ClaimsGround">Whether the stroke holds the ground it paves.</param>
 /// <param name="Stations">Every block of the centreline, in order.</param>
 /// <param name="Paved">How many of them the paving reaches.</param>
-/// <param name="Rises">How many stations step up from the one before.</param>
-/// <param name="Falls">How many step down.</param>
-/// <param name="WorstStep">The largest step either way, in blocks.</param>
-/// <param name="Events">Every step that is not a plain walk, in order.</param>
-/// <param name="Materials">What the road is paved with, most of it first.</param>
-/// <param name="MaterialRuns">How many unbroken runs of one material the paving falls into — one is a road of
-/// a single block, and a count near its own length is a road speckled over a patterned ground.</param>
+/// <param name="Up">Stations higher than the one before.</param>
+/// <param name="Down">Stations lower than the one before.</param>
+/// <param name="GreatestDifference">The largest difference either way, in blocks.</param>
+/// <param name="Events">Every station past a walk, in order.</param>
+/// <param name="Materials">What the road is paved with, most first.</param>
+/// <param name="MaterialRuns">Unbroken runs of one material in the paving.</param>
 /// <param name="Gaps">Where the paving does not reach.</param>
 public sealed record StrokeReadDto(
     string Id, int Image, int Images, bool ClaimsGround, IReadOnlyList<StrokeStationDto> Stations, int Paved,
-    int Rises, int Falls, int WorstStep, IReadOnlyList<string> Events,
+    int Up, int Down, int GreatestDifference, IReadOnlyList<string> Events,
     IReadOnlyList<StrokeRunDto> Materials, int MaterialRuns, IReadOnlyList<StrokeGapDto> Gaps);
 
-/// <summary>One step of a walked route that is not a plain walk — a scramble, a barrier, a drop, or the climb
-/// onto or off a stated wall.</summary>
-/// <param name="X">The cell the step lands on, east–west.</param>
-/// <param name="Z">The same, north–south.</param>
-/// <param name="Rise">The signed rise from the place before it, in blocks.</param>
-/// <param name="Word">What that rise reads as — <c>scramble</c>, <c>barrier</c> or <c>drop</c>, the word
-/// <c>PgmStudio.Minecraft.Movement.Step.Word</c> gives every step in the studio, or <c>wall</c> where the step lands on
-/// or leaves a plan's wall.</param>
-public sealed record WalkStepDto(int X, int Z, int Rise, string Word);
+/// <summary>One step of a walked route that leaves a walk, or crosses a stated wall.</summary>
+/// <param name="X">The cell the step lands on, east to west.</param>
+/// <param name="Z">The same, north to south.</param>
+/// <param name="Difference">The signed height from the place before.</param>
+/// <param name="Word"><c>climb</c>, <c>drop</c>, <c>fall</c>, or <c>wall</c> on a stated wall.</param>
+public sealed record WalkStepDto(int X, int Z, int Difference, string Word);
 
 /// <summary>One thing standing within a stated distance of a route: the provenance record's own claim, the
 /// first cell it was met at, and how far that cell is from the nearest cell the route passes through.</summary>
@@ -111,28 +101,24 @@ public sealed record WalkStepDto(int X, int Z, int Rise, string Word);
 /// cells.</param>
 public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X, int Z, int Distance);
 
-/// <summary>What one walk over a built board answers, in the units each part is stated in.</summary>
+/// <summary>What one walk over a built board answers.</summary>
 /// <param name="Reachable">Whether there is a way at all.</param>
-/// <param name="Distance">How far it is, in blocks — the octile measure a player actually walks.</param>
-/// <param name="Blocks">How many blocks the player must place: the climb, and the void bridged.</param>
-/// <param name="Drops">How many falls over the free height it takes.</param>
-/// <param name="WorstDrop">The deepest of them, in blocks.</param>
-/// <param name="Aim">Which question was asked — <c>travel</c> for the short way, <c>reach</c> for the cheap one.</param>
-/// <param name="Cells">The route itself, as <c>[x, z]</c> pairs.</param>
-/// <param name="Places">The same route with the storey the walk stood on at every cell, as <c>[x, y, z]</c>, the
-/// block the feet are in, rather than the ground under whatever roofs it.</param>
-/// <param name="Steps">Every step between consecutive places that is not a plain walk, in route order.</param>
-/// <param name="Rises">How many of those steps climb.</param>
-/// <param name="Falls">How many drop.</param>
-/// <param name="WorstStep">The largest of them that is not a <c>wall</c> step, in blocks, whichever
-/// direction it ran — zero where the route never left a walk.</param>
-/// <param name="Beside">Every distinct thing the provenance record names within the asked distance of the
-/// route (<c>?beside=N</c>), or empty where none was asked for.</param>
-/// <param name="Climb">The route's steepest climb over a stretch of its run, or null where it never
-/// climbs.</param>
-public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int Drops, int WorstDrop,
+/// <param name="Distance">How far it is in blocks, as walked.</param>
+/// <param name="Blocks">Blocks placed to climb and bridge the void.</param>
+/// <param name="Falls">Falls over the free height on the way.</param>
+/// <param name="GreatestFall">The deepest of them, in blocks.</param>
+/// <param name="Aim">The question asked: <c>travel</c> or <c>reach</c>.</param>
+/// <param name="Cells">The route, as <c>[x, z]</c> pairs.</param>
+/// <param name="Places">The route as <c>[x, y, z]</c> at the feet.</param>
+/// <param name="Steps">Every step that leaves a walk, in route order.</param>
+/// <param name="Up">How many of those steps go up.</param>
+/// <param name="Down">How many of those steps go down.</param>
+/// <param name="GreatestDifference">The largest difference off any stated wall, in blocks.</param>
+/// <param name="Beside">What the record names within <c>?beside=N</c>.</param>
+/// <param name="Climb">The steepest climb over a stretch, or null.</param>
+public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int Falls, int GreatestFall,
     string Aim, IReadOnlyList<int[]> Cells, IReadOnlyList<int[]> Places, IReadOnlyList<WalkStepDto> Steps,
-    int Rises, int Falls, int WorstStep, IReadOnlyList<WalkNeighbourDto> Beside, WalkClimbDto? Climb);
+    int Up, int Down, int GreatestDifference, IReadOnlyList<WalkNeighbourDto> Beside, WalkClimbDto? Climb);
 
 /// <summary>The steepest climb of a route, read over a stretch of its run rather than step by step, so single
 /// steps up that add up to a cliff read as one. The walk read and every way of the goal read answer it.</summary>
@@ -167,7 +153,7 @@ public sealed record WalkNarrowDto(int Breadth, int[] From, int[] To);
 /// <param name="Crowded">Crowded share round the box, itself left out; null without seat.</param>
 /// <param name="CrowdedBy">Build step that laid most blocks in that space, or null.</param>
 /// <param name="Rise">Median drop below seat over columns with ground; null without seat.</param>
-/// <param name="FallenShare">Share of those columns, void included, over a scramble below seat.</param>
+/// <param name="FallenShare">Share of those columns, void included, over one placed block below seat.</param>
 /// <param name="VoidShare">The share of those columns with no ground.</param>
 /// <param name="Platform">Count of those columns with ground within a step of seat.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,
@@ -297,17 +283,17 @@ public sealed record MapReportReadDto(string Name, string Route, string? Text, V
 /// <param name="Missing">Why it was not drawn, or null.</param>
 public sealed record MapReportPictureDto(string Name, string Route, string? Png, Vocabulary.Finding? Missing);
 
-/// <summary>The numbers a report opens on: the ground's steps, the props that were placed, and the worst step on a way to a goal.</summary>
-/// <param name="Walked">Ground cells whose worst step to a neighbour is a walk.</param>
-/// <param name="Scrambled">Cells whose worst step wants a placed block.</param>
-/// <param name="Barrier">Cells whose worst step is a face.</param>
+/// <summary>The numbers a report opens on.</summary>
+/// <param name="Walked">Ground cells whose greatest difference is walked.</param>
+/// <param name="ClimbOne">Cells that take one placed block.</param>
+/// <param name="ClimbMore">Cells that take two or more.</param>
 /// <param name="Placed">Props the dressing placed.</param>
 /// <param name="Declined">Props the document names and the world lacks.</param>
-/// <param name="WorstStep">The worst step on any spawn's fewest blocks walk to a goal.</param>
-/// <param name="WorstRoute">The route with that step, as the report names it.</param>
+/// <param name="GreatestDifference">The greatest difference on a fewest-blocks walk to a goal.</param>
+/// <param name="GreatestRoute">The route with it, as the report names it.</param>
 /// <param name="Says">The lines the text report opens on.</param>
-public sealed record MapReportHeadlineDto(int Walked, int Scrambled, int Barrier, int Placed, int Declined,
-    int? WorstStep, string? WorstRoute, IReadOnlyList<string> Says);
+public sealed record MapReportHeadlineDto(int Walked, int ClimbOne, int ClimbMore, int Placed, int Declined,
+    int? GreatestDifference, string? GreatestRoute, IReadOnlyList<string> Says);
 
 /// <summary>Everything a drive reads back about a stored map, off one build (<c>GET /api/map/{slug}/report</c>):
 /// the three numbers first, then every reading in the order a reader meets them, then the pictures by the

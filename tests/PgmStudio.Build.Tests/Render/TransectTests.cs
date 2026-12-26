@@ -27,15 +27,15 @@ public sealed class TransectTests
 
         await Assert.That(walked.Stations.Count).IsEqualTo(10);
         await Assert.That(walked.Events.Count).IsEqualTo(0);
-        await Assert.That(walked.Barriers).IsEqualTo(0);
-        await Assert.That(walked.Drops).IsEqualTo(0);
+        await Assert.That(walked.Climbs).IsEqualTo(0);
+        await Assert.That(walked.Falls).IsEqualTo(0);
 
         var text = Transect.Render(walked, [(0, 0), (9, 0)], every: 1, beside: 0);
         await Assert.That(text).Contains("walked end to end");
     }
 
     [Test]
-    public async Task A_step_of_eight_yields_one_barrier_event_with_its_coordinates()
+    public async Task A_step_of_eight_yields_one_climb_event_with_its_coordinates()
     {
         var surface = FlatSurface(0, 4, 0, 5);
         foreach (var x in Enumerable.Range(5, 5)) surface[(x, 0)] = 13;   // +8 at x=5
@@ -43,13 +43,13 @@ public sealed class TransectTests
         var walked = Transect.Walk(new VoxelWorld(), new WorldProvenance(), surface, columns: null,
             [(0, 0), (9, 0)], every: 1, beside: 0);
 
-        await Assert.That(walked.Barriers).IsEqualTo(1);
-        await Assert.That(walked.WorstStep).IsEqualTo(8);
-        await Assert.That(walked.Events).IsEquivalentTo(["BARRIER +8 at (5, 0)"]);
+        await Assert.That(walked.Climbs).IsEqualTo(1);
+        await Assert.That(walked.GreatestDifference).IsEqualTo(8);
+        await Assert.That(walked.Events).IsEquivalentTo(["climb +8, 7 blocks at (5, 0)"]);
     }
 
     [Test]
-    public async Task A_step_of_minus_five_yields_a_drop()
+    public async Task A_step_of_minus_five_yields_a_fall()
     {
         var surface = FlatSurface(0, 4, 0, 5);
         foreach (var x in Enumerable.Range(5, 5)) surface[(x, 0)] = 0;   // -5 at x=5
@@ -57,8 +57,23 @@ public sealed class TransectTests
         var walked = Transect.Walk(new VoxelWorld(), new WorldProvenance(), surface, columns: null,
             [(0, 0), (9, 0)], every: 1, beside: 0);
 
+        await Assert.That(walked.Falls).IsEqualTo(1);
+        await Assert.That(walked.Events).IsEquivalentTo(["FALL -5 at (5, 0)"]);
+    }
+
+    [Test]
+    [Arguments(2)]
+    [Arguments(3)]
+    public async Task A_step_of_two_or_three_down_yields_a_drop(int height)
+    {
+        var surface = FlatSurface(0, 4, 0, 5);
+        foreach (var x in Enumerable.Range(5, 5)) surface[(x, 0)] = 5 - height;
+
+        var walked = Transect.Walk(new VoxelWorld(), new WorldProvenance(), surface, columns: null,
+            [(0, 0), (9, 0)], every: 1, beside: 0);
+
         await Assert.That(walked.Drops).IsEqualTo(1);
-        await Assert.That(walked.Events).IsEquivalentTo(["DROP -5 at (5, 0)"]);
+        await Assert.That(walked.Events).IsEquivalentTo([$"drop -{height} at (5, 0)"]);
     }
 
     [Test]
@@ -128,7 +143,7 @@ public sealed class TransectTests
         var walked = Transect.Walk(world, record, FlatSurface(0, 2, 0, 10), null, [(0, 0), (2, 0)], every: 1, beside: 0);
 
         await Assert.That(walked.Stations.Select(station => station.Surface)).IsEquivalentTo(new int?[] { 10, 10, 10 });
-        await Assert.That(walked.Barriers).IsEqualTo(0);
+        await Assert.That(walked.Climbs).IsEqualTo(0);
         await Assert.That(walked.Stations[1].Standing).Contains("under shape moon");
     }
 }

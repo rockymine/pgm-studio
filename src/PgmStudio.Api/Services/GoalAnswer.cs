@@ -89,7 +89,7 @@ internal sealed class GoalAnswer(Space space, string kind, string name, string o
             yield return $"  team '{Team(walk)}' way crowded {Percent(stations.Crowded)} on average, most at {At(stations.MostCrowded.Glance.Place)} with {Percent(stations.MostCrowded.Crowded)}";
         if (Rise() is { } rise)
             yield return $"  ground within {SeatRise.Margin} blocks of the box lies {rise.Rise} under the seat (median), "
-                + $"{Percent(rise.FallenShare)} of {rise.Columns} columns more than {Step.MaxClimb} under it, {Percent(rise.VoidShare)} void, {rise.Platform} columns within a step of it";
+                + $"{Percent(rise.FallenShare)} of {rise.Columns} columns more than {Step.OneBlockClimb} under it, {Percent(rise.VoidShare)} void, {rise.Platform} columns a walk from it";
         foreach (var (walk, stations) in Ways)
             if (stations.Narrowest is { } narrow)
                 yield return $"  team '{Team(walk)}' way narrowest {narrow.Breadth} blocks across over {WalkGrade.Span} blocks from {At(narrow.From)} to {At(narrow.To)}";

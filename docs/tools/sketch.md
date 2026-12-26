@@ -599,8 +599,8 @@ the one an author states to mean forty-five degrees.
 
 **What a voxel column cannot do is a step smaller than one block.** The gradient decides how often a
 one-block step falls, never how big it is: a 1:2 ramp is the same sequence of one-block steps as a 1:1 stair
-with a flat cell between each pair. `slopes` reads a one-block rise as `. walked` and a two-block rise as
-`: scramble`, so the whole design space of a climb is where its steps fall.
+with a flat cell between each pair. `slopes` reads a one-block rise as `. walk` and a two-block rise as
+`: climb 1 block`, so the whole design space of a climb is where its steps fall.
 
 **And a flight has to arrive somewhere.** Nothing in the document says a shape is a flight, so nothing used to
 say where one ends: a quad that tops out level with the ground beside it for a single cell and then falls
@@ -1425,10 +1425,10 @@ edit does. They run in this order:
   the fixes may move takes its smoothed top: putting held ground back between the steps cuts new single blocks
   along its edges. A column off the board is no neighbour, so the outline is never an edge to shrink from. It takes the fingers,
   gullies, ridges and trenches one or two blocks wide, and it too leaves the height lines it smooths straighter.
-- **`fix walls`.** A wall is a step of 6 blocks or more between two columns the fixes may move: a face a hill
-  breaks into, which an author smears up and down by hand. Within 4 columns of one, every step taller than 2 settles a
+- **`fix tall differences`.** A tall difference is 6 blocks or more between two columns the fixes may move: what a hill
+  breaks into, which an author smears up and down by hand. Within 4 columns of one, every difference taller than 2 settles a
   block at a time, its foot rising and, where it is still 4 or more, its top cut, pass after pass until none there is
-  taller than 2 (`Build.Solve.SteepWalls` finds the walls, `Settling` settles them). More is filled than cut, so the face becomes steps of one and two
+  taller than 2 (`Build.Solve.TallDifferences` finds them, `Settling` settles them). More is filled than cut, so the slope becomes differences of one and two
   leaning out over its foot. A wall a held shape stands for, a level place's or a cliff's, is left, and so is a lower
   step on a slope.
 - **`fix corners`.** Where two straight edges of a height line meet square, the corner is cut a block if it points

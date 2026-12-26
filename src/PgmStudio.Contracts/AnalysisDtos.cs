@@ -143,8 +143,7 @@ public sealed record CoverageDto(
 /// <param name="Color">Its canonical swatch, the same one every picture draws that kind in.</param>
 public sealed record CoverageMarkerDto(string Kind, int X, int Z, string Color);
 
-/// <summary>One connected run of cells a read names, with the box to find it in: a run of barrier cells in a
-/// <see cref="SlopesDto"/> grid, or a run of columns two builds of a board disagree on.</summary>
+/// <summary>One connected run of cells a read names, with the box to find it in.</summary>
 /// <param name="Cells">How many cells the run covers.</param>
 /// <param name="MinX">Its west edge, in blocks.</param>
 /// <param name="MinZ">Its north edge.</param>
@@ -152,21 +151,18 @@ public sealed record CoverageMarkerDto(string Kind, int X, int Z, string Color);
 /// <param name="MaxZ">Its south edge.</param>
 public sealed record CellRunDto(int Cells, int MinX, int MinZ, int MaxX, int MaxZ);
 
-/// <summary>GET /api/map/{slug}/slopes — the worst step to a neighbour per sampled cell, classed <c>0</c>
-/// walked, <c>1</c> scrambled, <c>2</c> barrier, the tiers <c>PgmStudio.Minecraft.Movement.Walk</c> prices a step in.</summary>
+/// <summary>GET /api/map/{slug}/slopes: each sampled cell's greatest difference, as walk or climb classes.</summary>
 /// <param name="Bounds">The ground the grid covers, in blocks.</param>
-/// <param name="Every">The sample step: cells apart in blocks each grid cell was taken at.</param>
-/// <param name="Width">Cells across, which is the length of every row.</param>
-/// <param name="Height">Cells down, which is how many rows there are.</param>
-/// <param name="Rows">One string per grid row, each character the digit of that cell's class, space where
-/// the sampled block has no ground.</param>
-/// <param name="Walked">Sampled cells whose worst step is a walk.</param>
-/// <param name="Scrambled">Sampled cells whose worst step wants a placed block.</param>
-/// <param name="Barrier">Sampled cells whose worst step is a face.</param>
-/// <param name="Faces">The barrier runs worth naming, 8-connected over the sampled cells, largest first,
-/// capped at twenty.</param>
+/// <param name="Every">Blocks between sampled cells.</param>
+/// <param name="Width">Cells across, the length of every row.</param>
+/// <param name="Height">Cells down, the number of rows.</param>
+/// <param name="Rows">One string per row of class digits, space for void.</param>
+/// <param name="Walked">Sampled cells that are walked.</param>
+/// <param name="ClimbOne">Sampled cells that take one placed block.</param>
+/// <param name="ClimbMore">Sampled cells that take two or more.</param>
+/// <param name="ClimbRuns">Runs of the last cells, largest first, at most twenty.</param>
 public sealed record SlopesDto(Bounds2dDto Bounds, int Every, int Width, int Height, IReadOnlyList<string> Rows,
-    int Walked, int Scrambled, int Barrier, IReadOnlyList<CellRunDto> Faces);
+    int Walked, int ClimbOne, int ClimbMore, IReadOnlyList<CellRunDto> ClimbRuns);
 
 /// <summary>GET /api/map/{slug}/artefacts — the small-scale artefacts of a built board's ground.</summary>
 /// <param name="Columns">How many ground columns were read.</param>

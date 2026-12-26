@@ -165,20 +165,10 @@ public static class Materials
     public static IEnumerable<(int Id, int Data)> Laid(TerrainMaterial? material) =>
         material is null ? [] : material.Block() is { } block ? [block] : material.Entries().SelectMany(entry => Laid(entry.Material));
 
-    /// <summary>The angle, in degrees from level, at which this ground stops being something a prop stands on
-    /// and becomes a face — the start of the band that paints the steepest ground there is.
-    ///
-    /// <para>A board that grades its surface by angle has already answered this: the band spanning 89° is its
-    /// cliff, whether the stack reaches that far itself or hands over to its <see cref="BandedMaterial.Beyond"/>,
-    /// and where that band begins is where the board stopped calling the ground a meadow. A material that
-    /// grades by nothing states no angle and takes <see cref="DefaultCliffAngle"/>.</para>
-    ///
-    /// <para>Read through the material tree rather than off its root, because a surface is commonly a slope
-    /// stack of depth stacks and as commonly a pattern with one inside it; the outermost grading found is the
-    /// one that decided the block.</para></summary>
-    public static int CliffAngle(TerrainMaterial? material)
+    /// <summary>The angle from level where this ground starts to count as steep.</summary>
+    public static int SteepAngle(TerrainMaterial? material)
     {
-        if (Graded(material) is not { } graded) return DefaultCliffAngle;
+        if (Graded(material) is not { } graded) return DefaultSteepAngle;
 
         var bands = graded.Stack?.Bands ?? [];
         var ending = graded.Stack?.Ending ?? BandEnding.Hold;
@@ -187,10 +177,10 @@ public static class Materials
         // One region is no grading: a single band that is held paints every angle alike, and so does one that
         // hands over past ground no gradient reaches. Such a stack states nothing about where a face begins.
         var handsOver = ending == BandEnding.HandOver && span <= SurfaceGradient.Steepest;
-        if (bands.Count + (handsOver ? 1 : 0) < 2) return DefaultCliffAngle;
+        if (bands.Count + (handsOver ? 1 : 0) < 2) return DefaultSteepAngle;
 
         // A stack that cycles bands every span of degrees and has no steepest band, so it names no face either.
-        if (ending == BandEnding.Cycle) return DefaultCliffAngle;
+        if (ending == BandEnding.Cycle) return DefaultSteepAngle;
 
         int at = 0, start = 0;
         foreach (var band in bands)
@@ -222,7 +212,7 @@ public static class Materials
     }
 
     /// <summary>The angle a theme that states none paints as a cliff from, in degrees.</summary>
-    public const int DefaultCliffAngle = Criteria.SlopeCriteria.ThemeMost + 1;
+    public const int DefaultSteepAngle = Criteria.SlopeCriteria.ThemeMost + 1;
 }
 
 /// <summary> A <see cref="BandStack"/> read along a distance — grass over two dirt, a wall's banded riser,

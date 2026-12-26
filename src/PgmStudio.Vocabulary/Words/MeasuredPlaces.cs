@@ -79,7 +79,7 @@ public static class MeasuredPlaces
     public const string Lip = "lip";
 
     /// <summary>A straight drop at the side of flat ground.</summary>
-    public const string FlatFace = "flat face";
+    public const string FlatJoin = "flat join";
 
     /// <summary>The narrowest place on a way.</summary>
     public const string Neck = "neck";
@@ -216,8 +216,8 @@ public static class MeasuredPlaces
     /// <summary>The part of a road's stated width a player walks on.</summary>
     public const string RoadLeft = "road left to walk";
 
-    /// <summary>Walls that face each other across a climbing shape.</summary>
-    public const string FacingWalls = "facing walls";
+    /// <summary>The share of a climbing shape's sides where land stands higher on both sides.</summary>
+    public const string LandBothSides = "land both sides";
 
     /// <summary>Every place.</summary>
     public static readonly string[] All =
@@ -225,10 +225,10 @@ public static class MeasuredPlaces
         PlacedBlocks, Unreached, SpareUnreached, BeyondTheKit, WayRound, PastTheCrossing, OffEveryWay, EnemyWay, Line,
         Door, OpenSky, Copy, LooseBlocks, HeldAtCorner, StandingPlaces, Corner,
         ZoneEdge, Room, TeamGap, VoidHop, Step, StepUp, ShapeEnd, Edge,
-        Lip, FlatFace, Neck, TeamLand, Floor, Pits, Void,
+        Lip, FlatJoin, Neck, TeamLand, Floor, Pits, Void,
         ZoneOverVoid, Slits, CrossedFront, PastTheLand, OpenFront, LandBeside, SecondLand, VoidAhead, AheadOfDoor, GapTowardFront, GapTowardHome, FacesOnVoid, Lost,
         LostByAProp, Foreign, Missing, InsideWalls, OwnMaterial, LostToAGoal, LostByAGoal, UnlikeItsImage, Regions,
         Teams, FrontLine, Hole, StatedZone, WallMouth, ClosedVoid, Lane,
-        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, FacingWalls,
+        MiddleZone, NeededWidth, Chest, Parts, UnusedTurns, Uneditable, WayOut, MonumentPlate, OverThePlate, EnclosureRim, RoadLeft, LandBothSides,
     ];
 }

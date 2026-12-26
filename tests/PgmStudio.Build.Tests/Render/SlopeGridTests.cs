@@ -5,7 +5,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Render;
 
-/// <summary>The relief read as a grid of worst-neighbour steps, classed by <c>Walk</c>'s own tiers.</summary>
+/// <summary>The relief read as a grid of worst-neighbour differences, classed as walk, climb 1 block and climb 2 or more.</summary>
 public sealed class SlopeGridTests
 {
     [Test]
@@ -16,20 +16,20 @@ public sealed class SlopeGridTests
 
         var grid = SlopeGrid.Build(surface, every: 1)!;
 
-        await Assert.That(grid.Barrier).IsEqualTo(0);
-        await Assert.That(grid.Scrambled).IsEqualTo(0);
+        await Assert.That(grid.ClimbMore).IsEqualTo(0);
+        await Assert.That(grid.ClimbOne).IsEqualTo(0);
         await Assert.That(grid.Walked).IsEqualTo(surface.Count);
-        await Assert.That(grid.Faces).IsEmpty();
+        await Assert.That(grid.ClimbRuns).IsEmpty();
 
         foreach (var row in SlopeGrid.Rows(grid))
             await Assert.That(row).IsEqualTo(new string('0', row.Length));
     }
 
     [Test]
-    public async Task An_8_block_riser_reads_as_a_barrier_face_across_the_step()
+    public async Task An_8_block_riser_reads_as_a_climb_run_across_the_step()
     {
         // A plateau at y0 for x 0..4 meeting one at y8 for x 5..9: both columns straddling the step read the
-        // 8-block rise to their neighbour, so the step prints as one 8-connected face astride it.
+        // 8-block rise to their neighbour, so it prints as one 8-connected run astride it.
         var surface = new Dictionary<Column, int>();
         for (var z = 0; z <= 4; z++)
         {
@@ -39,18 +39,18 @@ public sealed class SlopeGridTests
 
         var grid = SlopeGrid.Build(surface, every: 1)!;
 
-        await Assert.That(grid.Barrier).IsEqualTo(10);            // x=4 and x=5, five rows each
+        await Assert.That(grid.ClimbMore).IsEqualTo(10);            // x=4 and x=5, five rows each
         await Assert.That(grid.Walked).IsEqualTo(surface.Count - 10);
-        await Assert.That(grid.Faces.Count).IsEqualTo(1);
-        var face = grid.Faces[0];
-        await Assert.That(face.Cells).IsEqualTo(10);
-        await Assert.That(face.MinX).IsEqualTo(4);
-        await Assert.That(face.MaxX).IsEqualTo(5);
-        await Assert.That(face.MinZ).IsEqualTo(0);
-        await Assert.That(face.MaxZ).IsEqualTo(4);
+        await Assert.That(grid.ClimbRuns.Count).IsEqualTo(1);
+        var run = grid.ClimbRuns[0];
+        await Assert.That(run.Cells).IsEqualTo(10);
+        await Assert.That(run.MinX).IsEqualTo(4);
+        await Assert.That(run.MaxX).IsEqualTo(5);
+        await Assert.That(run.MinZ).IsEqualTo(0);
+        await Assert.That(run.MaxZ).IsEqualTo(4);
 
         var text = SlopeGrid.Render(grid, new WorldProvenance());
-        await Assert.That(text).Contains("faces: 1, largest 10 at x 4..5 z 0..4");
+        await Assert.That(text).Contains("climb runs: 1, largest 10 at x 4..5 z 0..4");
     }
 
     [Test]
@@ -65,7 +65,7 @@ public sealed class SlopeGridTests
 
         var sampled = grid.Width * grid.Height;
         var voided = grid.Classes.Count(stepClass => stepClass is null);
-        await Assert.That(grid.Walked + grid.Scrambled + grid.Barrier + voided).IsEqualTo(sampled);
+        await Assert.That(grid.Walked + grid.ClimbOne + grid.ClimbMore + voided).IsEqualTo(sampled);
     }
 
     [Test]
@@ -75,7 +75,7 @@ public sealed class SlopeGridTests
     }
 
     [Test]
-    public async Task A_house_and_a_fluid_print_over_their_step_class()
+    public async Task A_house_and_a_fluid_print_over_their_class()
     {
         var record = new WorldProvenance();
         for (var x = 0; x <= 2; x++) record.Lay(x, 0, 0, 9);
