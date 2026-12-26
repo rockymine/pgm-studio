@@ -20,14 +20,16 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Across(Space space, Subject subject, Other? against, int broken)
     {
-        if (space.Regions is null && Array.IndexOf(PlayRegions.All, against?.Word) >= 0) return null;
+        if (space.Regions is null && against!.Subjects.All(other => PlayRegions.All.Contains(other.Word))) return null;
         if (Distance.Across(space, subject, against!, broken) is not { } near) return [];
+        var word = near.Piece is not null ? against!.Word
+            : against!.Subjects.First(other => space.Regions!.GetValueOrDefault(other.Word!)?.Contains(near.At) == true).Word!;
         var blocks = subject.BlocksIn(space.Record).OrderBy(column => column.Key).Select(column => (column.Key.X, column.Value.Lowest, column.Key.Z));
         return
         [
-            new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(against!.Word),
-                Says: $"{Wording.Count(near.Columns, "block")} from {near.Piece?.Stated ?? against!.Word} at ({near.At.X}, {near.At.Z})"
-                    + (against!.Word == PlayRegions.DoorApproach && RoomFloor.ApproachAt(space.Record, space.Regions![against.Word], near.At) is { } strip ? $", {strip}" : "")),
+            new(Value: near.Columns, Where: [.. blocks], Against: near.Piece ?? Subject.Region(word),
+                Says: $"{Wording.Count(near.Columns, "block")} from {near.Piece?.Stated ?? word} at ({near.At.X}, {near.At.Z})"
+                    + (word == PlayRegions.DoorApproach && RoomFloor.ApproachAt(space.Record, space.Regions![word], near.At) is { } strip ? $", {strip}" : "")),
         ];
     }
 

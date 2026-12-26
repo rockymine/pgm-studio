@@ -23,14 +23,17 @@ public sealed class PropCriteriaTests
             Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = Columns.Of([drawn.At]) } : null), prop);
     }
 
+    private static string Says((Space Space, Piece Prop) at, Criterion rule) =>
+        Judge.Ask(at.Space, rule).SingleOrDefault(judgement => !judgement.Met)?.Raised().Message ?? "met";
+
     private static IEnumerable<string> Failed((Space Space, Piece Prop) at) =>
         CriteriaCatalogue.AtPlacement(at.Space, at.Prop).Where(judgement => judgement.Criterion.Verdict == Severity.Decline).Select(judgement => judgement.Criterion.Name);
 
     [Test]
     [Arguments("prop off goal", PlayRegions.Goal, 5)]
     [Arguments("prop off goal marker", PlayRegions.GoalMarker, 10)]
-    [Arguments("prop off spawn ground", PlayRegions.SpawnGround, 3)]
-    [Arguments("prop off wool ground", PlayRegions.WoolGround, 3)]
+    [Arguments("prop keeps clear", PlayRegions.SpawnGround, 3)]
+    [Arguments("prop keeps clear", PlayRegions.WoolGround, 3)]
     [Arguments("prop off door approach", PlayRegions.DoorApproach, 1)]
     [Arguments("prop off kept clear", PlayRegions.KeptClear, 1)]
     public async Task Every_kind_of_prop_a_column_short_of_a_regions_limit_fails_it_and_at_the_limit_does_not(string name, string region, int least)
@@ -43,6 +46,35 @@ public sealed class PropCriteriaTests
     }
 
     [Test]
+    public async Task A_rule_against_a_list_fails_for_each_thing_in_it_and_names_the_one_that_is_near()
+    {
+        var rule = PropCriteria.PropKeepsClear with { Against = Other.AnyOf([PlayRegions.SpawnGround, BuildStages.GamePieces, PieceKinds.Spawner]) };
+        var region = Standing(PieceKinds.Boulder, region: (PlayRegions.SpawnGround, new Column(3, 0)));
+        var staged = Standing(PieceKinds.Boulder, record =>
+        {
+            var stage = record.Stage;
+            record.Stage = BuildStages.GamePieces;
+            record.Lay([(3, 0)], 9, 9, new PieceId(PieceKinds.WoolMonument, "other", 0));
+            record.Stage = stage;
+        });
+        var spawner = Standing(PieceKinds.Boulder, record => record.Lay([(3, 0)], 9, 9, new PieceId(PieceKinds.Spawner, "other", 0)));
+
+        await Assert.That(Says(region, rule)).Contains("from spawn ground at (3, 0)");
+        await Assert.That(Says(staged, rule)).Contains("woolMonument:other");
+        await Assert.That(Says(spawner, rule)).Contains("spawner:other");
+    }
+
+    [Test]
+    public async Task A_column_two_listed_regions_hold_is_called_by_the_first_one_of_the_list()
+    {
+        var at = Standing(PieceKinds.Boulder);
+        var both = at.Space with { Regions = new Dictionary<string, Columns> { [PlayRegions.WoolGround] = Columns.Of([new Column(3, 0)]), [PlayRegions.SpawnGround] = Columns.Of([new Column(3, 0)]) } };
+        var rule = PropCriteria.PropKeepsClear with { Against = Other.AnyOf([PlayRegions.SpawnGround, PlayRegions.WoolGround]) };
+
+        await Assert.That(Says((both, at.Prop), rule)).Contains("from spawn ground at (3, 0)");
+    }
+
+    [Test]
     [Arguments(PieceKinds.Tree, PieceKinds.Boulder, 0, new[] { "prop off boulder" })]
     [Arguments(PieceKinds.Tree, PieceKinds.Boulder, 1, new string[0])]
     [Arguments(PieceKinds.Boulder, PieceKinds.Boulder, 0, new[] { "prop off boulder" })]
@@ -52,11 +84,11 @@ public sealed class PropCriteriaTests
     [Arguments(PieceKinds.Boulder, PieceKinds.Fluid, 0, new string[0])]
     [Arguments(PieceKinds.Object, PieceKinds.Fluid, 0, new string[0])]
     [Arguments(PieceKinds.Chest, PieceKinds.Fluid, 0, new[] { "prop off fluid" })]
-    [Arguments(PieceKinds.Boulder, PieceKinds.House, 0, new[] { "prop outside house", "prop back from house" })]
+    [Arguments(PieceKinds.Boulder, PieceKinds.House, 0, new[] { "prop back from house" })]
     [Arguments(PieceKinds.Chest, PieceKinds.House, 1, new[] { "prop back from house" })]
     [Arguments(PieceKinds.Tree, PieceKinds.House, 2, new string[0])]
-    [Arguments(PieceKinds.Boulder, PieceKinds.Spawner, 2, new[] { "prop off spawner" })]
-    [Arguments(PieceKinds.Chest, PieceKinds.Enclosure, 2, new[] { "prop off enclosure" })]
+    [Arguments(PieceKinds.Boulder, PieceKinds.Spawner, 2, new[] { "prop keeps clear" })]
+    [Arguments(PieceKinds.Chest, PieceKinds.Enclosure, 2, new[] { "prop keeps clear" })]
     [Arguments(PieceKinds.Tree, PieceKinds.Object, 1, new[] { "tree off object" })]
     [Arguments(PieceKinds.Boulder, PieceKinds.Object, 0, new[] { "prop off object" })]
     [Arguments(PieceKinds.Object, PieceKinds.Object, 1, new string[0])]
@@ -64,9 +96,9 @@ public sealed class PropCriteriaTests
         await Assert.That(Failed(Standing(prop, record => record.Lay([(1 + columns, 0)], 9, 9, new PieceId(kind, "other", 0))))).IsEquivalentTo(failing);
 
     [Test]
-    [Arguments(10, 12, new[] { "prop off enclosure" })]
+    [Arguments(10, 12, new[] { "prop keeps clear" })]
     [Arguments(13, 14, new string[0])]
-    [Arguments(5, 9, new[] { "prop off enclosure" })]
+    [Arguments(5, 9, new[] { "prop keeps clear" })]
     [Arguments(5, 8, new string[0])]
     public async Task An_enclosure_beside_a_prop_counts_at_its_courses_and_not_under_ground_or_over_its_top(int low, int high, string[] failing) =>
         await Assert.That(Failed(Standing(PieceKinds.Boulder, record => record.Lay([(3, 0)], low, high, new PieceId(PieceKinds.Enclosure, "hall", 0))))).IsEquivalentTo(failing);
@@ -92,9 +124,10 @@ public sealed class PropCriteriaTests
     [Test]
     [Arguments(PieceKinds.Boulder, -1, new string[0])]
     [Arguments(PieceKinds.Boulder, 0, new string[0])]
-    [Arguments(PieceKinds.Tree, -1, new[] { "prop off paving", "prop back from road" })]
+    [Arguments(PieceKinds.Tree, -1, new[] { "prop back from road" })]
+    [Arguments(PieceKinds.Chest, 0, new[] { "prop off paving" })]
     [Arguments(PieceKinds.Chest, -2, new string[0])]
-    public async Task A_boulder_may_be_placed_on_a_road_and_no_other_prop_may(string kind, int row, string[] failing) =>
+    public async Task A_boulder_may_be_placed_on_a_road_and_a_tree_and_chest_may_not(string kind, int row, string[] failing) =>
         await Assert.That(Failed(Standing(kind, record => record.Road(new PieceId(PieceKinds.Path, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, row))], 9)))).IsEquivalentTo(failing);
 
     [Test]
