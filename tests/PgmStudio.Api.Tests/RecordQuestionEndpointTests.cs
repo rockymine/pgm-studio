@@ -1,0 +1,163 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+
+namespace PgmStudio.Api.Tests;
+
+/// <summary>GET /record narrowed by its words: which steps and blocks it answers, and what it refuses.</summary>
+[NotInParallel("api-db")]
+public sealed class RecordQuestionEndpointTests
+{
+    // A plate ten thick with a hill raised to thirty and a tunnel through it.
+    private const string Board = """
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
+         "groups":[]} }],
+         "modifiers": [
+           { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
+             "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } },
+           { "id": "tunnel", "op": "tunnel", "seed": 3,
+             "mask": { "areas": [ { "type": "polyline", "vertices": [[-20.5, 0.5], [20.5, 0.5]], "radius": 2.5 } ], "mirror": false } } ]}
+        """;
+
+    // A plate rolled with noise, so that two of the fixes run a second time and change blocks.
+    private const string Rolled = """
+        {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
+          {"id":"a","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":30,"max_z":30,"height":10}],"groups":[]} }],
+         "modifiers": [ {"id":"roll","op":"noise","seed":1,"sizes":[{"cell":8,"octaves":2,"rise":4}],"mask":{"areas":[{"type":"board"}]}} ]}
+        """;
+
+    private static async Task<string> FinishedAsync(HttpClient client, string board = Board)
+    {
+        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"RQ {Guid.NewGuid():N}", mode = "none" });
+        var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
+        var put = await client.PutAsync($"/api/map/{slug}/sketch", new StringContent(board, Encoding.UTF8, "application/json"));
+        await Assert.That(put.IsSuccessStatusCode).IsTrue();
+        var finish = await client.PostAsync($"/api/map/{slug}/sketch/finish", null);
+        await Assert.That(finish.IsSuccessStatusCode).IsTrue();
+        return slug;
+    }
+
+    private static List<string> Rows(string text) =>
+        [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(2).TakeWhile(line => !line.StartsWith("==="))];
+
+    [Test]
+    public async Task Each_word_narrows_the_steps_and_the_first_line_says_what_was_asked()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var all = await client.GetStringAsync($"/api/map/{slug}/record");
+        var carve = await client.GetStringAsync($"/api/map/{slug}/record?piece=carve:tunnel&did=removed");
+        var after = await client.GetStringAsync($"/api/map/{slug}/record?from=ground&to=caves");
+        var hill = await client.GetStringAsync($"/api/map/{slug}/record?from=modifier:hill");
+        var through = await client.GetStringAsync($"/api/map/{slug}/record?to=modifier:hill");
+
+        await Assert.That(all.Split('\n')[0]).Contains("build record of");
+        await Assert.That(carve.Split('\n')[0]).Contains("piece=carve:tunnel, did=removed");
+        await Assert.That(Rows(carve).Count).IsEqualTo(1);
+        await Assert.That(Rows(carve)[0]).Contains("carve:tunnel#0");
+        await Assert.That(Rows(after).Any(row => row.Contains("carve:tunnel#0"))).IsTrue();
+        await Assert.That(Rows(after).Any(row => row.Contains("shape:a"))).IsFalse();
+        await Assert.That(Rows(through).Any(row => row.Contains("modifier:hill"))).IsTrue();
+        await Assert.That(Rows(hill).Any(row => row.Contains("modifier:hill"))).IsFalse();
+        await Assert.That(Rows(through).Count + Rows(hill).Count).IsEqualTo(Rows(all).Count);
+    }
+
+    [Test]
+    public async Task The_counted_name_of_a_fix_asks_for_that_run_and_its_piece_name_for_every_run()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client, Rolled);
+
+        var every = Rows(await client.GetStringAsync($"/api/map/{slug}/record?piece=fix:corners"));
+        var second = Rows(await client.GetStringAsync($"/api/map/{slug}/record?piece={Uri.EscapeDataString("fix:corners #2")}"));
+
+        await Assert.That(every.Count).IsGreaterThan(1);
+        await Assert.That(second.Count).IsEqualTo(1);
+        await Assert.That(second[0]).Contains("fix:corners #2");
+        await Assert.That(every).Contains(second[0]);
+    }
+
+    [Test]
+    public async Task A_narrowed_json_answer_gives_each_step_its_number_and_name()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client, Rolled);
+
+        var cut = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/record?format=json&piece=fix:corners");
+        var whole = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/record?format=json");
+        var rows = Rows(await client.GetStringAsync($"/api/map/{slug}/record?piece=fix:corners"));
+        var steps = cut.GetProperty("steps").EnumerateArray().ToList();
+
+        await Assert.That(steps.Select(step => step.GetProperty("number").GetInt32()))
+            .IsEquivalentTo(rows.Select(row => int.Parse(row.TrimStart().Split(' ')[0])));
+        await Assert.That(steps.Select(step => step.GetProperty("name").GetString())).Contains("fix:corners #2");
+        await Assert.That(whole.GetProperty("steps")[0].TryGetProperty("number", out _)).IsFalse();
+    }
+
+    [Test]
+    public async Task Json_answers_the_steps_in_the_shape_of_the_record_file()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var json = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/record?format=json&piece=carve&did=removed");
+
+        await Assert.That(json.GetProperty("steps").GetArrayLength()).IsEqualTo(1);
+        await Assert.That(json.GetProperty("steps")[0].GetProperty("removed").GetArrayLength()).IsGreaterThan(0);
+        await Assert.That(json.GetProperty("pieces")[0].GetProperty("unit").GetString()).IsEqualTo("tunnel");
+    }
+
+    [Test]
+    [Arguments("piece=carve:nothing", "piece", "carve:tunnel")]
+    [Arguments("did=eaten", "did", "removed")]
+    [Arguments("did=,", "did", "removed")]
+    [Arguments("piece=,", "piece", "carve:tunnel")]
+    [Arguments("from=nowhere", "from", "modifier:hill")]
+    [Arguments("to=9999", "to", "steps")]
+    [Arguments("box=0,0,0,5,5", "box", "six whole numbers")]
+    [Arguments("from=caves&to=ground", "from", "comes after")]
+    [Arguments("format=png", "format", "text, json")]
+    public async Task A_word_that_cannot_be_read_is_refused_with_what_it_takes(string query, string field, string says)
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var answer = await client.GetAsync($"/api/map/{slug}/record?{query}");
+        var body = await answer.Content.ReadAsStringAsync();
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.BadRequest).Because(body);
+        await Assert.That(body).Contains($"\"{field}\"");
+        await Assert.That(body).Contains(says);
+    }
+
+    [Test]
+    [Arguments("piece=house")]
+    [Arguments("box=500,0,500,510,10,510")]
+    public async Task A_question_no_step_answers_is_an_empty_table_that_says_so(string query)
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+
+        var text = await client.GetStringAsync($"/api/map/{slug}/record?{query}");
+
+        await Assert.That(text).Contains("0 steps");
+        await Assert.That(text).Contains("No step of the record answers it.");
+    }
+
+    [Test]
+    public async Task A_new_sketch_with_nothing_drawn_answers_an_empty_table_and_an_unknown_map_is_not_found()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var create = await client.PostAsJsonAsync("/api/sketch", new { name = $"RQ {Guid.NewGuid():N}", mode = "none" });
+        var slug = (await create.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
+
+        var empty = await client.GetStringAsync($"/api/map/{slug}/record?piece=carve");
+        var unknown = await client.GetAsync("/api/map/no-such-map/record?piece=carve");
+
+        await Assert.That(empty).Contains("No step of the record answers it.");
+        await Assert.That(unknown.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+    }
+}

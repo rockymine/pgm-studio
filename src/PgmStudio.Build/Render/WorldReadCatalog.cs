@@ -102,13 +102,15 @@ public static class WorldReadCatalog
             + "with no underground has no x-ray picture."),
 
         new("record", null,
-            "The build record as text: every step of the build in order, with its stage, what it does to the blocks, "
-            + "its piece, how many blocks it laid, painted and removed, the lowest and highest course it touched, and "
-            + "the x and z it reached. The read for WHERE a build changed what: a piece that laid nothing has no "
-            + "step, and one that laid blocks where it should not have shows here before any picture is drawn. The "
-            + "renders draw the world after any stage (`?stage=`), and a world to walk is `GET …/stages`.",
+            "The build record: every step of the build in order, with its stage, what it does to the blocks, its piece, "
+            + "how many blocks it laid, painted and removed, the lowest and highest course it touched, and the x and z "
+            + "it reached. `piece`, `did`, `from`, `to` and `box` narrow it, and `format=json` answers the steps as data. "
+            + "The read for WHICH piece changed what and WHERE: a piece that laid nothing has no step, and one that laid "
+            + "blocks where it should not have shows here before any picture is drawn. The renders draw the world after "
+            + "any stage (`?stage=`), and a world to walk is `GET …/stages`.",
             "The courses are the lowest and the highest over every column the step touched, and a paint step counts "
-            + "a block it left stone."),
+            + "a block it left stone. A narrowed answer counts a removed block only where one stood; the whole record "
+            + "counts every block a step cleared, air among them."),
 
         new("column", "--column",
             "One or more columns bedrock-to-sky, every block named, as text. THE WORKHORSE: every picture "

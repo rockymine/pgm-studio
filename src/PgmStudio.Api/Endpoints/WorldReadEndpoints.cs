@@ -1233,9 +1233,9 @@ internal sealed class ThemeCensusReadEndpoint(MapRepository repo, MapReader read
     }
 }
 
-/// <summary>GET /api/map/{slug}/record: every step of the finished build in order, as text.</summary>
+/// <summary>GET /api/map/{slug}/record: the steps of the finished build, all of them or those a question asks for.</summary>
 [Queued]
-[Operation(Area.World, "Read the build record step by step")]
+[Operation(Area.World, "Ask the build record which piece did what")]
 internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
     : EndpointWithoutRequest
 {
@@ -1243,14 +1243,13 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
     {
         Get("/map/{slug}/record");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("record"));
-        Description(b => b.PlainText().Refuses(404));
+        Description(b => b.PlainText().Refuses(400, 404).Reads(RecordQuery.Words));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
-        var read = await WorldReads.LoadAsync(HttpContext, map, reader, artifacts, ct);
-        if (read is null)
+        if (await WorldReads.DocumentsAsync(map, reader, artifacts, ct) is not { } documents)
         {
             await Refusals.WriteAsync(HttpContext, 404, "no world to read",
                 [new Vocabulary.Finding(PgmStudio.Vocabulary.SketchRules.NothingStored,
@@ -1258,7 +1257,24 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
             return;
         }
 
-        HttpContext.Response.ContentType = "text/plain; charset=utf-8";
-        await HttpContext.Response.WriteAsync(BuildRecordText.Of(map.Slug, read.Built.Provenance, read.Built.Dressing), ct);
+        var built = WorldReads.Build(HttpContext, map, documents).Built;
+        var stages = new Lazy<RecordStages>(() => RecordStages.Of(built.Provenance, documents.LayoutJson, documents.Intent, documents.PlacesJson));
+        if (await RecordQuery.ReadAsync(HttpContext, built.Intent, built.Provenance, stages,
+                StagedWorld.StagesOf(documents.LayoutJson), ct) is not { } query) return;
+
+        var steps = query.Narrows
+            ? RecordNarrowing.Narrow(built.Provenance, query.Keeps, query.Did, query.Box, query.After, query.Through)
+            : built.Provenance.Steps;
+        if (query.Json)
+        {
+            HttpContext.Response.ContentType = "application/json; charset=utf-8";
+            await HttpContext.Response.WriteAsync(WorldProvenanceFile.Json(built.Provenance, steps,
+                query.Narrows ? step => stages.Value.RepeatOf(step) ?? step.Name : null), ct);
+            return;
+        }
+
+        await TextAnswer.WriteAsync(HttpContext, query.Narrows
+            ? BuildRecordText.Asked(map.Slug, query.Stated, steps, stages.Value.RepeatOf)
+            : BuildRecordText.Of(map.Slug, built.Provenance, built.Dressing, stages.Value.RepeatOf), ct);
     }
 }
