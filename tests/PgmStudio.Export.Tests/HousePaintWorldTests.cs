@@ -191,4 +191,35 @@ public sealed class HousePaintWorldTests
 
         await Assert.That(Said(map).Where(message => message.Contains("paints nothing"))).Count().IsEqualTo(1);
     }
+
+    [Test]
+    public async Task Each_copy_on_shared_land_takes_the_colour_of_the_team_of_its_image()
+    {
+        var intent = new MapIntent
+        {
+            Symmetry = new Geom.Fold(Geom.FoldMode.Rot180),
+            Teams = [new TeamDef { Id = "red", Name = "Red", Color = "red" }, new TeamDef { Id = "blue", Name = "Blue", Color = "blue" }],
+            Spawns =
+            [
+                new SpawnIntent { Team = "red", Point = new Pt(-20, 7, -20), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 0) },
+                new SpawnIntent { Team = "blue", Point = new Pt(20, 7, 20), Stamp = new PieceId(PieceKinds.Spawn, "spawn", 1) },
+            ],
+        };
+        var board = Board.Replace("RULES", """{"id":"flag","material":{"kind":"teamTint","blockId":159,"neutral":{"kind":"solid","id":1}},"masks":[{"kind":"blocks","of":"mill","parts":["wall"]}]}""");
+        var map = BuiltWorlds.Of(board, intent, pastRefusals: true);
+        var blocks = Blocks(map);
+        var colours = Part(map, "wall").Where(at => blocks[at].Id == 159).ToLookup(at => at.Z > 0, at => blocks[at].Data);
+
+        await Assert.That(colours[true].Distinct()).Count().IsEqualTo(1);
+        await Assert.That(colours[false].Distinct()).Count().IsEqualTo(1);
+        await Assert.That(colours[true].First()).IsNotEqualTo(colours[false].First());
+    }
+
+    [Test]
+    public async Task A_rule_on_a_part_no_copy_has_says_it_paints_nothing()
+    {
+        var map = Built(Rule("up", Sandstone, Mill("\"wayUp\"")));
+
+        await Assert.That(Said(map).Where(message => message.Contains("has no block it can lay"))).Count().IsEqualTo(1);
+    }
 }

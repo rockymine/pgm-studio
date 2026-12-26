@@ -31,4 +31,22 @@ public sealed class HallPaintWorldTests
         await Assert.That(map.World.GetBlock(-81, Top - 1, -81).Id).IsEqualTo(Quartz);
         await Assert.That(map.World.GetBlock(72, Floor - 1, 63).Id).IsNotEqualTo(Quartz);
     }
+
+    private const string Stated = """
+        {"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0},
+         "paint":[{"id":"both","material":{"kind":"solid","id":24},"masks":[{"kind":"blocks","of":"hall","parts":["floor","roof"]}]}],
+         "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+           {"id":"land","type":"polygon","operation":"add","floor":0,"height":16,"vertices":[[40,40],[130,40],[130,130],[40,130]]},
+           {"id":"hall","type":"polygon","operation":"enclose","floor":0,"height":8,"clearance":6,"material":{"kind":"solid","id":98},
+            "vertices":[[70,60],[90,60],[90,100],[70,100]],"entries":[{"edge":0,"width":5}]}],"groups":[]}}]}
+        """;
+
+    [Test]
+    public async Task A_rule_on_floor_and_roof_paints_both_over_a_hall_with_a_material_of_its_own()
+    {
+        var map = BuiltWorlds.Of(Stated, new MapIntent { Symmetry = new Fold(FoldMode.Rot180) }, pastRefusals: true);
+
+        await Assert.That(map.World.GetBlock(80, Floor - 1, 80).Id).IsEqualTo(24);
+        await Assert.That(map.World.GetBlock(80, 16, 80).Id).IsEqualTo(24);
+    }
 }

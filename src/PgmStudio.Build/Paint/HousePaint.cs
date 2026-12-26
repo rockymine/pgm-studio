@@ -17,22 +17,31 @@ public static class HousePaint
     {
         List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(site.Around))];
         var named = rule.Masks.OfType<BlockMask>().First(mask => mask.Of == house && mask is { Side: MaskSides.At, Not: false });
-        var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent);
         var (painted, placed, took) = (0, false, false);
         foreach (var copy in site.Houses(house))
         {
             if (site.Log.Listed(copy.Id) is not { Placement.Height: Height.Absolute floor }) continue;
             placed = true;
-            var blocks = Painted(site, rule, copy, floor.Y, masks, site.OwnedBy(copy.Id, named.Parts), teamAt).ToList();
+            var own = site.OwnedBy(copy.Id, named.Parts);
+            var blocks = Painted(site, rule, copy, floor.Y, masks, own, TeamOfCopy(site, own, copy.Id.Image)).ToList();
             painted += blocks.Count;
             took |= blocks.Any(block => block.Id == Blocks.Air);
             Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(copy.Id.Image), [], [(rule.Part, blocks)]);
             Restate(site, copy.Id, blocks);
         }
-        if (!placed)
-            site.Answers.Add(new Finding(SketchRules.DrawsNothing, $"paint rule '{rule.Id}' paints nothing: building '{house}' was not placed",
+        if (painted == 0)
+            site.Answers.Add(new Finding(SketchRules.DrawsNothing,
+                $"paint rule '{rule.Id}' paints nothing: " + (placed ? $"building '{house}' has no block it can lay" : $"building '{house}' was not placed"),
                 Severity.Complaint, Subjects: [rule.Id]));
         return took;
+    }
+
+    private static Func<int, int, int> TeamOfCopy(BuildSite site, IReadOnlyDictionary<Column, CourseSet> own, int image)
+    {
+        const string layer = "house";
+        var drawn = own.Keys.ToDictionary(cell => (layer, cell.X, cell.Z), _ => image);
+        var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, new HashSet<string> { layer }, drawn);
+        return (x, z) => teamAt(layer, x, z);
     }
 
     private static IEnumerable<LaidBlock> Painted(BuildSite site, PaintRule rule, Piece copy, int floorY, IReadOnlyList<Mask> masks,
@@ -40,7 +49,7 @@ public static class HousePaint
     {
         var stated = (HouseProp)copy.Settings!;
         var authored = stated.Plan()!;
-        var front = HouseDesign.FrontOf(stated, authored);
+        var front = new HouseDesign(HouseSite.AsStated(stated, authored)).Front;
         var carry = new StatedHouse(authored, 0, stated.Style).Middle.Inverse().Then(copy.Placement.Frame);
         var back = carry.Inverse();
         foreach (var (cell, courses) in own)

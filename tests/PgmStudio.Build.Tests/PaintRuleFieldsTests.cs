@@ -81,6 +81,8 @@ public sealed class PaintRuleFieldsTests
     [Arguments("""{"kind":"blocks","of":"mill"},{"kind":"slope","from":10}""", "paint[0].masks[1].kind")]
     [Arguments("""{"kind":"blocks","of":"mill"},{"kind":"depth","to":1}""", "paint[0].masks[1].kind")]
     [Arguments("null", "paint[0].masks[0]")]
+    [Arguments("""{"kind":"blocks","of":"hall","parts":["surround"]}""", "paint[0].masks[0].parts")]
+    [Arguments("""{"kind":"blocks","of":"hall","parts":["void"]}""", "paint[0].masks[0].parts")]
     public async Task A_rule_on_a_house_is_refused_where_it_cannot_be_read(string masks, string field)
     {
         var found = Found(masks);
@@ -118,6 +120,25 @@ public sealed class PaintRuleFieldsTests
         var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!).ToList();
 
         await Assert.That(found.Select(finding => finding.Rule ?? "")).IsEquivalentTo([HouseStyleRules.GlowstoneLight]);
+    }
+
+    [Test]
+    public async Task A_ban_is_not_asked_of_a_part_a_mask_leaves_out()
+    {
+        const string ore = """ "id":78} """;
+        const string walls = """{"kind":"blocks","of":"mill"},{"kind":"blocks","of":"mill","parts":["wall","gable","postAndBeam","roof","porch"],"not":true}""";
+        var layout = Layout.Replace(""" "id":4} """.Trim(), ore.Trim()).Replace("MASK", walls).Replace("OUTLINE", "");
+
+        await Assert.That(FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_smallest_patch_on_a_rule_on_a_house_is_named_as_unread()
+    {
+        var layout = Layout.Replace(""" "masks":[MASK]OUTLINE}], """.Trim(), """ "masks":[{"kind":"blocks","of":"mill"}],"patchFloor":20}], """.Trim());
+        var found = FieldCheck.Of([.. LayoutFields.Rows.Where(row => row.Field.StartsWith("paint", StringComparison.Ordinal))], SketchLayout.Parse(layout)!);
+
+        await Assert.That(found.Select(finding => $"{finding.Field}")).IsEquivalentTo(["paint[0].patchFloor"]);
     }
 
     [Test]

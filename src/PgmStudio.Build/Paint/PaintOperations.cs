@@ -40,15 +40,20 @@ public static class PaintOperations
                 if (HousePaint.Lay(site, rule, house)) ground = RuledGround.Of(site, depth);
                 continue;
             }
-            var on = rule.Hall is { } hall ? RuledGround.Of(site, hall, depth) : ground;
-            var laid = on.Laid(rule);
-            if (rule.Label is not null) Label(site, rule, pieces, on, laid);
+            var laid = rule.Hall is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
+            if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(image.Key), [],
                     [(rule.Part, [.. image.Select(block => Lies(site.World, block))])]);
             if (laid.Any(image => image.Any(block => block.Id == Blocks.Air || Blocks.Is(block.Id, BlockTag.Liquid)))) ground = RuledGround.Of(site, depth);
         }
     }
+
+    private static ILookup<int, LaidBlock> OnParts(BuildSite site, PaintRule rule, (string Id, IReadOnlyList<string> Parts) hall, int depth) =>
+        hall.Parts.SelectMany(part => RuledGround.Of(site, (hall.Id, [part]), depth).Laid(rule with { Outlined = true }))
+            .SelectMany(image => image.Select(block => (Image: image.Key, Block: block)))
+            .DistinctBy(entry => (entry.Block.X, entry.Block.Y, entry.Block.Z))
+            .ToLookup(entry => entry.Image, entry => entry.Block);
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
     /// <param name="site">The site.</param>

@@ -71,7 +71,11 @@ public sealed class RuledGround
         var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent);
         var columns = new Dictionary<Column, RuledColumn>();
         foreach (var (cell, courses) in site.PlacesOf(hall.Id, hall.Parts))
-            if (ColumnOf(site, cell, depth, courses, courses.Highest + 1) is { } column) columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
+        {
+            var ground = GroundAt(site, cell).Intersect(courses);
+            if (!ground.IsEmpty && ColumnOf(site, cell, depth, ground, ground.Highest + 1) is { } column)
+                columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
+        }
         return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
     }
 
@@ -132,10 +136,12 @@ public sealed class RuledGround
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth)
     {
-        var ground = site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
-            .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
-        return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, ground, over) : null;
+        return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, GroundAt(site, cell), over) : null;
     }
+
+    private static CourseSet GroundAt(BuildSite site, Column cell) =>
+        site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
+            .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth, CourseSet ground, int over)
     {
