@@ -16,6 +16,50 @@ internal static class SketchTerraform
                                                       List<(int At, string Id, List<(Column Cell, CourseSet Before, CourseSet After)> Columns)>? moves = null) =>
         RunStack(sketch, segments, lofted, changed, moves);
 
+    /// <summary>The floors of halls as the modifiers that name them leave them, in list order.</summary>
+    /// <param name="sketch">The layout.</param>
+    /// <param name="floors">Per hall shape, its id, tops as y and starting y.</param>
+    /// <param name="held">The columns that keep their stated top.</param>
+    /// <param name="changed">Takes each modifier's changed columns, in list order.</param>
+    /// <param name="raised">Takes each column a modifier raises, with its id.</param>
+    public static Dictionary<Column, int> ShapeFloors(SketchImages sketch,
+        IReadOnlyList<(string Id, IReadOnlyDictionary<Column, int> Tops, int Bottom)> floors,
+        IReadOnlySet<Column> held, List<int>? changed = null, Action<Column, string>? raised = null)
+    {
+        var tops = new Dictionary<Column, int>();
+        var bottom = new Dictionary<Column, int>();
+        foreach (var (_, cells, from) in floors)
+            foreach (var (cell, top) in cells) (tops[cell], bottom[cell]) = (top, from);
+        var steps = sketch.Modifiers.Select((modifier, at) => (At: at, Modifier: modifier, Grounds: ModifierGrounds.Of(modifier)))
+            .Where(step => step.Grounds.OnFloors && step.Grounds.Floors.All(id => floors.Any(floor => floor.Id == id))).ToList();
+        if (steps.Count == 0) return tops;
+
+        var cellsOf = SketchRasterizer.ShapeCells(sketch, steps.SelectMany(step => step.Grounds.Named).ToHashSet(StringComparer.Ordinal));
+        var columns = tops.Keys.ToArray();
+        var xs = columns.Select(cell => cell.Centre[0]).ToArray();
+        var zs = columns.Select(cell => cell.Centre[1]).ToArray();
+        var heights = columns.Select(cell => (double)tops[cell]).ToArray();
+        var surfaces = new double[columns.Length];
+        Array.Fill(surfaces, double.NaN);
+        var owners = new int[columns.Length];
+        foreach (var step in steps)
+        {
+            if (sketch.Run(step.Modifier) is not { } spec) continue;
+            var left = columns.Select(cell => held.Contains(cell) || !step.Grounds.Passes(cell, cellsOf)
+                || !step.Grounds.Floors.All(id => floors.Any(floor => floor.Id == id && floor.Tops.ContainsKey(cell)))).ToArray();
+            var previous = (double[])heights.Clone();
+            Apply(spec, heights, xs, zs, surfaces, owners, step.At, left);
+            for (var at = 0; at < heights.Length; at++)
+                heights[at] = double.IsFinite(heights[at]) ? Math.Max(bottom[columns[at]] + 1, heights[at]) : previous[at];
+            if (changed is not null) changed[step.At] += Moved(previous, heights);
+            if (raised is null) continue;
+            for (var at = 0; at < heights.Length; at++)
+                if (Column.CourseNearest(heights[at]) > Column.CourseNearest(previous[at])) raised(columns[at], step.Modifier.Id);
+        }
+        for (var at = 0; at < columns.Length; at++) tops[columns[at]] = Column.CourseNearest(heights[at]);
+        return tops;
+    }
+
     /// <summary>The index of each column's ground: its highest segment among the layers that are terrain.</summary>
     internal static Dictionary<Column, int> TopsOf(SketchImages sketch, List<ColumnSegment> segments)
     {
@@ -42,7 +86,7 @@ internal static class SketchTerraform
         var modifiers = sketch.Modifiers;
         changed?.AddRange(new int[modifiers.Count]);
         var steps = modifiers.Select((modifier, at) => (At: at, Modifier: modifier, Spec: sketch.Run(modifier)))
-                             .Where(step => step.Spec is not null).ToList();
+                             .Where(step => step.Spec is not null && !ModifierGrounds.Of(step.Modifier).OnFloors).ToList();
         if (steps.Count == 0) return wet;
 
         var topOf = TopsOf(sketch, segments);
@@ -63,13 +107,13 @@ internal static class SketchTerraform
         var owners = new int[moving.Length];
         var weights = FadeIn(moving, holding, SketchRasterizer.MeshCells(sketch));
         var previous = changed is null && moves is null && weights is null ? null : (double[])heights.Clone();
-        var leftCells = SketchRasterizer.ShapeCells(sketch, steps.SelectMany(step => step.Modifier.Mask.Leaves ?? [])
-                                                                  .ToHashSet(StringComparer.Ordinal));
+        var cellsOf = SketchRasterizer.ShapeCells(sketch, steps.SelectMany(step => ModifierGrounds.Of(step.Modifier).Named)
+                                                                .ToHashSet(StringComparer.Ordinal));
         var beforeLast = moves is null ? null : new double[heights.Length];
         foreach (var step in steps)
         {
             if (beforeLast is not null) Array.Copy(previous!, beforeLast, heights.Length);
-            Apply(step.Spec!, heights, xs, zs, surfaces, owners, step.At, LeftOut(step.Modifier.Mask.Leaves, leftCells, moving));
+            Apply(step.Spec!, heights, xs, zs, surfaces, owners, step.At, LeftOut(ModifierGrounds.Of(step.Modifier), cellsOf, moving));
             if (previous is null) continue;
             if (weights is not null)
                 for (var at = 0; at < heights.Length; at++)
@@ -198,13 +242,11 @@ internal static class SketchTerraform
         Array.Copy(raised, heights, heights.Length);
     }
 
-    private static bool[]? LeftOut(List<string>? leaves, Dictionary<string, HashSet<Column>> cellsOf,
+    private static bool[]? LeftOut(ModifierGrounds grounds, Dictionary<string, HashSet<Column>> cellsOf,
                                    KeyValuePair<Column, int>[] moving)
     {
-        if (leaves is not { Count: > 0 }) return null;
-        var cells = leaves.Where(cellsOf.ContainsKey).SelectMany(id => cellsOf[id]).ToHashSet();
-        if (cells.Count == 0) return null;
-        var left = moving.Select(entry => cells.Contains(entry.Key)).ToArray();
+        if (grounds is { Within.Count: 0, Without.Count: 0 }) return null;
+        var left = moving.Select(entry => !grounds.Passes(entry.Key, cellsOf)).ToArray();
         return left.Any(flag => flag) ? left : null;
     }
 

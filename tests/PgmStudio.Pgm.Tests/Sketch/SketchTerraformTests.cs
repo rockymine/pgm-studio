@@ -25,12 +25,16 @@ public sealed class SketchTerraformTests
     private static string Num(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Hill(string id = "hill", string extra = "", double x = 20.5, double z = 20.5,
-                               double radius = 10, double rise = 6, bool mirror = false, string leaves = "") =>
+                               double radius = 10, double rise = 6, bool mirror = false, string without = "") =>
         $$"""
         { "id": "{{id}}", "op": "mound", "rise": {{Num(rise)}}, {{extra}}
           "mask": { "areas": [ { "type": "ellipse", "center_x": {{Num(x)}}, "center_z": {{Num(z)}}, "radius": {{Num(radius)}} } ],
-                    "mirror": {{(mirror ? "true" : "false")}}{{leaves}} } }
+                    "mirror": {{(mirror ? "true" : "false")}} } {{Without(without)}} }
         """;
+
+    // A mask that leaves one shape out, or nothing.
+    private static string Without(string shape) =>
+        shape.Length == 0 ? "" : $$""", "masks": [ { "kind": "blocks", "of": "{{shape}}", "not": true } ]""";
 
     private static string LayoutJson(string modifiers, string mode = "none", string roomShapes = "", string otherLayers = "",
                                      bool fixes = true) =>
@@ -420,9 +424,9 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_modifier_leaves_out_the_shapes_it_names()
+    public async Task A_modifier_leaves_out_the_shapes_its_masks_name()
     {
-        var left = Layout(Hill(leaves: ", \"leaves\": [\"pad\"]"), roomShapes: Pad(""));
+        var left = Layout(Hill(without: "pad"), roomShapes: Pad(""));
         var tops = Tops(left);
         var plain = Tops(Layout(Hill(), roomShapes: Pad("")));
 
@@ -433,21 +437,21 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_leave_out_binds_only_the_modifier_that_names_it()
+    public async Task A_left_out_shape_binds_only_the_modifier_that_names_it()
     {
-        var stack = Hill(leaves: ", \"leaves\": [\"pad\"]") + "," + Hill("second", rise: 4);
+        var stack = Hill(without: "pad") + "," + Hill("second", rise: 4);
         var tops = Tops(Layout(stack, roomShapes: Pad("")));
 
         await Assert.That(tops[(20, 20)]).IsEqualTo(12);
     }
 
     [Test]
-    public async Task A_leave_out_holds_at_the_images_of_the_shape()
+    public async Task A_left_out_shape_holds_at_the_images_of_the_shape()
     {
         const string pad = """
             { "id": "pad", "type": "rectangle", "operation": "add", "min_x": 6, "min_z": 9, "max_x": 11, "max_z": 14, "height": 8 }
             """;
-        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, leaves: ", \"leaves\": [\"pad\"]"),
+        var tops = Tops(Layout(Hill(x: 8.5, z: 11.5, radius: 5, mirror: true, without: "pad"),
                                mode: "rot_180", roomShapes: pad, fixes: false));
         var image = new Fold(FoldMode.Rot180, 20, 20).ImageCell(8, 11, 1);
 
@@ -457,9 +461,9 @@ public sealed class SketchTerraformTests
     }
 
     [Test]
-    public async Task A_leave_out_naming_no_shape_changes_nothing()
+    public async Task A_left_out_shape_naming_no_shape_changes_nothing()
     {
-        var named = Tops(Layout(Hill(leaves: ", \"leaves\": [\"nothing\"]")));
+        var named = Tops(Layout(Hill(without: "nothing")));
 
         await Assert.That(named.SequenceEqual(Tops(Layout(Hill())))).IsTrue();
     }
@@ -467,7 +471,7 @@ public sealed class SketchTerraformTests
     [Test]
     public async Task A_left_out_shape_is_not_counted_as_moved()
     {
-        var changes = SketchRasterizer.ModifierChanges(Layout(Hill(leaves: ", \"leaves\": [\"pad\"]"), roomShapes: Pad("")).ToJson());
+        var changes = SketchRasterizer.ModifierChanges(Layout(Hill(without: "pad"), roomShapes: Pad("")).ToJson());
         var all = SketchRasterizer.ModifierChanges(Layout(Hill(), roomShapes: Pad("")).ToJson()).Single().Columns;
 
         await Assert.That(changes.Single().Columns).IsEqualTo(all - 16);

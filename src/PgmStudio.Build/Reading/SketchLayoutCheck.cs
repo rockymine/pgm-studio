@@ -1,3 +1,4 @@
+using PgmStudio.Criteria;
 using PgmStudio.Build.Lay;
 using PgmStudio.Minecraft.Movement;
 ﻿using System.Text.Json;
@@ -99,6 +100,14 @@ public static class SketchLayoutCheck
                     $"the flat entry plate of shape '{shape}' at its edge {edge} removes {Wording.Count(removed, "block")} at "
                     + $"({x}, {z}) from shape '{cut}', and cuts {Wording.Count(columns, "column")} of it",
                     Severity.Complaint, Subjects: [shape, cut]));
+
+            foreach (var (modifier, shape, headroom, x, z) in FloorsNearingRoofs(layout))
+                findings.Add(new Finding(SketchRules.FloorNearsRoof,
+                    $"modifier '{modifier}' raises the floor of shape '{shape}' at ({x}, {z}) until "
+                    + (headroom > 0 ? $"{Wording.Count(headroom, "block")} of headroom are left"
+                        : headroom == 0 ? "it reaches the roof" : $"it stands {Wording.Count(-headroom, "block")} over the roof")
+                    + $", and a hall keeps {EnclosureLimits.LowerClearance.Lowest}",
+                    Severity.Refusal, Subjects: [modifier, shape]));
 
             // SK10 — the stack is what puts air between two slabs, so a pair whose spans meet builds as one mass.
             foreach (var (lower, upper, courses, x, z, cells) in OverlappingLayerSpans(layout))
@@ -618,6 +627,29 @@ public static class SketchLayoutCheck
                     var most = cuts.OrderByDescending(cut => cut.Removed).ThenBy(cut => cut.Cell.X).ThenBy(cut => cut.Cell.Z).First();
                     yield return (entry.Shape, entry.Edge, cuts.Key, cuts.Count(), most.Removed, most.Cell.X, most.Cell.Z);
                 }
+        }
+    }
+
+    /// <summary>Each hall a floor modifier leaves with less than the lowest clearance, at its lowest column.</summary>
+    public static IEnumerable<(string Modifier, string Shape, int Headroom, int X, int Z)> FloorsNearingRoofs(SketchLayout? state)
+    {
+        var sketch = new SketchImages(state);
+        var halls = sketch.Modifiers.Where(modifier => !modifier.Off)
+            .SelectMany(modifier => ModifierGrounds.Of(modifier).Floors.Select(shape => (modifier.Id, Shape: shape))).ToList();
+        if (halls.Count == 0) yield break;
+        var raisedBy = SketchRasterizer.FloorRaisers(sketch);
+        foreach (var enclosure in SketchRasterizer.DrawnEnclosures(sketch))
+        {
+            var low = enclosure.Floor.Where(floor => raisedBy.ContainsKey((enclosure.Layer, floor.Key)))
+                .Select(floor => (Headroom: enclosure.RoofYAt(floor.Key) - floor.Value, Cell: floor.Key))
+                .Where(floor => floor.Headroom < EnclosureLimits.LowerClearance.Lowest)
+                .OrderBy(floor => floor.Headroom).ThenBy(floor => floor.Cell.X).ThenBy(floor => floor.Cell.Z).ToList();
+            foreach (var (headroom, cell) in low.DistinctBy(floor => raisedBy[(enclosure.Layer, floor.Cell)]))
+            {
+                var modifier = raisedBy[(enclosure.Layer, cell)];
+                var shape = halls.First(hall => hall.Id == modifier && enclosure.Shapes.Contains(hall.Shape)).Shape;
+                yield return (modifier, shape, headroom, cell.X, cell.Z);
+            }
         }
     }
 

@@ -75,6 +75,9 @@ public sealed class PaintMaskJson
     /// <summary>The id of a shape, modifier or fluid: its blocks alone count, those it dug included.</summary>
     [JsonPropertyName("of"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Of { get; set; }
 
+    /// <summary>Which part of <c>of</c> is meant, words of <see cref="MaskParts"/>; a modifier reads it, for a hall.</summary>
+    [JsonPropertyName("parts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Parts { get; set; }
+
     /// <summary>Where the block stands, a word of <see cref="MaskSides"/>; absent, at the place itself.</summary>
     [WordSet(typeof(MaskSides)), JsonPropertyName("side"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Side { get; set; }
 

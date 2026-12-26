@@ -36,6 +36,10 @@ public sealed class SketchModifierJson
     /// <summary>Where it works.</summary>
     [JsonPropertyName("mask")] public ModifierMaskJson Mask { get; set; } = new();
 
+    /// <summary>Which columns it moves, or the hall floors it shapes.</summary>
+    [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<PaintMaskJson>? Masks { get; set; }
+
     /// <summary>A Hill's or a Ridge's height at its deepest point, in blocks.</summary>
     [JsonPropertyName("rise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Rise { get; set; }
@@ -259,11 +263,6 @@ public sealed class ModifierMaskJson
     /// fair board wants; off, the modifier works where it is drawn and nowhere else.</summary>
     [JsonPropertyName("mirror")] public bool Mirror { get; set; } = true;
 
-    /// <summary>The ids of shapes this one modifier leaves alone: their columns, and the columns of their
-    /// images under the map's symmetry, are out of its run as though the mask did not reach them. Every other
-    /// modifier still shapes them.</summary>
-    [JsonPropertyName("leaves"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<string>? Leaves { get; set; }
 }
 
 /// <summary>One step of a Profile: between <c>start</c> and <c>end</c> blocks out from the line the ground
