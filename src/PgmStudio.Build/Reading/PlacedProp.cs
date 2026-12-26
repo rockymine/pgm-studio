@@ -95,25 +95,22 @@ public static class PointPlacements
 /// <summary>A channel, a pool or a basin of water or lava, and the bed that is cut under it.</summary>
 public sealed record FluidProp : PlacedProp
 {
-    /// <summary>What the fluid is drawn as: a channel along <see cref="Points"/>, or a pool or basin inside <see cref="Outline"/>.</summary>
+    /// <summary>What the fluid is: a channel, a pool or a basin.</summary>
     public FluidShape Shape { get; init; } = FluidShape.Channel;
 
-    /// <summary>The centreline of a channel, two <c>[x, z]</c> pairs or more; empty for a pool or a basin.</summary>
-    public IReadOnlyList<double[]> Points { get; init; } = [];
-
-    /// <summary>The ground a pool or a basin lies in: a rectangle, polygon or ellipse; null for a channel.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    /// <summary>Where it lies: the <c>polyline</c> a channel runs along, or the rectangle, polygon or ellipse of a pool or basin.</summary>
     public StatedOutline? Outline { get; init; }
 
-    /// <summary>The ring of <see cref="Outline"/>, empty where it draws none.</summary>
-    [JsonIgnore] public IReadOnlyList<double[]> Ring => Drawn?.Outline ?? [];
+    /// <summary>The points a channel runs through; empty for a pool or a basin.</summary>
+    [JsonIgnore] public IReadOnlyList<double[]> Line => Shape == FluidShape.Channel ? Outline?.Vertices ?? [] : [];
+
+    /// <summary>The ring of the ground a pool or a basin lies in, empty where its <see cref="Outline"/> draws none.</summary>
+    [JsonIgnore] public IReadOnlyList<double[]> Ring => Shape == FluidShape.Channel ? [] : Drawn?.Outline ?? [];
 
     private Shape? Drawn => Outline is null ? null : OutlineReader.ShapeOf(Outline);
 
-    /// <summary>Half the channel's fluid width, in blocks. On a <see cref="FluidShape.Pool"/> it is the
-    /// <b>shelf</b> instead: how far in from the shore the bed reaches its full depth, so a harbour shelves
-    /// off its quays rather than dropping to a trench at the wall.</summary>
-    public double Radius { get; init; } = 3;
+    /// <summary>How far in from the shore the bed of a pool reaches its full depth, in blocks.</summary>
+    public double Shallows { get; init; } = 3;
 
     /// <summary>How deep the bed is cut below the line on the centerline, in blocks. The bed rises to a
     /// single block at the shore, so the fill sits in a bowl rather than a walled trench.</summary>
@@ -133,10 +130,6 @@ public sealed record FluidProp : PlacedProp
 
     public ChannelForm Form { get; init; } = ChannelForm.Canal;
 
-    /// <summary>How a channel stops at its first and last point: square, the default, or round; a pool has no ends.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public LineEnds Ends { get; init; }
-
     /// <summary>How far a <see cref="ChannelForm.Natural"/> or <see cref="ChannelForm.Stream"/> edge wobbles its
     /// width off the nominal, in blocks — the roughness of the bank. A canal ignores it.</summary>
     public double Edge { get; init; } = 0.8;
@@ -145,7 +138,7 @@ public sealed record FluidProp : PlacedProp
     public Fluid Fluid { get; init; } = Fluid.Water;
 
     /// <summary>The frame of the fluid as drawn, its origin at the first point of its line or outline.</summary>
-    public Frame ToFrame() => (Shape == FluidShape.Channel ? Points : Drawn?.Points) is [var first, ..]
+    public Frame ToFrame() => Drawn?.Points is [var first, ..]
         ? new Frame(Column.Holding(first[0], first[1])) : default;
 
     /// <summary>The block the bed is filled with.</summary>

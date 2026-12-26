@@ -58,9 +58,9 @@ public sealed class FluidSite
     private static IReadOnlyDictionary<Column, int> Drawn(FluidProp fluid) => fluid switch
     {
         { Shape: FluidShape.Basin } => FluidBed.BasinCells(fluid.Ring, fluid.Edge, fluid.Seed).ToDictionary(at => at, _ => 0),
-        { Radius: <= 0 } or { Shape: FluidShape.Channel, Points.Count: < 2 } => new Dictionary<Column, int>(),
-        { Shape: FluidShape.Pool } => Depths(FluidBed.PoolCells(fluid.Ring, fluid.Radius, fluid.Depth, fluid.Edge, fluid.Seed)),
-        _ => Depths(FluidBed.Cells(fluid.Points, fluid.Radius, fluid.Depth, fluid.Form, fluid.Edge, fluid.Seed, fluid.Ends)),
+        { Shape: FluidShape.Pool } => Depths(FluidBed.PoolCells(fluid.Ring, fluid.Shallows, fluid.Depth, fluid.Edge, fluid.Seed)),
+        _ => Depths(FluidBed.Cells(fluid.Line, fluid.Outline?.Radius ?? 0, fluid.Depth, fluid.Form, fluid.Edge, fluid.Seed,
+            OutlineReader.EndsOf(fluid.Outline))),
     };
 
     private static Dictionary<Column, int> Depths(IEnumerable<BedCell> cells) => cells.ToDictionary(cell => new Column(cell.X, cell.Z), cell => cell.Depth);
@@ -92,11 +92,11 @@ public sealed class FluidSite
             return _ => lowest;
         }
 
-        var centreline = Centreline.Of(fluid.Points);
+        var centreline = Centreline.Of(fluid.Line);
         int StationOf(Column at) => (int)Math.Round(Polyline.Nearest(centreline, at.Centre[0], at.Centre[1]).Arc);
         var lows = bed.GroupBy(cell => StationOf(cell.At)).ToDictionary(station => station.Key, station => (double)station.Min(cell => cell.Ground));
         var stations = Enumerable.Range(0, lows.Keys.Max() + 1).Select(station => lows.GetValueOrDefault(station, double.PositiveInfinity)).ToList();
-        var lines = Reaches.Floors([.. Reaches.Low(stations, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, context.Symmetry.RunsBack(fluid.Points));
+        var lines = Reaches.Floors([.. Reaches.Low(stations, null).Select((low, station) => ((double)station, low))], below: 0, water: 0, context.Symmetry.RunsBack(fluid.Line));
         return at => (int)lines[StationOf(at)];
     }
 

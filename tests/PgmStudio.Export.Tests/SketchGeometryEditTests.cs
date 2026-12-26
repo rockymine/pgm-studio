@@ -278,7 +278,8 @@ public sealed class SketchGeometryEditTests
          "dressing":{"props":[
            {"id":"meadow","kind":"flora","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
            {"id":"oak","kind":"tree","at":[4,4]},
-           {"id":"mere","kind":"fluid","shape":"pool","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}}]}}
+           {"id":"mere","kind":"fluid","shape":"pool","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
+           {"id":"beck","kind":"fluid","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3}}]}}
         """;
 
     private static double[][] PointsOf(string json, string id) =>
@@ -286,13 +287,15 @@ public sealed class SketchGeometryEditTests
             .Select(point => new[] { (double)point![0]!, (double)point[1]! })];
 
     [Test]
-    public async Task A_route_takes_a_point_at_its_middle_and_has_no_edge_after_its_last()
+    [Arguments("road")]
+    [Arguments("beck")]
+    public async Task A_route_takes_a_point_at_its_middle_and_has_no_edge_after_its_last(string route)
     {
-        var added = SketchGeometryEdit.InsertVertex(Dressed, "road", after: 0, x: null, z: null, out var index);
-        var past = SketchGeometryEdit.InsertVertex(Dressed, "road", after: 1, x: null, z: null, out _);
+        var added = SketchGeometryEdit.InsertVertex(Dressed, route, after: 0, x: null, z: null, out var index);
+        var past = SketchGeometryEdit.InsertVertex(Dressed, route, after: 1, x: null, z: null, out _);
 
         await Assert.That(index).IsEqualTo(1);
-        await Assert.That(PointsOf(added.Layout!, "road")[1]).IsEquivalentTo(new double[] { 5, 0 });
+        await Assert.That(PointsOf(added.Layout!, route)[1]).IsEquivalentTo(new double[] { 5, 0 });
         await Assert.That(past.Refusal).IsNotNull();
     }
 
