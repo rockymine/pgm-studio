@@ -242,5 +242,5 @@ public static class SketchRules
     /// <c>clearance</c> less 3, or set the <c>clearance</c> of the hall's shape to more.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World, Stops = RuleStop.Read,
         Name = "floor too near the roof", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
-    public const string FloorNearsRoof = "SK40";
+    public const string FloorNearsRoof = "SK41";
 }
