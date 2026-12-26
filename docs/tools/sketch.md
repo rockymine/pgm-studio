@@ -2094,8 +2094,11 @@ for the whole run, under the lowest ground anywhere along it, so the bed reads t
 river down the middle of the board is as fair as the map. A River lying *along* a mirror is its own image run
 the same way, and falls. **An image carries the same noise and the same pieces as the
 area it is an image of**: every operation that reads noise or scatters by seed reads it at the point of the drawn
-area the column is the image of (`MaskArea.ToDrawn`), and a `board` under a symmetry reads it at the member of
-each column's orbit that stands for all of it, so a Roughness, a Lumps or a Shatter is as fair as the map. Where
+area the column is the image of (`MaskArea.ToDrawn`), so a Roughness, a Lumps or a Shatter is as fair as the map.
+
+**An outline that lies on its own image reads one part of itself for all of it.** The `board` does, and so does an
+ellipse round the centre of the map, with `mask.mirror` or without (`MaskArea.On`). Only the turns that keep the
+outline count: an oblong on a quarter-turned map repeats after a half turn, and its quarter turn is a second area. Where
 a Hill's or a Hollow's areas overlap, `join` adds them: 0 keeps the larger change, and above 0 they sum as a
 p-norm, so the saddle between two hills fills into a ridge. Any other operation keeps the larger change of its
 areas column by column.
