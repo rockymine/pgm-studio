@@ -23,7 +23,6 @@ public sealed record SketchShapeRow(
     // Whether the modifiers leave the shape's ground out: `hold` keeps it at its own height, empty lets them
     // reshape it.
     [property: JsonPropertyName("reliefScope")] string ReliefScope = "",
-    // Empty on every shape that is no line.
     [property: JsonPropertyName("radius")] double Radius = 0,
     [property: JsonPropertyName("ends")] string Ends = "",
     [property: JsonPropertyName("rough")] StatedRough? Rough = null,

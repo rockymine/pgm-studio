@@ -14,14 +14,21 @@ public static class StrokeOutline
                                       LineEnds ends = LineEnds.Square)
     {
         if (centreline.Count < 2 || radius <= 0) return [];
-        if (widths is { IsByPlace: true }) centreline = EveryBlock(centreline);
         var count = centreline.Count;
         var ring = Ribbon.Uniform(centreline, radius * 2);
-        if (widths is not null && ring.Count == 2 * count)
+        if (ring.Count != 2 * count) return ring;
+        if (widths is { IsByPlace: true })
+        {
+            var (middle, left, right) = (EveryBlock(centreline, centreline), EveryBlock(ring[..count], centreline), EveryBlock([.. ring[count..].Reverse<double[]>()], centreline));
+            count = middle.Count;
+            ring = [.. middle.Select((point, at) => Moved(point, left[at], at)), .. middle.Select((point, at) => Moved(point, right[at], at)).Reverse()];
+            centreline = middle;
+        }
+        else if (widths is not null)
             ring = Ribbon.Varied(centreline,
-                [.. Enumerable.Range(0, count).Select(at => Reach(centreline[at], ring[at], at, 1))],
-                [.. Enumerable.Range(0, count).Select(at => Reach(centreline[at], ring[^(at + 1)], at, -1))]);
-        if (ends != LineEnds.Round || ring.Count != 2 * count || Polyline.IsClosed(centreline)) return ring;
+                [.. Enumerable.Range(0, count).Select(at => radius * widths.ShareAt(at, count, 1, 0, 0))],
+                [.. Enumerable.Range(0, count).Select(at => radius * widths.ShareAt(at, count, -1, 0, 0))]);
+        if (ends != LineEnds.Round || Polyline.IsClosed(centreline)) return ring;
         var (last, first) = (Cap(centreline[^1], ring[count - 1], ring[count]), Cap(centreline[0], ring[^1], ring[0]));
         if (widths is { IsByPlace: true })
             (last, first) = (last.Select(point => Moved(centreline[^1], point, count - 1)), first.Select(point => Moved(centreline[0], point, 0)));
@@ -30,39 +37,28 @@ public static class StrokeOutline
         ring.AddRange(closing);
         return ring;
 
-        double Reach(double[] middle, double[] edge, int at, int side)
-        {
-            if (!widths.IsByPlace) return radius * widths.ShareAt(at, count, side, edge[0], edge[1]);
-            var (x, z) = Way(middle, edge);
-            var reach = 0.0;
-            for (var next = ReachStep; next <= radius * widths.ShareAt(at, count, side, middle[0] + x * next, middle[1] + z * next); next += ReachStep) reach = next;
-            return reach;
-        }
-
         double[] Moved(double[] middle, double[] edge, int at)
         {
-            var ((x, z), reach) = (Way(middle, edge), Reach(middle, edge, at, 1));
-            return [middle[0] + x * reach, middle[1] + z * reach];
+            double alongX = edge[0] - middle[0], alongZ = edge[1] - middle[1], length = double.Hypot(alongX, alongZ);
+            if (length <= 0) return edge;
+            double[] At(double reach) => [middle[0] + alongX / length * reach, middle[1] + alongZ / length * reach];
+            var found = 0.0;
+            for (var next = ReachStep; next <= radius * widths.ShareAt(at, count, 1, At(next)[0], At(next)[1]); next += ReachStep) found = next;
+            return At(found);
         }
     }
 
-    private static (double X, double Z) Way(double[] from, double[] to)
+    private static List<double[]> EveryBlock(IReadOnlyList<double[]> points, IReadOnlyList<double[]> centreline)
     {
-        double alongX = to[0] - from[0], alongZ = to[1] - from[1];
-        var length = double.Hypot(alongX, alongZ);
-        return length > 0 ? (alongX / length, alongZ / length) : (0, 0);
-    }
-
-    private static List<double[]> EveryBlock(IReadOnlyList<double[]> centreline)
-    {
-        List<double[]> points = [centreline[0]];
-        foreach (var (from, to) in centreline.Zip(centreline.Skip(1)))
+        List<double[]> dense = [points[0]];
+        for (var leg = 1; leg < points.Count; leg++)
         {
-            var steps = Math.Max(1, (int)Math.Ceiling(double.Hypot(to[0] - from[0], to[1] - from[1])));
+            double[] from = points[leg - 1], to = points[leg];
+            var steps = Math.Max(1, (int)Math.Ceiling(double.Hypot(centreline[leg][0] - centreline[leg - 1][0], centreline[leg][1] - centreline[leg - 1][1])));
             for (var step = 1; step <= steps; step++)
-                points.Add([from[0] + (to[0] - from[0]) * step / steps, from[1] + (to[1] - from[1]) * step / steps]);
+                dense.Add([from[0] + (to[0] - from[0]) * step / steps, from[1] + (to[1] - from[1]) * step / steps]);
         }
-        return points;
+        return dense;
     }
 
     private static IEnumerable<double[]> Cap(double[] centre, double[] from, double[] to)

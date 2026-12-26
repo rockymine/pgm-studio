@@ -118,6 +118,19 @@ checks.add("holding the three points it was clicked through", line?.vertices?.le
 checks.add("with the band the tool gives it", line?.radius === 3 && line?.ends === undefined,
   `${line?.radius} · ${line?.ends}`);
 
+await linePage.keyboard.press("v");
+await linePage.mouse.click(box.x + box.width * 0.50, box.y + box.height * 0.55);
+await linePage.getByText("Polyline", { exact: true }).first().click();
+const roughBox = linePage.locator(".field:has-text('Rough edge') input").first();
+await roughBox.fill("30");
+await roughBox.press("Tab");
+let rough;
+for (let attempt = 0; attempt < 20 && !rough; attempt++) {
+  await linePage.waitForTimeout(500);
+  rough = (await api(`/map/${draft.slug}/sketch`)).layers?.flatMap((layer) => layer.layout?.shapes ?? []).find((shape) => shape.id === line?.id)?.rough;
+}
+checks.add("the inspector gives it a rough edge", rough?.share === 0.3 && rough?.cell === 8, JSON.stringify(rough));
+
 // ── a dragged rectangle is stored as a shape, without the drag that drew it ───────────────────────────────
 checks.section("a dragged rectangle is stored without the two blocks the drag ran between");
 await linePage.locator('.canvas-dock button[aria-label="Rectangle"]').click();

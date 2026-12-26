@@ -405,10 +405,7 @@ public sealed class SketchShape : StatedOutline
     [JsonPropertyName("frames"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double[][][]? Frames { get; set; }
 
-    /// <summary>The sides of a polyline the build lofts ground out from. The frames are derived, from the line's
-    /// edge at the line's own height, and the columns they raise are part of the shape's stage. A polyline
-    /// stating any stands as one stating <c>height_mode: level</c> does unless it states another word; its
-    /// <see cref="Seed"/> is the row the derivation draws from.</summary>
+    /// <summary>The sides of a polyline the build lofts ground out from, drawn from its <see cref="Seed"/>.</summary>
     [JsonPropertyName("sides"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SketchSides? Sides { get; set; }
 

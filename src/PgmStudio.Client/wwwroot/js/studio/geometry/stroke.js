@@ -32,52 +32,47 @@ function subdivide(from, to) {
 
 /** The closed ring round a stroke, empty for a route of one point. */
 export function strokeRing(prop) {
-  const wanders = prop.rough?.share > 0;
-  const drawn = strokeCenterline(prop.points);
-  const centerline = wanders && drawn.length > 1 ? everyBlock(drawn) : drawn;
+  let line = strokeCenterline(prop.points);
   const radius = prop.radius ?? 2;
-  if (centerline.length < 2 || radius <= 0) return [];
-  const last = centerline.length - 1;
-  const width = at => prop.ends === "tapered" ? radius * taperedShare(at / last) : radius;
-  const reach = (middle, edge, at) => {
-    if (!wanders) return width(at);
-    const [x, z] = way(middle, edge);
+  if (line.length < 2 || radius <= 0) return [];
+  const wanders = prop.rough?.share > 0;
+  let count = line.length;
+  const width = at => prop.ends === "tapered" ? radius * taperedShare(at / (count - 1)) : radius;
+  const moved = (middle, edge, at) => {
+    const alongX = edge[0] - middle[0], alongZ = edge[1] - middle[1], length = Math.hypot(alongX, alongZ);
+    if (length <= 0) return edge;
+    const place = reach => [middle[0] + alongX / length * reach, middle[1] + alongZ / length * reach];
     let found = 0;
-    for (let next = REACH_STEP; next <= width(at) / (1 + roughness(prop.rough, middle[0] + x * next, middle[1] + z * next)); next += REACH_STEP) found = next;
-    return found;
+    for (let next = REACH_STEP; next <= width(at) / (1 + roughness(prop.rough, ...place(next))); next += REACH_STEP) found = next;
+    return place(found);
   };
-  const moved = at => edge => {
-    const [x, z] = way(centerline[at], edge), far = reach(centerline[at], edge, at);
-    return [centerline[at][0] + x * far, centerline[at][1] + z * far];
-  };
-  const even = ribbon(centerline, () => [radius, radius]), count = centerline.length;
-  const ring = ribbon(centerline, at => [reach(centerline[at], even[at], at), reach(centerline[at], even[2 * count - 1 - at], at)]);
-  if (ring.length < 3) return [];
-  if (prop.ends === "round" && ring.length === 2 * centerline.length) {
-    const n = centerline.length;
-    const endCap = cap(centerline[n - 1], ring[n - 1], ring[n]);
-    const startCap = cap(centerline[0], ring[ring.length - 1], ring[0]);
-    ring.splice(n, 0, ...(wanders ? endCap.map(moved(n - 1)) : endCap));
-    ring.push(...(wanders ? startCap.map(moved(0)) : startCap));
+  let ring = ribbon(line, wanders ? () => radius : width);
+  if (wanders) {
+    const middle = everyBlock(line, line), left = everyBlock(ring.slice(0, count), line), right = everyBlock(ring.slice(count).reverse(), line);
+    count = middle.length;
+    ring = middle.map((point, at) => moved(point, left[at], at)).concat(middle.map((point, at) => moved(point, right[at], at)).reverse());
+    line = middle;
+  }
+  if (prop.ends === "round") {
+    const capped = (centre, from, to, at) => wanders ? cap(centre, from, to).map(point => moved(centre, point, at)) : cap(centre, from, to);
+    const endCap = capped(line[count - 1], ring[count - 1], ring[count], count - 1);
+    const startCap = capped(line[0], ring[ring.length - 1], ring[0], 0);
+    ring.splice(count, 0, ...endCap);
+    ring.push(...startCap);
   }
   ring.push(ring[0]);
   return ring;
 }
 
-function way(from, to) {
-  const x = to[0] - from[0], z = to[1] - from[1], length = Math.hypot(x, z);
-  return length > 0 ? [x / length, z / length] : [0, 0];
-}
-
-function everyBlock(line) {
-  const points = [line[0]];
-  for (let at = 1; at < line.length; at++) {
-    const from = line[at - 1], to = line[at];
-    const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1])));
+function everyBlock(points, line) {
+  const dense = [points[0]];
+  for (let leg = 1; leg < points.length; leg++) {
+    const from = points[leg - 1], to = points[leg];
+    const steps = Math.max(1, Math.ceil(Math.hypot(line[leg][0] - line[leg - 1][0], line[leg][1] - line[leg - 1][1])));
     for (let step = 1; step <= steps; step++)
-      points.push([from[0] + (to[0] - from[0]) * step / steps, from[1] + (to[1] - from[1]) * step / steps]);
+      dense.push([from[0] + (to[0] - from[0]) * step / steps, from[1] + (to[1] - from[1]) * step / steps]);
   }
-  return points;
+  return dense;
 }
 
 /** How far a rough edge moves at a place, as a share of its distance from the middle. */
@@ -153,13 +148,13 @@ function knot(a, b) {
 }
 function mix(a, b, wa, wb) { return [a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb]; }
 
-function ribbon(centerline, offsetsAt) {
+function ribbon(centerline, offsetAt) {
   const left = [], right = [];
   for (let i = 0; i < centerline.length; i++) {
     const [nx, nz] = vertexNormal(centerline, i);
-    const [px, pz] = centerline[i], [toLeft, toRight] = offsetsAt(i);
-    left.push([px + nx * toLeft, pz + nz * toLeft]);
-    right.push([px - nx * toRight, pz - nz * toRight]);
+    const [px, pz] = centerline[i], offset = offsetAt(i);
+    left.push([px + nx * offset, pz + nz * offset]);
+    right.push([px - nx * offset, pz - nz * offset]);
   }
   right.reverse();
   return left.concat(right);
