@@ -443,7 +443,7 @@ room region, the spawner and the room wiring.
 ### Monuments — Objectives
 
 One step, because a destroyable states less than a core does: what shape it is, what it is built of, and how
-far it floats over the ground solved under its anchor. There is no casing to describe and, like a core, no
+far it stands over the ground solved under its anchor. There is no casing to describe and, like a core, no
 per-attacking-team mapping — one team defends it and the rest break it.
 
 **It is a confirm list, and the precision is why.** The ingest scan proposes destroyables from what surrounds
@@ -459,7 +459,7 @@ map, a bell hung in a church.
 Confirming a proposal adopts the mass the detector measured as the goal's own region, which is what keeps the
 blocks and the region scoping them the same box (OB8). Boxing an area on the canvas confirms every proposal
 inside it, and a box holding none places a destroyable on that footprint — which is how a goal the detector
-missed, or one on a map with no scan at all, is authored. A hand-placed goal floats over the column under it
+missed, or one on a map with no scan at all, is authored. A hand-placed goal stands over the column under it
 by the world-export stamper's own rule, so one described here and one built from a plan stand at the same
 height over the same terrain.
 

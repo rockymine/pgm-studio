@@ -47,8 +47,8 @@ public static class CoreAuthoring
         public int Size => CoreCasing.Of(Lava, LavaHeight, OpenTop).Size;
         public int Height => CoreCasing.Of(Lava, LavaHeight, OpenTop).Height;
 
-        /// <summary>How many blocks players must dig under the casing before its lava can leak (DC2).</summary>
-        public int DigDepth => CoreDig.Depth(Leak, Over);
+        /// <summary>The dig the casing step reads out, where the core states <c>over</c>.</summary>
+        public int? DigDepth => At is null ? CoreDig.Depth(Leak, Over) : null;
     }
 
     public static List<Core> ParseCores(JsonObject intent) =>

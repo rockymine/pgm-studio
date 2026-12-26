@@ -5,24 +5,14 @@ using PgmStudio.Intent;
 
 namespace PgmStudio.Pgm.Authoring;
 
-/// <summary>
-/// Set one of a play piece's settings by its id: a goal's name or structure, a wool's colour, a spawn's facing, a
-/// control point's shape and how it is taken, and which of a piece's stamps run (<see cref="StampSwitches"/>).
-///
-/// <para><b>What a unit shares, every image takes.</b> A goal's design, material, lava, float and leak are the
-/// same goal for every team, so setting one sets it on every image of the unit unless <c>alone</c>; a name and a
-/// colour belong to the team the image is for, so they are set on the named image only. A control point's shape,
-/// points, capture time and capture mode are the point's on every image, and its name the named image's. A spawn's facing turns
-/// every image as a turn does. A value stating nothing puts the setting back to its default.</para>
-/// </summary>
-/// <summary>What a setting becomes: text for a name, a colour, a design or a material, a whole number for the
-/// rest, a flag for whether a core is open; none of the three puts the setting back to its default.</summary>
-public readonly record struct PieceValue(string? Text = null, int? Number = null, bool? Flag = null)
+/// <summary>What a setting becomes: text, a whole number, a flag or a height; none of them is the default.</summary>
+public readonly record struct PieceValue(string? Text = null, int? Number = null, bool? Flag = null, Height? Height = null)
 {
     /// <summary>Whether the value states nothing.</summary>
-    public bool IsDefault => Text is null && Number is null && Flag is null;
+    public bool IsDefault => Text is null && Number is null && Flag is null && Height is null;
 }
 
+/// <summary>Sets one of a play piece's settings by its id, on every image of its unit where they share it.</summary>
 public static class PlayPieceSettings
 {
     /// <summary>Sets the setting <paramref name="key"/> of the piece <paramref name="id"/>.</summary>
@@ -62,13 +52,13 @@ public static class PlayPieceSettings
                 PieceSettings.Materials when stated is null => goal => goal with { Materials = ObjectiveDefaults.Materials },
                 PieceSettings.Materials when DestroyableMaterials.All.Contains(Text(stated)) =>
                     goal => goal with { Materials = Text(stated) },
-                PieceSettings.Height when Blocks(stated, ObjectiveDefaults.DestroyableFloat) is { } air =>
-                    goal => goal with { Height = new Height.Area(air), Box = null },
+                PieceSettings.Height when Raised(stated, ObjectiveDefaults.DestroyableOver) is { } height =>
+                    goal => goal with { Height = height, Box = null },
                 _ => null,
             };
             if (set is null)
                 return key is PieceSettings.Style or PieceSettings.Materials or PieceSettings.Height
-                    ? Unreadable(key, key == PieceSettings.Height ? $"a number of blocks from 0 to {ObjectiveDefaults.MaxGoalHeight}" : "one the vocabulary names")
+                    ? Unreadable(key, key == PieceSettings.Height ? HeightTakes : "one the vocabulary names")
                     : NotOf(key, "a destroyable");
             return (intent with { Destroyables = Unit(goals, goalAt, goal => goal.Stamp, alone, set) }, Findings.None);
         }
@@ -86,15 +76,16 @@ public static class PlayPieceSettings
                     ObjectiveDefaults.MaxCoreLavaHeight) is { } height => core => core with { LavaHeight = height, Box = null },
                 PieceSettings.OpenTop when stated is null || stated.Value.Flag is not null =>
                     core => core with { OpenTop = stated?.Flag is true, Box = null },
-                PieceSettings.Height when Blocks(stated, ObjectiveDefaults.CoreFloat) is { } air =>
-                    core => core with { Height = new Height.Area(air), Box = null },
+                PieceSettings.Height when Raised(stated, ObjectiveDefaults.CoreOver) is { } height =>
+                    core => core with { Height = height, Box = null },
                 PieceSettings.Leak when Blocks(stated, ObjectiveDefaults.CoreLeak) is { } leak => core => core with { Leak = leak },
                 _ => null,
             };
             if (set is null)
                 return key is PieceSettings.Lava or PieceSettings.LavaHeight or PieceSettings.OpenTop
                            or PieceSettings.Height or PieceSettings.Leak
-                    ? Unreadable(key, key == PieceSettings.OpenTop ? "true or false" : "a number in its range")
+                    ? Unreadable(key, key == PieceSettings.OpenTop ? "true or false"
+                        : key == PieceSettings.Height ? HeightTakes : "a number in its range")
                     : NotOf(key, "a core");
             return (intent with { Cores = Unit(cores, coreAt, core => core.Stamp, alone, set) }, Findings.None);
         }
@@ -200,6 +191,17 @@ public static class PlayPieceSettings
     private static string Text(PieceValue? value) => value?.Text?.Trim() ?? "";
 
     private static int? Blocks(PieceValue? value, int fallback) => Ranged(value, fallback, 0, ObjectiveDefaults.MaxGoalHeight);
+
+    private static readonly string HeightTakes =
+        $"a height, over 0 to {ObjectiveDefaults.MaxGoalHeight} or at 0 to {CourseSet.Height - 1}";
+
+    private static Height? Raised(PieceValue? value, int fallback) => value is null ? new Height.Area(fallback)
+        : value.Value.Height switch
+        {
+            Height.Area area when area.Difference >= 0 && area.Difference <= ObjectiveDefaults.MaxGoalHeight => area,
+            Height.Absolute absolute when absolute.Y is >= 0 and < CourseSet.Height => absolute,
+            _ => null,
+        };
 
     private static int? Ranged(PieceValue? value, int fallback, int min, int max) =>
         value is null ? fallback

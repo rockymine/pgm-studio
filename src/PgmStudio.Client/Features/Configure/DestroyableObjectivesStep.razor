@@ -104,10 +104,10 @@
               </div>
             </Field>
 
-            <Field Label="Height" Unit="blocks" Note="Air left under the monument.">
+            <Field Label="Height" Unit="@(sel.At is null ? "blocks" : "course")" Note="@(sel.At is null ? "Air left under the monument." : "Where its lowest block stands.")">
               <ChildContent>
                 <div class="ctrl-row">
-                  <CoordField Prefix="▲"><NumberField Value="sel.Over" ValueChanged="@(v => SetHeight(sel, v))" Min="0" Max="16" Step="1" CssClass="coord-input" /></CoordField>
+                  <CoordField Prefix="▲"><NumberField Value="sel.At ?? sel.Over" ValueChanged="@(v => SetHeight(sel, v))" Min="0" Max="@(sel.At is null ? 16 : 255)" Step="1" CssClass="coord-input" /></CoordField>
                 </div>
               </ChildContent>
             </Field>

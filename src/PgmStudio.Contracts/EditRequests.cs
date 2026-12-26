@@ -349,22 +349,20 @@ public sealed record RoomDoorsDto(List<PieceDoor> Doors, bool Stated);
 public sealed record RoomInteriorDto(
     int[] Corner, int[] Floor, int[] Pad, List<int[]> Chests, List<int[]> Monuments, int Seated, bool Stated);
 
-/// <summary>One setting of a play piece — the body of <c>PATCH /map/{slug}/intent/pieces/{id}/settings</c>: a
-/// goal's name, design, material, lava, float or leak, a wool's colour, or a spawn's facing.</summary>
+/// <summary>One setting of a play piece; a body stating no value puts it back to its default.</summary>
 /// <param name="Key">Which setting.</param>
 /// <param name="Text">What a name, a colour, a design or a material becomes.</param>
-/// <param name="Number">What a float, a leak or a lava size becomes, or the quarter turns clockwise a facing
-/// turns.</param>
-/// <param name="Flag">Whether a core's lava is open to its rim, for <c>openTop</c>.</param>
-/// <param name="Alone">Set it on the named image only, where it is one every image of the unit shares.</param>
-/// <remarks>A body stating none of <c>text</c>, <c>number</c> and <c>flag</c> puts the setting back to its
-/// default.</remarks>
+/// <param name="Number">A leak, a lava size, or quarter turns clockwise for a facing.</param>
+/// <param name="Flag">Whether a core's lava is open to its rim.</param>
+/// <param name="Alone">Set it on the named image only.</param>
+/// <param name="Height">How high a goal stands, for <c>height</c>.</param>
 public sealed record PieceSettingRequest(
     [property: WordSet(typeof(PieceSettings))] string Key,
     string? Text = null,
     int? Number = null,
     bool? Flag = null,
-    bool Alone = false);
+    bool Alone = false,
+    GoalHeightDto? Height = null);
 
 /// <summary>What <c>POST /map/{slug}/places/{id}/shape</c> takes: where in the layout the place is drawn.</summary>
 /// <param name="Layer">The layer the shape is drawn on, the first where absent.</param>

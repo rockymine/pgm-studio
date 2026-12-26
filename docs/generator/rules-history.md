@@ -1020,7 +1020,7 @@ between its two exits rather than at one of them.
     replaces them with presets, as a destroyable already had: the **lava's footprint** (2–5), its **height**
     in courses (2–5), and **capped or open**. The obsidian follows, so the contradiction is unrepresentable
     and `DC1`'s dominant 5×5×5 is what the default interior implies. One consequence is worth recording:
-    the tallest core the offer builds is `MaxFloat + 7 − 1 = 18` against a ceiling standing 20 over the
+    the tallest core the offer builds is `MaxOver + 7 − 1 = 18` against a ceiling standing 20 over the
     ground, so **`OB23` can no longer be reached by any goal the studio states**. The rule stays — the
     numbers it reads are the author's and may move — but nothing today can trip it.
 

@@ -25,7 +25,7 @@ public static class StampSwitches
     /// <summary>A destroyable's or a core's say in the pickaxe the kit carries.</summary>
     public const string KitPairing = "kitPairing";
 
-    /// <summary>The check that a destroyable or a core floats its float over the ground and has ground at y 0.</summary>
+    /// <summary>The check that a destroyable or a core stands its height over the ground and has ground at y 0.</summary>
     public const string FloatCheck = "floatCheck";
 
     /// <summary>Every switch, in the order a rail offers them.</summary>

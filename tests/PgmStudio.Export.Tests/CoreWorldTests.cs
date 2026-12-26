@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Build.Builder;
 using System.Text.Json;
 using PgmStudio.Build;
@@ -113,6 +114,15 @@ public sealed class CoreWorldTests
     }
 
     [Test]
+    public async Task A_core_at_a_course_has_no_chest_under_it()
+    {
+        var (world, _) = Build(Marker with { Height = new Height.Absolute(13) });
+
+        await Assert.That(world.GetBlock(15, 12, 0).Id).IsNotEqualTo(Blocks.Chest);
+        await Assert.That(world.GetBlock(15, 13, 0).Id).IsEqualTo(Blocks.Obsidian);
+    }
+
+    [Test]
     public async Task Every_cores_region_contains_its_casing_and_its_lava()
     {
         var (world, standing) = Build(Marker);
@@ -190,7 +200,7 @@ public sealed class CoreWorldTests
         await Assert.That(core.Size).IsEqualTo(5);
         await Assert.That(core.CasingHeight).IsEqualTo(5);
         await Assert.That(core.Shell).IsEqualTo(ObjectiveDefaults.CoreShell);
-        await Assert.That(core.Height.OverGround).IsEqualTo(ObjectiveDefaults.CoreFloat);
+        await Assert.That(core.Height.OverGround).IsEqualTo(ObjectiveDefaults.CoreOver);
         await Assert.That(core.Leak).IsEqualTo(ObjectiveDefaults.CoreLeak);
     }
 
@@ -204,6 +214,6 @@ public sealed class CoreWorldTests
 
         await Assert.That(destroyable.Style).IsEqualTo(DestroyableStyles.Slug(ObjectiveDefaults.Style));
         await Assert.That(destroyable.Materials).IsEqualTo(ObjectiveDefaults.Materials);
-        await Assert.That(destroyable.Height.OverGround).IsEqualTo(ObjectiveDefaults.DestroyableFloat);
+        await Assert.That(destroyable.Height.OverGround).IsEqualTo(ObjectiveDefaults.DestroyableOver);
     }
 }

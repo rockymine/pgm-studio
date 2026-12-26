@@ -44,9 +44,18 @@
                 <div class="field-value">@sel.Size×@sel.Size×@sel.Height of obsidian around @sel.Lava×@sel.Lava×@sel.LavaHeight of lava.</div>
               </ChildContent>
             </Field>
-            <Field Label="Height" Unit="blocks" Note="Air left under the casing.">
-              <div class="field-value">@sel.Over</div>
-            </Field>
+            @if (sel.At is { } course)
+            {
+              <Field Label="Height" Unit="course" Note="Where its lowest block stands.">
+                <div class="field-value">@course</div>
+              </Field>
+            }
+            else
+            {
+              <Field Label="Height" Unit="blocks" Note="Air left under the casing.">
+                <div class="field-value">@sel.Over</div>
+              </Field>
+            }
 
             <Field Label="Region">
               <ChildContent>
@@ -64,7 +73,10 @@
             <Field Label="Leak" Unit="blocks" Note="How far the lava falls before the core counts as leaked.">
               <NumberField Min="0" Max="64" Value="sel.Leak" ValueChanged="@(value => SetLeak(sel, (int)value))" />
             </Field>
-            <Readout>@DigReadout(sel)</Readout>
+            @if (sel.DigDepth is { } depth)
+            {
+              <Readout>@DigReadout(depth)</Readout>
+            }
 
           </div>
         </Section>

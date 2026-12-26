@@ -32,7 +32,7 @@ public partial class DestroyableObjectivesStep
     protected override async Task<List<D.Destroyable>> AskAsync(string route)
     {
         var suggestions = await Http.GetFromJsonAsync<DestroyableSuggestionsDto>(route);
-        if (suggestions?.Defaults is { } d) defaults = new D.Defaults(d.Style, d.Materials, d.Height.Over, d.StyleOptions, d.MaterialOptions);
+        if (suggestions?.Defaults is { } d) defaults = new D.Defaults(d.Style, d.Materials, d.Height.Over ?? 0, d.StyleOptions, d.MaterialOptions);
         return [.. (suggestions?.Destroyables ?? []).Select(proposal => new D.Destroyable
         {
             Volume = new BlockCuboid(proposal.Box.MinX, proposal.Box.MinY, proposal.Box.MinZ,
@@ -81,5 +81,10 @@ public partial class DestroyableObjectivesStep
 
     private void SetMaterials(D.Destroyable goal, string materials) { goal.Materials = materials; Write(); }
 
-    private void SetHeight(D.Destroyable goal, double blocks) { goal.Over = (int)blocks; Write(); }
+    private void SetHeight(D.Destroyable goal, double stated)
+    {
+        if (goal.At is null) goal.Over = (int)stated;
+        else goal.At = (int)stated;
+        Write();
+    }
 }

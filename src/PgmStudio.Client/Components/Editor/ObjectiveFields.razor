@@ -77,12 +77,23 @@
     <Select Slim="false" Options="DestroyableMaterialOptions" Value="@DestroyableMaterials"
             ValueChanged="@(value => SetText(PieceSettings.Materials, value, Vocabulary.Destroyable.Materials))" />
   </Field>
-  <Field Label="Height" Unit="blocks" Note="Air left under the monument.">
-    <ChildContent>
-      <NumberField Min="0" Max="64" Value="DestroyableHeight"
-                   ValueChanged="@(value => SetNumber(PieceSettings.Height, (int)value, Vocabulary.Destroyable.Height.Over))" />
-    </ChildContent>
-  </Field>
+  @if (Values.At is { } course)
+  {
+    <Field Label="Height" Unit="course" Note="Where its lowest block stands.">
+      <ChildContent>
+        <NumberField Min="0" Max="255" Value="course" ValueChanged="@(value => SetAt((int)value))" />
+      </ChildContent>
+    </Field>
+  }
+  else
+  {
+    <Field Label="Height" Unit="blocks" Note="Air left under the monument.">
+      <ChildContent>
+        <NumberField Min="0" Max="64" Value="DestroyableHeight"
+                     ValueChanged="@(value => SetOver((int)value, Vocabulary.Destroyable.Height.Over ?? 0))" />
+      </ChildContent>
+    </Field>
+  }
 }
 else if (Kind == "core")
 {
@@ -107,17 +118,31 @@ else if (Kind == "core")
     </div>
   </Field>
   <Readout>@CoreCasingReadout</Readout>
-  <Field Label="Height" Unit="blocks" Note="Air left under the casing.">
-    <ChildContent>
-      <NumberField Min="0" Max="64" Value="CoreHeight"
-                   ValueChanged="@(value => SetNumber(PieceSettings.Height, (int)value, Vocabulary.Core.Height.Over))" />
-    </ChildContent>
-  </Field>
+  @if (Values.At is { } course)
+  {
+    <Field Label="Height" Unit="course" Note="Where its lowest block stands.">
+      <ChildContent>
+        <NumberField Min="0" Max="255" Value="course" ValueChanged="@(value => SetAt((int)value))" />
+      </ChildContent>
+    </Field>
+  }
+  else
+  {
+    <Field Label="Height" Unit="blocks" Note="Air left under the casing.">
+      <ChildContent>
+        <NumberField Min="0" Max="64" Value="CoreHeight"
+                     ValueChanged="@(value => SetOver((int)value, Vocabulary.Core.Height.Over ?? 0))" />
+      </ChildContent>
+    </Field>
+  }
   <Field Label="Leak" Unit="blocks" Note="How far the lava falls before the core counts as leaked.">
     <ChildContent>
       <NumberField Min="0" Max="64" Value="CoreLeak"
                    ValueChanged="@(value => SetNumber(PieceSettings.Leak, (int)value, Vocabulary.Core.Leak))" />
     </ChildContent>
   </Field>
-  <Readout>@CoreDigReadout</Readout>
+  @if (Values.At is null)
+  {
+    <Readout>@CoreDigReadout</Readout>
+  }
 }

@@ -62,7 +62,7 @@ public partial class SketchTool
                 else
                     pieceSettings = new ObjectiveFieldValues(
                         Text(entry, "name"), Text(entry, "color"), Text(entry, "style"), Text(entry, "materials"),
-                        Over(entry), Number(entry, "lava"), Number(entry, "lavaHeight"),
+                        Height(entry, "over"), Height(entry, "at"), Number(entry, "lava"), Number(entry, "lavaHeight"),
                         entry.TryGetProperty("openTop", out var open) && open.ValueKind == JsonValueKind.True,
                         Number(entry, "leak"), Text(entry, "shape"), Number(entry, "points"),
                         Seconds(Text(entry, "captureTime")), Text(entry, "captureMode"));
@@ -79,8 +79,8 @@ public partial class SketchTool
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
         && value.GetString() is { Length: > 0 } text ? text : null;
 
-    private static int? Over(JsonElement entry) =>
-        entry.TryGetProperty("height", out var height) && height.ValueKind == JsonValueKind.Object ? Number(height, "over") : null;
+    private static int? Height(JsonElement entry, string member) =>
+        entry.TryGetProperty("height", out var height) && height.ValueKind == JsonValueKind.Object ? Number(height, member) : null;
 
     private static int? Number(JsonElement entry, string key) =>
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number
@@ -101,7 +101,7 @@ public partial class SketchTool
         try
         {
             response = await Http.PatchAsJsonAsync($"api/map/{Slug}/intent/pieces/{Uri.EscapeDataString(piece.Id)}/settings",
-                new PieceSettingRequest(key, value as string, value as int?, value as bool?));
+                new PieceSettingRequest(key, value as string, value as int?, value as bool?, Height: value as GoalHeightDto));
         }
         finally
         {

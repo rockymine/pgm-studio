@@ -70,7 +70,7 @@ public sealed class IntentCheckTests
     [Test]
     public async Task A_goal_the_map_cannot_build_is_named_once_on_its_authored_image()
     {
-        var bad = new DestroyableIntent { Style = "spire", Height = new Height.Area(ObjectiveDefaults.MaxFloat + 1) };
+        var bad = new DestroyableIntent { Style = "spire", Height = new Height.Area(ObjectiveDefaults.MaxOver + 1) };
         var core = new CoreIntent { Lava = ObjectiveDefaults.MaxCoreLava + 1, LavaHeight = ObjectiveDefaults.MinCoreLavaHeight - 1 };
         var intent = Clean() with
         {
@@ -199,8 +199,8 @@ public sealed class IntentCheckTests
             Cores = [new CoreIntent { Id = "core-1", Stamp = Stamp("core", 0), Height = new Height.Area(blocks) }],
         };
 
-        await Assert.That(Rules(Checked(Floating(ObjectiveDefaults.MaxFloat)))).DoesNotContain(ObjectiveRules.FloatCap);
-        var over = Checked(Floating(ObjectiveDefaults.MaxFloat + 1));
+        await Assert.That(Rules(Checked(Floating(ObjectiveDefaults.MaxOver)))).DoesNotContain(ObjectiveRules.FloatCap);
+        var over = Checked(Floating(ObjectiveDefaults.MaxOver + 1));
         await Assert.That(over.Where(finding => finding.Rule == ObjectiveRules.FloatCap).SelectMany(finding => finding.Subjects ?? []))
             .IsEquivalentTo(new[] { "monument-1", "core-1" });
     }

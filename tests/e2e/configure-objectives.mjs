@@ -26,7 +26,7 @@ function core(owner) {
   return {
     owner, name: "Probe Core",
     anchor: { x: 42.5, y: 14, z: 42.5 },
-    size: 5, height: 5, shell: 1, float: 6, leak: 9, openTop: false,
+    size: 5, shell: 1, height: { over: 6 }, leak: 9, openTop: false,
     box: CASING,
   };
 }
@@ -106,7 +106,7 @@ await page.waitForSelector(".workspace", { timeout: 20000 });
 const casing = await page.textContent(".workspace");
 checks.add("the Casing step shows the region it will export",
            casing.includes(`${CASING.minX}, ${CASING.minY}, ${CASING.minZ}`));
-// leak 9 over float 6 — four blocks of digging (DC2), stated rather than left to arithmetic. The lava
+// leak 9 over a height of 6: four blocks of digging (DC2), stated rather than left to arithmetic. The lava
 // free-falls to the first air cell over the terrain and PGM tests its centre, so a block resting exactly at
 // the leak level is half a block too high and the core leaks one course lower than the number reads.
 checks.add("the dig depth is spelled out", /digging 4 blocks/.test(casing));
@@ -210,6 +210,21 @@ const copiedBoxes = scoreRows.filter(row => row.includes("Copy")).length;
 checks.add("the stored score box is listed with the other team's copy", drawnBoxes === 1 && copiedBoxes === 1,
            JSON.stringify(scoreRows));
 checks.add("the Score phase raised nothing", featureFaults().length === 0, featureFaults().join(" | "));
+
+// ── a goal stated at a course ───────────────────────────────────────────────────────────────────────
+checks.section("a monument stated at a course shows it, and a new one is kept");
+
+await arrange({ wools: [], destroyables: [{ owner, name: "Probe Monument", anchor: { x: 42.5, y: 14, z: 42.5 }, height: { at: 14 } }] });
+await openPhase("Monuments", { canvas: true });
+const courseBox = page.locator(".field:has-text('Height') input");
+checks.add("the Height field shows the course", await courseBox.inputValue() === "14", await courseBox.inputValue());
+const stored = page.waitForResponse(r => r.url().includes("/intent") && r.request().method() === "PUT", { timeout: 20000 });
+await courseBox.fill("16");
+await courseBox.blur();
+await stored;
+const held = (await api(`/map/${seed.mapSlug}/intent`)).destroyables[0].height;
+checks.add("a new course is stored as a course", held.at === 16 && held.over === undefined, JSON.stringify(held));
+checks.add("the Monuments phase raised nothing", featureFaults().length === 0, featureFaults().join(" | "));
 
 // Put the seed map back the way the other specs expect it.
 await api(`/map/${seed.mapSlug}/intent`, { method: "PUT", body: intent });

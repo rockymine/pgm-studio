@@ -22,22 +22,11 @@ public sealed record ConfigureStateDto(
     [property: JsonPropertyName("symmetry_status")] string SymmetryStatus,
     [property: JsonPropertyName("configure_complete")] bool ConfigureComplete);
 
-/// <summary>
-/// What an objective marker may be, and what each optional field is worth when the author leaves it unsaid
-/// (<c>GET /objectives/vocabulary</c>).
-///
-/// <para>Served rather than duplicated on the client, because an inspector has to show the <b>effective</b>
-/// value of every knob: a marker stores only what was changed, so an unset field must render as the number
-/// the compiler and the stamper will actually use. A copy of these on the far side of the wire is the drift
-/// this exists to prevent — a client offering float 4 while the stamper builds at 6 shows the author a
-/// structure at a height nothing asked for.</para>
-///
-/// <para>Map-independent: the same words hold on every map, so it is answered without one.</para>
-/// </summary>
-/// <param name="Destroyable">What a DTM goal may be made of, and what an unauthored one is.</param>
-/// <param name="Core">What a DTC goal may be made of, and what an unauthored one is.</param>
-/// <param name="Wool">Which dyes a CTW goal may be, and what an unstated one becomes.</param>
-/// <param name="ControlPoint">How a control point may be laid and taken, and what an unauthored one is.</param>
+/// <summary>What an objective marker may be, and what each unstated field is worth.</summary>
+/// <param name="Destroyable">The words and defaults of a destroyable.</param>
+/// <param name="Core">The words and defaults of a core.</param>
+/// <param name="Wool">The dyes a wool may be.</param>
+/// <param name="ControlPoint">The words and defaults of a control point.</param>
 public sealed record ObjectiveVocabularyDto(
     DestroyableVocabularyDto Destroyable,
     CoreVocabularyDto Core,
@@ -74,9 +63,12 @@ public sealed record DestroyableVocabularyDto(
     string Materials,
     GoalHeightDto Height);
 
-/// <summary>A goal's height over the ground under it.</summary>
+/// <summary>How high a goal stands: one of <c>over</c> or <c>at</c>.</summary>
 /// <param name="Over">Blocks of air between the ground and its underside.</param>
-public sealed record GoalHeightDto(int Over);
+/// <param name="At">The course of its lowest block.</param>
+public sealed record GoalHeightDto(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Over = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? At = null);
 
 /// <summary>What an unauthored core is.</summary>
 /// <param name="Lava">The lava's own footprint in blocks.</param>

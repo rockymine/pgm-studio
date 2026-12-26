@@ -784,7 +784,7 @@ public sealed record DestroyableIntent
 
     /// <summary>How high it stands: <c>over</c> the ground under it, or <c>at</c> a course with no plate or chest.</summary>
     [JsonConverter(typeof(GoalHeightJson))]
-    public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.DestroyableFloat);
+    public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.DestroyableOver);
 
     /// <summary>The volume its blocks stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
@@ -843,7 +843,7 @@ public sealed record CoreIntent
     [JsonIgnore] public int Shell => ObjectiveDefaults.CoreShell;
     /// <summary>How high the casing stands: <c>over</c> the ground under it, or <c>at</c> a course.</summary>
     [JsonConverter(typeof(GoalHeightJson))]
-    public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.CoreFloat);
+    public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.CoreOver);
 
     /// <summary>Blocks the lava must fall below the casing to leak.</summary>
     public int Leak { get; init; } = ObjectiveDefaults.CoreLeak;
@@ -851,8 +851,9 @@ public sealed record CoreIntent
     /// <summary>The volume its casing and lava stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
 
-    /// <summary>Blocks to dig under the core before lava can leak.</summary>
-    public int DigDepth => ObjectiveDefaults.DigDepth(Leak, Height.OverGround ?? 0);
+    /// <summary>Blocks to dig under the core; none for a core <c>at</c> a course.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? DigDepth => Height.OverGround is { } over ? ObjectiveDefaults.DigDepth(Leak, over) : null;
 }
 
 /// <summary>One capture point: a pad of ground a team owns by standing on it, fanned by its position.</summary>
@@ -1339,6 +1340,9 @@ public static class ObjectiveModes
 public sealed class GoalHeightJson : JsonConverter<Height>
 {
     private static readonly HeightJson Stored = new();
+
+    /// <inheritdoc/>
+    public override bool HandleNull => true;
 
     /// <inheritdoc/>
     public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>

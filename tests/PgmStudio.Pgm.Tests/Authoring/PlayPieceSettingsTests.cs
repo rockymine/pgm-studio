@@ -55,10 +55,30 @@ public sealed class PlayPieceSettingsTests
     [Test]
     public async Task Null_puts_a_setting_back_to_its_default()
     {
-        var (raised, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Number: 9));
+        var (raised, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Height: new Height.Area(9)));
         var (reset, _) = PlayPieceSettings.Apply(raised!, "core-red", PieceSettings.Height, default);
 
-        await Assert.That(reset!.Cores!.All(core => core.Height.OverGround == ObjectiveDefaults.CoreFloat)).IsTrue();
+        await Assert.That(reset!.Cores!.All(core => core.Height.OverGround == ObjectiveDefaults.CoreOver)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_goals_height_can_be_set_at_a_course_and_back_over_the_ground()
+    {
+        var (at, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Height: new Height.Absolute(20)));
+        var (moved, _) = PlayPieceSettings.Apply(at!, "core-red", PieceSettings.Height, new PieceValue(Height: new Height.Absolute(22)));
+        var (over, _) = PlayPieceSettings.Apply(moved!, "core-red", PieceSettings.Height, new PieceValue(Height: new Height.Area(3)));
+
+        await Assert.That(moved!.Cores!.All(core => core.Height == new Height.Absolute(22))).IsTrue();
+        await Assert.That(over!.Cores!.All(core => core.Height == new Height.Area(3))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_goals_height_stated_as_a_number_is_refused()
+    {
+        var (set, why) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Number: 9));
+
+        await Assert.That(set).IsNull();
+        await Assert.That(why.Single().Field).IsEqualTo("value");
     }
 
     [Test]

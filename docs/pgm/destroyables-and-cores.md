@@ -270,7 +270,7 @@ material(s)` plus a stamped structure — the cheapest objective in PGM, not the
 
 ## 5. The standard structures
 
-Both objectives **float above the terrain**, which is why no carving, void, or negative-space primitive is
+Both objectives **stand above the terrain**, which is why no carving, void, or negative-space primitive is
 needed. The gap below is what lets a core's lava fall, and what players dig through to extend it.
 
 **Every figure in this section is world-measured, not XML-measured** — see OB12 for why that distinction is
@@ -387,12 +387,12 @@ bigger monument may state a bigger one, and a pillar or a `block` is solid unles
    y=B     E E E
 ```
 
-### DT3 — float
+### DT3 — height over the ground
 
-The **generator** floats a destroyable 3–5 blocks; default `float = 4`, and a `pillar-1` floating alone is a
-normal output, not an error.
+The **generator** stands a destroyable 3–5 blocks over the ground; default `height: {"over": 4}`, and a `pillar-1` alone
+in the air is a normal output, not an error.
 
-**OB22 — and it floats no further than twelve** (author). The defaults are floors: enough that a goal reads as
+**OB22 — and it stands no further over the ground than twelve** (author). The defaults are floors: enough that a goal reads as
 a monument rather than as terrain, and that breaking it means committing to the climb. Nothing stated the
 other end, so a single authored number put a goal wherever it was typed — and a goal high enough to need a
 tower under it is reached by a build project rather than by a raid. The cap is read against the **stated**
@@ -444,14 +444,14 @@ minority style, so it is a **flag, not the default**:
 
 With `openTop = true` the cap layer is omitted and the lava rises to `y = B+4`, flush with the rim.
 
-### DC2 — float and leak are one knob
+### DC2 — height and leak are one knob
 
-`leak = 5` is the mode (104/255) and also PGM's default; 3 and 4 are close behind (62, 64). Measured float is
+`leak = 5` is the mode (104/255) and also PGM's default; 3 and 4 are close behind (62, 64). The measured air gap is
 bimodal: **27% of cores rest directly on a solid floor** (no gap at all — the lava must spread or players
 breach the floor), and the rest cluster at 2–7 blocks of air.
 
-With the core floating `F` blocks above the surface and leak level `L`, escaping lava free-falls to the first
-air cell over the terrain, which the float puts at `y = B − F`. By OB2 the core leaks at `y ≤ B − L − 1` —
+With the core `F` blocks above the surface and leak level `L`, escaping lava free-falls to the first
+air cell over the terrain, which puts it at `y = B − F`. By OB2 the core leaks at `y ≤ B − L − 1` —
 one course lower than the leak level reads, because the region is tested against the lava block's own centre.
 Therefore:
 
@@ -459,7 +459,7 @@ Therefore:
 
 `L < F` leaks on its own the moment the casing is breached; `L ≥ F` makes digging part of the capture — and
 `L = F` is the case the `+ 1` decides, costing exactly the one course the block centre does. Both are
-legitimate and both occur; the author picks. **Defaults: `float = 6`, `leak = 5`** — no dig, matching the
+legitimate and both occur; the author picks. **Defaults: `height: {"over": 6}`, `leak = 5`** — no dig, matching the
 corpus centre, which is why the correction was invisible for as long as it stood: both readings answer 0 at
 the shipped pair and part company only where an author states their own. The two mean nothing apart, and the
 game settings carry both on every core, an unstated one at its default, so no check raises `DC2` until the reader asks it (PG47).
@@ -519,7 +519,7 @@ DC3 counts the blocks of material: more than 3 of obsidian are built in ender st
 
 **A monument with `height: {"at": y}` stands on or in the ground, at that course.** The box runs from `y` to
 `y + height - 1` whatever the ground there is. The stamper lays the structure over whatever ground is inside the
-box, and lays no bedrock plate and no defence chest, which would stand inside the box.
+box, and lays no bedrock plate and no defence chest, which would stand inside the box. A core stated `at` a course lays no chest either, and states no dig depth, since the ground under it is not what it was placed by.
 
 **The float check (`OB37`) and the plate check (`ST6`) ask only a monument stated `over`.** The void rule (`EZ3`)
 asks both, and the region is the box the stamper filled (OB8).
@@ -654,7 +654,7 @@ plan does not have: it comes
 from the terrain the rasterizer produced, after the modifier stack. So the criterion `goal under ceiling` asks it of the built map, of the highest
 block of the goal's body. It is a **complaint**, not a refusal: blocks above the line can still be broken, so nothing is
 unwinnable; what is wrong is a goal contested from ground nobody may build up to reach. Under a measured ceiling it takes both knobs to
-get there — at the most a goal may float (OB22), only a structure taller than the clearance leaves can top out
+get there — at the most a goal may stand over the ground (OB22), only a structure taller than the clearance leaves can top out
 over the ceiling, which in practice means a tall core casing rather than a destroyable.
 
 **EZ3 and OB30 — a goal may stand almost anywhere, and there are exactly three places it may not.** A destroyable and

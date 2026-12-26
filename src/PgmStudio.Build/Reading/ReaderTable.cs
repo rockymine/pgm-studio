@@ -203,7 +203,7 @@ public static class ReaderTable
         new Piece(core.Stamp, new Placement(GoalFrame(map, core.Stamp, FootprintOf(core)), core.Height),
             Settings: new CoreSettings(core.Size, core.CasingHeight, core.Shell, core.OpenTop, core.Layer)));
 
-    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? []).Where(core => StampSwitches.On(core.StampsOff, StampSwitches.Loot))
+    private static IEnumerable<Piece> CoreChests(ReadMap map) => (map.Intent.Cores ?? []).Where(core => core.Height.OverGround is not null && StampSwitches.On(core.StampsOff, StampSwitches.Loot))
         .Select(core => DefenceChest(map, core.Stamp, FootprintOf(core), core.Layer));
 
     private static IEnumerable<Piece> ControlPoints(ReadMap map) => (map.Intent.ControlPoints ?? []).Select(point =>

@@ -61,7 +61,7 @@ public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
             new DestroyableDefaultsDto(
                 DestroyableStyles.Slug(ObjectiveDefaults.Style),
                 ObjectiveDefaults.Materials,
-                new GoalHeightDto(ObjectiveDefaults.DestroyableFloat),
+                new GoalHeightDto(ObjectiveDefaults.DestroyableOver),
                 DestroyableStyles.All,
                 DestroyableMaterials.All),
             [.. destroyables.Select(d => new DestroyableSuggestionDto(

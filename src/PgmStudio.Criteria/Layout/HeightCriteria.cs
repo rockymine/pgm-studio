@@ -14,7 +14,7 @@ public static class HeightCriteria
     /// <summary>A monument or core is raised at most 12 blocks over the ground.</summary>
     public static readonly Criterion GoalNotRaisedTooHigh = Criterion.Complaint("goal not raised too high", CriteriaGroups.Goals,
         "A monument or core is raised at most 12 blocks over the ground.", Subject.Region(LayoutRoles.GoalBody), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Column, MeasureValue.Least),
-        Limit.Most("height", ObjectiveDefaults.MaxFloat, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.FloatCap };
+        Limit.Most("height", ObjectiveDefaults.MaxOver, MeasureUnit.Blocks)) with { Alias = ObjectiveRules.FloatCap };
 
     /// <summary>The door of a house leaves 2 blocks of height to walk through.</summary>
     public static readonly Criterion DoorHighEnough = Criterion.Complaint("door high enough", CriteriaGroups.Pieces,

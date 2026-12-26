@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Text.Json;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -117,5 +118,26 @@ public sealed class CoreIntentWireTests
 
         await Assert.That(intent.Wools!.Single().Color).IsEqualTo("blue");
         await Assert.That(intent.Cores!.Single().Owner).IsEqualTo("blue");
+    }
+
+    [Test]
+    [Arguments("null")]
+    [Arguments("""{ "over": 2.5 }""")]
+    [Arguments("""{ "over": "3" }""")]
+    [Arguments("""{ "at": null }""")]
+    public async Task A_height_that_is_not_one_is_refused_where_it_is_read(string height)
+    {
+        var body = $$"""{ "cores": [ { "owner": "blue", "height": {{height}} } ] }""";
+
+        await Assert.That(() => JsonSerializer.Deserialize<MapIntent>(body, Web)).Throws<JsonException>();
+    }
+
+    [Test]
+    public async Task A_core_at_a_course_states_no_dig_depth()
+    {
+        var core = new CoreIntent { Height = new Height.Absolute(17) };
+
+        await Assert.That(core.DigDepth).IsNull();
+        await Assert.That(JsonSerializer.Serialize(core, Web)).DoesNotContain("digDepth");
     }
 }

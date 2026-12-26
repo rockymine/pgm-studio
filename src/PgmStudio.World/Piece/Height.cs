@@ -43,12 +43,17 @@ public sealed class HeightJson : JsonConverter<Height>
         if (node.Count != 1) throw new JsonException($"a height states one of '{Over}', '{Each}' or '{At}'");
         return node.Single() switch
         {
-            ({ } name, { } value) when name == Over => new Height.Area(value.GetValue<int>()),
-            ({ } name, { } value) when name == Each => new Height.Local(value.GetValue<int>()),
-            ({ } name, { } value) when name == At => new Height.Absolute(value.GetValue<int>()),
+            ({ } name, var value) when name == Over => new Height.Area(Whole(name, value)),
+            ({ } name, var value) when name == Each => new Height.Local(Whole(name, value)),
+            ({ } name, var value) when name == At => new Height.Absolute(Whole(name, value)),
             var (name, _) => throw new JsonException($"'{name}' is not '{Over}', '{Each}' or '{At}'"),
         };
     }
+
+    private static int Whole(string name, JsonNode? value) =>
+        value is JsonValue stated && stated.TryGetValue<int>(out var blocks)
+            ? blocks
+            : throw new JsonException($"'{name}' is not a whole number");
 
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options)
