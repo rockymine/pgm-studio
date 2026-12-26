@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Reflection;
 using FastEndpoints;
+using PgmStudio.Contracts;
 
 namespace PgmStudio.Api.Endpoints;
 
@@ -12,13 +14,16 @@ public sealed class HealthEndpoint(IConfiguration configuration) : EndpointWitho
     private static readonly string? Commit = CommitOf(typeof(HealthEndpoint).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
+    private static readonly DateTimeOffset? Committed = DateOf(typeof(HealthEndpoint).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(entry => entry.Key == "CommitDate")?.Value);
+
     public override void Configure()
     {
         Get("/health");
     }
 
     public override Task HandleAsync(CancellationToken ct)
-        => Send.OkAsync(new HealthResponse { Commit = Commit, Deploy = Says() }, ct);
+        => Send.OkAsync(new HealthResponse { Commit = Commit, Committed = Committed, Deploy = Says() }, ct);
 
     private static string? CommitOf(string? version)
     {
@@ -26,25 +31,12 @@ public sealed class HealthEndpoint(IConfiguration configuration) : EndpointWitho
         return commit[..Math.Min(commit.Length, 12)];
     }
 
+    private static DateTimeOffset? DateOf(string? stamped) =>
+        DateTimeOffset.TryParse(stamped, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+
     private string? Says()
     {
         try { return File.ReadAllText(configuration["Deploy:Says"] ?? DefaultSays).Trim(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
-}
-
-/// <summary>What a liveness probe reads: that something answered, and that it was this something.</summary>
-public sealed class HealthResponse
-{
-    /// <summary>Always <c>ok</c>.</summary>
-    public string Status { get; init; } = "ok";
-
-    /// <summary>Which service answered.</summary>
-    public string Service { get; init; } = "pgm-studio";
-
-    /// <summary>The first twelve letters of the commit that was built, or null.</summary>
-    public string? Commit { get; init; }
-
-    /// <summary>What the last deploy said, with its time, or null off a deployed server.</summary>
-    public string? Deploy { get; init; }
 }
