@@ -170,7 +170,7 @@ const unasked = {
     ELLIPSE_POINTS: "asked with toRing", BEZIER_SAMPLES: "asked with toRing", ellipseToRing: "asked with toRing", radiiOf: "asked with toRing", sampleBezierEdge: "asked with toRing",
     SOLID_FOOTPRINTS: "held in solid-shape.test.js", SOLIDS_OF: "held in solid-shape.test.js", isSolid: "held in solid-shape.test.js",
     footprintOf: "held in solid-shape.test.js", asSolid: "C# changes no shape's kind", isAxisRect: "which grips the canvas draws",
-    ringCentroid: "C# takes no mean of corners",
+    ringCentroid: "C# takes no mean of corners", withVertices: "C# changes no outline's points",
   },
   slope: { surfacePlane: "the browser alone turns a slope into heights", surfaceHeights: "the browser alone turns a slope into heights" },
   stroke: { SMOOTH_SAMPLES: "asked with strokeCenterline", DEFAULT_WANDER_LENGTH: "asked with strokePath", MAX_WANDER: "asked with strokePath" },

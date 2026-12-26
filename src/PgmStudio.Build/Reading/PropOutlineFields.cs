@@ -22,7 +22,8 @@ public static class PropOutlineFields
         new FieldRow<StatedProp, string?>(Dressing, $"{Field}.type", "kind", DressingRules.UnreadableField, Severity.Refusal, new WordOf(Areas),
             stated => stated.Prop is FluidProp ? Outlined(stated).Select(at => new FieldPlace<string?>("outline.type", at.Outline.Type, at.Named, at.Subjects)) : []),
         .. OutlineFields.Rows<StatedProp>(
-            new OutlineUse(Dressing, Field, [OutlineKinds.Point, .. Areas], DressingRules.UnreadableField, DressingRules.UnreadableField, Severity.Refusal), Outlined),
+            new OutlineUse(Dressing, Field, [OutlineKinds.Point, .. Areas], DressingRules.UnreadableField, DressingRules.UnreadableField, Severity.Refusal,
+                [OutlineKinds.Point, OutlineKinds.Polygon]), Outlined),
     ];
 
     /// <summary>The first fault of a placement's outline, or null.</summary>
@@ -35,9 +36,7 @@ public static class PropOutlineFields
             return Said("outline", "is stated, and a channel is drawn along its `points`");
         if (prop is FluidProp { Shape: not FluidShape.Channel, Points.Count: > 0 } area)
             return Said("points", $"are stated, and a {area.Shape.ToString().ToLowerInvariant()} lies in its `outline`");
-        if (FieldCheck.Of(Rows, new StatedProp(prop, named)).FirstOrDefault() is { } fault) return fault;
-        return LiesInOutline(prop) && OutlineFields.Endless(OutlineOf(prop)!) is { } endless
-            ? Said($"outline.{endless}", "holds a number that is not finite") : null;
+        return FieldCheck.Of(Rows, new StatedProp(prop, named)).FirstOrDefault();
     }
 
     private static bool LiesInOutline(PlacedProp prop) => prop is FloraProp or FluidProp { Shape: not FluidShape.Channel };

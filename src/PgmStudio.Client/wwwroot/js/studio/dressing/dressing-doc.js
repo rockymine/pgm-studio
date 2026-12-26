@@ -9,7 +9,7 @@
  */
 
 import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
-import { toRing, translateShape } from "../geometry/shape.js";
+import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
 export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest", "cloud", "recipe"];
@@ -90,16 +90,7 @@ export function drawnPoints(prop) {
 /** The patch that gives a prop `points`, `was` the index each had before, or -1. */
 export function withDrawnPoints(prop, points, was = (at) => at) {
   if (isRoute(prop)) return { points };
-  const { controls, ...outline } = prop.outline;
-  const kept = {};
-  points.forEach(([x, z], at) => {
-    const handles = controls?.[was(at)];
-    if (!handles) return;
-    const [fromX, fromZ] = outline.vertices[was(at)];
-    kept[at] = Object.fromEntries(Object.entries(handles).filter(([, handle]) => handle)
-      .map(([side, handle]) => [side, [handle[0] + x - fromX, handle[1] + z - fromZ]]));
-  });
-  return { outline: { ...outline, vertices: points, ...(Object.keys(kept).length ? { controls: kept } : {}) } };
+  return { outline: withVertices(prop.outline, points, was) };
 }
 
 /** Whether a prop rests on the storey `layer` names. A prop naming no layer rests on the top surface and a

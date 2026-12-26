@@ -375,6 +375,7 @@ public sealed class DressingJsonTests
     [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2}}""", "outline.type")]
     [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0]]}}""", "outline.vertices")]
     [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[1e999,0],[9,9]]}}""", "outline.vertices")]
+    [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0,4],[9,9]]}}""", "outline.vertices")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"ellipse","center_x":4,"center_z":4}}""", "outline.radius")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"point","vertices":[[4,4]]}}""", "outline.type")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","points":[[0,0],[9,0],[9,9]]}""", "points")]

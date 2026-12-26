@@ -118,21 +118,3 @@ public static class ModifierModes
 
     public static readonly string[] All = [Lift, Cut];
 }
-
-/// <summary>The outlines a modifier's mask is drawn as.</summary>
-public static class MaskKinds
-{
-    /// <summary>A centre, two radii and a turn.</summary>
-    public const string Ellipse = "ellipse";
-
-    /// <summary>A closed outline of points, its depth measured from its rim inward.</summary>
-    public const string Polygon = "polygon";
-
-    /// <summary>All the ground there is, at full strength everywhere.</summary>
-    public const string Board = "board";
-
-    /// <summary>An open polyline of points and a width; its distance is measured from the line.</summary>
-    public const string Line = "line";
-
-    public static readonly string[] All = [Ellipse, Polygon, Board, Line];
-}

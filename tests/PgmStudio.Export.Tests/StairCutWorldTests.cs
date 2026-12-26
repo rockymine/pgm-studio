@@ -6,9 +6,9 @@ namespace PgmStudio.Export.Tests;
 
 public sealed class StairCutWorldTests
 {
-    private const string Hill = """{"id":"hill","op":"mound","rise":11,"mask":{"areas":[{"kind":"ellipse","at":[0,-14],"rx":16,"rz":16}],"mirror":false}}""";
+    private const string Hill = """{"id":"hill","op":"mound","rise":11,"mask":{"areas":[{"type":"ellipse","center_x":0, "center_z":-14,"radius":16}],"mirror":false}}""";
 
-    private const string Road = """{"id":"way","op":"road","grade":0.5,"shoulder":6,"mask":{"areas":[{"kind":"line","points":[[0,-30],[0,0]],"width":7}],"mirror":false}}""";
+    private const string Road = """{"id":"way","op":"road","grade":0.5,"shoulder":6,"mask":{"areas":[{"type":"polyline","vertices":[[0,-30],[0,0]],"radius":3.5}],"mirror":false}}""";
 
     private const string Stair = """{"id":"stair","type":"polygon","operation":"add","vertices":[[-2,-30],[3,-30],[3,0],[-2,0]],"floor":0,"height":14,"height_mode":"level","skirt":0,"anchor_heights":[4,4,10,10],"theme":"flags"}""";
 

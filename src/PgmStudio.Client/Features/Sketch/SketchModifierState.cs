@@ -58,8 +58,8 @@ public sealed record SketchModifierState(
     /// <summary>The dock tool that traces a new modifier of <paramref name="op"/>.</summary>
     public static string Tool(string op) => $"modifier:{op}";
 
-    /// <summary>Whether a traced area is an open line with a width rather than an outline.</summary>
-    public static bool IsLine(JsonObject area) => area["kind"]?.GetValue<string>() == MaskKinds.Line;
+    /// <summary>Whether a traced area is an open line with a width.</summary>
+    public static bool IsLine(JsonObject area) => area["type"]?.GetValue<string>() == OutlineKinds.Polyline;
 
     public static string Icon(string op) => op switch
     {

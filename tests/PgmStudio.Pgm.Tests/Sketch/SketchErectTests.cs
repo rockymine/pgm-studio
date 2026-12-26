@@ -33,7 +33,7 @@ public sealed class SketchErectTests
 
     private const string Hill = """
         { "id": "hill", "op": "mound", "rise": 9,
-          "mask": { "areas": [ { "kind": "ellipse", "at": [19, 19], "rx": 14, "rz": 14 } ], "mirror": false } }
+          "mask": { "areas": [ { "type": "ellipse", "center_x": 19, "center_z": 19, "radius": 14 } ], "mirror": false } }
         """;
 
     private static Dictionary<Column, int> Tops(string layoutJson)

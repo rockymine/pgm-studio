@@ -16,7 +16,9 @@ public sealed record OutlineAt(StatedOutline Outline, string Where, string Named
 /// <param name="UnknownKind">The rule a word it does not take cites.</param>
 /// <param name="DrawsNothing">The rule a missing or too small field cites.</param>
 /// <param name="TooSmall">The verdict on too few points or a radius of 0.</param>
-internal sealed record OutlineUse(string Document, string Field, IReadOnlyCollection<string> Kinds, string UnknownKind, string DrawsNothing, Severity TooSmall);
+/// <param name="Flat">The words whose points take no height.</param>
+internal sealed record OutlineUse(string Document, string Field, IReadOnlyCollection<string> Kinds, string UnknownKind, string DrawsNothing, Severity TooSmall,
+    IReadOnlyCollection<string>? Flat = null);
 
 /// <summary>The checked fields of a stated outline, for whatever is drawn with it.</summary>
 internal static class OutlineFields
@@ -28,7 +30,7 @@ internal static class OutlineFields
     /// <summary>The words drawn between four edges.</summary>
     public static readonly string[] Boxes = [OutlineKinds.Rectangle, ShapeKinds.Box];
 
-    /// <summary>The rows on how many numbers each point and handle has, checked before the rest.</summary>
+    /// <summary>The rows on the numbers of each point and handle, checked before the rest.</summary>
     public static IReadOnlyList<FieldRow<TDocument>> Paired<TDocument>(OutlineUse use, Func<TDocument, IEnumerable<OutlineAt>> outlines) =>
     [
         Of<TDocument, double?>(use, outlines, "vertices", "numbers in a point", use.DrawsNothing, new NumberIn("numbers", Least: 2),
@@ -38,6 +40,15 @@ internal static class OutlineFields
             outline => outline.Controls?.Values.SelectMany(at => new[] { at?.In, at?.Out }).OfType<double[]>()
                 .Select(handle => (double?)handle.Length).Where(length => length != 2).FirstOrDefault(),
             Severity.Refusal),
+        .. use.Flat is not { } flat ? [] : new[]
+        {
+            Of<TDocument, double?>(use, outlines, "vertices", "numbers in a flat point", use.DrawsNothing, new NumberIn("numbers", Most: 2),
+                outline => flat.Contains(outline.Type) ? outline.Vertices?.Select(point => (double?)(point?.Length ?? 0)).DefaultIfEmpty().Max() : null,
+                Severity.Refusal),
+        },
+        new FieldRow<TDocument, string?>(use.Document, use.Field, "numbers", use.DrawsNothing, Severity.Refusal, new FiniteNumbers(),
+            document => outlines(document).Select(at => (At: at, Field: Endless(at.Outline))).Where(at => at.Field is not null)
+                .Select(at => new FieldPlace<string?>($"{at.At.Where}.{at.Field}", at.Field, at.At.Named, at.At.Subjects))),
     ];
 
     /// <summary>Every checked field of an outline.</summary>
@@ -75,8 +86,7 @@ internal static class OutlineFields
         ];
     }
 
-    /// <summary>The first field of an outline that holds a number that is not finite, or null.</summary>
-    public static string? Endless(StatedOutline outline) => new (string Field, IEnumerable<double?> Numbers)[]
+    private static string? Endless(StatedOutline outline) => new (string Field, IEnumerable<double?> Numbers)[]
     {
         ("min_x", [outline.MinX]), ("min_z", [outline.MinZ]), ("max_x", [outline.MaxX]), ("max_z", [outline.MaxZ]),
         ("center_x", [outline.CenterX]), ("center_z", [outline.CenterZ]), ("radius", [outline.Radius]), ("radius_z", [outline.RadiusZ]), ("turn", [outline.Turn]),

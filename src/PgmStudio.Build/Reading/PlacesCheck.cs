@@ -36,9 +36,6 @@ public static class PlacesCheck
             var word = outline.Type;
             var count = outline.Vertices?.Length ?? 0;
             var raised = outline.Vertices?.Count(point => point is { Length: 3 }) ?? 0;
-            if (OutlineFields.Endless(outline) is { } endless)
-                refused.Add(new Finding(RequestRules.Unreadable, $"the `{endless}` of {field} is not a finite number",
-                    Field: $"{field}.outline.{endless}"));
             if (outline.Vertices?.Any(point => point is { Length: > 3 }) is true)
                 refused.Add(new Finding(RequestRules.Unreadable, $"a point of {field} is not [x, z] or [x, z, y]",
                     Field: $"{field}.outline.vertices"));
@@ -67,7 +64,7 @@ public static class PlacesCheck
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"the `kind` of {field} is '{kind}', not one of {string.Join(", ", PlaceKinds.All)}",
                     Field: $"{field}.kind"));
-            else if (place.Kind is { } placed && OutlineKinds.All.Contains(word)
+            else if (place.Kind is { } placed && OutlineKinds.Drawn.Contains(word)
                      && !PlaceKinds.Outlines(placed).Contains(word))
                 refused.Add(new Finding(RequestRules.Unreadable,
                     $"the {placed} at {field} is a {word}, and a {placed} is a "

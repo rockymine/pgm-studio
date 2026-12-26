@@ -24,10 +24,10 @@ public static class SketchRules
         Name = "names nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string NamesNothing = "SK3";
 
-    /// <summary>A shape lacks a field its kind reads, a polygon has fewer than 3 points, a polyline fewer than 2
-    /// points, or an ellipse or polyline has a radius of 0 blocks or less.</summary>
-    /// <remarks>Either set the missing field of the shape, or set its <c>radius</c> to more than 0, or add points to
-    /// <c>vertices</c> until it has at least 3, or delete the shape from <c>shapes</c>.</remarks>
+    /// <summary>A shape or mask area lacks a field it reads, a polygon has fewer than 3 points, a polyline fewer
+    /// than 2, or an ellipse or polyline has a radius of 0 blocks or less.</summary>
+    /// <remarks>Either set the missing field, or set the <c>radius</c> to more than 0, or add points to
+    /// <c>vertices</c> until it has at least 3, or delete the shape from <c>shapes</c> or the area from <c>areas</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Board, RuleConcern.Terrain, Stops = RuleStop.Read,
         Name = "shape draws nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string DrawsNothing = "SK4";

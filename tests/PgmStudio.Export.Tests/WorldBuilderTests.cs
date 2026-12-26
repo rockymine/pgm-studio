@@ -3,6 +3,7 @@ using PgmStudio.Build;
 using System.Text.Json;
 using PgmStudio.Export;
 using PgmStudio.Minecraft;
+using PgmStudio.Measures;
 using PgmStudio.Build.Render;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -212,7 +213,7 @@ public sealed class WorldBuilderTests
              "groups":[]} }],
              "modifiers": [
                { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
-                 "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
+                 "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
             """;
         var built = WorldBuilder.Build(hill, SampleIntent() with { Wools = [], Observer = null });
         var hillStep = built.Provenance.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Modifier, "hill", 0));
@@ -257,7 +258,7 @@ public sealed class WorldBuilderTests
         const string painted =
             """
             {"mapTheme":"snowy","themes":{"snowy":{"surface":{"material":{"kind":"solid","id":2},"depth":1},"snow":{"depth":3}},"rocky":{"surface":{"material":{"kind":"solid","id":4},"depth":1}}},
-             "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"kind":"ellipse","at":[-24.5,-20.5],"rx":2,"rz":2}],"mirror":false}}],
+             "modifiers":[{"id":"adit","op":"shaft","floor":4,"mask":{"areas":[{"type":"ellipse","center_x":-24.5, "center_z":-20.5,"radius":2}],"mirror":false}}],
              "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
                {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":12},
                {"id":"b","type":"rectangle","operation":"add","min_x":-30,"min_z":-30,"max_x":-26,"max_z":-26,"height":12,"theme":"rocky"},
@@ -607,6 +608,55 @@ public sealed class WorldBuilderTests
         await Assert.That(built.World.GetBlock(48, 1, -2)).IsEqualTo((Blocks.RedstoneWire, 0));   // the corner turn
         await Assert.That(built.World.GetBlock(49, 1, 0).Id).IsEqualTo(Blocks.Air);
         await Assert.That(built.World.GetBlock(54, 1, 4).Id).IsEqualTo(Blocks.Air);
+    }
+
+    private static MapIntent Flooded() => SampleIntent() with
+    {
+        Build = new BuildIntent
+        {
+            MaxHeight = 40, Water = true,
+            Areas = [PieceArea.Rectangle(36, 0, 58, 8)],
+            Holes = [new Rectangle(48, 2, 52, 4)],
+        },
+    };
+
+    [Test]
+    public async Task A_build_area_with_water_is_flooded_at_y_zero_over_air_alone_and_has_no_outline()
+    {
+        var built = WorldBuilder.Build(Layout, Flooded());
+
+        await Assert.That(built.World.GetBlock(44, 0, 0).Id).IsEqualTo(Blocks.StationaryWater);
+        await Assert.That(built.World.GetBlock(38, 0, 0).Id).IsEqualTo(Blocks.Bedrock);              // land keeps its floor
+        await Assert.That(built.World.GetBlock(49, 0, 3).Id).IsEqualTo(Blocks.Air);                  // the hole stays dry
+        await Assert.That(built.World.GetBlock(59, 1, 0).Id).IsEqualTo(Blocks.Air);                  // no line east of the area
+        await Assert.That(built.Provenance.BlockAt(44, 0, 0)!.Value.Piece.Kind).IsEqualTo(PieceKinds.ZoneWater);
+    }
+
+    [Test]
+    public async Task Both_halves_of_a_turned_map_are_flooded_alike()
+    {
+        var built = WorldBuilder.Build(Layout, Flooded().Played());
+
+        for (var x = 40; x < 58; x++)
+            for (var z = 0; z < 8; z++)
+                await Assert.That(built.World.GetBlock(-x - 1, 0, -z - 1)).IsEqualTo(built.World.GetBlock(x, 0, z));
+    }
+
+    [Test]
+    public async Task Water_under_a_build_area_reads_as_void_and_stays_open_to_the_void_filter()
+    {
+        var built = WorldBuilder.Build(Layout, Flooded());
+        var doc = new Dictionary<string, object?> { ["name"] = "m", ["version"] = "1.0.0" };
+        IntentGenerator.Apply(doc, built.Intent, built.Standing);
+        var zones = BridgeableColumns.Zones(built.World, doc, record: built.Provenance);
+        var space = MapWalk.Built(built, doc).Space!;
+
+        await Assert.That(Extent.Void(space, new Column(44, 0))).IsTrue();
+        await Assert.That(zones.VoidAt(44, 0)).IsTrue();
+        await Assert.That(zones.FilteredVoidAt(44, 0)).IsFalse();
+        await Assert.That(zones.PlaceableOverGroundAt(new Column(44, 0))).IsTrue();                  // PGM sees a block
+        await Assert.That(MapWalk.Built(built, doc).Ground.Water?.Contains(new Column(44, 0)) ?? false).IsFalse();
+        await Assert.That(BuildZones.OverVoid(space, Columns.Of(ColumnRect.FromSize(36, 0, 22, 8)))).IsGreaterThan(0);
     }
 
     // ── provenance ────────────────────────────────────────────────────────────────────────────

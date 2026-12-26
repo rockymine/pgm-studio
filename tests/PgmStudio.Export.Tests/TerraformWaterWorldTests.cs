@@ -27,7 +27,7 @@ public sealed class TerraformWaterWorldTests
     private const string River =
         """
         { "id": "river", "op": "river", "depth": 2, "water": 1, "bank": 3,
-          "mask": { "areas": [ { "kind": "line", "points": [[-39.5, 25.5], [39.5, 25.5]], "width": 4 } ], "mirror": false } }
+          "mask": { "areas": [ { "type": "polyline", "vertices": [[-39.5, 25.5], [39.5, 25.5]], "radius": 2 } ], "mirror": false } }
         """;
 
     private static MapIntent Intent() => new()
@@ -68,7 +68,7 @@ public sealed class TerraformWaterWorldTests
     [Test]
     public async Task Ground_a_later_modifier_raises_over_the_surface_holds_no_water()
     {
-        const string plateau = """{ "id": "plateau", "op": "level", "top": 14, "mask": { "areas": [ { "kind": "ellipse", "at": [0.5, 25.5], "rx": 6, "rz": 6 } ], "mirror": false } }""";
+        const string plateau = """{ "id": "plateau", "op": "level", "top": 14, "mask": { "areas": [ { "type": "ellipse", "center_x": 0.5, "center_z": 25.5, "radius": 6 } ], "mirror": false } }""";
         var built = BuiltWorlds.Of(Board(River + "," + plateau), Intent());
 
         await Assert.That(Water(built, 0, 8, 25)).IsEqualTo(0);
@@ -108,7 +108,7 @@ public sealed class TerraformWaterWorldTests
             """
             { "id": "sea", "op": "coast", "level": 9, "depth": 3, "shelf": 3,
               "bed_material": { "kind": "solid", "id": 12, "data": 0 },
-              "mask": { "areas": [ { "kind": "ellipse", "at": [-20.5, -20.5], "rx": 8, "rz": 8 } ], "mirror": false } }
+              "mask": { "areas": [ { "type": "ellipse", "center_x": -20.5, "center_z": -20.5, "radius": 8 } ], "mirror": false } }
             """;
         var built = BuiltWorlds.Of(Board(River.Replace("\"op\": \"river\",", "\"op\": \"river\"," + ClayBed) + "," + sandSea), Intent());
 

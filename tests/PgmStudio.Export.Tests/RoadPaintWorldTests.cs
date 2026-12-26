@@ -9,14 +9,14 @@ public sealed class RoadPaintWorldTests
     private const string Layout =
         """
         {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
-         "modifiers":[{"id":"way","op":"road","grade":0,"shoulder":0,"mask":{"areas":[{"kind":"line","points":[[-25,-5],[0,15],[25,-5]],"width":5}],"mirror":false}}],
+         "modifiers":[{"id":"way","op":"road","grade":0,"shoulder":0,"mask":{"areas":[{"type":"polyline","vertices":[[-25,-5],[0,15],[25,-5]],"radius":2.5}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"near":{"modifier":"way","width":0}}],
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":30,"height":6}],"groups":[]}}]}
         """;
 
     private const string Pits =
-        """{"id":"pits","op":"crater","floor":3,"mask":{"areas":[{"kind":"ellipse","at":[-25,-5],"rx":6,"rz":6},{"kind":"ellipse","at":[25,-5],"rx":6,"rz":6}],"mirror":false}},""";
+        """{"id":"pits","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-25, "center_z":-5,"radius":6},{"type":"ellipse","center_x":25, "center_z":-5,"radius":6}],"mirror":false}},""";
 
     private static readonly Column[] Ends = [new(-25, -5), new(25, -5)];
 

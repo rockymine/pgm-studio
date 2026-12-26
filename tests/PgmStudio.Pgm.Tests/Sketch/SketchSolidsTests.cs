@@ -34,7 +34,7 @@ public sealed class SketchSolidsTests
     private const string Hill =
         """
         { "id": "hill", "op": "mound", "rise": 6,
-          "mask": { "areas": [ { "kind": "ellipse", "at": [20.5, 20.5], "rx": 14, "rz": 14 } ], "mirror": false } }
+          "mask": { "areas": [ { "type": "ellipse", "center_x": 20.5, "center_z": 20.5, "radius": 14 } ], "mirror": false } }
         """;
 
     [Test]

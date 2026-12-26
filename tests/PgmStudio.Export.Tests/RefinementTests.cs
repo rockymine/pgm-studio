@@ -123,15 +123,15 @@ public sealed class RefinementTests
     {
         var refined = Apply("""
             {"modifiers":[
-              {"id":"knoll","op":"mound","rise":9,"mask":{"areas":[{"kind":"ellipse","at":[20,20],"rx":6,"rz":6}],"mirror":false}},
-              {"id":"flat","op":"level","top":12,"mask":{"areas":[{"kind":"board"}],"mirror":true}}]}
+              {"id":"knoll","op":"mound","rise":9,"mask":{"areas":[{"type":"ellipse","center_x":20, "center_z":20,"radius":6}],"mirror":false}},
+              {"id":"flat","op":"level","top":12,"mask":{"areas":[{"type":"board"}],"mirror":true}}]}
             """);
 
         await Assert.That(refined.Findings.Count).IsEqualTo(0);
         var modifiers = JsonNode.Parse(refined.LayoutJson)!["modifiers"]!.AsArray();
         await Assert.That(modifiers.Select(modifier => modifier!["id"]!.GetValue<string>())).IsEquivalentTo(["knoll", "flat"]);
         await Assert.That(modifiers[0]!["rise"]!.GetValue<double>()).IsEqualTo(9d);
-        await Assert.That(modifiers[1]!["mask"]!["areas"]![0]!["kind"]!.GetValue<string>()).IsEqualTo("board");
+        await Assert.That(modifiers[1]!["mask"]!["areas"]![0]!["type"]!.GetValue<string>()).IsEqualTo("board");
         await Assert.That(JsonNode.Parse(refined.LayoutJson)!.AsObject().ContainsKey("relief")).IsFalse();
     }
 

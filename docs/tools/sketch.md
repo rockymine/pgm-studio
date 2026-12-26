@@ -224,7 +224,7 @@ them out is refused:
 | `polyline` | `vertices`, an open line, and `radius`, its reach to each side |
 | `box`, `cylinder`, `sphere` | the footprint of a rectangle or a circle, standing in the block grid (*Solids*, below) |
 
-These are the fields of `StatedOutline`, which the areas of modifiers and places are read through as well. Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
+These are the fields of `StatedOutline`, which places, the areas of modifiers, ground covers, pools and basins are read through as well. Every shape carries an `operation` — `add` builds ground, `subtract` removes it, `enclose` is the floor of an underground section (*An underground section*, below) — and an `override`
 flag that decides the order the set algebra resolves in: the ordinary pass is adds minus subtracts, then
 override-adds overwrite whatever column they land on, then override-subtracts remove theirs last. An override add states no relative height: `raise`, `sink` and `drape` measure from the ground it clears, so the gate refuses either with it (`SK38`).
 
@@ -578,8 +578,8 @@ A board of a road, the land round it as a mesh, a pit in the open and noise over
   ] } } ],
   "modifiers": [
     { "id": "pit", "op": "crater", "floor": 3, "slope": 1,
-      "mask": { "mirror": false, "areas": [ { "kind": "ellipse", "at": [70.5, 30.5], "rx": 12, "rz": 12 } ] } },
-    { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+      "mask": { "mirror": false, "areas": [ { "type": "ellipse", "center_x": 70.5, "center_z": 30.5, "radius": 12 } ] } },
+    { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
       "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
   ]
 }
@@ -1935,8 +1935,8 @@ modifier's own tool, and the next trace joins its mask.
 
 **The line operations trace an open run.** Ridge, Scarp, Canyon, Road and River are dragged as a line rather than
 an outline, and the release keeps the run simplified with Douglas–Peucker at the same two-block tolerance. The
-mask area is `{ "kind": "line", "points": [[x, z], …], "width": 6 }`: the band the operation works in is `width`
-blocks across, half to either side of the run. A drag that travels under three blocks is a misfire and adds
+mask area is `{ "type": "polyline", "vertices": [[x, z], …], "radius": 3 }`: the band the operation works in reaches
+`radius` blocks to either side of the run. A drag that travels under three blocks is a misfire and adds
 nothing. Every other operation traces an outline, as above.
 
 **With Select in hand the board edits masks the way Draw edits shapes.** Every mask is outlined; a press inside
@@ -1973,7 +1973,7 @@ is one undo step.
 **The inspector carries every operation's numbers.** Each operation has the fields the table under *The modifier
 stack* gives it; Scarp adds a *Raised side* choice (the side of the run, walking along it as it was traced), Profile
 its *Steps* and Roughness its *Sizes* as sections of their own, and an area with lines has a *Line width* field for
-each line; River and Coast add a *Bed* row that picks the
+each line, twice its `radius`; River and Coast add a *Bed* row that picks the
 block or pattern under their water (`bed_material`). *Excluded shapes* lists the drawn shapes as checkboxes:
 each ticked shape's columns are left out of that one modifier (`mask.leaves`), which is how one Mound spares a
 plinth that the rest of the stack still shapes. *Changed N columns* under the operation's description is how many
@@ -2029,26 +2029,26 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `crater` | Hollow | lowers it to a bowl `floor + slope × max(0, e × scale − flat)`, the seam rounded over `melt` blocks | `floor`, `flat` 0, `slope` 1, `melt` 0 |
 | `level` | Level | holds it at `top` out to `inner` and eases it back to the ground by `outer`, both in the mask's units | `top` (absent: the median of the ground it holds), `inner` 1, `outer` 1.5 |
 | `noise` | Roughness | adds each of its `sizes[]`, `{cell, octaves, rise}`, as value noise from `seed` | `sizes`, `seed` |
-| `ridge` | Ridge | raises it by `rise × (1 − e²)` along a `line` or the spine of an area, the foot wandering in from the rim by up to `wander` blocks of half width, by noise | `rise` 8, `wander` 2 |
+| `ridge` | Ridge | raises it by `rise × (1 − e²)` along a `polyline` or the spine of an area, the foot wandering in from the rim by up to `wander` blocks of half width, by noise | `rise` 8, `wander` 2 |
 | `butte` | Butte | holds it at `top` out to the mask's rim, then a cliff `cliff` blocks wide and a talus apron `talus` blocks wide from `apron` of the way up the cliff down to the ground; only lifts, and the cliff and apron lie outside the mask | `top` (absent: the median ground inside + 12), `cliff` 1.5, `talus` 6, `apron` 0.3, `jag` 0.12 |
 | `spire` | Spire | raises it to `base + (top − base) × (1 − e)^(1 / taper)`, `base` the ground at the mask's centroid, `e` roughened by `jag`; only lifts | `top` (absent: the median ground inside + 20), `taper` 1.6, `jag` 0.15 |
-| `scarp` | Scarp | on a `line`: lifts the ground on the `side` hand (1 right, −1 left, walking along the line) by `height`, rising over `cliff` blocks on the line, and eases the other hand up by `apron` of `height` falling to nothing over `talus` blocks; the lift ends at the mask's edge | `height` 6, `side` 1, `cliff` 2, `talus` 5, `apron` 0.3 |
-| `canyon` | Canyon | on a `line`: cuts a floor `bed` of the half width across, `depth` under the ground the line follows, its walls climbing to the rim as the distance across to the power `wall`, in steps of `ledges` blocks when it states any; only cuts | `depth` 12, `bed` 0.35, `wall` 2.5, `ledges` 0 |
-| `river` | River | on a `line`: cuts a bed `depth` under the lowest ground across its channel that never climbs, held level in reaches and stepping down in falls (two blocks or more, after ten of reach, and sooner wherever holding would stand its water above its banks), water an earlier modifier left being ground at its surface so a river leaving a lake leaves at its level; on a line the symmetry runs back onto itself the bed holds one level the whole way, a canal; banks climb from the water by the river's depth over `bank` blocks and on at a block a block to higher ground, so a river below its banks runs in a valley rather than a slot; **makes water** | `depth` 2, `water` 1, `bank` 4, `bed_material` (absent: none) |
-| `road` | Road | on a `line`: grades the ground along it to climb or fall no more than `grade` blocks a block, its ends holding the ground they stand on, level across the mask's width with shoulders easing into the ground over `shoulder` blocks | `grade` 0.25, `shoulder` 4 |
+| `scarp` | Scarp | on a `polyline`: lifts the ground on the `side` hand (1 right, −1 left, walking along the line) by `height`, rising over `cliff` blocks on the line, and eases the other hand up by `apron` of `height` falling to nothing over `talus` blocks; the lift ends at the mask's edge | `height` 6, `side` 1, `cliff` 2, `talus` 5, `apron` 0.3 |
+| `canyon` | Canyon | on a `polyline`: cuts a floor `bed` of the half width across, `depth` under the ground the line follows, its walls climbing to the rim as the distance across to the power `wall`, in steps of `ledges` blocks when it states any; only cuts | `depth` 12, `bed` 0.35, `wall` 2.5, `ledges` 0 |
+| `river` | River | on a `polyline`: cuts a bed `depth` under the lowest ground across its channel that never climbs, held level in reaches and stepping down in falls (two blocks or more, after ten of reach, and sooner wherever holding would stand its water above its banks), water an earlier modifier left being ground at its surface so a river leaving a lake leaves at its level; on a line the symmetry runs back onto itself the bed holds one level the whole way, a canal; banks climb from the water by the river's depth over `bank` blocks and on at a block a block to higher ground, so a river below its banks runs in a valley rather than a slot; **makes water** | `depth` 2, `water` 1, `bank` 4, `bed_material` (absent: none) |
+| `road` | Road | on a `polyline`: grades the ground along it to climb or fall no more than `grade` blocks a block, its ends holding the ground they stand on, level across the mask's width with shoulders easing into the ground over `shoulder` blocks | `grade` 0.25, `shoulder` 4 |
 | `gullies` | Gullies | in an area: cuts `count` grooves running outward from its centroid between a quarter of `scale` and `scale`, each up to `depth` deep, bent by `wander` and narrowed by `sharpness`; only cuts | `count` 8, `depth` 3, `wander` 0.9, `sharpness` 3 |
 | `warp` | Warp | resamples the ground inside at positions shifted by noise, up to `amount` blocks, in swirls `cell` blocks across | `amount` 6, `cell` 24 |
-| `profile` | Profile | on a `line`: sets the ground by its distance from the line. Out to the first step the floor is the ground, or `floor` where stated; each of `steps[]`, `{start, end, rise}` in blocks out, eases from the level before it to `rise` over the floor and holds there beyond, so the first cliff rises out of the floor and never cuts it. The nominal floor a `rise` counts from is `floor`, or the median ground along the line. `talus` lifts the floor over that many blocks before the first step by `apron` of its rise, `jag` moves each step's edges in and out by noise, and `side` (1 or −1) keeps one hand of the line. The last step's plateau holds to the band's edge and stops there, so a Profile wants ground at that height behind it — land drawn that high, or a Level, Butte or Mound under the band's far side — or a `cut` Profile carved into higher ground; drawn over low ground with nothing behind, each edge is a free-standing wall | `steps` (absent: two, from a quarter to two fifths and from three fifths to three quarters of the half width, rising 6 and 12), `jag` 1.5, `talus` 0, `apron` 0.3 |
+| `profile` | Profile | on a `polyline`: sets the ground by its distance from the line. Out to the first step the floor is the ground, or `floor` where stated; each of `steps[]`, `{start, end, rise}` in blocks out, eases from the level before it to `rise` over the floor and holds there beyond, so the first cliff rises out of the floor and never cuts it. The nominal floor a `rise` counts from is `floor`, or the median ground along the line. `talus` lifts the floor over that many blocks before the first step by `apron` of its rise, `jag` moves each step's edges in and out by noise, and `side` (1 or −1) keeps one hand of the line. The last step's plateau holds to the band's edge and stops there, so a Profile wants ground at that height behind it — land drawn that high, or a Level, Butte or Mound under the band's far side — or a `cut` Profile carved into higher ground; drawn over low ground with nothing behind, each edge is a free-standing wall | `steps` (absent: two, from a quarter to two fifths and from three fifths to three quarters of the half width, rising 6 and 12), `jag` 1.5, `talus` 0, `apron` 0.3 |
 | `coast` | Coast | in an area, the sea: the floor falls from the shore `slope` blocks a block to `depth` under the surface; outside, the land within `shelf` blocks eases down to a beach one over the sea, low land beside it lifted to the beach; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below), `shelf` 10, `depth` 6, `slope` 0.35, `bed_material` (absent: none) |
 | `lumps` | Lumps | in an area: strews up to `count` lumps whose middles fall inside it, each a hill on an ellipse `across` blocks long, its short axis `stretch` of that, turned at random or within 25° of `angle`, its foot roughened by `jag`, `heights` blocks high and falling as `1 − e^power`; overlapping lumps add; only lifts | `count` 12, `across` [6, 16], `heights` [2, 5], `stretch` [0.5, 1], `jag` 0.25, `power` 1.8 |
 | `shatter` | Shatter | breaks the ground inside into pieces about `cell` blocks across, their seams bent up to `wander` blocks; each piece is lifted or dropped up to `amount` and tilted up to `tilt` blocks a block, and within `gap` blocks of a seam the ground is cut up to `depth` into a cleft | `cell` 10, `amount` 3, `tilt` 0.25, `gap` 1, `depth` 4, `wander` 3 |
-| `tunnel` | Tunnel | on a `line`: **carves** a passage the line's `width` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle and breathing `wander` of its width. `weave` moves the line up to that many blocks to either side, summed from sine waves of the `weave_waves` lengths; `undulation` raises and lowers the floor that many blocks on a wave 17 long; both fade in between 3 and 11 blocks from each end. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each end level at its floor, over `mouth` blocks, or 4 where no mouth above 0 is stated. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `sag` 0, `wander` 0.2, `weave` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
+| `tunnel` | Tunnel | on a `polyline`: **carves** a passage twice the line's `radius` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle and breathing `wander` of its width. `weave` moves the line up to that many blocks to either side, summed from sine waves of the `weave_waves` lengths; `undulation` raises and lowers the floor that many blocks on a wave 17 long; both fade in between 3 and 11 blocks from each end. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each end level at its floor, over `mouth` blocks, or 4 where no mouth above 0 is stated. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `sag` 0, `wander` 0.2, `weave` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
 | `chamber` | Chamber | in an area: **carves** a dome `height` high over its `floor`, falling to the rim, its wall roughened by `jag`, never nearer the surface than `cover` | `floor` (absent: `height` and `cover` under the lowest ground inside), `height` 6, `cover` 3, `jag` 0.15, `dress` true |
 | `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the south wall of the drawn shaft, which every copy turns with it | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
 
-**Which masks an operation reads.** Scarp, Canyon, Profile, River and Road read a `line` and nothing else; Butte,
-Spire, Coast, Lumps and Gullies read an ellipse or a polygon; Shatter reads an ellipse, a polygon or the
-board; Ridge reads a line, an ellipse or a polygon; Warp reads any. An operation
+**Which masks an operation reads.** Scarp, Canyon, Profile, River and Road read a `polyline` and nothing else; Butte,
+Spire, Coast, Lumps and Gullies read a rectangle, a polygon or an ellipse; Shatter reads those and the board;
+Ridge reads those and a line; Warp reads any. An operation
 handed an outline it does not read changes nothing and raises no refusal. Mound, Hollow, Level and Roughness read
 every kind, a line included: their distance `e` is measured from it. Canyon, River, Road and Tunnel follow a line as
 the centripetal Catmull-Rom curve a polyline is drawn with, not as straight segments. Heights an operation states
@@ -2061,11 +2061,12 @@ of the change: `lift` only what raises, `cut` only what lowers, and absent both;
 and `cut` is a dish of its own shape. `soft` fades the whole change in over that share of the mask, measured
 in from its rim.
 
-**A mask is one or more areas, and the map's symmetry fans them.** An area is an `ellipse` (`at`, `rx`, `rz`,
-`angle` in degrees), a `polygon` (`points`), a `line` (`points`, `width`) or the whole `board`. Its distance `e` is
+**A mask is one or more areas, and the map's symmetry fans them.** An area is a `rectangle`, an `ellipse`, a
+`polygon` or a `polyline` in the fields of a ground shape (*Shapes*, above), its curved edges included, or the whole
+`board`, which states its `type` alone. Its distance `e` is
 0 at its middle or deepest point and 1 on its rim, and `scale` is how many blocks one unit of `e` spans: the larger
 radius of an ellipse, the deepest point of a polygon. A line is an open polyline: its `e` is the distance to it over
-half its `width`, so `e` is 1 at `width / 2` and `scale` is `width / 2`, and the operations that vary along a run
+its `radius`, so `e` is 1 at `radius` and `scale` is `radius`, and the operations that vary along a run
 (River's fall, Road's grade) read the arc length of the nearest point on it, and Scarp the hand a column lies on.
 With `mask.mirror` (the default) each area also stands at its images under the map's symmetry, through
 `PgmStudio.Geom.Fold`; an image that falls on an area the mask already holds, as a centred ellipse does under a
@@ -2163,14 +2164,14 @@ modifier switched off, or a word this build does not know, answers 0. The stack 
       "min_x": -60, "min_z": -30, "max_x": 60, "max_z": 30, "floor": 0, "height": 10 } ], "groups": [] } } ],
   "modifiers": [
     { "id": "west-hills", "op": "mound", "mask": { "areas": [
-        { "kind": "ellipse", "at": [-40, 8], "rx": 14, "rz": 10 },
-        { "kind": "ellipse", "at": [-26, 14], "rx": 9, "rz": 8 } ], "mirror": true },
+        { "type": "ellipse", "center_x": -40, "center_z": 8, "radius": 14, "radius_z": 10 },
+        { "type": "ellipse", "center_x": -26, "center_z": 14, "radius": 9, "radius_z": 8 } ], "mirror": true },
       "rise": 9, "join": 2, "soft": 0.3, "seed": 1 },
     { "id": "brook", "op": "river", "depth": 2, "water": 1, "bank": 4, "mask": { "areas": [
-        { "kind": "line", "points": [[-58, -20], [-20, -12], [20, -18], [58, -26]], "width": 6 } ], "mirror": true } },
-    { "id": "plaza", "op": "level", "mask": { "areas": [ { "kind": "ellipse", "at": [0, 0], "rx": 10, "rz": 7 } ],
+        { "type": "polyline", "vertices": [[-58, -20], [-20, -12], [20, -18], [58, -26]], "radius": 3 } ], "mirror": true } },
+    { "id": "plaza", "op": "level", "mask": { "areas": [ { "type": "ellipse", "center_x": 0, "center_z": 0, "radius": 10, "radius_z": 7 } ],
         "mirror": false }, "top": 12, "seed": 1 },
-    { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+    { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
       "sizes": [ { "cell": 12, "octaves": 2, "rise": 1 } ], "seed": 7 }
   ]
 }

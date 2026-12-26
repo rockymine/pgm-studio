@@ -27,7 +27,7 @@ public sealed class GroundPiecesTests
             {"id":"base","type":"rectangle","operation":"add","min_x":10,"min_z":12,"max_x":14,"max_z":15,"height":4}],
            "groups":[]}}],
          "modifiers":[{"id":"hill","op":"level","top":17,"inner":1,"outer":3,
-           "mask":{"areas":[{"kind":"polygon","points":[[-24,8],[-12,8],[-12,18],[-24,18]]}],"mirror":false}}]}
+           "mask":{"areas":[{"type":"polygon","vertices":[[-24,8],[-12,8],[-12,18],[-24,18]]}],"mirror":false}}]}
         """;
 
     private static readonly MapIntent Turned = new() { Symmetry = new Fold(FoldMode.Rot180) };

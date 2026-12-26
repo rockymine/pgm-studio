@@ -55,9 +55,9 @@ public sealed class GroundChecksTests
             ],
             "groups": [{ "id": "all", "shape_ids": ["hill", "pad", "road", "land"], "mirrors": true }] } }],
           "modifiers": [
-            { "id": "pit", "op": "crater", "mask": { "areas": [ { "kind": "ellipse", "at": [70.5, 30.5], "rx": 12, "rz": 12 } ] },
+            { "id": "pit", "op": "crater", "mask": { "areas": [ { "type": "ellipse", "center_x": 70.5, "center_z": 30.5, "radius": 12 } ] },
               "floor": 3, "slope": 1 },
-            { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+            { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
               "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
           ]
         }

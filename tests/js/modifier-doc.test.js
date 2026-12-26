@@ -20,7 +20,7 @@ test("a fresh modifier's id is unique in the stack", () => {
 
 test("a traced outline is the new modifier's polygon mask, and another outline joins it", () => {
   const hill = newModifier([], "mound", SQUARE);
-  assert.deepEqual(hill.mask, { areas: [{ kind: "polygon", points: SQUARE }], mirror: true });
+  assert.deepEqual(hill.mask, { areas: [{ type: "polygon", vertices: SQUARE }], mirror: true });
   assert.equal(addArea(hill, SQUARE).mask.areas.length, 2);
 });
 
@@ -29,7 +29,7 @@ test("a fresh tunnel states that its ends stay under their roof", () => {
 });
 
 test("a patch replaces the mask whole, drops a number set to null, and drops off once it is false", () => {
-  const stack = [{ id: "a", op: "mound", rise: 8, off: true, mask: { areas: [{ kind: "board" }], mirror: true } }];
+  const stack = [{ id: "a", op: "mound", rise: 8, off: true, mask: { areas: [{ type: "board" }], mirror: true } }];
   const [patched] = patchModifier(stack, "a", { rise: null, off: false, mask: { areas: [], mirror: false } });
   assert.equal("rise" in patched, false);
   assert.equal("off" in patched, false);
@@ -44,23 +44,23 @@ test("a move stays inside the stack and keeps every modifier", () => {
 });
 
 test("an ellipse's outline lies on the ellipse, turned by its angle, and the board has none", () => {
-  for (const [x, z] of areaPoints({ kind: "ellipse", at: [10, 0], rx: 6, rz: 2, angle: 90 })) {
+  for (const [x, z] of areaPoints({ type: "ellipse", center_x: 10, center_z: 0, radius: 6, radius_z: 2, turn: 90 })) {
     const u = z, v = -(x - 10);
     assert.ok(Math.abs((u / 6) ** 2 + (v / 2) ** 2 - 1) < 1e-9);
   }
-  assert.equal(areaPoints({ kind: "board" }), null);
+  assert.equal(areaPoints({ type: "board" }), null);
 });
 
 test("moving a mask moves every outline, and reshaping an ellipse makes it the polygon drawn", () => {
-  const mixed = { id: "m", mask: { areas: [{ kind: "polygon", points: SQUARE }, { kind: "ellipse", at: [5, 5], rx: 3, rz: 3 }] } };
+  const mixed = { id: "m", mask: { areas: [{ type: "polygon", vertices: SQUARE }, { type: "ellipse", center_x: 5, center_z: 5, radius: 3 }] } };
   const moved = translateModifier(mixed, 2, -1);
-  assert.deepEqual(moved.mask.areas[0].points[0], [2, -1]);
-  assert.deepEqual(moved.mask.areas[1].at, [7, 4]);
-  assert.deepEqual(withAreaPoints(mixed, 1, SQUARE).mask.areas[1], { kind: "polygon", points: SQUARE });
+  assert.deepEqual(moved.mask.areas[0].vertices[0], [2, -1]);
+  assert.deepEqual(moved.mask.areas[1].center_x, 7);
+  assert.deepEqual(withAreaPoints(mixed, 1, SQUARE).mask.areas[1], { type: "polygon", vertices: SQUARE });
 });
 
 test("a mirrored mask is outlined at each image under the symmetry, and an unmirrored one only where drawn", () => {
-  const hill = { mask: { areas: [{ kind: "polygon", points: SQUARE }], mirror: true } };
+  const hill = { mask: { areas: [{ type: "polygon", vertices: SQUARE }], mirror: true } };
   assert.equal(maskRings(hill, "rot_90").length, 4);
   const [own, image] = maskRings(hill, "rot_180");
   assert.equal(image.image, true);
@@ -90,7 +90,7 @@ test("a drag with a modifier's tool traces its outline, and Select picks and dra
   assert.equal(tools.selectedId, "level", "the smaller outline wins");
   tools.onMouseMove(9, 6, "select");
   tools.onMouseUp();
-  assert.deepEqual(stack.find(m => m.id === "level").mask.areas[0].points[0], [8, 5]);
+  assert.deepEqual(stack.find(m => m.id === "level").mask.areas[0].vertices[0], [8, 5]);
   assert.equal(tools.onMouseDown(50, 50, "select"), false, "a press on no mask picks nothing");
   assert.equal(tools.selectedId, null);
 });
@@ -120,14 +120,14 @@ const RUN = [[0, 0], [20, 0], [20, 20]];
 
 test("a line operation's trace is a line of the standard width, and every other is a polygon", () => {
   const ridge = newModifier([], "ridge", RUN);
-  assert.deepEqual(ridge.mask.areas, [{ kind: "line", points: RUN, width: LINE_WIDTH }]);
+  assert.deepEqual(ridge.mask.areas, [{ type: "polyline", vertices: RUN, radius: LINE_WIDTH / 2 }]);
   assert.equal(LINE_WIDTH, 6);
   for (const op of ["scarp", "canyon", "road", "river", "profile", "tunnel"]) assert.ok(isLineOp(op), op);
   for (const op of ["mound", "crater", "level", "butte", "spire", "coast", "noise", "lumps", "shatter",
                     "gullies", "warp"])
     assert.ok(!isLineOp(op), op);
-  assert.equal(newModifier([], "butte", SQUARE).mask.areas[0].kind, "polygon");
-  assert.equal(newModifier([], "profile", RUN).mask.areas[0].width, 32, "a profile's steps need a wide band");
+  assert.equal(newModifier([], "butte", SQUARE).mask.areas[0].type, "polygon");
+  assert.equal(newModifier([], "profile", RUN).mask.areas[0].radius, 16, "a profile's steps need a wide band");
 });
 
 test("every operation names itself, starts with its own numbers and gets a unique id", () => {
@@ -157,12 +157,12 @@ test("every operation names itself, starts with its own numbers and gets a uniqu
 
 test("a line modifier takes another line, and a line keeps its width when reshaped or moved", () => {
   const ridge = newModifier([], "ridge", RUN);
-  assert.equal(addArea(ridge, RUN).mask.areas[1].kind, "line");
-  const wide = { ...ridge, mask: { ...ridge.mask, areas: [{ kind: "line", points: RUN, width: 10 }] } };
-  assert.equal(withAreaPoints(wide, 0, [[1, 1], [5, 5]]).mask.areas[0].width, 10);
-  assert.deepEqual(translateModifier(wide, 3, 4).mask.areas[0], { kind: "line", points: [[3, 4], [23, 4], [23, 24]], width: 10 });
+  assert.equal(addArea(ridge, RUN).mask.areas[1].type, "polyline");
+  const wide = { ...ridge, mask: { ...ridge.mask, areas: [{ type: "polyline", vertices: RUN, radius: 5 }] } };
+  assert.equal(withAreaPoints(wide, 0, [[1, 1], [5, 5]]).mask.areas[0].radius, 5);
+  assert.deepEqual(translateModifier(wide, 3, 4).mask.areas[0], { type: "polyline", vertices: [[3, 4], [23, 4], [23, 24]], radius: 5 });
   assert.deepEqual(areaPoints(wide.mask.areas[0]), RUN);
-  assert.equal(areaPoints({ kind: "line", points: [[0, 0]], width: 6 }), null, "one point is not a run");
+  assert.equal(areaPoints({ type: "polyline", vertices: [[0, 0]], radius: 3 }), null, "one point is not a run");
 });
 
 test("a line is outlined open, with its band, and each image under the symmetry", () => {
@@ -194,7 +194,7 @@ test("a drag with a line tool traces an open run, dropping the points that lie o
   tools.onMouseUp();
   assert.equal(log.traced.length, 1);
   assert.deepEqual(log.traced[0], ["ridge", [[0, 0], [20, 0], [20, 20]]]);
-  assert.equal(stack.list[0].mask.areas[0].kind, "line");
+  assert.equal(stack.list[0].mask.areas[0].type, "polyline");
 });
 
 test("a line that goes nowhere is a misfire: a click, or a drag of a block or two", () => {
@@ -215,7 +215,7 @@ test("Select picks a line within half its width and not beyond, and drags the wh
   assert.equal(tools.selectedId, "road");
   tools.onMouseMove(10, 12, "select");
   tools.onMouseUp();
-  assert.deepEqual(stack.list[0].mask.areas[0].points, [[0, 10], [30, 10]]);
+  assert.deepEqual(stack.list[0].mask.areas[0].vertices, [[0, 10], [30, 10]]);
   assert.equal(tools.onMouseDown(10, 40, "select"), false, "thirty blocks off picks nothing");
 });
 
@@ -224,6 +224,49 @@ test("a point inserted into a picked line goes in a real edge, and the last poin
   const { tools } = controllerOver(stack);
   tools.select("ridge", 0);
   assert.equal(tools.insertPoint(0), true);
-  assert.deepEqual(stack.list[0].mask.areas[0].points, [[0, 0], [5, 0], [10, 0], [10, 10]]);
+  assert.deepEqual(stack.list[0].mask.areas[0].vertices, [[0, 0], [5, 0], [10, 0], [10, 10]]);
   assert.equal(tools.insertPoint(3), false, "the last point of an open run has no edge after it");
+});
+
+const CURVED = { type: "polygon", vertices: [[0, 0], [20, 0], [20, 20], [0, 20]], controls: { 1: { in: [14, -9], out: [25, 4] } } };
+
+test("a curved edge is drawn as it bends, moves with its mask, and follows its point", () => {
+  const hill = { id: "m", mask: { areas: [CURVED] } };
+  const [ring] = maskRings(hill, "none");
+  assert.ok(ring.points.length > 4 && ring.points.some(([, z]) => z < -1), "the bend is sampled");
+  assert.equal(areaPoints(CURVED).length, 4, "a grip stands on each vertex");
+  assert.deepEqual(translateModifier(hill, 2, 1).mask.areas[0].controls, { 1: { in: [16, -8], out: [27, 5] } });
+  const dragged = withAreaPoints(hill, 0, [[0, 0], [23, 2], [20, 20], [0, 20]]).mask.areas[0];
+  assert.deepEqual(dragged.controls, { 1: { in: [17, -7], out: [28, 6] } });
+});
+
+test("a point put in or taken out leaves each handle at its own vertex", () => {
+  const stack = { list: [{ id: "m", mask: { areas: [CURVED] } }] };
+  const { tools } = controllerOver(stack);
+  tools.select("m");
+  assert.equal(tools.insertPoint(0), true);
+  tools.onHandleUp();
+  assert.deepEqual(Object.keys(stack.list[0].mask.areas[0].controls), ["2"]);
+  tools.beginPointDrag(0);
+  tools.onHandleUp();
+  assert.equal(tools.deleteSelectedPoint(), true);
+  assert.deepEqual(stack.list[0].mask.areas[0].controls, CURVED.controls);
+});
+
+test("a rectangle is outlined by its corners and becomes a polygon when one is dragged", () => {
+  const yard = { id: "m", mask: { areas: [{ type: "rectangle", min_x: 0, min_z: 0, max_x: 8, max_z: 4 }] } };
+  assert.deepEqual(areaPoints(yard.mask.areas[0]), [[0, 0], [8, 0], [8, 4], [0, 4]]);
+  assert.equal(translateModifier(yard, 3, 0).mask.areas[0].max_x, 11);
+  assert.deepEqual(withAreaPoints(yard, 0, SQUARE).mask.areas[0], { type: "polygon", vertices: SQUARE });
+});
+
+test("the points of a tunnel keep their heights when its line moves or a point is dragged", () => {
+  const stack = { list: [{ id: "m", mask: { areas: [{ type: "polyline", vertices: [[0, 0, 8], [20, 0, 12]], radius: 3 }] } }] };
+  const { tools } = controllerOver(stack);
+  assert.deepEqual(translateModifier(stack.list[0], 1, 2).mask.areas[0].vertices, [[1, 2, 8], [21, 2, 12]]);
+  tools.select("m");
+  tools.beginPointDrag(1);
+  tools.onHandleMove(25, 3);
+  tools.onHandleUp();
+  assert.deepEqual(stack.list[0].mask.areas[0].vertices, [[0, 0, 8], [25, 3, 12]]);
 });

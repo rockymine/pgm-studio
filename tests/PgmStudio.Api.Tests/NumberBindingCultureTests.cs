@@ -54,7 +54,7 @@ public sealed class NumberBindingCultureTests
                       "min_x":-20,"max_x":20,"min_z":-20,"max_z":20,"floor":8,"height":12}],
            "groups":[{"id":"i","name":"I","shapeIds":["s1"]}]}}],
          "modifiers":[{"id":"hill","op":"mound","rise":30,
-                       "mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":18,"rz":18}],"mirror":false}}]}
+                       "mask":{"areas":[{"type":"ellipse","center_x":0, "center_z":0,"radius":18}],"mirror":false}}]}
         """;
 
     /// <summary>The board's contours at <paramref name="interval"/> blocks of spacing: the spacing the

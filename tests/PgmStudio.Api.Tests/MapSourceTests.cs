@@ -343,7 +343,7 @@ public sealed class MapSourceTests
 
         var resp = await PutRefinedAsync(client, """
             {"themes":{"orchard":{"rim":{"enabled":false,"dept":2}}},"biome":{"kind":"solid","id":35,"sede":1},
-             "modifiers":[{"id":"pit","op":"crater","depth":3,"floor":6,"mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":5,"rz":5}]}}]}
+             "modifiers":[{"id":"pit","op":"crater","depth":3,"floor":6,"mask":{"areas":[{"type":"ellipse","center_x":0, "center_z":0,"radius":5}]}}]}
             """);
         await Assert.That(resp.IsSuccessStatusCode).IsTrue().Because(await resp.Content.ReadAsStringAsync());
 
@@ -651,7 +651,7 @@ public sealed class MapSourceTests
             layout = compiled.GetProperty("layout"),
             intent = compiled.GetProperty("intent"),
             refinement = JsonDocument.Parse("""
-                {"modifiers":[{"id":"knoll","op":"mound","rise":3,"mask":{"areas":[{"kind":"board"}],"mirror":true}}],"created":"2026-09-30","authors":["Opus 5"]}
+                {"modifiers":[{"id":"knoll","op":"mound","rise":3,"mask":{"areas":[{"type":"board"}],"mirror":true}}],"created":"2026-09-30","authors":["Opus 5"]}
                 """).RootElement,
             note = "the first pass",
         });

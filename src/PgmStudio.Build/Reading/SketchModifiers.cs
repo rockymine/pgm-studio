@@ -264,8 +264,8 @@ public sealed class SketchModifierJson
 /// <summary>The area a modifier works in: one or more outlines, and whether the map's symmetry fans them.</summary>
 public sealed class ModifierMaskJson
 {
-    /// <summary>The outlines. A column under several takes each in turn; a Hill melts them by its join.</summary>
-    [JsonPropertyName("areas")] public List<MaskAreaJson> Areas { get; set; } = [];
+    /// <summary>The outlines, a column under several taking each in turn where a Hill melts them by its join.</summary>
+    [JsonPropertyName("areas")] public List<StatedOutline> Areas { get; set; } = [];
 
     /// <summary>Whether every area also stands at each of its images under the map's symmetry, which is what a
     /// fair board wants; off, the modifier works where it is drawn and nowhere else.</summary>
@@ -276,38 +276,6 @@ public sealed class ModifierMaskJson
     /// modifier still shapes them.</summary>
     [JsonPropertyName("leaves"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Leaves { get; set; }
-}
-
-/// <summary>One outline of a mask, discriminated by <see cref="Kind"/>.</summary>
-public sealed class MaskAreaJson
-{
-    /// <summary>Which outline it is.</summary>
-    [JsonPropertyName("kind")] [WordSet(typeof(MaskKinds))] public string Kind { get; set; } = MaskKinds.Ellipse;
-
-    /// <summary>An ellipse's centre, as <c>[x, z]</c>.</summary>
-    [JsonPropertyName("at"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double[]? At { get; set; }
-
-    /// <summary>An ellipse's radius along its own x, in blocks.</summary>
-    [JsonPropertyName("rx"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Rx { get; set; }
-
-    /// <summary>An ellipse's radius along its own z, in blocks.</summary>
-    [JsonPropertyName("rz"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Rz { get; set; }
-
-    /// <summary>How far an ellipse is turned, in degrees.</summary>
-    [JsonPropertyName("angle"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Angle { get; set; }
-
-    /// <summary>A polygon's outline or a line's path, as <c>[x, z]</c> pairs; a Tunnel's point may add its floor as a
-    /// third number, <c>[x, z, y]</c>.</summary>
-    [JsonPropertyName("points"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double[][]? Points { get; set; }
-
-    /// <summary>A line's width in blocks; its edge lies half of it from the path.</summary>
-    [JsonPropertyName("width"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Width { get; set; }
 }
 
 /// <summary>One step of a Profile: between <c>start</c> and <c>end</c> blocks out from the line the ground

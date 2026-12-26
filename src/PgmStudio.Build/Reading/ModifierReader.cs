@@ -70,15 +70,8 @@ internal static class ModifierReader
     };
 
     /// <summary>One outline as the operations measure it, or null where the document states too little to draw one.</summary>
-    internal static MaskArea? AreaOf(MaskAreaJson area) =>
-        !MaskKinds.All.Contains(area.Kind) ? null
-        : area.Kind == MaskKinds.Board ? MaskArea.Board
-        : OutlineReader.ShapeOf(OutlineOf(area)) is { } shape ? MaskArea.Of(shape) : null;
-
-    private static StatedOutline OutlineOf(MaskAreaJson area) => new()
-    {
-        Type = area.Kind == MaskKinds.Line ? OutlineKinds.Polyline : area.Kind,
-        Vertices = area.Points, CenterX = area.At?.ElementAtOrDefault(0), CenterZ = area.At is { Length: >= 2 } at ? at[1] : null,
-        Radius = area.Kind == MaskKinds.Line ? area.Width / 2 : area.Rx ?? area.Rz, RadiusZ = area.Rz, Turn = area.Angle,
-    };
+    internal static MaskArea? AreaOf(StatedOutline area) =>
+        !OutlineKinds.Masks.Contains(area.Type) ? null
+        : area.Type == OutlineKinds.Board ? MaskArea.Board
+        : OutlineReader.ShapeOf(area) is { } shape ? MaskArea.Of(shape) : null;
 }

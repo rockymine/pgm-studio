@@ -152,7 +152,8 @@ public sealed class PieceListTests
     {
         var stated = StatedRecipes.Labels.Select((label, index) => new RecipeProp { X = 100, Z = 200 + 10 * index, Style = new RecipeStyle { Label = label } });
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn) with { Props = [.. Props, .. stated] }, Ground).Pieces;
-        await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(GroundSettings)).Except(pieces.Select(OperationTable.Of))
+        var flooded = PieceReader.Read(Flooded(HalfTurn), Options(HalfTurn), Ground).Pieces;
+        await Assert.That(OperationTable.Rows.Where(row => row.Settings != typeof(GroundSettings)).Except(pieces.Concat(flooded).Select(OperationTable.Of))
             .Select(row => (row.Word, row.Settings))).IsEmpty();
         await Assert.That(pieces.Where(piece => piece.Settings is GroundSettings).Select(piece => piece.Id.Kind).Distinct())
             .IsEquivalentTo(PieceKinds.OfTheGround.Except([PieceKinds.Carve, PieceKinds.CaveDressing]).Append(PieceKinds.Object));
@@ -196,16 +197,17 @@ public sealed class PieceListTests
     public async Task A_folded_row_lists_one_piece_a_team_and_every_other_row_one()
     {
         var map = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground);
+        var flooded = PieceReader.Read(Flooded(HalfTurn), Options(HalfTurn), Ground);
         foreach (var row in ReaderTable.Rows)
         {
-            var pieces = row.Pieces(map).ToList();
+            var pieces = row.Pieces(row.Words.Contains(PieceKinds.ZoneWater) ? flooded : map).ToList();
             await Assert.That(pieces.Select(piece => piece.Id.Kind).Except(row.Words)).IsEmpty();
             if (row.Field == "things")
             {
                 await Assert.That(pieces.Single().Id).IsEqualTo(new PieceId(PieceKinds.Object, "hulk", 0));
                 continue;
             }
-            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline);
+            var once = !row.Folded || row.Words.Contains(PieceKinds.Outline) || row.Words.Contains(PieceKinds.ZoneWater);
             foreach (var word in row.Words)
                 await Assert.That(pieces.Count(piece => piece.Id.Kind == word)).IsEqualTo(once ? 1 : 2).Because($"{row.Field} becomes {word}");
         }
@@ -315,7 +317,7 @@ public sealed class PieceListTests
         CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,
-            Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = MaskKinds.Ellipse, At = [9, 9], Rx = 2 }] } }],
+            Modifiers = [new SketchModifierJson { Id = "adit", Op = ModifierOps.Shaft, Mask = new ModifierMaskJson { Areas = [new StatedOutline { Type = OutlineKinds.Ellipse, CenterX = 9, CenterZ = 9, Radius = 2 }] } }],
         }.ToJson()),
         Props, [], new StackedWater(new Dictionary<Column, WetColumn> { [(0, 0)] = new(4, "tarn") }), new SolidBiome(37), ChestLoadouts.Seeded);
 
@@ -351,6 +353,8 @@ public sealed class PieceListTests
         new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] }, new StrokeProp { Points = [[100, 90], [110, 90]] },
         new FluidProp { Points = [[100, 100], [110, 100]] },
     ];
+
+    private static MapIntent Flooded(Fold fold) => Board(fold) with { Build = Board(fold).Build! with { Water = true } };
 
     private static MapIntent Board(Fold fold) => new()
     {

@@ -276,6 +276,11 @@ test holds the two to the same set.
 **The step draws rectangles.** It keeps an area stored as a slanted ring as it is and draws it as its outline, and
 such a ring is stated through `PUT …/intent`.
 
+**Water can lie under the build areas.** `"water": true` in the intent's `build` lays one layer of still water at
+y 0 under every area of a drawn map, over air alone, and leaves out the redstone outline round them. PGM reads
+those columns as ground and every reading of the studio reads them as void. The editor has no switch for it; it is
+stated through `PUT …/intent`.
+
 **Breaking out there is a second rule, and it is not the same rule.** `block-break=block-break-void-filter`
 allows what placing allows, and over the void additionally admits what the dressing stage leaves hanging
 there — a tree's log and leaves, and every plant the flora overlay scatters. Without it a canopy reaching

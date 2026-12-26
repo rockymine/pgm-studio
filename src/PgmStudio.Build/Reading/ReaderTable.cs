@@ -80,6 +80,7 @@ public static class ReaderTable
         Stated("observer", false, [PieceKinds.Observer], Observer),
         Drawn("themes", true, [PieceKinds.Soil], map => Themes(map, PieceKinds.Soil, _ => true)),
         Drawn("biome", false, [PieceKinds.Biome], Biome),
+        Stated("build.areas", true, [PieceKinds.ZoneWater], ZoneWater),
     ];
 
     /// <summary>When a kind of prop is placed among the others, low first, or null for a word no prop has.</summary>
@@ -175,9 +176,15 @@ public static class ReaderTable
     }
 
     private static IEnumerable<Piece> Outline(ReadMap map) =>
-        map.Intent.Build is { } build && build.Areas.SelectMany(area => area.Cells()).ToList() is { Count: > 0 } cells
+        map.Intent.Build is { Water: false } build && build.Areas.SelectMany(area => area.Cells()).ToList() is { Count: > 0 } cells
             ? [new Piece(OutlineRecipe.Piece,
                 new Placement(new Frame(ColumnRect.Around(cells).Centre), new Height.Absolute(OutlineRecipe.Course)), Settings: build)]
+            : [];
+
+    private static IEnumerable<Piece> ZoneWater(ReadMap map) =>
+        map.Intent.Build is { Water: true } build && build.Areas.SelectMany(area => area.Cells()).ToList() is { Count: > 0 } cells
+            ? [new Piece(ZoneWaterRecipe.Piece,
+                new Placement(new Frame(ColumnRect.Around(cells).Centre), new Height.Absolute(ZoneWaterRecipe.Course)), Settings: build)]
             : [];
 
     private static IEnumerable<Piece> Destroyables(ReadMap map) => Monuments(map).Select(goal =>

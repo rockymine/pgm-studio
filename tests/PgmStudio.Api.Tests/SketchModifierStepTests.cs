@@ -22,17 +22,17 @@ public sealed class SketchModifierStepTests
 
     private const string Hill = """
         {"id":"hill","op":"mound","rise":30,
-         "mask":{"areas":[{"kind":"ellipse","at":[0,0],"rx":18,"rz":18}],"mirror":false}}
+         "mask":{"areas":[{"type":"ellipse","center_x":0, "center_z":0,"radius":18}],"mirror":false}}
         """;
 
     private const string Idle = """
         {"id":"idle","op":"mound","rise":10,"off":true,
-         "mask":{"areas":[{"kind":"ellipse","at":[5,5],"rx":6,"rz":6}],"mirror":false}}
+         "mask":{"areas":[{"type":"ellipse","center_x":5, "center_z":5,"radius":6}],"mirror":false}}
         """;
 
     private const string Flat = """
         {"id":"flat","op":"level","top":40,
-         "mask":{"areas":[{"kind":"board"}],"mirror":false}}
+         "mask":{"areas":[{"type":"board"}],"mirror":false}}
         """;
 
     private static string Layout(params string[] modifiers) =>

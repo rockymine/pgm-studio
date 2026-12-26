@@ -362,6 +362,10 @@ public sealed record BuildIntent
     /// <summary>No-build cutouts taken out of the area union, orbited with the areas on symmetric maps.</summary>
     public List<RegionRing> Holes { get; init; } = new();
 
+    /// <summary>Whether still water lies at y 0 under every build area, instead of the outline round them.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Water { get; init; }
+
     /// <summary>What a player may do to the board's blocks (<see cref="BuildModes"/>). Null takes
     /// <see cref="ModeFor"/>: built on where the map carries a wool, a destroyable or a core, and left alone
     /// where it is played for control.</summary>

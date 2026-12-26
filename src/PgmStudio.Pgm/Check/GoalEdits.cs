@@ -20,7 +20,7 @@ public static class GoalEdits
 
         List<Column> Cells(object? reference) =>
             [.. (RegionFootprint.Of(reference, regions, zones.Over) ?? Columns.Empty).Select(column => (column.X, column.Z))];
-        bool Void(Column cell) => zones.VoidAt(cell.X, cell.Z) ?? true;
+        bool Void(Column cell) => zones.FilteredVoidAt(cell.X, cell.Z) ?? true;
         bool Refused(Column cell, bool place, string material) =>
             Editability.Lets(data, cell, Void(cell), place, material) == false;
 

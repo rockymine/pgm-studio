@@ -84,6 +84,9 @@ public static class StampParts
     /// <summary>A build zone's outline.</summary>
     public const string Outline = "outline";
 
+    /// <summary>The water at y 0 under the build areas.</summary>
+    public const string Water = "water";
+
     /// <summary>A pad's top course, under a control point or a pad stamp.</summary>
     public const string Pad = "pad";
 

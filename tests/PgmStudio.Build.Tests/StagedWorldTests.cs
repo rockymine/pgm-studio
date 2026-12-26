@@ -23,7 +23,7 @@ public sealed class StagedWorldTests
          "groups":[]} }],
          "modifiers": [
            { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
-             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
+             "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
         """;
 
     private static MapIntent Intent() => new()
@@ -48,9 +48,9 @@ public sealed class StagedWorldTests
          "groups":[]} }],
          "modifiers": [
            { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
-             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } },
+             "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } },
            { "op": "level", "top": 14, "inner": 1, "outer": 1,
-             "mask": { "areas": [ { "kind": "polygon", "points": [[-30, -30], [-20, -30], [-20, -20], [-30, -20]] } ], "mirror": false } } ]}
+             "mask": { "areas": [ { "type": "polygon", "vertices": [[-30, -30], [-20, -30], [-20, -20], [-30, -20]] } ], "mirror": false } } ]}
         """;
 
     [Test]

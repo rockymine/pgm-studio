@@ -44,7 +44,7 @@ public sealed class GroundLayingTests
              "groups":[]} }],
              "modifiers": [
                { "id": "hill", "op": "level", "top": 30, "inner": 1, "outer": 1,
-                 "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
+                 "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -20], [10, -20], [10, 20], [-10, 20]] } ], "mirror": false } } ]}
             """;
         var layings = SketchRasterizer.GroundHistory(layout).ToDictionary(step => step.Name, step => step.Kind);
 

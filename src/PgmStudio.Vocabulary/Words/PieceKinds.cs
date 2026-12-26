@@ -39,6 +39,9 @@ public static class PieceKinds
     /// <summary>The build region's outline.</summary>
     public const string Outline = "outline";
 
+    /// <summary>The water at y 0 under the build areas.</summary>
+    public const string ZoneWater = "zoneWater";
+
     /// <summary>The observer's spawn and the stand it starts on.</summary>
     public const string Observer = "observer";
 
@@ -159,7 +162,7 @@ public static class PieceKinds
 
     /// <summary>Every kind.</summary>
     public static readonly string[] All =
-        [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline,
+        [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline, ZoneWater,
          Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
          House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground,
          Paint, Snow, Soil, Biome, ScoreBox];

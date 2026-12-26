@@ -45,6 +45,7 @@ public static class LayoutFields
                 new FieldPlace<string?>("themes", drawn.Shape.Theme, drawn.Named, drawn.Subjects)), Ids: Palettes),
         new FieldRow<SketchLayout, string?>(Layout, "mapTheme", "palette", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => [new("mapTheme", layout.MapTheme, "the layout's `mapTheme`")], Ids: Palettes),
+        .. ModifierFields.Masks,
     ];
 
     /// <summary>What a finished layout has to state at least one of.</summary>

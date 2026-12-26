@@ -91,7 +91,7 @@ public sealed class SketchImages(SketchLayout? layout)
     public IReadOnlyList<CarveArea> CarvedBy(ModifierMaskJson? mask) =>
         [.. AreasOf(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];
 
-    private static List<MaskArea> AreasOf(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).Select(ModifierReader.AreaOf).OfType<MaskArea>()];
+    private static List<MaskArea> AreasOf(ModifierMaskJson? mask) => [.. (mask?.Areas ?? []).OfType<StatedOutline>().Select(ModifierReader.AreaOf).OfType<MaskArea>()];
 
     private static IReadOnlyList<SketchLayer> OnFold(IReadOnlyList<SketchLayer> layers, Fold fold)
     {

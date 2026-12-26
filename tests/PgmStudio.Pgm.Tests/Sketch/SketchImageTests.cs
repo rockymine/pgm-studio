@@ -15,9 +15,9 @@ public sealed class SketchImageTests
 
     private const string Stack = """
         , "modifiers": [
-          { "id": "pit", "op": "crater", "mask": { "areas": [ { "kind": "ellipse", "at": [90.5, 22.5], "rx": 5, "rz": 4 } ] },
+          { "id": "pit", "op": "crater", "mask": { "areas": [ { "type": "ellipse", "center_x": 90.5, "center_z": 22.5, "radius": 5, "radius_z": 4 } ] },
             "floor": 6, "slope": 1 },
-          { "id": "lift", "op": "mound", "mask": { "areas": [ { "kind": "ellipse", "at": [58.5, 20.5], "rx": 9, "rz": 7 } ] },
+          { "id": "lift", "op": "mound", "mask": { "areas": [ { "type": "ellipse", "center_x": 58.5, "center_z": 20.5, "radius": 9, "radius_z": 7 } ] },
             "rise": 5 } ]
         """;
 

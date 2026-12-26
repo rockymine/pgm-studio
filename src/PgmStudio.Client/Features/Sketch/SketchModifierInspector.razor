@@ -224,7 +224,7 @@
           var at = index;
           <Field Label="@LineWidthLabel(at)" Unit="blocks" Half>
             <ChildContent>
-              <NumberField Value="Number(Areas[at], Width) ?? DefaultLineWidth" ValueChanged="v => SetLineWidth(at, v)" Min="1" />
+              <NumberField Value="LineWidth(at)" ValueChanged="v => SetLineWidth(at, v)" Min="1" />
             </ChildContent>
           </Field>
         }
