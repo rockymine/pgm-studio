@@ -62,7 +62,7 @@ public sealed class ExportGateChainTests
     private static MapIntent MonumentForThree() => Intent() with
     {
         Teams = [.. Intent().Teams!, new TeamDef { Id = "green", Color = "green" }],
-        Destroyables = [new DestroyableIntent { Id = "red", Owner = "red", Style = "cube-3", Anchor = new Pt(0, 2, 0), Float = 2, Stamp = new PieceId(PieceKinds.Destroyable, "red", 0) }],
+        Destroyables = [new DestroyableIntent { Id = "red", Owner = "red", Style = "cube-3", Anchor = new Pt(0, 2, 0), Height = new Height.Area(2), Stamp = new PieceId(PieceKinds.Destroyable, "red", 0) }],
     };
 
     /// <summary>Leaves the document one no check of the map file can read.</summary>

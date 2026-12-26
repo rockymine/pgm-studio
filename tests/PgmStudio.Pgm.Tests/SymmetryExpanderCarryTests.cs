@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Collections;
 using System.Reflection;
 using PgmStudio.Intent;
@@ -59,12 +60,12 @@ public sealed class SymmetryExpanderCarryTests
         Destroyables = [new DestroyableIntent
         {
             Owner = "red-team", Name = "Red Monument", Style = "cube-4", Materials = "emerald block",
-            Anchor = new Pt(30, 12, 30), Float = 4, Box = BlockCuboid.FromLast(29, 16, 29, 32, 19, 32),
+            Anchor = new Pt(30, 12, 30), Height = new Height.Area(4), Box = BlockCuboid.FromLast(29, 16, 29, 32, 19, 32),
         }],
         Cores = [new CoreIntent
         {
             Owner = "red-team", Anchor = new Pt(40, 12, 40), Lava = 3, LavaHeight = 3,
-            OpenTop = true, Float = 6, Leak = 9, Box = BlockCuboid.FromLast(37, 18, 37, 43, 21, 43),
+            OpenTop = true, Height = new Height.Area(6), Leak = 9, Box = BlockCuboid.FromLast(37, 18, 37, 43, 21, 43),
         }],
         Flags = [new FlagIntent { Name = "Flag", Posts = [new FlagPostIntent { Name = "Side", At = new Pt(0.5, 12, 30.5) }] }],
         ScoreBoxes = [new ScoreBoxIntent { Team = "red-team", Box = BlockCuboid.FromLast(28, 10, -2, 32, 13, 2) }],
@@ -154,7 +155,7 @@ public sealed class SymmetryExpanderCarryTests
         // course over the interior.
         await Assert.That((mirrored.Size, mirrored.Height, mirrored.Shell)).IsEqualTo((5, 4, 1));
         await Assert.That(mirrored.OpenTop).IsTrue();
-        await Assert.That(mirrored.Float).IsEqualTo(6);
+        await Assert.That(mirrored.Height.OverGround).IsEqualTo(6);
         await Assert.That(mirrored.Leak).IsEqualTo(9);
         await Assert.That(mirrored.DigDepth).IsEqualTo(4);
 
@@ -176,7 +177,7 @@ public sealed class SymmetryExpanderCarryTests
         var mirrored = destroyables.Single(d => d.Owner == "blue-team");
         await Assert.That(mirrored.Style).IsEqualTo("cube-4");
         await Assert.That(mirrored.Materials).IsEqualTo("emerald block");
-        await Assert.That(mirrored.Float).IsEqualTo(4);
+        await Assert.That(mirrored.Height.OverGround).IsEqualTo(4);
         var authored = Full().Destroyables![0];
         var (width, _, depth) = ObjectiveFootprint.Destroyable(DestroyableStyle.Cube4);
         await Assert.That(Footprint(mirrored.Anchor, width, depth)).IsEqualTo(CellImage(Footprint(authored.Anchor, width, depth)));
@@ -284,7 +285,7 @@ public sealed class SymmetryExpanderCarryTests
         var block = new DestroyableIntent
         {
             Owner = "red-team", Name = "Red Seal", Style = "block", Materials = "end stone", Seal = true,
-            Grounded = true, Size = new BlockSize(10, 11, 6), Anchor = new Pt(20, 5, -4),
+            Height = new Height.Absolute(5), Size = new BlockSize(10, 11, 6), Anchor = new Pt(20, 5, -4),
         };
         var rotated = SymmetryExpander.Expand(Full() with { Destroyables = [block] }).Destroyables!.Single(goal => goal.Owner == "blue-team");
         var diagonal = SymmetryExpander.Expand(Full() with
@@ -295,7 +296,7 @@ public sealed class SymmetryExpanderCarryTests
 
         await Assert.That(rotated.Size).IsEqualTo(new BlockSize(10, 11, 6));
         await Assert.That(rotated.Anchor.Y).IsEqualTo(5);
-        await Assert.That(rotated.Grounded && rotated.Seal).IsTrue();
+        await Assert.That(rotated.Height is Height.Absolute && rotated.Seal).IsTrue();
         await Assert.That(diagonal.Size).IsEqualTo(new BlockSize(6, 11, 10));
     }
 }

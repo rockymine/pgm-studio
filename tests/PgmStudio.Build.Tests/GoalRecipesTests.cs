@@ -50,7 +50,7 @@ public sealed class GoalRecipesTests
     private static (VoxelWorld World, BlockCuboid Box) Core(bool openTop = false, Dictionary<Column, int>? surface = null) =>
         Placed(GoalRecipes.Core(Stated(new CoreIntent { OpenTop = openTop })), new Height.Area(ObjectiveDefaults.CoreFloat), surface);
 
-    private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.Height, core.Shell, core.OpenTop);
+    private static CoreSettings Stated(CoreIntent core) => new(core.Size, core.CasingHeight, core.Shell, core.OpenTop);
 
     // ── the box is shared by the stamp and the region (OB8) ─────────────────────────
     [Test]

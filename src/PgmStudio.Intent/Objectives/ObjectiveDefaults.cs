@@ -69,7 +69,7 @@ public static class ObjectiveDefaults
     public const int MaxCaptureSeconds = 600;
 
     /// <summary>The most air a destroyable may stand over.</summary>
-    public const int MaxDestroyableFloat = 64;
+    public const int MaxGoalHeight = 64;
 
     /// <summary>How many blocks of the air over the pad count as standing on it. Three is the corpus median,
     /// and it is what makes the point capturable at all: a player on the pad occupies the block one above

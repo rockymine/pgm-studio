@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build;
@@ -147,7 +148,7 @@ public sealed class BuildCeilingTests
                 {
                     Owner = "red", Name = "Red Core", Anchor = new Pt(0, 0, 0),
                     Lava = 3, LavaHeight = 5,
-                    Float = ObjectiveDefaults.MaxFloat, Leak = ObjectiveDefaults.CoreLeak,
+                    Height = new Height.Area(ObjectiveDefaults.MaxFloat), Leak = ObjectiveDefaults.CoreLeak,
                 },
             ],
         });
@@ -225,7 +226,7 @@ public sealed class BuildCeilingTests
                     {
                         Owner = "red", Name = "Red Core", Anchor = new Pt(0, 0, 0),
                         Lava = lava, LavaHeight = height, OpenTop = open,
-                        Float = ObjectiveDefaults.MaxFloat, Leak = ObjectiveDefaults.CoreLeak,
+                        Height = new Height.Area(ObjectiveDefaults.MaxFloat), Leak = ObjectiveDefaults.CoreLeak,
                     },
                 ],
             });
@@ -248,7 +249,7 @@ public sealed class BuildCeilingTests
                 new DestroyableIntent
                 {
                     Owner = "red", Name = "Red Monument", Style = "pillar-3",
-                    Anchor = new Pt(0, 0, 0), Float = ObjectiveDefaults.DestroyableFloat,
+                    Anchor = new Pt(0, 0, 0), Height = new Height.Area(ObjectiveDefaults.DestroyableFloat),
                 },
             ],
         };

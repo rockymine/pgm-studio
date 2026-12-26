@@ -18,7 +18,7 @@ public static class CoreAuthoring
 {
     /// <summary>The casing numbers the generator defaults when a field is unauthored. Served by
     /// <c>GET /core-suggestions</c> so the one definition (<c>ObjectiveDefaults</c>) is not copied here.</summary>
-    public sealed record Defaults(int Lava, int LavaHeight, int Float, int Leak)
+    public sealed record Defaults(int Lava, int LavaHeight, int Over, int Leak)
     {
         public static readonly Defaults Empty = new(3, 3, 6, 5);
     }
@@ -49,7 +49,7 @@ public static class CoreAuthoring
         public int Height => CoreCasing.Of(Lava, LavaHeight, OpenTop).Height;
 
         /// <summary>How many blocks players must dig under the casing before its lava can leak (DC2).</summary>
-        public int DigDepth => CoreDig.Depth(Leak, Float);
+        public int DigDepth => CoreDig.Depth(Leak, Over);
     }
 
     public static List<Core> ParseCores(JsonObject intent) =>
@@ -60,7 +60,6 @@ public static class CoreAuthoring
         {
             entry["lava"] = core.Lava;
             entry["lavaHeight"] = core.LavaHeight;
-            entry["float"] = core.Float;
             entry["leak"] = core.Leak;
             entry["openTop"] = core.OpenTop;
         });
@@ -74,7 +73,7 @@ public static class CoreAuthoring
             Leak = Ctx.I(entry, "leak", Defaults.Empty.Leak),
             OpenTop = Ctx.B(entry, "openTop"),
         };
-        core.Read(entry, Defaults.Empty.Float);
+        core.Read(entry, Defaults.Empty.Over);
         return core;
     }
 }

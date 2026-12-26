@@ -66,18 +66,19 @@ public sealed record ControlPointVocabularyDto(
 /// <param name="MaterialChoices">The blocks it can be built from.</param>
 /// <param name="Style">The shape an unauthored destroyable is built as.</param>
 /// <param name="Materials">The material an unauthored one is built from.</param>
-/// <param name="Float">How far above the ground it stands. A destroyable on the ground is trivially covered,
-/// which is why the default is not zero.</param>
+/// <param name="Height">How high an unauthored one stands.</param>
 public sealed record DestroyableVocabularyDto(
     IReadOnlyList<string> Styles,
     IReadOnlyList<string> MaterialChoices,
     string Style,
     string Materials,
-    int Float);
+    GoalHeightDto Height);
 
-/// <summary>What an unauthored core is: its casing, its shell, how far it floats, and how far its lava may
-/// fall before the core counts as leaked. A core resting on the ground cannot leak, which is what
-/// <see cref="Float"/> is for.</summary>
+/// <summary>A goal's height over the ground under it.</summary>
+/// <param name="Over">Blocks of air between the ground and its underside.</param>
+public sealed record GoalHeightDto(int Over);
+
+/// <summary>What an unauthored core is. A core resting on the ground cannot leak.</summary>
 /// <param name="Lava">The lava's own footprint in blocks — the first of a core's three knobs, and what the
 /// casing is derived from. A core is chosen rather than designed: stating the interior is what makes a
 /// casing with no lava in it unstatable, where a size and a wall thickness are two numbers that can
@@ -85,15 +86,14 @@ public sealed record DestroyableVocabularyDto(
 /// <param name="LavaHeight">How many courses of lava stand inside it — the second knob.</param>
 /// <param name="LavaRange">The footprints on offer, low to high.</param>
 /// <param name="LavaHeightRange">The heights on offer, low to high.</param>
-/// <param name="Float">How far above the ground the casing stands. A core resting on the ground cannot
-/// leak, which is why the default is not zero.</param>
+/// <param name="Height">How high the casing stands.</param>
 /// <param name="Leak">How far the lava must fall below the casing to count as leaked.</param>
 /// <param name="OpenTop">Whether the casing is left uncapped, its lava flush with the rim — the third
 /// knob.</param>
 public sealed record CoreVocabularyDto(
     int Lava, int LavaHeight,
     IReadOnlyList<int> LavaRange, IReadOnlyList<int> LavaHeightRange,
-    int Float, int Leak, bool OpenTop);
+    GoalHeightDto Height, int Leak, bool OpenTop);
 
 /// <summary>The dyes a wool goal may be. Unlike a destroyable's design there is no default colour to show: a
 /// wool the author leaves unstated takes the owning team's colour where it is that team's first, and the next

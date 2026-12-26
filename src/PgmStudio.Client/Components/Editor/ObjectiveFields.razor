@@ -77,10 +77,10 @@
     <Select Slim="false" Options="DestroyableMaterialOptions" Value="@DestroyableMaterials"
             ValueChanged="@(value => SetText(PieceSettings.Materials, value, Vocabulary.Destroyable.Materials))" />
   </Field>
-  <Field Label="Float" Unit="blocks" Note="Air left under the monument.">
+  <Field Label="Height" Unit="blocks" Note="Air left under the monument.">
     <ChildContent>
-      <NumberField Min="0" Max="64" Value="DestroyableFloat"
-                   ValueChanged="@(value => SetNumber(PieceSettings.Float, (int)value, Vocabulary.Destroyable.Float))" />
+      <NumberField Min="0" Max="64" Value="DestroyableHeight"
+                   ValueChanged="@(value => SetNumber(PieceSettings.Height, (int)value, Vocabulary.Destroyable.Height.Over))" />
     </ChildContent>
   </Field>
 }
@@ -107,10 +107,10 @@ else if (Kind == "core")
     </div>
   </Field>
   <Readout>@CoreCasingReadout</Readout>
-  <Field Label="Float" Unit="blocks" Note="Air left under the casing.">
+  <Field Label="Height" Unit="blocks" Note="Air left under the casing.">
     <ChildContent>
-      <NumberField Min="0" Max="64" Value="CoreFloat"
-                   ValueChanged="@(value => SetNumber(PieceSettings.Float, (int)value, Vocabulary.Core.Float))" />
+      <NumberField Min="0" Max="64" Value="CoreHeight"
+                   ValueChanged="@(value => SetNumber(PieceSettings.Height, (int)value, Vocabulary.Core.Height.Over))" />
     </ChildContent>
   </Field>
   <Field Label="Leak" Unit="blocks" Note="How far the lava falls before the core counts as leaked.">

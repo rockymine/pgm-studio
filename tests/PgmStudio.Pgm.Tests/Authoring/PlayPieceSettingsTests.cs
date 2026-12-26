@@ -55,10 +55,10 @@ public sealed class PlayPieceSettingsTests
     [Test]
     public async Task Null_puts_a_setting_back_to_its_default()
     {
-        var (raised, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Float, new PieceValue(Number: 9));
-        var (reset, _) = PlayPieceSettings.Apply(raised!, "core-red", PieceSettings.Float, default);
+        var (raised, _) = PlayPieceSettings.Apply(Board(), "core-red", PieceSettings.Height, new PieceValue(Number: 9));
+        var (reset, _) = PlayPieceSettings.Apply(raised!, "core-red", PieceSettings.Height, default);
 
-        await Assert.That(reset!.Cores!.All(core => core.Float == ObjectiveDefaults.CoreFloat)).IsTrue();
+        await Assert.That(reset!.Cores!.All(core => core.Height.OverGround == ObjectiveDefaults.CoreFloat)).IsTrue();
     }
 
     [Test]

@@ -292,7 +292,7 @@ public sealed class DestroyableWorldTests
         foreach (var goal in goals)
         {
             var box = built.Standing.BoxOf(goal)!.Value;
-            var groundTop = box.MinY - goal.Float;                       // the surface the goal resolved on
+            var groundTop = box.MinY - goal.Height.OverGround!.Value;                       // the surface the goal resolved on
             var plateY = groundTop - 1 - ObjectiveFootprint.PlateDepth;
             var (minX, minZ, maxX, maxZ) = ObjectiveFootprint.Centred(
                 box.MinX, box.MinZ, ObjectiveFootprint.PlateSize, ObjectiveFootprint.PlateSize);
@@ -359,7 +359,7 @@ public sealed class DestroyableWorldTests
     private static DestroyableIntent GroundedSeal() => new()
     {
         Id = "red-seal", Owner = "red", Name = "Red Seal", Style = "block", Materials = "end stone",
-        Seal = true, Grounded = true, Size = new BlockSize(10, 11, 6), Anchor = new Pt(0, 5, 0),
+        Seal = true, Height = new Height.Absolute(5), Size = new BlockSize(10, 11, 6), Anchor = new Pt(0, 5, 0),
         Stamp = new PieceId("destroyable", "red-seal", 0),
     };
 
@@ -419,7 +419,7 @@ public sealed class DestroyableWorldTests
         var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal(),
             new DestroyableIntent
             {
-                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Grounded = true,
+                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Height = new Height.Absolute(5),
                 Anchor = new Pt(20, 8, 20), Stamp = new PieceId("destroyable", "blue-pillar", 0),
             }));
 

@@ -19,7 +19,7 @@ public static class GoalRecipes
         return new Stamp([
             StampPart.Of(StampParts.Body, box.Blocks().Where(at => centre?.Contains(at.X, at.Y, at.Z) != true), material),
             StampPart.Of(StampParts.Core, centre?.Blocks() ?? [], Blocks.Bedrock),
-            .. goal.Float is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
+            .. goal.Over is { } over ? [Plate(ObjectiveFootprint.PlateUnder(default, -over).MinY)] : Array.Empty<StampPart>(),
         ]);
     }
 

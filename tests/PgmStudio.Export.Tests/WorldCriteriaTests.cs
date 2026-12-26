@@ -101,7 +101,7 @@ public sealed class WorldCriteriaTests
     {
         var goal = new DestroyableIntent
         {
-            Id = "red-monument", Owner = "red", Anchor = new Pt(0, 20, 0), Float = 2,
+            Id = "red-monument", Owner = "red", Anchor = new Pt(0, 20, 0), Height = new Height.Area(2),
             Box = BlockCuboid.FromLast(-1, 22, -1, 1, 24, 1),
         };
         var world = new VoxelWorld();

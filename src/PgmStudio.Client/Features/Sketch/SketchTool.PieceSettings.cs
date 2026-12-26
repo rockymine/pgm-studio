@@ -62,7 +62,7 @@ public partial class SketchTool
                 else
                     pieceSettings = new ObjectiveFieldValues(
                         Text(entry, "name"), Text(entry, "color"), Text(entry, "style"), Text(entry, "materials"),
-                        Number(entry, "float"), Number(entry, "lava"), Number(entry, "lavaHeight"),
+                        Over(entry), Number(entry, "lava"), Number(entry, "lavaHeight"),
                         entry.TryGetProperty("openTop", out var open) && open.ValueKind == JsonValueKind.True,
                         Number(entry, "leak"), Text(entry, "shape"), Number(entry, "points"),
                         Seconds(Text(entry, "captureTime")), Text(entry, "captureMode"));
@@ -78,6 +78,9 @@ public partial class SketchTool
     private static string? Text(JsonElement entry, string key) =>
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String
         && value.GetString() is { Length: > 0 } text ? text : null;
+
+    private static int? Over(JsonElement entry) =>
+        entry.TryGetProperty("height", out var height) && height.ValueKind == JsonValueKind.Object ? Number(height, "over") : null;
 
     private static int? Number(JsonElement entry, string key) =>
         entry.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number

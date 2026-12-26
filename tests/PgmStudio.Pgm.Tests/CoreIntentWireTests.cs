@@ -53,7 +53,7 @@ public sealed class CoreIntentWireTests
         // and the casing they imply, which is what the stamper fills: an open top gives up the cap course,
         // so two courses of lava stand under three of obsidian rather than four.
         await Assert.That((core.Size, core.Height, core.Shell)).IsEqualTo((7, 3, 1));
-        await Assert.That(core.Float).IsEqualTo(6);
+        await Assert.That(core.Height.OverGround).IsEqualTo(6);
         await Assert.That(core.Leak).IsEqualTo(9);
         await Assert.That(core.OpenTop).IsTrue();
         // leak 9 over float 6 — capturing this core means digging four blocks out from under it (DC2).

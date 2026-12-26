@@ -190,7 +190,7 @@ public sealed class CoreWorldTests
         await Assert.That(core.Size).IsEqualTo(5);
         await Assert.That(core.Height).IsEqualTo(5);
         await Assert.That(core.Shell).IsEqualTo(ObjectiveDefaults.CoreShell);
-        await Assert.That(core.Float).IsEqualTo(ObjectiveDefaults.CoreFloat);
+        await Assert.That(core.Height.OverGround).IsEqualTo(ObjectiveDefaults.CoreFloat);
         await Assert.That(core.Leak).IsEqualTo(ObjectiveDefaults.CoreLeak);
     }
 
@@ -204,6 +204,6 @@ public sealed class CoreWorldTests
 
         await Assert.That(destroyable.Style).IsEqualTo(DestroyableStyles.Slug(ObjectiveDefaults.Style));
         await Assert.That(destroyable.Materials).IsEqualTo(ObjectiveDefaults.Materials);
-        await Assert.That(destroyable.Float).IsEqualTo(ObjectiveDefaults.DestroyableFloat);
+        await Assert.That(destroyable.Height.OverGround).IsEqualTo(ObjectiveDefaults.DestroyableFloat);
     }
 }

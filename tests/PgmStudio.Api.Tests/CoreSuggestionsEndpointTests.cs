@@ -63,9 +63,9 @@ public sealed class CoreSuggestionsEndpointTests
         // Footprint and height are read off the box, so a confirmed suggestion states the casing that is
         // actually there rather than the generator's default.
         await Assert.That(core.GetProperty("size").GetInt32()).IsEqualTo(7);
-        await Assert.That(core.GetProperty("height").GetInt32()).IsEqualTo(5);
+        await Assert.That(core.GetProperty("casingHeight").GetInt32()).IsEqualTo(5);
         await Assert.That(core.GetProperty("shell").GetInt32()).IsEqualTo(2);
-        await Assert.That(core.GetProperty("float").GetInt32()).IsEqualTo(9);
+        await Assert.That(core.GetProperty("height").GetProperty("over").GetInt32()).IsEqualTo(9);
         await Assert.That(core.GetProperty("openTop").GetBoolean()).IsTrue();
         await Assert.That(core.GetProperty("lava").GetInt32()).IsEqualTo(27);
     }
@@ -116,7 +116,7 @@ public sealed class CoreSuggestionsEndpointTests
         var defaults = body.GetProperty("defaults");
         await Assert.That(defaults.GetProperty("lava").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLava);
         await Assert.That(defaults.GetProperty("lavaHeight").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLavaHeight);
-        await Assert.That(defaults.GetProperty("float").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreFloat);
+        await Assert.That(defaults.GetProperty("height").GetProperty("over").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreFloat);
         await Assert.That(defaults.GetProperty("leak").GetInt32()).IsEqualTo(ObjectiveDefaults.CoreLeak);
     }
 

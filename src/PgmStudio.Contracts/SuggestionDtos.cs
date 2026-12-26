@@ -58,12 +58,12 @@ public sealed record CoreSuggestionsDto(
 /// being stated beside it.</summary>
 /// <param name="Lava">The lava's footprint, in blocks.</param>
 /// <param name="LavaHeight">How many courses of it stand inside the casing.</param>
-/// <param name="Float">How far above the ground it stands. A core resting on the ground cannot leak.</param>
+/// <param name="Height">How high it stands.</param>
 /// <param name="Leak">How far its lava must fall to count as leaked.</param>
-public sealed record CoreDefaultsDto(int Lava, int LavaHeight, int Float, int Leak);
+public sealed record CoreDefaultsDto(int Lava, int LavaHeight, GoalHeightDto Height, int Leak);
 
 /// <summary>
-/// One detected core casing. <see cref="Size"/> and <see cref="Height"/> are read off the box that was
+/// One detected core casing. <see cref="Size"/> and <see cref="CasingHeight"/> are read off the box that was
 /// actually found rather than taken from the defaults, so confirming a suggestion states the structure
 /// standing in the world instead of the generator's idea of one.
 /// </summary>
@@ -71,16 +71,16 @@ public sealed record CoreDefaultsDto(int Lava, int LavaHeight, int Float, int Le
 /// shell someone never filled.</param>
 /// <param name="Box">The block volume the casing occupies, for checking it in-game.</param>
 /// <param name="Size">The casing's width and depth, read off the box that was found.</param>
-/// <param name="Height">Its height, likewise read rather than defaulted.</param>
+/// <param name="CasingHeight">The casing's height, likewise read.</param>
 /// <param name="Shell">How thick its wall is.</param>
-/// <param name="Float">How far above the ground it stands.</param>
+/// <param name="Height">How high the casing found stands.</param>
 /// <param name="OpenTop">Whether it is uncapped, its lava flush with the rim.</param>
 public sealed record CoreSuggestionDto(
     SuggestedBoxDto Box,
     int Size,
-    int Height,
+    int CasingHeight,
     int Shell,
-    int Float,
+    GoalHeightDto Height,
     bool OpenTop,
     int Lava);
 
@@ -107,13 +107,13 @@ public sealed record DestroyableSuggestionsDto(
 /// <summary>The generator's own starting values for a destroyable placed by hand.</summary>
 /// <param name="Style">The shape it starts as, spelled as <c>DestroyableStyles</c> does.</param>
 /// <param name="Materials">The PGM material match it starts built of.</param>
-/// <param name="Float">Blocks of air between the ground and its underside.</param>
+/// <param name="Height">How high it stands.</param>
 /// <param name="StyleOptions">The style vocabulary, default first.</param>
 /// <param name="MaterialOptions">The four materials the stamper builds, default first.</param>
 public sealed record DestroyableDefaultsDto(
     string Style,
     string Materials,
-    int Float,
+    GoalHeightDto Height,
     IReadOnlyList<string> StyleOptions,
     IReadOnlyList<string> MaterialOptions);
 

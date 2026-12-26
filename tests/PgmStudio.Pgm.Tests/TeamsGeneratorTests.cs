@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm.Authoring;
@@ -261,7 +262,7 @@ public sealed class TeamsGeneratorTests
         TeamsGenerator.Apply(doc, new MapIntent
         {
             Spawns = [new SpawnIntent { Team = "red-team", Point = new(0, 8, 0) }],
-            Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "Red Monument", Materials = "obsidian", Anchor = new(0, 8, 0), Float = 4 }],
+            Destroyables = [new DestroyableIntent { Owner = "red-team", Name = "Red Monument", Materials = "obsidian", Anchor = new(0, 8, 0), Height = new Height.Area(4) }],
         });
 
         var kit = ((List<object?>)doc["kits"]!).OfType<Dict>().First(k => k.GetValueOrDefault("id") as string == "spawn-kit");

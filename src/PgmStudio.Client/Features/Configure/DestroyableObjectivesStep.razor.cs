@@ -32,14 +32,14 @@ public partial class DestroyableObjectivesStep
     protected override async Task<List<D.Destroyable>> AskAsync(string route)
     {
         var suggestions = await Http.GetFromJsonAsync<DestroyableSuggestionsDto>(route);
-        if (suggestions?.Defaults is { } d) defaults = new D.Defaults(d.Style, d.Materials, d.Float, d.StyleOptions, d.MaterialOptions);
+        if (suggestions?.Defaults is { } d) defaults = new D.Defaults(d.Style, d.Materials, d.Height.Over, d.StyleOptions, d.MaterialOptions);
         return [.. (suggestions?.Destroyables ?? []).Select(proposal => new D.Destroyable
         {
             Volume = new BlockCuboid(proposal.Box.MinX, proposal.Box.MinY, proposal.Box.MinZ,
                                      proposal.Box.MaxX, proposal.Box.MaxY, proposal.Box.MaxZ),
             Materials = proposal.Materials,
             Style = defaults.Style,
-            Float = defaults.Float,
+            Over = defaults.Over,
             Blocks = proposal.Blocks,
             SameNearby = proposal.SameNearby,
             Elevation = proposal.Elevation,
@@ -47,7 +47,7 @@ public partial class DestroyableObjectivesStep
     }
 
     protected override D.Destroyable Placed(ColumnRect drawn) =>
-        new() { Style = defaults.Style, Materials = defaults.Materials, Float = defaults.Float };
+        new() { Style = defaults.Style, Materials = defaults.Materials, Over = defaults.Over };
 
     protected override int CoursesOf(D.Destroyable goal) => 1;
 
@@ -81,5 +81,5 @@ public partial class DestroyableObjectivesStep
 
     private void SetMaterials(D.Destroyable goal, string materials) { goal.Materials = materials; Write(); }
 
-    private void SetFloat(D.Destroyable goal, double blocks) { goal.Float = (int)blocks; Write(); }
+    private void SetHeight(D.Destroyable goal, double blocks) { goal.Over = (int)blocks; Write(); }
 }

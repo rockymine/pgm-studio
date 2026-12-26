@@ -30,13 +30,13 @@ public partial class CoreObjectivesStep
     protected override async Task<List<C.Core>> AskAsync(string route)
     {
         var suggestions = await Http.GetFromJsonAsync<CoreSuggestionsDto>(route);
-        if (suggestions?.Defaults is { } d) defaults = new C.Defaults(d.Lava, d.LavaHeight, d.Float, d.Leak);
+        if (suggestions?.Defaults is { } d) defaults = new C.Defaults(d.Lava, d.LavaHeight, d.Height.Over, d.Leak);
         return [.. (suggestions?.Cores ?? []).Select(core => new C.Core
         {
             Volume = new BlockCuboid(core.Box.MinX, core.Box.MinY, core.Box.MinZ, core.Box.MaxX, core.Box.MaxY, core.Box.MaxZ),
             Lava = C.NearestLava(core.Size, core.Shell),
-            LavaHeight = C.NearestLavaHeight(core.Height, core.Shell, core.OpenTop),
-            Float = core.Float,
+            LavaHeight = C.NearestLavaHeight(core.CasingHeight, core.Shell, core.OpenTop),
+            Over = core.Height.Over,
             Leak = defaults.Leak,
             OpenTop = core.OpenTop,
             LavaBlocks = core.Lava,
@@ -46,7 +46,7 @@ public partial class CoreObjectivesStep
     protected override C.Core Placed(ColumnRect drawn) => new()
     {
         Lava = C.NearestLava(drawn.LongSide, shell: 1), LavaHeight = defaults.LavaHeight,
-        Float = defaults.Float, Leak = defaults.Leak,
+        Over = defaults.Over, Leak = defaults.Leak,
     };
 
     protected override int CoursesOf(C.Core core) => core.Height;

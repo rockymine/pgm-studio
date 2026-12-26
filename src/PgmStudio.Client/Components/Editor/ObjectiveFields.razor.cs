@@ -6,7 +6,7 @@ namespace PgmStudio.Client.Components;
 
 /// <summary>What an objective states, each null where it states nothing and takes the default.</summary>
 public sealed record ObjectiveFieldValues(
-    string? Name = null, string? Color = null, string? Style = null, string? Materials = null, int? Float = null,
+    string? Name = null, string? Color = null, string? Style = null, string? Materials = null, int? Height = null,
     int? Lava = null, int? LavaHeight = null, bool? OpenTop = null, int? Leak = null, string? Shape = null,
     int? Points = null, int? CaptureSeconds = null, string? CaptureMode = null);
 
@@ -41,7 +41,7 @@ public partial class ObjectiveFields
     // The effective value of each knob: what the author set, else what the generator will use.
     private string DestroyableStyle => Values.Style ?? Vocabulary.Destroyable.Style;
     private string DestroyableMaterials => Values.Materials ?? Vocabulary.Destroyable.Materials;
-    private int DestroyableFloat => Values.Float ?? Vocabulary.Destroyable.Float;
+    private int DestroyableHeight => Values.Height ?? Vocabulary.Destroyable.Height.Over;
 
     private string PointShape => Values.Shape ?? Vocabulary.ControlPoint.Shape;
     private int PointPoints => Values.Points ?? Vocabulary.ControlPoint.Points;
@@ -50,7 +50,7 @@ public partial class ObjectiveFields
 
     private int CoreLava => Values.Lava ?? Vocabulary.Core.Lava;
     private int CoreLavaHeight => Values.LavaHeight ?? Vocabulary.Core.LavaHeight;
-    private int CoreFloat => Values.Float ?? Vocabulary.Core.Float;
+    private int CoreHeight => Values.Height ?? Vocabulary.Core.Height.Over;
     private int CoreLeak => Values.Leak ?? Vocabulary.Core.Leak;
     private bool CoreOpenTop => Values.OpenTop ?? Vocabulary.Core.OpenTop;
 
@@ -83,7 +83,7 @@ public partial class ObjectiveFields
 
     /// <summary>A vocabulary word as a chip shows it, opening with a capital.</summary>
     /// <summary>How far players must dig under the casing before its lava can leak.</summary>
-    private int CoreDigDepth => CoreDig.Depth(CoreLeak, CoreFloat);
+    private int CoreDigDepth => CoreDig.Depth(CoreLeak, CoreHeight);
 
     /// <summary>The dye the wool states, or empty where it states none.</summary>
     private string WoolColor => Values.Color ?? "";

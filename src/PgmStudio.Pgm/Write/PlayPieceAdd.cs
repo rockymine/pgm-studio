@@ -87,7 +87,6 @@ public static class PlayPieceAdd
                     Owner = owner, Stamp = stamp, Anchor = Middle(stood),
                     Name = PieceDefaults.MonumentName(named, (intent.Destroyables ?? []).Count(goal => goal.Owner == owner)),
                     Style = DestroyableStyles.Slug(ObjectiveDefaults.Style), Materials = ObjectiveDefaults.Materials,
-                    Float = ObjectiveDefaults.DestroyableFloat,
                 };
                 var images = Orbit(new MapIntent { Destroyables = [authored] }).Destroyables ?? [];
                 added = intent with
@@ -106,7 +105,7 @@ public static class PlayPieceAdd
                 var authored = new CoreIntent
                 {
                     Owner = owner, Stamp = stamp, Anchor = Middle(stood), Lava = ObjectiveDefaults.CoreLava,
-                    LavaHeight = ObjectiveDefaults.CoreLavaHeight, Float = ObjectiveDefaults.CoreFloat,
+                    LavaHeight = ObjectiveDefaults.CoreLavaHeight,
                     Leak = ObjectiveDefaults.CoreLeak,
                 };
                 added = intent with { Cores = [.. intent.Cores ?? [], .. Orbit(new MapIntent { Cores = [authored] }).Cores ?? []] };

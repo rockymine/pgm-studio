@@ -62,13 +62,13 @@ public static class PlayPieceSettings
                 PieceSettings.Materials when stated is null => goal => goal with { Materials = ObjectiveDefaults.Materials },
                 PieceSettings.Materials when DestroyableMaterials.All.Contains(Text(stated)) =>
                     goal => goal with { Materials = Text(stated) },
-                PieceSettings.Float when Blocks(stated, ObjectiveDefaults.DestroyableFloat) is { } air =>
-                    goal => goal with { Float = air, Box = null },
+                PieceSettings.Height when Blocks(stated, ObjectiveDefaults.DestroyableFloat) is { } air =>
+                    goal => goal with { Height = new Height.Area(air), Box = null },
                 _ => null,
             };
             if (set is null)
-                return key is PieceSettings.Style or PieceSettings.Materials or PieceSettings.Float
-                    ? Unreadable(key, key == PieceSettings.Float ? $"a number of blocks from 0 to {ObjectiveDefaults.MaxDestroyableFloat}" : "one the vocabulary names")
+                return key is PieceSettings.Style or PieceSettings.Materials or PieceSettings.Height
+                    ? Unreadable(key, key == PieceSettings.Height ? $"a number of blocks from 0 to {ObjectiveDefaults.MaxGoalHeight}" : "one the vocabulary names")
                     : NotOf(key, "a destroyable");
             return (intent with { Destroyables = Unit(goals, goalAt, goal => goal.Stamp, alone, set) }, Findings.None);
         }
@@ -86,14 +86,14 @@ public static class PlayPieceSettings
                     ObjectiveDefaults.MaxCoreLavaHeight) is { } height => core => core with { LavaHeight = height, Box = null },
                 PieceSettings.OpenTop when stated is null || stated.Value.Flag is not null =>
                     core => core with { OpenTop = stated?.Flag is true, Box = null },
-                PieceSettings.Float when Blocks(stated, ObjectiveDefaults.CoreFloat) is { } air =>
-                    core => core with { Float = air, Box = null },
+                PieceSettings.Height when Blocks(stated, ObjectiveDefaults.CoreFloat) is { } air =>
+                    core => core with { Height = new Height.Area(air), Box = null },
                 PieceSettings.Leak when Blocks(stated, ObjectiveDefaults.CoreLeak) is { } leak => core => core with { Leak = leak },
                 _ => null,
             };
             if (set is null)
                 return key is PieceSettings.Lava or PieceSettings.LavaHeight or PieceSettings.OpenTop
-                           or PieceSettings.Float or PieceSettings.Leak
+                           or PieceSettings.Height or PieceSettings.Leak
                     ? Unreadable(key, key == PieceSettings.OpenTop ? "true or false" : "a number in its range")
                     : NotOf(key, "a core");
             return (intent with { Cores = Unit(cores, coreAt, core => core.Stamp, alone, set) }, Findings.None);
@@ -199,7 +199,7 @@ public static class PlayPieceSettings
 
     private static string Text(PieceValue? value) => value?.Text?.Trim() ?? "";
 
-    private static int? Blocks(PieceValue? value, int fallback) => Ranged(value, fallback, 0, ObjectiveDefaults.MaxDestroyableFloat);
+    private static int? Blocks(PieceValue? value, int fallback) => Ranged(value, fallback, 0, ObjectiveDefaults.MaxGoalHeight);
 
     private static int? Ranged(PieceValue? value, int fallback, int min, int max) =>
         value is null ? fallback

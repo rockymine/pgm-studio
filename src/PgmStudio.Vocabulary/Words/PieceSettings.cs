@@ -19,8 +19,8 @@ public static class PieceSettings
     /// <summary>A destroyable's material.</summary>
     public const string Materials = "materials";
 
-    /// <summary>The air under a destroyable or a core.</summary>
-    public const string Float = "float";
+    /// <summary>How many blocks over the ground a goal stands.</summary>
+    public const string Height = "height";
 
     /// <summary>A core's lava footprint, width and depth.</summary>
     public const string Lava = "lava";
@@ -52,6 +52,6 @@ public static class PieceSettings
     /// <summary>Every setting: the piece's own, then a switch per stamp (<see cref="StampSwitches"/>), each set with a
     /// flag, true for on.</summary>
     public static readonly string[] All =
-        [Name, Color, Style, Materials, Float, Lava, LavaHeight, OpenTop, Leak, Facing, Shape, Points, CaptureTime, CaptureMode,
+        [Name, Color, Style, Materials, Height, Lava, LavaHeight, OpenTop, Leak, Facing, Shape, Points, CaptureTime, CaptureMode,
          .. StampSwitches.All];
 }

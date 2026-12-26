@@ -1,3 +1,4 @@
+using PgmStudio.World;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -77,7 +78,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
-                    Anchor = new PgmStudio.Intent.Pt(20, 0, 20), Float = 4,
+                    Anchor = new PgmStudio.Intent.Pt(20, 0, 20), Height = new Height.Area(4),
                 },
             ],
         };
@@ -107,7 +108,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Farmon", Style = "pillar-1", Materials = "obsidian",
-                    Anchor = new PgmStudio.Intent.Pt(43, 12, 20), Grounded = true,
+                    Anchor = new PgmStudio.Intent.Pt(43, 12, 20), Height = new Height.Absolute(12),
                 },
             ],
             Build = new PgmStudio.Intent.BuildIntent { Areas = [PgmStudio.Intent.PieceArea.Rectangle(0, -20, 40, 0, "far")] },
@@ -136,7 +137,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Cairn", Style = "cube-3", Materials = "end stone",
-                    Anchor = shared, Float = 2,
+                    Anchor = shared, Height = new Height.Area(2),
                 },
             ],
                         // Size/Height/Shell default to 0 on a hand-built intent — the compiler fills 5/5/1 — and a core
@@ -145,7 +146,7 @@ public sealed class MapExportTests
             [
                 new PgmStudio.Intent.CoreIntent
                 {
-                    Owner = "red-team", Name = "Heart", Anchor = shared, Float = 2,
+                    Owner = "red-team", Name = "Heart", Anchor = shared, Height = new Height.Area(2),
                     Lava = 3, LavaHeight = 3,
                 },
             ],
@@ -176,7 +177,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.DestroyableIntent
                 {
                     Owner = "red-team", Name = "Cairn", Style = "cube-3", Materials = "end stone",
-                    Anchor = new PgmStudio.Intent.Pt(10, 0, 10), Float = 2,
+                    Anchor = new PgmStudio.Intent.Pt(10, 0, 10), Height = new Height.Area(2),
                 },
             ],
                         Cores =
@@ -184,7 +185,7 @@ public sealed class MapExportTests
                 new PgmStudio.Intent.CoreIntent
                 {
                     Owner = "red-team", Name = "Heart", Anchor = new PgmStudio.Intent.Pt(30, 0, 30),
-                    Float = 2, Lava = 3, LavaHeight = 3,
+                    Height = new Height.Area(2), Lava = 3, LavaHeight = 3,
                 },
             ],
         };

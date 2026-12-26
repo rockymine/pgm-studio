@@ -143,7 +143,7 @@ public abstract class ScannedGoalStep<TGoal> : ComponentBase where TGoal : Scann
         goal.Owner = TeamAt(goal.AnchorX, goal.AnchorZ);
         if (await ColumnFloor.RestingYAsync(Http, Slug, goal.AnchorX, goal.AnchorZ) is { } restingY)
         {
-            var baseY = restingY + goal.Float;
+            var baseY = goal.At ?? restingY + goal.Over;
             goal.AnchorY = restingY;
             goal.Volume = drawn.Box(baseY, baseY + CoursesOf(goal) - 1);
         }
