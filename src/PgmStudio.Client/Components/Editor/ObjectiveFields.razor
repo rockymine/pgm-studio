@@ -79,7 +79,7 @@
   </Field>
   @if (Values.At is { } course)
   {
-    <Field Label="Height" Unit="course" Note="Where its lowest block stands.">
+    <Field Label="Course" Note="Where its lowest block stands.">
       <ChildContent>
         <NumberField Min="0" Max="255" Value="course" ValueChanged="@(value => SetAt((int)value))" />
       </ChildContent>
@@ -120,7 +120,7 @@ else if (Kind == "core")
   <Readout>@CoreCasingReadout</Readout>
   @if (Values.At is { } course)
   {
-    <Field Label="Height" Unit="course" Note="Where its lowest block stands.">
+    <Field Label="Course" Note="Where its lowest block stands.">
       <ChildContent>
         <NumberField Min="0" Max="255" Value="course" ValueChanged="@(value => SetAt((int)value))" />
       </ChildContent>
