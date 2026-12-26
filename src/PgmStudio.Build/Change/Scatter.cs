@@ -47,7 +47,8 @@ internal static class Scatter
 
         for (var i = 0; i < change.Length; i++)
         {
-            foreach (var ((x, z), lump) in view.DrawnPlaces(i).SelectMany(place => lumps.Select(lump => (place, lump))))
+            foreach (var (x, z) in view.DrawnPlaces(i))
+            foreach (var lump in lumps)
             {
                 if (!lump.Reach.Contains(x, z)) continue;
                 var e = lump.Outline.E(x, z) + rough.At(x, z, lump.Seed);
