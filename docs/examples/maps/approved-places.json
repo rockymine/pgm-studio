@@ -1,0 +1,11 @@
+{
+  "summary": "Approved places: a hill, a road, a crest and a room",
+  "route": "PUT /api/map/{slug}/places",
+  "body": {"verdict": "approved", "places": [
+    {"id": "abbey-hill", "name": "Abbey Hill", "outline": {"type": "polygon", "vertices": [[-58, -88], [-26, -88], [-26, -56], [-58, -56]]}},
+    {"id": "hill-track", "name": "Hill track", "outline": {"type": "polyline", "vertices": [[0, -112], [-24, -94], [-40, -80]], "radius": 2}},
+    {"id": "main-road", "name": "Main road", "outline": {"type": "polyline", "vertices": [[-0.5, -0.5, 30], [6, 12, 30], [14, 26, 31]], "radius": 2}, "kind": "road"},
+    {"id": "forecourt", "name": "Forecourt", "outline": {"type": "polygon", "vertices": [[-60, 22], [-30, 18], [-10, 24], [-4, 36]]}, "kind": "flat", "floor": 30},
+    {"id": "middle", "name": "Middle", "outline": {"type": "point", "vertices": [[0, 30, 2]]}, "reach": 2}
+  ]}
+}

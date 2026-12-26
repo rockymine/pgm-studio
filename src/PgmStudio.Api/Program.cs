@@ -63,7 +63,7 @@ builder.Services.SwaggerDocument(o =>
             "The studio's whole surface, rooted at /api. Every read is open; a write needs someone on the "
             + "studio's whitelist, and answers 401 or 403 where the caller is not (docs/access.md). A refusal answers "
             + "{error, message, findings[]} whichever route raised it — GET /api/rules explains any rule id "
-            + "a finding carries, and GET /api/glossary defines every word the rules use. docs/tools/flow.md is the map over the four levels a map is described at.";
+            + "a finding carries, and GET /api/glossary defines every word the rules use. GET /api/examples lists a working body for each kind of request, by name.";
     };
     // Every operation names its own area, which is its one tag. PgmStudio.Api.Endpoints.OperationSummaries
     // says how.
@@ -126,12 +126,12 @@ builder.Services.SwaggerDocument(o =>
     o.TagDescriptions = tags =>
     {
         tags[nameof(Area.Maps)] = "The map list and one map as a whole: its document, history, views, places and state.";
-        tags[nameof(Area.Sketch)] = "Drawing a map's ground: layers, groups, shapes, props, themes and play pieces. docs/tools/sketch.md.";
-        tags[nameof(Area.Configure)] = "Importing and scanning a world, and stating its regions, teams, spawns and goals. docs/tools/configure.md.";
+        tags[nameof(Area.Sketch)] = "Drawing a map's ground: layers, groups, shapes, props, themes and play pieces.";
+        tags[nameof(Area.Configure)] = "Importing and scanning a world, and stating its regions, teams, spawns and goals.";
         tags[nameof(Area.World)] = "Reading a built world back: pictures, columns, walks and the build record. docs/world-scan/read-backs.md.";
-        tags[nameof(Area.Generator)] = "Composing boards and the plans they are drawn from. docs/tools/generator.md.";
-        tags[nameof(Area.Shapes)] = "The shape vocabulary a composed board is built from. docs/tools/shapes.md.";
-        tags[nameof(Area.Library)] = "The shared libraries: themes, styles, house parts, props and the terrain words. docs/tools/library.md.";
+        tags[nameof(Area.Generator)] = "Composing boards and the plans they are drawn from.";
+        tags[nameof(Area.Shapes)] = "The shape vocabulary a composed board is built from.";
+        tags[nameof(Area.Library)] = "The shared libraries: themes, styles, house parts, props and the terrain words.";
         tags[nameof(Area.Notes)] = "Notes an author leaves on a map, and handing them to an agent.";
         tags[nameof(Area.Access)] = "Who may write: signing in, the whitelist and tokens. docs/access.md.";
         tags[nameof(Area.Rules)] = "Every rule a finding can cite, its level, and the criteria. docs/refusals.md.";

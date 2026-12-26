@@ -1,0 +1,5 @@
+{
+  "summary": "A house with its monuments stood in the corners",
+  "route": "PUT /api/map/{slug}/intent/pieces/{id}/house",
+  "body": { "house": { "wings": [ { "corners": [[-16, -16], [-5, -5]] } ], "monuments": [[1, 1], [10, 1], [1, 10]] } }
+}

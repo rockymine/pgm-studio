@@ -79,8 +79,7 @@ internal static class ImportRules
 }
 
 /// <summary>
-/// POST /api/map/import-url — import from a URL (docs/tools/configure.md, the Import phase): fetch a zipped
-/// Minecraft world from an allowlisted host, create the map row, and scan it into MariaDB
+/// POST /api/map/import-url: fetch a zipped world from an allowlisted host and scan it as a new map
 /// (<see cref="WorldUrlImport.NewAsync"/>).
 /// </summary>
 [Operation(Area.Configure, "Import a zipped world from a link as a new map")]

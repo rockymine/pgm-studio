@@ -1,0 +1,35 @@
+{
+  "summary": "A whole house style written out",
+  "route": "POST /api/room-styles/preview-snapshot",
+  "body": {
+    "foundation": {
+      "plate": { "extent": 1, "stack": { "ending": "hold", "bands": [
+          { "material": { "kind": "solid", "id": 24, "data": 0 }, "thickness": 1 } ] } },
+      "surface": { "field": null, "border": null, "borderWidth": 1,
+                   "inlay": null, "inlayInset": 2, "isPlain": true },
+      "footing": null },
+    "roof": {
+      "form": "gable", "pitch": 1, "overhang": 1,
+      "slab": -1, "slabData": 0,
+      "ridgeCap": false, "hole": false,
+      "body":   { "kind": "solid", "id": 45,  "data": 0 },
+      "verge":  { "kind": "solid", "id": 45,  "data": 0 },
+      "gable":  { "kind": "solid", "id": 121, "data": 0 },
+      "gableWindows": { "form": "none", "block": 102, "data": 0,
+                        "hostBlock": -1, "hostData": 0,
+                        "sill": 2, "width": 2, "height": 2, "spacing": 3 } },
+    "wall": { "extent": 7, "stack": { "ending": "hold", "bands": [
+        { "material": { "kind": "solid", "id": 121, "data": 0 }, "thickness": 2 },
+        { "material": { "kind": "solid", "id": 24,  "data": 0 }, "thickness": 5 } ] } },
+    "post": { "kind": "solid", "id": 24, "data": 2 },
+    "windows": { "form": "stairLattice", "block": 135, "data": 0,
+                 "hostBlock": -1, "hostData": 0,
+                 "sill": 4, "width": 2, "height": 2, "spacing": 3 },
+    "doorway": {
+      "door": "air", "width": null, "height": 3,
+      "head": { "form": "arched", "block": 135,
+                "fill": "upperSlab", "fillBlock": 126, "fillData": 2 } },
+    "storeys": [], "porch": null, "front": null,
+    "beams": { "block": -1, "data": 0, "reach": 1, "any": false }
+  }
+}

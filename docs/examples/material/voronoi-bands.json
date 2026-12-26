@@ -1,0 +1,8 @@
+{
+  "summary": "Bands of blocks round voronoi cells",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "voronoi", "seed": 1, "cellSize": 10, "rise": 0, "bands": [
+    { "material": { "kind": "solid", "id": 155 }, "depth": 1 },
+    { "material": { "kind": "solid", "id": 3 },   "depth": 2 },
+    { "material": { "kind": "solid", "id": 1 },   "depth": 1 } ] }
+}

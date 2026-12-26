@@ -1,0 +1,5 @@
+{
+  "summary": "Mark a map as made by an agent",
+  "route": "PATCH /api/map/{slug}/agent-made",
+  "body": { "agentMade": true }
+}

@@ -1,0 +1,7 @@
+{
+  "summary": "Runs of blocks along a wall",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "wallRun", "runs": [
+    { "material": { "kind": "solid", "id": 155 },           "length": 3 },
+    { "material": { "kind": "solid", "id": 159, "data": 8 }, "length": 2 } ] }
+}

@@ -1,0 +1,5 @@
+{
+  "summary": "A refinement that copies themes from the library",
+  "shape": "Refinement",
+  "body": {"themes": {"heath": {"library": "dunes", "rimEdges": "boundary", "wall": {"library": "sandstone"}}}}
+}

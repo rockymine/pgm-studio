@@ -290,39 +290,7 @@ blank sign.
 
 A drawing, what it is played for, its refinement, and where all three came from, as one source:
 
-```json PUT /api/map/{slug}/source
-{
-  "layout": {
-    "layers": [{"id": "ground", "name": "Ground", "base_y": 0, "layout": {
-      "shapes": [
-        {"id": "dale", "type": "polygon", "operation": "add",
-         "vertices": [[-30, 10], [30, 10], [30, 40], [-30, 40]], "floor": 0, "height": 9},
-        {"id": "ford", "type": "rectangle", "operation": "add",
-         "min_x": -5, "max_x": 5, "min_z": -10, "max_z": 10, "floor": 0, "height": 9},
-        {"id": "tor", "type": "rectangle", "operation": "add",
-         "min_x": 15, "max_x": 25, "min_z": 25, "max_z": 40, "floor": 0, "height": 13}],
-      "groups": [{"id": "team", "name": "Team", "mirrors": true, "shapeIds": ["dale", "tor"]},
-                 {"id": "mid", "name": "Middle", "shapeIds": ["ford"]}]}}]
-  },
-  "intent": {"symmetry": {"mode": "rot_180", "centerX": 0, "centerZ": 0},
-             "meta": {"name": "Weirgate", "authors": [], "contributors": []}},
-  "refinement": {
-    "themes": {
-      "heath": {"rim": {"material": {"kind": "solid", "id": 3}, "depth": 1},
-                "surface": {"material": {"kind": "solid", "id": 2}, "depth": 1},
-                "wall": {"kind": "solid", "id": 1}, "fill": {"kind": "solid", "id": 3}}},
-    "modifiers": [{"id": "knoll", "op": "mound", "rise": 6,
-                   "mask": {"areas": [{"type": "ellipse", "center_x": 20, "center_z": 32, "radius": 9}], "mirror": true}}],
-    "editShapes": {"dale": [{"pulls": {"0": [[0.5, 2]]}}]},
-    "bend": {"dale": {"wander": 1.5, "step": 5, "seed": 3, "side": "in", "edges": [2, 4]}},
-    "outlines": {"tor": {"at": [20, 32], "radius": 5, "radiusZ": 7, "lobes": 3, "wobble": 0.12, "turn": 10}},
-    "created": "2026-09-30",
-    "authors": ["Opus 5"]
-  },
-  "origin": {"repo": "rockymine/pgm-studio-mapgen", "commit": "5daa56f", "path": "specs/weirgate", "dirty": false},
-  "note": "the first pass"
-}
-```
+Example: [`whole-source`](../examples/maps/whole-source.json).
 
 The pull puts a vertex two blocks into the dale from the middle of edge 0, the side the ford meets. The bend is a
 coast on edges 2 and 4 of `dale` as the pull leaves it, the pull having put that vertex at 1, so they wander
@@ -374,18 +342,14 @@ anything asks for it. The map row, its notes and the pictures kept of it stay wh
 separates a restore from a reload. The change is noted as the restore unless the body states a note, and it is
 a change like any other — compared, listed, and put back in its turn.
 
-```json POST /api/map/{slug}/changes/{number}/restore
-{"note": "back to the first pass, before the east shore was redrawn"}
-```
+Example: [`change-restore`](../examples/maps/change-restore.json).
 
 ## A map an agent made
 
 A map an agent made is kept to the admins and its owner (`docs/access.md`, *Agent-made maps*). A map a token
 brings into being is marked as agent-made; an admin marks any other, or takes the mark off:
 
-```json PATCH /api/map/{slug}/agent-made
-{ "agentMade": true }
-```
+Example: [`mark-agent-made`](../examples/maps/mark-agent-made.json).
 
 ## Progress and layers
 

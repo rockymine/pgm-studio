@@ -1,0 +1,9 @@
+{
+  "summary": "A wide stroke with a height at every point",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "middle", "type": "polyline", "operation": "add", "floor": 0, "radius": 10,
+   "vertices": [[-10.65, 5.54], [-5.32, 2.77], [0, 0], [5.32, -2.77], [10.65, -5.54]],
+   "anchor_heights": [32, 31, 31, 31, 32],
+   "frames": [[[-7.91, 8.62, 32], [-1.47, 5.84, 31], [5.39, 1.7, 31], [10.49, -1.51, 32]],
+              [[-1.86, 9.42, 31], [7.67, 3.9, 31]]]}
+}

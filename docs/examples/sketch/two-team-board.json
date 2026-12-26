@@ -1,0 +1,25 @@
+{
+  "summary": "A small board for two teams with one layer",
+  "route": "PUT /api/map/{slug}/sketch",
+  "body": {
+    "setup": { "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
+    "layers": [
+      { "id": "ground", "name": "Ground", "base_y": 0, "layout": {
+        "shapes": [
+          { "id": "s0", "type": "rectangle", "operation": "add",
+            "min_x": -40, "min_z": -20, "max_x": 0, "max_z": 20, "floor": 0, "height": 9 },
+          { "id": "s1", "type": "polygon", "operation": "add",
+            "vertices": [[0, -20], [30, -20], [30, 20], [0, 20]],
+            "anchor_heights": [9, 13, 13, 9], "floor": 0, "height": 9,
+            "controls": { "1": { "out": [38, -12], "in": [38, -18] } } },
+          { "id": "s2", "type": "rectangle", "operation": "subtract",
+            "min_x": -14, "min_z": -6, "max_x": -6, "max_z": 6, "floor": 0, "height": 100 },
+          { "id": "s3", "type": "rectangle", "operation": "add", "override": true,
+            "min_x": -12, "min_z": -2, "max_x": -8, "max_z": 2, "floor": 0, "height": 9,
+            "height_mode": "raise", "skirt": 2, "relief_scope": "hold" }
+        ],
+        "groups": [ { "id": "i1", "name": "Team island", "mirrors": true,
+                       "shapeIds": ["s0", "s1", "s2", "s3"] } ] } }
+    ]
+  }
+}

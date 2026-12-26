@@ -1,0 +1,5 @@
+{
+  "summary": "Put an earlier change back with a note",
+  "route": "POST /api/map/{slug}/changes/{number}/restore",
+  "body": {"note": "back to the first pass, before the east shore was redrawn"}
+}

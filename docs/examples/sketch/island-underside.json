@@ -1,0 +1,18 @@
+{
+  "summary": "A floating island with a sheer cliff edge underneath",
+  "route": "PUT /api/map/{slug}/sketch/layers/{layerId}",
+  "body": {
+    "name": "Island",
+    "base_y": 40,
+    "underside": { "edge": 4, "taper": 0.9, "undulation": 1.5, "seed": 1, "sheer": ["cliff"] },
+    "layout": {
+      "shapes": [
+        { "id": "cliff", "type": "rectangle", "operation": "add",
+          "min_x": 0, "min_z": 0, "max_x": 6, "max_z": 40, "floor": 0, "height": 1 },
+        { "id": "body", "type": "rectangle", "operation": "add",
+          "min_x": 6, "min_z": 0, "max_x": 40, "max_z": 40, "floor": 0, "height": 1 }
+      ],
+      "groups": []
+    }
+  }
+}

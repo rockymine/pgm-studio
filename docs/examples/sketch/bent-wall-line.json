@@ -1,0 +1,5 @@
+{
+  "summary": "A wall that bends once on its way",
+  "route": "PUT /api/map/{slug}/intent/pieces/{id}/line",
+  "body": { "points": [[-10, 4], [-10, 14], [-6, 20]] }
+}

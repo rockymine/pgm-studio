@@ -1,0 +1,5 @@
+{
+  "summary": "A wool room with a gable roof and a spawn with no building",
+  "shape": "SketchLayout",
+  "body": { "roomStyles": { "wool": { "roof": { "form": "gable", "pitch": 1 } }, "spawn": null } }
+}

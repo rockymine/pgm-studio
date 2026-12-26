@@ -1,23 +1,21 @@
 using PgmStudio.Vocabulary;
-using System.Text.RegularExpressions;
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Lay;
 
 namespace PgmStudio.Pgm.Tests.Sketch;
 
-/// <summary>The worked board in <c>docs/tools/sketch.md</c>'s <i>Solids</i> section, read out of the document: it
-/// parses, the gate names none of its solids, and it builds the ground the prose says it does.</summary>
-public sealed class SketchSolidsDocumentTests
+/// <summary>The example <c>every-solid</c>: it parses, the gate names none of its solids, and it builds the ground
+/// the sketch document says it does.</summary>
+public sealed class SketchSolidsExampleTests
 {
     private static string DocumentedBoard()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "docs", "tools", "sketch.md")))
+        var path = Path.Combine("docs", "examples", "sketch", "every-solid.json");
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, path)))
             directory = directory.Parent;
-        var markdown = File.ReadAllText(Path.Combine(directory!.FullName, "docs", "tools", "sketch.md"));
-        var section = markdown[markdown.IndexOf("### Solids: shapes that stand in the block grid", StringComparison.Ordinal)..];
-        return Regex.Match(section, @"```json PUT /api/map/\{slug\}/sketch\r?\n(?<body>.*?)\r?\n```", RegexOptions.Singleline)
-                    .Groups["body"].Value;
+        using var example = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(directory!.FullName, path)));
+        return example.RootElement.GetProperty("body").GetRawText();
     }
 
     [Test]

@@ -11,8 +11,7 @@ namespace PgmStudio.Api.Tests;
 ///
 /// <para>What is asserted is what a caller relies on: the kit is served under the schema's hash and answers
 /// <c>304</c> to a caller already holding it; it compiles; its client has a method for every route; its search
-/// finds what the schema says; and every worked body the tool documents carry — posted ones and shaped ones
-/// alike — rebuilds through its constructors to the same document, so a constructor that drops, renames or
+/// finds what the schema says; and every worked example, posted or shaped, rebuilds through its constructors to the same document, so a constructor that drops, renames or
 /// refuses a field the studio takes fails here.</para>
 ///
 /// <para>The kit is run with the <c>python3</c> on the path. Runs against the <c>pgm_studio_test</c> schema, so
@@ -63,19 +62,21 @@ public sealed class KitEndpointTests
         await Assert.That(run.Exit).IsEqualTo(0).Because(run.Output);
     }
 
-    /// <summary>Every worked body in the tool documents, rebuilt through the kit as the shape its route takes or
-    /// its fence names.</summary>
+    /// <summary>Every worked example, rebuilt through the kit as the shape its route takes or it names.</summary>
     [Test]
     public async Task Every_documented_body_rebuilds_through_the_kit()
     {
         var (folder, document) = await KitAsync();
         var bodies = new JsonArray();
-        foreach (var block in DocumentedBodies.All)
-            if ((block.Shape ?? Requested(document, block)) is { } shape)
-                bodies.Add(new JsonObject
-                {
-                    ["where"] = block.ToString(), ["shape"] = shape, ["json"] = JsonNode.Parse(block.Json),
-                });
+        foreach (var example in WorkedExamples.All)
+            if ((example.Shape ?? Requested(document, example)) is { } shape)
+                foreach (var body in shape.EndsWith("[]", StringComparison.Ordinal)
+                             ? JsonNode.Parse(example.Json)!.AsArray().Select(each => each!.DeepClone())
+                             : [JsonNode.Parse(example.Json)!])
+                    bodies.Add(new JsonObject
+                    {
+                        ["where"] = example.ToString(), ["shape"] = shape.TrimEnd('[', ']'), ["json"] = body,
+                    });
         await Assert.That(bodies.Count).IsGreaterThan(30);
         await File.WriteAllTextAsync(Path.Combine(folder, "bodies.json"), bodies.ToJsonString());
 
@@ -95,11 +96,11 @@ public sealed class KitEndpointTests
         await Assert.That(run.Exit).IsEqualTo(0).Because(run.Output);
     }
 
-    /// <summary>The schema a routed block's route reads its body as, where the route names one.</summary>
-    private static string? Requested(JsonDocument document, DocumentedBodies.Block block)
+    /// <summary>The schema a routed example's route reads its body as, where the route names one.</summary>
+    private static string? Requested(JsonDocument document, WorkedExamples.Example example)
     {
-        if (block.Verb is null || !document.RootElement.GetProperty("paths").TryGetProperty(block.Path!, out var route)
-            || !route.TryGetProperty(block.Verb.ToLowerInvariant(), out var operation)
+        if (example.Verb is null || !document.RootElement.GetProperty("paths").TryGetProperty(example.Path!, out var route)
+            || !route.TryGetProperty(example.Verb.ToLowerInvariant(), out var operation)
             || !operation.TryGetProperty("requestBody", out var body)) return null;
         foreach (var media in body.GetProperty("content").EnumerateObject())
             if (media.Value.TryGetProperty("schema", out var schema) && schema.TryGetProperty("$ref", out var reference))

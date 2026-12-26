@@ -1,0 +1,5 @@
+{
+  "summary": "Ask where the wools are inside a box",
+  "route": "POST /api/map/{slug}/wool-sources",
+  "body": {"bounds": {"min_x": 0, "min_z": 0, "max_x": 16, "max_z": 16}}
+}

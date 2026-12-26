@@ -1,0 +1,7 @@
+{
+  "summary": "Cells that each take one of several blocks",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "cell", "seed": 1, "cellSize": 10, "jitter": 50, "warp": 4, "rise": 0,
+    "palette": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 24 },
+                 { "kind": "solid", "id": 3, "data": 1 } ] }
+}

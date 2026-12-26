@@ -1,0 +1,7 @@
+{
+  "summary": "A cliff drawn as a line with a face on one side",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "seed": 7,
+   "vertices": [[31, 2], [33, 16], [30, 30], [32, 46], [30, 62]],
+   "sides": {"right": {"setback": [3, 6], "rise": [9, 13], "dramatic": true, "shelf": true}}}
+}

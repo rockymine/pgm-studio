@@ -1,0 +1,5 @@
+{
+  "summary": "A monument shaped as a disc",
+  "route": "PATCH /api/map/{slug}/intent/pieces/{id}/settings",
+  "body": { "key": "shape", "text": "disc" }
+}

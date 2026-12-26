@@ -157,15 +157,7 @@ does reach is the paint: a paint rule held to a
 place by its id lays over the ground the place holds, whatever
 its verdict.
 
-```json PUT /api/map/{slug}/places
-{"verdict": "approved", "places": [
-  {"id": "abbey-hill", "name": "Abbey Hill", "outline": {"type": "polygon", "vertices": [[-58, -88], [-26, -88], [-26, -56], [-58, -56]]}},
-  {"id": "hill-track", "name": "Hill track", "outline": {"type": "polyline", "vertices": [[0, -112], [-24, -94], [-40, -80]], "radius": 2}},
-  {"id": "main-road", "name": "Main road", "outline": {"type": "polyline", "vertices": [[-0.5, -0.5, 30], [6, 12, 30], [14, 26, 31]], "radius": 2}, "kind": "road"},
-  {"id": "forecourt", "name": "Forecourt", "outline": {"type": "polygon", "vertices": [[-60, 22], [-30, 18], [-10, 24], [-4, 36]]}, "kind": "flat", "floor": 30},
-  {"id": "middle", "name": "Middle", "outline": {"type": "point", "vertices": [[0, 30, 2]]}, "reach": 2}
-]}
-```
+Example: [`approved-places`](../examples/maps/approved-places.json).
 
 **A place becomes ground by being taken over as a shape.** `POST /map/{slug}/places/{id}/shape` writes one place
 of approved places into the layout (`PlaceShape.TakeOver`) as a sketch shape with the place's own outline and under the place's own id, so a read of the shape says
@@ -184,9 +176,7 @@ alone. The body also names the `layer` (the first of the stack where absent), th
 `POST …/layers/{layerId}/shapes` reads it, and a polyline's `radius`, its half-width, which is
 the place's own where absent.
 
-```json POST /api/map/{slug}/places/{id}/shape
-{"floor": 24, "radius": 2}
-```
+Example: [`place-taken-over`](../examples/maps/place-taken-over.json).
 
 Sent for `main-road` of the places above, that answers `{"id": "main-road"}`, and `GET /map/{slug}/sketch/shapes/main-road` then reads
 `"type": "polyline"`, `"vertices": [[-0.5, -0.5], [6, 12], [14, 26]]`, `"radius": 2`, `"height_mode": "level"`,
@@ -328,12 +318,7 @@ whole course (`Erect`), so a climbing road reaches the course a point states in 
 never before it. A group's image of the road stands on the road's own cells and reads the road's own heights,
 each at the point an image cell came from.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "main", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
- "vertices": [[0, 0], [6.5, 8.5], [4.5, 15.5], [-4.5, 21.5], [-9.5, 29.5], [-4.5, 37.5], [5.5, 43.5], [9.5, 50.5],
-              [5.5, 57.5], [0.5, 62.5], [2.5, 67.5]],
- "anchor_heights": [11, 11, 12, 13, 14, 15, 16, 17, 18, 19, 19]}
-```
+Example: [`winding-stroke`](../examples/sketch/winding-stroke.json).
 
 That is the main road of pgmvox's `feat-roads` board, whose knots stand at 10 to 18 at the centres of their
 blocks, and its two branches are stated the same way. Laid on a half-turn board over a floor at course 4 the three
@@ -362,12 +347,7 @@ it states another word, is a stage of the ground under its own id, and is held f
 cannot be read are `SK22`: a rectangle or an ellipse stating any, a shape without a height at each of its own
 points, a point that is not three numbers.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "knoll", "type": "polygon", "operation": "add", "floor": 4,
- "vertices": [[10, -12], [34, -12], [34, 12], [10, 12]], "anchor_heights": [2, 2, 2, 2],
- "frames": [[[16.5, -6.5, 8], [28.5, -6.5, 8], [28.5, 5.5, 8], [16.5, 5.5, 8]],
-            [[20.5, -2.5, 12], [24.5, -2.5, 12], [24.5, 1.5, 12], [20.5, 1.5, 12]]]}
-```
+Example: [`ringed-knoll`](../examples/sketch/ringed-knoll.json).
 
 **An image holds the columns of the drawn half.** The loft is laid once, from the frames as stated, and a
 mirroring group's image reads its thickness off the shape itself at the point each of its own cells came from,
@@ -380,13 +360,7 @@ middle of the board. The images of its further frames are joined ahead of it, la
 chain is lofted as one surface, so the ground is level across the centre line where two lofts meeting there
 would crease.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "middle", "type": "polyline", "operation": "add", "floor": 0, "radius": 10,
- "vertices": [[-10.65, 5.54], [-5.32, 2.77], [0, 0], [5.32, -2.77], [10.65, -5.54]],
- "anchor_heights": [32, 31, 31, 31, 32],
- "frames": [[[-7.91, 8.62, 32], [-1.47, 5.84, 31], [5.39, 1.7, 31], [10.49, -1.51, 32]],
-            [[-1.86, 9.42, 31], [7.67, 3.9, 31]]]}
-```
+Example: [`ridge-stroke`](../examples/sketch/ridge-stroke.json).
 
 That is the middle of pgmvox's `map-ctw-r5` board: three rows of 5, 4 and 2 clicks at courses 30 and 31, the
 first across the centre of a half-turn board. Laid over a floor at course 4, every one of the 162 columns
@@ -444,13 +418,7 @@ the loft's course whatever ordinary ground held it before, so a road stated thro
 back to its sides, and never under the column's floor. Past a side's far points the hill stands as it was, a
 sheer face where the side ends under it.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "lane", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
- "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
- "seed": 11,
- "sides": {"left": {"setback": [4, 6], "rise": [2, 4]},
-           "right": {"setback": [3, 5], "rise": [1, 3], "dramatic": true}}}
-```
+Example: [`side-lane`](../examples/sketch/side-lane.json).
 
 **A side falls where its drawn rise is under nought.** A `rise` whose least is negative, as `[-3, 4]`, has some
 stations draw a far point under the line and others one over it, so the side drops away from the road along
@@ -458,12 +426,7 @@ one stretch and climbs from it along the next, the far points still held to 0.8 
 neighbours. A falling side cuts the ground it is stated over down to the loft, and never under a column's
 floor.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "causeway", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
- "height": 12, "vertices": [[6.5, 20.5], [30.5, 16.5], [56.5, 24.5], [84.5, 20.5]], "seed": 5,
- "sides": {"left": {"setback": [4, 6], "rise": [-3, 4]},
-           "right": {"setback": [4, 6], "rise": [-3, 4]}}}
-```
+Example: [`causeway`](../examples/sketch/causeway.json).
 
 The lofted columns are part of the polyline's own stage, `shape:<id>`, and an image holds them copied from the
 drawn half through `Fold.ImageCell`. Where the line is held from the modifiers, the columns its sides raised
@@ -479,11 +442,7 @@ stations, drawn, a third point between the foot and the top, 0.3 to 0.7 of the w
 way up, so a section across the face has three points at most and no two stretches of it are alike. Where
 ground laid before the cliff stands within reach, the face ends on that ground's rim instead of at a drawn top.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "cliff", "type": "polyline", "operation": "add", "radius": 0, "floor": 0, "seed": 7,
- "vertices": [[31, 2], [33, 16], [30, 30], [32, 46], [30, 62]],
- "sides": {"right": {"setback": [3, 6], "rise": [9, 13], "dramatic": true, "shelf": true}}}
-```
+Example: [`cliff-face`](../examples/sketch/cliff-face.json).
 
 pgmvox's `feat-roads` roads stated so on a bare floor, the sides' ranges taken from the board's band, raise 958
 columns on the drawn part to a mean top course of 13.9, between 9 and 19. pgmvox's first pass raises 654 there,
@@ -558,32 +517,11 @@ the open. Ground that is not a mesh's meets held ground at a hard edge.
 `points` on a rectangle, an ellipse or a polyline, beside `frames`, `sides`, `height_mode` or `anchor_heights`,
 or holding a point that is not three numbers, is `SK22`.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "land", "type": "polygon", "operation": "add", "floor": 0,
- "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]],
- "points": [[70.5, 30.5, 20], [99.5, 0.5, 12], [20.5, -40.5, 9]]}
-```
+Example: [`mesh-with-points`](../examples/sketch/mesh-with-points.json).
 
 A board of a road, the land round it as a mesh, a pit in the open and noise over all of it:
 
-```json PUT /api/map/{slug}/sketch
-{
-  "layers": [ { "id": "ground", "base_y": 0, "layout": { "groups": [], "shapes": [
-    { "id": "land", "type": "polygon", "operation": "add", "floor": 0,
-      "vertices": [[-30, -60], [100, -60], [100, 60], [-30, 60]], "points": [[70.5, 30.5, 20]] },
-    { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
-      "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
-      "seed": 11,
-      "sides": { "left": { "setback": [4, 6], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } } }
-  ] } } ],
-  "modifiers": [
-    { "id": "pit", "op": "crater", "floor": 3, "slope": 1,
-      "mask": { "mirror": false, "areas": [ { "type": "ellipse", "center_x": 70.5, "center_z": 30.5, "radius": 12 } ] } },
-    { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
-      "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
-  ]
-}
-```
+Example: [`road-pit-and-noise`](../examples/sketch/road-pit-and-noise.json).
 
 **That is what makes a tilted quad a stair.** The surface is sampled at each cell's **centre** and the
 thickness is `Math.Round` of what it reads, ties away from zero — so a quad rising one course a cell builds a
@@ -770,10 +708,7 @@ room's edge a face of ground closes the step from the lower slab to the higher. 
 to the enclosure's roof as it does round the hall, and an entry on the room's outline hangs its lip from the
 room's roof. A wool room at the end of a lane is the case: its floor at the lane's height, its own air 6 high.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "wool-room", "type": "polygon", "operation": "enclose", "floor": 0, "height": 11,
- "vertices": [[-27.5, 80.5], [-18.5, 80.5], [-18.5, 92.5], [-27.5, 92.5]], "clearance": 6}
-```
+Example: [`sealed-wool-room`](../examples/sketch/sealed-wool-room.json).
 
 **A wool room on a hall's floor is a part of the hall without being drawn as one.** A wool whose `layer` names
 an enclosure's own layer (`enclosure <id>`) and whose region meets that enclosure's floor makes the region floor
@@ -796,11 +731,7 @@ those 3 at the entry's width, its floor at the height of the floor it leaves, an
 line its two sides as they line the floor. A lip hangs from the roof over the passage, 3 high, or 2 where the
 entry states `lip`.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
- "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
- "clearance": 13, "cover": 2, "entries": [{"edge": 0, "width": 5, "rise": 4}]}
-```
+Example: [`enclosed-lane-with-entry`](../examples/sketch/enclosed-lane-with-entry.json).
 
 That lane is 9 wide with its top at 8. Its roof's slab lies at y 21, the cover at y 22 and 23, and the lip over
 the entry reaches down to y 18. The void runs 3 wide along its two long sides and its far end; the surround ends
@@ -870,15 +801,7 @@ rows it lies under no roof: air from the bottom of the world up, with no fill or
 surround ends 3 past the entry's face along the whole width the lip spans and 3 beyond it. A cheek wall beside
 a flight stands on the far side of such a void, not on it.
 
-```json POST /api/map/{slug}/sketch/layers/{layerId}/shapes
-{"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
- "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
- "entries": [{"edge": 0, "width": 5, "rise": 4}],
- "added_void": [[[3, 6], [8, 6], [8, 20], [3, 20]]],
- "no_void": [[[5, 30], [8, 30], [8, 35], [5, 35]]],
- "openings": [[[-13, 26], [-7, 26], [-7, 31], [-13, 31]], [[-13, 38], [-7, 38], [-7, 43], [-13, 43]]],
- "cores": [[[-13, 34], [-9, 34], [-9, 35], [-13, 35]]]}
-```
+Example: [`enclosed-lane-over-void`](../examples/sketch/enclosed-lane-over-void.json).
 
 That lane adds void beside its passage and past it, x 3 to 7 from z 6 to 19: the rows z 17 to 19 are roofed and
 under the lip, which runs from x -2 to 7; z 6 to 16 are open to the sky, and the east cheek wall stands on x 8
@@ -985,26 +908,7 @@ images are the exact mirror of the original, block for block.
 
 A board of every solid:
 
-```json PUT /api/map/{slug}/sketch
-{
-  "layers": [
-    { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
-      { "id": "plate", "type": "rectangle", "operation": "add",
-        "min_x": -40, "min_z": -40, "max_x": 40, "max_z": 40, "floor": 0, "height": 10 },
-      { "id": "monolith", "type": "box", "operation": "add",
-        "min_x": 6, "min_z": -3, "max_x": 10, "max_z": 3, "floor": 10, "height": 14, "sunk": 2, "turn": 20 },
-      { "id": "fallen", "type": "box", "operation": "add",
-        "min_x": -30, "min_z": -6, "max_x": -18, "max_z": -3, "floor": 11, "height": 3, "sunk": 1, "turn": 15, "tilt": 8 },
-      { "id": "dome", "type": "sphere", "operation": "add",
-        "center_x": 0, "center_z": -12, "radius": 5, "floor": 10, "sunk": 2 },
-      { "id": "ramp", "type": "box", "operation": "add",
-        "min_x": 14, "min_z": 6, "max_x": 22, "max_z": 14, "floor": 10, "height": 2, "tilt": 30 },
-      { "id": "drum", "type": "cylinder", "operation": "add",
-        "center_x": -8, "center_z": 24, "radius": 4, "floor": 10, "height": 5, "relief_scope": "follow" }
-    ], "groups": [] } }
-  ]
-}
-```
+Example: [`every-solid`](../examples/sketch/every-solid.json).
 
 Read against the fields above: the monolith is a box turned 20° and bedded two blocks into the plate, so it stands
 from 8 to 22 in columns it shares with the ground; the fallen obelisk is a box tipped 8° and half-sunk; the dome is a
@@ -1299,22 +1203,7 @@ bands (a column whose lowest stone is above course 1 is a floating one and takes
 
 An island of one shape with an undulating, sheer-edged underside, set 40 blocks over void:
 
-```json PUT /api/map/{slug}/sketch/layers/{layerId}
-{
-  "name": "Island",
-  "base_y": 40,
-  "underside": { "edge": 4, "taper": 0.9, "undulation": 1.5, "seed": 1, "sheer": ["cliff"] },
-  "layout": {
-    "shapes": [
-      { "id": "cliff", "type": "rectangle", "operation": "add",
-        "min_x": 0, "min_z": 0, "max_x": 6, "max_z": 40, "floor": 0, "height": 1 },
-      { "id": "body", "type": "rectangle", "operation": "add",
-        "min_x": 6, "min_z": 0, "max_x": 40, "max_z": 40, "floor": 0, "height": 1 }
-    ],
-    "groups": []
-  }
-}
-```
+Example: [`island-underside`](../examples/sketch/island-underside.json).
 
 Read against the fields above: both shapes are one island of one layer, `height` 1 leaves the rock to the
 underside, and the west edge, which `cliff` draws, hangs 26 blocks at its rim where the other three hang 4. In the
@@ -1709,13 +1598,9 @@ each written as a setting under its `StampSwitches` word with a flag, and stored
 (`docs/world-export/sketch-world-export.md` §5a). A monument made of gold for every team, and a control point
 laid round:
 
-```json PATCH /api/map/{slug}/intent/pieces/{id}/settings
-{ "key": "materials", "text": "gold block" }
-```
+Example: [`monument-material`](../examples/recipe/monument-material.json).
 
-```json PATCH /api/map/{slug}/intent/pieces/{id}/settings
-{ "key": "shape", "text": "disc" }
-```
+Example: [`monument-shape`](../examples/recipe/monument-shape.json).
 
 **A room is picked whole before what stands on it.** A press on a room's building or its marker picks the room's
 region the first time, as a click on a group picks the group before its member, and the wing or the marker under
@@ -1739,9 +1624,7 @@ Every change writes the house whole through `PUT /map/{slug}/intent/pieces/{id}/
 every other image of the room carried through the symmetry (`PlayPieceHouse`). A style left out wears the map's, and
 a stated `null` is open ground. A spawn's house of two wings:
 
-```json PUT /api/map/{slug}/intent/pieces/{id}/house
-{ "house": { "wings": [ { "corners": [[-16, -16], [-5, -5]] }, { "corners": [[-4, -14], [-1, -7]] } ] } }
-```
+Example: [`spawn-house-two-wings`](../examples/recipe/spawn-house-two-wings.json).
 
 **A room's doors are drawn on its house and placed by a shift-press.** While a wing is picked, each door the room
 is built with is a bar on the outline where the stamper cuts it — on the free wall facing its way that holds its
@@ -1752,9 +1635,7 @@ and a room keeps at least one (`RoomHouseController`). The doors are read from `
 change writes them whole through `PUT …/doors`, carried to every image of the room (`PlayPieceDoors`). A door on
 the room's east wall, and one centred on its south:
 
-```json PUT /api/map/{slug}/intent/pieces/{id}/doors
-{ "doors": [ { "edge": "east", "x": 0, "z": -10 }, { "edge": "south" } ] }
-```
+Example: [`room-doors`](../examples/recipe/room-doors.json).
 
 **A room's chests and monument seats are drawn inside its house and dragged into place.** While a wing is picked,
 each chest stack of a wool room is a small square on its block inside the room's wing, and each monument seat of a
@@ -1775,9 +1656,7 @@ room takes the images of the cells. The route refuses two seats on one cell (`WX
 seats than the team captures (`WX17`), and the drawing goes back. A cell off the floor or on the pad is complained of
 (`WX15`), and the derived cells stand in its place. A spawn whose first seat stands in the north-west corner of a 12-block room:
 
-```json PUT /api/map/{slug}/intent/pieces/{id}/house
-{ "house": { "wings": [ { "corners": [[-16, -16], [-5, -5]] } ], "monuments": [[1, 1], [10, 1], [1, 10]] } }
-```
+Example: [`house-with-monuments`](../examples/recipe/house-with-monuments.json).
 
 **A wall runs through its corners, and bends at every one between its ends.** A wall states `points`, two or more
 block corners in order, and is laid two blocks thick along every leg, the four blocks round each bend filled so
@@ -1791,15 +1670,11 @@ through `PUT /map/{slug}/intent/pieces/{id}/line`, and every image of the wall t
 the symmetry (`PlayPieceLine`); a refusal puts the wall back. The seam rules ask a bent wall as the line between
 its ends, which is the approach it bars (`SketchSeamCheck`, and the criterion `approach wall mouth`). A wall bent once on its way to (-6, 20):
 
-```json PUT /api/map/{slug}/intent/pieces/{id}/line
-{ "points": [[-10, 4], [-10, 14], [-6, 20]] }
-```
+Example: [`bent-wall-line`](../examples/sketch/bent-wall-line.json).
 
 A build area placed by hand, which answers the id it was given:
 
-```json POST /api/map/{slug}/intent/pieces
-{ "kind": "buildArea", "minX": -10, "minZ": -40, "maxX": 10, "maxZ": -20 }
-```
+Example: [`build-area`](../examples/sketch/build-area.json).
 
 **Four tools draw, and one word decides what they draw.** Rectangle drags a box; polygon places vertices and
 closes; polyline places points along a line and ends on `Enter`, leaving it open — it commits as a `polyline` of
@@ -2175,25 +2050,7 @@ the end is the whole stack. `POST …/sketch/modifiers/changes` takes the layout
 moved, a column counting when its top, rounded to a block, differs from what the modifiers before it left. A
 modifier switched off, or a word this build does not know, answers 0. The stack runs once for all the counts.
 
-```json PUT /api/map/{slug}/sketch
-{
-  "layers": [ { "id": "ground", "name": "Ground", "base_y": 0, "layout": { "shapes": [
-    { "id": "s0", "type": "rectangle", "operation": "add",
-      "min_x": -60, "min_z": -30, "max_x": 60, "max_z": 30, "floor": 0, "height": 10 } ], "groups": [] } } ],
-  "modifiers": [
-    { "id": "west-hills", "op": "mound", "mask": { "areas": [
-        { "type": "ellipse", "center_x": -40, "center_z": 8, "radius": 14, "radius_z": 10 },
-        { "type": "ellipse", "center_x": -26, "center_z": 14, "radius": 9, "radius_z": 8 } ], "mirror": true },
-      "rise": 9, "join": 2, "soft": 0.3, "seed": 1 },
-    { "id": "brook", "op": "river", "depth": 2, "water": 1, "bank": 4, "mask": { "areas": [
-        { "type": "polyline", "vertices": [[-58, -20], [-20, -12], [20, -18], [58, -26]], "radius": 3 } ], "mirror": true } },
-    { "id": "plaza", "op": "level", "mask": { "areas": [ { "type": "ellipse", "center_x": 0, "center_z": 0, "radius": 10, "radius_z": 7 } ],
-        "mirror": false }, "top": 12, "seed": 1 },
-    { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
-      "sizes": [ { "cell": 12, "octaves": 2, "rise": 1 } ], "seed": 7 }
-  ]
-}
-```
+Example: [`modifier-stack`](../examples/sketch/modifier-stack.json).
 
 ### Theme
 
@@ -2257,13 +2114,7 @@ every edit replaces the list in one undo step and the Blocks overlay repaints.
 **A paint rule is a material, an outline and masks.** The rules lie after the caves and the water, in the order of the list, a later one
 over an earlier one. The bed of a river is ground like any other.
 
-```json layout.paint[]
-[{"id": "scree", "material": {"kind": "solid", "id": 13}, "masks": [{"kind": "slope", "from": 41}]},
- {"id": "shore", "material": {"kind": "solid", "id": 12},
-  "masks": [{"kind": "depth", "to": 1}, {"kind": "blocks", "blocks": ["water"], "of": "beck", "side": "around", "within": 2}]},
- {"id": "adit-floor", "material": {"kind": "solid", "id": 4}, "outline": {"type": "polyline", "vertices": [[0, 0], [30, 4]], "radius": 2},
-  "masks": [{"kind": "blocks", "of": "adit", "side": "above"}]}]
-```
+Example: [`scree-shore-and-adit-paint`](../examples/sketch/scree-shore-and-adit-paint.json).
 
 **The `outline` says on which ground a rule lays.** It is a `rectangle`, a `polygon`, an `ellipse` or a `polyline`, whose
 line is curved through its points, and it is set on every image. `{"of": "beck"}` takes the outline of a modifier or a
@@ -2307,14 +2158,7 @@ record: `foundation`, `floor`, `wall`, `door`, `window`, `postAndBeam`, `roof`, 
 names no house leaves every house out by itself. With a `side` the mask looks at the house from outside, so a yard of
 gravel is `of` the house, `around`, `within` 3 and `depth` 1.
 
-```json layout.paint[]
-[{"id": "moss", "material": {"kind": "solid", "id": 48},
-  "masks": [{"kind": "blocks", "of": "mill", "parts": ["wall"]}, {"kind": "height", "to": 9}]},
- {"id": "yard", "material": {"kind": "solid", "id": 13},
-  "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3}, {"kind": "depth", "to": 1}]},
- {"id": "sand", "material": {"kind": "solid", "id": 12},
-  "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3, "not": true}, {"kind": "depth", "to": 1}]}]
-```
+Example: [`paint-on-a-house`](../examples/sketch/paint-on-a-house.json).
 
 **A rule on a house is laid after the houses, and so is every rule below it.** Houses stand after the paint because they
 read where the roads are, so a `label` of `path` has to stand above the first rule that names a house. Whole blocks take
@@ -2368,9 +2212,7 @@ library row's **document**, the way the biome select does: a board read back aft
 straight to the endpoint, resolve the same way one bound in the phase does. A snapshot no row matches reads
 as `(a shell the library does not hold)` rather than as the bedrock box.
 
-```json SketchLayout
-{ "roomStyles": { "wool": { "roof": { "form": "gable", "pitch": 1 } }, "spawn": null } }
-```
+Example: [`no-spawn-shell`](../examples/recipe/no-spawn-shell.json).
 
 That map stamps its wool cages with the bound style and gives its spawns no building at all. Leaving `spawn`
 out entirely — rather than writing `null` — is the third state, and stamps the spawn bedrock box.
@@ -2693,11 +2535,7 @@ anything else to say, and why a stored document whose wings are bare corner pair
 | `ridge` | `alongX` or `alongZ`, where the wing's own proportions should not decide |
 | `projects` | whether the wing carries its roof across the hall instead of marching into it |
 
-```json POST /api/map/{slug}/sketch/props
-{ "kind": "house", "id": "h1", "seed": 1, "wings": [
-  { "corners": [[0, 6], [9, 10]] },
-  { "corners": [[0, 0], [4, 5]], "spec": { "ridge": "alongZ", "projects": true } } ] }
-```
+Example: [`house-prop`](../examples/recipe/house-prop.json).
 
 Three things follow from the junction being one building rather than two roofs in one place (`G179`–`G181`).
 The loft over it is **one space**: the side of a wing standing against a neighbour is a doorway rather than an
@@ -2718,35 +2556,7 @@ together.
 The document is the list of what was placed, in placement order, each entry carrying its own knobs, and beside
 it the recipes a tree, a boulder or a building names by key. One of each:
 
-```json SketchLayout
-{ "dressing": { "props": [
-  { "id": "d2", "kind": "fluid", "outline": { "type": "polyline", "vertices": [[-30, -16], [-16, -12]], "radius": 3,
-      "rough": { "cell": 5, "share": 0.25, "seed": 2 } },
-    "depth": 2 },
-  { "id": "d2b", "kind": "fluid", "shape": "pool", "layer": "ground", "level": 12,
-    "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "shallows": 6, "depth": 3 },
-  { "id": "d2c", "kind": "fluid", "shape": "basin", "level": 9,
-    "outline": { "type": "ellipse", "center_x": 17, "center_z": 25, "radius": 13, "radius_z": 9 } },
-  { "id": "d3", "kind": "flora", "seed": 3,
-    "outline": { "type": "rectangle", "min_x": -38, "min_z": 8, "max_x": -26, "max_z": 18 },
-    "spec": { "coverage": 0.45, "scale": 12, "octaves": 3,
-              "fernShare": 0.25, "flowerShare": 0.18, "flowerScale": 18, "tallShare": 0 } },
-  { "id": "d4", "kind": "house", "seed": 4, "wings": [ { "corners": [[-22, -16], [-14, -8]] } ],
-    "front": "north", "style": "croft" },
-  { "id": "d5", "kind": "tree", "seed": 5, "x": -32, "z": 2, "layer": "ground", "style": "birch-12" },
-  { "id": "d6", "kind": "boulder", "seed": 6, "x": -8, "z": 14, "style": "cairn-3" },
-  { "id": "d7", "kind": "recipe", "seed": 7, "x": 14, "z": 2, "turn": 90, "style": "crate" }
-  ],
-  "styles": {
-    "croft": { "kind": "house", "shell": { "roof": { "form": "gable", "pitch": 1 } } },
-    "birch-12": { "kind": "tree", "species": "birch", "height": 12 },
-    "cairn-3": { "kind": "boulder", "form": "cairn", "size": 3,
-                 "rock": { "kind": "solid", "id": 1, "data": 0 } },
-    "crate": { "kind": "recipe", "label": "object", "builder": "rockymine",
-               "parts": [ { "name": "box", "blocks": [[0, 0, 0, 5, 0], [1, 0, 0, 5, 0]] },
-                          { "name": "lid", "blocks": [[0, 1, 0, 126, 0], [1, 1, 0, 126, 0]] } ] }
-  } } }
-```
+Example: [`dressing-one-of-each`](../examples/recipe/dressing-one-of-each.json).
 
 The three geometries are visible in the shape of the entries: a marker carries `x`/`z`, a traced prop carries
 `points` for a channel's line or an `outline` for a pool, a basin or ground cover — and a building carries its
@@ -3236,9 +3046,7 @@ the number that moved; where the remark
 could mean two places or two things, the reply is the question, with `"status": "needs-info"`, and nothing is
 built on a guess. A declined note is `"status": "wont-do"` with the reason in the body.
 
-```json POST /api/map/{slug}/notes/{id}/replies
-{"body": "Read as look, not gameplay: swapped the roof to spruce slabs under a dark-oak ridge.", "status": "answered"}
-```
+Example: [`note-reply`](../examples/notes/note-reply.json).
 
 ### Handing the notes to an agent
 
@@ -3259,9 +3067,7 @@ GET   /api/notes/handoff               {ready, waiting, fresh, handedAt, session
 POST  /api/notes/handoff               the same, after the Routine is fired
 ```
 
-```json POST /api/notes/handoff
-{"again": true}
-```
+Example: [`notes-handoff`](../examples/notes/notes-handoff.json).
 
 ### Reshaping ground a compile drew
 
@@ -3396,51 +3202,6 @@ each reading beside the route that answers it alone, then the pictures by route 
 
 The layout document's fields, every route, its body and the codes it fails with are in the schema at
 `/api/openapi/v1.json` under the `Sketch` tag, and every refusal and complaint is in `GET /api/rules`.
-
-## Worked requests
-
-Each request below is posted by a test and served as its route's example in the schema.
-
-```json PUT /api/map/{slug}/sketch
-{
-  "setup": { "bbox": { "min_x": -60, "max_x": 60, "min_z": -40, "max_z": 40 } },
-  "layers": [
-    { "id": "ground", "name": "Ground", "base_y": 0, "layout": {
-      "shapes": [
-        { "id": "s0", "type": "rectangle", "operation": "add",
-          "min_x": -40, "min_z": -20, "max_x": 0, "max_z": 20, "floor": 0, "height": 9 },
-        { "id": "s1", "type": "polygon", "operation": "add",
-          "vertices": [[0, -20], [30, -20], [30, 20], [0, 20]],
-          "anchor_heights": [9, 13, 13, 9], "floor": 0, "height": 9,
-          "controls": { "1": { "out": [38, -12], "in": [38, -18] } } },
-        { "id": "s2", "type": "rectangle", "operation": "subtract",
-          "min_x": -14, "min_z": -6, "max_x": -6, "max_z": 6, "floor": 0, "height": 100 },
-        { "id": "s3", "type": "rectangle", "operation": "add", "override": true,
-          "min_x": -12, "min_z": -2, "max_x": -8, "max_z": 2, "floor": 0, "height": 9,
-          "height_mode": "raise", "skirt": 2, "relief_scope": "hold" }
-      ],
-      "groups": [ { "id": "i1", "name": "Team island", "mirrors": true,
-                     "shapeIds": ["s0", "s1", "s2", "s3"] } ] } }
-  ]
-}
-```
-
-```json POST /api/map/{slug}/views
-{"name": "Across the middle", "lookX": 25, "lookZ": -22, "fromX": -26, "fromZ": 21}
-```
-
-```json POST /api/map/{slug}/notes
-{"body": "The monuments sit too close to the spawns.", "anchor": {"kind": "map"}}
-```
-
-```json POST /api/map/{slug}/sketch/seats?kind=tree&width=3
-{"layers": [{"id": "ground", "base_y": 0, "layout": {
-    "shapes": [{"id": "a", "type": "rectangle", "operation": "add",
-                "min_x": -30, "max_x": 30, "min_z": -30, "max_z": 30, "height": 10}],
-    "groups": [{"id": "i1", "name": "Ground", "mirrors": false, "shapeIds": ["a"]}]}}],
- "paint": [{"id": "way", "label": "path", "material": {"kind": "solid", "id": 13},
-            "outline": {"type": "polyline", "vertices": [[-20, 0], [20, 0]], "radius": 2}}]}
-```
 
 ## Limits
 

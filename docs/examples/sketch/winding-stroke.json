@@ -1,0 +1,8 @@
+{
+  "summary": "A stroke that winds along its points as level ground",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "main", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+   "vertices": [[0, 0], [6.5, 8.5], [4.5, 15.5], [-4.5, 21.5], [-9.5, 29.5], [-4.5, 37.5], [5.5, 43.5], [9.5, 50.5],
+                [5.5, 57.5], [0.5, 62.5], [2.5, 67.5]],
+   "anchor_heights": [11, 11, 12, 13, 14, 15, 16, 17, 18, 19, 19]}
+}

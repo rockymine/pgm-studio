@@ -1,0 +1,9 @@
+{
+  "summary": "A lane that drops to a side where its edge ends",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "lane", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
+   "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]], "anchor_heights": [9, 10, 11, 12, 12],
+   "seed": 11,
+   "sides": {"left": {"setback": [4, 6], "rise": [2, 4]},
+             "right": {"setback": [3, 5], "rise": [1, 3], "dramatic": true}}}
+}

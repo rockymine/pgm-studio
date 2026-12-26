@@ -1,0 +1,9 @@
+{
+  "summary": "Paint rules for scree on slopes, sand at water and a floor above a tunnel",
+  "shape": "PaintRuleJson[]",
+  "body": [{"id": "scree", "material": {"kind": "solid", "id": 13}, "masks": [{"kind": "slope", "from": 41}]},
+   {"id": "shore", "material": {"kind": "solid", "id": 12},
+    "masks": [{"kind": "depth", "to": 1}, {"kind": "blocks", "blocks": ["water"], "of": "beck", "side": "around", "within": 2}]},
+   {"id": "adit-floor", "material": {"kind": "solid", "id": 4}, "outline": {"type": "polyline", "vertices": [[0, 0], [30, 4]], "radius": 2},
+    "masks": [{"kind": "blocks", "of": "adit", "side": "above"}]}]
+}

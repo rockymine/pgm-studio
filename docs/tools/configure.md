@@ -672,54 +672,6 @@ every check passing, and the gate open.
 The intent document's fields, every route, its body and the codes it fails with are in the schema at
 `/api/openapi/v1.json` under the `Configure` tag, and every refusal is in `GET /api/rules`.
 
-## Worked requests
-
-Each request below is posted by a test and served as its route's example in the schema.
-
-```json PUT /api/map/{slug}/intent
-{
-  "meta": {
-    "name": "Voidwatch",
-    "created": "2026-08-25",
-    "authors": [ { "name": "rockymine", "contribution": "Layout" } ],
-    "contributors": []
-  },
-  "symmetry": { "mode": "rot_180", "centerX": 0, "centerZ": 0 },
-  "teams": [
-    { "id": "red",  "name": "Red",  "color": "red" },
-    { "id": "blue", "name": "Blue", "color": "blue" }
-  ],
-  "maxPlayers": 12,
-  "islandTeams": { "1": "red", "2": "blue" },
-  "spawns": [
-    { "team": "red",  "point": { "x": 0.5, "y": 10, "z": -60.5 }, "yaw": 0,
-      "protection": [ { "points": [[-8, -68], [8, -68], [8, -52], [-8, -52]] } ] },
-    { "team": "blue", "point": { "x": -0.5, "y": 10, "z": 60.5 }, "yaw": 180,
-      "protection": [ { "points": [[-8, 52], [8, 52], [8, 68], [-8, 68]] } ] }
-  ],
-  "observer": { "point": { "x": 0.5, "y": 30, "z": 0.5 }, "yaw": 0 },
-  "build": {
-    "maxHeight": 30,
-    "areas": [ { "id": "build-1", "points": [[-30, -70], [30, -70], [30, 70], [-30, 70]] } ],
-    "holes": []
-  },
-  "wools": [
-    { "owner": "red", "color": "red",
-      "protection": [ { "points": [[-25, -45], [-10, -45], [-10, -30], [-25, -30]] } ],
-      "spawn": { "x": -17.5, "y": 10, "z": -37.5 },
-      "monuments": [ { "team": "blue", "location": { "x": 12.5, "y": 11, "z": -37.5 } } ] },
-    { "owner": "blue", "color": "blue",
-      "protection": [ { "points": [[10, 30], [25, 30], [25, 45], [10, 45]] } ],
-      "spawn": { "x": 17.5, "y": 10, "z": 37.5 },
-      "monuments": [ { "team": "red", "location": { "x": -12.5, "y": 11, "z": 37.5 } } ] }
-  ]
-}
-```
-
-```json POST /api/map/{slug}/wool-sources
-{"bounds": {"min_x": 0, "min_z": 0, "max_x": 16, "max_z": 16}}
-```
-
 ## Limits
 
 **Kits cannot be edited.** Every generated team gets the fixed Standard preset, its blocks and tools following

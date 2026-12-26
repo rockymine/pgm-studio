@@ -1,0 +1,5 @@
+{
+  "summary": "A build area placed by hand",
+  "route": "POST /api/map/{slug}/intent/pieces",
+  "body": { "kind": "buildArea", "minX": -10, "minZ": -40, "maxX": 10, "maxZ": -20 }
+}

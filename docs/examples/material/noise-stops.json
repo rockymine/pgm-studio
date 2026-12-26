@@ -1,0 +1,7 @@
+{
+  "summary": "Blocks mixed by noise",
+  "route": "POST /api/terrain/material-preview",
+  "body": { "kind": "noise", "seed": 1, "scale": 16, "octaves": 3, "rise": 0,
+    "stops": [ { "kind": "solid", "id": 1 }, { "kind": "solid", "id": 2 },
+               { "kind": "solid", "id": 3 }, { "kind": "solid", "id": 24 } ] }
+}

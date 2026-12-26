@@ -1,0 +1,5 @@
+{
+  "summary": "Two doors, one on the east wall and one on the south",
+  "route": "PUT /api/map/{slug}/intent/pieces/{id}/doors",
+  "body": { "doors": [ { "edge": "east", "x": 0, "z": -10 }, { "edge": "south" } ] }
+}

@@ -1,0 +1,7 @@
+{
+  "summary": "An enclosed lane with cover and a stair entry",
+  "route": "POST /api/map/{slug}/sketch/layers/{layerId}/shapes",
+  "body": {"id": "lane", "type": "polygon", "operation": "enclose", "floor": 0, "height": 8,
+   "vertices": [[-4, 20], [5, 20], [5, 50], [-4, 50]],
+   "clearance": 13, "cover": 2, "entries": [{"edge": 0, "width": 5, "rise": 4}]}
+}

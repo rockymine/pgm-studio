@@ -1,0 +1,5 @@
+{
+  "summary": "A saved view across the middle",
+  "route": "POST /api/map/{slug}/views",
+  "body": {"name": "Across the middle", "lookX": 25, "lookZ": -22, "fromX": -26, "fromZ": 21}
+}
