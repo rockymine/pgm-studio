@@ -754,7 +754,7 @@ disagree with the one that runs.
   the monument, not in the space the plate opens under the terrain: the plate is what goes into the
   ground, and a chest three courses down under whole terrain is a supply nobody can see or reach
   (`GoalRecipes.Plate` and `ChestRecipes.Defence`).
-- **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and capture point carries a
+- **ST7 [author]** *Goal sky marker*: every wool room, destroyable, core and control point carries a
   small marker — a solid 3×3×3 cube or a 3-D asterisk, the shape a per-call choice — floating clear of
   `BuildIntent.MaxHeight` (a fixed clearance above it, or above the tallest built terrain when no cap
   is authored), so it sits out of build reach by construction. One marker per already-fanned goal
@@ -764,7 +764,7 @@ disagree with the one that runs.
 
   **Three of the four are a constant colour and the fourth changes.** A wool room's marker is the
   wool's own colour and a destroyable's or a core's is the owning team's, because those goals belong
-  to somebody for the whole match. A capture point belongs to nobody until it is taken, so its marker
+  to somebody for the whole match. A control point belongs to nobody until it is taken, so its marker
   is laid in **white wool** and the map recolours it: the marker's box is the point's
   **owner display region**, which PGM paints flat in the holder's dye and restores from the world
   snapshot when the point goes neutral. Wool because `ColorUtils` recolours only a closed set of
@@ -1256,7 +1256,7 @@ same commit.
     trip the new rule at ten blocks, which is what `G264` is for; the rule is lint, so composition is
     unaffected.
 
-32. **`ST7`: a capture point's marker is the one that changes colour (2026-09-12).** Author's call. A hill
+32. **`ST7`: a control point's marker is the one that changes colour (2026-09-12).** Author's call. A hill
     carried no marker at all, on the reading that a marker names the team a goal belongs to and a point
     belongs to nobody. The reverse is the useful case: a point's marker is laid white and scoped by the
     point's `owner-display-region`, so it is the board's one signal of who holds what, readable from a spawn.

@@ -26,7 +26,7 @@ public static class StageAnswers
             {
                 if (box is not { } display || display.Blocks().Any(at => BlockRead.Of(world, at.X, at.Y, at.Z).Is(BlockTag.Recoloured))) continue;
                 yield return new Finding(ObjectiveRules.PointNeverChangesColour,
-                    $"the {region} of the capture point from ({display.MinX}, {display.MinZ}) "
+                    $"the {region} of the control point from ({display.MinX}, {display.MinZ}) "
                     + $"to ({display.LastX}, {display.LastZ}) has no block that takes the team colour",
                     Severity.Complaint, Field: "control_points",
                     Subjects: point.Name.Length > 0 ? [point.Name] : null) { Blocks = FoundBlocks.Of([.. display.Blocks()]) };

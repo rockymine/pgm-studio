@@ -127,7 +127,7 @@ public static class MapFileCheck
         var ends = points.Count(point => point.GetValueOrDefault("required") is null);
         if (ends > 0)
             yield return new Finding(ObjectiveRules.PointEndsTheMatch,
-                $"{ends} of the map's {points.Count} capture point{(points.Count == 1 ? "" : "s")} "
+                $"{ends} of the map's {points.Count} control point{(points.Count == 1 ? "" : "s")} "
                 + $"{(ends == 1 ? "has" : "have")} no `required`",
                 Severity.Complaint, Field: "control_points");
 
@@ -135,7 +135,7 @@ public static class MapFileCheck
                                       || Num(point.GetValueOrDefault("owner_points")) > 0);
         if (pays > 0 && doc.GetValueOrDefault("score") is null)
             yield return new Finding(ObjectiveRules.PointScoresIntoNothing,
-                $"{pays} of the map's capture points {(pays == 1 ? "pays its" : "pay their")} owner "
+                $"{pays} of the map's control points {(pays == 1 ? "pays its" : "pay their")} owner "
                 + "and the map declares no `score`",
                 Severity.Complaint, Field: "score");
     }

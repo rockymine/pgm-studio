@@ -1671,7 +1671,7 @@ a click here picks a place and nothing under it.
 
 **Layout's dock has three families.** *Pieces* places a *Spawn room* or a *Wool room*, *Zones* a
 *Build region* or a *Water lane* — each dragged out as a rectangle, the size it is drawn at — and *Markers* puts down
-an *Iron cube*, a *Monument*, a *Core*, a *Capture point* or a *Defence chest* with a click, centred on the block
+an *Iron cube*, a *Monument*, a *Core*, a *Control point* or a *Defence chest* with a click, centred on the block
 clicked, or drags out a wall along the line from the block the drag starts at to the one it ends at, two blocks
 thick at whatever angle that runs, which bends once corners are added to it (below). A chest placed beside a wall fronts away from it, and its rail turns it a quarter at a time. A
 destroyable and a core are offered at two teams only; a control point belongs to nobody and is offered at any.
@@ -2412,12 +2412,12 @@ planted over. It is not a claim that players walk here — a protected verge and
 declaration. Marking every stroke a claiming one is how a board ends up with nowhere left to plant.
 
 **A claiming stroke is a road, and each end of a road lies at a place.** A place is a house, a spawn, a wool room, the
-protected ground of a room without a building, a monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
+protected ground of a room without a building, a monument, a core, a control point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
 named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
 (`DR-END`) names each end that stops short with the nearest place and the blocks between.
 
-**A road repaints the ground and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
+**A road repaints the ground and other roads, and no other block.** The floor of a room, a control point's pad, a house, a
 boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
 are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them.
 

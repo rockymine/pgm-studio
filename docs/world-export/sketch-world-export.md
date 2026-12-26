@@ -44,7 +44,7 @@ enclosures, as bedrock and stone.
 
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
 iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
-capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
+control points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
 each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
 dressing places, the snow a theme states, the observer platform and the soil under all of it.
 
@@ -694,7 +694,7 @@ flag's banner box are the smallest box holding every course the build laid of th
 asked through `Standing`), and a wool monument's location is the cell over its `pedestal`. The pad box is the capture
 box's lowest course, and a control point's skirt is laid under the pad's own columns after the pad.
 
-**The sky marker sits on the middle of every goal.** A wool box in the goal's colour, or white over a capture point, at the
+**The sky marker sits on the middle of every goal.** A wool box in the goal's colour, or white over a control point, at the
 fixed course over the build ceiling. It is 3 high, 3 wide along an odd side of the goal and 4 along an even one
 (`MarkerSeat.Over`), so the markers of a mirrored board are images of each other.
 

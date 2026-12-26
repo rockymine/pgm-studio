@@ -64,7 +64,7 @@ public static class ScoringCheck
         var rate = MatchEnd.PaidPerSecond(hills);
         if (rate > 0 && end.ScoreLimit is { } limit && limit / rate < ObjectiveDefaults.ShortestControlPointHoldSeconds)
             yield return new Finding(ObjectiveRules.HeldTooSoon,
-                $"a team holding every capture point reaches the score limit of {limit} in {limit / rate:0.#} seconds, "
+                $"a team holding every control point reaches the score limit of {limit} in {limit / rate:0.#} seconds, "
                 + $"less than {ObjectiveDefaults.ShortestControlPointHoldSeconds} seconds",
                 Severity.Complaint, Measured: new Measurement(limit / rate, Low: ObjectiveDefaults.ShortestControlPointHoldSeconds));
     }
@@ -74,7 +74,7 @@ public static class ScoringCheck
             Measured: new Measurement(points, Low: 0));
 
     private static string Name(ControlPointIntent hill) =>
-        hill.Name.Length > 0 ? $"capture point '{hill.Name}'" : $"the capture point at ({hill.Anchor.X:0.#}, {hill.Anchor.Z:0.#})";
+        hill.Name.Length > 0 ? $"control point '{hill.Name}'" : $"the control point at ({hill.Anchor.X:0.#}, {hill.Anchor.Z:0.#})";
 
     private static ColumnRect Pad(ControlPointIntent hill) =>
         ObjectiveFootprint.Anchored(hill.Anchor, ObjectiveFootprint.ControlPoint(hill.PadSize));

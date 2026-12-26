@@ -257,7 +257,7 @@ public sealed class MapExportPlayabilityTests
 
         var ends = findings.Single(finding => finding.Rule == ObjectiveRules.PointEndsTheMatch);
         await Assert.That(ends.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(ends.Message).Contains("1 of the map's 1 capture point has no `required`");
+        await Assert.That(ends.Message).Contains("1 of the map's 1 control point has no `required`");
     }
 
     /// <summary>And the convention silences it — which is what every point the studio authors writes.</summary>

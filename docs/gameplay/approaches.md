@@ -205,7 +205,7 @@ five points.
 **[author]** The arrangement is **one point dead centre and the rest to the sides** — and "the sides" means
 across the line between the spawns, not along it. That is the whole difference between a capture board and a
 destroy board: a destroyable belongs to the team behind it, so it sits forward of its own spawn and the pair
-of them defines a front; a capture point belongs to nobody, so it has to be the same walk for everyone, and
+of them defines a front; a control point belongs to nobody, so it has to be the same walk for everyone, and
 the only positions that are the same walk for everyone lie on the map's own axis of symmetry.
 
 The corpus states it as symmetry rather than as distance. Of the 80 two-team maps with a usable spawn frame,

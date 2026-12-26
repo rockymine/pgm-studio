@@ -103,7 +103,7 @@ Every match ends. `MatchEnd` answers how: the limits the intent states, else the
 
 | what teams score by | ends at |
 |---|---|
-| capture points that pay | 250 seconds of holding all of them |
+| control points that pay | 250 seconds of holding all of them |
 | teams' flags | 3 captures |
 | flags nobody owns | 200 points |
 | score boxes alone | 7 entries, at the points of the dearest box |

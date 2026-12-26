@@ -57,7 +57,7 @@ public partial class SketchTool
                 new(PieceKinds.Core, "Core", Icon: SketchStructuralRow.IconFor(PieceKinds.Core)),
             }
             : [],
-        new(PieceKinds.ControlPoint, "Capture point", Icon: SketchStructuralRow.IconFor(PieceKinds.ControlPoint)),
+        new(PieceKinds.ControlPoint, "Control point", Icon: SketchStructuralRow.IconFor(PieceKinds.ControlPoint)),
         new(PieceKinds.Wall, "Wall", Icon: SketchStructuralRow.IconFor(PieceKinds.Wall)),
         new(PieceKinds.Chest, "Defence chest", Icon: SketchStructuralRow.IconFor(PieceKinds.Chest)),
     ];

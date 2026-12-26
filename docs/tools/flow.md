@@ -140,7 +140,7 @@ given, which is why every point edit comes before it.
 | `themes` · `mapTheme` | the theme registry, and the map's default theme — the registry's first where none is stated | `PUT …/sketch/themes/{themeId}`, `PUT …/sketch/map-theme` |
 | `biome` · `roomStyles` · `dressing` | the layout's own members, each replacing what the base held | `PUT …/sketch/biome`, `PUT …/sketch/room-styles/{part}`, the props routes |
 | `created` · `authors` | the intent's `meta.created` and `meta.authors`; a person is a bare name or `{name, contribution}` | `PATCH /map/{slug}/metadata` |
-| `controlPoints` · `scoreLimit` · `timeLimit` · `respawn` · `lives` · `rage` · `killHeight` · `spawners` · `shops` | the intent's own members, each replacing what the base held; a capture point and a generator are each stated once and fanned across the board's symmetry | `PUT /map/{slug}/intent` |
+| `controlPoints` · `scoreLimit` · `timeLimit` · `respawn` · `lives` · `rage` · `killHeight` · `spawners` · `shops` | the intent's own members, each replacing what the base held; a control point and a generator are each stated once and fanned across the board's symmetry | `PUT /map/{slug}/intent` |
 
 **A thing stated more than once is named, and a name stands for a copy.** A material the refinement uses in
 several places is stated once under `materials` and used as `{"use": "strata"}`. A row of the studio's library
@@ -180,10 +180,10 @@ every later statement — a point edit, a bend — works on it. An id that reach
 own (a room's rectangle, a tree) is a complaint, as is one reaching nothing.
 
 **A statement about a symmetric board is made once, and the board's symmetry fans it.** The symmetry is the
-one the intent states. A capture point and a generator are each stated once and every image is added: a capture
+one the intent states. A control point and a generator are each stated once and every image is added: a control
 point's pad turned cell by cell when the intent is read, a generator at the image of its drop point. An
-image of a capture point takes its name numbered on (`Bench`, `Bench 2`), and an image of a generator its id
-(`iron`, `iron-2`), since the regions a generator mints are named for it. A capture point whose pad overlaps an
+image of a control point takes its name numbered on (`Bench`, `Bench 2`), and an image of a generator its id
+(`iron`, `iron-2`), since the regions a generator mints are named for it. A control point whose pad overlaps an
 image's, or a generator within half a block of one, is that image, so a point at the centre of symmetry stays
 one and a hand-placed pair stays a pair. A point edit and a bend to a shape
 the symmetry carries onto itself — a shape on the axis, which no group's fan copies — are made at every image:
@@ -222,7 +222,7 @@ intent's own, with both values.
 **Each kind of hand edit lands where the refinement states that kind of thing.** A theme painted on a compiled
 shape is `themeById`, and an outline redrawn is `shapePropsById` with the bend or point edits that would redraw
 it removed. A shape drawn onto the ground is an `addShapes` entry carrying its layer and group, and a prop moved
-is the same move in the refinement's `dressing`. The modifier stack, a theme or a capture point edited is stated whole,
+is the same move in the refinement's `dressing`. The modifier stack, a theme or a control point edited is stated whole,
 because an edit inside one would lose the rest of it. A change that was itself a source hands over its
 refinement, and the rest follows from it.
 

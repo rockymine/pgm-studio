@@ -98,7 +98,7 @@ stored with its images, so an image deleted there stays deleted.
 "West Barrow" under a half turn, "Red Monument" gives "Blue Monument".
 
 **Two teams' monuments and cores may share a name.** An image keeps "Front Monument" as it stands, and is numbered only
-where its own team already has that name. A flag naming no side has its team put in front, and a capture point or flag
+where its own team already has that name. A flag naming no side has its team put in front, and a control point or flag
 post is numbered.
 
 **A fanned room records whether its image is a reflection.** Both fans — the plan's and the expander's — set
@@ -126,20 +126,20 @@ the one conversion the compiler's fan and the world's stamper share so the two c
 
 **A goal's anchor names the block that holds it.** 31 and 31.5 are both block 31, and −31.5 is block −32, its image.
 A wool or a spawn stated without a region is different: its marker is a point, and its default room stands round the
-block corner nearest to it (`RoomFrames.MarkerCorner`). The criterion `goal mirrored` complains where a monument, a core, a capture
-point or a flag has no copy at its image. Where the middle is a block edge, a capture point
+block corner nearest to it (`RoomFrames.MarkerCorner`). The criterion `goal mirrored` complains where a monument, a core, a control
+point or a flag has no copy at its image. Where the middle is a block edge, a control point
 on it needs an even size and an anchor one block before that edge: size 8 on −1 covers −4..3.
 
 **The expander turns each field by what it names.** A position turns as a point: a spawn's point, a wool's spawn
 (the middle of its pad), a generator's drop point, a rectangle's edges. A block box turns cell by cell (`Fold.Image`): a goal's
-resolved box, a score box, a flag's net and banner, a capture point's pad. A goal's anchor turns by its
+resolved box, a score box, a flag's net and banner, a control point's pad. A goal's anchor turns by its
 footprint, `Images.AnchorImage`, the plan compiler's own call, so an even-sided structure reverses
 its lean. A coordinate naming a block — a monument, a flag post — turns as that block when
 it is a whole number and as a point when it is the block's middle, which comes to the same block. On a board
 mirrored across the grid line `x = 0`, a box over blocks −60..−56 lands on 55..59, the columns the terrain puts
 there.
 
-**A capture point orbits by position, because it belongs to nobody.** Every other goal is fanned by
+**A control point orbits by position, because it belongs to nobody.** Every other goal is fanned by
 *team* — the image takes the next team in list order and the position follows — but a hill is neutral, so the
 image is a position and the orbit's own order decides how many there are. One consequence makes the author's
 rule authorable and is worth stating plainly: a point standing on the centre of symmetry is **its own image**
@@ -393,7 +393,7 @@ is priced in — a place, a reach, a rate, a cap and what drops — and the slic
 each drop plus the one rule that keeps its ground from being built in or dug out (`shops.md` §10). A spawn kit and the kill reward derived from it are the only other item sources
 a generated board has, so a menu priced in anything else needs one.
 
-**A capture point is stated on the intent, not on the plan.** `controlPoints` carries an anchor, a pad size,
+**A control point is stated on the intent, not on the plan.** `controlPoints` carries an anchor, a pad size,
 what holding it pays and how long it takes; everything else PGM reads off a hill is the studio's one
 convention and is written the same on every board (`control-points.md` §7). An agent authoring a KotH board
 therefore adds one array to the intent it already posts, and the export does the rest — the pad is cut into

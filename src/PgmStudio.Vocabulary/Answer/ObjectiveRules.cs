@@ -146,18 +146,18 @@ public static class ObjectiveRules
         Name = "no mode ladder", Group = CriteriaGroups.Goals)]
     public const string NoModeLadder = "OB26";
 
-    /// <summary>A capture point has no required setting.</summary>
-    /// <remarks>Set the <c>required</c> of each capture point in <c>control_points</c> to <c>false</c>.</remarks>
+    /// <summary>A control point has no required setting.</summary>
+    /// <remarks>Set the <c>required</c> of each control point in <c>control_points</c> to <c>false</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, Name = "point ends the match", Group = CriteriaGroups.Goals)]
     public const string PointEndsTheMatch = "OB27";
 
-    /// <summary>A map has a capture point that pays its owner and has no score element.</summary>
+    /// <summary>A map has a control point that pays its owner and has no score element.</summary>
     /// <remarks>Set the <c>scoreLimit</c> of the game settings to at least 1.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective,
         Name = "point scores into nothing", Group = CriteriaGroups.Goals)]
     public const string PointScoresIntoNothing = "OB28";
 
-    /// <summary>A capture point's capture pad or goal marker has no block that takes the colour of the team
+    /// <summary>A control point's capture pad or goal marker has no block that takes the colour of the team
     /// holding the point.</summary>
     /// <remarks>Delete the road or thing that covers the capture pad from <c>dressing.props</c> or
     /// <c>layers</c>.</remarks>
@@ -255,8 +255,8 @@ public static class ObjectiveRules
         Name = "score box without blocks", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string ScoreBoxWithoutBlocks = "OB54";
 
-    /// <summary>A team holding every capture point reaches the score limit in less than 120 seconds.</summary>
-    /// <remarks>Change the <c>scoreLimit</c> of the game settings or the <c>points</c> of the capture points in
+    /// <summary>A team holding every control point reaches the score limit in less than 120 seconds.</summary>
+    /// <remarks>Change the <c>scoreLimit</c> of the game settings or the <c>points</c> of the control points in
     /// <c>controlPoints</c> until the time is at least 120 seconds.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "point held too soon", Group = CriteriaGroups.Goals)]
@@ -269,27 +269,27 @@ public static class ObjectiveRules
         Name = "score box out of reach", Group = CriteriaGroups.Goals, Verdict = Verdicts.Complaint)]
     public const string ScoreBoxOutOfReach = "OB56";
 
-    /// <summary>A score box overlaps a capture point.</summary>
-    /// <remarks>Move the <c>box</c> of the score box in <c>scoreBoxes</c> off the pad of the capture point.</remarks>
+    /// <summary>A score box overlaps a control point.</summary>
+    /// <remarks>Move the <c>box</c> of the score box in <c>scoreBoxes</c> off the pad of the control point.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective,
         Name = "score box on a point", Group = CriteriaGroups.Goals)]
     public const string ScoreBoxOnPoint = "OB57";
 
-    /// <summary>A capture point overlaps another capture point.</summary>
-    /// <remarks>Move one of the capture points in <c>controlPoints</c> until their pads no longer overlap.</remarks>
+    /// <summary>A control point overlaps another control point.</summary>
+    /// <remarks>Move one of the control points in <c>controlPoints</c> until their pads no longer overlap.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective,
         Name = "points share ground", Group = CriteriaGroups.Goals)]
     public const string PointsShareGround = "OB58";
 
-    /// <summary>A score box, a capture point or a kill pays less than 0 points.</summary>
-    /// <remarks>Set the <c>points</c> of the score box or the capture point, or the <c>killPoints</c> of the game settings, to
+    /// <summary>A score box, a control point or a kill pays less than 0 points.</summary>
+    /// <remarks>Set the <c>points</c> of the score box or the control point, or the <c>killPoints</c> of the game settings, to
     /// at least 0.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "negative points", Group = CriteriaGroups.Goals)]
     public const string NegativePoints = "OB59";
 
-    /// <summary>A capture point is stated narrower than 3 blocks or wider than 15, and built at that limit.</summary>
-    /// <remarks>Set the <c>size</c> of the capture point in <c>controlPoints</c> to between 3 and 15 blocks.</remarks>
+    /// <summary>A control point is stated narrower than 3 blocks or wider than 15, and built at that limit.</summary>
+    /// <remarks>Set the <c>size</c> of the control point in <c>controlPoints</c> to between 3 and 15 blocks.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "point size", Group = CriteriaGroups.Goals)]
     public const string PointSize = "OB60";

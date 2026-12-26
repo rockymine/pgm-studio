@@ -264,7 +264,7 @@ the players.
 
 **Nothing is stamped.** A keeper is an entity PGM spawns from the element, so the slice writes no blocks, no
 entity data and nothing the world build has to resolve — which is why it runs beside the goal generators
-instead of waiting for the terrain the way a capture point's pad does. A shop board exports the moment the
+instead of waiting for the terrain the way a control point's pad does. A shop board exports the moment the
 intent is stored.
 
 The catalogue is written as stated, under one rule: **nothing is written that cannot load.** PGM refuses a
@@ -349,7 +349,7 @@ nothing.
 
 **The drop's height is the author's.** `at.y` is written verbatim and the pad is laid one course under it, so
 the coordinate comes from a `column` read of the ground it is meant to sit on — there is no way yet to say
-*on the ground here* and have the export solve it, the way a capture point's pad is cut into whatever the
+*on the ground here* and have the export solve it, the way a control point's pad is cut into whatever the
 world build found (`PG16`).
 
 **And a spawner cannot yet state a filter.** `mame_i_shrunk_the_pvpers` states its two generators four

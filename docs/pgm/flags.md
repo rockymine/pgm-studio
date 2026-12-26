@@ -110,7 +110,7 @@ and filter unchanged through both the XML and the JSON codec.
 posts — each a point, a name and an optional facing — a `PointsRate` (1 by the author's ruling, and on 47 of 55
 corpus flags), and what carrying it does to the carrier. `FlagGenerator` writes it as one unowned flag over one post: a single
 post where it stands at one place, a composite where it stands at several, starting at the first and coming
-back to one of them at random. Like a capture point a flag belongs to nobody, so under a symmetry its posts fan
+back to one of them at random. Like a control point a flag belongs to nobody, so under a symmetry its posts fan
 by position — each post off the centre gains its images, named on and turned — and a post at the centre stays
 one: an image on the post's block or the block beside it is that post, since about a grid-line centre the
 middle block's image is its neighbour.
@@ -125,7 +125,7 @@ every codec for this.
 
 A board whose flags pay states a `<score>` limit of 200 where the author states none — the corpus's commonest,
 on 5 of the 10 King of the Flag maps that state one — through `ScoreGenerator`, which writes the one `<score>`
-a capture point and a flag both pay into. Its `<gamemode>` is `kotf`, since PGM would call it CTF, and its
+a control point and a flag both pay into. Its `<gamemode>` is `kotf`, since PGM would call it CTF, and its
 goal reads "Hold the flag!". It carries no wool, destroyable or core, so it is not built on
 (`new-map-authoring.md` §5c).
 

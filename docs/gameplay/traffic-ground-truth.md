@@ -37,7 +37,7 @@ Event codes (inferred from data and validated on ingwaz — no plugin source nee
 | 4 | death | victim's position; **y < 0 ⇒ died falling in the void** |
 | 5 | position sample | every `log_interval` seconds; **y < 0 ⇒ sampled mid-fall** |
 | 6 | wool touch/pickup | `wool_id` set; at/near the wool room |
-| 7 | wool capture | `wool_id` set; at the capture point (beside the owning team's spawn) |
+| 7 | wool capture | `wool_id` set; at the wool monument (beside the owning team's spawn) |
 
 ## 3. Output format: `{slug}.traffic_graph.json`
 
@@ -80,7 +80,7 @@ Validated against the ingwaz reference, whose numbers are quoted per step below:
 1. **Cells + occupancy + edges** — bucket standing position samples (event 5, y ≥ 2) on the
    grid; edges from consecutive samples of the same player life crossing cells.
 2. **POIs** — spawns: event-2 clusters (one per team; block-exact). Wool rooms: event-6
-   clusters per `wool_id`. Capture points: event-7 clusters (sit beside the owning spawn —
+   clusters per `wool_id`. Monuments: event-7 clusters (sit beside the owning spawn —
    which also yields team attribution: a player's team = the spawn cluster their lives start
    at).
 3. **Symmetry centre** — midpoint of the spawn clusters (the symmetry type itself is testable

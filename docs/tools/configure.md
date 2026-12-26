@@ -57,7 +57,7 @@ island exclusion (`PATCH /api/configure/{slug}/exclude-island`) and the import i
 ## What a save produces
 
 `IntentGenerator.Apply` runs the slices in a fixed order, and the order is load-bearing: symmetry expands
-first, then meta, teams, wools, destroyables, cores, capture points, water lanes, and **build last** — because
+first, then meta, teams, wools, destroyables, cores, control points, water lanes, and **build last** — because
 the build slice's broad "not a void block" rule allows editing any solid block and PGM stops at the first
 apply-rule that decides, so a build rule emitted before the spawn and wool-room protections would
 short-circuit them.
@@ -557,7 +557,7 @@ the export itself; every other finding advises:
 |---|---|---|
 | Gamemode | is every declared gamemode one PGM has — `OB20` | yes |
 | Flags | on a map read from a world, does every flag start where the scan stands a banner — `OB36` | yes |
-| A map | a spawn, a team where there is a goal, every stated piece carried, every shop reference defined — `EX2`–`EX4`, `SH1`; a destroy map's mode ladder and a capture point's `required` and score — `OB26`–`OB28` | `EX2`–`EX4`, `SH1` |
+| A map | a spawn, a team where there is a goal, every stated piece carried, every shop reference defined — `EX2`–`EX4`, `SH1`; a destroy map's mode ladder and a control point's `required` and score — `OB26`–`OB28` | `EX2`–`EX4`, `SH1` |
 | Wool monuments | does every wool have a monument, and one for each team but its defender, against the intent the document was composed from — `OB34` | no |
 | A spawn per team | does every team the map declares have a spawn naming it — `EX9` | no |
 | Goals are found | on a board the studio built, is every wool room within a 20 block walk of open sky, a wool room whose roof an enclosure laid excepted (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`), and not raised 8 or more blocks over the ground round it with fewer than 40 columns within 4 blocks level with where a player stands at it (`OB50`); every walk these checks take is the one placing the fewest blocks; each finding names the build step whose blocks roof or hide the room. Monuments and cores are asked the same under *Criteria* | no |
@@ -636,7 +636,7 @@ slices, `PUT` it back. Only patch — a PUT replaces the stored intent wholesale
 world is exported.
 
 Two habits make this reliable. **Read the world before writing the intent**: `wool-sources` and
-`monument-suggestions` say what colours and capture points actually exist, which is the difference between
+`monument-suggestions` say what colours and control points actually exist, which is the difference between
 authoring a map and guessing at one. And **read pre-flight before the XML**: it asks every gate the export asks, so
 `exportReady` says whether `GET /xml` answers the document or 409, and it lists the complaints of a map that exports.
 

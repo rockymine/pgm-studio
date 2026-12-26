@@ -186,7 +186,7 @@ deleting a sentence loses nothing the reader needs to act, delete it.
 the retired word. Where an ordinary word is retired for a studio meaning, the screen uses another word for its
 other meaning rather than the glossary losing the entry: the light and dark *theme* is the *Appearance*, a
 floor's *border* is its *Edge*, and the terraform *hill* is a *Mound*, because *hill* is what King of the Hill
-calls a capture point.
+calls a control point.
 
 **One label, one meaning, one explanation.** Every field labelled the same carries the same unit, the same help
 and the same note, on every screen. Two panels describing one input in two ways is two inputs to a reader, so

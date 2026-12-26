@@ -92,5 +92,5 @@ and the export's `EX1` refuses a board where a team's only place to score is a b
 box out of reach is a complaint (`OB56`).
 
 `ScoringCheck` refuses a box scoring for a team the map does not have (`OB53`), which PGM will not load, and a box that
-holds no block (`OB54`). It complains of a box on a capture point (`OB57`) and of one paying less than 0 (`OB59`). On a map
+holds no block (`OB54`). It complains of a box on a control point (`OB57`) and of one paying less than 0 (`OB59`). On a map
 read from a world, the Configure tool's Score phase draws the boxes (`tools/configure.md`).

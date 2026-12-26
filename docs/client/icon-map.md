@@ -32,7 +32,7 @@ drawn with because no specific one existed:
 | `box` | the defence chest, the chest prop, imported chests, region files, the Box solid, a cuboid region, the Blocks overlay, the 3-D view |
 | `mountain` | the Terraform phase, a boulder, the Contours overlay, the theme's ground and edges |
 | `eye` | the Review phase, the observer piece, show and hide, the View only tag |
-| `flag` | a capture point, a flag and the Flags phase, imported wool monuments |
+| `flag` | a control point, a flag and the Flags phase, imported wool monuments |
 | `dot` | a spawn, an observer spawn, a wool spawn, a wool monument, a flag post, the point tool, a point region |
 | `rectangle-horizontal` | the rectangle tool, a place box, a rectangle region, a wool room, spawn protection, a build region, a house wing |
 | `goal` · `gem` · `pickaxe` · `brick-wall` | Wools and Score · monument and ore · iron cube and the Build phase · a wall piece and Storeys |
@@ -52,7 +52,7 @@ group, the paint rule, the theme's parts and the glyphs the world canvas draws a
 
 **The order is collisions first.** The first priority is every thing in the two tables above, each given one glyph
 of its own: `terrain-land` for the island, which exists and is unused; a group, an override and a paint rule; a
-glyph each for wool, wool spawn, wool monument, spawn, observer, score box, capture point, flag post, monument,
+glyph each for wool, wool spawn, wool monument, spawn, observer, score box, control point, flag post, monument,
 iron cube, build region, water lane, spawn room, wool room, protection, approach wall and chest; and boulder,
 theme, pattern, tree, house, stroke, roof, storey, biome, porch and doorway for the library. The second is the
 things whose Lucide picture works but is generic: core and casing, team, fluid and flora, course, window, the
@@ -71,6 +71,6 @@ a swatch, and a plain shape picture that collides with nothing stays Lucide. The
 the glyph of its headline thing — Cores draws the core, Wools the wool, Terraform the mound. One point glyph serves
 Places, Notes and Configure, since a point is one coordinate wherever it is pressed. The canvas keeps drawing pieces
 as colour, and the review phase's camera stays the one glyph drawn on it. A glyph is a PGM or Minecraft thing, not a
-general metaphor: a flag is a banner, a spawn a bed, a capture point a beacon, a core an obsidian casing round lava.
+general metaphor: a flag is a banner, a spawn a bed, a control point a beacon, a core an obsidian casing round lava.
 The first drafts, one for every thing in the collision lists above, wait on the author's choice before any is
 registered (`C109`).
