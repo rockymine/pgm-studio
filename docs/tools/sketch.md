@@ -2062,7 +2062,9 @@ range (`across`, `heights`, `stretch`) is `[least, most]`, one number standing f
 **A butte and a spire read a `rough` edge from each area of their mask**, a rectangle, a polygon or an ellipse:
 `{"cell": 8, "share": 0.12, "seed": 3}`, the words of a line's edge (*Shapes*). `share` is a share of the distance from
 the middle, so the edge of a butte 10 blocks across its half moves by about 1 block at a share of 0.1. An area without `rough` has
-a straight edge, and any other operation refuses it. Two areas can each state their own. An ellipse is measured in its
+a straight edge, and any other operation refuses it.
+
+An ellipse is measured in its
 radii here, so on a long one the edge moves farther at its far ends than at its sides.
 
 **`seed` is a field of the operations with noise of their own**: Roughness, Ridge, Gullies, Warp, Profile, Lumps,
