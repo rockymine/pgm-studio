@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Build.Paint;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
@@ -9,13 +10,14 @@ namespace PgmStudio.Api.Services;
 /// <summary>A posted sketch as a preview builds it: its own layers, or flat grass laid round its props.</summary>
 internal static class PreviewSketch
 {
-    /// <summary>Blocks of grass past the things that stand on it.</summary>
     private const int Past = 8;
 
     private const int Thick = 4;
 
-    /// <summary>The layout document to build. Without layers it gets the ground, and each prop loses its
-    /// <c>height</c> and <c>layer</c>.</summary>
+    /// <summary>Whether the posted body states layers of its own.</summary>
+    public static bool StatesLayers(string posted) => JsonNode.Parse(posted) is JsonObject root && root["layers"] is not null;
+
+    /// <summary>The layout to build: without layers it gets ground, and its props lose <c>height</c> and <c>layer</c>.</summary>
     public static string Of(string posted)
     {
         var root = JsonNode.Parse(posted) as JsonObject ?? throw new JsonException("the body is not an object");
@@ -50,20 +52,12 @@ internal static class PreviewSketch
         {
             root["themes"] = new JsonObject
             {
-                ["grass"] = new JsonObject
-                {
-                    ["surface"] = new JsonObject { ["material"] = Solid(2), ["depth"] = 1 },
-                    ["rim"] = new JsonObject { ["material"] = Solid(2), ["depth"] = 1 },
-                    ["wall"] = Solid(3), ["fill"] = Solid(3),
-                },
+                ["grass"] = JsonNode.Parse(TerrainThemeJson.Serialize(DressingPreview.GrassGround)),
             };
             root["mapTheme"] = "grass";
         }
     }
 
-    private static JsonObject Solid(int id) => new() { ["kind"] = "solid", ["id"] = id };
-
-    /// <summary>The columns at the edges of what a prop may cover.</summary>
     private static IEnumerable<Column> Corners(PlacedProp prop)
     {
         switch (prop)
@@ -82,7 +76,8 @@ internal static class PreviewSketch
                     BoulderProp boulder => (int)Math.Ceiling(boulder.Style.Reach * 2.5),
                     _ => 1,
                 };
-                return [new Column(point.X - far, point.Z - far), new Column(point.X + far, point.Z + far)];
+                var at = new Column(point.X, point.Z);
+                return [at.Shifted(-far, -far), at.Shifted(far, far)];
             default:
                 return [];
         }

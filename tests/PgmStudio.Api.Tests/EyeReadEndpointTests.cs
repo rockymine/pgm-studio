@@ -65,6 +65,28 @@ public sealed class EyeReadEndpointTests
     }
 
     [Test]
+    public async Task Cut_draws_only_the_blocks_inside_the_box_looked_at()
+    {
+        using var client = TexturedFactory.Shared.CreateClient();
+        var slug = await FinishedAsync(client);
+        async Task<HashSet<(int X, int Z)>> SeenAsync(string cut)
+        {
+            var area = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/render/eye/pick?look=-4,0,-4,4,12,4{cut}"
+                + "&yaw=45&pitch=40&width=320&height=180&box=0,0,319,179");
+            return [.. area.GetProperty("columns").EnumerateArray().Select(cell => (cell[0].GetInt32(), cell[2].GetInt32()))];
+        }
+
+        var whole = await SeenAsync("");
+        var cut = await SeenAsync("&cut=1");
+        var unnamed = await client.GetAsync($"/api/map/{slug}/render/eye?from=0,20&yaw=180&cut=1");
+
+        await Assert.That(whole.Any(at => at.X is < -4 or >= 4 || at.Z is < -4 or >= 4)).IsTrue();
+        await Assert.That(cut.Count).IsGreaterThan(0);
+        await Assert.That(cut.All(at => at.X is >= -4 and < 4 && at.Z is >= -4 and < 4)).IsTrue();
+        await Assert.That(unnamed.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
     public async Task A_read_that_names_neither_where_to_stand_nor_what_to_see_is_refused()
     {
         using var client = TexturedFactory.Shared.CreateClient();

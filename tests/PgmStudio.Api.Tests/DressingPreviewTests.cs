@@ -35,48 +35,6 @@ public sealed class DressingPreviewTests
     };
 
     [Test]
-    public async Task The_preview_places_the_prop_rather_than_drawing_an_impression_of_it()
-    {
-        var views = DressingPreview.Views(
-            new FloraProp { Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 40], [0, 40]] }, Spec = new FloraSpec(Coverage: 0.9, FlowerShare: 0.5), Seed = 7 },
-            Grassed);
-
-        await Assert.That(views.Counts.Plants).IsGreaterThan(100);
-        await Assert.That(views.Counts.Trees).IsEqualTo(0);
-        // Flowers are the point of a flower field, so the picture has to carry their colours and not one
-        // generic plant green.
-        await Assert.That(Fills(views.Plan)).Contains(Blocks.Hex(Blocks.Flower, 0));
-        await Assert.That(Fills(views.Plan)).Contains(Blocks.Hex(Blocks.Dandelion, 0));
-    }
-
-    [Test]
-    public async Task A_preview_can_be_asked_for_as_a_png_of_either_view()
-    {
-        // format=png answers one named view as image/png bytes — the form an agent saves and looks at —
-        // while the JSON-of-SVGs default stays what the client renders inline. The bytes are checked by the
-        // PNG signature, which is what says an image and not an error envelope came back.
-        using var client = ApiTestFactory.Shared.CreateClient();
-        const string prop = """
-        {"propJson": "{\"kind\":\"tree\",\"id\":\"t\",\"seed\":5,\"x\":0,\"z\":0,\"species\":\"oak\",\"height\":14}"}
-        """;
-
-        foreach (var view in (string[])["plan", "section"])
-        {
-            var resp = await client.PostAsync($"/api/terrain/prop-preview?format=png&view={view}",
-                new StringContent(prop, System.Text.Encoding.UTF8, "application/json"));
-            await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK);
-            await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
-            var bytes = await resp.Content.ReadAsByteArrayAsync();
-            await Assert.That(bytes.Take(4)).IsEquivalentTo(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' });
-        }
-
-        // a view the endpoint does not have is a 400, not a guess
-        var bad = await client.PostAsync("/api/terrain/prop-preview?format=png&view=sideways",
-            new StringContent(prop, System.Text.Encoding.UTF8, "application/json"));
-        await Assert.That(bad.StatusCode).IsEqualTo(System.Net.HttpStatusCode.BadRequest);
-    }
-
-    [Test]
     public async Task A_picture_can_be_asked_for_larger_and_a_bad_scale_costs_only_the_size()
     {
         // The same view at more pixels, so what a preview chose to show is what a caller gets more of — a
@@ -132,77 +90,13 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task A_house_the_build_would_refuse_is_refused_by_the_preview_with_the_same_finding()
-    {
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var prop = """
-        {"propJson": "{\"kind\":\"house\",\"id\":\"h\",\"seed\":1,\"wings\":[{\"corners\":[[0,0],[7,7]]},{\"corners\":[[0,8],[1,12]]}],\"style\":{}}"}
-        """;
-        var resp = await client.PostAsync("/api/terrain/prop-preview",
-            new StringContent(prop, System.Text.Encoding.UTF8, "application/json"));
-
-        await Assert.That((int)resp.StatusCode).IsEqualTo(400);
-        var body = await resp.Content.ReadAsStringAsync();
-        await Assert.That(body).Contains("HP4");
-    }
-
-    [Test]
-    public async Task A_house_with_a_joint_that_is_no_junction_is_previewed_with_the_complaint()
-    {
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var prop = """
-        {"propJson": "{\"kind\":\"house\",\"id\":\"h\",\"seed\":1,\"wings\":[{\"corners\":[[0,0],[7,7]]},{\"corners\":[[0,7],[4,11]]}],\"style\":{}}"}
-        """;
-        var resp = await client.PostAsync("/api/terrain/prop-preview",
-            new StringContent(prop, System.Text.Encoding.UTF8, "application/json"));
-
-        await Assert.That((int)resp.StatusCode).IsEqualTo(200);
-        var warning = (await resp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("warnings")[0];
-        await Assert.That(warning.GetProperty("rule").GetString()).IsEqualTo("HJ1");
-        await Assert.That(warning.GetProperty("severity").GetString()).IsEqualTo("complaint");
-    }
-
-    [Test]
     public async Task A_prop_is_re_centred_on_the_sample_so_a_card_shows_it_wherever_it_was_placed()
     {
         // A tree placed at (900, -400) on a real map must still be the thing in the middle of its own card.
-        var far = DressingPreview.Views(new TreeProp { X = 900, Z = -400, Seed = 5, Style = new TreeStyle { Species = "oak" } }, TerrainTheme.Default);
-        await Assert.That(far.Counts.Trees).IsEqualTo(1);
-    }
+        TreeProp Oak(int x, int z) => new() { X = x, Z = z, Seed = 5, Style = new TreeStyle { Species = "oak" } };
 
-    [Test]
-    public async Task An_object_stated_inline_previews_as_a_png()
-    {
-        // A placement of a recipe, posted whole.
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var example = """
-            {"kind":"recipe","id":"cart-1","x":4,"z":-6,"seed":1,"style":"object-3",
-             "styles":{"object-3":{"kind":"recipe","label":"object",
-               "parts":[{"name":"body","blocks":[[0,0,0,5,0],[1,0,0,5,0],[0,1,0,85,0]]}],"builder":"rockymine"}}}
-            """;
-        var body = System.Text.Json.JsonSerializer.Serialize(new { propJson = example });
-        var resp = await client.PostAsync("/api/terrain/prop-preview?format=png",
-            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
-        await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK)
-            .Because(await resp.Content.ReadAsStringAsync());
-        await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
-    }
-
-    [Test]
-    public async Task An_angular_boulder_stated_inline_previews_as_a_png()
-    {
-        // An angular boulder prop, posted whole.
-        using var client = ApiTestFactory.Shared.CreateClient();
-        var example = """
-            {"kind":"boulder","id":"slab-1","x":0,"z":0,"seed":7,"style":"angular-4",
-             "styles":{"angular-4":{"kind":"boulder","form":"angular","size":4}}}
-            """;
-        var body = System.Text.Json.JsonSerializer.Serialize(new { propJson = example });
-        var resp = await client.PostAsync("/api/terrain/prop-preview?format=png",
-            new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
-        await Assert.That(resp.StatusCode).IsEqualTo(System.Net.HttpStatusCode.OK)
-            .Because(await resp.Content.ReadAsStringAsync());
-        await Assert.That(resp.Content.Headers.ContentType!.MediaType).IsEqualTo("image/png");
+        await Assert.That(DressingPreview.Section(Oak(900, -400), TerrainTheme.Default, 5))
+            .IsEqualTo(DressingPreview.Section(Oak(0, 0), TerrainTheme.Default, 5));
     }
 
     [Test]
@@ -210,30 +104,20 @@ public sealed class DressingPreviewTests
     {
         // Every prop placed on the canvas names the storey it rests on; the sample patch has one ground and no
         // storeys, so the preview of a placed tree must not strand it on a layer the patch lacks.
-        var placed = DressingPreview.Views(
-            new TreeProp { X = 4, Z = 23, Seed = 5, Layer = "ground", Style = new TreeStyle { Species = "oak" } },
-            TerrainTheme.Default);
-        await Assert.That(placed.Counts.Trees).IsEqualTo(1);
-    }
+        TreeProp Oak(string? layer) => new() { X = 4, Z = 23, Seed = 5, Layer = layer, Style = new TreeStyle { Species = "oak" } };
 
-    [Test]
-    public async Task The_theme_underneath_is_what_decides_whether_anything_grows()
-    {
-        var meadow = new FloraProp { Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [40, 0], [40, 40], [0, 40]] }, Spec = new FloraSpec(Coverage: 0.8), Seed = 7 };
-        var paved = TerrainTheme.Default with { Surface = new BucketSetting(new SolidMaterial(Blocks.QuartzBlock), 1) };
-
-        await Assert.That(DressingPreview.Views(meadow, Grassed).Counts.Plants).IsGreaterThan(0);
-        await Assert.That(DressingPreview.Views(meadow, paved).Counts.Plants).IsEqualTo(0);
+        await Assert.That(DressingPreview.Section(Oak("ground"), TerrainTheme.Default, 5))
+            .IsEqualTo(DressingPreview.Section(Oak(null), TerrainTheme.Default, 5));
     }
 
     [Test]
     public async Task The_section_crops_to_what_is_there_so_a_boulder_and_a_tree_read_at_the_same_scale()
     {
         // A fixed sky would draw a boulder as one grey speck under forty courses of nothing.
-        var boulder = DressingPreview.Views(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
-        var tree = DressingPreview.Views(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, TerrainTheme.Default);
+        var boulder = DressingPreview.Section(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default, 5);
+        var tree = DressingPreview.Section(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, TerrainTheme.Default, 5);
 
-        await Assert.That(Height(tree.Section)).IsGreaterThan(Height(boulder.Section));
+        await Assert.That(Height(tree)).IsGreaterThan(Height(boulder));
     }
 
     [Test]
@@ -254,7 +138,7 @@ public sealed class DressingPreviewTests
     {
         // A cut through one row meets a crown wherever that row falls — as often through the air between leaf
         // clusters as through them. Projecting every row is what makes the silhouette the shape it is.
-        var tree = DressingPreview.Views(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, TerrainTheme.Default);
+        var tree = DressingPreview.Section(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, TerrainTheme.Default, 5);
 
         // Depth shades a block without repainting it, so a projected crown is many shades of the one leaf
         // colour — where a cut would give one flat shade with holes through it.
@@ -269,7 +153,7 @@ public sealed class DressingPreviewTests
             .Select(step => Blocks.Hex(Blocks.Leaves, DressingPalette.LeafNoDecay, step / 1000.0))
             .ToHashSet();
 
-        var crown = Fills(tree.Section).Where(leafShades.Contains).ToList();
+        var crown = Fills(tree).Where(leafShades.Contains).ToList();
         await Assert.That(crown.Count).IsGreaterThan(3);
         // And every one of them is still that leaf, darkened: no shade is brighter than the block's own.
         await Assert.That(crown.All(hex => Green(hex) <= Green(front))).IsTrue();
@@ -280,17 +164,16 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task Both_views_look_inside_the_sample_rather_than_at_the_wall_around_it()
+    public async Task The_side_view_looks_inside_the_sample_rather_than_at_the_wall_around_it()
     {
         // The painter finishes a footprint's perimeter as an edge — a rim course over a wall — so the sample's
         // outermost ring is its own boundary, not ground. Seen from the side that ring is the entire front
         // face, and a preview that included it showed a tree standing behind a wall instead of in the grass
-        // the plan view plainly draws under it. Both views carry the same ground.
-        var tree = DressingPreview.Views(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, Grassed);
+        // it was planted in.
+        var tree = DressingPreview.Section(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "oak", Height = 20 } }, Grassed, 5);
 
         var ground = Blocks.Hex(Blocks.Grass, 0);
-        await Assert.That(Fills(tree.Plan)).Contains(ground);
-        await Assert.That(Fills(tree.Section)).Contains(ground);
+        await Assert.That(Fills(tree)).Contains(ground);
     }
 
     [Test]
@@ -562,15 +445,4 @@ public sealed class DressingPreviewTests
         await Assert.That(await nonsense.Content.ReadAsStringAsync()).Contains("boulder");
     }
 
-    [Test]
-    public async Task A_round_pool_is_drawn_in_the_middle_wherever_it_lies()
-    {
-        FluidProp Pond(double x, double z) => new() { Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Ellipse, CenterX = x, CenterZ = z, Radius = 6 } };
-
-        var here = DressingPreview.Views(Pond(0, 0), TerrainTheme.Default);
-        var far = DressingPreview.Views(Pond(300, -200), TerrainTheme.Default);
-
-        await Assert.That(here.Counts.FluidCells).IsGreaterThan(90);
-        await Assert.That(far.Plan).IsEqualTo(here.Plan);
-    }
 }

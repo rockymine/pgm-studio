@@ -314,8 +314,7 @@ public sealed class EyeScene
         return best!.Value.Camera;
     }
 
-    /// <summary>The camera turned as asked that looks at the middle of a box and holds all of it, with a
-    /// little air round it.</summary>
+    /// <summary>The camera turned as asked that holds all of a box, with a little air.</summary>
     public static EyeCamera Holding(BlockCuboid box, double yaw, double pitch, double fov, int pixelsWide, int pixelsHigh)
     {
         var camera = new EyeCamera(0, 0, 0, yaw, pitch, fov);
@@ -599,8 +598,7 @@ public sealed class EyeScene
             return new Lens(forward, right, up, Math.Tan(camera.Fov * Math.PI / 360), pixelsWide, pixelsHigh);
         }
 
-        /// <summary>How far back from the middle of a box all eight of its corners lie inside the frame, and a
-        /// share of air more.</summary>
+        /// <summary>The distance from a box's middle at which its corners lie in the frame, with air.</summary>
         public double DistanceToHold(BlockCuboid box)
         {
             var half = new Vec3(box.Width, box.Height, box.Depth) * 0.5;

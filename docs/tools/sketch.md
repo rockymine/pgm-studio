@@ -2421,7 +2421,7 @@ that gathers it into thicker and thinner patches (**Patch size**), and the cover
 itself — a tree's, a boulder's form, a channel's form, a building's shell —
 so the inspector shows the card in use instead: a tree's picker opens on an *In use* card, or an empty *No tree
 picked* one. Ground cover's knobs are two groups: *Density* and *Patch size*, then *Plants*, each plant's share
-two to a row. The inspector still asks `prop-preview` about the prop as it changes — one request in flight, the
+two to a row. The inspector still asks `POST /preview` about the prop as it changes — one request in flight, the
 newest asked when it lands — because its answer carries the refusal the build would raise.
 
 **A slider moves its readout and waits to move the board.** While a knob is dragged its readout follows it, and the
@@ -2436,12 +2436,12 @@ the names the library's seeded boulders carry: Erratic, Shattered, Outcrop and C
 channel's **Bed** and a boulder's **Stone** are each picked as a single block or a library pattern and copied
 onto the prop; a material that is neither
 reads as **Custom**. **Seed** is offered only on the kinds that read one: a hand-built tree, a chest and a
-building build the same whatever it is. `POST /terrain/prop-preview` renders one
-on a flat sample patch with one ground, so a placed prop is drawn there whatever storey it names — and a building whose wings make no building is refused there with the same `HJ*`/`HP*`
-findings the build acts on, rather than drawn as though it would stand.
+building build the same whatever it is. `POST /preview` builds one
+on flat grass, so a placed prop is drawn there whatever storey it names, and a building whose wings make no building
+answers the `HP*` findings the build acts on rather than a picture.
 
 Two reaches are bounded rather than free, and it is load-bearing: a tree's height is held to 5–40 and a
-boulder's size to 2–10. Cost is superlinear in reach — the sample patch a preview cuts is quadratic in it — so
+boulder's size to 2–10. Cost is superlinear in reach — the ground a picture stands on is quadratic in it — so
 a height of 999 would not draw a tall tree, it would ask for a patch hundreds of blocks across and never
 return.
 
@@ -2470,7 +2470,7 @@ an answer; the server stays the authority, and claims what it stamps grown a blo
 `mod+g` gesture refuses only the two cases no reading is needed for — two buildings standing on the same
 ground, and two that do not touch at all, since a building is one shell under one roof and a corner is not an
 edge to build a joint on — and every
-other verdict comes back from `POST /api/terrain/prop-preview`, which answers `HP1`–`HP4` for the prop's own
+other verdict comes back from `POST /api/preview`, which answers `HP1`–`HP4` for the prop's own
 shape and `HJ1`–`HJ4` for how its wings meet. The inspector shows the findings as an open row of rules, each
 with its own sentence, so an author who joins two ranges lying side by side is told they meet in a gutter and
 to turn one across the other. A join is
@@ -3017,6 +3017,20 @@ POST   /api/map/voidwatch/sketch/finish
 A map that already has a layout needs only the last two: `GET /api/map/{slug}/sketch` returns it to be edited
 and put back. The `PUT` replaces the blob, so a document that omits `themes` deletes them.
 
+### Looking at a design before a map holds it
+
+`POST /api/preview` takes the body of `PUT /map/{slug}/sketch` and stores nothing. It answers one PNG: the four
+corners, above with north up, and below, which draws the things alone. A body without layers stands on flat grass,
+four blocks thick and 8 blocks past the props, and a prop's `height` and `layer` are not read there. A body with
+layers is built as it is and framed whole.
+
+`yaw`, `pitch`, `look`, `from`, `eye` and `cut` draw one large picture in the words of `render/eye`.
+`picture=isometric` draws the four corners as isometrics, which is also what a studio without block textures draws.
+`format=text` answers the size of each prop, its lowest and highest block, its count of blocks and every complaint.
+Where nothing stands the answer is 422 with what the build declined.
+
+A recipe is named from the document's `dressing.styles`: a prop that states one inline is refused.
+
 ### Answering the notes an author left
 
 **An agent starts a revision by reading the open notes, and it is not done while one is still open without a
@@ -3168,13 +3182,13 @@ what stands *above* the surface, so it is the read for asking what a structure o
 
 **The finish previews draw, in SVG — or as PNG on request.** `POST /terrain/material-preview` and
 `/terrain/theme-preview` answer a material and a theme as they will paint — the theme as a cut-open sample
-plateau plus a top-down swatch per part. `POST /terrain/prop-preview` and the three card sets
+plateau plus a top-down swatch per part. The three card sets
 (`/terrain/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
 built. `POST /room-styles/preview`, its `-snapshot` twin, and `/roof-styles/preview`, `/storey-styles/preview`,
 `/porch-styles/preview` answer a building in plan, section, isometric and cutaway. The default is **SVG text
 inside JSON**, which the client renders inline — and every one of them also answers
 **`?format=png&view=…`** with one named view as raw `image/png` bytes, the form an agent saves and looks at:
-`view=plan|section` on `material-preview`, `prop-preview` and the **room-style previews**,
+`view=plan|section` on `material-preview` and the **room-style previews**,
 `view=section|rim|surface|wall|fill` on `theme-preview`. Both encodings come off one `CellRaster` per
 picture, so they cannot disagree; a view name an endpoint does not have is a 400 naming the ones it does.
 

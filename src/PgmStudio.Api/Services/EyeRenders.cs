@@ -67,8 +67,7 @@ internal static class EyeRenders
         return held.Shots.Of(Encoding.UTF8.GetBytes(asked), () => draw(SceneOf(held, world, flat, only)));
     }
 
-    /// <summary>The scene <paramref name="world"/> is drawn from, the same one its pictures were, for a read
-    /// that casts rays through a picture rather than drawing one.</summary>
+    /// <summary>The scene <paramref name="world"/>'s pictures are drawn from, for a read that casts rays.</summary>
     public static EyeScene Scene(BuiltWorld world, BlockTextureSet textures, bool flat, BlockCuboid? only = null) =>
         SceneOf(HeldFor(world, textures), world, flat, only);
 

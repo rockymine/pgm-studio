@@ -213,14 +213,14 @@ public sealed class PropStyleLibrary(PropStyleStore store)
     /// as the flat side view.</summary>
     private static string StageCard(PlacedProp prop, PropStyle recipe, PictureSprites sprites)
         => StructureCard.Stage("prop-card/stage", InputOf(prop, recipe), sprites,
-            flat: () => DressingPreview.Views(prop, Sample, StageCell).Section,
+            flat: () => DressingPreview.Section(prop, Sample, StageCell),
             volume: () => DressingPreview.Standing(prop, DressingPreview.GrassGround));
 
     /// <summary>A row's card as its library lists it (<see cref="LibraryCards"/>): the same prop at a browse
     /// row's smaller size.</summary>
     private static LibraryCard ListedCard(PlacedProp prop, PropStyle recipe, PictureSprites sprites)
         => StructureCard.Card("prop-card", InputOf(prop, recipe), sprites,
-            flat: () => DressingPreview.Views(prop, Sample, 3).Section,
+            flat: () => DressingPreview.Section(prop, Sample, 3),
             volume: () => DressingPreview.Standing(prop, DressingPreview.GrassGround));
 
     private static string InputOf(PlacedProp prop, PropStyle recipe)

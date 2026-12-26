@@ -21,8 +21,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>POST /api/preview — a sketch posted instead of stored, built like a map and drawn from every side.
-/// A body without layers stands on flat grass laid round its props.</summary>
+/// <summary>POST /api/preview: a posted sketch, built like a map and drawn from every side.</summary>
 [CostlyRead]
 [Queued]
 [Operation(Area.World, "Draw a sketch from every side without storing a map")]
@@ -58,11 +57,18 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         var built = await PostedLayout.BuildAsync(HttpContext, () => BuiltWorlds.Of(layoutJson, intent), ct);
         if (built is null) return;
 
-        var things = built.Provenance.Pieces.Where(piece => !piece.Id.OfTheGround).ToList();
-        if (things.Count == 0)
+        var record = built.Provenance;
+        var props = record.Steps.Select(step => record.WholePieceOf(step.Piece))
+            .Where(id => PieceKinds.Props.Contains(id.Kind)).Distinct().Where(id => record.BoxOf(id) is not null).ToList();
+        var things = PreviewSketch.StatesLayers(posted)
+            ? record.Steps.Select(step => record.WholePieceOf(step.Piece)).Distinct().ToList()
+            : props;
+        var blocks = things.SelectMany(id => record.WholeOf(id)).GroupBy(column => column.Key)
+            .ToDictionary(column => column.Key, column => column.Select(at => at.Value).Aggregate((one, two) => one.Union(two)));
+        if (blocks.Count == 0)
         {
-            await Refusals.WriteAsync(HttpContext, 422, "nothing stands",
-                [new Finding(RequestRules.NothingToRead, "nothing stands after the build"), .. built.Declines], ct);
+            await Refusals.WriteAsync(HttpContext, 422, "nothing stands", built.Declines.Count > 0 ? built.Declines
+                : [new Finding(RequestRules.NothingToRead, "nothing stands after the build")], ct);
             return;
         }
 
@@ -75,13 +81,13 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
             .ToList();
         Complaints.Add(HttpContext, complaints);
 
-        var boxes = things.Select(piece => built.Provenance.BoxOf(piece.Id)).OfType<BlockCuboid>().ToList();
-        var whole = new BlockCuboid(boxes.Min(b => b.MinX), boxes.Min(b => b.MinY), boxes.Min(b => b.MinZ),
-            boxes.Max(b => b.MaxX), boxes.Max(b => b.MaxY), boxes.Max(b => b.MaxZ));
+        var whole = BlockCuboid.FromLast(
+            blocks.Keys.Min(at => at.X), blocks.Values.Min(courses => courses.Lowest), blocks.Keys.Min(at => at.Z),
+            blocks.Keys.Max(at => at.X), blocks.Values.Max(courses => courses.Highest), blocks.Keys.Max(at => at.Z));
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, TextOf(built, whole, complaints), ct);
+            await TextAnswer.WriteAsync(HttpContext, TextOf(built, props, whole, complaints), ct);
             return;
         }
 
@@ -102,14 +108,12 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         var footnote = Footnote(complaints);
         var title = string.Create(CultureInfo.InvariantCulture,
             $"{whole.Width} wide, {whole.Height} high, {whole.Depth} deep");
-        var tiles = set is null || Asked(Picture) == Isometric ? Isometrics(built, whole) : Eyes(built, set, things, whole);
+        var tiles = set is null || Asked(Picture) == Isometric ? Isometrics(built, whole) : Eyes(built, set, blocks, whole);
         await Send.BytesAsync(DebugMosaic.Png(tiles, Columns, Tile, title, footnote), contentType: "image/png", cancellation: ct);
     }
 
     private string? Asked(string word) => Query<string?>(word, isRequired: false) is { Length: > 0 } value ? value : null;
 
-    /// <summary>One large picture in the words of render/eye, the box of everything that stands as its `look`
-    /// where the request states none.</summary>
     private async Task OneAsync(BuiltWorld built, BlockTextureSet set, BlockCuboid whole, CancellationToken ct)
     {
         var all = string.Create(CultureInfo.InvariantCulture,
@@ -135,13 +139,11 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         await Send.BytesAsync(shot.Png, contentType: "image/png", cancellation: ct);
     }
 
-    /// <summary>The four corners, above with north up, and below, which draws the things alone.</summary>
-    private static List<DebugTile> Eyes(BuiltWorld built, BlockTextureSet set, IReadOnlyList<Piece> things, BlockCuboid whole)
+    private static List<DebugTile> Eyes(BuiltWorld built, BlockTextureSet set, IReadOnlyDictionary<Column, CourseSet> blocks,
+        BlockCuboid whole)
     {
         var scene = EyeScene.Of(built.World, set);
-        var alone = EyeScene.Of(built.World.Cut(things.SelectMany(piece => built.Provenance.BlocksOf(piece.Id))
-            .GroupBy(at => at.Key)
-            .Select(column => (column.Key, column.Select(at => at.Value).Aggregate((one, two) => one.Union(two))))), set);
+        var alone = EyeScene.Of(built.World.Cut(blocks.Select(column => (column.Key, column.Value))), set);
 
         DebugTile Of(EyeScene seen, double yaw, double pitch, string caption) =>
             new DebugImageTile(seen.Draw(EyeScene.Holding(whole, yaw, pitch, 50, Tile, Tile), Tile, Tile).Png(), caption);
@@ -169,17 +171,18 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         return string.Join('\n', lines);
     }
 
-    private static string TextOf(BuiltWorld built, BlockCuboid whole, IReadOnlyList<Finding> complaints)
+    private static string TextOf(BuiltWorld built, IReadOnlyList<PieceId> props, BlockCuboid whole,
+        IReadOnlyList<Finding> complaints)
     {
         var text = new StringBuilder();
         text.Append(CultureInfo.InvariantCulture, $"stands {whole.Width} wide, {whole.Height} high, {whole.Depth} deep\n\n");
         text.Append("piece   size wide x high x deep   lowest   highest   blocks\n");
-        foreach (var piece in built.Provenance.Pieces.Where(piece => !piece.Id.OfTheGround))
+        foreach (var id in props)
         {
-            if (built.Provenance.BoxOf(piece.Id) is not { } box) continue;
-            var blocks = built.Provenance.BlocksOf(piece.Id).Sum(column => column.Value.Courses().Count());
+            if (built.Provenance.BoxOf(id) is not { } box) continue;
+            var blocks = built.Provenance.WholeOf(id).Sum(column => column.Value.Courses().Count());
             text.Append(CultureInfo.InvariantCulture,
-                $"{piece.Id}   {box.Width} x {box.Height} x {box.Depth}   y {box.MinY}   y {box.LastY}   {blocks}\n");
+                $"{id}   {box.Width} x {box.Height} x {box.Depth}   y {box.MinY}   y {box.LastY}   {blocks}\n");
         }
         text.Append(CultureInfo.InvariantCulture, $"\ncomplaints {complaints.Count}\n");
         foreach (var finding in complaints) text.Append(CultureInfo.InvariantCulture, $"- {finding.Message}\n");

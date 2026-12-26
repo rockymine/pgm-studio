@@ -50,17 +50,12 @@ public partial class SketchDressingInspector
     // The library's styles, so a prop's paving, bank or rock can be filled from one the same way a theme's
     // can. Loaded beside the blocks, since the surfaces that offer one offer the other.
     private IReadOnlyList<StyleDto> styles = [];
-    // The map's own default finish. A preview grown on unthemed stone would show ground no themed map paints,
-    // so the picture is grown on what this map actually paints.
-    private string? themeJson;
-
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 
     protected override async Task OnParametersSetAsync()
     {
         var draft = drafted.Count > 0 ? prop : null;
         ReadState();
-        await LoadTheme();
         await LoadOptions();
         if (draft is not null) KeepDraft(draft);
         await RefreshPreview();
@@ -109,23 +104,6 @@ public partial class SketchDressingInspector
         if (Handle is null || string.IsNullOrEmpty(kind)) return;
         var json = await Handle.InvokeAsync<string>("getPropSettings", kind);
         try { prop = JsonNode.Parse(json) as JsonObject; } catch (JsonException) { prop = null; }
-    }
-
-    private async Task LoadTheme()
-    {
-        if (Handle is null || themeJson is not null) return;
-        try
-        {
-            var json = await Handle.InvokeAsync<string>("getThemes");
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-            var mapTheme = root.TryGetProperty("mapTheme", out var name) ? name.GetString() : null;
-            themeJson = !string.IsNullOrEmpty(mapTheme)
-                && root.TryGetProperty("themes", out var themes)
-                && themes.TryGetProperty(mapTheme, out var theme)
-                ? theme.GetRawText() : "";
-        }
-        catch (JsonException) { themeJson = ""; }
     }
 
     private async Task LoadOptions()
@@ -315,17 +293,12 @@ public partial class SketchDressingInspector
     private bool Undrawn => !editingSelection
         && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Flora or PieceKinds.Fluid && prop?["outline"] is null);
 
-    /// <summary>Ask the pass whether it takes the prop as it now stands, one request at a time: the answer's refusal
-    /// is what the inspector shows. The request runs the real pass and a dragged slider changes the prop faster than
-    /// that, so a change made while one is out is asked when it lands — only the newest, never every step.</summary>
     private async Task RefreshPreview()
     {
         if (prop is null || kind == PieceKinds.Paint || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
-        // The prop plus the recipes it names: the preview reads a registry of one off the prop itself, which
-        // is how a placement is drawn without the document it belongs to.
-        var asked = (JsonObject)prop.DeepClone();
-        if (styleRegistry is not null) asked["styles"] = styleRegistry.DeepClone();
-        var json = asked.ToJsonString();
+        var dressing = new JsonObject { ["props"] = new JsonArray(prop.DeepClone()) };
+        if (styleRegistry is not null) dressing["styles"] = styleRegistry.DeepClone();
+        var json = new JsonObject { ["dressing"] = dressing }.ToJsonString();
         if (json == previewedFor) return;
         previewedFor = json;
         if (previewing) return;
@@ -336,10 +309,11 @@ public partial class SketchDressingInspector
             do
             {
                 drawn = previewedFor;
-                var answered = await Library.PropPreviewAsync(drawn, themeJson);
+                var answered = await Library.PreviewRefusalAsync(drawn);
                 if (previewedFor.Length == 0) return;
-                refusal = answered.Refusal;
-                refused = Problem.Of(refusal?.Findings ?? []);
+                var findings = answered?.Findings.Where(found => found.Rule != RequestRules.NothingToRead).ToList();
+                refusal = findings is { Count: 0 } ? null : answered;
+                refused = Problem.Of(findings ?? []);
                 StateHasChanged();
             }
             while (drawn != previewedFor);
