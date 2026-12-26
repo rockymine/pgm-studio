@@ -48,7 +48,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
         var ground = new Ground(StoredSymmetry.Stating(layout["layers"] is JsonArray ? layout : map ?? layout, map?["symmetry"]));
         var taken = stated.Concat(props).Where(held => Word(held, "kind") != "stroke").Select(held => Word(held, "id")).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var rules = new JsonArray([.. stated.Select(rule => rule?.DeepClone())]);
-        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), StoppedByDugWater(layout, props), ground));
+        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), StoppedByDugWater(layout, map, props), ground));
 
         dressing["props"] = new JsonArray([.. props.Where(prop => Word(prop, "kind") != "stroke").Select(prop => prop?.DeepClone())]);
         layout["paint"] = rules;
@@ -100,12 +100,12 @@ public sealed class M0136_StrokesBecomeRules : Migration
         return rule;
     }
 
-    private static List<JsonObject> StoppedByDugWater(JsonObject layout, JsonArray props)
+    private static List<JsonObject> StoppedByDugWater(JsonObject layout, JsonObject? map, JsonArray props)
     {
         var fluids = props.OfType<JsonObject>().Where(prop => Word(prop, "kind") == "fluid").ToList();
         var dug = fluids.Where(fluid => Word(fluid, "shape") != "basin").ToList();
         if (dug.Count == 0) return [];
-        var alone = dug.Count == fluids.Count && !(layout["modifiers"] as JsonArray ?? []).Any(modifier => Word(modifier, "op") is "river" or "coast");
+        var alone = dug.Count == fluids.Count && !(layout["modifiers"] as JsonArray ?? []).Concat(map?["modifiers"] as JsonArray ?? []).Any(modifier => Word(modifier, "op") is "river" or "coast");
         return alone ? [Dry(null)] : [.. dug.Select(water => Word(water, "id")).OfType<string>().Select(Dry)];
     }
 
