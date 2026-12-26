@@ -36,7 +36,7 @@ public sealed class WalkProfileTests
     }
 
     /// <summary>A plan's wall is a step the map states, so the climb onto it and the drop off it are the
-    /// wall's, and the worst step is the worst the ground makes.</summary>
+    /// wall's, and the greatest difference is the ground's.</summary>
     [Test]
     public async Task A_step_onto_or_off_a_stated_wall_is_the_wall_and_not_the_worst_step()
     {
@@ -48,7 +48,7 @@ public sealed class WalkProfileTests
 
         await Assert.That(profile.Events.Select(step => step.Word).ToList())
             .IsEquivalentTo(new[] { "climb", WalkProfile.WallWord, WalkProfile.WallWord });
-        await Assert.That(profile.GreatestDifference).IsEqualTo(2).Because("the one-block climb is the ground's worst step");
+        await Assert.That(profile.GreatestDifference).IsEqualTo(2).Because("the one-block climb is the ground's greatest difference");
         await Assert.That(profile.Up).IsEqualTo(2);
         await Assert.That(profile.Down).IsEqualTo(1);
     }

@@ -55,7 +55,7 @@ public sealed class StrokeReadTests
     {
         var walked = Walk(Stepped);
 
-        // The plate east of x=0 stands two blocks higher, so the road crosses one scramble and no drop.
+        // The plate east of x=0 stands two blocks higher, so the road crosses one climb and no drop.
         await Assert.That(walked.GreatestDifference).IsEqualTo(2);
         await Assert.That(walked.Up).IsEqualTo(1);
         await Assert.That(walked.Down).IsEqualTo(0);

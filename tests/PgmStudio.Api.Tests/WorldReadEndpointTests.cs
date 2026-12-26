@@ -238,7 +238,7 @@ public sealed class WorldReadEndpointTests
         var slug = await FinishedAsync(client);
         var route = $"/api/map/{slug}/render/debug";
 
-        foreach (var tone in (string[])["blocks", "top", "family", "piece", "stage", "placed&from=0,0", "distance&from=0,0", "drops&from=0,0", "angle",
+        foreach (var tone in (string[])["blocks", "top", "family", "piece", "stage", "placed&from=0,0", "distance&from=0,0", "falls&from=0,0", "angle",
                      "blocks&distance=0,0,9,9", "blocks&artefacts=lip;ridge", "blocks&from=-20,0&to=20,0&aim=reach;comfort"])
         {
             var drawn = await client.GetAsync($"{route}?tone={tone}&contour=4&format=png");
@@ -526,9 +526,9 @@ public sealed class WorldReadEndpointTests
         var cellCount = read.GetProperty("cells").GetArrayLength();
         await Assert.That(read.GetProperty("places").GetArrayLength()).IsEqualTo(cellCount);
         await Assert.That(read.GetProperty("steps").GetArrayLength()).IsEqualTo(0);
-        await Assert.That(read.GetProperty("rises").GetInt32()).IsEqualTo(0);
-        await Assert.That(read.GetProperty("falls").GetInt32()).IsEqualTo(0);
-        await Assert.That(read.GetProperty("worstStep").GetInt32()).IsEqualTo(0);
+        await Assert.That(read.GetProperty("up").GetInt32()).IsEqualTo(0);
+        await Assert.That(read.GetProperty("down").GetInt32()).IsEqualTo(0);
+        await Assert.That(read.GetProperty("greatestDifference").GetInt32()).IsEqualTo(0);
         await Assert.That(read.GetProperty("beside").GetArrayLength()).IsEqualTo(0);
     }
 

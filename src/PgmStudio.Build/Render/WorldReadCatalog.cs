@@ -213,7 +213,7 @@ public static class WorldReadCatalog
         new("report", null,
             "Everything a drive reads back about a stored map, off one build: the three numbers a board is wrong "
             + "or right by — how much of its ground steps further than a player walks, how many of its props "
-            + "were declined, and the worst step on any route from a spawn to a goal — then every reading in the "
+            + "were declined, and the greatest difference on any route from a spawn to a goal — then every reading in the "
             + "order a reader meets them, each beside the route that answers it alone: the findings, the plan's "
             + "grid and flow, what the build declined, pre-flight, coverage, the heightmap, the "
             + "slopes, reach, two sections, a transect each way through every spawn, goal, house, fluid, boulder "

@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Solve;
 
-/// <summary>Steep talls: the tall steps between neighbouring columns.</summary>
+/// <summary>The tall differences between neighbouring columns.</summary>
 public sealed class TallDifferencesTests
 {
     private static Dictionary<Column, int> Step(int height) =>

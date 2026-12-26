@@ -3,7 +3,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Solve;
 
-/// <summary>Steep walls graded: a wall of six blocks or more settles into steps of one and two around it, filled
+/// <summary>Tall differences graded: one of six blocks or more settles into steps of one and two around it, filled
 /// at its foot more than cut at its top, and a lower step or a held wall is left.</summary>
 public sealed class SettlingTests
 {

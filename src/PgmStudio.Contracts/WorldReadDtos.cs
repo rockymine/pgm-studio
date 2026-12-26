@@ -153,7 +153,7 @@ public sealed record WalkNarrowDto(int Breadth, int[] From, int[] To);
 /// <param name="Crowded">Crowded share round the box, itself left out; null without seat.</param>
 /// <param name="CrowdedBy">Build step that laid most blocks in that space, or null.</param>
 /// <param name="Rise">Median drop below seat over columns with ground; null without seat.</param>
-/// <param name="FallenShare">Share of those columns, void included, over a scramble below seat.</param>
+/// <param name="FallenShare">Share of those columns, void included, over one placed block below seat.</param>
 /// <param name="VoidShare">The share of those columns with no ground.</param>
 /// <param name="Platform">Count of those columns with ground within a step of seat.</param>
 public sealed record GoalReadDto(string Kind, string Name, string Owner, int[] Box, int[]? Seat, int? SkyWalk,

@@ -17,7 +17,7 @@ public static class WalkProfile
     /// <summary>A step that leaves a walk or crosses a stated wall: cell, signed rise, word.</summary>
     public readonly record struct Event(int X, int Z, int Rise, string Word);
 
-    /// <summary>The word for a step onto or off a wall's claim, which the worst step leaves out.</summary>
+    /// <summary>The word for a step onto or off a wall's claim, which the greatest difference leaves out.</summary>
     public const string WallWord = PieceKinds.Wall;
 
     /// <summary>The non-walk steps of a route, their up and down counts, and its steepest climb.</summary>
