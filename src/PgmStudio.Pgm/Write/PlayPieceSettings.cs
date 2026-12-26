@@ -59,7 +59,7 @@ public static class PlayPieceSettings
             if (set is null)
                 return key is PieceSettings.Style or PieceSettings.Materials or PieceSettings.Height
                     ? Unreadable(key, key == PieceSettings.Height ? HeightTakes : "one the vocabulary names")
-                    : NotOf(key, "a destroyable");
+                    : NotOf(key, "a monument");
             return (intent with { Destroyables = Unit(goals, goalAt, goal => goal.Stamp, alone, set) }, Findings.None);
         }
 

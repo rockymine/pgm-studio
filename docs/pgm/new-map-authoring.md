@@ -152,7 +152,7 @@ authored point already occupies is likewise not added twice.
 The rule that keeps this coherent is that **coverage is a property of the entity, not of the tier**. Every
 goal orbits in all three, or the answer to "is this map fair?" changes depending on which tool the author
 happened to use. That rule was broken once and cost a whole class of map: `Expand` rebuilt the intent by
-naming its fields, so the four slices added after it was written — destroyables, cores, island teams and the
+naming its fields, so the four slices added after it was written — monuments, cores, island teams and the
 plan's stamped structures — were deleted on any intent carrying a symmetry, silently. It now expands with
 `intent with { … }`, so carrying is the default and only a transform is spelled out.
 
@@ -290,20 +290,20 @@ inline `deny(void)` idiom — 31 as `block-place`, 25 as `block` — the rest th
 referenced indirectly), 82 carry a hard `block="never"` region, and 100 of 112 carry one or the other.
 
 **Where a map does enforce by the void, it is `block-place`, not `block`.** A player may still *break* a
-block hanging over the void; only *placing* one out there is denied, which is what lets a destroyable float
+block hanging over the void; only *placing* one out there is denied, which is what lets a monument float
 over open void without its own goal becoming unbreakable. `block-break-void-filter` is the studio's reading
 of the same rule: it allows over ground exactly as the place side does, and over the void allows only what
-the dressing stage leaves there.
+the decoration stage leaves there.
 
 ## 5c. A board played for control is not built on
 
 **A map played to complete a goal is built on, and a map played for control is not** (the author's
-ruling). A wool, a destroyable and a core are reached by building — bridges, towers, a way in — while a hill, a
+ruling). A wool, a monument and a core are reached by building — bridges, towers, a way in — while a hill, a
 flag and a deathmatch are held by fighting over ground as it stands; where such a board hands out blocks at all
 they are a few kit materials for cover. 39 of the 45 corpus King of the Flag maps write `block="never"`.
 
 So `BuildIntent.Mode` is one of `BuildModes` — `void`, `never`, `only` — and null takes `BuildIntent.ModeFor`:
-`void` where the intent carries a wool, a destroyable or a core, `never` where it carries none. `void` is §5b's
+`void` where the intent carries a wool, a monument or a core, `never` where it carries none. `void` is §5b's
 rule. `never` is one apply rule over `everywhere`, `block-place="never"` with `block-break="never"`, which
 leaves using a block — a door, a button — alone. `only` is the same rule deciding by an `any` of the named
 materials. The two are the board's whole block rule rather than a second rule beside the void's, so §5b's

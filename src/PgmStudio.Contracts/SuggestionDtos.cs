@@ -3,26 +3,16 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>
-/// One monument the scan thinks is there (<c>GET /map/{slug}/monument-suggestions</c>), highest confidence
-/// first — a proposal for an author to confirm, never a decision.
-///
-/// <para><see cref="X"/>/<see cref="Y"/>/<see cref="Z"/> is the <b>air</b> block the wool is placed into, not
-/// the pedestal under it: what the author confirms is where the monument goes, and the pedestal is the
-/// evidence it was found by. <see cref="Source"/> says which evidence carried it — a <c>sign</c> naming the
-/// colour, an <c>armorstand</c>, or bare <c>geometry</c> — and <see cref="Color"/> is the wool colour
-/// inferred from it, absent where nothing named one.</para>
-/// </summary>
-/// <param name="Sign">Where the naming sign stands, when a sign is what found it.</param>
-/// <param name="Evidence">The reasoning in the detector's own words, for an author deciding whether to trust
-/// a low confidence.</param>
-/// <param name="X">Where the monument block would stand, east–west.</param>
-/// <param name="Y">Its height.</param>
-/// <param name="Z">Its north–south position.</param>
-/// <param name="Color">The wool colour the detector read it as, or absent where it could not tell.</param>
-/// <param name="Confidence">How strongly, 0–1.</param>
-/// <param name="Source">What found it — a sign, a pedestal, a shape.</param>
-/// <param name="PedestalId">The block the monument stands on.</param>
+/// <summary>One proposed wool monument to confirm (<c>GET /map/{slug}/monument-suggestions</c>).</summary>
+/// <param name="Sign">Where the naming sign stands, when a sign found it.</param>
+/// <param name="Evidence">The detector's reasoning, for judging a low confidence.</param>
+/// <param name="X">The x of the air block the wool goes into.</param>
+/// <param name="Y">Its y.</param>
+/// <param name="Z">Its z.</param>
+/// <param name="Color">The wool colour read, or absent.</param>
+/// <param name="Confidence">How strongly, from 0 to 1.</param>
+/// <param name="Source">What found it: <c>sign</c>, <c>armorstand</c> or <c>geometry</c>.</param>
+/// <param name="PedestalId">The block under the air block.</param>
 /// <param name="PedestalData">That block's variant nibble.</param>
 public sealed record MonumentSuggestionDto(
     int X, int Y, int Z,
@@ -34,10 +24,10 @@ public sealed record MonumentSuggestionDto(
     SignPositionDto? Sign,
     string? Evidence);
 
-/// <summary>Where a monument's naming sign stands.</summary>
-/// <param name="X">Its block position, east–west.</param>
-/// <param name="Y">Its height.</param>
-/// <param name="Z">Its north–south position.</param>
+/// <summary>Where a wool monument's naming sign stands.</summary>
+/// <param name="X">The sign block's x.</param>
+/// <param name="Y">Its y.</param>
+/// <param name="Z">Its z.</param>
 public sealed record SignPositionDto(int X, int Y, int Z);
 
 /// <summary>
@@ -89,17 +79,14 @@ public sealed record CoreSuggestionDto(
 /// <param name="MaxZ">One past its south edge.</param>
 public sealed record SuggestedBoxDto(int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ);
 
-/// <summary>The destroyables the ingest scan proposed for a map, and the defaults a hand-placed one takes.
-/// </summary>
-/// <param name="Defaults">What a destroyable placed by hand starts as. A suggestion says what is in the
-/// world; it cannot say what the author wants stamped, and the client cannot reach the generator's own
-/// numbers.</param>
+/// <summary>The monuments the scan proposed for a map, and hand-placed defaults.</summary>
+/// <param name="Defaults">What a hand-placed monument starts as.</param>
 /// <param name="Destroyables">The proposals, most convincing first.</param>
 public sealed record DestroyableSuggestionsDto(
     DestroyableDefaultsDto Defaults,
     IReadOnlyList<DestroyableSuggestionDto> Destroyables);
 
-/// <summary>The generator's own starting values for a destroyable placed by hand.</summary>
+/// <summary>The generator's own starting values for a monument placed by hand.</summary>
 /// <param name="Style">The shape it starts as, spelled as <c>DestroyableStyles</c> does.</param>
 /// <param name="Materials">The PGM material match it starts built of.</param>
 /// <param name="Height">How high it stands.</param>
@@ -112,12 +99,11 @@ public sealed record DestroyableDefaultsDto(
     IReadOnlyList<string> StyleOptions,
     IReadOnlyList<string> MaterialOptions);
 
-/// <summary>One proposed destroyable: the mass in the world, and why it was proposed.</summary>
-/// <param name="Box">The connected mass's block box — the goal's blocks, never a region around them.</param>
+/// <summary>One proposed monument: the mass in the world, and why.</summary>
+/// <param name="Box">The connected mass's block box, holding the goal's blocks.</param>
 /// <param name="Materials">What it is made of, as the authoring vocabulary spells it.</param>
 /// <param name="Blocks">How many blocks the mass holds.</param>
-/// <param name="SameNearby">Same-material blocks within ten, excluding the mass. Low is the signal: a goal is
-/// placed once and decoration repeats.</param>
+/// <param name="SameNearby">Same-material blocks within ten outside the mass; low is good.</param>
 /// <param name="Elevation">Blocks above the median terrain of the ring around it.</param>
 public sealed record DestroyableSuggestionDto(
     SuggestedBoxDto Box, string Materials, int Blocks, int SameNearby, int Elevation);

@@ -931,7 +931,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
                                + "walks the ground every team shares."),
             new QueryWord("beside", "Every distinct piece recorded within this many cells (Chebyshev) of any "
                                + "cell the route passes through — a wall, a redstone line, an iron cube, a "
-                               + "spawn, a wool, a destroyable, a core, a control point, a house, a tree, a "
+                               + "spawn, a wool, a monument, a core, a control point, a house, a tree, a "
                                + "boulder or a fluid. 0 to 6, absent asks for none.", Min: 0, Max: 6)));
     }
 

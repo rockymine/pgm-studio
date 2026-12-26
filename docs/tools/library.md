@@ -416,7 +416,7 @@ watching one knob move the picture.
 
 **A pull copies the row into a map's own registry.** A copied tree is answered as a recipe labelled `tree` with its foot, its
 trunk and its crown as parts, and its placement has the kind `recipe` (`docs/tools/sketch.md`). `GET /tree-styles/{id}/json` answers the recipe as a
-dressing document states it, and picking a card in the Decoration phase files it under the row's name in the
+decoration document states it, and picking a card in the Decoration phase files it under the row's name in the
 sketch's `dressing.styles` and names that key on the placement. The registry is the **document's**: the export
 reads a stored layout and has no database to resolve a row against, and a shipped map must build the same way
 next year as today — so retuning the library row changes the next pull, not a map already written. Retuning
@@ -426,8 +426,8 @@ Nothing asks before a recipe is deleted, because nothing binds it.
 ### A loadout is what a stamped chest holds
 
 **A `chest_loadout` row is a list of stacks, named for the chest role it fills.** A stack states its item,
-count, damage, enchantments and optionally its slot, as a dressing chest states its own; a save holding more
-stacks than a chest's 27 slots, a slot taken twice or an item no stack can be is refused with the dressing
+count, damage, enchantments and optionally its slot, as a decoration chest states its own; a save holding more
+stacks than a chest's 27 slots, a slot taken twice or an item no stack can be is refused with the decoration
 parse rule naming the stack. The seed holds one row per role: `defense` for the chest under a goal and beside
 an approach wall, `wool lower` and `wool upper` for the two chests of a wool room's stack.
 
@@ -868,7 +868,7 @@ a board's copy up to date is copying the library's in again over the same name.
 
 **A storey's bays are said in a style's JSON and nowhere in the library.** The house and storey rows store their
 knobs as columns, and none of them holds a `bays`, so a library house
-cannot carry one, neither editor offers a control, and a house that wants them is a dressing prop's or a map's own
+cannot carry one, neither editor offers a control, and a house that wants them is a prop's or a map's own
 style. Closing it is a proposed entry: a `bays` period and post on the storey row, a migration adding the two
 columns, and the period and post controls in the storey editor beside its head.
 

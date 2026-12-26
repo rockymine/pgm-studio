@@ -29,8 +29,8 @@ public sealed record RegionOrbitDto(
 /// <param name="Wool">The wool as it now stands, defaults included.</param>
 public sealed record WoolWrittenDto(MapWoolDto Wool);
 
-/// <summary>A monument was written, in the shape the map document carries it.</summary>
-/// <param name="Monument">The monument as it now stands.</param>
+/// <summary>A wool monument was written, in the shape the map document carries it.</summary>
+/// <param name="Monument">The wool monument as it now stands.</param>
 public sealed record MonumentWrittenDto(MapMonumentDto Monument);
 
 /// <summary>A team was written, in the shape the map document carries it.</summary>

@@ -38,10 +38,10 @@ public static class BuildZoneCriteria
     public static readonly Criterion ZoneOffSpawnRooms = Criterion.Complaint("zone off spawn rooms", CriteriaGroups.Zones,
         "A zone piece keeps void between itself and every spawn room.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room)) with { Against = PieceKinds.Spawn };
 
-    /// <summary>No void narrower than <see cref="ZoneGaps.Reach"/> parts a coast from a zone or a wool's room.</summary>
+    /// <summary>No void narrower than <see cref="ZoneGap.Reach"/> parts a coast from a zone or a wool's room.</summary>
     public static readonly Criterion NoVoidSlit = Criterion.Complaint("no void slit", CriteriaGroups.Zones,
         "No strip of void where nobody may build, narrower than the gap reach, lies between a coast and a zone or a wool's room.", Subject.Region(PieceKinds.BuildArea), new MeasureAsked(MeasureName.Extent, MeasureWay.Across, MeasureValue.Least, MeasuredPlaces.Slits),
-        Limit.Least(nameof(ZoneGaps.Reach), ZoneGaps.Reach, MeasureUnit.Blocks));
+        Limit.Least(nameof(ZoneGap.Reach), ZoneGap.Reach, MeasureUnit.Blocks));
 
     /// <summary>A pit of void closed in by ground lies wholly inside the build zone or wholly outside it.</summary>
     public static readonly Criterion PitWhollyZoned = Criterion.Complaint("pit wholly zoned", CriteriaGroups.Zones,

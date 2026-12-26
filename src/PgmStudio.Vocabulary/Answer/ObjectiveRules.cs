@@ -60,7 +60,7 @@ public static class ObjectiveRules
     /// <summary>A wool states more than one monument for one capturing team.</summary>
     /// <remarks>Delete every monument but one for each capturing team from <c>wools.monuments</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Intent, Stops = RuleStop.Load,
-        Name = "one monument per team", Group = CriteriaGroups.Goals,
+        Name = "one wool monument per team", Group = CriteriaGroups.Goals,
         RefusesAt = [RuleMoments.File], KeptInMinimal = true)]
     public const string OneMonumentPerTeam = "OB32";
 
@@ -68,7 +68,7 @@ public static class ObjectiveRules
     /// <remarks>Move the monument in <c>wools.monuments</c> until its block is clear and a block touches
     /// it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.World, Stops = RuleStop.Finish,
-        Name = "monument not seated", Group = CriteriaGroups.Goals,
+        Name = "wool monument not seated", Group = CriteriaGroups.Goals,
         RefusesAt = [RuleMoments.Request], KeptInMinimal = true)]
     public const string MonumentNotSeated = "OB33";
 
@@ -136,7 +136,7 @@ public static class ObjectiveRules
     /// <remarks>Set the <c>location</c> of the monument in <c>monuments</c> to the block the world builds it
     /// on.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.World,
-        Name = "monument built elsewhere", Group = CriteriaGroups.Goals)]
+        Name = "wool monument built elsewhere", Group = CriteriaGroups.Goals)]
     public const string MonumentDerived = "OB25";
 
     /// <summary>A map has a monument or core, and neither a mode ladder that changes it nor the pickaxe include.</summary>

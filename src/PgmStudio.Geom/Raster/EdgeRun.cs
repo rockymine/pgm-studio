@@ -32,27 +32,19 @@ public readonly record struct EdgeRun(int FromX, int FromZ, int ToX, int ToZ, in
         }
         var uprightAt = upright.Select(edge => (edge.X, edge.Z)).ToHashSet();
         var acrossAt = across.Select(edge => (edge.Z, edge.X)).ToHashSet();
-        foreach (var ((x, inward), fromZ, toZ) in Runs(upright.Select(edge => ((edge.X, edge.Inward), edge.Z))))
+        foreach (var line in upright.GroupBy(edge => (edge.X, edge.Inward), edge => edge.Z))
+        foreach (var (fromZ, toZ) in Span.Runs(line))
         {
+            var (x, inward) = line.Key;
             var outsideX = inward > 0 ? x - 1 : x;
             yield return new EdgeRun(x, fromZ, x, toZ, inward, acrossAt.Contains((fromZ, outsideX)), acrossAt.Contains((toZ, outsideX)));
         }
-        foreach (var ((z, inward), fromX, toX) in Runs(across.Select(edge => ((edge.Z, edge.Inward), edge.X))))
+        foreach (var line in across.GroupBy(edge => (edge.Z, edge.Inward), edge => edge.X))
+        foreach (var (fromX, toX) in Span.Runs(line))
         {
+            var (z, inward) = line.Key;
             var outsideZ = inward > 0 ? z - 1 : z;
             yield return new EdgeRun(fromX, z, toX, z, inward, uprightAt.Contains((fromX, outsideZ)), uprightAt.Contains((toX, outsideZ)));
         }
-    }
-
-    private static IEnumerable<((int At, int Inward) Line, int From, int To)> Runs(IEnumerable<((int At, int Inward) Line, int At)> unit)
-    {
-        ((int At, int Inward) Line, int From, int To)? run = null;
-        foreach (var (line, at) in unit)
-        {
-            if (run is { } open && open.Line == line && open.To == at) { run = (line, open.From, at + 1); continue; }
-            if (run is { } done) yield return done;
-            run = (line, at, at + 1);
-        }
-        if (run is { } last) yield return last;
     }
 }

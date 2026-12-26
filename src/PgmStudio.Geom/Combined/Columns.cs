@@ -364,18 +364,19 @@ public sealed class Columns : IReadOnlyCollection<Column>, IEquatable<Columns>
         return false;
     }
 
-    /// <summary>How wide the set is across <paramref name="column"/>: the shorter of the unbroken runs of held
-    /// columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.</summary>
-    public int WidthAt(Column column)
+    /// <summary>How wide the set is across <paramref name="column"/>, the shorter of its runs along x and z.</summary>
+    public int WidthAt(Column column) => Math.Min(RunAlong(column, Side.North), RunAlong(column, Side.West));
+
+    /// <summary>How many held columns stand in an unbroken row through a held column, itself counted.</summary>
+    /// <param name="column">The held column.</param>
+    /// <param name="side">The side whose wall the row runs along.</param>
+    public int RunAlong(Column column, Side side)
     {
-        int Run(int stepX, int stepZ)
-        {
-            var run = 1;
-            for (var next = column.Shifted(-stepX, -stepZ); Contains(next); next = next.Shifted(-stepX, -stepZ)) run++;
-            for (var next = column.Shifted(stepX, stepZ); Contains(next); next = next.Shifted(stepX, stepZ)) run++;
-            return run;
-        }
-        return Math.Min(Run(1, 0), Run(0, 1));
+        var (stepX, stepZ) = side.AlongX() ? (1, 0) : (0, 1);
+        var run = 1;
+        for (var next = column.Shifted(-stepX, -stepZ); Contains(next); next = next.Shifted(-stepX, -stepZ)) run++;
+        for (var next = column.Shifted(stepX, stepZ); Contains(next); next = next.Shifted(stepX, stepZ)) run++;
+        return run;
     }
 
     /// <summary>The columns of the set that a <paramref name="size"/> by <paramref name="size"/> square lying

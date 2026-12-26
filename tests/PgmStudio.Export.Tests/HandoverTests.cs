@@ -110,6 +110,28 @@ public sealed class HandoverTests
     }
 
     [Test]
+    public async Task A_path_changed_by_hand_is_stated_with_all_rules_and_loses_its_bend()
+    {
+        const string bent = """
+            {"paint":[{"id":"trail","outline":{"type":"polyline","vertices":[[0,0],[9,2],[20,0]],"radius":2}},{"id":"crag-20"},{"id":"old"}],
+             "layers":[{"id":"ground","layout":{"shapes":[{"id":"crag-20","type":"polygon"}]}}]}
+            """;
+        const string refinement = """{"bend":{"trail":{"wander":3},"crag-20":{"wander":2},"old":{"wander":1}},"editShapes":{"trail":[{"remove":1}]}}""";
+        var after = Edited(bent, root =>
+        {
+            root["paint"]![0]!["outline"]!["radius"] = 3;
+            root["paint"]!.AsArray().RemoveAt(2);
+        });
+
+        var handed = Handover.Of(DocumentDiff.Between(DocumentNames.Layout, bent, after), refinement, (bent, Intent), (after, Intent), applied: false);
+
+        await Assert.That(handed.Select(edit => (edit.Document, edit.Path, edit.Op))).IsEquivalentTo([
+            (DocumentNames.Refinement, "paint", DocumentEdit.Set), (DocumentNames.Refinement, "bend.trail", DocumentEdit.Remove),
+            (DocumentNames.Refinement, "editShapes.trail", DocumentEdit.Remove), (DocumentNames.Refinement, "bend.old", DocumentEdit.Remove)]);
+        await Assert.That(At(handed, "paint").Value.GetArrayLength()).IsEqualTo(2);
+    }
+
+    [Test]
     public async Task A_prop_moved_by_hand_is_the_same_move_in_the_refinements_dressing()
     {
         var handed = HandedOver(Edited(Layout, root =>

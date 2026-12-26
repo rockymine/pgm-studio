@@ -151,7 +151,7 @@ enclosures and the stages of the ground. `TerrainBuilder` writes it into a world
 sketch's modifiers (`SketchTerraform`) and turns its soil. **`Solve/`** settles ground from what stands round it: the mesh
 through a shape's points (`ShapeMesh`) and the fixes that even the laid ground out (`GroundFixes`).
 **`Reading/`** turns a map's documents into its piece list (`PieceReader`, `ReaderTable`) and its
-build options: room shapes, wool doors, the dressing document (`PlacedProp`, `DressingJson`), the themes and styles a layout states, the sketch checks and
+build options: room shapes, wool doors, the decoration document (`PlacedProp`, `DressingJson`), the themes and styles a layout states, the sketch checks and
 their measures. `SketchSteps` cuts a sketch down to one step of its build. `BoardDeriver` reads islands, build zones and front lines off the ground a sketch states. `RoomPieces` reads the rooms and `EnclosureReader` the enclosures.
 **`Builder/`** builds the world from what `Reading/` answers, stage by stage (`WorldBuilder`), and says
 which operation builds which piece (`OperationTable`). **`Place/`** holds those operations, the recipe catalogue, the recipes

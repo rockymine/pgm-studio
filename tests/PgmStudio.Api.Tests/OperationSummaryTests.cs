@@ -100,7 +100,7 @@ public sealed class OperationSummaryTests
     }
 
     private static readonly HashSet<string> Swapped = new(StringComparer.OrdinalIgnoreCase)
-        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning" };
+        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning", "dressing", "destroyable" };
 
     private static IEnumerable<(string Path, string Text)> Descriptions(JsonElement element, string path) => element.ValueKind switch
     {

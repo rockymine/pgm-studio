@@ -100,11 +100,11 @@ public sealed record MapWoolDto(
     [property: JsonPropertyName("wool_room_region")] string? WoolRoomRegion,
     IReadOnlyList<MapMonumentDto> Monuments);
 
-/// <summary>One monument a wool is placed on.</summary>
-/// <param name="Id">What the document names the monument by.</param>
+/// <summary>One wool monument.</summary>
+/// <param name="Id">What the document names it by.</param>
 /// <param name="Team">The team that defends it.</param>
-/// <param name="Location">The block the wool is placed on, in the contract's own encoding.</param>
-/// <param name="MonumentRegion">The region the monument stands in, where the map names one.</param>
+/// <param name="Location">The block the wool is placed on, in the contract's encoding.</param>
+/// <param name="MonumentRegion">The region it stands in, where the map names one.</param>
 public sealed record MapMonumentDto(
     string Id, string? Team,
     JsonElement Location,

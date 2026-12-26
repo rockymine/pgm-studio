@@ -27,7 +27,7 @@ internal static class SketchPropWrite
         try { doc = SketchDressingWrite.Read(layoutJson); }
         catch (Exception fault) when (fault is JsonException or DressingParseException)
         {
-            await Refusals.UnreadableAsync(http, "unreadable dressing", fault, ct);
+            await Refusals.UnreadableAsync(http, "unreadable decoration", fault, ct);
             return PropWriteOutcome.Answered;
         }
 
