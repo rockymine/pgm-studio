@@ -10,7 +10,7 @@ namespace PgmStudio.Api.Services;
 internal sealed record EyeAim(
     Column? Look, Column? From, (double X, double Y, double Z)? Eye,
     double? Y, double? Yaw, double? Pitch, double Fov, int Width, int Height, bool Flat,
-    BlockCuboid? Box = null, BlockPlace? Block = null)
+    BlockCuboid? Box = null, BlockPlace? Block = null, bool Cut = false)
 {
     private const double BoxFov = 50, StandingFov = 70;
 
@@ -29,17 +29,24 @@ internal sealed record EyeAim(
             throw new ArgumentException("the request states `eye` together with `look` or `from`");
         if (look is null && from is null && eye is null && box is null && block is null)
             throw new ArgumentException("the request states no `look`, `from` or `eye`");
+        var cut = word("cut") is "1" or "true";
+        if (cut && box is null && block is null)
+            throw new ArgumentException("the request states `cut` without a box or a block as `look`");
         return new EyeAim(look, from, eye, Number(word, "y"), Number(word, "yaw") is { } yaw ? Heading.Wrap(yaw) : null, Number(word, "pitch"),
             Math.Clamp(Number(word, "fov") ?? (box is null && block is null ? StandingFov : BoxFov), 30, 110),
             Math.Clamp(Whole(word, "width") ?? 960, 160, 1920),
             Math.Clamp(Whole(word, "height") ?? 540, 90, 1080),
             word("flat") is "1" or "true", box,
-            block is { } at ? (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z)) : null);
+            block is { } at ? (Column.AxisHolding(at.X), Column.AxisHolding(at.Y), Column.AxisHolding(at.Z)) : null,
+            cut);
     }
 
     /// <summary>What names this picture among the ones drawn of one world.</summary>
     public string Key => string.Create(CultureInfo.InvariantCulture,
-        $"{Look}|{From}|{Eye}|{Y}|{Yaw}|{Pitch}|{Fov}|{Width}|{Height}|{Flat}|{Box}|{Block}");
+        $"{Look}|{From}|{Eye}|{Y}|{Yaw}|{Pitch}|{Fov}|{Width}|{Height}|{Flat}|{Box}|{Block}|{Cut}");
+
+    /// <summary>The box nothing outside of is drawn in, when the aim cuts to it.</summary>
+    public BlockCuboid? Only => Cut ? Box : null;
 
     /// <summary>Why this aim can find no camera, for the 422 that says so.</summary>
     public string Empty => (Look, From) switch

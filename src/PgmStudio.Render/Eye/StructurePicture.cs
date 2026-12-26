@@ -26,8 +26,7 @@ public static class StructurePicture
     /// <paramref name="pixelsHigh"/> frame, as a PNG. A box with no block in it draws as sky.</summary>
     public static byte[] Png(VoxelWorld world, BlockCuboid box, BlockTextureSet textures, int pixelsWide, int pixelsHigh)
     {
-        var courses = CourseSet.Span(box.MinY, box.LastY);
-        var scene = EyeScene.Of(world.Cut(box.Footprint.Cells().Select(column => (column, courses))), textures);
+        var scene = EyeScene.Of(world.Cut(box), textures);
         return scene.Draw(Camera(box, pixelsWide, pixelsHigh), pixelsWide, pixelsHigh).Png();
     }
 
