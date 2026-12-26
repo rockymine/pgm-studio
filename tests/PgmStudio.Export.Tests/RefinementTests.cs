@@ -216,6 +216,36 @@ public sealed class RefinementTests
     }
 
     [Test]
+    public async Task A_bend_reaches_the_line_of_a_modifier_and_keeps_its_floors()
+    {
+        var refined = Apply("""
+            {"modifiers":[{"id":"way","op":"tunnel","mask":{"areas":[{"type":"polyline","vertices":[[0,20],[20,20,12],[40,20,9]],"radius":3}]}}],
+             "editShapes":{"way":[{"index":1,"x":24,"z":20}]},"bend":{"way":{"wander":3,"step":10,"seed":5}}}
+            """);
+
+        await Assert.That(refined.Findings.Count).IsEqualTo(0);
+        var line = JsonNode.Parse(refined.LayoutJson)!["modifiers"]![0]!["mask"]!["areas"]![0]!["vertices"]!.AsArray()
+            .Select(point => point!.AsArray().Select(number => (double)number!).ToArray()).ToList();
+        await Assert.That(line.Max(point => Math.Abs(point[1] - 20))).IsBetween(1, 3);
+        await Assert.That(line[0]).IsEquivalentTo([0.0, 20.0]);
+        await Assert.That(line[^1]).IsEquivalentTo([40.0, 20.0, 9.0]);
+        var floor = line.Single(point => point.Length > 2 && point[2] == 12);
+        await Assert.That(Math.Abs(floor[0] - 24)).IsLessThan(2);
+    }
+
+    [Test]
+    [Arguments("[]")]
+    [Arguments("""[{"type":"ellipse","center_x":0,"center_z":0,"radius":5}]""")]
+    [Arguments("""[{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2},{"type":"polyline","vertices":[[0,9],[9,9]],"radius":2}]""")]
+    public async Task A_bend_of_a_modifier_that_is_not_one_line_is_a_complaint(string areas)
+    {
+        var refined = Apply("""{"modifiers":[{"id":"way","op":"canyon","mask":{"areas":AREAS}}],"bend":{"way":{"wander":3,"step":10,"seed":5}}}"""
+            .Replace("AREAS", areas));
+
+        await Assert.That(refined.Findings.Single().Message).Contains("not one line or one polygon");
+    }
+
+    [Test]
     public async Task A_bend_reaches_the_outline_of_a_prop()
     {
         var refined = Apply("""

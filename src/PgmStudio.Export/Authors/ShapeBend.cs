@@ -20,7 +20,7 @@ public sealed record ShapeBend(
 
     /// <summary>The layout with this bend made to the shape or prop of an id.</summary>
     /// <param name="layoutJson">The stored layout.</param>
-    /// <param name="shapeId">The id of the shape, paint rule, fluid or ground cover.</param>
+    /// <param name="shapeId">The id of the shape, paint rule, fluid, ground cover or modifier.</param>
     /// <param name="held">How many cut points found no room on the side asked for.</param>
     public GeometryEdit ApplyTo(string? layoutJson, string shapeId, out int held)
     {

@@ -63,12 +63,6 @@ public sealed record CarveSpec
     /// <summary>How far a tunnel's floor dips at the middle of its run.</summary>
     public double? Sag { get; init; }
 
-    /// <summary>How far a tunnel weaves to either side of its line, in blocks.</summary>
-    public double? Weave { get; init; }
-
-    /// <summary>The wavelengths of the weave, in blocks.</summary>
-    public IReadOnlyList<double>? WeaveWaves { get; init; }
-
     /// <summary>How far a tunnel's floor rises and falls along its run, in blocks.</summary>
     public double? Undulation { get; init; }
 
@@ -124,10 +118,10 @@ public static class CarveDefaults
     /// <summary>The wavelength of a tunnel's undulation, in blocks.</summary>
     public const double UndulationWave = 17;
 
-    /// <summary>The blocks from an end where weave and undulation begin, and where they are whole.</summary>
+    /// <summary>The blocks from an end where undulation begins, and where it is whole.</summary>
     public const double FadeFrom = 3, FadeTo = 11;
 
-    /// <summary>The blocks between two samples of a tunnel's weave and floor.</summary>
+    /// <summary>The blocks between two samples of a tunnel's floor.</summary>
     public const double RunStep = 0.5;
 
     /// <summary>How far under the lowest ground of its area a shaft reaches.</summary>

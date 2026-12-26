@@ -110,6 +110,19 @@ public sealed class HandoverTests
     }
 
     [Test]
+    public async Task Modifiers_stated_whole_lose_the_bends_that_were_made_to_their_lines()
+    {
+        const string bent = """{"modifiers":[{"id":"way","op":"tunnel","cover":3},{"id":"crag-20","op":"mound"}],"layers":[{"id":"ground","layout":{"shapes":[{"id":"crag-20","type":"polygon"}]}}]}""";
+        var after = Edited(bent, root => root["modifiers"]![0]!["cover"] = 1);
+
+        var handed = Handover.Of(DocumentDiff.Between(DocumentNames.Layout, bent, after),
+            """{"bend":{"way":{"wander":3},"crag-20":{"wander":2}}}""", (bent, Intent), (after, Intent), applied: false);
+
+        await Assert.That(handed.Select(edit => (edit.Path, edit.Op)))
+            .IsEquivalentTo([("modifiers", DocumentEdit.Set), ("bend.way", DocumentEdit.Remove)]);
+    }
+
+    [Test]
     public async Task A_prop_moved_by_hand_is_the_same_move_in_the_refinements_dressing()
     {
         var handed = HandedOver(Edited(Layout, root =>

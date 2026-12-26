@@ -402,7 +402,7 @@ public sealed class SketchVertexMoveEndpoint(MapRepository repo, MapArtifactStor
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape or prop", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
         await Send.OkAsync(new OutlineDto(outcome.Id, index, vertices), ct);
     }
 
@@ -446,7 +446,7 @@ public sealed class SketchVertexAddEndpoint(MapRepository repo, MapArtifactStore
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape or prop", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
         await Send.OkAsync(new OutlineDto(outcome.Id, index, vertices), ct);
     }
 }
@@ -478,12 +478,12 @@ public sealed class SketchVertexDeleteEndpoint(MapRepository repo, MapArtifactSt
             }, needsBody: false);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape or prop", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
         await Send.OkAsync(new OutlineDto(outcome.Id, index, vertices), ct);
     }
 }
 
-/// <summary>Bends the outline or the line of a shape, paint rule, fluid or ground cover between its drawn points.</summary>
+/// <summary>Bends the outline or the line of a shape, paint rule, prop or modifier between its drawn points.</summary>
 [Operation(Area.Sketch, "Bend an outline or a line")]
 public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BentDto>
@@ -510,7 +510,7 @@ public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape or prop", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape, prop or modifier", ct, id); return; }
         if (held > 0)
             Complaints.Add(HttpContext, [new Finding(SketchRules.BendHeldBack,
                 $"'{id}' has {held} cut {(held == 1 ? "point" : "points")} with no room on the side the bend "

@@ -1,3 +1,4 @@
+using TUnit.Assertions.Enums;
 using PgmStudio.Build.Brushes;
 using PgmStudio.Geom;
 
@@ -34,6 +35,18 @@ public sealed class WanderingLineTests
             await Assert.That((line[0][0], line[0][1])).IsEqualTo((0.0, 0.0));
             await Assert.That((line[^1][0], line[^1][1])).IsEqualTo((50.0, 24.0));
         }
+    }
+
+    [Test]
+    public async Task A_height_stays_with_the_point_that_states_it()
+    {
+        var line = WanderingLine.Of([[0, 0, 5], [20, 0], [30, 20, 12], [50, 24, 8.5]], wander: 3, length: 10, seed: 7);
+        var stated = line.Where(point => point.Length > 2).ToList();
+
+        await Assert.That(stated.Select(point => point[2])).IsEquivalentTo([5, 12, 8.5], CollectionOrdering.Matching);
+        await Assert.That((line[0].Length, line[^1].Length)).IsEqualTo((3, 3));
+        await Assert.That(Math.Sqrt(Math.Pow(stated[1][0] - 30, 2) + Math.Pow(stated[1][1] - 20, 2))).IsLessThan(4)
+            .Because("a bend of three blocks moves the point no farther");
     }
 
     /// <summary>A straight line forty blocks long wandering four either side swings to both sides of where it

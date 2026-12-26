@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PgmStudio.Build.Reading;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors;
@@ -84,7 +85,8 @@ public static class Handover
                     ? [Whole(head, layoutBefore[head], layoutAfter[head], edit.Says)]
                     : [Whole($"{head}.{entry}", layoutBefore[head]?[entry], layoutAfter[head]?[entry], edit.Says)];
             }
-            if (Wholes.Contains(head)) return [Whole(head, layoutBefore[head], layoutAfter[head], edit.Says)];
+            if (Wholes.Contains(head))
+                return [Whole(head, layoutBefore[head], layoutAfter[head], edit.Says), .. head == "modifiers" ? Reshaped().SelectMany(Settled) : []];
             return [edit];
         }
 
@@ -109,10 +111,15 @@ public static class Handover
         }
 
         private IEnumerable<DocumentEdit> DrawnByHand(string id, string field) =>
-            !OutlineFields.Any(drawing => field == drawing || field.StartsWith(drawing + "[", StringComparison.Ordinal)) ? []
-                : ((string[])["editShapes", "bend"]).Where(reshaping => (reshapings[reshaping] as JsonObject)?.ContainsKey(id) == true)
-                    .Select(reshaping => new DocumentEdit(DocumentNames.Refinement, $"{reshaping}.{id}", DocumentEdit.Remove,
-                        Element(null), $"{id} is drawn by hand, so its {reshaping} statement goes", Element(reshapings[reshaping]![id])));
+            OutlineFields.Any(drawing => field == drawing || field.StartsWith(drawing + "[", StringComparison.Ordinal)) ? Settled(id) : [];
+
+        private IEnumerable<string> Reshaped() => (layoutAfter["modifiers"] as JsonArray ?? []).Select(modifier => modifier?["id"].Word()).OfType<string>()
+            .Where(id => SketchGeometryEdit.IsModifier(layoutAfter, id)).Distinct();
+
+        private IEnumerable<DocumentEdit> Settled(string id) =>
+            ((string[])["editShapes", "bend"]).Where(reshaping => (reshapings[reshaping] as JsonObject)?.ContainsKey(id) == true)
+                .Select(reshaping => new DocumentEdit(DocumentNames.Refinement, $"{reshaping}.{id}", DocumentEdit.Remove,
+                    Element(null), $"{id} is stated as it stands, so its {reshaping} statement goes", Element(reshapings[reshaping]![id])));
 
         // A storey the refinement adds is restated under `addLayers`, and anything else on the layers is the
         // compiled ground: a shape drawn onto it is an `addShapes` entry, a field of a compiled shape is stated by

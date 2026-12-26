@@ -470,7 +470,6 @@ Shape.Outline	A7	The closed ring the shape covers; empty for a point and for a s
 Shape.PlaceAlong(double)	A7	The place arc blocks along a line, held to its ends, with the way the leg it lies on runs.	
 Shape.Point(double,double)	A7	One spot.	
 Shape.PointAlong(double)	A7	The place arc blocks along a line, held to its ends.	
-Shape.PointBeside(double,double,double)	A7	The place aside blocks to the left of a line, arc blocks along it.	
 Shape.Points	A7	The points it was drawn through: a point's one, a line's centreline, an area's corners, an ellipse's centre.	
 Shape.Polygon(IReadOnlyList<double[]>,Func<int,(double[]?In,double[]?Out)>?)	A7	The polygon through corners, each edge curved where handles gives it a handle.	
 Shape.Rectangle(double,double,double,double)	A7	The rectangle between two corners, its ring from the low corner round.	

@@ -207,9 +207,10 @@ public static class SketchGeometryEdit
             return Refused($"the bend of the line '{id}' has a `step` of {bend.Step} blocks, not between {WanderingLine.MinLength} and {WanderingLine.MaxLength}", "step");
 
         var before = Ring(outline.Points);
-        var drawn = WanderingLine.Of(before, bend.Wander, (int)Math.Round(bend.Step), bend.Seed);
+        var stated = outline.Points.Select((point, at) => Floor(point) is { } floor ? [.. before[at], floor] : before[at]).ToList();
+        var drawn = WanderingLine.Of(stated, bend.Wander, (int)Math.Round(bend.Step), bend.Seed);
         outline.Points.Clear();
-        foreach (var point in drawn) outline.Points.Add(Point(Math.Round(point[0], LineDigits), Math.Round(point[1], LineDigits)));
+        foreach (var point in drawn) outline.Points.Add(Point([Math.Round(point[0], LineDigits), Math.Round(point[1], LineDigits), .. point[2..]]));
         Reheight(outline.Owner, before, Ring(outline.Points));
         return new(root.ToJsonString(), id);
     }
@@ -339,7 +340,7 @@ public static class SketchGeometryEdit
         ring[index] = [x, z];
         if (outline.Closed && Polygon.SelfIntersects(ring)) return Folded(shapeId, "a point is moved");
 
-        outline.Points[index] = Point(x, z);
+        outline.Points[index] = Floor(outline.Points[index]) is { } floor ? Point([x, z, floor]) : Point(x, z);
         Recontrol(outline.Owner, index, outline.Points.Count, shift: null);
         return new(root.ToJsonString(), shapeId);
     }
@@ -413,10 +414,11 @@ public static class SketchGeometryEdit
 
         var prop = (root["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>()
             .FirstOrDefault(placed => placed["id"].Word() == id);
-        if (prop is null)
-            return RuleOutline(root, id) is { } ruled && Pointed(ruled) is { } drawn
+        if (prop is null && RuleOutline(root, id) is { } ruled)
+            return Pointed(ruled) is { } drawn
                 ? Pointed(id, "paint rule", ruled, drawn, ruled["type"].Word() != OutlineKinds.Polyline, "outline.vertices", out outline)
                 : GeometryEdit.Missing;
+        if (prop is null) return MaskAt(root, id, out outline);
 
         var kind = prop["kind"].Word();
         if (kind is not (PieceKinds.Fluid or PieceKinds.Flora))
@@ -428,6 +430,26 @@ public static class SketchGeometryEdit
         var (owner, member, path) = closed ? (prop["outline"] as JsonObject, "vertices", "outline.vertices") : (prop, "points", "points");
         return Pointed(id, "prop", owner, owner?[member] as JsonArray, closed, path, out outline);
     }
+
+    private static GeometryEdit? MaskAt(JsonObject root, string id, out EditedOutline outline)
+    {
+        outline = default;
+        if (MaskAreas(root, id) is not { } areas) return GeometryEdit.Missing;
+        return areas is [{ } area] && Pointed(area) is { } points
+            ? Pointed(id, "modifier", area, points, area["type"].Word() != OutlineKinds.Polyline, "mask.areas[0].vertices", out outline)
+            : GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
+                $"the mask of modifier '{id}' is not one line or one polygon",
+                Field: "mask.areas", Subjects: [id]));
+    }
+
+    /// <summary>Whether an edit of the points at <paramref name="id"/> reaches a modifier.</summary>
+    internal static bool IsModifier(JsonObject root, string id) =>
+        ShapeAt(Layers(root), id) is null && RuleOutline(root, id) is null && MaskAreas(root, id) is not null
+        && !(root["dressing"]?["props"] as JsonArray ?? []).Any(prop => prop?["id"].Word() == id);
+
+    private static List<JsonObject?>? MaskAreas(JsonNode? root, string id) =>
+        (root?["modifiers"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(modifier => modifier["id"].Word() == id) is { } found
+            ? [.. (found["mask"]?["areas"] as JsonArray ?? []).Select(area => area as JsonObject)] : null;
 
     private static GeometryEdit? Pointed(string id, string noun, JsonObject? owner, JsonArray? points, bool closed, string path, out EditedOutline outline)
     {
@@ -452,13 +474,14 @@ public static class SketchGeometryEdit
         || prop["kind"].Word() == PieceKinds.Fluid && Enum.TryParse<FluidShape>(prop["shape"].Word(), ignoreCase: true, out var form)
            && form is FluidShape.Pool or FluidShape.Basin;
 
-    /// <summary>The points of the placement or the paint rule at <paramref name="id"/>, or null.</summary>
+    /// <summary>The points of the placement, paint rule or modifier at <paramref name="id"/>, or null.</summary>
     public static JsonArray? PropPoints(string layoutJson, string id)
     {
         var root = JsonNode.Parse(layoutJson);
         return (root?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(prop => prop["id"].Word() == id) is { } prop
             ? (LiesInOutline(prop) ? prop["outline"]?["vertices"] : prop["points"]) as JsonArray
-            : RuleOutline(root, id) is { } ruled ? Pointed(ruled) : null;
+            : RuleOutline(root, id) is { } ruled ? Pointed(ruled)
+            : MaskAreas(root, id) is [{ } area] ? Pointed(area) : null;
     }
 
     private readonly record struct EditedOutline(JsonObject Owner, JsonArray Points, bool Closed, string Noun)
@@ -505,8 +528,9 @@ public static class SketchGeometryEdit
     private static List<double[]> Ring(JsonArray vertices) =>
         [.. vertices.Select(point => new[] { Number(point?[0]), Number(point?[1]) })];
 
-    private static JsonNode Point(double x, double z) =>
-        new JsonArray(JsonValue.Create(x), JsonValue.Create(z));
+    private static JsonNode Point(params double[] numbers) => new JsonArray([.. numbers.Select(number => (JsonNode)JsonValue.Create(number))]);
+
+    private static double? Floor(JsonNode? point) => point is JsonArray { Count: > 2 } stated ? Number(stated[2]) : null;
 
     private const int ExactDigits = 9;
     private const int LineDigits = 2;

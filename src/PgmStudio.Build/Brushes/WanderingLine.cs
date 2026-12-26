@@ -17,7 +17,7 @@ public static class WanderingLine
 
     private const uint Salt = 0x5A17;
 
-    /// <summary>The curve through the drawn points, pushed aside by noise and held at both ends.</summary>
+    /// <summary>The curve through the drawn points, pushed aside and held at both ends, with every height a point states.</summary>
     /// <param name="vertices">The drawn points.</param>
     /// <param name="wander">How far the line may stray, in blocks.</param>
     /// <param name="length">How many blocks of line one bend takes.</param>
@@ -43,7 +43,13 @@ public static class WanderingLine
             var grain = 2 * PatternNoise.Value(at, 1, seed + Salt, Math.Max(1, period / 2)) - 1;
             return reach * fade * Math.Clamp(Swing(at, period, flip, seed + Salt) + 0.25 * grain, -1, 1);
         }
-        return Centreline.Aside(Centreline.Even(line, steps), [.. Enumerable.Range(0, steps + 1).Select(Offset)]);
+        var bent = Centreline.Aside(Centreline.Even(line, steps), [.. Enumerable.Range(0, steps + 1).Select(Offset)]);
+        foreach (var (point, arc) in line.Zip(Shape.Line(line, 0).Arcs).Where(place => place.First.Length > 2))
+        {
+            var at = (int)Math.Round(arc / total * steps);
+            bent[at] = [.. bent[at][..2], point[2]];
+        }
+        return bent;
     }
 
     private static double Swing(int at, int period, int flip, uint seed)
