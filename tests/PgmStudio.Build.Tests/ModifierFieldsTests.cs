@@ -32,10 +32,11 @@ public sealed class ModifierFieldsTests
     public async Task An_operation_reads_the_fields_it_is_said_to_read_and_no_other(string op)
     {
         var plain = Made(op, null, null);
-        var read = ModifierFields.Own.Keys.Except(ReadLater)
+        string[] later = op == ModifierOps.Shaft ? [.. ReadLater, "seed"] : ReadLater;
+        var read = ModifierFields.Own.Keys.Except(later)
             .Where(field => Trials(field).Any(value => Made(op, field, value) != plain));
 
-        await Assert.That(read).IsEquivalentTo(ModifierFields.ReadBy(op).Except(ReadLater));
+        await Assert.That(read).IsEquivalentTo(ModifierFields.ReadBy(op).Except(later));
     }
 
     [Test]
@@ -82,8 +83,59 @@ public sealed class ModifierFieldsTests
             .IsEqualTo((SketchRules.DrawsNothing, (Severity?)Severity.Refusal, $"layers[0].layout.shapes[0].{field}"));
     }
 
-    private static string Masked(string area) =>
-        $$"""{"layers":[],"modifiers":[{"id":"it","op":"noise","mask":{"areas":[{"type":"board"},{{area}}]} }]}""";
+    [Test]
+    [Arguments("butte", "ellipse", null)]
+    [Arguments("spire", "ellipse", null)]
+    [Arguments("butte", "polyline", "rough")]
+    [Arguments("mound", "ellipse", "rough")]
+    [Arguments("noise", "ellipse", "rough")]
+    [Arguments("tunnel", "polyline", "rough")]
+    public async Task A_rough_edge_is_taken_by_the_operations_that_read_one_and_refused_by_the_rest(string op, string type, string? field)
+    {
+        var area = type == "polyline" ? """{"type":"polyline","vertices":[[0,0],[9,0]],"radius":20,"rough":{"cell":2.5,"share":0.5}}"""
+            : """{"type":"ellipse","center_x":0,"center_z":0,"radius":20,"rough":{"cell":2.5,"share":0.5}}""";
+        var findings = SketchLayoutCheck.Check(Masked(area, op), LayoutReading.Document).Where(found => found.Field?.StartsWith("modifiers") == true);
+
+        await Assert.That(findings.Select(found => (found.Severity, found.Field)).Distinct())
+            .IsEquivalentTo(field is null ? [] : new[] { ((Severity?)Severity.Refusal, (string?)$"modifiers[0].mask.areas[1].{field}") });
+    }
+
+    [Test]
+    [Arguments("""{"cell":1,"share":0.2}""", "cell")]
+    [Arguments("""{"cell":8,"share":0.6}""", "share")]
+    [Arguments("""{"cell":null,"share":0.2}""", "cell")]
+    public async Task A_rough_edge_of_a_butte_out_of_range_is_refused_by_its_field(string rough, string field)
+    {
+        var area = """{"type":"ellipse","center_x":0,"center_z":0,"radius":20,"rough":""" + rough + "}";
+        var finding = SketchLayoutCheck.Check(Masked(area, "butte"), LayoutReading.Document).Single(found => found.Severity == Severity.Refusal);
+
+        await Assert.That(finding.Field).IsEqualTo($"modifiers[0].mask.areas[1].rough.{field}");
+    }
+
+    [Test]
+    [Arguments(ModifierOps.Butte)]
+    [Arguments(ModifierOps.Spire)]
+    public async Task A_rough_edge_moves_the_ground_by_its_share_its_cell_and_its_seed(string op)
+    {
+        string Rough(string rough) => Made(op, "mask",
+            $$"""{"mirror":false,"areas":[{"type":"ellipse","center_x":20,"center_z":20,"radius":10,"rough":{{rough}}}]}""");
+        var straight = Rough("null");
+
+        await Assert.That(Rough("""{"cell":8,"share":0,"seed":3}""")).IsEqualTo(straight);
+        await Assert.That(new[] { straight, Rough("""{"cell":8,"share":0.3,"seed":3}"""), Rough("""{"cell":8,"share":0.3,"seed":4}"""),
+            Rough("""{"cell":4,"share":0.3,"seed":3}"""), Rough("""{"cell":8,"share":0.15,"seed":3}""") }.Distinct().Count()).IsEqualTo(5);
+    }
+
+    [Test]
+    public async Task A_seed_is_read_only_by_an_operation_with_noise_of_its_own()
+    {
+        var unread = UnreadFields.OfModifiers("""{"layers":[],"modifiers":[{"id":"a","op":"butte","seed":3},{"id":"b","op":"mound","seed":3},{"id":"c","op":"noise","seed":3}]}""");
+
+        await Assert.That(unread.Select(finding => finding.Field!)).IsEquivalentTo(["modifiers[0].seed", "modifiers[1].seed"]);
+    }
+
+    private static string Masked(string area, string op = "noise") =>
+        $$"""{"layers":[],"modifiers":[{"id":"it","op":"{{op}}","mask":{"areas":[{"type":"board"},{{area}}]} }]}""";
 
     private static string[] Trials(string field) => field switch
     {
@@ -91,6 +143,7 @@ public sealed class ModifierFieldsTests
         "brush" => ["\"boulder\""],
         "level_mouths" => ["true"],
         "count" => ["3"],
+        "seed" => ["5"],
         "side" => ["-1", "1"],
         "sizes" => ["""[{"cell":5,"octaves":1,"rise":4}]"""],
         "steps" => ["""[{"start":1,"end":3,"rise":9}]"""],

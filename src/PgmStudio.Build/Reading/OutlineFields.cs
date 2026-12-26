@@ -19,8 +19,9 @@ public sealed record OutlineAt(StatedOutline Outline, string Where, string Named
 /// <param name="Flat">The words whose points take no height.</param>
 /// <param name="Ends">The words a polyline may end with; null, it always stops square.</param>
 /// <param name="Rough">The words whose edge may be <c>rough</c>; null, none.</param>
+/// <param name="Loosens">Whether blocks may come loose from a rough edge.</param>
 internal sealed record OutlineUse(string Document, string Field, IReadOnlyCollection<string> Kinds, string UnknownKind, string DrawsNothing, Severity TooSmall,
-    IReadOnlyCollection<string>? Flat = null, IReadOnlyCollection<string>? Ends = null, IReadOnlyCollection<string>? Rough = null);
+    IReadOnlyCollection<string>? Flat = null, IReadOnlyCollection<string>? Ends = null, IReadOnlyCollection<string>? Rough = null, bool Loosens = true);
 
 /// <summary>The checked fields of a stated outline, for whatever is drawn with it.</summary>
 internal static class OutlineFields
@@ -107,7 +108,7 @@ internal static class OutlineFields
             InRough("cell", "cell", new NumberIn("blocks", Least: RoughCellLeast), rough => rough.Cell),
             InRough("share", "share", new NumberIn("", Least: 0, Most: RoughShareMost), rough => rough.Share),
             new FieldRow<TDocument, (double, double)?>(use.Document, $"{use.Field}.rough.cell", "cell", SketchRules.RoughEdgeLoose, Severity.Complaint, new NumberOver("blocks"),
-                document => outlines(document).Where(at => TakesRough(at.Outline)).Select(at => Place(at, "rough.cell", LeastCell(at.Outline))),
+                document => outlines(document).Where(at => use.Loosens && TakesRough(at.Outline)).Select(at => Place(at, "rough.cell", LeastCell(at.Outline))),
                 Reason: "blocks come loose from its edge"),
         ];
     }

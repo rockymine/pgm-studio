@@ -331,6 +331,13 @@ what is gathered here is the parked and dormant slices of the same surface.
   and it now draws the built world, but it is a modal swap rather than a companion view, so it
   confirms an edit after the fact rather than while it is being made.
 
+- [ ] **TS276** **Noise on an outline that is its own symmetry copy breaks the symmetry.** `MaskArea.Fanned` drops the
+  copy of an outline that lands on itself, and `ToDrawn` then answers the place as it is, so both halves read other
+  noise. An ellipse round the centre of a half-turned map differs in 768 of its columns as a rough `butte`, 256 as
+  `noise` and 494 as `lumps`. The whole board already reads one half for both (`FoldedBoard`), and an outline that is
+  its own copy should do the same. No stored map has such an ellipse round 0, 0; other centres and polygons are not
+  counted.
+
 ## The shop: buying things in the middle of a match
 
 - [ ] **PG16 — A spawner's drop height is the author's and nothing checks it.** `SpawnerIntent.At` carries a

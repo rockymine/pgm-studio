@@ -1,5 +1,6 @@
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Reading;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Change;
@@ -37,18 +38,18 @@ public sealed class LandformStatementTests
         ];
         foreach (var butte in buttes)
         {
-            var area = MaskArea.Of(Shape.Ellipse(butte.X, butte.Z, butte.Across, butte.Deep, butte.Turned));
+            var area = MaskArea.Of(Shape.Ellipse(butte.X, butte.Z, butte.Across, butte.Deep, butte.Turned),
+                (x, z) => new Roughness(0.3, 8, 3).Moved(1, x, z, butte.Seed));
             words.Run(new ModifierSpec
             {
                 Op = ModifierOp.Butte, Areas = [area], Top = butte.Top, Cliff = 4, Talus = 8,
-                Apron = Apron, Jag = 0.3, Seed = butte.Seed,
+                Apron = Apron,
             });
             Lay(written, area, new Landform
             {
                 From = LandFrom.At, Height = butte.Top, Mode = ModifierMode.Lift,
                 Section = [new(0, 1), new(4, apron), new(12, 0)],
-                Rough = new(0.3, 8, 3),
-            }, butte.Seed);
+            });
         }
         return (words, written);
     }
@@ -60,6 +61,16 @@ public sealed class LandformStatementTests
 
         await Assert.That(Apart(words, written)).IsLessThan(1e-9);
         await Assert.That(words.Heights.Max()).IsGreaterThan(25);
+    }
+
+    [Test]
+    public async Task A_range_of_rough_buttes_keeps_the_blocks_it_was_approved_with()
+    {
+        var (words, _) = Range(Apron);
+        var row = string.Join(" ", Enumerable.Range(0, 70).Select(x => (int)Math.Round(words.At(x, 14))));
+
+        await Assert.That(row).IsEqualTo(
+            "24 24 24 24 24 24 25 25 25 25 25 26 26 26 27 28 29 30 31 31 31 31 31 31 31 31 31 31 31 31 31 31 31 28 24 23 24 24 24 25 26 27 28 28 28 28 28 28 28 28 28 28 28 28 28 28 28 28 28 24 20 20 20 20 20 20 20 20 20 17");
     }
 
     [Test]

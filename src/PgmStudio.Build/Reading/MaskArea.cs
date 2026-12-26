@@ -35,10 +35,16 @@ public sealed class MaskArea
     /// <summary>Whether an image of this line runs back along it (<see cref="Fold.RunsBack"/>).</summary>
     public bool RunsBothWays { get; private init; }
 
+    /// <summary>What multiplies the distance of a point of <see cref="Drawn"/> to read its rough edge; null for a straight one.</summary>
+    public Func<double, double, double>? Rough { get; init; }
+
     private MaskArea(Shape? shape, double scale) => (_shape, Scale, Drawn) = (shape, scale, this);
 
     /// <summary>All the ground there is, at full strength everywhere.</summary>
     public static MaskArea Board { get; } = new(null, 1);
+
+    /// <summary>The mask of a shape with a <see cref="Rough"/> edge.</summary>
+    public static MaskArea Of(Shape shape, Func<double, double, double>? rough) => new(shape, Of(shape).Scale) { Rough = rough };
 
     /// <summary>The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.</summary>
     public static MaskArea Of(Shape shape)
@@ -89,7 +95,7 @@ public sealed class MaskArea
     /// <summary>A line as the <see cref="CatmullRom"/> curve through its points, sampled every <paramref name="step"/> blocks;
     /// any other outline as it is.</summary>
     public MaskArea Smoothed(double step) => Line is not { Points.Count: > 2 } line ? this
-        : Standing(new(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays });
+        : Standing(new(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays, Rough = Rough });
 
     private MaskArea Standing(MaskArea outline)
     {
@@ -105,6 +111,14 @@ public sealed class MaskArea
         if (_shape.Axes is { } axes) return axes.Out(x, z);
         var edge = Polyline.Nearest(_rim ??= Rim(_shape), x, z).Distance / Scale;
         return Polygon.Contains(_shape.Outline, x, z) ? Math.Max(0, 1 - edge) : 1 + edge;
+    }
+
+    /// <summary>What a point's distance from the middle is multiplied by to read the rough edge, 1 for a straight one.</summary>
+    public double RoughAt(double x, double z)
+    {
+        if (Drawn.Rough is not { } rough) return 1;
+        var (drawnX, drawnZ, _) = ToDrawn(x, z);
+        return rough(drawnX, drawnZ);
     }
 
     /// <summary>Whether the area holds the point, its rim counted where <paramref name="edge"/> is true.</summary>
@@ -187,7 +201,7 @@ public sealed class MaskArea
         IsBoard ? [0] : [.. Fanned([this], fold).Select(area => fold.Frames.Index().First(image => image.Item.Turn == area._turn).Index)];
 
     // This line marked as running both ways, standing where it stands and an image of what this one is an image of.
-    private MaskArea BothWays() => Standing(new(_shape, Scale) { RunsBothWays = true });
+    private MaskArea BothWays() => Standing(new(_shape, Scale) { RunsBothWays = true, Rough = Rough });
 
     private bool SameOutline(MaskArea other)
     {

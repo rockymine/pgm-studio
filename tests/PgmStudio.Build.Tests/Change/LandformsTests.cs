@@ -1,5 +1,6 @@
 using PgmStudio.Build.Change;
 using PgmStudio.Build.Reading;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Change;
@@ -15,6 +16,9 @@ public sealed class LandformsTests
     private const int Size = 40;
 
     private static readonly MaskArea Round = MaskArea.Of(Shape.Ellipse(20.5, 20.5, 8, 8));
+
+    private static readonly MaskArea Rough =
+        MaskArea.Of(Shape.Ellipse(20.5, 20.5, 8, 8), (x, z) => new Roughness(0.15, 4, 3).Moved(1, x, z, 1));
 
     /// <summary>A line along x through the middle of the field.</summary>
     private static MaskArea Along(double width) => MaskArea.Of(Shape.Line([[0.5, 20.5], [39.5, 20.5]], width / 2));
@@ -63,7 +67,7 @@ public sealed class LandformsTests
     {
         var field = Flat(50);
         // Column (20, 12) centres 8 from the middle: the rim. Column (20, 11) is a block out, (20, 10) two.
-        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round], Top = 60, Jag = 0, Cliff = 1.5, Talus = 6, Apron = 0.3 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round], Top = 60, Cliff = 1.5, Talus = 6, Apron = 0.3 });
 
         foreach (var index in field.Inside(Round, 0.9))
             await Assert.That(field.Heights[index]).IsEqualTo(60);
@@ -79,7 +83,7 @@ public sealed class LandformsTests
     public async Task A_butte_with_no_talus_stands_on_the_ground_from_the_foot_of_its_cliff()
     {
         var field = Flat(50);
-        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round], Top = 60, Jag = 0, Cliff = 2, Talus = 0, Apron = 0.3 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round], Top = 60, Cliff = 2, Talus = 0, Apron = 0.3 });
 
         await Assert.That(field.At(20, 11)).IsEqualTo(56.5).Within(1e-9);
         await Assert.That(field.At(20, 10)).IsEqualTo(50).Within(1e-9);
@@ -115,7 +119,7 @@ public sealed class LandformsTests
     public async Task A_butte_with_no_top_stands_twelve_over_the_median_ground_and_never_lowers_it()
     {
         var field = new ReliefField(Size, Size, (x, _) => 50 + x * 0.1);
-        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round], Jag = 0 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round] });
 
         var top = field.At(20, 20);
         await Assert.That(top).IsEqualTo(Median(field, Round) + 12).Within(1e-9);
@@ -127,7 +131,7 @@ public sealed class LandformsTests
     public async Task A_spire_peaks_at_its_top_and_falls_to_the_ground_at_its_rim()
     {
         var field = Flat(50);
-        field.Run(new ModifierSpec { Op = ModifierOp.Spire, Areas = [Round], Top = 72, Taper = 1.6, Jag = 0.15 });
+        field.Run(new ModifierSpec { Op = ModifierOp.Spire, Areas = [Rough], Top = 72, Taper = 1.6 });
 
         await Assert.That(field.At(20, 20)).IsEqualTo(72).Within(1e-9);
         await Assert.That(field.Heights.Max()).IsEqualTo(72).Within(1e-9);
@@ -137,12 +141,29 @@ public sealed class LandformsTests
     }
 
     [Test]
+    [Arguments(ModifierOp.Butte)]
+    [Arguments(ModifierOp.Spire)]
+    public async Task A_rough_edge_is_the_same_on_every_copy_and_moves_the_ground(ModifierOp op)
+    {
+        Func<double, double, double> rough = (x, z) => new Roughness(0.4, 4, 3).Moved(1, x, z, 7);
+        double[][] corners = [[4, 5], [15, 4], [16, 14], [6, 17]];
+        var (moved, straight) = (Flat(50), Flat(50));
+        moved.Run(new ModifierSpec { Op = op, Top = 70, Areas = MaskArea.Fanned([MaskArea.Of(Shape.Polygon(corners), rough)], new Fold(FoldMode.Rot180, 20, 20)) });
+        straight.Run(new ModifierSpec { Op = op, Top = 70, Areas = MaskArea.Fanned([MaskArea.Of(Shape.Polygon(corners))], new Fold(FoldMode.Rot180, 20, 20)) });
+
+        for (var x = 0; x < Size; x++)
+            for (var z = 0; z < Size; z++)
+                await Assert.That(moved.At(x, z)).IsEqualTo(moved.At(Size - 1 - x, Size - 1 - z)).Within(1e-9);
+        await Assert.That(moved.Heights.SequenceEqual(straight.Heights)).IsFalse();
+    }
+
+    [Test]
     public async Task A_lower_taper_makes_a_thinner_needle()
     {
         var needle = Flat(50);
         var full = Flat(50);
-        needle.Run(new ModifierSpec { Op = ModifierOp.Spire, Areas = [Round], Top = 70, Taper = 0.6, Jag = 0 });
-        full.Run(new ModifierSpec { Op = ModifierOp.Spire, Areas = [Round], Top = 70, Taper = 3, Jag = 0 });
+        needle.Run(new ModifierSpec { Op = ModifierOp.Spire, Areas = [Round], Top = 70, Taper = 0.6 });
+        full.Run(new ModifierSpec { Op = ModifierOp.Spire, Areas = [Round], Top = 70, Taper = 3 });
 
         await Assert.That(needle.At(24, 20)).IsLessThan(full.At(24, 20));
     }

@@ -181,7 +181,9 @@ public sealed class M0127_LakesBecomeBasins : Migration
         M0139_LinesStateTheirEnds.Convert(layout);
         var text = layout.ToJsonString();
         text = StoredJson.Carry(text, M0128_GroundShapesAreOutlines.NameOutlines) ?? text;
-        return StoredJson.Carry(text, M0131_MasksHoldOutlines.CarryMasks) ?? text;
+        layout = (JsonObject)JsonNode.Parse(StoredJson.Carry(text, M0131_MasksHoldOutlines.CarryMasks) ?? text)!;
+        M0144_ButtesAndSpiresStateRough.Convert(layout);
+        return layout.ToJsonString();
     }
 
     private static JsonObject MaskOf(JsonObject lake, Outline outline)

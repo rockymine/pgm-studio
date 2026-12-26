@@ -8,8 +8,6 @@ internal static class Landforms
 {
     private static double[] None(AreaView view) => new double[view.E.Length];
 
-    private const double SpireCell = 4;
-
     /// <summary>A needle from the ground at the mask's rim to <c>top</c> at its middle, its sides falling as
     /// <c>(1 − e)^(1 / taper)</c>. Only lifts.</summary>
     public static double[] Spire(ModifierSpec spec, AreaView view, Ground ground)
@@ -17,7 +15,6 @@ internal static class Landforms
         var change = None(view);
         if (!view.Is(ShapeKind.Area)) return change;
         double taper = spec.Taper ?? ModifierDefaults.SpireTaper;
-        var rough = new Roughness(spec.Jag ?? ModifierDefaults.SpireJag, SpireCell, 3);
         var (middleX, middleZ) = view.Area.Centre;
         var median = Modifiers.MedianWithin(ground.Heights, view.E, 1);
         if (double.IsNaN(median)) return change;
@@ -25,8 +22,7 @@ internal static class Landforms
         var top = spec.Top ?? median + ModifierDefaults.SpireHeight;
         for (var i = 0; i < change.Length; i++)
         {
-            var (drawnX, drawnZ, _) = view.Drawn(i);
-            var across = rough.Moved(view.E[i], drawnX, drawnZ, spec.Seed);
+            var across = view.E[i] * view.Rough(i);
             if (across >= 1) continue;
             var shaped = baseHeight + (top - baseHeight) * Math.Pow(1 - Math.Max(across, 0), 1 / Math.Max(taper, 1e-6));
             change[i] = Math.Max(0, shaped - ground.Heights[i]);
