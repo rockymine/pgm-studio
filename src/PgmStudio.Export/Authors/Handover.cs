@@ -19,7 +19,6 @@ public static class Handover
     private static readonly string[] Registries = ["themes", "roomStyles"];
     private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things"];
 
-    /// <summary>The fields that draw the outline of a shape, or the outline or line of a prop.</summary>
     private static readonly string[] OutlineFields = ["vertices", "controls", "points", "outline", "outline.vertices", "outline.controls"];
 
     /// <summary>
