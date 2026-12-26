@@ -33,7 +33,7 @@ internal static class Readings
 
     internal static IEnumerable<Reading>? Tilt(Space space, Subject subject, Other? against, int broken) =>
         Line(space, subject) is { } line
-            ? Stations(space, subject, line, HeightDifference.Across(space, line, HeightDifference.SideReach), broken, "blocks higher on one side")
+            ? Stations(space, subject, line, HeightDifference.Across(space, subject, line, HeightDifference.SideReach), broken, "blocks higher on one side")
             : null;
 
     internal static IEnumerable<Reading>? Climb(Space space, Subject subject, Other? against, int broken) =>

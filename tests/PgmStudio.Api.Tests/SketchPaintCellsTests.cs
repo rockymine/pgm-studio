@@ -86,6 +86,20 @@ public sealed class SketchPaintCellsTests
     }
 
     [Test]
+    public async Task A_rule_that_only_leaves_water_out_is_shown_as_if_it_met_none()
+    {
+        const string layout = """
+            {"paint":[{"id":"way","material":{"kind":"solid","id":4},"masks":[{"kind":"blocks","groups":["water"],"side":"above","not":true}]}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":0,"min_z":0,"max_x":10,"max_z":10,"height":6}],"groups":[]}}]}
+            """;
+
+        var claim = TerrainPreview.SketchPaintCells(layout, new MapIntent()).Rules.Single();
+
+        await Assert.That((claim.Judged, claim.Columns)).IsEqualTo((true, 100));
+    }
+
+    [Test]
     public async Task Each_themed_shape_contributes_its_own_surface_block()
     {
         var themes = new Dictionary<string, JsonElement> { ["a"] = Surface(Grass), ["b"] = Surface(Sandstone) };

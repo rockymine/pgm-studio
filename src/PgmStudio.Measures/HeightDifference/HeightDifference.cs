@@ -85,19 +85,20 @@ public static class HeightDifference
     /// <summary>How far to each side of a path the ground is read.</summary>
     public const int SideReach = 3;
 
-    /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right.</summary>
-    public static IReadOnlyList<int?> Across(Space space, IReadOnlyList<Column> line, int reach)
+    /// <summary>At each station of a line, the ground <paramref name="reach"/> blocks to its left less the ground as far right, both under what hangs over the line.</summary>
+    public static IReadOnlyList<int?> Across(Space space, Subject subject, IReadOnlyList<Column> line, int reach)
     {
+        var standing = StandingAlong(space, subject, line);
         var across = new List<int?>(line.Count);
         for (var i = 0; i < line.Count; i++)
         {
             if (Aside(line, i) is not { } unit) { across.Add(null); continue; }
             var (here, aside) = (line[i].At(0), unit * reach);
-            across.Add(Side(here + aside) is { } left && Side(here - aside) is { } right ? left - right : null);
+            across.Add(Side(here + aside, standing[i]) is { } left && Side(here - aside, standing[i]) is { } right ? left - right : null);
         }
         return across;
 
-        int? Side(Vec3 at) => Standing(space, Column.Holding(at.X, at.Z));
+        int? Side(Vec3 at, int? from) => Under(space, Column.Holding(at.X, at.Z), from);
     }
 
     /// <summary>One block to the side of a line at a station, or null where the line has no direction.</summary>

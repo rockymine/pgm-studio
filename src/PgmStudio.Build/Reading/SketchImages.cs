@@ -94,12 +94,14 @@ public sealed class SketchImages(SketchLayout? layout)
         if (OutlineReader.ShapeOf(outline) is not { } shape) return [];
         var line = shape.Kind == ShapeKind.Line ? Centreline.Of(shape.Points) : null;
         var drawn = line is null ? shape : Shape.Line(line, outline.Radius!.Value, EndsNamed.GetValueOrDefault(outline.Ends ?? ""));
-        var cells = drawn.Cells().ToList();
+        var cells = drawn.Cells().Select(cell => (Column)cell).ToList();
+        var middle = line?.Select(point => Column.Holding(point[0], point[1])).ToList();
         return
         [
-            .. Further.Prepend(0).Select(image => new PaintedArea(Columns.Of(image == 0 ? cells : cells.Select(cell => (Column)frames[image - 1].ToMap(cell))),
-                line is null ? null : Shape.Line([.. Fold.ImageRing(line, image).Select(point => Column.Holding(point[0], point[1]))], outline.Radius!.Value))),
+            Area(cells, middle), .. frames.Select(image => Area([.. cells.Select(cell => (Column)image.ToMap(cell))], middle?.ConvertAll(cell => (Column)image.ToMap(cell)))),
         ];
+
+        PaintedArea Area(List<Column> ground, List<Column>? along) => new(Columns.Of(ground), along is null ? null : Shape.Line([.. along], outline.Radius!.Value));
     }
 
     /// <summary>The words for the ends of a line.</summary>

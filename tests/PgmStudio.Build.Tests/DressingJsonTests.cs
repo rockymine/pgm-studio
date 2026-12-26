@@ -541,4 +541,15 @@ public sealed class PointPropTests
 
         await Assert.That(() => DressingJson.DeserializeProp(stored)).Throws<DressingParseException>();
     }
+
+    [Test]
+    [Arguments("tapered", false)]
+    [Arguments("round", true)]
+    public async Task A_channel_ends_square_or_round_and_never_tapered(string ends, bool read)
+    {
+        var json = $$"""{"props":[{"kind":"fluid","id":"beck","shape":"channel","points":[[0,0],[9,0]],"radius":2,"ends":"{{ends}}"}]}""";
+
+        if (read) await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
+        else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("`square` or `round`");
+    }
 }

@@ -52,7 +52,7 @@ public class HeightDifferenceTests
                 record.Lay(x, z, 0, 40 + Top(x, z));
         var line = Enumerable.Range(-1, 3).Select(step => new Column(step * dx, step * dz)).ToList();
 
-        var across = HeightDifference.Across(new Space(record, Surface: new Dictionary<Column, int>()), line, reach);
+        var across = HeightDifference.Across(new Space(record, Surface: new Dictionary<Column, int>()), new PieceId(PieceKinds.Path, "way", 0), line, reach);
 
         await Assert.That(across[1]).IsEqualTo(Top(-dz * reach, dx * reach) - Top(dz * reach, -dx * reach));
     }

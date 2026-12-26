@@ -14,7 +14,7 @@ namespace PgmStudio.Migrations.Migrations;
 [Migration(136, "Strokes become rules")]
 public sealed class M0136_StrokesBecomeRules : Migration
 {
-    private const double Radius = 3, Coverage = 0.7, StoneGap = 0.25;
+    private const double Radius = 3, Coverage = 0.7, StoneGap = 0.3;
     private const uint WornSeed = 11;
     private const int LeastStone = 3;
 
@@ -89,7 +89,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
         if (style == "stones")
         {
             var size = Math.Max(LeastStone, (int)Math.Round(2 * radius));
-            masks.Add(new JsonObject { ["kind"] = "voronoi", ["seed"] = seed, ["cellSize"] = size, ["from"] = size * StoneGap });
+            masks.Add(new JsonObject { ["kind"] = "voronoi", ["seed"] = seed, ["cellSize"] = size, ["from"] = Math.Round(size * StoneGap, 2) });
         }
         if (wet) masks.Add(new JsonObject { ["kind"] = "blocks", ["groups"] = new JsonArray("water", "lava"), ["side"] = "above", ["not"] = true });
         masks.AddRange(ground.Under(Word(stroke, "layer"), band));
@@ -132,7 +132,6 @@ public sealed class M0136_StrokesBecomeRules : Migration
     private sealed class Ground
     {
         private readonly JsonObject layout;
-        private readonly Lazy<SketchImages?> sketch;
         private readonly Lazy<IReadOnlyList<ColumnSegment>> segments;
         private readonly Lazy<Columns> clear;
         private readonly Dictionary<(string Layer, string Id), Columns> cells = [];
@@ -140,19 +139,20 @@ public sealed class M0136_StrokesBecomeRules : Migration
         public Ground(JsonObject layout)
         {
             this.layout = layout;
-            sketch = new(() => Read<SketchImages?>(() => SketchImages.Parse(layout.ToJsonString()), null));
             segments = new(() => Read<IReadOnlyList<ColumnSegment>>(() => SketchRasterizer.RasterizeColumns(layout.ToJsonString()), []));
             clear = new(() => Read(() => Columns.Of(SketchRasterizer.KeepClearCells(layout.ToJsonString())), Columns.Empty));
         }
 
         public IEnumerable<JsonObject> Under(string? layer, Columns drawn)
         {
-            if (drawn.IsEmpty || sketch.Value is not { } images) yield break;
-            var band = drawn.Union(Columns.Of(images.Fold.Copies.SelectMany(image => drawn.Select(cell => (Column)image.ToMap(cell)))));
-            var shapes = images.Layers.Where(held => !held.OfPiece && held.Id is not null)
-                .SelectMany(held => held.Shapes.Select(shape => (Layer: held.Id!, shape.Id, shape.KeepClear))).Where(shape => shape.Id.Length > 0).ToList();
+            if (drawn.IsEmpty) yield break;
+            var layers = (layout["layers"] as JsonArray ?? []).Where(held => Word(held, "id") is not null && Word(held, "thing") is null).ToList();
+            var band = drawn.Union(Columns.Of(LayoutText.Symmetry(layout).Copies.SelectMany(image => drawn.Select(cell => (Column)image.ToMap(cell)))));
+            var shapes = layers.SelectMany(held => (held!["layout"]?["shapes"] as JsonArray ?? [])
+                .Select(shape => (Layer: Word(held, "id")!, Id: Word(shape, "id"), KeepClear: shape?["keepClear"]?.GetValueKind() == JsonValueKind.True)))
+                .Where(shape => shape.Id is not null).Select(shape => (shape.Layer, Id: shape.Id!, shape.KeepClear)).ToList();
             var left = new HashSet<string>(StringComparer.Ordinal);
-            if (layer is not null && images.Layers.Any(held => !held.OfPiece && held.Id == layer))
+            if (layer is not null && layers.Any(held => Word(held, "id") == layer))
             {
                 var (from, to, others) = Beside(layer, shapes.Select(shape => shape.Layer).ToHashSet(StringComparer.Ordinal), band);
                 if (from is not null)

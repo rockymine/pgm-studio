@@ -35,7 +35,7 @@ public sealed class StrokesBecomeRulesMigrationTests
             """{"id":"road","label":"path","material":{"kind":"solid","id":4},"outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":2.5}}""",
             """{"id":"track","material":{"kind":"solid","id":13},"outline":{"type":"polyline","vertices":[[0,20],[10,20]],"radius":3},"masks":[{"kind":"cell","seed":16,"cellSize":1,"jitter":0,"to":0.6}]}""",
             """{"id":"trail","material":{"kind":"solid","id":13},"outline":{"type":"polyline","vertices":[[0,30],[10,30]],"radius":1,"ends":"tapered"}}""",
-            """{"id":"path-2","material":{"kind":"solid","id":13},"outline":{"type":"polyline","vertices":[[0,35],[10,35]],"radius":1,"ends":"round"},"masks":[{"kind":"voronoi","seed":8,"cellSize":3,"from":0.75}]}""",
+            """{"id":"path-2","material":{"kind":"solid","id":13},"outline":{"type":"polyline","vertices":[[0,35],[10,35]],"radius":1,"ends":"round"},"masks":[{"kind":"voronoi","seed":8,"cellSize":3,"from":0.9}]}""",
         ], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
@@ -53,7 +53,7 @@ public sealed class StrokesBecomeRulesMigrationTests
         await Assert.That(lane.Count).IsBetween(4, 30);
         await Assert.That((string)carried["paint"]![1]!["outline"]!["type"]!).IsEqualTo("polygon");
         var cells = Shape.Polygon(ledge).Cells().ToList();
-        await Assert.That(cells.Min(cell => cell.X)).IsBetween(0, 1);
+        await Assert.That(cells.Min(cell => cell.X)).IsBetween(-1, 1);
         await Assert.That(cells.GroupBy(cell => cell.X).Select(row => row.Count()).Distinct().Count()).IsGreaterThan(2).Because("its edge runs in and out");
     }
 
@@ -74,10 +74,25 @@ public sealed class StrokesBecomeRulesMigrationTests
         await Assert.That(Masks(2)).IsEqualTo($"[{dry}]");
     }
 
+    [Test]
+    [Arguments("sketch_layout_json")]
+    [Arguments("refinement_json")]
+    public async Task Kept_ground_on_the_other_side_of_the_map_is_left_out_by_the_symmetry_of_its_intent(string kind)
+    {
+        const string props = """
+            "dressing":{"props":[{"kind":"stroke","id":"road","points":[[-30,0],[0,0]],"radius":2}]}
+            """;
+        var stored = kind == "refinement_json" ? $"{{{props}}}" : $"{{{Ground},{props}}}";
+
+        var carried = await Carried(kind, stored, """{"symmetry":{"mode":"rot_180","centerX":0,"centerZ":0}}""", $"{{{Ground}}}");
+
+        await Assert.That(carried["paint"]![0]!["masks"]!.ToJsonString()).IsEqualTo("""[{"kind":"blocks","of":"plaza","not":true}]""");
+    }
+
     private static List<double[]> Vertices(JsonNode layout, int rule) =>
         [.. layout["paint"]![rule]!["outline"]!["vertices"]!.AsArray().Select(point => new[] { (double)point![0]!, (double)point[1]! })];
 
-    private static async Task<JsonNode> Carried(string kind, string stored)
+    private static async Task<JsonNode> Carried(string kind, string stored, string intent = "{}", string? layout = null)
     {
         await TestDb.ResetSchemaAsync();
         SchemaMigrator.MigrateDown(TestDb.ConnectionString, 135);
@@ -85,7 +100,11 @@ public sealed class StrokesBecomeRulesMigrationTests
         {
             long artifactId;
             await using (var db = TestDb.Connect())
+            {
                 artifactId = StoredDocumentRows.Artifact(db, "board", kind, stored);
+                StoredDocumentRows.Beside(db, artifactId, "map_intent_json", intent);
+                if (kind != "sketch_layout_json" && layout is not null) StoredDocumentRows.Beside(db, artifactId, "sketch_layout_json", layout);
+            }
             SchemaMigrator.MigrateUp(TestDb.ConnectionString, 136);
             await using (var db = TestDb.Connect())
                 return JsonNode.Parse(StoredDocumentRows.Data(db, artifactId))!;

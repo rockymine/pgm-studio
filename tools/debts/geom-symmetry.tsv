@@ -1,5 +1,5 @@
 # geom-symmetry: Only the reader asks the fold for a team image.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Build/Reading/PropPieces.cs	PropPieces.Copies	2
+src/PgmStudio.Build/Reading/PropPieces.cs	PropPieces.Copies	1
 src/PgmStudio.Build/Reading/SketchLayoutCheck.cs	SketchLayoutCheck.TooLarge	1
 src/PgmStudio.Export/Authors/Refinement.cs	Refinement.AtEveryImage	1
