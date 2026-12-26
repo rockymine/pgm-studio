@@ -443,6 +443,10 @@ public static class DressingJson
             // A prop already naming its recipe is one this has read before: the key is a string where an
             // unlifted recipe is an object (a house's shell) or a spread of fields (a tree's, a boulder's).
             if (prop["style"] is JsonValue) continue;
+            // Only a house ever stated its recipe as an object under `style`; for the rest it would be dropped.
+            if (kind != "house" && prop["style"] is JsonObject)
+                throw new DressingParseException(Label(prop, props.IndexOf(prop)), "style",
+                    "is an object, not the name of a recipe in `styles`");
 
             var recipe = Lifted(prop, kind);
             if (recipe is null) continue;
