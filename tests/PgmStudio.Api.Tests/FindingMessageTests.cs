@@ -46,8 +46,7 @@ public sealed class FindingMessageTests
         (new(@"\bthis\b", RegexOptions.IgnoreCase), "'this' where every message says 'the'"),
     ];
 
-    /// <summary>The words a message may not use: every name the glossary retired in favour of a term.</summary>
-    private static readonly string[] Retired = [.. Glossary.Terms.SelectMany(term => term.AlsoCalled)];
+    private static readonly string[] Retired = [.. Glossary.Terms.SelectMany(term => term.AlsoCalled).Select(other => other.Name)];
 
     [Test]
     public async Task Every_message_in_the_source_takes_the_one_shape()

@@ -117,7 +117,7 @@ public sealed class SketchEndpointTests
         var finish = await client.PostAsync($"/api/map/{slug}/sketch/finish", null);
         await Assert.That(finish.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
         var refusal = await finish.Content.ReadFromJsonAsync<JsonElement>();
-        await Assert.That(refusal.GetProperty("message").GetString()).Contains("states both palette");
+        await Assert.That(refusal.GetProperty("message").GetString()).Contains("states both theme");
     }
 
     [Test]

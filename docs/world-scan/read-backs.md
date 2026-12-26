@@ -211,8 +211,8 @@ side walks is not the ground another does: `EntryDenials` names what a side is b
 walk is narrowed by it (`WalkGround.Narrowed`). The studio writes two into every map it compiles:
 a team may not enter another team's **spawn**, and may not enter the **wool room it defends**
 (`docs/pgm/filter-patterns.md` §1.1, §1.2). A marker is snapped on the shared ground and looked up on the
-narrowed one, because snapping on the narrowed one slides a barred objective sideways and reports the walk to
-wherever it landed as the walk to the objective. So a defence's walk ends at the door of the room it defends,
+narrowed one, because snapping on the narrowed one slides a barred goal sideways and reports the walk to
+wherever it landed as the walk to the goal. So a defence's walk ends at the door of the room it defends,
 which is the distance that side can actually make.
 
 **A diagonal step needs ground on both of the cells it squeezes between.** One of them being a drop makes it
@@ -343,10 +343,10 @@ its room's edge — 128.5 against a rectangle ending at 128 — stands in the ba
 (`IRegionReader.Heights`): a cuboid wool room above a spawn bars the room's storey and not the spawn under
 it, while a rectangle bars every height. And a door a player may break — glass, a pane, a nether brick fence
 on solid ground — is open wherever the map allows breaking in its column (`docs/tools/configure.md`). Both ends are snapped on the shared ground before the team's is walked, so a barred
-objective answers unreachable rather than sliding sideways to the nearest cell the team may stand on.
+goal answers unreachable rather than sliding sideways to the nearest cell the team may stand on.
 
 **A control point is a goal the reads count, and it is the one nobody owns.** `NavPoints` resolves the places
-a match is played between from every objective family — a wool, a destroyable, a core, a control point and a
+a match is played between from every goal family — a wool, a destroyable, a core, a control point and a
 flag post — and the reads that quantify over goals (`traversability`, `coverage`, `reach`, the export gate's
 `EX1`) take that one set, so a capture board is measured rather than being read as two spawns and a dead
 field. A hill belongs to whoever is standing on it, so it carries **no owner**: the weaker question above is
@@ -846,7 +846,7 @@ once, so a pad four blocks over its own approach reads as a colour step exactly 
 against a hill as the ruled edge it is. Its text twin answers the same question as characters rather than
 tone: a neighbour's height is a subtraction rather than an estimate, and the houses, halls, fluids, spawns
 and goals overprinted on it say what the ground carries rather than leaving a reader to guess from shape
-alone. `render/debug?tone=paint` answers whether a board's paint is the palette it was authored from — a whole tone
+alone. `render/debug?tone=paint` answers whether a board's paint is the theme it was authored from — a whole tone
 family taken where two members were meant reads as the noise it is. `render/debug?tone=mirror` answers whether a board
 somebody believes is symmetric actually is, comparing the world with itself through the symmetry the intent states.
 

@@ -29,10 +29,10 @@ public static class DressingRules
         Name = "road cut by a building", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string RouteCrossed = "DR-CROSS";
 
-    /// <summary>An end of a road lays less than half its width beside an objective, spawn, building, cave mouth, other
-    /// road, door part of a stated recipe or edge of the ground beside a build region.</summary>
+    /// <summary>An end of a road lays less than half its width beside a goal, spawn, building, cave mouth, other
+    /// road, door part of a stated recipe or edge of the ground beside a build zone.</summary>
     /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until half its width touches what the
-    /// message names, or another objective, spawn, building, cave mouth, road or edge of the ground, at each end.</remarks>
+    /// message names, or another goal, spawn, building, cave mouth, road or edge of the ground, at each end.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoadEnd = "DR-END";
 
@@ -107,7 +107,7 @@ public static class DressingRules
         Name = "prop cut off", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string PropCut = "DR-CUT";
 
-    /// <summary>A cloud or an objective marker has a block at or under the map's build ceiling.</summary>
+    /// <summary>A cloud or a goal marker has a block at or under the map's build ceiling.</summary>
     /// <remarks>Set the <c>y</c> of the cloud in <c>dressing.props</c> to more than the build ceiling.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World)]
     public const string UnderCeiling = "DR-SKY";
@@ -138,16 +138,16 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
-    /// <summary>The slope under a boulder is at least the angle at which its palette paints a cliff, or 30 degrees
-    /// where the palette has no band stack by slope, or more than 45 degrees.</summary>
+    /// <summary>The slope under a boulder is at least the angle at which its theme paints a cliff, or 30 degrees
+    /// where the theme has no band stack by slope, or more than 45 degrees.</summary>
     /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than both 45 degrees
-    /// and the angle at which the palette paints a cliff.</remarks>
+    /// and the angle at which the theme paints a cliff.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 
     /// <summary>The ground round the foot of a tree has less than 50 percent soil.</summary>
     /// <remarks>Either move the tree in <c>dressing.props</c> onto soil, or change the <c>surface</c> of the
-    /// palette round it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
+    /// theme round it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string TreeOnBareGround = "DR-ROOT";
 

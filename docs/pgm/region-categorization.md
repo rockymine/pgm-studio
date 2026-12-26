@@ -37,7 +37,7 @@ signals, never from the fact that a filter is applied to it.** Filter targeting 
 |---|---|---|
 | `spawn` | team spawn point + protected spawn area (subtype `point` \| `protection`) | `spawns[].regions[].region`; `enter=only-<team>` (with disambiguation) |
 | `observer_spawn` | observer / `<default>` spawn | `observer_spawn.regions[].region` |
-| `wool` | the objective, with subtype `room` \| `monument` \| `spawner` | `wool_room_region` / `enter=not-<team>` → `room`; `wool.monuments[].monument_region` → `monument`; wool-dispensing `spawner.spawn_region` → `spawner` |
+| `wool` | the goal, with subtype `room` \| `monument` \| `spawner` | `wool_room_region` / `enter=not-<team>` → `room`; `wool.monuments[].monument_region` → `monument`; wool-dispensing `spawner.spawn_region` → `spawner` |
 | `build` | buildable / traversable space (subtype `footprint` \| `traversal` — *designed, not yet emitted*) | void-structure (§5) |
 | `mechanic` | special mechanic (subtype `kit` \| `shop` \| `renewable` \| … — *designed, not yet emitted*) | **non-wool spawner** regions (golden-apple/arrow/…); renewable refs; `*spawner*` names |
 | `other` | genuine uncategorized | — |
@@ -48,13 +48,13 @@ regions are emitted with `subtype = null`. The `footprint`/`traversal` and `kit`
 subtypes below are the intended refinement (still best-effort by geometry/naming) and are documented
 for the design, not because they are produced yet.
 
-The objective is **one `wool` category split by subtype**, not three flat categories: `room`
+The goal is **one `wool` category split by subtype**, not three flat categories: `room`
 (the wool source/storage, defended — `enter=not-<team>`), `monument` (the delivery **goal** — gameplay-
 *opposite* to a room), `spawner` (regeneration). The three are still bound to one wool (a wool has a
 room, monument(s), and often a spawner), so they share a category, but the subtype keeps the
 room-vs-monument opposition the model depends on — they are never an indistinct bucket. (A wool-
 dispensing spawner's `player_region` is the wool **room** → subtype `room`; its `spawn_region` is the
-`spawner`.) The editor's Objective activity lists them as Wool Rooms / Monuments / Wool Spawners.
+`spawner`.) The editor's Goal activity lists them as Wool Rooms / Monuments / Wool Spawners.
 The flat `wool_room`/`monument`/`wool_spawner` split older tooling emitted is recoverable from the pair:
 the category says wool and the subtype says which.
 
@@ -162,9 +162,9 @@ e.g. `spawns` would be tagged build merely because it carries an iron-only rule.
 
 ---
 
-## 5. Build regions: static and time-gated
+## 5. Build zones: static and time-gated
 
-Build regions are derived from **rule structure**, not naming (`build` is <2% of regions by
+Build zones are derived from **rule structure**, not naming (`build` is <2% of regions by
 name alone). PGM grants buildability to columns with a block at Y=0; authors carve buildable
 space out of the void and enforce the boundary with a filter.
 
@@ -185,13 +185,13 @@ Void detection follows the filter tree to a `void` leaf even when wrapped in `no
 some maps inline the filter so only its descriptor survives (`deny(void)`, `not-void`), matched
 by the `void` token in placement-rule context.
 
-The objective exclusion matters because the complement subtracts *every* editable region — wool
-rooms and spawns included — so name-recognisable objectives are dropped from the build subtree
+The goal exclusion matters because the complement subtracts *every* editable region — wool
+rooms and spawns included — so name-recognisable goals are dropped from the build subtree
 (they take their own category). This auto-captures `build-area`, `lanes`, `bridges`, and island
 footprints without enumerating their names. (Intended subtypes — island-like → `footprint`;
-bridge/lane/gap → `traversal` — are **not yet emitted**; build regions carry `subtype = null`.)
+bridge/lane/gap → `traversal` — are **not yet emitted**; build zones carry `subtype = null`.)
 
-**Time-gated (dynamic).** A build region whose `block` rule is gated by an `after`/`time`/
+**Time-gated (dynamic).** A build zone whose `block` rule is gated by an `after`/`time`/
 `pulse` filter opens mid-match (anti-stalemate). Category is still `build`; add the
 **`time_gated`** role with the duration. Examples: `add-water-lane` (30s), `golden_drought_vi`
 `60m/80m/100m/120m`, `mame_…` `after-30m/60m/90m`.
@@ -213,7 +213,7 @@ region") **is** the build area, and its children are build. Vertex's global rule
 > where the void filter applies.)
 
 **Pure-geometry (Approach B).** A non-buildable region with `block-place=never` and no void
-filter is a `rule_container` (lockdown target), not a build region.
+filter is a `rule_container` (lockdown target), not a build zone.
 
 Caveat: a `lane` with **no** void parent and **no** rule (e.g. `ad_astra`'s `water-lanes`) is
 *not* build — it's likely a movement mechanic. The structural rule correctly excludes it;
@@ -316,7 +316,7 @@ Result: 34/35 named regions categorized; only `blocks-filter-region` is genuinel
 
 `water-lanes` and children → `category = build` (subtype `null` — `traversal` is not yet emitted),
 `roles = [time_gated=30s, block=water-lane-building]`. The full wiring round-trips; the model
-surfaces *that it is a build region* and *that it opens after 30s*.
+surfaces *that it is a build zone* and *that it opens after 30s*.
 
 ---
 
@@ -326,7 +326,7 @@ surfaces *that it is a build region* and *that it opens after 30s*.
   set of regions stay neutral-protected.
 - `mechanic` is a single bucket with **no `subtype` emitted yet** (kit/shop/renewable are
   low-prevalence; planned as free-text, not a rigid enum).
-- Build `subtype` (`footprint` vs `traversal`) is **not emitted yet** — build regions carry
+- Build `subtype` (`footprint` vs `traversal`) is **not emitted yet** — build zones carry
   `subtype = null`. When added it will be best-effort from geometry/naming.
 
 Verification is by synthetic-fixture unit tests in `tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`

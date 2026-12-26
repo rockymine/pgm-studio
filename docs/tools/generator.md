@@ -427,7 +427,7 @@ can never carry any of the seven, however many seeds are walked — which is why
 disabled rather than simply never matching. `shapes.md` badges each of them, and is where to look for what a
 knob does and why it stops.
 
-**A generated board is flat, unpainted and CTW.** No elevation, no theme, no dressing, no destroy objective,
+**A generated board is flat, unpainted and CTW.** No elevation, no theme, no dressing, no destroy goal,
 no water lane and no iron — every one of those is a later tool's or an unbuilt pass.
 
 **A wall goes where a seam allows, not where a defence would choose.** About one wool in six hundred has no
@@ -465,4 +465,4 @@ tool's; a board carrying theme keys has them dropped on parse.
 It does not place the observer spawn. The compiled intent puts the observer at `x=0, z=0` at `observerY`, and
 the Configure tool is where an observer spawn is actually authored.
 
-Destroy objectives are compiled only at symmetry order 2, and a board that places them elsewhere is refused.
+Destroy goals are compiled only at symmetry order 2, and a board that places them elsewhere is refused.

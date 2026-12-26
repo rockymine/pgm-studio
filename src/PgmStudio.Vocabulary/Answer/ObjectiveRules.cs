@@ -1,20 +1,13 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in <c>docs/pgm/destroyables-and-cores.md</c>.
-///
-/// <para>These are the <b>objective's own</b> rules rather than the board's, which is why they live here and
-/// not beside a check that happens to ask them: the same rule is asked of the intent, of a board's pieces at
-/// the composer's gate and of the ground the rasterizer produced at the export gate, and a rule that changed
-/// its name between them would be two rules. Stable forever, and kept apart from any task-tracking id.</para>
-/// </summary>
+/// <summary>The rule ids of goals, gamemodes and the props beside a goal, stable and catalogued.</summary>
 public static class ObjectiveRules
 {
-    /// <summary>A map has no objective, and its kills pay nothing.</summary>
-    /// <remarks>Either add an objective to <c>wools</c>, <c>destroyables</c>, <c>cores</c>, <c>controlPoints</c>,
+    /// <summary>A map has no goal, and its kills pay nothing.</summary>
+    /// <remarks>Either add a goal to <c>wools</c>, <c>destroyables</c>, <c>cores</c>, <c>controlPoints</c>,
     /// <c>flags</c> or <c>scoreBoxes</c> of the game settings, or set their <c>killPoints</c> to at least 1.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
-        Name = "no objective", Group = CriteriaGroups.Goals)]
+        Name = "no goal", Group = CriteriaGroups.Goals)]
     public const string NoObjective = "PL3";
 
     /// <summary>A monument's form is not one of the six monument presets.</summary>
@@ -106,10 +99,10 @@ public static class ObjectiveRules
         KeptInMinimal = true)]
     public const string WoolMonumentOverVoid = "OB31";
 
-    /// <summary>A tree, boulder or building stands within 4 blocks of an objective's structure, or less than 10
+    /// <summary>A tree, boulder or building stands within 4 blocks of a goal's structure, or less than 10
     /// blocks from its marker.</summary>
-    /// <remarks>Either move the tree, boulder or building in <c>dressing.props</c> farther from the objective, or
-    /// move the objective's marker farther from it.</remarks>
+    /// <remarks>Either move the tree, boulder or building in <c>dressing.props</c> farther from the goal, or
+    /// move the goal's marker farther from it.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Feature)]
     public const string PropInClearance = "OB19";
 
@@ -153,18 +146,18 @@ public static class ObjectiveRules
         Name = "no mode ladder", Group = CriteriaGroups.Goals)]
     public const string NoModeLadder = "OB26";
 
-    /// <summary>A capture point has no required setting.</summary>
-    /// <remarks>Set the <c>required</c> of each capture point in <c>control_points</c> to <c>false</c>.</remarks>
+    /// <summary>A control point has no required setting.</summary>
+    /// <remarks>Set the <c>required</c> of each control point in <c>control_points</c> to <c>false</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, Name = "point ends the match", Group = CriteriaGroups.Goals)]
     public const string PointEndsTheMatch = "OB27";
 
-    /// <summary>A map has a capture point that pays its owner and has no score element.</summary>
+    /// <summary>A map has a control point that pays its owner and has no score element.</summary>
     /// <remarks>Set the <c>scoreLimit</c> of the game settings to at least 1.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective,
         Name = "point scores into nothing", Group = CriteriaGroups.Goals)]
     public const string PointScoresIntoNothing = "OB28";
 
-    /// <summary>A capture point's capture pad or objective marker has no block that takes the colour of the team
+    /// <summary>A control point's capture pad or goal marker has no block that takes the colour of the team
     /// holding the point.</summary>
     /// <remarks>Delete the road or thing that covers the capture pad from <c>dressing.props</c> or
     /// <c>layers</c>.</remarks>
@@ -242,7 +235,7 @@ public static class ObjectiveRules
         Name = "bedrock core on the face", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string CoreFillsTheGoal = "OB49";
 
-    /// <summary>A map has teams that score, and no score limit, time limit or objective that ends the match.</summary>
+    /// <summary>A map has teams that score, and no score limit, time limit or goal that ends the match.</summary>
     /// <remarks>Either set the <c>scoreLimit</c> of the game settings to at least 1, or set the <c>duration</c> of its
     /// <c>timeLimit</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Finish,
@@ -262,8 +255,8 @@ public static class ObjectiveRules
         Name = "score box without blocks", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string ScoreBoxWithoutBlocks = "OB54";
 
-    /// <summary>A team holding every capture point reaches the score limit in less than 120 seconds.</summary>
-    /// <remarks>Change the <c>scoreLimit</c> of the game settings or the <c>points</c> of the capture points in
+    /// <summary>A team holding every control point reaches the score limit in less than 120 seconds.</summary>
+    /// <remarks>Change the <c>scoreLimit</c> of the game settings or the <c>points</c> of the control points in
     /// <c>controlPoints</c> until the time is at least 120 seconds.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "point held too soon", Group = CriteriaGroups.Goals)]
@@ -276,27 +269,27 @@ public static class ObjectiveRules
         Name = "score box out of reach", Group = CriteriaGroups.Goals, Verdict = Verdicts.Complaint)]
     public const string ScoreBoxOutOfReach = "OB56";
 
-    /// <summary>A score box overlaps a capture point.</summary>
-    /// <remarks>Move the <c>box</c> of the score box in <c>scoreBoxes</c> off the pad of the capture point.</remarks>
+    /// <summary>A score box overlaps a control point.</summary>
+    /// <remarks>Move the <c>box</c> of the score box in <c>scoreBoxes</c> off the pad of the control point.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective,
         Name = "score box on a point", Group = CriteriaGroups.Goals)]
     public const string ScoreBoxOnPoint = "OB57";
 
-    /// <summary>A capture point overlaps another capture point.</summary>
-    /// <remarks>Move one of the capture points in <c>controlPoints</c> until their pads no longer overlap.</remarks>
+    /// <summary>A control point overlaps another control point.</summary>
+    /// <remarks>Move one of the control points in <c>controlPoints</c> until their pads no longer overlap.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Intent, RuleConcern.Objective,
         Name = "points share ground", Group = CriteriaGroups.Goals)]
     public const string PointsShareGround = "OB58";
 
-    /// <summary>A score box, a capture point or a kill pays less than 0 points.</summary>
-    /// <remarks>Set the <c>points</c> of the score box or the capture point, or the <c>killPoints</c> of the game settings, to
+    /// <summary>A score box, a control point or a kill pays less than 0 points.</summary>
+    /// <remarks>Set the <c>points</c> of the score box or the control point, or the <c>killPoints</c> of the game settings, to
     /// at least 0.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "negative points", Group = CriteriaGroups.Goals)]
     public const string NegativePoints = "OB59";
 
-    /// <summary>A capture point is stated narrower than 3 blocks or wider than 15, and built at that limit.</summary>
-    /// <remarks>Set the <c>size</c> of the capture point in <c>controlPoints</c> to between 3 and 15 blocks.</remarks>
+    /// <summary>A control point is stated narrower than 3 blocks or wider than 15, and built at that limit.</summary>
+    /// <remarks>Set the <c>size</c> of the control point in <c>controlPoints</c> to between 3 and 15 blocks.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Intent, RuleConcern.Objective,
         Name = "point size", Group = CriteriaGroups.Goals)]
     public const string PointSize = "OB60";

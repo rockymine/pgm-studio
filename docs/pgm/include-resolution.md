@@ -66,7 +66,7 @@ then regions and fill actions (68 each), apply rules (55) and kits (28).
 
 Two negative results are worth as much as the positive ones, and both correct a plausible expectation:
 
-- **No map gains a gamemode.** 82 maps take their objective from a fragment, but `<score>` and
+- **No map gains a gamemode.** 82 maps take their goal from a fragment, but `<score>` and
   `<flags>` have no parser here, so splicing them in changes nothing that is read. Resolution is not
   what closes that gap; a parser for those modules is.
 - **No water-lane verdict changes.** The corpus reports the same 19 lanes across the same 15 maps

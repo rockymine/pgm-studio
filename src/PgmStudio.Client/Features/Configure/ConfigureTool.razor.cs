@@ -328,8 +328,8 @@ public partial class ConfigureTool : IDisposable
     private static string? Remarked(IReadOnlyList<Finding> raised) => raised.Count switch
     {
         0 => null,
-        1 => $"Saved, with a warning: {raised[0].Message}",
-        _ => $"Saved, with {raised.Count} warnings: {string.Join(" · ", raised.Take(2).Select(finding => finding.Message))}"
+        1 => $"Saved, with a complaint: {raised[0].Message}",
+        _ => $"Saved, with {raised.Count} complaints: {string.Join(" · ", raised.Take(2).Select(finding => finding.Message))}"
              + (raised.Count > 2 ? $" · and {raised.Count - 2} more" : ""),
     };
 

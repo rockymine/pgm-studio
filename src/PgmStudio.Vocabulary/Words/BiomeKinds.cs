@@ -15,7 +15,7 @@ public static class BiomeKinds
     /// <summary>One biome over the whole area — what an unstated field is, and the plainest thing to say.</summary>
     public const string Solid = "solid";
 
-    /// <summary>Jittered regions, each taking one biome from a palette.</summary>
+    /// <summary>Jittered regions, each taking one biome from a theme.</summary>
     public const string Cell = "cell";
 
     /// <summary>A fractal field cut into bands, one biome per band, so regions wander into one another.</summary>

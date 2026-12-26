@@ -15,9 +15,9 @@ public readonly record struct EndOfLine(Column End, int? Gap, Column At, string 
 public static class EndsOfLine
 {
     /// <summary>What an end may lie at besides a piece, in words.</summary>
-    public const string Unnamed = "a cave mouth, another road or the void in a build region";
+    public const string Unnamed = "a cave mouth, another road or the void in a build zone";
 
-    private const string TheVoid = "the void in a build region";
+    private const string TheVoid = "the void in a build zone";
 
     /// <summary>Each end of the paving of <paramref name="road"/> with the nearest place, or null without a line or paving.</summary>
     public static IReadOnlyList<EndOfLine>? Of(Space space, Subject road, Other other)

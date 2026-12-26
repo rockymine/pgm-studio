@@ -231,7 +231,7 @@ route it belongs to.
 `RuleNamesTests` holds the names to plain words and to one rule each.
 
 **A rule id is grouped by what it is about**, and the same rule is asked wherever its question comes up. An
-objective rule asked at the composer and again at export keeps one id, so a reader meets one name for one
+goal rule asked at the composer and again at export keeps one id, so a reader meets one name for one
 question.
 
 **Each rule carries a category and its concerns.** The category is the one word a caller branches on:

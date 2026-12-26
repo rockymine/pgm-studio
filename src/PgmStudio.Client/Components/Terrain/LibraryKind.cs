@@ -49,8 +49,8 @@ public static class LibraryKinds
         DraftPreview: false);
 
     public static readonly LibraryKind Themes = new(
-        ThemesSlug, "themes", "Palettes", "palette", "layers",
-        "palette",
+        ThemesSlug, "themes", "Themes", "theme", "layers",
+        "theme",
         Composed: true);
 
     public static readonly LibraryKind Roofs = new(

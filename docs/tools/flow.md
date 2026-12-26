@@ -12,9 +12,9 @@ compiles into the first two, and no map holds it.
 
 | Level | Is | Document | Authored in |
 |---|---|---|---|
-| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `ComposedBoard`, in memory only | by the composer; compiled once |
+| **The board** | rectangles on a coarse cell grid, what each is for, and where the goals sit | `ComposedBoard`, in memory only | by the composer; compiled once |
 | **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
-| **The play** | teams, spawns, protections, build regions, objectives and how they are captured | `MapIntent` | Configure |
+| **The play** | teams, spawns, protections, build zones, goals and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
 
 **These are grains, not stages of completeness.** A plan is not a rough draft of a layout: it states things a
@@ -140,7 +140,7 @@ given, which is why every point edit comes before it.
 | `themes` · `mapTheme` | the theme registry, and the map's default theme — the registry's first where none is stated | `PUT …/sketch/themes/{themeId}`, `PUT …/sketch/map-theme` |
 | `biome` · `roomStyles` · `dressing` | the layout's own members, each replacing what the base held | `PUT …/sketch/biome`, `PUT …/sketch/room-styles/{part}`, the props routes |
 | `created` · `authors` | the intent's `meta.created` and `meta.authors`; a person is a bare name or `{name, contribution}` | `PATCH /map/{slug}/metadata` |
-| `controlPoints` · `scoreLimit` · `timeLimit` · `respawn` · `lives` · `rage` · `killHeight` · `spawners` · `shops` | the intent's own members, each replacing what the base held; a capture point and a generator are each stated once and fanned across the board's symmetry | `PUT /map/{slug}/intent` |
+| `controlPoints` · `scoreLimit` · `timeLimit` · `respawn` · `lives` · `rage` · `killHeight` · `spawners` · `shops` | the intent's own members, each replacing what the base held; a control point and a generator are each stated once and fanned across the board's symmetry | `PUT /map/{slug}/intent` |
 
 **A thing stated more than once is named, and a name stands for a copy.** A material the refinement uses in
 several places is stated once under `materials` and used as `{"use": "strata"}`. A row of the studio's library
@@ -180,10 +180,10 @@ every later statement — a point edit, a bend — works on it. An id that reach
 own (a room's rectangle, a tree) is a complaint, as is one reaching nothing.
 
 **A statement about a symmetric board is made once, and the board's symmetry fans it.** The symmetry is the
-one the intent states. A capture point and a generator are each stated once and every image is added: a capture
+one the intent states. A control point and a generator are each stated once and every image is added: a control
 point's pad turned cell by cell when the intent is read, a generator at the image of its drop point. An
-image of a capture point takes its name numbered on (`Bench`, `Bench 2`), and an image of a generator its id
-(`iron`, `iron-2`), since the regions a generator mints are named for it. A capture point whose pad overlaps an
+image of a control point takes its name numbered on (`Bench`, `Bench 2`), and an image of a generator its id
+(`iron`, `iron-2`), since the regions a generator mints are named for it. A control point whose pad overlaps an
 image's, or a generator within half a block of one, is that image, so a point at the centre of symmetry stays
 one and a hand-placed pair stays a pair. A point edit and a bend to a shape
 the symmetry carries onto itself — a shape on the axis, which no group's fan copies — are made at every image:
@@ -222,7 +222,7 @@ intent's own, with both values.
 **Each kind of hand edit lands where the refinement states that kind of thing.** A theme painted on a compiled
 shape is `themeById`, and an outline redrawn is `shapePropsById` with the bend or point edits that would redraw
 it removed. A shape drawn onto the ground is an `addShapes` entry carrying its layer and group, and a prop moved
-is the same move in the refinement's `dressing`. The modifier stack, a theme or a capture point edited is stated whole,
+is the same move in the refinement's `dressing`. The modifier stack, a theme or a control point edited is stated whole,
 because an edit inside one would lose the rest of it. A change that was itself a source hands over its
 refinement, and the rest follows from it.
 
@@ -256,7 +256,7 @@ refined board as a body for a preview route has it without a store.
 
 **Each document binds onto its record before anything is made of it.** A reader that cannot read one field gives
 up on the whole document, so an intent stating `"modes": ["dtm"]` — `modes` takes objects — would otherwise be
-stored as an intent with no teams, spawns or objectives, and the export gate would open on it. It is `400
+stored as an intent with no teams, spawns or goals, and the export gate would open on it. It is `400
 unreadable document`, one `RQ1` per document naming the field its binder stopped at under the member it was
 stated as (`intent.modes[0]`), and nothing is stored.
 
@@ -466,7 +466,7 @@ is final.
 (`POST /map/{slug}/intent/pieces`) adds one. They survive a Configure save and generate their region, but
 nothing in Configure renders them.
 
-**The shells stamped over spawns and wool rooms** come from the room styles bound in Sketch's Palette phase.
+**The shells stamped over spawns and wool rooms** come from the room styles bound in Sketch's Theme phase.
 Configure places the markers and draws the rooms; it cannot choose the building.
 
 **Kits** are nobody's. Every generated team gets one fixed preset, and the only kit statement in the studio is
@@ -477,7 +477,7 @@ a spawn's `kit` field on the entity routes, naming which kit it grants — nothi
 | Document | Read it for |
 |---|---|
 | `sketch.md` | the ground: shapes, groups, modifiers, themes, dressing — the largest tool |
-| `configure.md` | the play: the intent, the import path, the objective phases, the export gate |
+| `configure.md` | the play: the intent, the import path, the goal phases, the export gate |
 | `generator.md` | composed boards: the request, what a compose produces, the library and the browse feed |
 | `shapes.md` | the vocabulary the generator fills boxes with, and how far each shape actually gets |
 | `library.md` | materials, themes, house parts and room styles — the fourteen material kinds |
@@ -488,7 +488,7 @@ document at all — `/api/openapi/v1.json` names every route with its body and i
 `GET /api/rules` names every refusal with its fix, `GET /api/glossary` defines every word those use, and
 `GET /api/map/{slug}/state` names the moves one map has open.
 
-`docs/gameplay/approaches.md` answers the question neither of those can: what the ground around an objective
+`docs/gameplay/approaches.md` answers the question neither of those can: what the ground around a goal
 does to a match, and therefore what a board should be composed *for*. It is kept separate because every claim
 in it is the author's rather than the repository's — no corpus reading and no line of code settles what plays
 well — and each one is marked with whether the author has confirmed it. Every claim it currently carries is

@@ -1,14 +1,14 @@
 @namespace PgmStudio.Client.Features.Sketch
 @using System.Text.Json.Nodes
 
-<Section Title="Paint rules" Help="Each rule lays its material where its mask holds, a lower one in the list over a higher one. Ground no rule meets keeps its palette.">
+<Section Title="Paint rules" Help="Each rule lays its material where its mask holds, a lower one in the list over a higher one. Ground no rule meets keeps its theme.">
   <Actions>
     <Button Variant="icon" Icon="plus" Writes Title="Add a rule" OnClick="Add" />
   </Actions>
   <ChildContent>
     @if (Rules.Count == 0)
     {
-      <EmptyState>No paint rules yet. Every column keeps its palette until one is added.</EmptyState>
+      <EmptyState>No paint rules yet. Every column keeps its theme until one is added.</EmptyState>
     }
     else
     {

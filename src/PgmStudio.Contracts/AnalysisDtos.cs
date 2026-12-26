@@ -85,16 +85,13 @@ public sealed record NavPointDto(string Kind, string Name, int X, int Z, int Com
 /// whole map's navigability fails to reach it, whoever walks.</param>
 public sealed record IsolatedPointDto(string Kind, string Name, string? For = null);
 
-/// <summary>GET /api/map/{slug}/traversability — spawn↔wool connectivity over the navigability map.</summary>
+/// <summary>GET /api/map/{slug}/traversability: whether every spawn can walk to every wool.</summary>
 /// <param name="Connected">Whether every spawn can walk to every wool it must capture.</param>
-/// <param name="ComponentCount">How many separate pieces of walkable ground the points fall into. One is
-/// the healthy answer.</param>
-/// <param name="Findings">The finding when something is cut off (<c>EX1</c>, naming the places); empty when
-/// every spawn and objective is connected.</param>
-/// <param name="HaveLayers">Whether the map has scanned column data. False means nothing was measured, not
-/// that nothing connects.</param>
+/// <param name="ComponentCount">How many separate pieces of walkable ground hold the points.</param>
+/// <param name="Findings">The <c>EX1</c> finding naming what is cut off, or empty.</param>
+/// <param name="HaveLayers">Whether the map has scanned column data to measure.</param>
 /// <param name="Points">Every spawn and wool, with the component it stands in.</param>
-/// <param name="Isolated">The points nothing reaches, and why.</param>
+/// <param name="Isolated">The points nothing reaches.</param>
 public sealed record TraversabilityDto(
     bool Connected, int ComponentCount, IReadOnlyList<PgmStudio.Vocabulary.Finding> Findings, bool HaveLayers,
     IReadOnlyList<NavPointDto> Points, IReadOnlyList<IsolatedPointDto> Isolated);
@@ -251,13 +248,13 @@ public sealed record RegionsDto(
     IReadOnlyDictionary<string, RegionFacetDto> Facets,
     IReadOnlyDictionary<string, int> CategoryCounts);
 
-/// <summary>Whether one declared wool can actually be got hold of, and from what.</summary>
-/// <param name="WoolId">The objective this is about.</param>
+/// <summary>Whether one declared wool can be got hold of, and from what.</summary>
+/// <param name="WoolId">The goal this is about.</param>
 /// <param name="Color">Its colour.</param>
-/// <param name="Obtainable">Whether the world holds any source of it at all.</param>
-/// <param name="Repeatable">Whether at least one source refills — a dispenser rather than a pile.</param>
-/// <param name="OneTime">Whether at least one source is finite, so taking it wrong ends the match.</param>
-/// <param name="SourceTypes">What the sources are: <c>block</c>, <c>chest</c>, <c>dispenser</c>.</param>
+/// <param name="Obtainable">Whether the world holds any source of it.</param>
+/// <param name="Repeatable">Whether at least one source refills.</param>
+/// <param name="OneTime">Whether at least one source is finite.</param>
+/// <param name="SourceTypes">The source kinds: <c>block</c>, <c>chest</c>, <c>dispenser</c>.</param>
 public sealed record WoolAvailabilityDto(
     string WoolId, string Color, bool Obtainable, bool Repeatable, bool OneTime, IReadOnlyList<string> SourceTypes);
 
@@ -293,15 +290,13 @@ public sealed record WoolColorSummaryDto(
 /// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map.</param>
 public sealed record WoolSourcesResponseDto(IReadOnlyList<WoolColorSummaryDto> Colors, bool HaveLayers);
 
-/// <summary>A colour the world holds that the intent has not declared as an objective — the gap between
-/// what was built and what was stated.</summary>
+/// <summary>A colour the world holds that the intent does not declare as a goal.</summary>
 /// <param name="Color">The colour nobody declared.</param>
 /// <param name="Total">How much of it the world holds.</param>
 /// <param name="SourceTypes">What kinds of source hold it.</param>
 public sealed record WoolSuggestionDto(string Color, int Total, IReadOnlyList<string> SourceTypes);
 
-/// <summary>GET /api/map/{slug}/wool-suggestions — wool colours found in the world but not yet
-/// declared as objectives.</summary>
+/// <summary>GET /api/map/{slug}/wool-suggestions: world wool colours not declared as goals.</summary>
 /// <param name="Suggestions">One entry per undeclared colour, most of it first.</param>
 /// <param name="HaveLayers">Whether the map has scanned world data.</param>
 public sealed record WoolSuggestionsResponseDto(IReadOnlyList<WoolSuggestionDto> Suggestions, bool HaveLayers);
@@ -329,7 +324,7 @@ public sealed record ResourceTypeSummaryDto(
 /// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map.</param>
 public sealed record ResourceSourcesResponseDto(IReadOnlyList<ResourceTypeSummaryDto> Resources, bool HaveLayers);
 
-/// <summary>What the dressing pass of the export places on a layout; what it declines rides under <c>warnings</c>.</summary>
+/// <summary>What the dressing pass of the export places on a layout; what it declines rides under `warnings`.</summary>
 /// <param name="Props">Every prop that landed something, one entry per orbit image.</param>
 /// <param name="ClaimedCells">How many columns the pass claimed.</param>
 /// <param name="Claims">Every cell of the board, classed by what claims it.</param>

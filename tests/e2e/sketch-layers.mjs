@@ -95,9 +95,9 @@ try {
     (await inspector.locator(".detail-label:text-is('Layer')").count()) === 0);
 
   checks.section("every canvas phase lists the layers; only Draw adds one");
-  await page.locator('.nav-btn:has(.nav-btn-caption:text-is("Palette"))').click();
+  await page.locator('.nav-btn:has(.nav-btn-caption:text-is("Theme"))').click();
   await page.waitForTimeout(800);
-  checks.add("Palette lists them", (await rows().count()) === 2);
+  checks.add("Theme lists them", (await rows().count()) === 2);
   checks.add("and offers no add", (await page.locator('.workspace-sidebar button[title="Add a layer above"]').count()) === 0);
 
   checks.add("the page raised no faults", page.faults.length === 0, page.faults.slice(0, 3).join(" | "));

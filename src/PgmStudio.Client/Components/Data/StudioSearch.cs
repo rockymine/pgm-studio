@@ -51,7 +51,7 @@ public sealed class StudioSearch(HttpClient http, RuleBook rules)
             .Select(entry => new StudioSearchHit(entry.Map.Name, "Map", entry.Map.Slug, $"maps/{entry.Map.Slug}/{entry.Opens}")));
 
         hits.AddRange(Glossary.Terms
-            .Where(term => Matches(needle, [term.Term, .. term.AlsoCalled]))
+            .Where(term => Matches(needle, [term.Term, .. term.AlsoCalled.Select(other => other.Name)]))
             .OrderBy(term => Rank(needle, term.Term))
             .Take(PerGroup)
             .Select(term => new StudioSearchHit(term.Term, "Glossary", term.Definition, $"glossary#{Glossary.Slug(term.Term)}")));

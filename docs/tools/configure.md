@@ -3,14 +3,14 @@
 ## What it is
 
 Configure turns terrain into a playable map. It is where a world stops being ground and becomes a match:
-teams, spawns, the space players may build in, the objectives and what capturing one means. It is the tool
+teams, spawns, the space players may build in, the goals and what capturing one means. It is the tool
 that **shows a map's validation and its `map.xml`** step by step, and the one an imported world cannot do
 without.
 
 **It is entered two ways, and they are genuinely different jobs.** A map that came through Plan and Sketch
 arrives carrying an intent already — its teams, spawns, wools and build zones were compiled from the plan —
 so it exports without a visit: the Sketch tool's **Download** runs the same export gates and saves the
-world. Configure is where such a map is changed: the objective colours picked, the observer placed, anything
+world. Configure is where such a map is changed: the goal colours picked, the observer placed, anything
 the plan could not state added. A world built in Minecraft **outside** the studio arrives with nothing: it is
 imported, scanned into the database, and configured from an empty intent by drawing the regions over terrain
 that already exists. The phases are the same either way; what differs is how much is already filled in.
@@ -46,7 +46,7 @@ world export is about to stamp, which is the plan's statement to make.
 **An edit reaches the studio within seconds, and never over someone else's.** A phase body patches its slice on
 the working intent and marks it dirty; the wizard re-PUTs the whole object three seconds after the last edit, and
 whenever a step or a phase is left, and the editor bar's state reads Saved · Saving… · Unsaved. A save that lands
-with warnings — `RQ3` naming a field the studio kept nowhere among them — says so in a notice over the wizard,
+with complaints — `RQ3` naming a field the studio kept nowhere among them — says so in a notice over the wizard,
 in the studio's own sentences, rather than reading only as Saved. The intent is read
 with its revision and written with it as `If-Match` (`DocumentSave`, the same writer the Plan and Sketch tools
 use), so a tab holding an intent someone else has saved over since is refused `RQ13` rather than writing its older
@@ -57,7 +57,7 @@ island exclusion (`PATCH /api/configure/{slug}/exclude-island`) and the import i
 ## What a save produces
 
 `IntentGenerator.Apply` runs the slices in a fixed order, and the order is load-bearing: symmetry expands
-first, then meta, teams, wools, destroyables, cores, capture points, water lanes, and **build last** — because
+first, then meta, teams, wools, destroyables, cores, control points, water lanes, and **build last** — because
 the build slice's broad "not a void block" rule allows editing any solid block and PGM stops at the first
 apply-rule that decides, so a build rule emitted before the spawn and wool-room protections would
 short-circuit them.
@@ -92,7 +92,7 @@ score box's portal sends its scorer to the team's first spawn.
 ## Phases
 
 Eleven phases on the rail, walked in order. A phase unlocks when the phases before it have their slice; the
-rail locks anything further on, and jumping back is always allowed. The objective phases open together:
+rail locks anything further on, and jumping back is always allowed. The goal phases open together:
 reaching one opens all five, so a flag-only or a deathmatch board goes straight to its own phase. **The rail is
 the tool's chapter list**: the open phase takes the accent and, where it has more than one step, its steps hang
 under it on a thread, a dot each, the current one filled; a step is opened there, and Back and Next walk them. It
@@ -148,10 +148,10 @@ tall or held under something solid, open on both sides in a line. Nothing reads 
 ### Identity
 
 One form: the map's display name and its authors and contributors. Beside them it shows what the generator
-writes and the author does not: the version, the gamemodes and the objective line, read off the stored map
+writes and the author does not: the version, the gamemodes and the goal line, read off the stored map
 (`GET /map/{slug}`) and locked, each with a note saying where it comes from. The gamemodes are the map's
 `<gamemode>` elements, one tag per gamemode by its full name, because a map is often more than one (a wool and
-core map is *Capture the Wool* and *Destroy the Core*); a map whose objectives are not set yet reads *No gamemodes
+core map is *Capture the Wool* and *Destroy the Core*); a map whose goals are not set yet reads *No gamemodes
 yet.* A phase is saved before the next opens, so the three are the ones the map's `map.xml` states. PGM takes a person as an **account** — a
 `uuid` it resolves to a player — **or** a **pseudonym**, the element's own text, and either alone is a whole
 author; `PUT /map/{slug}/intent` and `PATCH /map/{slug}/metadata` both accept either, and so does the editor.
@@ -204,7 +204,7 @@ fetches the link through the same checks the import makes and reads it over the 
 replaced, and the scan is one write, so a link the import refuses or a scan that fails leaves the map with the
 world it had. What the map states stays as it is: its intent, its document, its notes and its changes. What
 changes is everything read out of the world — the segments every placement check reads, the island outlines,
-the wool, chest, spawner and objective suggestions — and an unconfirmed symmetry, which is dropped to be detected
+the wool, chest, spawner and goal suggestions — and an unconfirmed symmetry, which is dropped to be detected
 again; a confirmed one is the author's answer and stays. Island exclusions and the Teams step's island tags
 are kept by island number, which a new world can renumber, so both steps want walking again. A sketch map has
 no such control: its world is built from its layout. **Islands** is where the strays are excluded — decorative rocks, an observer platform — with the *Included*
@@ -249,12 +249,12 @@ orbits them onto the other teams as read-only copies that are listed so the unio
 `protection` stores each as a ring of its corners, `{ "points": [[x, z], …] }`, the way build areas, holes and zones are
 stored; a ring that is no rectangle is listed by the rectangle round it and kept until that rectangle is resized.
 
-### Build — Build ceiling · Build regions
+### Build — Build ceiling · Build zones
 
 **Build ceiling** is the world y above which nothing may be placed, set on a side-view of the terrain or typed,
 and left empty a map with its own world has none, while a drawn map takes twenty blocks over its mean ground.
 On a drawn map a stated ceiling under 20 or over 30 blocks above the mean ground raises the complaint `ceiling near ground`.
-**Build regions** draws the over-void bridges as `areas` and the no-build cutouts as `holes` with the
+**Build zones** draws the over-void bridges as `areas` and the no-build cutouts as `holes` with the
 rectangle tool. The islands' own terrain needs no rectangle — it is buildable through the void filter — so
 what is drawn here is the crossing: the places a player may bridge a gap. The generator unions the areas,
 subtracts the holes as a complement, and wires the void enforcement over the result (`not-build-area`,
@@ -296,7 +296,7 @@ a break rule could let anyone take, so outside every build zone it is `sealed` r
 **A goal's own block is asked, not the column's.** `EZ3` names a core or a monument whose material the block
 rule refuses to break in one of its columns, and `EZ4` a core whose lava no column under or beside it lets in —
 a floating goal over columns with nothing at y=0, under a void rule, is both. The fix is the columns marked at
-y=0 or a build region over them. A goal that cannot be completed that way refuses the export. How PGM reaches the answer is `../pgm/filter-region-wiring.md`.
+y=0 or a build zone over them. A goal that cannot be completed that way refuses the export. How PGM reaches the answer is `../pgm/filter-region-wiring.md`.
 
 **A coast has to reach the build zone beside it.** On a drawn map the criterion *no void slit* says where one does not;
 a map read from a world is not asked. The region of a wool's room counts there as a zone does, so land that stops short of
@@ -320,7 +320,7 @@ as the shorter of the run and the patch's thickness across it, so a one-row patc
 wide. The fix is a build zone over the gap, extended or added to overlap the island, or land that meets the
 zone's edge.
 
-**The mid build region has to close the front the two teams' coasts offer.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
+**The mid build zone has to close the front the two teams' coasts offer.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
 there falls. `ZoneFront` reads the zone grid in rows running across the line between the teams, whose sides are
 where their spawns, the wools they defend and the goals they own stand. Where the teams lie diagonally apart, the
 grid is sampled on a lattice turned to their line, one block a step, so the rows still run across it and the axis
@@ -365,15 +365,15 @@ through, and the spawn kit hands out a stack of each of them in place of wood an
 hands out no block and no digging tool at all. A stated `mode` overrides the default either way
 (`docs/pgm/new-map-authoring.md` §5c). The wizard does not offer the word yet (`TC16`); it is stated on the intent.
 
-### Wools — Objectives · Spawn · Wool monuments · Wool room
+### Wools — Goals · Spawn · Wool monuments · Wool room
 
 The CTW phase, and the one that does the most work on an imported map, because **it reads the world rather
 than asking**.
 
-**Objectives** scans on entry and proposes the map's wools. Two independent readings are combined: signed
-monuments — a sign reading *place the X wool here* — name each objective's colour and, by the island the
+**Goals** scans on entry and proposes the map's wools. Two independent readings are combined: signed
+monuments — a sign reading *place the X wool here* — name each goal's colour and, by the island the
 monument sits on, the team that captures it, which makes the owner the complement; and the physical wool
-clusters in the world give each objective its source location. A colour named by a monument is an objective; a
+clusters in the world give each goal its source location. A colour named by a monument is a goal; a
 physical wool no monument names, or one sitting inside its own team's spawn protection, is decorative and
 excluded by default with the reason shown. The author confirms, fixes an owner, recolours, or adds a wool by
 hand. **This is the step that makes an imported map configurable at all** — everything after it refines what
@@ -389,11 +389,11 @@ step lists each capturing team with its monument beside the defender, and changi
 monuments: one takes the team of the island it stands on, on a two-team map one standing where no island has a
 team takes the one team left, and anything else is left without a team for the Wool monuments step to settle.
 
-**Objectives follow the islands.** Reassigning islands after the objectives were confirmed leaves them with their
+**Goals follow the islands.** Reassigning islands after the goals were confirmed leaves them with their
 old teams, which is how a wool comes to be exported for the wrong team. The Teams step's *Island owners* and the
-Objectives step both say what no longer agrees — a wool defended by another team than the island it spawns on, a
+Goals step both say what no longer agrees — a wool defended by another team than the island it spawns on, a
 monument where another team than its own places the wool, a core or monument on another team's island — and
-*Reassign the objectives* brings them along (`ObjectiveTeams`). Every intent save asks the monuments of each wool
+*Reassign the goals* brings them along (`ObjectiveTeams`). Every intent save asks the monuments of each wool
 (`WoolTeams.Monuments`): `OB34` for a wool without exactly one monument for each team but its defender. Of the
 Export checks, *Wool monuments* asks `OB34` of the composed map.
 
@@ -404,7 +404,7 @@ normally sits in a covered room, whose roof would otherwise be the column's topm
 anchor team's wool re-derives its symmetric partners; editing an orbit copy nudges that one alone.
 
 A world the studio scanned can already hold the wool in a chest, which is how about a third of the corpus's wool
-maps supply it: 76 of CommunityMaps' 226 write no `<spawner>`. PGM takes any container holding objective wool when
+maps supply it: 76 of CommunityMaps' 226 write no `<spawner>`. PGM takes any container holding goal wool when
 it is first opened as a wool chest and puts one wool back per slot every 30 seconds (`WoolMatchModule`), so the
 chest is the whole supply. Where a chest holding the wool's colour stands in its room — or, before the room is
 drawn, within 16 blocks of its spawn point — the step offers **Supply**: *Spawner* or *Chest*. A wool no step has
@@ -437,10 +437,10 @@ is refused when the intent is stored (`OB33`, **422**), off the same read, so a 
 exports a monument no wool can be put into. A column the scan never reached is left to the author.
 
 **Wool room** draws the rectangles the wool lives in — again a union, again orbited onto the partner wools as
-read-only copies. A wool with no room still generates its objective and its monuments; what it loses is the
+read-only copies. A wool with no room still generates its goal and its monuments; what it loses is the
 room region, the spawner and the room wiring.
 
-### Monuments — Objectives
+### Monuments — Goals
 
 One step, because a destroyable states less than a core does: what shape it is, what it is built of, and how
 far it stands over the ground solved under its anchor. There is no casing to describe and, like a core, no
@@ -477,9 +477,9 @@ document; a stated `size` or `core` overrides the preset's. A monument longer th
 it is a seal (`OB48`), and a monument with `height: {"at": y}` stands at that course
 (`docs/pgm/destroyables-and-cores.md` §5).
 
-### Cores — Objectives · Casing
+### Cores — Goals · Casing
 
-**Objectives** is confirmation rather than detection: a lava volume sealed in obsidian is a signature nothing
+**Goals** is confirmation rather than detection: a lava volume sealed in obsidian is a signature nothing
 but a core produces, so the ingest scan already found this map's cores and stored them. The author accepts a
 proposal and fixes the team defending it, and the casing the detector measured becomes the core's own region —
 which is what keeps the goal's blocks and the region scoping them the same box. The detector finds about three
@@ -520,14 +520,14 @@ has to reach, so *Reachability* names a post no spawn can walk to and the export
 or *Health boost* to the *Carrier hearts* stated, *Absorption*, or *None* — and, on a team's flag, *Capture*: *Any
 time* or *Own flag home*. A flag with no defending team is King of the Flag's and states its
 *Colour* and its *Points per second*; a team's flag takes its team's colour, pays only when captured, and is
-captured in a net round each other team's own flag. The flag phase shares the objective gate, so a map whose
-only objective is a flag reaches Export.
+captured in a net round each other team's own flag. The flag phase shares the goal gate, so a map whose
+only goal is a flag reaches Export.
 
 ### Score
 
-**Score** is the objective phase for a map played for points rather than for a goal it carries off, and is one
+**Score** is the goal phase for a map played for points rather than for a goal it carries off, and is one
 step. *Points per kill* states `killPoints`: a map whose kills score is a team deathmatch, and that alone
-satisfies the objective gate, so a deathmatch reaches Export with no wool, monument, core or flag. Score boxes
+satisfies the goal gate, so a deathmatch reaches Export with no wool, monument, core or flag. Score boxes
 are drawn with the rectangle tool: a box stands on the floor under its middle nearest the spawns' height — the
 map's playing level rather than a roof over it — three blocks tall from the first air, and the inspector sets
 its *Team*, its *Floor height*, its *Points* and whether it will *Teleport to spawn*. Under the map's symmetry
@@ -539,10 +539,10 @@ a goal *Reachability* has to reach (`EX1`).
 
 **Match** states how the match ends, how players respawn and the combat rules (`docs/pgm/match.md` §7), and is
 one form. *Match end* is the *Score limit*, the *Time limit* as PGM writes a duration, and the *Winner at time
-limit*: *Objectives then score* (the team furthest along its objectives, then the higher score), *Most objectives*, *Highest
+limit*: *Goals then score* (the team furthest along its goals, then the higher score), *Most goals*, *Highest
 score* or *Tie*. *Respawn* is the *Respawn time*, *Auto respawn*, *Spectate while dead* and the *Lives* a blitz
 gives. *Combat* is *Rage* and the *Kill height* a player falls into the void below. A blank field is the map's
-own default — the score limit the generator derives from the objectives, no time limit, two seconds, no lives,
+own default — the score limit the generator derives from the goals, no time limit, two seconds, no lives,
 no rage and the world's own void — so the phase never holds the rail back, and a blank field is removed from the
 intent rather than written.
 
@@ -557,7 +557,7 @@ the export itself; every other finding advises:
 |---|---|---|
 | Gamemode | is every declared gamemode one PGM has — `OB20` | yes |
 | Flags | on a map read from a world, does every flag start where the scan stands a banner — `OB36` | yes |
-| A map | a spawn, a team where there is an objective, every stated piece carried, every shop reference defined — `EX2`–`EX4`, `SH1`; a destroy map's mode ladder and a capture point's `required` and score — `OB26`–`OB28` | `EX2`–`EX4`, `SH1` |
+| A map | a spawn, a team where there is a goal, every stated piece carried, every shop reference defined — `EX2`–`EX4`, `SH1`; a destroy map's mode ladder and a control point's `required` and score — `OB26`–`OB28` | `EX2`–`EX4`, `SH1` |
 | Wool monuments | does every wool have a monument, and one for each team but its defender, against the intent the document was composed from — `OB34` | no |
 | A spawn per team | does every team the map declares have a spawn naming it — `EX9` | no |
 | Goals are found | on a board the studio built, is every wool room within a 20 block walk of open sky, a wool room whose roof an enclosure laid excepted (`OB40`), seen from at least 15 percent of the ground within a 48 block walk (`OB41`), seen by each attacking team, looking where it walks, within the first 60 percent of its walk from its spawn (`OB42`), and not raised 8 or more blocks over the ground round it with fewer than 40 columns within 4 blocks level with where a player stands at it (`OB50`); every walk these checks take is the one placing the fewest blocks; each finding names the build step whose blocks roof or hide the room. Monuments and cores are asked the same under *Criteria* | no |
@@ -569,8 +569,8 @@ the export itself; every other finding advises:
 protection, a wool room or the build areas the phases set, is the studio's fault. The export answers 500 and names it.
 
 They are drawn as check rows over a single static top-down picture of the map: real island geometry, the
-orbit-filled build bridges, and the spawn and objective nodes in their team and dye colours. On a map the studio
-built, every objective gates, and a destroyable or core whose approach ground the spawns cannot reach fails the same
+orbit-filled build bridges, and the spawn and goal nodes in their team and dye colours. On a map the studio
+built, every goal gates, and a destroyable or core whose approach ground the spawns cannot reach fails the same
 check an unreachable wool does. A failed reachability links back to Build, because a bridge is the fix.
 
 **The checks' `exportReady` is not the whole export gate on a sketch-origin map.** The checks above run
@@ -593,7 +593,7 @@ with *Generating XML…*, and the download reads *Exporting…* with the control
 stops a second click starting a second build.
 
 **Override and export downloads the map though its checks refuse it.** While the gate is shut the step offers it
-beside the reason, and the Sketch tool's problem list offers it beside the refusals of a download that was
+beside the reason, and the Sketch tool's check list offers it beside the refusals of a download that was
 refused. Both ask `GET /export?override=true`, which builds and writes the world and its `map.xml` as far as
 anything can be written. Every refusal rides on the answer as a complaint under its own rule, and `EX10`
 leads them, naming the rules that would have stopped it.
@@ -636,7 +636,7 @@ slices, `PUT` it back. Only patch — a PUT replaces the stored intent wholesale
 world is exported.
 
 Two habits make this reliable. **Read the world before writing the intent**: `wool-sources` and
-`monument-suggestions` say what colours and capture points actually exist, which is the difference between
+`monument-suggestions` say what colours and control points actually exist, which is the difference between
 authoring a map and guessing at one. And **read pre-flight before the XML**: it asks every gate the export asks, so
 `exportReady` says whether `GET /xml` answers the document or 409, and it lists the complaints of a map that exports.
 
@@ -738,7 +738,7 @@ goes from eight to nine — while nothing anywhere in the tool shows it. No tool
 
 **The buildings are not choosable.** Spawn points, wool sources, their protections and their rooms are all
 placed here, and on a plan-built map each of them gets a stamped shell at export — a spawn building, a wool
-cage. Which shell that is comes from the room styles bound in the **Sketch** tool's Palette phase, and Configure
+cage. Which shell that is comes from the room styles bound in the **Sketch** tool's Theme phase, and Configure
 offers no control for it.
 
 **Opening a corpus map does not make it configurable.** Any map in the database can be opened, but a corpus
@@ -748,5 +748,5 @@ corpus map's XML is read through `GET /map/{slug}/xml` and its document changed 
 (`flow.md`); no tool surfaces either. That gap is exactly what the intent model
 closed for new maps.
 
-**Nothing here judges how a map plays.** The checks ask whether the document is well-formed, whether placements stand on ground, and whether the objectives are reachable. Whether the map is
+**Nothing here judges how a map plays.** The checks ask whether the document is well-formed, whether placements stand on ground, and whether the goals are reachable. Whether the map is
 any good to play is a human's.

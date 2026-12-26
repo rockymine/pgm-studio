@@ -138,14 +138,12 @@ public sealed record ObserverSpawnRequest(
     double? Yaw = null);
 
 /// <summary>Add a team.</summary>
-/// <param name="Id">The name every spawn and objective refers to the team by. Required, and an id already in
-/// use is refused as <c>RQ5</c>.</param>
-/// <param name="Name">What players see. Absent means the id.</param>
-/// <param name="Color">The team's colour. Absent means <c>red</c>.</param>
-/// <param name="DyeColor">The wool colour the team's kit dyes to, where it differs from
-/// <see cref="Color"/>.</param>
-/// <param name="MaxPlayers">How many may join. Absent means 20.</param>
-/// <param name="MinPlayers">How many are needed to start. Absent means 0.</param>
+/// <param name="Id">The team's id; one in use is refused as <c>RQ5</c>.</param>
+/// <param name="Name">What players see; the id when absent.</param>
+/// <param name="Color">The team's colour; <c>red</c> when absent.</param>
+/// <param name="DyeColor">The kit's wool colour, where it differs from <see cref="Color"/>.</param>
+/// <param name="MaxPlayers">How many may join; 20 when absent.</param>
+/// <param name="MinPlayers">How many are needed to start; 0 when absent.</param>
 public sealed record TeamCreateRequest(
     string Id,
     string? Name = null,
@@ -170,11 +168,8 @@ public sealed record TeamUpdateRequest(
     [property: JsonPropertyName("max_players")] int? MaxPlayers = null,
     [property: JsonPropertyName("min_players")] int? MinPlayers = null);
 
-/// <summary>Add a wool objective. A wool is named by its colour, so that is the whole body and a colour
-/// already on the map is refused as <c>RQ5</c>.</summary>
-/// <param name="Color">One of the sixteen wool colours, as the contract spells them —
-/// <c>light_blue</c>, <c>silver</c> and the rest. Absent means <c>white</c>; anything outside the sixteen is
-/// refused as <c>RQ1</c>.</param>
+/// <summary>Add a wool goal by colour; a colour already on the map is <c>RQ5</c>.</summary>
+/// <param name="Color">One of the sixteen wool colours, else <c>RQ1</c>; <c>white</c> when absent.</param>
 public sealed record WoolCreateRequest(string? Color = null);
 
 /// <summary>A position in the world, in block coordinates. Fractional values are ordinary and are not
