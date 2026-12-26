@@ -104,7 +104,7 @@
               </div>
             </Field>
 
-            <Field Label="@(sel.At is null ? "Height" : "Course")" Unit="@(sel.At is null ? "blocks" : "")" Note="@(sel.At is null ? "Air left under the monument." : "Where its lowest block stands.")">
+            <Field Label="@(sel.At is null ? "Height" : "Base")" Unit="@(sel.At is null ? "blocks" : "world y")" Note="@(sel.At is null ? "Air left under the monument." : "Where its lowest block stands.")">
               <ChildContent>
                 <div class="ctrl-row">
                   <CoordField Prefix="▲"><NumberField Value="sel.At ?? sel.Over" ValueChanged="@(v => SetHeight(sel, v))" Min="0" Max="@(sel.At is null ? 16 : 255)" Step="1" CssClass="coord-input" /></CoordField>

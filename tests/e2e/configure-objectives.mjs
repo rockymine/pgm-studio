@@ -216,8 +216,8 @@ checks.section("a monument stated at a course shows it, and a new one is kept");
 
 await arrange({ wools: [], destroyables: [{ owner, name: "Probe Monument", anchor: { x: 42.5, y: 14, z: 42.5 }, height: { at: 14 } }] });
 await openPhase("Monuments", { canvas: true });
-const courseBox = page.locator(".field:has-text('Course') input");
-checks.add("the Course field shows it", await courseBox.inputValue() === "14", await courseBox.inputValue());
+const courseBox = page.locator(".field:has-text('Base') input");
+checks.add("the Base field shows the course", await courseBox.inputValue() === "14", await courseBox.inputValue());
 const stored = page.waitForResponse(r => r.url().includes("/intent") && r.request().method() === "PUT", { timeout: 20000 });
 await courseBox.fill("16");
 await courseBox.blur();
