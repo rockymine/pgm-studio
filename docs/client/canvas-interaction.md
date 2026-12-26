@@ -46,7 +46,7 @@ for the map's x/z axes seen from above while this surface's second axis is eleva
 draws are raw context calls inside a `layer()` phase, which brackets them in save/restore.
 
 **Every colour a canvas draws in is a token, except the game's own.** The axis, a piece role, a box kind, a
-zone, a goal, a building, a decoration prop, a seam, rule evidence, a diff and a refused drop are each a
+zone, a goal, a building, a prop, a seam, rule evidence, a diff and a refused drop are each a
 `--canvas-*` custom property in `css/studio/tokens.css`: the dark value in `:root`, and a light one under
 `:root[data-theme="light"]` wherever the dark one loses its contrast on the light viewport. A layer writes
 `var(--canvas-…)` with no fallback beside it, so the stylesheet is the one source. An svg attribute takes the

@@ -18,10 +18,10 @@ the goal's declared material — `RegionBoxes.Of` for the geometry, `Blocks.Matc
 the intersection for the structure.
 
 Getting this wrong is not a detail. Labelling by the region box instead reported 1,107 "true" clusters against
-726 declared monuments, because every gold block a human's box happened to enclose became a positive. The
+726 declared destroyables, because every gold block a human's box happened to enclose became a positive. The
 measurement said the signature worked; it was measuring itself.
 
-**And a declared monument is not always a goal.** A `<destroyables show="false">` group is a marker: it is
+**And a declared destroyable is not always a goal.** A `<destroyables show="false">` group is a marker: it is
 not displayed, it is not required, and it is gone the moment the match starts. Two shapes of it are in the
 corpus. `abstract` marks its build zone with a 91×71×2 stained-glass slab at `y=0` that **red and blue declare
 at the same coordinates**, and `ulcinj` draws indicator arrows in stained glass under `after-0s`, four cuboids
@@ -126,14 +126,14 @@ became one cluster and everything incidental entered the candidate set; it concl
 monument is undetectable. The second measured only the structure and its immediate faces, which is not
 enough to tell a goal from a decoration that happens to look like one.
 
-The measurement that settles it dumps **every declared monument together with its neighbourhood** — ten
+The measurement that settles it dumps **every declared destroyable together with its neighbourhood** — ten
 blocks outward on each horizontal axis, ten up, and **all the way down to `y=0`** — with nothing dropped for
 being large. 614 structures across 223 maps.
 
 ### The structure alone says little
 
 Size spans four orders of magnitude: median 8 blocks, p90 120, and a 31,105-block maximum that is a real,
-declared monument. Any size cap throws away truth, and the earlier 128-block cap was discarding the top
+declared destroyable. Any size cap throws away truth, and the earlier 128-block cap was discarding the top
 tenth. Fill is likewise uninformative — median 100%, but so is the median false cluster's, because a single
 block fills its own bounding box perfectly.
 
@@ -146,7 +146,7 @@ default, not the corpus.
 
 Two properties separate a goal from decoration, and neither is visible from the structure itself.
 
-**Isolation.** A declared monument is typically the only thing of its material anywhere near: the median
+**Isolation.** A declared destroyable is typically the only thing of its material anywhere near: the median
 count of same-material blocks within 10 is **6 for true structures and 65+ (the measuring cap) for false
 ones**. Decoration is repeated by nature — a material chosen for a wall or a floor appears again immediately —
 while a goal is placed once. This is the property that dissolves the pathological maps: embers_2's 866
@@ -221,10 +221,10 @@ pedestals, which is direct evidence rather than layout.
 
 ### The material set is four, and it is four for a reason
 
-Obsidian, emerald, gold and ender stone carry **84%** of declared monuments. Wool, stained clay and stained
+Obsidian, emerald, gold and ender stone carry **84%** of declared destroyables. Wool, stained clay and stained
 glass carry another 8% between them and must still be excluded: admitting wool takes the candidate set from
 15,488 clusters to **439,440**, because a CTW map is largely made of wool. A material a map is built from
-cannot mark a goal inside it, so those monuments are unreachable by this method and that is the honest
+cannot mark a goal inside it, so those destroyables are unreachable by this method and that is the honest
 ceiling — 84%, not 100%.
 
 `DestroyableSuggester` reads exactly this. It clusters each of the four materials, counts same-material

@@ -868,7 +868,7 @@ a board's copy up to date is copying the library's in again over the same name.
 
 **A storey's bays are said in a style's JSON and nowhere in the library.** The house and storey rows store their
 knobs as columns, and none of them holds a `bays`, so a library house
-cannot carry one, neither editor offers a control, and a house that wants them is a decoration prop's or a map's own
+cannot carry one, neither editor offers a control, and a house that wants them is a prop's or a map's own
 style. Closing it is a proposed entry: a `bays` period and post on the storey row, a migration adding the two
 columns, and the period and post controls in the storey editor beside its head.
 

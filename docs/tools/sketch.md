@@ -15,7 +15,7 @@ The route is `/maps/{slug}/sketch`. Six phases sit on the rail in the order the 
 **Draw**, **Terraform**, **Theme**, **Decoration** and **Review** — and, at the rail's foot and outside Back and
 Next, one that is not a step in making the board: **History**, its changes. This
 document names them as the app does; the code calls Identity the Info phase, Terraform the Relief phase, Theme
-the Theme phase, and Decoration the Decoration phase. Identity states what the
+the Theme phase, and Dressing the Decoration phase. Identity states what the
 board is and is its own body; Review is the board as a player sees it, with the author's notes on it, in two
 steps: Cameras, on the canvas, and Notes, a body of its own. The
 other phases share the one live canvas, which stays mounted while Identity or Notes is up so the

@@ -124,7 +124,7 @@ public static class Preflights
             return [];
         if (!res.HasY0)
         {
-            unasked.Add(Finding.NotAsked("whether every spawn, wool and monument stands over solid ground is not asked, because the world has no scan of its lowest layer", "solid ground"));
+            unasked.Add(Finding.NotAsked("whether every spawn, wool and wool monument stands over solid ground is not asked, because the world has no scan of its lowest layer", "solid ground"));
             return [];
         }
 
@@ -133,7 +133,7 @@ public static class Preflights
         foreach (var w in intent.Wools ?? [])
         {
             placements.Add(($"{WoolName(w)} wool", w.Spawn.X, w.Spawn.Z));
-            foreach (var m in w.Monuments.Where(m => m.Placed)) placements.Add(($"{WoolName(w)} monument", m.Location.X, m.Location.Z));
+            foreach (var m in w.Monuments.Where(m => m.Placed)) placements.Add(($"{WoolName(w)} wool monument", m.Location.X, m.Location.Z));
         }
 
         // Only an explicit void verdict fails (off-grid placements are outside the analysed box — left to
@@ -141,7 +141,7 @@ public static class Preflights
         var overVoid = placements.Where(p => res.VoidAt(p.X, p.Z) == true).Select(p => p.Label).ToList();
         if (overVoid.Count == 0)
         {
-            log.Add("Solid ground: every spawn, wool and monument stands over solid ground.");
+            log.Add("Solid ground: every spawn, wool and wool monument stands over solid ground.");
             return [];
         }
         return [new Finding(EditZoneRules.OverTheVoid,

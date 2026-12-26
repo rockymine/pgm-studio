@@ -195,14 +195,10 @@ public sealed record WoolUpdateRequest(
     LocationDto? Location = null,
     [property: JsonPropertyName("wool_room_region")] string? WoolRoomRegion = null);
 
-/// <summary>A monument — where a wool is placed to score it. The same shape adds one and changes one, and
-/// the two readings of an absent field are the general rule: on the add it takes the default, on the change
-/// it leaves the monument as it was.</summary>
-/// <param name="Team">Whose monument this is, by team id. A second monument for a team already carrying one
-/// on this wool is refused as <c>RQ5</c>. Absent, on the add, means none.</param>
-/// <param name="Location">Where the wool is placed, in block coordinates. <c>null</c> clears it.</param>
-/// <param name="MonumentRegion">The region the monument stands in, by region id. <c>null</c> or empty clears
-/// it.</param>
+/// <summary>A wool monument; an absent field takes the default on add, stays on change.</summary>
+/// <param name="Team">The team id; a second one per wool is <c>RQ5</c>.</param>
+/// <param name="Location">The block the wool is placed in; <c>null</c> clears it.</param>
+/// <param name="MonumentRegion">Its region id; <c>null</c> or empty clears it.</param>
 public sealed record MonumentWriteRequest(
     string? Team = null,
     LocationDto? Location = null,
@@ -268,8 +264,8 @@ public sealed record PlayPieceDto(
 
 /// <summary>A play piece to add, the body of <c>POST /map/{slug}/intent/pieces</c>, with its symmetry images.</summary>
 /// <param name="Kind">What to add.</param>
-/// <param name="MinX">West edge of a spawn, room or area, or centred block.</param>
-/// <param name="MinZ">Its north edge.</param>
+/// <param name="MinX">West edge; a goal, cube, chest or observer takes its middle.</param>
+/// <param name="MinZ">Its north edge; those keep their own size.</param>
 /// <param name="MaxX">Its east edge.</param>
 /// <param name="MaxZ">Its south edge.</param>
 /// <param name="Team">The authored image's team; absent takes the first in orbit.</param>

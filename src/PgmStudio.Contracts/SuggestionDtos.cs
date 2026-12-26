@@ -3,26 +3,16 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>
-/// One monument the scan thinks is there (<c>GET /map/{slug}/monument-suggestions</c>), highest confidence
-/// first — a proposal for an author to confirm, never a decision.
-///
-/// <para><see cref="X"/>/<see cref="Y"/>/<see cref="Z"/> is the <b>air</b> block the wool is placed into, not
-/// the pedestal under it: what the author confirms is where the monument goes, and the pedestal is the
-/// evidence it was found by. <see cref="Source"/> says which evidence carried it — a <c>sign</c> naming the
-/// colour, an <c>armorstand</c>, or bare <c>geometry</c> — and <see cref="Color"/> is the wool colour
-/// inferred from it, absent where nothing named one.</para>
-/// </summary>
-/// <param name="Sign">Where the naming sign stands, when a sign is what found it.</param>
-/// <param name="Evidence">The reasoning in the detector's own words, for an author deciding whether to trust
-/// a low confidence.</param>
-/// <param name="X">Where the monument block would stand, east–west.</param>
-/// <param name="Y">Its height.</param>
-/// <param name="Z">Its north–south position.</param>
-/// <param name="Color">The wool colour the detector read it as, or absent where it could not tell.</param>
-/// <param name="Confidence">How strongly, 0–1.</param>
-/// <param name="Source">What found it — a sign, a pedestal, a shape.</param>
-/// <param name="PedestalId">The block the monument stands on.</param>
+/// <summary>One proposed wool monument to confirm (<c>GET /map/{slug}/monument-suggestions</c>).</summary>
+/// <param name="Sign">Where the naming sign stands, when a sign found it.</param>
+/// <param name="Evidence">The detector's reasoning, for judging a low confidence.</param>
+/// <param name="X">The x of the air block the wool goes into.</param>
+/// <param name="Y">Its y.</param>
+/// <param name="Z">Its z.</param>
+/// <param name="Color">The wool colour read, or absent.</param>
+/// <param name="Confidence">How strongly, from 0 to 1.</param>
+/// <param name="Source">What found it: <c>sign</c>, <c>armorstand</c> or <c>geometry</c>.</param>
+/// <param name="PedestalId">The block under the air block.</param>
 /// <param name="PedestalData">That block's variant nibble.</param>
 public sealed record MonumentSuggestionDto(
     int X, int Y, int Z,
@@ -34,10 +24,10 @@ public sealed record MonumentSuggestionDto(
     SignPositionDto? Sign,
     string? Evidence);
 
-/// <summary>Where a monument's naming sign stands.</summary>
-/// <param name="X">Its block position, east–west.</param>
-/// <param name="Y">Its height.</param>
-/// <param name="Z">Its north–south position.</param>
+/// <summary>Where a wool monument's naming sign stands.</summary>
+/// <param name="X">The sign block's x.</param>
+/// <param name="Y">Its y.</param>
+/// <param name="Z">Its z.</param>
 public sealed record SignPositionDto(int X, int Y, int Z);
 
 /// <summary>

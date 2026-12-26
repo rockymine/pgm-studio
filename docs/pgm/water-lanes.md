@@ -9,11 +9,11 @@ become bridgeable*.
 
 This doc owns the mechanism, the four wirings the corpus authors it in, how the studio detects each,
 and the one it authors. It graduated out of `destroyables-and-cores.md`, whose §10 retains only a
-pointer here: the oldest wiring *is* a monument, which is why the two were documented together
+pointer here: the oldest wiring *is* a destroyable, which is why the two were documented together
 until the phantom classifier made this one buildable.
 
 Read alongside:
-- `destroyables-and-cores.md` — the phantom monument (OB16) the first wiring is made of.
+- `destroyables-and-cores.md` — the phantom destroyable (OB16) the first wiring is made of.
 - `../tools/generator.md`, *The board it composes* — the board's schema. A lane is a zone kind.
 - `new-map-authoring.md` §5 — the build slice a lane is deliberately not part of.
 
@@ -61,15 +61,15 @@ like.
 The corpus writes the same mechanic four ways. Three open a route mid-match; the fourth carries the
 name without the behaviour.
 
-**Phantom — a hidden monument swapped by a mode.** The oldest. A `<destroyables show="false">`
+**Phantom — a hidden destroyable swapped by a mode.** The oldest. A `<destroyables show="false">`
 whose materials are `air` (or `air;water`) over a `y=0` region, plus a `<mode>` that swaps it to water
 at a match time. Ownership is vestigial: authors split one lane into per-team halves purely because
 `owner` is required, so piorun's `mid-blue` and `mid-red` share an edge and are one straight lane.
-This is a monument used to script the world rather than to state a goal — OB16's phantom, and the
+This is a destroyable used to script the world rather than to state a goal — OB16's phantom, and the
 reason a lane looked like a DTM goal until the classifier landed. dominion carries a `<!-- TODO:
-replace fake lanes monuments with fill actions -->`: an author migrating away from it in place.
+replace fake lanes destroyables with fill actions -->`: an author migrating away from it in place.
 
-**Fill — an inline fill action on a trigger.** No monument and no mode; an `<action>` containing a
+**Fill — an inline fill action on a trigger.** No destroyable and no mode; an `<action>` containing a
 `<fill>`, fired by a `<trigger>`:
 
 ```xml
@@ -102,7 +102,7 @@ an agreed id, and pulls the rule in.
 
 Every map that writes it follows this shape, and **not one applies anything to its lane regions** —
 zero `<apply>` on `water-lanes` / `blue-lanes` / `red-lanes` across the whole set. Most contain no
-fill, no monument and no mode at all. The fragment carries the entire mechanism, keyed by the
+fill, no destroyable and no mode at all. The fragment carries the entire mechanism, keyed by the
 region id alone.
 
 What it carries is more than a fill. Resolved (`PublicMaps/includes/water-lanes.xml`), it is six
@@ -155,7 +155,7 @@ Each form is then one further fact:
 |---|---|
 | `Include` | `<include id="water-lanes"/>` **and** a region under the matching id |
 | `Fill` | a `<fill material="water">` whose region reaches the void layer |
-| `Phantom` | a `show="false"` monument over the void layer, in a mode whose material is water |
+| `Phantom` | a `show="false"` destroyable over the void layer, in a mode whose material is water |
 | `Static` | a region named after the convention that none of the above claimed |
 
 The forms are **ranked in that order** and a region is reported once, under the strongest that claims
@@ -195,7 +195,7 @@ hearts_of_atlantis is **DTCM**. A lane is a property of the void filter, so it b
 The studio authors the `Include` form and nothing else. Reading a fragment is not required to emit
 one: the server resolves it at load, so a map states the id and the behaviour arrives with it. That
 makes the newest wiring also the cheapest — no `<actions>`/`<fill>`/`<trigger>` writer, no mode, no
-hidden monument.
+hidden destroyable.
 
 A lane is a **zone kind** on the generator's board (`../tools/generator.md`, *The board it composes*). Both kinds are a rect over the
 void saying where players may bridge; they differ only in *when*:

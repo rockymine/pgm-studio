@@ -36,7 +36,7 @@ public static class SectionText
     [
         (Air, "air"), (Void, "void"), (Liquid, "liquid"), (Log, "log"), (LeafOrPlant, "leaf/plant"),
         (Bedrock, "bedrock"), (Ground, "ground"), (Storey, "storey"), (House, "house"), (Object, "object"),
-        (Spawn, "spawn"), (GoalMarker, "destroyable/core/sky marker"), (Wool, "wool"), (Prop, "prop"),
+        (Spawn, "spawn"), (GoalMarker, "monument/core/sky marker"), (Wool, "wool"), (Prop, "prop"),
     ];
 
     /// <summary>The cut as characters, one every <paramref name="every"/> blocks across; <paramref name="groundLayer"/> is the layer read as terrain.</summary>

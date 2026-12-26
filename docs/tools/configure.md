@@ -134,7 +134,7 @@ run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `S
   up is often a map's real walking surface. The scan keeps them as floor marks (`floor_marks.parquet`), and
   `SegmentIndex.Y0Columns` is the segments' `y=0` columns and the floor marks together: the one answer to
   whether a column is void.
-- **Erased blocks are what the map removes at load.** A hidden monument swapped to air by a mode at `0s` is
+- **Erased blocks are what the map removes at load.** A hidden destroyable swapped to air by a mode at `0s` is
   gone before the match starts, so `PhantomErasure.From(map)` subtracts exactly its region and materials. A mode
   that fires later, a swap to anything but air, or a region that does not reduce to boxes leaves the blocks as
   terrain. Only a corpus scan has the XML this needs; a zip or folder import passes `PhantomErasure.None`.

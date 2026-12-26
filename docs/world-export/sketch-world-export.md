@@ -422,7 +422,7 @@ A monument with no `location` stated takes a seat of its team's spawn house. The
 step in the Configure wizard for sketch-origin maps.
 
 **A stated `location` is where the monument stands**, inside the spawn or outside it. Its column is read, and it stands
-on the ground there. A `y` that differs from the built block draws the complaint `monument built elsewhere`.
+on the ground there. A `y` that differs from the built block draws the complaint `wool monument built elsewhere`.
 
 A column that is one of the spawn's seats takes that seat. Outside the spawn house the sign faces the team's spawn point,
 and the sign and glass cap can be broken. The studio never picks a place outside the spawn by itself.
@@ -550,7 +550,7 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground and the paint commit their blocks themselves. A decoration prop gathers its blocks
+ground and the paint commit their blocks themselves. A prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
 
