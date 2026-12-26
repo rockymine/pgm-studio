@@ -43,7 +43,7 @@ public sealed class SketchImageTests
             "min_x": 44, "min_z": 20, "max_x": 48, "max_z": 24, "height": 2, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add", {{(sides ? "" : """ "height_mode": "level", """)}} "radius": 1.5, "floor": 0,
             "vertices": [[50.5, 8.5], [62.5, 16.5], [72.5, 14.5], [80.5, 20.5]],
-            "anchor_heights": [7, 8, 9, 9], "stroke_seed": 11
+            "anchor_heights": [7, 8, 9, 9], "seed": 11
             {{(sides ? """, "sides": { "left": { "setback": [3, 5], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } }""" : "")}} },
           { "id": "path", "type": "polyline", "operation": "add", "radius": 1.5, "floor": 0, "height": 6,
             "vertices": [[86.5, 6.5], [86.5, 14.5], [94.5, 14.5]] },

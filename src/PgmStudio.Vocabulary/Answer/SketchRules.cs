@@ -88,6 +88,12 @@ public static class SketchRules
         Verdict = Verdicts.Report)]
     public const string StrokeLapsItself = "SK25";
 
+    /// <summary>The edge of a polyline has a <c>rough</c> that moves by more than 0.3 of its <c>cell</c>.</summary>
+    /// <remarks>Either set the <c>cell</c> of its <c>rough</c> to at least the number the finding names, or set the
+    /// <c>share</c> to less.</remarks>
+    [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Name = "rough edge comes loose", Group = CriteriaGroups.Ground)]
+    public const string RoughEdgeLoose = "SK40";
+
     /// <summary>An island of 16 or more places has open sky over it, stands over other ground and has no route of
     /// steps of at most 2 blocks to the largest island.</summary>
     /// <remarks>Add a shape to <c>shapes</c> that joins the island to the largest island in steps of at most 2

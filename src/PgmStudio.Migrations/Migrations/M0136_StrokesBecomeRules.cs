@@ -69,7 +69,7 @@ public sealed class M0136_StrokesBecomeRules : Migration
         JsonObject outline;
         if (style == "rough" && line.Count > 1 && radius > 0)
         {
-            var rough = StrokeLine.Of(line, radius, StrokeEdge.Rough, seed, round ? LineEnds.Round : LineEnds.Square);
+            var rough = RoughLine.Of(line, radius, seed, round);
             band = Columns.Of(rough.Cells());
             outline = new JsonObject { ["type"] = "polygon", ["vertices"] = Points(AsFew(rough.Outline, PolygonSimplify.Ring, ring => ring.Count < 3 ? Columns.Empty : Columns.Of(Shape.Polygon(ring).Cells()), band)) };
         }
@@ -152,7 +152,8 @@ public sealed class M0136_StrokesBecomeRules : Migration
 
         public Ground(JsonObject layout)
         {
-            this.layout = layout;
+            this.layout = layout = (JsonObject)layout.DeepClone();
+            M0139_LinesStateTheirEnds.Convert(layout);
             segments = new(() => Read<IReadOnlyList<ColumnSegment>>(() => SketchRasterizer.RasterizeColumns(layout.ToJsonString()), []));
             clear = new(() => Read(() => Columns.Of(SketchRasterizer.KeepClearCells(layout.ToJsonString())), Columns.Empty));
         }

@@ -107,13 +107,10 @@
         </Field>
         @if (Shape.Type == "polyline")
         {
-          <Field Label="Edges">
-            <Select Options="StrokeEdges" Value="@Shape.StrokeEdge" ValueChanged="EdgeChanged" />
+          <Field Label="Ends">
+            <Select Options="EndOptions" Value="@(Shape.Ends.Length == 0 ? "square" : Shape.Ends)" ValueChanged="EndsChanged" />
           </Field>
-          @if (Shape.StrokeEdge == "rough")
-          {
-            <SeedField Label="Edge seed" Value="Shape.StrokeSeed" ValueChanged="seed => SeedChanged(seed)" />
-          }
+          <RoughFields Value="Shape.Rough" ValueChanged="RoughChanged" />
         }
       </Section>
     }

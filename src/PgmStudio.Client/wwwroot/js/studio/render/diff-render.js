@@ -6,7 +6,7 @@ import { outlineRing } from "../dressing/dressing-doc.js";
 import { toRing } from "../geometry/shape.js";
 
 const OUTLINE = ["type", "operation", "min_x", "min_z", "max_x", "max_z", "center_x", "center_z", "radius", "radius_z", "turn",
-  "vertices", "controls", "stroke_edge", "stroke_seed", "stroke_ends"];
+  "vertices", "controls", "ends", "rough"];
 
 const SHAPE_COLOURS = {
   added: "var(--canvas-diff-added)",

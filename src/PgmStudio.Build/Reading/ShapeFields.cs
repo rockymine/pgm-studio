@@ -28,7 +28,8 @@ public static class ShapeFields
 
     private static readonly string[] Standing = [ShapeKinds.Box, ShapeKinds.Cylinder];
 
-    private static readonly OutlineUse Drawn = new("layout", Shape, ShapeKinds.All, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint);
+    private static readonly OutlineUse Drawn = new("layout", Shape, ShapeKinds.All, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint,
+        Ends: [.. OutlineReader.LineEndsNamed.Keys], Rough: [ShapeKinds.Polyline]);
 
     /// <summary>The rows a shape has to pass before anything may walk its points and handles.</summary>
     internal static IReadOnlyList<FieldRow<DrawnShape>> Paired { get; } = OutlineFields.Paired<DrawnShape>(Drawn, Outlines);
@@ -56,6 +57,10 @@ public static class ShapeFields
         Of<string?>("height_mode", "height mode", SketchRules.OverrideMeasuresCleared, new WordOf([HeightModes.Level]),
             shape => shape.Override && shape.HeightMode?.ToLowerInvariant() is { } mode && HeightModes.All.Contains(mode) ? mode : null,
             verdict: Severity.Refusal, reason: "`override` clears the ground this mode is measured from"),
+        Of<string?>("seed", "seed", RequestRules.Unread, new TextThat("the seed of a polyline with `sides`", _ => false),
+            shape => shape.Sides is null ? shape.Seed?.ToString() : null),
+        Of<string?>("rough", "rough edge", RequestRules.Unreadable, new TextThat("the edge of open ground: a line with `sides`, with a `role` or that encloses keeps an even one", _ => false),
+            shape => shape is { Rough: not null } and ({ Sides: not null } or { Role: not null } or { Operation: ShapeOperations.Enclose }) ? "rough" : null, verdict: Severity.Refusal),
     ];
 
     /// <summary>Whether a shape is of a known kind and draws ground.</summary>
