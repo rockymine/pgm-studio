@@ -298,10 +298,6 @@ public partial class SketchDressingInspector
 
     private bool Turnable => kind is PieceKinds.Tree or PieceKinds.Object or PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Cloud;
 
-    /// <summary>One of the prop's materials as a query parameter, so a shape card is drawn in the material the
-    /// author actually chose rather than a stock one.</summary>
-    private string? Spec(string field) => Material(field)?.ToJsonString();
-
     // ── wings ──────────────────────────────────────────────────────────────────
     private async Task PickWing(int wing)
     {
