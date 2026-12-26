@@ -132,12 +132,11 @@ public sealed record CoverageDto(
     IReadOnlyList<string> Traffic, int Journeys, int Busiest,
     IReadOnlyList<CoverageMarkerDto> Markers);
 
-/// <summary>One waypoint a coverage journey started or ended at, at the cell it snapped to.</summary>
-/// <param name="Kind">What it is: <c>spawn</c>, <c>wool</c>, <c>destroyable</c>, <c>core</c>, or
-/// <c>crossing</c> for a derived seat on a way across the middle.</param>
-/// <param name="X">Where it stands, east–west.</param>
-/// <param name="Z">Where it stands, north–south.</param>
-/// <param name="Color">Its canonical swatch, the same one every picture draws that kind in.</param>
+/// <summary>One waypoint a coverage journey started or ended at, at its snapped cell.</summary>
+/// <param name="Kind">`spawn`, `wool`, `destroyable`, `core` or `crossing`, a mid-map seat.</param>
+/// <param name="X">Its x block.</param>
+/// <param name="Z">Its z block.</param>
+/// <param name="Color">The swatch every picture draws that kind in.</param>
 public sealed record CoverageMarkerDto(string Kind, int X, int Z, string Color);
 
 /// <summary>One connected run of cells a read names, with the box to find it in.</summary>

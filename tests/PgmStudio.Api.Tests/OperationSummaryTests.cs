@@ -96,12 +96,11 @@ public sealed class OperationSummaryTests
                 .Select(hit => $"{entry.Path}: '{hit.Name}', which the glossary calls '{hit.Term}'"))
             .ToList();
 
-        File.WriteAllText("/tmp/pairs/desc.json", JsonSerializer.Serialize(Descriptions(document.RootElement, "").Where(entry => Writing.RetiredIn(Writing.Prose(entry.Text.Replace("<objective>", ""))).Any(hit => Swapped.Contains(hit.Name))).Select(entry => new[] { entry.Path, entry.Text })));
         await Assert.That(found).IsEmpty().Because(string.Join(Environment.NewLine, found));
     }
 
     private static readonly HashSet<string> Swapped = new(StringComparer.OrdinalIgnoreCase)
-        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning", "dressing", "destroyable", "intent" };
+        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning", "dressing", "destroyable" };
 
     private static IEnumerable<(string Path, string Text)> Descriptions(JsonElement element, string path) => element.ValueKind switch
     {

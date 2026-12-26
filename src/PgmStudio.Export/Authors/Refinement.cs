@@ -611,18 +611,11 @@ public sealed record AddedLayer(
     [property: JsonPropertyName("shapes")] List<SketchShape>? Shapes = null,
     [property: JsonPropertyName("groups")] List<SketchGroup>? Groups = null);
 
-/// <summary>A name standing where a refinement states a material, a theme, a room style, a prop style or a
-/// biome, instead of the thing itself: <c>{"use": name}</c> for a material the refinement's own
-/// <c>materials</c> states, <c>{"library": name or id}</c> for a row of the studio's library. The fields stated
-/// beside it are laid over the copy, member by member. Besides the registry entries the schema names it at, it
-/// may stand for a material wherever one is stated, for a recipe in <c>dressing.styles</c> and for a room
-/// style in <c>roomStyles</c>.</summary>
-/// <param name="Use">A material the refinement's own <c>materials</c> states, by its name there.</param>
-/// <param name="Library">A row of the studio's library, by its name or its id. A name two rows share is
-/// refused, and the id names one.</param>
-/// <param name="Row">The row the name resolved to when the source was applied, written by the studio into the
-/// refinement the map keeps and read to say whether the row has moved on since.</param>
-/// <param name="Hash">A hash of what that apply copied, written beside <paramref name="Row"/>.</param>
+/// <summary>A name for a material, theme, style or biome, with overrides.</summary>
+/// <param name="Use">A material the refinement's own `materials` states, by name.</param>
+/// <param name="Library">A library row by name or id; shared names need ids.</param>
+/// <param name="Row">The row the name resolved to, written by the studio.</param>
+/// <param name="Hash">A hash of what was copied, for <paramref name="Row"/>.</param>
 public sealed record StatedName(
     [property: JsonPropertyName(StatedName.UseKey)] string? Use = null,
     [property: JsonPropertyName(StatedName.LibraryKey)] JsonElement? Library = null,
