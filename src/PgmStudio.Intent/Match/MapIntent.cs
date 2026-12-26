@@ -1344,7 +1344,7 @@ public sealed class GoalHeightJson : JsonConverter<Height>
     public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         Stored.Read(ref reader, typeToConvert, options) is var height and not Height.Local
             ? height
-            : throw new JsonException($"a goal states '{HeightJson.Over}' or '{HeightJson.At}'");
+            : throw new JsonException($"an objective states '{HeightJson.Over}' or '{HeightJson.At}'");
 
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options) => Stored.Write(writer, value, options);
