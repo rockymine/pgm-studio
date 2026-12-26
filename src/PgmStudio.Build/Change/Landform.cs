@@ -67,7 +67,7 @@ internal static class LandformLay
     {
         var change = new double[view.E.Length];
         Shape? line = null;
-        if (land.From == LandFrom.Along && (line = ground.Under(view.Area.Line!)) is null) return change;
+        if (land.From == LandFrom.Along && (line = ground.Under(view.Area)) is null) return change;
         var rim = view.Along is null ? view.Area.Scale : 0;
         for (var i = 0; i < change.Length; i++)
         {

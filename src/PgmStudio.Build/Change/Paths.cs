@@ -12,7 +12,7 @@ internal static class Paths
     public static double[] River(ModifierSpec spec, AreaView view, Ground ground, double[] waters)
     {
         var change = None(view);
-        if (view.Along is not { } along || ground.Under(view.Area.Line!) is not { } stood) return change;
+        if (view.Along is not { } along || ground.Under(view.Area) is not { } stood) return change;
         double[] arc = [.. stood.Arcs], height = [.. stood.Points.Select(point => point[2])];
         double depth = spec.Depth ?? ModifierDefaults.RiverDepth, water = spec.Water ?? ModifierDefaults.RiverWater;
         double bank = spec.Bank ?? ModifierDefaults.RiverBank, half = view.Area.Scale;
@@ -146,7 +146,7 @@ internal static class Paths
     public static double[] Road(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);
-        if (view.Along is not { } along || ground.Under(view.Area.Line!) is not { } stood) return change;
+        if (view.Along is not { } along || ground.Under(view.Area) is not { } stood) return change;
         double grade = spec.Grade ?? ModifierDefaults.RoadGrade, shoulder = spec.Shoulder ?? ModifierDefaults.RoadShoulder;
         var half = view.Area.Scale;
 

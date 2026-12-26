@@ -18,7 +18,7 @@ internal static class Landforms
         var (middleX, middleZ) = view.Area.Centre;
         var median = Modifiers.MedianWithin(ground.Heights, view.E, 1);
         if (double.IsNaN(median)) return change;
-        var baseHeight = ground.HeightAt(middleX, middleZ) ?? median;
+        var baseHeight = ground.HeightAt(view.Area, middleX, middleZ) ?? median;
         var top = spec.Top ?? median + ModifierDefaults.SpireHeight;
         for (var i = 0; i < change.Length; i++)
         {
@@ -88,7 +88,7 @@ internal static class Landforms
         var steps = spec.Steps is { Count: > 0 } stated
             ? stated.OrderBy(step => step.Start).ToArray()
             : ModifierDefaults.ProfileSteps.Select(step => new ProfileStep(step.Start * half, step.End * half, step.Rise)).ToArray();
-        var nominal = spec.Floor ?? (ground.Under(view.Area.Line!) is { } stood ? Modifiers.Median(stood.Points.Select(point => point[2])) : double.NaN);
+        var nominal = spec.Floor ?? (ground.Under(view.Area) is { } stood ? Modifiers.Median(stood.Points.Select(point => point[2])) : double.NaN);
         if (double.IsNaN(nominal)) return change;
         var talus = spec.Talus ?? ModifierDefaults.ProfileTalus;
         var apron = spec.Apron ?? ModifierDefaults.Apron;
