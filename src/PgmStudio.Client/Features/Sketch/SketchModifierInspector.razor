@@ -56,12 +56,10 @@
       @NumberRow("Cliff width", Cliff, 1.5, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Talus", Talus, 6, unit: "blocks", help: TalusHelp, min: 0)
       @NumberRow("Apron", Apron, 0.3, help: ApronHelp, min: 0, max: 1, step: "0.05")
-      @NumberRow("Raggedness", Jag, 0.12, min: 0, step: "0.01")
       break;
     case ModifierOps.Spire:
       @NumberRow("Top", Top, null, unit: "world y", note: "Auto: the median ground plus 20.")
       @NumberRow("Taper", Taper, 1.6, help: "Above 1 it narrows faster toward its tip.", min: 0.1, step: "0.1")
-      @NumberRow("Raggedness", Jag, 0.15, min: 0, step: "0.01")
       break;
     case ModifierOps.Scarp:
       @NumberRow("Height", Height, 6, unit: "blocks")
@@ -166,7 +164,10 @@
       <Select Slim="false" Options="Modes" Value="@(Modifier[Mode]?.GetValue<string>() ?? "")" ValueChanged="v => SetText(Mode, v)" />
     </Field>
   }
-  <SeedField Value="@((int)(Number(Modifier, Seed) ?? 1))" Min="1" ValueChanged="v => SetNumber(Seed, v)" />
+  @if (ModifierOps.Seeded.Contains(Op))
+  {
+    <SeedField Value="@((int)(Number(Modifier, Seed) ?? 1))" Min="1" ValueChanged="v => SetNumber(Seed, v)" />
+  }
   </div>
   </Section>
 
@@ -228,6 +229,18 @@
         }
       }
     </div>
+    @if (ModifierOps.Rough.Contains(Op))
+    {
+      @for (var index = 0; index < Areas.Count; index++)
+      {
+        var at = index;
+        @if (Areas.Count > 1)
+        {
+          <Readout>Outline @(at + 1)</Readout>
+        }
+        <RoughFields Value="@(Areas[at][Rough]?.Deserialize<StatedRough>())" ValueChanged="rough => SetRough(at, rough)" />
+      }
+    }
     <Button Icon="plus" Writes OnClick="AddOutline">@(HasLine ? "Add a line" : "Add an outline")</Button>
   </Section>
 

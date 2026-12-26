@@ -37,7 +37,7 @@ internal static class Scatter
         {
             double Draw(int row) => ValueNoise.Hash(k, row, spec.Seed);
             var (x, z) = Unit.Onto(bounds, Draw(0), Draw(1));
-            if (!drawn.Holds(x, z, edge: false)) continue;
+            if (!drawn.Holds(x, z, edge: false) || drawn.ToDrawn(x, z).Turn != Turn.None) continue;
             var radius = Math.Max(0.5, Between(across, Draw(2)) / 2);
             var turn = spec.Angle is { } heading ? heading + LumpTurn * (2 * Draw(4) - 1) : 180 * Draw(4);
             var outline = MaskArea.Of(Shape.Ellipse(x, z, radius, Math.Max(0.5, radius * Between(stretch, Draw(3))), turn));
@@ -47,7 +47,7 @@ internal static class Scatter
 
         for (var i = 0; i < change.Length; i++)
         {
-            var (x, z, _) = view.Drawn(i);
+            foreach (var (x, z) in view.DrawnPlaces(i))
             foreach (var lump in lumps)
             {
                 if (!lump.Reach.Contains(x, z)) continue;

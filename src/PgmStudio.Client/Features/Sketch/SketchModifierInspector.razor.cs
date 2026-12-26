@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -31,7 +32,7 @@ public partial class SketchModifierInspector
         Talus = "talus", Apron = "apron", Jag = "jag", Taper = "taper", Height = "height", Side = "side",
         Depth = "depth", Bed = "bed", Wall = "wall", Ledges = "ledges", Water = "water", Bank = "bank",
         Level = "level", Grade = "grade", Shoulder = "shoulder", Count = "count",
-        Sharpness = "sharpness", Amount = "amount", Radius = "radius", Listed = "masks", Shelf = "shelf",
+        Sharpness = "sharpness", Amount = "amount", Radius = "radius", Rough = "rough", Listed = "masks", Shelf = "shelf",
         Across = "across", Heights = "heights", Stretch = "stretch", Angle = "angle", Tilt = "tilt", Gap = "gap",
         StepsField = "steps", Start = "start", End = "end", Cover = "cover",
         Mouth = "mouth", Sag = "sag", LadderField = "ladder", DressField = "dress";
@@ -168,6 +169,9 @@ public partial class SketchModifierInspector
 
     private Task SetLineWidth(int index, double width) =>
         PatchMask(mask => mask["areas"]![index]![Radius] = width / 2);
+
+    private Task SetRough(int index, StatedRough? rough) => PatchMask(mask =>
+        ((JsonObject)mask["areas"]![index]!).SetOrRemove(Rough, rough is null ? null : JsonSerializer.SerializeToNode(rough)));
 
     private Task SetMask(string shapeId, bool ticked, bool floor)
     {

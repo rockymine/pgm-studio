@@ -139,7 +139,7 @@ public sealed record ModifierSpec
     /// <summary>The share of the way up its cliff a Butte's or a Scarp's talus starts at.</summary>
     public double? Apron { get; init; }
 
-    /// <summary>How much a Butte's or a Spire's outline is roughened, as a share of its radius.</summary>
+    /// <summary>How far a Profile's edges wander, in blocks, or an edge of the Lumps, as a share of its size.</summary>
     public double? Jag { get; init; }
 
     /// <summary>How a Spire's sides fall: above one they bulge out toward a dome, below one they hollow in to a needle.</summary>
@@ -243,12 +243,10 @@ public static class ModifierDefaults
     public const double ButteCliff = 1.5;
     public const double ButteTalus = 6;
     public const double Apron = 0.3;
-    public const double ButteJag = 0.12;
 
     /// <summary>How far over the median ground inside its mask a Spire with no top stated stands.</summary>
     public const double SpireHeight = 20;
     public const double SpireTaper = 1.6;
-    public const double SpireJag = 0.15;
 
     public const double ScarpHeight = 6;
     public const int ScarpSide = 1;

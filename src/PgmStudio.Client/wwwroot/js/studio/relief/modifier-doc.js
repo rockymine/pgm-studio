@@ -11,15 +11,14 @@ import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 export const LINE_WIDTH = 6;
 
 /**
- * The operations, with what the screen calls each and what the board traces for it: a `ring` outlines an area,
- * a `line` is an open run with a width. The words mirror `PgmStudio.Vocabulary.ModifierOps`.
+ * The operations of `PgmStudio.Vocabulary.ModifierOps`, what is traced for each and the edge a fresh area gets.
  */
 export const MODIFIER_OPS = [
   { op: "mound", label: "Mound", trace: "ring" },
   { op: "crater", label: "Hollow", trace: "ring" },
   { op: "level", label: "Level", trace: "ring" },
-  { op: "butte", label: "Butte", trace: "ring" },
-  { op: "spire", label: "Spire", trace: "ring" },
+  { op: "butte", label: "Butte", trace: "ring", rough: { cell: 8, share: 0.12 } },
+  { op: "spire", label: "Spire", trace: "ring", rough: { cell: 4, share: 0.15 } },
   { op: "ridge", label: "Ridge", trace: "line" },
   { op: "scarp", label: "Scarp", trace: "line" },
   { op: "canyon", label: "Canyon", trace: "line" },
@@ -43,8 +42,8 @@ const FRESH = {
   level: { top: 12, inner: 1, outer: 1.5 },
   noise: { sizes: [{ cell: 12, octaves: 2, rise: 1 }] },
   ridge: { rise: 8, wander: 2 },
-  butte: { cliff: 1.5, talus: 6, apron: 0.3, jag: 0.12 },
-  spire: { taper: 1.6, jag: 0.15 },
+  butte: { cliff: 1.5, talus: 6, apron: 0.3 },
+  spire: { taper: 1.6 },
   scarp: { height: 6, side: 1, cliff: 2, talus: 5 },
   canyon: { depth: 12, bed: 0.35, wall: 2.5, ledges: 0 },
   river: { depth: 2, water: 1, bank: 4 },
@@ -59,6 +58,11 @@ const FRESH = {
   chamber: { height: 6, cover: 3, jag: 0.15 },
   shaft: {},
 };
+
+/** The operations that read the modifier's own `seed`, as `ModifierOps.Seeded` lists them. */
+export const SEEDED = ["noise", "ridge", "gullies", "warp", "profile", "lumps", "shatter", "tunnel", "chamber", "shaft"];
+
+const freshSeed = () => 1 + Math.floor(Math.random() * 98);
 
 /** What the screen calls an operation. */
 export function opLabel(op) {
@@ -79,8 +83,9 @@ export function freshModifierId(modifiers, op) {
 /** The mask area an operation makes of a trace: a line for a line operation, else a polygon. */
 export function traceArea(op, points) {
   const copy = points.map(([x, z]) => [x, z]);
-  const width = MODIFIER_OPS.find(entry => entry.op === op)?.width ?? LINE_WIDTH;
-  return isLineOp(op) ? { type: "polyline", vertices: copy, radius: width / 2 } : { type: "polygon", vertices: copy };
+  const { width = LINE_WIDTH, rough } = MODIFIER_OPS.find(entry => entry.op === op) ?? {};
+  if (isLineOp(op)) return { type: "polyline", vertices: copy, radius: width / 2 };
+  return { type: "polygon", vertices: copy, ...(rough && { rough: { ...rough, seed: freshSeed() } }) };
 }
 
 /** A new modifier of `op` whose mask is the traced `points`. */
@@ -90,7 +95,7 @@ export function newModifier(modifiers, op, points) {
     op,
     mask: { areas: [traceArea(op, points)], mirror: true },
     ...structuredClone(FRESH[op] ?? {}),
-    seed: 1 + Math.floor(Math.random() * 98),
+    ...(SEEDED.includes(op) && { seed: freshSeed() }),
   };
 }
 
@@ -150,7 +155,8 @@ export const areaRing = (area) =>
 /** `modifier` with `points` drawing area `index`, `was` as `withVertices` takes it. */
 export function withAreaPoints(modifier, index, points, was) {
   const areas = (modifier.mask?.areas ?? []).map((area, at) =>
-    at !== index ? area : area.vertices ? withVertices(area, points, was) : { type: "polygon", vertices: points });
+    at !== index ? area : area.vertices ? withVertices(area, points, was)
+      : { type: "polygon", vertices: points, ...(area.rough && { rough: area.rough }) });
   return { ...modifier, mask: { ...modifier.mask, areas } };
 }
 

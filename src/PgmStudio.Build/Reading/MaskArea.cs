@@ -12,7 +12,7 @@ public sealed class MaskArea
     private IReadOnlyList<double[]>? _rim;
     private bool _flipped;
     private Turn _turn;
-    private Fold _folded = Fold.None;
+    private IReadOnlyList<Turn> _own = [];
     private double _aboutX, _aboutZ;
 
     /// <summary>What the mask is drawn as: a line, or an area (the board is the area of all the ground).</summary>
@@ -35,10 +35,16 @@ public sealed class MaskArea
     /// <summary>Whether an image of this line runs back along it (<see cref="Fold.RunsBack"/>).</summary>
     public bool RunsBothWays { get; private init; }
 
+    /// <summary>What multiplies the distance of a point of <see cref="Drawn"/> to read its rough edge; null for a straight one.</summary>
+    public Func<double, double, double>? Rough { get; init; }
+
     private MaskArea(Shape? shape, double scale) => (_shape, Scale, Drawn) = (shape, scale, this);
 
     /// <summary>All the ground there is, at full strength everywhere.</summary>
     public static MaskArea Board { get; } = new(null, 1);
+
+    /// <summary>The mask of a shape with a <see cref="Rough"/> edge.</summary>
+    public static MaskArea Of(Shape shape, Func<double, double, double>? rough) => new(shape, Of(shape).Scale) { Rough = rough };
 
     /// <summary>The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.</summary>
     public static MaskArea Of(Shape shape)
@@ -89,11 +95,12 @@ public sealed class MaskArea
     /// <summary>A line as the <see cref="CatmullRom"/> curve through its points, sampled every <paramref name="step"/> blocks;
     /// any other outline as it is.</summary>
     public MaskArea Smoothed(double step) => Line is not { Points.Count: > 2 } line ? this
-        : Standing(new(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays });
+        : Standing(new(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays, Rough = Rough });
 
     private MaskArea Standing(MaskArea outline)
     {
         outline._flipped = _flipped;
+        (outline._own, outline._aboutX, outline._aboutZ) = (_own, _aboutX, _aboutZ);
         return _turn == Turn.None ? outline : outline.ImageOf(Drawn, _turn, _aboutX, _aboutZ);
     }
 
@@ -105,6 +112,14 @@ public sealed class MaskArea
         if (_shape.Axes is { } axes) return axes.Out(x, z);
         var edge = Polyline.Nearest(_rim ??= Rim(_shape), x, z).Distance / Scale;
         return Polygon.Contains(_shape.Outline, x, z) ? Math.Max(0, 1 - edge) : 1 + edge;
+    }
+
+    /// <summary>What a point's distance from the middle is multiplied by to read the rough edge, 1 for a straight one.</summary>
+    public double RoughAt(double x, double z)
+    {
+        if (Drawn.Rough is not { } rough) return 1;
+        var (drawnX, drawnZ, _) = ToDrawn(x, z);
+        return rough(drawnX, drawnZ);
     }
 
     /// <summary>Whether the area holds the point, its rim counted where <paramref name="edge"/> is true.</summary>
@@ -124,27 +139,45 @@ public sealed class MaskArea
         return this;
     }
 
-    /// <summary>The point of <see cref="Drawn"/> a point is the image of, and the turn that carries it back.</summary>
+    /// <summary>The area on a map repeated by <paramref name="fold"/>, one part standing for every copy of itself.</summary>
+    public MaskArea On(Fold fold)
+    {
+        if (_turn != Turn.None) return this;
+        var own = fold.Mode.Turns().Where(turn => IsBoard || IsCopy(Image(turn, fold.CentreX, fold.CentreZ))).ToList();
+        return own.Count == 0 ? this : new(_shape, Scale)
+        {
+            Rough = Rough, RunsBothWays = RunsBothWays, _flipped = _flipped, _own = own, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ,
+        };
+    }
+
+    private bool IsCopy(MaskArea image) => SameOutline(image)
+        || Line is { } line && image.Line is { } other && line.Points.Zip(other.Points.Reverse()).All(pair => Same(pair.First, pair.Second));
+
+    /// <summary>The point of <see cref="Drawn"/> that stands for a point, and the turn that carries it back.</summary>
     public (double X, double Z, Turn Turn) ToDrawn(double x, double z)
     {
-        if (_turn != Turn.None)
+        var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
+        var stands = (X: drawnX, Z: drawnZ, Turn: _turn);
+        foreach (var turn in Drawn._own)
         {
-            var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
-            return (drawnX, drawnZ, _turn);
+            var (imageX, imageZ) = turn.About(drawnX, drawnZ, _aboutX, _aboutZ);
+            if (Before((imageX, imageZ), (stands.X, stands.Z))) stands = (imageX, imageZ, turn.Inverse().Then(_turn));
         }
-        if (_folded.Order == 1) return (x, z, Turn.None);
-        var stands = _folded.Canonical(x, z);
-        if (Fold.SamePlace((x, z), stands)) return (x, z, Turn.None);
-        foreach (var turn in _folded.Mode.Turns())
-            if (turn.About(x, z, _aboutX, _aboutZ) is var image && Fold.SamePlace(image, stands)) return (image.X, image.Z, turn.Inverse());
-        throw new InvalidOperationException("An image of the point stands for it.");
+        return stands;
     }
+
+    /// <summary>Every place of <see cref="Drawn"/> a point stands at, one for an area that is no copy of itself.</summary>
+    public IReadOnlyList<(double X, double Z)> DrawnPlaces(double x, double z)
+    {
+        var (drawnX, drawnZ, _) = ToDrawn(x, z);
+        return [.. Drawn._own.Select(turn => turn.About(drawnX, drawnZ, _aboutX, _aboutZ)).Prepend((drawnX, drawnZ)).Distinct()];
+    }
+
+    private static bool Before((double X, double Z) one, (double X, double Z) other) =>
+        (Math.Round(one.Z, 6), Math.Round(one.X, 6)).CompareTo((Math.Round(other.Z, 6), Math.Round(other.X, 6))) < 0;
 
     /// <summary>Where a point of <see cref="Drawn"/> stands here.</summary>
     public (double X, double Z) FromDrawn(double x, double z, Turn turn) => turn.About(x, z, _aboutX, _aboutZ);
-
-    private static MaskArea FoldedBoard(Fold fold) =>
-        new(null, 1) { _folded = fold, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ };
 
     /// <summary>The square one <see cref="Scale"/> round an ellipse's centre, or another outline's bounds; null for a board.</summary>
     public Rectangle? Reach => _shape?.Axes is { } axes
@@ -162,11 +195,11 @@ public sealed class MaskArea
     public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, Fold fold)
     {
         var fanned = new List<MaskArea>();
-        foreach (var area in areas)
+        foreach (var area in areas.Select(area => area.On(fold)))
         {
             if (area.IsBoard)
             {
-                if (!fanned.Any(area.SameOutline)) fanned.Add(fold.Order > 1 ? FoldedBoard(fold) : area);
+                if (!fanned.Any(area.SameOutline)) fanned.Add(area);
                 continue;
             }
             var bothWays = area.Line is { } line && fold.RunsBack(line.Points);
@@ -187,7 +220,7 @@ public sealed class MaskArea
         IsBoard ? [0] : [.. Fanned([this], fold).Select(area => fold.Frames.Index().First(image => image.Item.Turn == area._turn).Index)];
 
     // This line marked as running both ways, standing where it stands and an image of what this one is an image of.
-    private MaskArea BothWays() => Standing(new(_shape, Scale) { RunsBothWays = true });
+    private MaskArea BothWays() => Standing(new(_shape, Scale) { RunsBothWays = true, Rough = Rough });
 
     private bool SameOutline(MaskArea other)
     {

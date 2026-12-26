@@ -37,8 +37,14 @@ internal sealed class AreaView
     /// measure.</summary>
     public double Blocks(int i) => E[i] * Area.Scale;
 
+    /// <summary>What the distance of column <paramref name="i"/> is multiplied by to read a rough edge.</summary>
+    public double Rough(int i) => Area.RoughAt(_xs[i], _zs[i]);
+
     /// <summary>Where a column stands in the drawn outline's frame.</summary>
     public (double X, double Z, Turn Turn) Drawn(int i) => Area.ToDrawn(_xs[i], _zs[i]);
+
+    /// <summary>Every place a column stands at in the drawn outline's frame, more than one where that is its own copy.</summary>
+    public IReadOnlyList<(double X, double Z)> DrawnPlaces(int i) => Area.DrawnPlaces(_xs[i], _zs[i]);
 
     public bool Is(params ShapeKind[] kinds) => !Area.IsBoard && Array.IndexOf(kinds, Area.Kind) >= 0;
 }

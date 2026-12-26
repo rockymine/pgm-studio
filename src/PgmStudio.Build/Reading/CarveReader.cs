@@ -51,7 +51,7 @@ public static class CarveReader
             Undulation = modifier.Undulation,
             MaxClimb = modifier.MaxClimb, LevelMouths = modifier.LevelMouths ?? false,
             Brush = modifier.Brush == CarveBrushes.Tube ? CarveBrush.Tube : CarveBrush.Boulder,
-            Ladder = modifier.Ladder ?? true, Dress = modifier.Dress ?? true, Seed = modifier.Seed,
+            Ladder = modifier.Ladder ?? true, Dress = modifier.Dress ?? true, Seed = modifier.Seed ?? 1,
         };
     }
 }

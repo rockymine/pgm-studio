@@ -3,9 +3,10 @@
 // moves and reshapes as one, and that every edit through the bridge is an undo step.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { mountSketchBridge } from "./_sketch-bridge-stub.js";
 import { newModifier, addArea, patchModifier, moveModifier, freshModifierId, areaPoints, withAreaPoints,
-         translateModifier, maskRings, isLineOp, LINE_WIDTH, MODIFIER_OPS }
+         translateModifier, maskRings, isLineOp, LINE_WIDTH, MODIFIER_OPS, SEEDED }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/relief/modifier-doc.js";
 import { ModifierController, opOfTool }
   from "../../src/PgmStudio.Client/wwwroot/js/studio/controllers/modifier-controller.js";
@@ -22,6 +23,23 @@ test("a traced outline is the new modifier's polygon mask, and another outline j
   const hill = newModifier([], "mound", SQUARE);
   assert.deepEqual(hill.mask, { areas: [{ type: "polygon", vertices: SQUARE }], mirror: true });
   assert.equal(addArea(hill, SQUARE).mask.areas.length, 2);
+});
+
+test("SEEDED is ModifierOps.Seeded, and only its operations start with a seed", () => {
+  const cs = readFileSync("src/PgmStudio.Vocabulary/Words/ModifierWords.cs", "utf8");
+  const word = Object.fromEntries([...cs.matchAll(/public const string (\w+) = "([^"]+)"/g)].map(([, name, value]) => [name, value]));
+  const seeded = cs.match(/Seeded = \[([^\]]+)\]/)[1].split(",").map(name => word[name.trim()]);
+  assert.deepEqual(SEEDED, seeded);
+  for (const { op } of MODIFIER_OPS) assert.equal("seed" in newModifier([], op, SQUARE), seeded.includes(op), op);
+});
+
+test("a fresh butte states a rough edge on every outline, which a reshape keeps", () => {
+  const butte = addArea(newModifier([], "butte", SQUARE), SQUARE);
+  for (const area of butte.mask.areas) assert.ok(area.rough.cell >= 2 && area.rough.share > 0 && area.rough.seed > 0);
+  assert.equal("rough" in newModifier([], "mound", SQUARE).mask.areas[0], false);
+  const rough = { cell: 8, share: 0.3, seed: 2 };
+  const round = { id: "b", op: "butte", mask: { areas: [{ type: "ellipse", center_x: 5, center_z: 5, radius: 3, rough }] } };
+  assert.deepEqual(withAreaPoints(round, 0, SQUARE).mask.areas[0], { type: "polygon", vertices: SQUARE, rough });
 });
 
 test("a fresh tunnel states that its ends stay under their roof", () => {
