@@ -96,7 +96,7 @@ public static class DebugTones
 
     /// <summary>The name and colour of a kind of piece, a family's colour where it has one.</summary>
     public static (string Label, string Color) KindOf(string kind) =>
-        (Words(kind), GroundKinds.TryGetValue(kind, out var ground) ? ground
+        (kind, GroundKinds.TryGetValue(kind, out var ground) ? ground
             : Families.TryGetValue(kind, out var family) ? family.Color : Hashed(kind));
 
     private static readonly Dictionary<string, string> GroundKinds = new()

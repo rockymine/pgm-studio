@@ -64,16 +64,37 @@ public static class RecordPicture
                     }
             }
 
-        var taken = new HashSet<string>(StringComparer.Ordinal);
         var colours = new Dictionary<string, int>(StringComparer.Ordinal);
         var legend = new List<BoardIsometric.LegendRow>();
         foreach (var (label, row) in counted.OrderByDescending(row => row.Value.Blocks).ThenBy(row => row.Key, StringComparer.Ordinal))
         {
-            var color = row.Color;
-            for (var again = 1; !taken.Add(color); again++) color = DebugTones.Hashed($"{label}/{again}");
-            colours[label] = int.Parse(color.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            colours[label] = Apart(label, row.Color, [.. legend.Select(above => above.Rgb)]);
             legend.Add(new BoardIsometric.LegendRow(label, colours[label], row.Blocks));
         }
         return (last.ToDictionary(block => block.Key, block => colours[block.Value]), legend);
     }
+
+    /// <summary>How far apart two rows' colours stand at least, as a distance in red, green and blue.</summary>
+    public const int Apartness = 40;
+
+    private const int Candidates = 200;
+
+    private static int Apart(string label, string color, IReadOnlyList<int> above)
+    {
+        var (best, farthest) = (0, -1.0);
+        for (var index = 0; index <= Candidates; index++)
+        {
+            var candidate = int.Parse((index == 0 ? color : DebugTones.Hashed($"{label}/{index}")).AsSpan(1),
+                NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            var nearest = above.Count == 0 ? double.MaxValue : above.Min(other => Distance(candidate, other));
+            if (nearest >= Apartness) return candidate;
+            if (nearest > farthest) (best, farthest) = (candidate, nearest);
+        }
+        return best;
+    }
+
+    private static double Distance(int one, int other) => new Vec3(Channel(one, 16) - Channel(other, 16),
+        Channel(one, 8) - Channel(other, 8), Channel(one, 0) - Channel(other, 0)).Length;
+
+    private static int Channel(int color, int shift) => (color >> shift) & 0xFF;
 }

@@ -64,4 +64,27 @@ public sealed class RecordPictureTests
         await Assert.That(legend.Select(row => row.Blocks)).IsEquivalentTo([5, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(legend.Select(row => row.Rgb).Distinct().Count()).IsEqualTo(2);
     }
+
+    [Test]
+    public async Task Rows_stand_apart_in_colour_where_the_names_alone_would_not()
+    {
+        IReadOnlyList<BuildStep> steps =
+            [Step(PieceKinds.Fluid, "leat", laid: At(0, 0, 2)), Step(PieceKinds.House, "barn", laid: At(1, 0, 1)), Step(PieceKinds.House, "spawn:0", laid: At(2, 0, 0))];
+
+        var colours = RecordPicture.Coloured(steps, RecordPicture.Piece).Legend.Select(row => row.Rgb).ToList();
+        var nearest = from one in Enumerable.Range(0, 3)
+                      from other in Enumerable.Range(0, one)
+                      select Math.Sqrt(new[] { 0, 8, 16 }.Sum(shift => Math.Pow(((colours[one] >> shift) & 0xFF) - ((colours[other] >> shift) & 0xFF), 2)));
+
+        await Assert.That(nearest.Min()).IsGreaterThanOrEqualTo(RecordPicture.Apartness);
+    }
+
+    [Test]
+    public async Task A_row_of_a_kind_is_named_by_the_word_the_question_takes()
+    {
+        IReadOnlyList<BuildStep> steps = [Step(PieceKinds.IronCube, "0:0", laid: At(0, 0, 0)), Step(PieceKinds.SpawnPoint, "0", laid: At(1, 0, 0))];
+
+        await Assert.That(RecordPicture.Coloured(steps, null).Legend.Select(row => row.Label))
+            .IsEquivalentTo([PieceKinds.IronCube, PieceKinds.SpawnPoint]);
+    }
 }
