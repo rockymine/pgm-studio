@@ -26,11 +26,14 @@ public static class PatternNoise
         }
     }
 
+    /// <summary>A hash as a value in [0, 1).</summary>
+    public static double Share(uint hash) => (hash & 0xFFFFFF) / (double)0x1000000;
+
     /// <summary>A hashed value in [0, 1) for a lattice point on the plan.</summary>
-    public static double Unit(int x, int z, uint seed) => (Hash(x, z, seed) & 0xFFFFFF) / (double)0x1000000;
+    public static double Unit(int x, int z, uint seed) => Share(Hash(x, z, seed));
 
     /// <summary>A hashed value in [0, 1) for a lattice point in a volume.</summary>
-    public static double Unit(int x, int y, int z, uint seed) => (Hash(x, y, z, seed) & 0xFFFFFF) / (double)0x1000000;
+    public static double Unit(int x, int y, int z, uint seed) => Share(Hash(x, y, z, seed));
 
     /// <summary>Smooth noise in [0, 1) over a volume.</summary>
     /// <param name="scale">Blocks between lattice points on the plan.</param>

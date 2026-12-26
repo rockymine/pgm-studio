@@ -15,11 +15,11 @@ public sealed class MaterialEntryTests
         First,
         new BandedMaterial(new BandStack([new(First, 2), new(Second, 3)], BandEnding.HandOver), Beyond: Last),
         new TeamTintedMaterial(159, First),
-        new VoronoiMaterial(7, 9, [new(First, 1), new(Second, 2), new(Last, 1)]),
-        new CellMaterial(7, 5, 80, 2, [First, Second, Last]),
-        new NoiseMaterial(7, 6, 2, [First, Second, Last]),
-        new TurbulenceMaterial(7, 6, 2, [First, Second, Last]),
-        new ElectricMaterial(7, 6, 2, [First, Second, Last]),
+        new VoronoiBands(7, 9, [new(First, 1), new(Second, 2), new(Last, 1)]),
+        new CellPalette(7, 5, 80, 2, [First, Second, Last]),
+        new PlainStops(7, 6, 2, [First, Second, Last]),
+        new TurbulenceStops(7, 6, 2, [First, Second, Last]),
+        new ElectricStops(7, 6, 2, [First, Second, Last]),
         new WallRunMaterial([new(First, 2), new(Second, 3)]),
         new WallDiagonalMaterial([new(First, 2), new(Second, 3)]),
         new CheckerMaterial(2, First, Second),
@@ -71,7 +71,7 @@ public sealed class MaterialEntryTests
     [Test]
     public async Task A_nested_entry_answers_as_it_would_alone()
     {
-        var nested = new CheckerMaterial(3, new NoiseMaterial(7, 6, 2, [First, Second]), Last);
+        var nested = new CheckerMaterial(3, new PlainStops(7, 6, 2, [First, Second]), Last);
         foreach (var position in Positions())
             await Assert.That(nested.Resolve(in position)).IsEqualTo(nested.Pick(in position)!.Resolve(in position));
     }

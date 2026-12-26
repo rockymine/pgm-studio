@@ -99,7 +99,7 @@ public sealed class FluidRecipeTests
 
         var beds = new Dictionary<string, TerrainMaterial>
         {
-            ["river"] = new VoronoiMaterial(1, 5,
+            ["river"] = new VoronoiBands(1, 5,
                 [new VoronoiBand(new SolidMaterial(Blocks.Gravel), 2), new VoronoiBand(new SolidMaterial(Blocks.Sand), 1)]),
         };
 

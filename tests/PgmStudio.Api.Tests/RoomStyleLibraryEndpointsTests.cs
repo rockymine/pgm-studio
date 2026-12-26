@@ -32,7 +32,7 @@ public sealed class RoomStyleLibraryEndpointsTests
     {
         var saved = await (await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest(
                 name, MaterialKind.Noise, TerrainThemeJson.Serialize(
-                    new NoiseMaterial(3, 2, 1, [new SolidMaterial(blockId), new SolidMaterial(otherId)])))))
+                    new PlainStops(3, 2, 1, [new SolidMaterial(blockId), new SolidMaterial(otherId)])))))
             .Content.ReadFromJsonAsync<StyleDto>();
         return saved!.Id;
     }

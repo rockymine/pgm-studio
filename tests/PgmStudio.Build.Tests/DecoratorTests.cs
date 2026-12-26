@@ -919,7 +919,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top, [new StrokeProp
         {
             Id = "p", Points = [[4, 20], [35, 20]], Radius = 3, Seed = 5,
-            Pave = new CellMaterial(5, 3, 100, 0,
+            Pave = new CellPalette(5, 3, 100, 0,
             [
                 new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Gravel), new SolidMaterial(Blocks.Stone),
             ]),
@@ -2696,7 +2696,7 @@ public sealed class DecoratorTests
             Props =
             [
                 new StrokeProp { Id = "p", Points = [[1, 2], [3, 4]], Radius = 4, Style = StrokeStyle.Rough, Seed = 5,
-                               Pave = new CellMaterial(5, 3, 100, 0, [new SolidMaterial(4), new SolidMaterial(13)]) },
+                               Pave = new CellPalette(5, 3, 100, 0, [new SolidMaterial(4), new SolidMaterial(13)]) },
                 new TreeProp { Id = "t", X = 5, Z = 6, Seed = 9, Style = new TreeStyle { Species = "birch", Height = 22 } },
                 new BoulderProp { Id = "b", X = 7, Z = 8, Seed = 11, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 4 } },
                 new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [8, 0], [8, 8]] }, Spec = new FloraSpec(Coverage: 0.9), Seed = 13 },
@@ -2723,7 +2723,7 @@ public sealed class DecoratorTests
     public async Task A_mirrored_pair_of_patterned_rocks_are_the_same_rock()
     {
         var (world, top) = Plateau(80, from: -40);
-        var rock = new CellMaterial(9, 3, 100, 0,
+        var rock = new CellPalette(9, 3, 100, 0,
             [new SolidMaterial(Blocks.Gravel), new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Sand)]);
         var tally = Decorator.Decorate(world, Context(top,
             [new BoulderProp { Id = "b", X = 12, Z = 9, Seed = 3, Style = new BoulderStyle { Size = 3, Rock = rock } }],
@@ -2775,7 +2775,7 @@ public sealed class DecoratorTests
             + "\"blocks\":[{\"id\":4,\"data\":0},{\"id\":13,\"data\":0}]}")!;
 
         await Assert.That(prop.Style).IsEqualTo(StrokeStyle.Solid);
-        await Assert.That(prop.Pave).IsEqualTo((TerrainMaterial)new CellMaterial(34, 3, 100, 0,
+        await Assert.That(prop.Pave).IsEqualTo((TerrainMaterial)new CellPalette(34, 3, 100, 0,
             [new SolidMaterial(4), new SolidMaterial(13)]));
 
         // A stroke of any other style spent only its first block, so that is the solid it becomes.

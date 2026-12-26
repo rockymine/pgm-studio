@@ -71,11 +71,11 @@ public static class MaterialRecipes
     public static TerrainMaterial Pattern(string pattern, string family) => pattern.ToLowerInvariant() switch
     {
         MaterialKind.Solid or "" => One(family),
-        MaterialKind.Voronoi    => new VoronoiMaterial(1, 9, [.. Family(family).Select(m => new VoronoiBand(m, 1))], Rise: 8),
-        MaterialKind.Cell       => new CellMaterial(2, 10, 55, 4, Family(family), Rise: 8),
-        MaterialKind.Noise      => new NoiseMaterial(3, 14, 3, Family(family), Rise: 8),
-        MaterialKind.Turbulence => new TurbulenceMaterial(4, 14, 3, Family(family), Rise: 8),
-        MaterialKind.Electric   => new ElectricMaterial(5, 16, 3, Family(family), Rise: 8),
+        MaterialKind.Voronoi    => new VoronoiBands(1, 9, [.. Family(family).Select(m => new VoronoiBand(m, 1))], Rise: 8),
+        MaterialKind.Cell       => new CellPalette(2, 10, 55, 4, Family(family), Rise: 8),
+        MaterialKind.Noise      => new PlainStops(3, 14, 3, Family(family), Rise: 8),
+        MaterialKind.Turbulence => new TurbulenceStops(4, 14, 3, Family(family), Rise: 8),
+        MaterialKind.Electric   => new ElectricStops(5, 16, 3, Family(family), Rise: 8),
         _ => throw new ArgumentException(
             $"no pattern '{pattern}' — have: {string.Join(", ", AreaPatterns)}"),
     };

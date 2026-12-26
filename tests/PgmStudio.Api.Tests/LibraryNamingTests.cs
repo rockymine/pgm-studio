@@ -75,7 +75,7 @@ public sealed class LibraryNamingTests
 
         // One name is one row of its kind: another kind may carry it.
         var pattern = await client.PostAsJsonAsync("/api/styles", new StyleSaveRequest("Frost night", MaterialKind.Noise,
-            TerrainThemeJson.Serialize(new NoiseMaterial(3, 2, 1, [new SolidMaterial(80), new SolidMaterial(79)]))));
+            TerrainThemeJson.Serialize(new PlainStops(3, 2, 1, [new SolidMaterial(80), new SolidMaterial(79)]))));
         await Assert.That(pattern.StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 

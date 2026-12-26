@@ -90,7 +90,7 @@ public sealed class CliffAngleTests
         var graded = Graded(BandEnding.Hold,
             new Band(new SolidMaterial(Grass), 18),
             new Band(new SolidMaterial(Stone), 72));
-        var scattered = new CellMaterial(1, 8, 40, 4, [graded, new SolidMaterial(Sand)]);
+        var scattered = new CellPalette(1, 8, 40, 4, [graded, new SolidMaterial(Sand)]);
 
         await Assert.That(Materials.CliffAngle(scattered)).IsEqualTo(18);
     }

@@ -245,7 +245,7 @@ public sealed class ThemeLibraryEndpointsTests
 
     /// <summary>A field of two blocks — the smallest thing that is a pattern rather than a block.</summary>
     private static TerrainMaterial Field(int one, int other)
-        => new NoiseMaterial(3, 2, 1, [new SolidMaterial(one), new SolidMaterial(other)]);
+        => new PlainStops(3, 2, 1, [new SolidMaterial(one), new SolidMaterial(other)]);
 
     [Test]
     public async Task A_single_block_is_not_saved_as_a_pattern()

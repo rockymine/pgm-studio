@@ -25,36 +25,16 @@ namespace PgmStudio.Build.Paint;
 /// <summary>One stripe of a <see cref="WallRunMaterial"/>: a material and how many arc cells it runs along the wall.</summary>
 public readonly record struct WallStripe(TerrainMaterial Material, int Length);
 
-/// <summary>One band of a <see cref="VoronoiMaterial"/>: a material and how many blocks inward from the cell
-/// boundary it runs. The last band's depth is ignored — it takes whatever is left of the cell.
-///
-/// <para><b>Deliberately not a <see cref="Band"/>, though it carries the same pair.</b> A
-/// <see cref="BandStack"/> is read along an integer step and states only where its bands run out; this is read
-/// along the <em>continuous</em> Worley <c>F2 − F1</c> gap, and its last band claims the remainder rather than
-/// repeating or handing over. Sharing the element without the traversal would put one name on two rules, which
-/// is the failure the stack was extracted to stop — so the resemblance is in the words and not in the
-/// reading.</para></summary>
+/// <summary>One band of a <see cref="VoronoiBands"/>, counted inward from the seam.</summary>
+/// <param name="Material">What the band lays.</param>
+/// <param name="Depth">Its width in the field; the last band takes the rest.</param>
 public readonly record struct VoronoiBand(TerrainMaterial Material, int Depth);
 
-/// <summary>
-/// A voronoi area pattern: the footprint is tiled by a jittered grid of period <paramref name="CellSize"/>,
-/// one deterministic seed point per grid cell, and every block belongs to the region whose seed point is nearest —
-/// straight-edged convex cells roughly <paramref name="CellSize"/> across. Pure per cell (nearest two of the 3×3
-/// grid-cell neighbourhood), no global precompute.
-///
-/// <para><paramref name="Bands"/> is a <b>ramp measured inward from the cell boundary</b>, not a set of fills to
-/// pick between. Band 0 sits on the boundary itself, so it draws the grid — one connected network of lines, which
-/// is what makes the pattern read as cells at all. Each later band is a concentric ring further in, and the last
-/// takes the middle. A cell too small to reach a band simply never shows it, so small cells come out filled by
-/// whichever band they did reach — the ramp gives size a meaning instead of making every cell look alike.</para>
-///
-/// <para>Depth is the Worley <c>F2 − F1</c> gap: zero where two sites are equidistant, growing towards the
-/// middle. Its contours are hyperbolic rather than straight, so the inner bands round off the cell's corners
-/// while the outline stays sharp — a stone whose edges have been worn.</para>
-/// </summary>
-public sealed record VoronoiMaterial(uint Seed, int CellSize, IReadOnlyList<VoronoiBand> Bands, int Rise = 0)
-    : TerrainMaterial
+/// <summary>Bands laid inward from the seams of a <see cref="VoronoiField"/>, the first on the seam and the last in the middle.</summary>
+public sealed record VoronoiBands(uint Seed, int CellSize, IReadOnlyList<VoronoiBand> Bands, int Rise = 0) : TerrainMaterial
 {
+    private VoronoiField Field => new(Seed, CellSize, Rise);
+
     /// <inheritdoc/>
     public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("bands", Bands, band => band.Material);
 
@@ -65,7 +45,7 @@ public sealed record VoronoiMaterial(uint Seed, int CellSize, IReadOnlyList<Voro
     public override TerrainMaterial? Pick(in BucketContext ctx)
     {
         if (Bands is not { Count: > 0 }) return null;
-        double depth = Gap(in ctx), edge = 0;
+        double depth = Field.At(ctx.Sample.X, ctx.Y, ctx.Sample.Z), edge = 0;
         for (var i = 0; i < Bands.Count - 1; i++)
         {
             edge += Math.Max(1, Bands[i].Depth);
@@ -74,45 +54,19 @@ public sealed record VoronoiMaterial(uint Seed, int CellSize, IReadOnlyList<Voro
         return Bands[^1].Material;
     }
 
-    // How far the cell reaches past this block: the Worley F2 − F1 gap, over the plane or over the volume.
-    private double Gap(in BucketContext ctx)
-    {
-        var (sx, sz) = ctx.Sample;
-        if (Rise <= 0)
-        {
-            var (flatNear, flatFar, _, _) = Voronoi.NearestTwo(sx, sz, Seed, CellSize);
-            return flatFar - flatNear;
-        }
-        var (near, far, _, _, _) = Voronoi.NearestTwo(sx, ctx.Y, sz, Seed, CellSize, Rise);
-        return far - near;
-    }
+    /// <inheritdoc/>
+    public bool Equals(VoronoiBands? other) =>
+        other is not null && Field == other.Field && Bands.SequenceEqual(other.Bands);
 
-    // Bands by value — the generated equality would compare the list by reference (see BandedMaterial).
-    public bool Equals(VoronoiMaterial? other)
-        => other is not null && Seed == other.Seed && CellSize == other.CellSize && Rise == other.Rise
-        && Bands.SequenceEqual(other.Bands);
-
-    public override int GetHashCode() => HashCode.Combine(Seed, CellSize, Rise, MaterialHash.Of(Bands));
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Field, MaterialHash.Of(Bands));
 }
 
-/// <summary>
-/// A cell area pattern: the same jittered-grid regions a <see cref="VoronoiMaterial"/> is built from, but
-/// each whole region takes one material from <paramref name="Palette"/> and the sampled position is warped before
-/// the region is looked up. Where voronoi draws a diagram — a grid of lines with the cells reading off it — this
-/// draws a <b>fabric</b>: flat patches of colour, any two of which may meet.
-///
-/// <para><paramref name="Jitter"/> (0–100%) is how far a site may sit from the middle of its grid cell: at 0 the
-/// regions are the grid squares, at 100 they are shards. <paramref name="Warp"/> is how many blocks the boundary
-/// wanders, and it is what separates a cell from a voronoi — a straight-edged diagram becomes organic patches
-/// once the lookup position is displaced by a noise field of its own.</para>
-/// </summary>
-public sealed record CellMaterial(uint Seed, int CellSize, int Jitter, int Warp,
+/// <summary>One material for each cell of a <see cref="CellField"/>, drawn from a palette.</summary>
+public sealed record CellPalette(uint Seed, int CellSize, int Jitter, int Warp,
     IReadOnlyList<TerrainMaterial> Palette, int Rise = 0) : TerrainMaterial
 {
-    // Independent hash streams for the three warp axes, so the displacement is a direction rather than a diagonal.
-    private const uint WarpX = 0x68BC21EBu;
-    private const uint WarpZ = 0x02E5BE93u;
-    private const uint WarpY = 0x1B56C4E9u;
+    private CellField Field => new(Seed, CellSize, Jitter, Warp, Rise);
 
     /// <inheritdoc/>
     public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("palette", Palette, stated => stated);
@@ -121,166 +75,92 @@ public sealed record CellMaterial(uint Seed, int CellSize, int Jitter, int Warp,
     public override Sampling? Sampled() => new("cellSize", CellSize, Rise);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx)
-    {
-        if (Palette is not { Count: > 0 }) return null;
-        var region = Rise > 0 ? VolumeRegion(in ctx) : PlaneRegion(in ctx);
-        return Palette[(int)(region % (uint)Palette.Count)];
-    }
+    public override TerrainMaterial? Pick(in BucketContext ctx) => Palette is not { Count: > 0 } ? null
+        : Palette[(int)(Field.Draw(ctx.Sample.X, ctx.Y, ctx.Sample.Z) % (uint)Palette.Count)];
 
-    private uint PlaneRegion(in BucketContext ctx)
-    {
-        var (sx, sz) = ctx.Sample;
-        int x = sx, z = sz;
-        if (Warp > 0)
-        {
-            int period = Math.Max(2, CellSize);
-            x += Displace(PatternNoise.Value(sx, sz, Seed ^ WarpX, period));
-            z += Displace(PatternNoise.Value(sx, sz, Seed ^ WarpZ, period));
-        }
-        var (gx, gz) = Voronoi.NearestSite(x, z, Seed, CellSize, Spread);
-        return PatternNoise.Hash(gx, gz, Seed);
-    }
+    /// <inheritdoc/>
+    public bool Equals(CellPalette? other) =>
+        other is not null && Field == other.Field && Palette.SequenceEqual(other.Palette);
 
-    private uint VolumeRegion(in BucketContext ctx)
-    {
-        var (sx, sz) = ctx.Sample;
-        int x = sx, y = ctx.Y, z = sz;
-        if (Warp > 0)
-        {
-            int period = Math.Max(2, CellSize), lift = Math.Max(2, Rise);
-            x += Displace(PatternNoise.Value(sx, ctx.Y, sz, Seed ^ WarpX, period, lift));
-            y += Displace(PatternNoise.Value(sx, ctx.Y, sz, Seed ^ WarpY, period, lift));
-            z += Displace(PatternNoise.Value(sx, ctx.Y, sz, Seed ^ WarpZ, period, lift));
-        }
-        var (gx, gy, gz) = Voronoi.NearestSite(x, y, z, Seed, CellSize, Rise, Spread);
-        return PatternNoise.Hash(gx, gy, gz, Seed);
-    }
-
-    private double Spread => Math.Clamp(Jitter, 0, 100) / 100.0;
-
-    private int Displace(double unit) => (int)Math.Round((unit - 0.5) * 2 * Warp);
-
-    public bool Equals(CellMaterial? other)
-        => other is not null && Seed == other.Seed && CellSize == other.CellSize && Jitter == other.Jitter
-        && Warp == other.Warp && Rise == other.Rise && Palette.SequenceEqual(other.Palette);
-
-    public override int GetHashCode()
-        => HashCode.Combine(Seed, CellSize, Jitter, Warp, Rise, MaterialHash.Of(Palette));
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Field, MaterialHash.Of(Palette));
 }
 
-/// <summary>What the patterns of a fractal field state, each cutting it into as many bands as it has stops.</summary>
-internal interface IFieldPattern
+/// <summary>Materials along a <see cref="NoiseField"/>, each taking an equal span of its values.</summary>
+internal readonly record struct NoiseStops(NoiseField Field, IReadOnlyList<TerrainMaterial> Stops)
 {
-    /// <summary>The field's seed.</summary>
-    uint Seed { get; }
+    /// <summary>The stop whose span the noise reads in, or null without stops.</summary>
+    public TerrainMaterial? Pick(in BucketContext ctx) => Stops is not { Count: > 0 } ? null
+        : Stops[Math.Clamp((int)(Field.At(ctx.Sample.X, ctx.Y, ctx.Sample.Z) * Stops.Count), 0, Stops.Count - 1)];
 
-    /// <summary>The width of one patch in blocks.</summary>
-    int Scale { get; }
+    /// <summary>Whether two state the same, their stops by value.</summary>
+    public bool Equals(NoiseStops other) => Field == other.Field && Stops.SequenceEqual(other.Stops);
 
-    /// <summary>How many layers of finer detail are added.</summary>
-    int Octaves { get; }
-
-    /// <summary>The materials from the lowest value to the highest.</summary>
-    IReadOnlyList<TerrainMaterial> Stops { get; }
-
-    /// <summary>The courses a patch climbs, or zero.</summary>
-    int Rise { get; }
+    /// <inheritdoc/>
+    public override int GetHashCode() => HashCode.Combine(Field, MaterialHash.Of(Stops));
 }
 
-/// <summary>What the three fractal patterns share.</summary>
-internal static class FieldPattern
+/// <summary>Stops along plain noise: rounded patches that fade into one another.</summary>
+public sealed record PlainStops(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0) : TerrainMaterial
 {
-    /// <summary>The stop whose band the field reads in, each octave bent by <paramref name="shape"/>.</summary>
-    public static TerrainMaterial? Pick(IFieldPattern pattern, in BucketContext ctx, PatternNoise.NoiseShape shape)
-    {
-        if (pattern.Stops is not { Count: > 0 } stops) return null;
-        var (x, z) = ctx.Sample;
-        var value = PatternNoise.Field(x, ctx.Y, z, pattern.Seed, pattern.Scale, pattern.Rise, pattern.Octaves, shape);
-        return stops[Math.Clamp((int)(value * stops.Count), 0, stops.Count - 1)];
-    }
+    private NoiseStops Along => new(new NoiseField(Seed, Scale, Octaves, PatternNoise.NoiseShape.Plain, Rise), Stops);
 
-    /// <summary>The entries of a fractal pattern.</summary>
-    public static IReadOnlyList<MaterialEntry> Entries(IFieldPattern pattern) =>
-        MaterialEntry.Listed("stops", pattern.Stops, stop => stop);
+    /// <inheritdoc/>
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("stops", Stops, stop => stop);
 
-    /// <summary>How a fractal pattern samples.</summary>
-    public static Sampling Sampled(IFieldPattern pattern) => new("scale", pattern.Scale, pattern.Rise);
+    /// <inheritdoc/>
+    public override Sampling? Sampled() => new("scale", Scale, Rise);
 
-    /// <summary>Whether two patterns of one kind state the same, their stops by value.</summary>
-    public static bool Same(IFieldPattern one, IFieldPattern? other) =>
-        other is not null && (one.Seed, one.Scale, one.Octaves, one.Rise) == (other.Seed, other.Scale, other.Octaves, other.Rise)
-        && one.Stops.SequenceEqual(other.Stops);
+    /// <inheritdoc/>
+    public override TerrainMaterial? Pick(in BucketContext ctx) => Along.Pick(in ctx);
 
-    /// <summary>The hash that goes with <see cref="Same"/>.</summary>
-    public static int Hash(IFieldPattern pattern) =>
-        HashCode.Combine(pattern.Seed, pattern.Scale, pattern.Octaves, pattern.Rise, MaterialHash.Of(pattern.Stops));
+    /// <inheritdoc/>
+    public bool Equals(PlainStops? other) => Along.Equals(other?.Along);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Along.GetHashCode();
 }
 
-/// <summary>The plain fractal field: cloudy, rounded regions that fade into one another. The base every other
-/// field pattern is a bend of.</summary>
-public sealed record NoiseMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : TerrainMaterial, IFieldPattern
+/// <summary>Stops along noise that creases in the middle: marbled bands.</summary>
+public sealed record TurbulenceStops(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0) : TerrainMaterial
 {
-    /// <inheritdoc/>
-    public override IReadOnlyList<MaterialEntry> Entries() => FieldPattern.Entries(this);
+    private NoiseStops Along => new(new NoiseField(Seed, Scale, Octaves, PatternNoise.NoiseShape.Billow, Rise), Stops);
 
     /// <inheritdoc/>
-    public override Sampling? Sampled() => FieldPattern.Sampled(this);
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("stops", Stops, stop => stop);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) =>
-        FieldPattern.Pick(this, in ctx, PatternNoise.NoiseShape.Plain);
+    public override Sampling? Sampled() => new("scale", Scale, Rise);
 
     /// <inheritdoc/>
-    public bool Equals(NoiseMaterial? other) => FieldPattern.Same(this, other);
+    public override TerrainMaterial? Pick(in BucketContext ctx) => Along.Pick(in ctx);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => FieldPattern.Hash(this);
+    public bool Equals(TurbulenceStops? other) => Along.Equals(other?.Along);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Along.GetHashCode();
 }
 
-/// <summary>The field folded at every zero crossing, so it creases instead of fading: billowed, marbled bands
-/// that swirl round one another. The same stops as a noise ramp, laid out like smoke rather than cloud.</summary>
-public sealed record TurbulenceMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : TerrainMaterial, IFieldPattern
+/// <summary>Stops along noise sharpened into thin, branching veins.</summary>
+public sealed record ElectricStops(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0) : TerrainMaterial
 {
-    /// <inheritdoc/>
-    public override IReadOnlyList<MaterialEntry> Entries() => FieldPattern.Entries(this);
+    private NoiseStops Along => new(new NoiseField(Seed, Scale, Octaves, PatternNoise.NoiseShape.Ridge, Rise), Stops);
 
     /// <inheritdoc/>
-    public override Sampling? Sampled() => FieldPattern.Sampled(this);
+    public override IReadOnlyList<MaterialEntry> Entries() => MaterialEntry.Listed("stops", Stops, stop => stop);
 
     /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) =>
-        FieldPattern.Pick(this, in ctx, PatternNoise.NoiseShape.Billow);
+    public override Sampling? Sampled() => new("scale", Scale, Rise);
 
     /// <inheritdoc/>
-    public bool Equals(TurbulenceMaterial? other) => FieldPattern.Same(this, other);
+    public override TerrainMaterial? Pick(in BucketContext ctx) => Along.Pick(in ctx);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => FieldPattern.Hash(this);
-}
-
-/// <summary>The fold inverted and sharpened, so the crossings become thin branching filaments and everything
-/// else falls away from them — veins through a body rather than bands across one.</summary>
-public sealed record ElectricMaterial(uint Seed, int Scale, int Octaves, IReadOnlyList<TerrainMaterial> Stops, int Rise = 0)
-    : TerrainMaterial, IFieldPattern
-{
-    /// <inheritdoc/>
-    public override IReadOnlyList<MaterialEntry> Entries() => FieldPattern.Entries(this);
+    public bool Equals(ElectricStops? other) => Along.Equals(other?.Along);
 
     /// <inheritdoc/>
-    public override Sampling? Sampled() => FieldPattern.Sampled(this);
-
-    /// <inheritdoc/>
-    public override TerrainMaterial? Pick(in BucketContext ctx) =>
-        FieldPattern.Pick(this, in ctx, PatternNoise.NoiseShape.Ridge);
-
-    /// <inheritdoc/>
-    public bool Equals(ElectricMaterial? other) => FieldPattern.Same(this, other);
-
-    /// <inheritdoc/>
-    public override int GetHashCode() => FieldPattern.Hash(this);
+    public override int GetHashCode() => Along.GetHashCode();
 }
 
 /// <summary>

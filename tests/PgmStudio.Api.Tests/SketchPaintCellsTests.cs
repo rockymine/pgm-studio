@@ -125,7 +125,7 @@ public sealed class SketchPaintCellsTests
     {
         var pattern = TerrainTheme.Default.Surface with
         {
-            Material = new CellMaterial(7, 3, 100, 0, [new SolidMaterial(Grass), new SolidMaterial(Sandstone)]),
+            Material = new CellPalette(7, 3, 100, 0, [new SolidMaterial(Grass), new SolidMaterial(Sandstone)]),
         };
         var themes = new Dictionary<string, JsonElement>
         {

@@ -9,7 +9,7 @@ public sealed class PatternNamesTests
 {
     [Test]
     public async Task A_field_names_its_blocks_then_its_kind()
-        => await Assert.That(PatternNames.Describe(new NoiseMaterial(7, 2, 1,
+        => await Assert.That(PatternNames.Describe(new PlainStops(7, 2, 1,
                 [new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Stone, 5), new SolidMaterial(Blocks.Cobblestone)])))
             .IsEqualTo("cobblestone-andesite-noise");
 
@@ -21,7 +21,7 @@ public sealed class PatternNamesTests
 
     [Test]
     public async Task Past_three_blocks_a_name_says_mix()
-        => await Assert.That(PatternNames.Describe(new CellMaterial(1, 3, 1, 1,
+        => await Assert.That(PatternNames.Describe(new CellPalette(1, 3, 1, 1,
                 [new SolidMaterial(98), new SolidMaterial(1, 6), new SolidMaterial(1, 5), new SolidMaterial(1)])))
             .IsEqualTo("stone-bricks-polished-andesite-andesite-mix-cells");
 }
