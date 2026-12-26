@@ -196,7 +196,7 @@ public sealed record WoolUpdateRequest(
     [property: JsonPropertyName("wool_room_region")] string? WoolRoomRegion = null);
 
 /// <summary>A wool monument; an absent field takes the default on add, stays on change.</summary>
-/// <param name="Team">The team id; a second one for a team is <c>RQ5</c>.</param>
+/// <param name="Team">Team id; a team's second on this wool is <c>RQ5</c>.</param>
 /// <param name="Location">The block the wool is placed in; <c>null</c> clears it.</param>
 /// <param name="MonumentRegion">Its region id; <c>null</c> or empty clears it.</param>
 public sealed record MonumentWriteRequest(
