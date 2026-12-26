@@ -315,7 +315,7 @@ public partial class SketchDressingInspector
     }
 
     private bool Undrawn => !editingSelection
-        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind == PieceKinds.Flora && prop?["outline"] is null);
+        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Flora or PieceKinds.Fluid && prop?["outline"] is null);
 
     /// <summary>Ask the pass whether it takes the prop as it now stands, one request at a time: the answer's refusal
     /// is what the inspector shows. The request runs the real pass and a dragged slider changes the prop faster than
