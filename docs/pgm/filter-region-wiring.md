@@ -133,7 +133,7 @@ for confirmation.
 
 **Suggest + confirm, never silent.** Detect a signal → propose the wiring → author confirms,
 adjusts, or declines. The C3/C4 editors reject only **dangling references** (a child filter/region
-that doesn't exist); "sense" (event/region/intent fit) is a **soft warning**, not a block.
+that doesn't exist); "sense" (event/region/intent fit) is a **soft complaint**, not a block.
 
 ## For B1
 

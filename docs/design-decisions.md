@@ -107,7 +107,7 @@ answered.
 - *History:* the gate was spawn/wool-only for one release, held open deliberately because whether a
   destroy goal *should* be required reachable the way a wool is was a gameplay question the corpus and
   the code could not answer. The author answered it (2026-08-16): an unreachable goal is a match nobody
-  can finish, so it refuses — a hard 409, not a warning.
+  can finish, so it refuses — a hard 409, not a complaint.
 - *What is judged:* not the goal's own column — a destroyable and a core float a few blocks above the
   terrain by design — but the nearest navigable ground around its centre (the snap radius in `LabelAt`),
   which is the approach ground an attacker actually needs.

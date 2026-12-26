@@ -63,9 +63,9 @@ the world the first time (the finish, `POST …/sketch/finish`, which rasterizes
 map to `progress=configure`), and saves the export — the world ZIP with its `map.xml`. A board built from a plan
 carries the plan's game settings, so its export needs nothing from Configure. What stops the map, and what the
 build left out of it, sits behind **one button** in the bar — *Download blocked* or *Save blocked* with the number
-of rules beside it, or *Left out* and *Warnings* where nothing stops it — which opens the findings as a list of
+of rules beside it, or *Left out* and *Complaints* where nothing stops it — which opens the findings as a list of
 rules (`ProblemList`, `docs/client/ui-conventions.md`): the download's refusal, the save's refusal or the
-warnings a landed save carried, the board's play rules, and the declines the 3-D build raised. **The play rules
+complaints a landed save carried, the board's play rules, and the declines the 3-D build raised. **The play rules
 are `GET /map/{slug}/findings`**, read on opening and again a moment after a save lands or a piece is placed,
 moved or deleted, so a board whose sides no walk joins says so while it is being drawn. The export refuses on the
 same reading (every refusal is in `GET /api/rules`), so a refusal among them already reads *Download blocked* before
@@ -1990,7 +1990,7 @@ stack and sends no `step`. The step is a view, not an edit: it is not saved and 
 modifier or a deleted one that leaves it past the end returns it to the whole stack, and leaving Terraform does the
 same. So does an edit to a modifier the step does not reach — a new one traced, an outline added, a number
 changed — since it would change nothing on show; an edit at or before the step keeps it. Short of the last step
-the strip is drawn in the warning colour, and **Show all** returns it to
+the strip is drawn in the complaint colour, and **Show all** returns it to
 the whole stack.
 
 **What the stack built is on the board as a shaded height map under contours**, on by default in this phase
@@ -2224,7 +2224,7 @@ the finish stamped where a room stands.
 **The paint rules are a list in the sidebar, under the groups, and the picked one is the inspector.** The list
 (`SketchPaintRuleList`) holds the board's `paint[]` in the order a column meets them, each row a rule's name with
 the same tools a modifier row carries — *Move up*, *Move down* and the eye that switches it — shown on hover or when
-picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the warning colour *claims
+picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the complaint colour *claims
 none* and *claims none: an earlier rule wins* where it meets ground a rule above it lays; hovering a row tints its
 columns on the canvas. *+* adds a rule at the end and opens it, and how a column reads the list is the section's help, behind
 the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading. Picking a rule closes any group or shape and opens the rule's inspector
@@ -2809,7 +2809,7 @@ names one keeps it. With a prop selected on a board of more than one layer, the 
 the list's own layers and writes the pick as `layer` through the same `updateProp` patch every other knob takes. Unlike
 the other knobs it is not carried into the next placement's starting values, because the next prop takes the
 active layer. The field offers every layer and filters none: one with no ground under the prop is declined
-`DR-LAYER` by the pass, which is what `POST …/sketch/dressing` and the export's warnings report.
+`DR-LAYER` by the pass, which is what `POST …/sketch/dressing` and the export's complaints report.
 
 **A prop on another layer is drawn dimmed.** `dressing-render.js` draws a prop whose `layer` is not the active
 one at `OFF_LAYER_ALPHA` of its strength, fill, outline and route alike, so a gallery-floor tree and the roof

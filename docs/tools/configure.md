@@ -46,7 +46,7 @@ world export is about to stamp, which is the plan's statement to make.
 **An edit reaches the studio within seconds, and never over someone else's.** A phase body patches its slice on
 the working intent and marks it dirty; the wizard re-PUTs the whole object three seconds after the last edit, and
 whenever a step or a phase is left, and the editor bar's state reads Saved · Saving… · Unsaved. A save that lands
-with warnings — `RQ3` naming a field the studio kept nowhere among them — says so in a notice over the wizard,
+with complaints — `RQ3` naming a field the studio kept nowhere among them — says so in a notice over the wizard,
 in the studio's own sentences, rather than reading only as Saved. The intent is read
 with its revision and written with it as `If-Match` (`DocumentSave`, the same writer the Plan and Sketch tools
 use), so a tab holding an intent someone else has saved over since is refused `RQ13` rather than writing its older

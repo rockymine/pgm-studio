@@ -148,7 +148,7 @@ operation named a response header. Both are published now by an operation proces
 is `allOf` the answer the route names plus the optional `warnings`, and every 2xx names `Pgm-Warnings` —
 which puts one fact in one place rather than a field on a hundred records that no handler fills. **198
 answers carry the key and 262 name the header.** The client reads it in one place too, `ServerWarnings`
-beside `ServerRefusal`, and every document save (`DocumentSave`) takes its warnings from it rather than
+beside `ServerRefusal`, and every document save (`DocumentSave`) takes its complaints from it rather than
 picking the key out of the body by hand.
 
 **And a field says what it is, not only what type it is.** The schema publishes the docstrings the records

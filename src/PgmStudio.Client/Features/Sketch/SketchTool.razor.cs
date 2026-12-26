@@ -1217,7 +1217,7 @@ public partial class SketchTool
 
     private string ProblemsLabel => StoppedWord
         ?? (problems.Any(p => p.Kind == ProblemKind.LeftOut) ? "Left out"
-            : problems.All(p => p.Kind == ProblemKind.Report) ? "Reports" : "Warnings");
+            : problems.All(p => p.Kind == ProblemKind.Report) ? "Reports" : "Complaints");
 
     /// <summary>The refusal's own sentence where it named no finding, which the list has no row for; the
     /// counts are the button's badge and the list itself.</summary>
