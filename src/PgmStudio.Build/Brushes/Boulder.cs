@@ -6,7 +6,7 @@ namespace PgmStudio.Build.Brushes;
 
 /// <summary>One ball of a boulder.</summary>
 /// <param name="Size">Blocks across.</param>
-/// <param name="Share">How far its corners move, as a share of its size: 0 a clean ball.</param>
+/// <param name="Share">How far its corners move, as a share of its size.</param>
 /// <param name="Stretch">Its width, height and length as shares of its size.</param>
 /// <param name="Offset">Where its centre stands from the rock's anchor.</param>
 public readonly record struct BoulderPart(double Size, double Share = 0.25, Vec3? Stretch = null, Vec3 Offset = default);

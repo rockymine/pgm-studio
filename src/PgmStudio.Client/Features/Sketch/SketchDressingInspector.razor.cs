@@ -229,8 +229,6 @@ public partial class SketchDressingInspector
     }
 
     // ── boulders ───────────────────────────────────────────────────────────────
-    /// <summary>A boulder's recipe is its shape, size, rock and moss, tuned here and pulled into the registry
-    /// the way a tuned tree is.</summary>
     private double? sizeDraft, widthDraft, heightShareDraft, roughShareDraft;
 
     private JsonObject BoulderRecipe => WornRecipe is { } held && held["kind"]?.GetValue<string>() == PieceKinds.Boulder

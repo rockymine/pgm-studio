@@ -20,7 +20,7 @@ public static class BoulderShapes
             Offset = part.Offset.Scaled(new Vec3(1, proportion.Height, 1)),
         })];
 
-    /// <summary>The parts of a boulder reaching <paramref name="size"/> blocks from the anchor on the ground course, each as rough as <paramref name="share"/>.</summary>
+    /// <summary>The parts of a boulder reaching <paramref name="size"/> blocks from the anchor, each as rough as <paramref name="share"/>.</summary>
     public static IReadOnlyList<BoulderPart> Of(BoulderForm form, double size, uint seed, double share) => form switch
     {
         BoulderForm.Outcrop =>

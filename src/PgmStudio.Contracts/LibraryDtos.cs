@@ -425,7 +425,7 @@ public sealed record BoulderStyleDetail(
 /// <param name="Rock">Its material as JSON, any kind a terrain style may be.</param>
 /// <param name="Width">Its width as a share of the form's own, 0.25 to 1.</param>
 /// <param name="Height">Its height as a share of the form's own, 0.25 to 3.</param>
-/// <param name="Rough">How rough it is, by its <c>share</c> alone, 0 to 0.5; absent, as rough as its form.</param>
+/// <param name="Rough">A <c>share</c> alone, 0 to 0.5; absent, as rough as its form.</param>
 public record BoulderStyleSaveRequest(
     string Name,
     [property: WordSet(typeof(BoulderForms))] string Form,
