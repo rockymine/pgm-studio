@@ -33,7 +33,7 @@
 
     private string? Pending => health?.Deploy switch
     {
-        { } said when said.Contains(" failed: ") => "a newer version failed to start",
+        { } said when said.Contains(" failed: ") => "a newer version failed",
         { } said when said.Contains(" waits: ") => "a newer version is waiting",
         _ => null,
     };
