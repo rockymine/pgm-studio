@@ -98,7 +98,7 @@ internal sealed class ComplaintChannel : IOperationProcessor
     {
         Schema = new JsonSchema { Type = JsonObjectType.String },
         Description =
-            "Present only when the answer carries warnings: the count, then each rule id once, or "
+            "Present only when the answer carries complaints: the count, then each rule id once, or "
             + "its name joined by hyphens where it has none (\"3 DR-TREE RQ3 ice-together\"). It is what a caller reads where the body cannot hold the key — a world "
             + "zip, a rendered map.xml — and a cheap read where it can.",
     };

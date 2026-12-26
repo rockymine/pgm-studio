@@ -239,14 +239,14 @@ try {
 
   checks.section("a control point is put down with a click and laid round from its rail");
   await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
-  await pick("Markers", "Capture point");
+  await pick("Markers", "Control point");
   const hill = at(20.5, 20.5);
   await page.mouse.click(hill.x, hill.y);
   await settled(page);
   const points = await byKind("controlPoint");
   checks.add("the point is stored with its image, a 7-block square", points.length === 2
     && points.every(point => point.maxX - point.minX === 7 && point.shape === "square"), JSON.stringify(points));
-  checks.add("and the rail names it", /capture point/i.test(await pickedTitle()), await pickedTitle());
+  checks.add("and the rail names it", /control point/i.test(await pickedTitle()), await pickedTitle());
   await page.locator(".workspace-inspector button:has-text('disc')").first().click();
   await settled(page);
   const round = await until(() => byKind("controlPoint"), found => found.every(point => point.shape === "disc"));

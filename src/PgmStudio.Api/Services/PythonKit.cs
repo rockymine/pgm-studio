@@ -609,7 +609,7 @@ public static class PythonKit
                     answer = json.loads(raw) if raw else None
                     if isinstance(answer, dict) and answer.get("warnings") and not self.quiet:
                         for finding in answer["warnings"]:
-                            print(f"warning {finding.get('rule', '')}: {finding.get('message', '')}", file=sys.stderr)
+                            print(f"complaint {finding.get('rule', '')}: {finding.get('message', '')}", file=sys.stderr)
                     return answer
                 if media.startswith("text/") or "xml" in media:
                     return raw.decode()

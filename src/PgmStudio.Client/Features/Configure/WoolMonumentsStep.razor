@@ -15,7 +15,7 @@
           <i data-lucide="scan-search"></i> Find all wool monuments
         </Button>
         <div class="panel-list panel-list--separated">
-          @if (wools.Count == 0) { <EmptyState>No wools yet. Confirm them in the Objectives step first.</EmptyState> }
+          @if (wools.Count == 0) { <EmptyState>No wools yet. Confirm them in the Goals step first.</EmptyState> }
           @foreach (var w in wools)
           {
             var have = Capturers(w).Count(t => MonumentFor(w, t.Id) is not null);
@@ -42,7 +42,7 @@
         <Section @key="sel.Color">
           <DetailHeader Icon="@PointIcon" IconTint="@W.Hex(sel.Color)" Label="@($"{W.Name(sel.Color)} wool monuments")" />
           <div class="section-body">
-            <Readout>@(string.IsNullOrEmpty(sel.Owner) ? "Captured by every team but its own. Set its team in the Objectives step." : $"Captured by every team but {TeamName(sel.Owner)}.")</Readout>
+            <Readout>@(string.IsNullOrEmpty(sel.Owner) ? "Captured by every team but its own. Set its team in the Goals step." : $"Captured by every team but {TeamName(sel.Owner)}.")</Readout>
             @foreach (var cap in Capturers(sel))
             {
               var m = MonumentFor(sel, cap.Id);

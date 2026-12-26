@@ -120,18 +120,18 @@ public partial class ImportPhase : IAsyncDisposable
     private string FindingExplanation(string key) => key switch
     {
         "islands"   => "Separate areas of ground found in the world. Stray ones are excluded in the World phase.",
-        "wool"      => "Wool already placed in the world, grouped by colour. The Wools phase turns them into objectives.",
+        "wool"      => "Wool already placed in the world, grouped by colour. The Wools phase turns them into goals.",
         "monuments" => "Places a captured wool is likely placed, found from the blocks around them. The Wools phase confirms them.",
         "resources" => "Ore and other resource blocks in the ground, by type.",
         "chests"    => $"Chests in the world, holding {chestItems} item stacks in total.",
-        "spawners"  => "Mob and wool spawners in the world. Wool spawners can supply objectives.",
+        "spawners"  => "Mob and wool spawners in the world. Wool spawners can supply goals.",
         _ => "",
     };
 
     // What each phase does, in a sentence — leads with the studio's automation so the card sells the help.
     private static string PlanBlurb(string phaseId) => phaseId switch
     {
-        "info"   => "Name the map and credit its authors. Version, gamemode and objective are set automatically.",
+        "info"   => "Name the map and credit its authors. Version, gamemode and goal text are set automatically.",
         "world"  => "Confirm the detected islands and symmetry. The symmetry suggests how many teams to create.",
         "teams"  => "Set up one team's islands, spawn and protection. Every other team gets a symmetry copy.",
         "build"  => "Set the build ceiling and mark where players can build over the void. Island ground is already buildable.",

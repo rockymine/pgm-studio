@@ -79,7 +79,7 @@ the **Clear** beside the sidebar's *Filters* heading drops them all. The sidebar
 | **Gamemode** | `?gamemode=ctw\|dtm\|dtc\|none` (repeated) | maps played for any one of the ticked gamemodes, each shown by PGM's own full name for it (`Gamemode.java`: *Destroy the Monument*, *Control the Point*), `none` — *No gamemode* — for a map with none |
 | **Sort** | `?sort=name\|author\|progress` | the order; absent is last changed |
 
-**A map's gamemodes are read off its objectives, never off its `<gamemode>` label.** Its wools, shown
+**A map's gamemodes are read off its goals, never off its `<gamemode>` label.** Its wools, shown
 destroyables, cores, control points and kill-paying scores each name a mode. A sketch map's destroyables and
 cores have no block volume until its world is built, so the ones its intent states count as well, and a DTM or
 DTC board is listed as one from the moment it states its goals.
@@ -158,7 +158,7 @@ The visible label is deliberately decoupled from the concept the code is built o
 | **Configure** | **authoring** — `MapIntent`, the intent model, `../pgm/new-map-authoring.md` | `/maps/{slug}/configure` |
 | **Sketch** | sketch | `/maps/{slug}/sketch` |
 | **Pattern** | **style** — `StyleDto`, `LibraryKinds.Styles` | `/library/styles` |
-| **Palette** | **theme** — `TerrainTheme`, `../tools/sketch.md` (Palette) | `/library/themes`, the sketch's `theme` phase |
+| **Theme** | **theme** — `TerrainTheme`, `../tools/sketch.md` (Theme) | `/library/themes`, the sketch's `theme` phase |
 | **Terraform** | **modifiers** — `../tools/sketch.md` | the sketch's terraform phase |
 | **Decoration** | **dressing** — `../tools/sketch.md` (Decoration) | the sketch's `dressing` phase |
 
@@ -244,5 +244,5 @@ dimmed page and a pick close it. Nothing scrolls sideways at any width.
 
 A finished sketch does not leave its tool to be handed over: **Download** — an icon in the editor bar's command
 group, beside Undo and Redo — builds the world and saves the export where the author is (`docs/tools/sketch.md`).
-Configure is reached from the map's row, from the progress switcher, or from the Problems popover when the export is
+Configure is reached from the map's row, from the progress switcher, or from the checks popover when the export is
 refused for something only Configure states.

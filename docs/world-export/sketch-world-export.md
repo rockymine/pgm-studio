@@ -43,8 +43,8 @@ The **ground** comes first: every drawn shape, the rooms stating a height, the m
 enclosures, as bedrock and stone.
 
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
-iron cubes, the defence chests and entrance lines, the build-region outline, the goals with their sky markers, the
-capture points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
+iron cubes, the defence chests and entrance lines, the build-zone outline, the goals with their sky markers, the
+control points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
 each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
 dressing places, the snow a theme states, the observer platform and the soil under all of it.
 
@@ -312,7 +312,7 @@ the plate after it was laid is heard there, and so is a goal whose ground is too
 none is laid there.
 
 **A core takes no plate** (the author's ruling). A core is won by digging under it until its lava leaks, so
-bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `height`/`leak`
+bedrock at a fixed depth would be a floor laid across the goal's own rules: the dig a `height`/`leak`
 pair asks for is bounded by the terrain the board has, not by a slab the stamper put there. The chest below
 is a core's all the same.
 
@@ -534,7 +534,7 @@ complaint names the fix: a smaller room, or the edge of the zone moved out.
 column of the structure there is at least its height of air before whatever stands below.
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
 complaint of the criterion `goal raised as stated`. A goal the block rules keep from being broken, as over void outside every
-build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
+build zone, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it, and so are plants and snow layers. A vine, a sign or a ladder is not. A goal meant to rest lower switches its
 `floatCheck` off.
 
@@ -699,7 +699,7 @@ flag's banner box are the smallest box holding every course the build laid of th
 asked through `Standing`), and a wool monument's location is the cell over its `pedestal`. The pad box is the capture
 box's lowest course, and a control point's skirt is laid under the pad's own columns after the pad.
 
-**The sky marker sits on the middle of every goal.** A wool box in the goal's colour, or white over a capture point, at the
+**The sky marker sits on the middle of every goal.** A wool box in the goal's colour, or white over a control point, at the
 fixed course over the build ceiling. It is 3 high, 3 wide along an odd side of the goal and 4 along an even one
 (`MarkerSeat.Over`), so the markers of a mirrored board are images of each other.
 

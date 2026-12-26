@@ -186,7 +186,7 @@ public static class TerrainThemeScope
         foreach (var ((layer, theme), (shapes, cells, x, z, ids)) in
                  groups.OrderByDescending(e => e.Value.Shapes).ThenBy(e => e.Key.Layer, StringComparer.Ordinal))
             findings.Add(new Finding(SketchRules.ThemeShowsOnlyItsEdge,
-                $"{Wording.Count(shapes, "shape", "shapes")} on layer '{layer}' use palette '{theme}' and none of "
+                $"{Wording.Count(shapes, "shape", "shapes")} on layer '{layer}' use theme '{theme}' and none of "
                 + $"their {Wording.Count(cells, "column", "columns")} has ground on all 8 sides, first at ({x}, {z})"
                 + (ids.Count > 0
                     ? $", including {Wording.Ids(ids)}"

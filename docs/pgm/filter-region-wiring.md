@@ -11,7 +11,7 @@ the **wiring relationship** and the **template catalog**. It does not restate:
 ## The relationship
 
 A region with rules of its own is a **zone**, and every zone the studio writes — a spawn's protection, a wool
-room, the build region's void rule and a zone an author states — goes through one writer (`zones.md`).
+room, the build zone's void rule and a zone an author states — goes through one writer (`zones.md`).
 
 A region is **inert geometry**. Behavior comes from an **apply-rule**: `region × event → filter`
 (plus optional actions `kit`/`lend_kit`/`velocity`/`message`). Events: `enter`, `leave`, `use`,
@@ -58,7 +58,7 @@ round and keeps an abstention; `deny` denies only where its child allows and abs
 `any(all(<vegetation>, void), not(void))`, lets leaves and logs through over the void and refuses obsidian, so a
 monument or a core whose columns carry no mark cannot be broken; and since lava flowing is a place, the place side
 refuses every void column the lava would run into, so the core cannot leak either. A floating goal needs its
-columns marked at y=0 — block 36 if nothing should show — or a build region over them, as Fungi Grove's
+columns marked at y=0 — block 36 if nothing should show — or a build zone over them, as Fungi Grove's
 `under core` rectangles are. A wool is not affected: its monument is decided last, by the wool module.
 
 **`Editability` reads the same pass at two grains.** The zone grid answers for a column — whether anybody may
@@ -109,7 +109,7 @@ the supply in a wool room is for the team attacking it. The rule is written as a
 expression rather than a named filter — it is a two-term composition used once per team, and at the
 apply is where a reader of the XML looks for it.
 
-Template 1 is the canonical *suggest + confirm* flow: detect the positive build regions, propose
+Template 1 is the canonical *suggest + confirm* flow: detect the positive build zones, propose
 "auto-group and apply the void filter to the complement?", let the author confirm/adjust/decline.
 
 **Placing and breaking are one attribute short of one rule, and the difference matters.** `block` names both
@@ -133,7 +133,7 @@ for confirmation.
 
 **Suggest + confirm, never silent.** Detect a signal → propose the wiring → author confirms,
 adjusts, or declines. The C3/C4 editors reject only **dangling references** (a child filter/region
-that doesn't exist); "sense" (event/region/intent fit) is a **soft warning**, not a block.
+that doesn't exist); "sense" (event/region/intent fit) is a **soft complaint**, not a block.
 
 ## For B1
 

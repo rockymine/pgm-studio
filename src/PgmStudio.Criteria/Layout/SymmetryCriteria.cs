@@ -20,7 +20,7 @@ public static class SymmetryCriteria
 
     /// <summary>Every column of a monument, a core, a capture point, a flag or a score box has a copy.</summary>
     public static readonly Criterion GoalMirrored = Criterion.Complaint("goal mirrored", CriteriaGroups.Layout,
-        "Every column of a monument, a core, a capture point, a flag or a score box has a copy at its image.", Subject.EachOf(Goals),
+        "Every column of a monument, a core, a control point, a flag or a score box has a copy at its image.", Subject.EachOf(Goals),
         new MeasureAsked(MeasureName.Extent, MeasureWay.Count, MeasureValue.Count, MeasuredPlaces.Copy), Limit.Most(nameof(GoalColumns), GoalColumns, MeasureUnit.Columns)) with
         {
             Fix = "Move it or its partner onto the image. Where the middle of the map is a block edge, a goal on it needs an even side and an anchor one block before that edge. A wool's monument in a spawn moves with that spawn.",

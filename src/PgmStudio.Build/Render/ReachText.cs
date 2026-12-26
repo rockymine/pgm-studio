@@ -18,7 +18,7 @@ public static class ReachText
         };
 
         if (read.Unreached.Count == 0)
-            lines.Add("not at all: no patch without a spawn or an objective on it.");
+            lines.Add("not at all: no patch without a spawn or a goal on it.");
         else
         {
             lines.Add($"not at all: {read.Unreached.Count} patch(es) of standing ground no player can get to. None of this is "
@@ -30,7 +30,7 @@ public static class ReachText
         if (read.Held.Count > 0)
         {
             lines.Add("");
-            lines.Add($"not at all, with a spawn or an objective on it: {read.Held.Sum(held => held.Patch.Cells)} places on {read.Held.Count} patch(es).");
+            lines.Add($"not at all, with a spawn or a goal on it: {read.Held.Sum(held => held.Patch.Cells)} places on {read.Held.Count} patch(es).");
             lines.Add(Heading);
             lines.AddRange(read.Held.Select(held => $"{Line(held.Patch)}  {string.Join(", ", held.Labels)}"));
         }

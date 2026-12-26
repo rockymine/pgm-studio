@@ -100,7 +100,7 @@ internal static class RegionReadings
 
     internal static IEnumerable<Reading>? ZoneWidth(Space space, Subject subject, Other? against, int broken) =>
         StatedZones.Across(space) is { Count: > 0 } zones ? zones.Select(zone => Stated(space, zone.Area.Id, zone.Across, zone.Area.Columns(),
-            $"{(zone.Water ? "water lane" : "build region")} '{zone.Area.Id}' is {zone.Across} blocks across its shorter side")) : null;
+            $"{(zone.Water ? "water lane" : "build zone")} '{zone.Area.Id}' is {zone.Across} blocks across its shorter side")) : null;
 
     internal static IEnumerable<Reading>? PastTheLand(Space space, Subject subject, Other? against, int broken) =>
         ZoneOverhang.Of(space) is { Count: > 0 } zones ? zones.Select(zone => new Reading(Value: zone.Blocks,

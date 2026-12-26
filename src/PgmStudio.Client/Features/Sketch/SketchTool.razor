@@ -27,7 +27,7 @@
             </button>
             @if (popOpen)
             {
-              <div class="problems-pop" role="dialog" aria-label="This map's problems">
+              <div class="problems-pop" role="dialog" aria-label="This map's checks">
                 <ProblemList Problems="problems" Only="popOnly" OpenFirst Actions="ConfigureActions">
                   <Head>
                     <div class="section-header section-header--ruled">
@@ -70,7 +70,7 @@
         <NavButton Icon="pencil-ruler" Title="Draw" Active="@DrawActive" OnClick="GoDraw"
                    Steps="@move.Steps" CurrentStep="@move.Step" OnStep="move.OnStep" />
         <NavButton Icon="mountain" Title="Terraform" Active="@ReliefActive" OnClick="GoRelief" />
-        <NavButton Icon="palette" Title="Palette" Active="@ThemeActive" OnClick="GoTheme" />
+        <NavButton Icon="palette" Title="Theme" Active="@ThemeActive" OnClick="GoTheme" />
         <NavButton Icon="trees" Title="Decoration" Active="@DressingActive" OnClick="GoDressing" />
         <NavButton Icon="eye" Title="Review" Active="@ReviewActive" OnClick="GoReview"
                    Steps="@move.Steps" CurrentStep="@move.Step" OnStep="move.OnStep" />
@@ -199,7 +199,7 @@
             {
               <button type="button" class="problems-btn problems-btn--warn canvas-problems"
                       @onclick="() => TogglePop(ProblemKind.LeftOut)">
-                <i data-lucide="triangle-alert"></i>@isoNotBuilt.Count left out
+                <i data-lucide="triangle-alert"></i>@isoNotBuilt.Count declined
               </button>
             }
             @if (editNote is not null)

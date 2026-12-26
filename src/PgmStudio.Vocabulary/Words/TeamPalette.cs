@@ -10,7 +10,7 @@ public static class TeamPalette
         "dark aqua", "dark green", "dark red", "dark blue", "gray", "dark gray", "white", "black",
     ];
 
-    /// <summary>The first <paramref name="n"/> palette colours (clamped to the palette length).</summary>
+    /// <summary>The first <paramref name="n"/> theme colours (clamped to the theme length).</summary>
     public static IReadOnlyList<string> Take(int n) => Order.Take(Math.Clamp(n, 0, Order.Count)).ToList();
 
     /// <summary>Display name for a colour ("dark red" → "Dark Red").</summary>

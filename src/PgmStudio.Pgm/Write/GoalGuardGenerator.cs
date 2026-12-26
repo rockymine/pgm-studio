@@ -12,7 +12,7 @@ public static class GoalGuardGenerator
 {
     /// <summary>The region holding every guarded box, and the stem of each box's own id.</summary>
     public const string RegionId = "unbreakable";
-    private const string Message = "You may not edit an objective!";
+    private const string Message = "You may not edit a goal!";
 
     /// <summary>Writes one rule over the guarded boxes, or none where the map's own rule already forbids every edit.</summary>
     public static void Apply(Dict doc, MapIntent intent, Standing? standing = null)

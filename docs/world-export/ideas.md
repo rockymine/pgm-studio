@@ -19,7 +19,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   its orbit, turned, so it is identical per team by construction. A prop whose
   orbit images overlap — a boulder sitting on or within a radius of the mirror line — is stamped twice into the
   same cells, and the two copies fuse into one shape that is neither's: it reads as a lump, and on a `rot_180` map
-  it is exactly where the centre objective usually sits. Three answers: refuse a representative whose prop bounds
+  it is exactly where the centre goal usually sits. Three answers: refuse a representative whose prop bounds
   cross the axis, place one prop *on* the axis built symmetric in its own frame, or merge the images and accept the
   fused mass as intended. Cheap to detect (the prop's own bounds against the axis) and to test, since the fairness
   check that counts unmirrored cover cells exists.
@@ -30,7 +30,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   own ground. Open: a **density cap per region kind** — a lane takes far less than a
   backfield — so restraint is a control rather than an afterthought; a corridor-width guard for the props that are
   not buildings, so no tree or boulder narrows a corridor below its minimum; and no gameplay-affecting prop inside
-  a build region. The terrain half of the same question is a ruling, not a measurement, and takes the shape of a
+  a build zone. The terrain half of the same question is a ruling, not a measurement, and takes the shape of a
   named rule on one measure rather than a single score: `slopes` and `walk` read the step tiers a threshold
   would be set against, and the measure not yet taken is the **detour factor between key places** — it
   reads ≈1 only on ground that is genuinely flat, and the walk prices a climb.

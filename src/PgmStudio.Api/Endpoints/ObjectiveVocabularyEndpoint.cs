@@ -6,7 +6,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Api.Endpoints;
 
 /// <summary>Answers the destroyable designs, wool dyes, capture modes and defaults a map may state.</summary>
-[Operation(Area.Studio, "List the objective designs, dyes and options a map may state")]
+[Operation(Area.Studio, "List the goal designs, dyes and options a map may state")]
 public sealed class ObjectiveVocabularyEndpoint : EndpointWithoutRequest<ObjectiveVocabularyDto>
 {
     public override void Configure() { Get("/objectives/vocabulary"); }

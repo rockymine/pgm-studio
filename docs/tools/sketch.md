@@ -8,22 +8,22 @@ geometry — a plan states rectangles on a coarse grid, and everything finer tha
 
 It is also one of the two tools a map can be started in. Opened empty it is a drawing surface and nothing
 more: a sketch alone produces geometry and states no intent, so a map begun here has no teams, no spawns and
-no objective until Configure gives it one. Opened on a map stored from a compiled plan, it receives the compiled
+no goal until Configure gives it one. Opened on a map stored from a compiled plan, it receives the compiled
 layout — the plan's abutting same-height pieces already fused into single polygons — and refines it.
 
 The route is `/maps/{slug}/sketch`. Six phases sit on the rail in the order the work is done: **Identity**,
-**Draw**, **Terraform**, **Palette**, **Decoration** and **Review** — and, at the rail's foot and outside Back and
+**Draw**, **Terraform**, **Theme**, **Decoration** and **Review** — and, at the rail's foot and outside Back and
 Next, one that is not a step in making the board: **History**, its changes. This
-document names them as the app does; the code calls Identity the Info phase, Terraform the Relief phase, Palette
+document names them as the app does; the code calls Identity the Info phase, Terraform the Relief phase, Theme
 the Theme phase, and Decoration the Dressing phase. Identity states what the
 board is and is its own body; Review is the board as a player sees it, with the author's notes on it, in two
 steps: Cameras, on the canvas, and Notes, a body of its own. The
 other phases share the one live canvas, which stays mounted while Identity or Notes is up so the
 drawing state and the zoom survive the trip. Draw has three steps, Places, Ground and Layout, on that one canvas, and Places is an admin's only. Terraform,
-Palette, Decoration and History have no steps: each swaps what the columns hold and which overlays the overlay bar offers, and the canvas is reused as it stands.
+Theme, Decoration and History have no steps: each swaps what the columns hold and which overlays the overlay bar offers, and the canvas is reused as it stands.
 
 **The address says where the author is.** It carries the phase by the rail's word — `identity`, `draw`, `terraform`,
-`palette`, `decoration`, `review`, `history` — and its step by the rail's (`?phase=draw&step=layout`), and is
+`theme`, `decoration`, `review`, `history` — and its step by the rail's (`?phase=draw&step=layout`), and is
 rewritten in place as the author moves, so a reload or a shared link opens there; a step the caller does not have,
 Places for anyone but an admin, opens on the phase's first step they do.
 
@@ -31,8 +31,8 @@ What a drive reads back about the board is not a phase: it is `GET /map/{slug}/r
 read (*The report*, under the API).
 
 **Each phase owns its state, in one of two shapes.** A phase whose truth is on the canvas — Terraform,
-Decoration and Palette — takes one snapshot the bridge announces (`OnRelief`, `OnDressing`, `OnThemes`) and hands
-it, with the bridge handle, to its list and its inspector, which write back through the handle. The Palette
+Decoration and Theme — takes one snapshot the bridge announces (`OnRelief`, `OnDressing`, `OnThemes`) and hands
+it, with the bridge handle, to its list and its inspector, which write back through the handle. The Theme
 snapshot is one value, `SketchThemes`: the registry and each theme's document, the map default, which shape
 carries which theme, where each copy came from, the room shells and the biome, announced on every change of any
 of them and on a load and a step taken back alike. A phase whose truth is the server's loads it itself: Identity
@@ -48,7 +48,7 @@ progress switcher, whose menu opens the map's Configure where it holds one. **Th
 open phase takes the accent and its steps hang under it on a thread, one dot each, the current one filled; a
 step is opened from there, and Back and Next walk them. The round control on the rail's edge folds it to its
 glyphs and the open phase's dots, with each name on hover; it opens unfolded, and the fold is remembered in the
-browser. At the right the bar carries the save state, the *View only* tag and the Problems button, then one group of icon buttons
+browser. At the right the bar carries the save state, the *View only* tag and the checks button, then one group of icon buttons
 — **Undo**, **Redo**, **Download** — a divider, and Back and Next, which is the only filled button and names where
 it goes: the step after this one, or the phase after the last step (*Next: Ground*, *Next: Terraform*); on
 Review's last step it is the finish, *Build & open Configure*, and History draws neither Back nor Next. A visitor
@@ -58,20 +58,20 @@ not drawn and the foot's middle is a button naming the phase and step, which ope
 groups on the board is not in the bar: the sidebar's *Shapes* list, each group with its shapes under it, is that count. The tool saves
 continuously — every change schedules a debounced write 800 ms later, and Ctrl+S flushes it at
 once. The save state reads *Saving…* while an edit waits for that write and *Saved* once every edit has landed;
-in Identity it is the identity's own save, and a refused save leaves it to the Problems button's *Save blocked*. The finished map leaves by **Download** (an icon-only button titled *Download map*, which pulses while it builds) on every phase: it flushes the layout, builds
+in Identity it is the identity's own save, and a refused save leaves it to the checks button's *Save blocked*. The finished map leaves by **Download** (an icon-only button titled *Download map*, which pulses while it builds) on every phase: it flushes the layout, builds
 the world the first time (the finish, `POST …/sketch/finish`, which rasterizes the layout and moves the
 map to `progress=configure`), and saves the export — the world ZIP with its `map.xml`. A board built from a plan
 carries the plan's game settings, so its export needs nothing from Configure. What stops the map, and what the
 build left out of it, sits behind **one button** in the bar — *Download blocked* or *Save blocked* with the number
-of rules beside it, or *Left out* and *Warnings* where nothing stops it — which opens the findings as a list of
+of rules beside it, or *Declined* and *Complaints* where nothing stops it — which opens the findings as a list of
 rules (`ProblemList`, `docs/client/ui-conventions.md`): the download's refusal, the save's refusal or the
-warnings a landed save carried, the board's play rules, and the declines the 3-D build raised. **The play rules
+complaints a landed save carried, the board's play rules, and the declines the 3-D build raised. **The play rules
 are `GET /map/{slug}/findings`**, read on opening and again a moment after a save lands or a piece is placed,
 moved or deleted, so a board whose sides no walk joins says so while it is being drawn. The export refuses on the
 same reading (every refusal is in `GET /api/rules`), so a refusal among them already reads *Download blocked* before
 Download is pressed. A refused download opens the list. Where the export refused, each of its rules but the
-play rules carries **Open Configure**, which is where a hand-drawn board's teams, spawns and objectives are
-stated; a play rule is answered on the drawing. In the 3-D preview the declines are a *N left out* button in the overlay bar, opening
+play rules carries **Open Configure**, which is where a hand-drawn board's teams, spawns and goals are
+stated; a play rule is answered on the drawing. In the 3-D preview the declines are a *N declined* button in the overlay bar, opening
 the same list on that kind. Building the export costs the server a world, so **Download** needs an account on
 the whitelist and is greyed for anyone else (`docs/access.md`). The phases run in order, Draw's *Next* going on
 to Terraform. A draft that was never drawn on is discarded on the way out. A caller who may not change the map
@@ -79,7 +79,7 @@ sees every phase read-only: the canvas pans, selects and measures and changes no
 are greyed, and nothing is saved or discarded (`docs/client/ui-conventions.md`). The bridge enforces it below the
 greying: every handle verb that edits the document is refused while the page is read-only (`docs/client/canvas-interaction.md` §6).
 
-**Override and export downloads the map though its rules refuse it.** Where a download was refused, the problem
+**Override and export downloads the map though its rules refuse it.** Where a download was refused, the check
 list offers it beside *Open Configure*, and it asks `GET …/export?override=true`. That writes the world and its
 `map.xml` as far as anything can be written, each refusal riding on the export as a complaint behind one `EX10`
 naming the rules that refused. A board too large to build (`SK2`), a dressing document that does not parse and an
@@ -100,7 +100,7 @@ old islands unless the author confirmed it. The connectivity reads walk the buil
 **A tab writes only what was drawn in it, and only over the board it read.** It holds the `ETag` the layout
 was read at and states it as `If-Match` on every save, so where the stored board has moved on since — an agent
 driving the API, a second tab — the save is refused `RQ13` at 409 rather than writing the older board back over
-the newer (the held revision, the serialised saves and the refusal's sentence are `DocumentSave`). The Problems button then says so, no further save is sent until the page is reloaded, and **Download**
+the newer (the held revision, the serialised saves and the refusal's sentence are `DocumentSave`). The checks button then says so, no further save is sent until the page is reloaded, and **Download**
 stops rather than build a board that is not the one on screen. A flush with no edit behind it — entering Review,
 leaving the tool — sends nothing at all. What a layer states and the canvas has no control for, its `thing` and `seat`, is
 held as it was read and written back with the layer, and the sketch's `things` with it, so a thing an API caller
@@ -241,7 +241,7 @@ the marked shape's own footprint rather than what survives the layer's set algeb
 symmetry fan with its group, so a marked shape on a mirrored group keeps its images clear too.
 
 **A shape says what paints it at one of two grains, and never both.** `theme` names the layout's registry
-and is ground: five buckets whose choice is made per column by whether that column is an edge — a rim on the
+and is ground: five parts whose choice is made per column by whether that column is an edge — a rim on the
 lip, a wall down the riser, a surface over the middle. `material` states one `TerrainMaterial` and is what
 the shape is **made of**: one material over every course the shape adds, no rim, no wall, no surface depth. Which to reach for
 follows from the shape rather than from taste. Ground with a middle to it takes a theme; a thing with no
@@ -901,7 +901,7 @@ The flat entry plate stays the drawn layer's ground.
 **The first of an enclosure's shapes that states its paint paints the parts layer.** Its `theme` or `material`
 reaches every cell of the enclosure's layers (`Enclosure.ThingCells`): the floor, the fill, the bedrock ring, the
 passages, the treads, the cheek walls and the faces over a lower roof, on every image, and with none stated the
-map default does. The hall's lining is that theme's `wall` bucket: the innermost ring of
+map default does. The hall's lining is that theme's `wall` part: the innermost ring of
 the fill takes it from the bottom to the roof's underside, and a team band in it is a `banded` wall on the
 `height` axis. The ground over the roof, the lips with it, is the
 drawn layer's and is painted as that layer is, whatever height the enclosing shape states, and it is ground to the
@@ -1116,7 +1116,7 @@ already holds *stone*, and the gap between a gallery and the deck over it is air
 band resolver — which runs bedrock at the bottom and surface at the top of a column — would fill the layer
 out of existence.
 
-**A placement names the layer it rests on.** An objective, a spawn, a room, a prop and a structure — an approach
+**A placement names the layer it rests on.** A goal, a spawn, a room, a prop and a structure — an approach
 wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
 board's ground, the tops of everything that is not a thing. A prop naming a layer the board has no ground on
 is declined rather than seated on the top (`DR-LAYER`), and any other placement naming one takes the board's
@@ -1481,7 +1481,7 @@ What becomes of those columns once the map is exported — the layer scheme the 
 
 **Selection is a ladder of three rungs, and exactly one of them is on screen.** A plain click picks the unit
 the phase states: a group in Draw, because a landmass is what moves; a modifier in Terraform, through its mask;
-a shape in Palette, because a theme is assigned to one shape or to everything a group holds. A
+a shape in Theme, because a theme is assigned to one shape or to everything a group holds. A
 **double-click goes one rung down** — from a group to the member under the cursor, from a shape to that
 shape's points — and `Escape` comes back up one, so the two are the same gesture reversed. `Enter` is the
 keyboard's way down, where the double-click is the pointer's.
@@ -1518,7 +1518,7 @@ inspector** (`SketchLayerInspector`): what it holds, its name, its base y, its u
 layer** at the foot, where every inspector deletes, absent on the last layer since a board always stands on one;
 picking a shape or a group, on the canvas or in the Shapes list under the layers, takes the inspector back.
 Whatever is placed lands on the active layer — a placement takes it unless it already names one — so an author is
-never asked twice which layer something belongs to. The Palette phase's swatch strip is canvas chrome for the
+never asked twice which layer something belongs to. The Theme phase's swatch strip is canvas chrome for the
 board's themes and floats above the dock.
 
 **A phase offers the overlays it can use, and switches on the ones it works with.** The overlay bar is not a
@@ -1526,7 +1526,7 @@ fixed six: a phase shows the layer it works on and the layer it works against, a
 a fact another shown layer already carries is not offered at all. Draw and Terraform keep the shapes, the mirror,
 the chunk grid, the blocks and the contours; Draw offers the contours off, for the heights a shape builds while
 it is being placed, and Terraform leads with them, because the paint has not run yet and the contours are the only
-view of what is being stated. Palette and Decoration open with **Blocks and
+view of what is being stated. Theme and Decoration open with **Blocks and
 Shapes on** — the paint is what they act on and the outlines say what carries it — and offer no contour chip,
 because the painted ground already carries the height. Snap is in none of them: it changes what a drag does
 rather than what is drawn, so it sits in the dock beside the shape tools, in Draw, the one phase that drags a
@@ -1543,18 +1543,18 @@ The corner readout is for what is being drawn or measured right now; what the se
 selection.
 
 **The map's destroyables and cores show as markers**, in the colours the plan places them in. The sketch draws
-the ground and owns no objective, so they arrive from the map's intent as positions and nothing else — no
+the ground and owns no goal, so they arrive from the map's intent as positions and nothing else — no
 name, no handle, nothing to select. An author refining the ground can see what it has to carry; Configure is
 where one is edited.
 
 **Undo takes back only what the phase in view edited.** Each phase that edits the layout keeps its own stack of
 steps, sixty deep, and the editor bar's Undo and Redo — and `Ctrl`/`⌘`+`Z`, `Ctrl`/`⌘`+`Shift`+`Z` (or `Ctrl`+`Y`)
-— walk the open phase's stack and no other: a shape drawn in Draw is not taken back from Palette, where Undo is
-greyed until Palette has a step of its own. The host tells the bridge the phase on every switch (`setPhase`).
+— walk the open phase's stack and no other: a shape drawn in Draw is not taken back from Theme, where Undo is
+greyed until Theme has a step of its own. The host tells the bridge the phase on every switch (`setPhase`).
 
 **The layout is cut into slices, each owned by the phase that edits it** (`bridge/sketch-undo.js`). Draw owns the
 layers — every shape and group as drawn, the play pieces Layout places and the room ground they bring — and the
-intent a piece write changes. Palette owns the finish (the registry, where each theme came from, the map default,
+intent a piece write changes. Theme owns the finish (the registry, where each theme came from, the map default,
 the room shells, the biome and the paint rules) and each shape's `theme`. Terraform owns the modifier stack and
 each shape's `relief_scope`, which its Shapes list sets. Decoration owns the dressing. Identity takes no undo: it
 holds words and simple choices, the symmetry among them, so a setup edit is no step and no step restores the
@@ -1578,13 +1578,13 @@ a turn: a piece write waits for the one before it to be kept, so two pieces plac
 and an undo or redo pressed while a write is in flight waits for it and steps over the piece just placed rather
 than the step before it.
 
-**Every chord below is also live in the sheet and the palette.** `?` opens the keyboard sheet grouped like the
+**Every chord below is also live in the sheet and the theme.** `?` opens the keyboard sheet grouped like the
 table below, dimming whatever cannot run on the current selection; `Ctrl`/`⌘`+`K` runs any of them by name.
 `docs/client/canvas-interaction.md` describes the mechanism both draw from.
 
 | Chord | Does | Group |
 |---|---|---|
-| `1`–`7` | Go to Identity · Draw · Terraform · Palette · Decoration · Review · History | Phases |
+| `1`–`7` | Go to Identity · Draw · Terraform · Theme · Decoration · Review · History | Phases |
 | `V` | Select | Tools |
 | `H` | Pan | Tools |
 | `R` | Rectangle | Tools |
@@ -1607,9 +1607,9 @@ table below, dimming whatever cannot run on the current selection; `Ctrl`/`⌘`+
 | `Ctrl`/`⌘`+`D` | Duplicate the selected shape | Canvas |
 | `Alt`+`1`…`5` | Toggle Shapes · Mirror · Chunks · Blocks · Contours, where the phase offers it | Overlays |
 | `Alt`+`6` | Snap while dragging | Tools |
-| `[` / `]` | Take the previous / next theme in hand — answers only in Palette | Palette |
-| `Shift`+click | Paint every shape the group holds, with a theme in hand | Palette |
-| `Alt`+click | Lift a shape's theme into the hand, with a theme in hand | Palette |
+| `[` / `]` | Take the previous / next theme in hand — answers only in Theme | Theme |
+| `Shift`+click | Paint every shape the group holds, with a theme in hand | Theme |
+| `Alt`+click | Lift a shape's theme into the hand, with a theme in hand | Theme |
 | `Ctrl`/`⌘`+`Z` | Undo the open phase's last step | Everywhere |
 | `Ctrl`/`⌘`+`Shift`+`Z` (or `Ctrl`+`Y`) | Redo the open phase's step | Everywhere |
 | `Ctrl`/`⌘`+`S` | Save the sketch | Everywhere |
@@ -1668,8 +1668,8 @@ opening the place reads what was new in it. The places are drawn in this step an
 a click here picks a place and nothing under it.
 
 **Layout's dock has three families.** *Pieces* places a *Spawn room* or a *Wool room*, *Zones* a
-*Build region* or a *Water lane* — each dragged out as a rectangle, the size it is drawn at — and *Markers* puts down
-an *Iron cube*, a *Monument*, a *Core*, a *Capture point* or a *Defence chest* with a click, centred on the block
+*Build zone* or a *Water lane* — each dragged out as a rectangle, the size it is drawn at — and *Markers* puts down
+an *Iron cube*, a *Monument*, a *Core*, a *Control point* or a *Defence chest* with a click, centred on the block
 clicked, or drags out a wall along the line from the block the drag starts at to the one it ends at, two blocks
 thick at whatever angle that runs, which bends once corners are added to it (below). A chest placed beside a wall fronts away from it, and its rail turns it a quarter at a time. A
 destroyable and a core are offered at two teams only; a control point belongs to nobody and is offered at any.
@@ -1987,7 +1987,7 @@ stack and sends no `step`. The step is a view, not an edit: it is not saved and 
 modifier or a deleted one that leaves it past the end returns it to the whole stack, and leaving Terraform does the
 same. So does an edit to a modifier the step does not reach — a new one traced, an outline added, a number
 changed — since it would change nothing on show; an edit at or before the step keeps it. Short of the last step
-the strip is drawn in the warning colour, and **Show all** returns it to
+the strip is drawn in the complaint colour, and **Show all** returns it to
 the whole stack.
 
 **What the stack built is on the board as a shaded height map under contours**, on by default in this phase
@@ -2170,17 +2170,17 @@ modifier switched off, or a word this build does not know, answers 0. The stack 
 }
 ```
 
-### Palette
+### Theme
 
 One step: the map's paint, picked and placed. A theme is not authored here — that is the library's, and
-`library.md` is where a bucket, a material and the fourteen material kinds are written out. This phase takes
+`library.md` is where a part, a material and the fourteen material kinds are written out. This phase takes
 one of the board's themes in hand and puts it on the ground.
 
 **The board's themes are a strip at the foot of the canvas**, above the dock,
 because a theme belongs to the board rather than to the phase and every click in the phase is addressed to
 whichever one is in hand. Clicking a swatch takes it in hand; clicking it again puts it down; `[` and `]` step
 through the registry with the empty hand as one of the stops, so one pair of keys reaches every theme however
-many there are. The strip is labelled *Palettes*, each palette a bordered pill, and the map default carries a
+many there are. The strip is labelled *Themes*, each theme a bordered pill, and the map default carries a
 *default* badge inside its own. The trailing `+` opens the inspector's **Add from the library** panel,
 which takes the column while it is up: a library theme copied in lands as a snapshot under its library name,
 and the snapshot records the row it came from (`themeSources`, keyed by the board's theme id). That note is
@@ -2201,7 +2201,7 @@ cell that carries none falls to the map default, so the resolution is shape, the
 down — a thing in hand is the first thing it lets go of — and so does leaving the phase.
 
 **The inspector says what is in hand, what the selection carries, and — with neither — what the board falls
-back to.** Palette, badged **in hand**: where the theme was copied from and whether it still says what that
+back to.** Theme, badged **in hand**: where the theme was copied from and whether it still says what that
 row says — the row is read and the two documents compared, so a snapshot that has been edited on either side
 says so instead of reading as current — the sample plateau the theme finishes, and **Delete**, which takes it
 off the board. A theme is edited in the library, never here. Selection: what that shape or group is painted
@@ -2217,13 +2217,13 @@ the finish stamped where a room stands.
 **The paint rules are a list in the sidebar, under the groups, and the picked one is the inspector.** The list
 (`SketchPaintRuleList`) holds the board's `paint[]`, a lower row over a higher one, each row a rule's name with
 the same tools a modifier row carries — *Move up*, *Move down* and the eye that switches it — shown on hover or when
-picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the warning colour *claims
+picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the complaint colour *claims
 none* and *claims none: a later rule lies over it* where the rules under it in the list cover all it lays; hovering a row tints its
 columns on the canvas. *+* adds a rule at the end and opens it, and how the rules lie over each other is the section's help, behind
 the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading.
 
 **Picking a rule closes any group or shape and opens the rule's inspector (`SketchPaintRuleInspector`).** It holds its *Name*, with the eye in its header; its *Material*, a block or a library
-pattern, reading *Choose a material* until one is picked; its *Ground*, all of it or that of one of the board's
+pattern, reading *Choose a material* until one is picked; its *Ground*, all of it or that of one of the map's
 modifiers, with the *Smallest patch*, the fewest connected columns the rule lays on; and its *Masks*, one section each,
 added and deleted by hand. The list and the inspector write through `SketchPaintRuleSet`, so
 every edit replaces the list in one undo step and the Blocks overlay repaints.
@@ -2285,9 +2285,9 @@ blocks, from middle to middle, 1 where it is left out: at most 8 across and 16 u
 The painted preview has no caves, no water and no blocks of other rules. A rule that looks for blocks is not judged there,
 and its row reads *looks for blocks, not previewed*. Where all its `blocks` masks state `not`, it is drawn as if they held.
 
-**The map default is the board's; the built-in is stone.** Every bucket of `TerrainTheme.Default` is stone —
+**The map default is the board's; the built-in is stone.** Every part of `TerrainTheme.Default` is stone —
 what unpainted ground already is — so a board that names no theme exports as a board that names no theme, and
-a bucket a theme leaves unbound resolves to stone rather than borrowing a finish it never asked for. The
+a part a theme leaves unbound resolves to stone rather than borrowing a finish it never asked for. The
 finishes worth starting from are named themes: the library's seed folder holds eight — `meadow`, `dunes`,
 `ashfall`, `firnline`, `claybed`, `oldstone`, `clay grassland` and `clay mycelium` — and the seed puts them in the
 library, where they are picked like any other (`docs/tools/library.md`, *The seed*).
@@ -2295,12 +2295,12 @@ library, where they are picked like any other (`docs/tools/library.md`, *The see
 **The map's biome sits with the default theme**, because it is the same kind of statement: what every column
 falls back to. A biome places no block — it is the byte a client reads to tint grass, leaves and water — so it
 is neither a prop nor a per-shape choice, and what the phase offers is a **select over the biome library**.
-The kinds, the scale and the palette are the library editor's; picking one here copies its field onto the
+The kinds, the scale and the theme are the library editor's; picking one here copies its field onto the
 board and records the row it came from (`biome`, `biomeSource`), so editing the library afterwards retints
 nothing. The select resolves what is held by that note first and by the field's own content after it, so a
 field written straight to `PUT …/sketch/biome` reads as the preset it is; one the library does not hold says
 so rather than reading as none. With no field the select reads *Plains*, which is what a board that never
-opened the question exports as; with no default palette it reads *Stone*, for the same reason.
+opened the question exports as; with no default theme it reads *Stone*, for the same reason.
 
 **Room shells** are two more of those bindings, and they are a fallback in the same sense the default theme
 is: one shell for every wool cage and one for every spawn cube. What separates them from the theme and the
@@ -2342,10 +2342,10 @@ that reads as built and the ground around it inherits the default, which a singl
 `subtract` shape standing taller than the board over a floor of zero cuts a channel clean through it: a
 subtract's height is a statement of intent rather than a depth.
 
-**The painter sorts every stone column into buckets and resolves them in a fixed order.** A column is an edge
+**The painter sorts every stone column into parts and resolves them in a fixed order.** A column is an edge
 where a neighbour (of the eight) is void or lower, as the theme's `rimEdges` reads it; otherwise it is an
 interior. The bedrock floor is claimed first, then from the top down the rim on an edge or the surface stack on
-an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled bucket
+an interior, then the wall over the exposed riser below the rim, and fill takes every block no enabled part
 claimed. Each band takes only what the band above left, so a short column runs out of stone without overlap.
 The theme a cell paints with is its shape's own, else the map default, and a stamped structure is never
 painted. A room shell and the Decoration phase's building prop are both stamped from the room-style library
@@ -2370,7 +2370,7 @@ accent colour (`hoverProp`); Tab reaches the rows and Enter picks one.
 
 **The inspector's header says which of the two it is editing, and stays in view.** It is pinned above the
 pickers as they scroll. With a tool in hand it is banded in the accent colour and says how the board places what
-it shows — a click for a tree, a boulder or a chest, a drag along the board for a painted path or a channel, a ring for
+it shows — a click for a tree, a boulder or a chest, a drag along the map for a painted path or a channel, a ring for
 ground cover, a rectangle for a building's footprint — and that holding Shift places several; a building in hand
 asks for no picture and raises no refusal until its rectangle is down. With a placed prop selected it says a change
 applies to that prop and carries to the next one of its kind placed — `updateSelected` keeps the patch as the
@@ -2433,12 +2433,12 @@ masks (*A paint rule is a material, an outline and masks*, above). A worn or bro
 repository holds examples.
 
 **Each end of a road lies at a place.** A place is a house, a spawn, a wool room, the
-protected ground of a room without a building, a monument, a core, a capture point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
+protected ground of a room without a building, a monument, a core, a control point's pad, a flag's post, a cave mouth, another road, the edge of the land where a build zone begins, or the part
 named `door` of a stated recipe labelled `object`. At least half the width of the road touches the place side to side, so a
 corner is not enough. At the edge of the land it lies on the last column before the void. The complaint `road ends at place`
 (`DR-END`) names each end that stops short with the nearest place and the blocks between.
 
-**A road repaints the ground and other roads, and no other block.** The floor of a room, a capture point's pad, a house, a
+**A road repaints the ground and other roads, and no other block.** The floor of a room, a control point's pad, a house, a
 boulder and an object keep their blocks where the band of a road crosses them, so its line may run onto any of them. The kinds
 are `PieceKinds.Paved`. The report `road laid whole` names the blocks a road did not lay and the piece that kept them.
 
@@ -2820,7 +2820,7 @@ names one keeps it. With a prop selected on a board of more than one layer, the 
 the list's own layers and writes the pick as `layer` through the same `updateProp` patch every other knob takes. Unlike
 the other knobs it is not carried into the next placement's starting values, because the next prop takes the
 active layer. The field offers every layer and filters none: one with no ground under the prop is declined
-`DR-LAYER` by the pass, which is what `POST …/sketch/dressing` and the export's warnings report.
+`DR-LAYER` by the pass, which is what `POST …/sketch/dressing` and the export's complaints report.
 
 **A prop on another layer is drawn dimmed.** `dressing-render.js` draws a prop whose `layer` is not the active
 one at `OFF_LAYER_ALPHA` of its strength, fill, outline and route alike, so a gallery-floor tree and the roof
@@ -2870,7 +2870,7 @@ flushes the layout, builds the world where the map has none — the same `POST �
 first time — and opens the map in Configure, which the progress switcher offers only once the map holds a world.
 Until then the switcher's Configure entry is disabled and titled with what makes it. The button reads
 *Building…* while the build runs, needs an account on the whitelist as Download does, and a refused build stays
-on Notes and opens the Problems list with the build's refusal.
+on Notes and opens the check list with the build's refusal.
 
 **Entering it saves the board's unsaved edits first**, because every picture is of the board as stored. A board that has
 changed builds a new world, and every picture is drawn again the first time it is asked for; a board that has
@@ -2893,7 +2893,7 @@ off the built board (`WorldViews`): the whole board from above the middle of its
 from its front, and the view from it — the spawn as the map's `<spawn>` states it, the eye at its point a
 player's height up, facing its `yaw` and level, since the studio writes no `pitch` and PGM's is then 0; every
 wool room, destroyable, core and control point; the first four buildings
-the dressing placed; and the first two boulders. Spawns and objectives are shown for every team, since each is
+the dressing placed; and the first two boulders. Spawns and goals are shown for every team, since each is
 a different team's first sight of the board; a prop is shown once, at the first image of its orbit.
 
 **A building is framed from its footprint rather than by the eye.** The eye finds its own place for a small
@@ -2956,7 +2956,7 @@ the full build from straight above, one pixel a column in the colour of the bloc
 houses and the fluids are in it — shaded the way the game's own map item shades, each column against its
 northern neighbour, with a light height term over that. It is drawn from the same columns the 3-D preview
 meshes (`sketch/columns`), asked for once when the step opens. The shapes, the blocks, the mirror, the chunk
-grid, the work bounds, the axis, the group outlines and the objective labels are all left off whatever their
+grid, the work bounds, the axis, the group outlines and the goal labels are all left off whatever their
 chips say, and so is the symmetry centre's cross; the cameras and the one in hand are what the canvas adds. No chip is offered over it: the shading already reads the lie of the ground, and a
 contour traced over the built columns would run round every tree and house as readily as round a hill. Cameras
 is 2-D only; the 2-D / 3-D switch is not offered.
@@ -3305,7 +3305,7 @@ what stands *above* the surface, so it is the read for asking what a structure o
 
 **The finish previews draw, in SVG — or as PNG on request.** `POST /terrain/material-preview` and
 `/terrain/theme-preview` answer a material and a theme as they will paint — the theme as a cut-open sample
-plateau plus a top-down swatch per bucket. `POST /terrain/prop-preview` and the four card sets
+plateau plus a top-down swatch per part. `POST /terrain/prop-preview` and the four card sets
 (`/terrain/fluid-forms`, `/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
 built. `POST /room-styles/preview`, its `-snapshot` twin, and `/roof-styles/preview`, `/storey-styles/preview`,
 `/porch-styles/preview` answer a building in plan, section, isometric and cutaway. The default is **SVG text
@@ -3388,7 +3388,7 @@ Each request below is posted by a test and served as its route's example in the 
 ## Limits
 
 Sketch draws the ground and everything on it, and it does not know what any of it is *for*. It has no teams,
-no spawns, no objectives, no build regions and no protection: a map begun here reaches Configure with geometry
+no spawns, no goals, no build zones and no protection: a map begun here reaches Configure with geometry
 and nothing else, and a map that came from a plan carries the plan's intent unchanged through this tool.
 
 **An enclosure is stated over the API.** The canvas draws an enclosing shape's outline as the ground it is and
@@ -3424,9 +3424,9 @@ a shape drawn out to that edge with the Coast over it; past the last drawn colum
 **A solid is made in the inspector, not dragged out in the dock.** The dock draws a rectangle, a
 polyline and a polygon, by its corners or freehand with the Lasso; a box, cylinder or sphere is that footprint read as a solid by the Form row. A dock tool that drags a chosen solid out is open (`TS212`).
 
-**Only Draw edits geometry.** Palette and Decoration run the canvas as a selection surface: a group or a shape
+**Only Draw edits geometry.** Theme and Decoration run the canvas as a selection surface: a group or a shape
 can be picked, and the view panned and zoomed, but nothing can be moved, resized, rotated, reshaped or given a
-vertex. Terraform draws and edits the masks of the modifier stack and no shape. Palette and Decoration reach the
+vertex. Terraform draws and edits the masks of the modifier stack and no shape. Theme and Decoration reach the
 ground the Draw phase owns by *picking* it — one to assign paint, one to place things on it — so an edit offered
 there makes the gesture that selects a group the gesture that reshapes it, from a rail with no snapping and no
 height controls to make sense of it. Decoration was the one that did not, and the way it showed was a plinth
@@ -3521,13 +3521,13 @@ map's findings carry, and there is no score over the drawing itself. What a boar
 
 **Only a stored board is pictured.** The world reads and the Review phase draw the world the *stored* layout
 and intent build, which is why the phase saves before it draws. A working layout posted as a body — what
-`Gauging the result` checks before saving — answers only in data: palette runs, contour polylines, the built
+`Gauging the result` checks before saving — answers only in data: theme runs, contour polylines, the built
 columns, and SVG for the finish previews.
 
 **The pictures that do exist are now built to be read.** They used to imitate what a map looks like — grass
 green, leaves green, stone grey — and a green tree on green ground was invisible in a picture meant for
 reasoning; the top-down world read-backs and their per-layer isolations (ground, structures, foliage,
-objectives) now paint deliberate false colour instead, one high-contrast hue per category, and the plan render
+goals) now paint deliberate false colour instead, one high-contrast hue per category, and the plan render
 carries a key naming each ink and draws a build zone as a dashed outline, so a build zone is never read as water
 (`B90`'s pictures, `B98`/`B95`'s legibility and key). The rule to work by is unchanged either way: **a render answers "did what was authored come out", not
 "what is this"**: it is a check against the document, never a source of meaning on its own.

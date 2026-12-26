@@ -2,7 +2,7 @@
 @using PgmStudio.Client.Models
 
 @* Identity phase body: the map's identity slice — name + authors/contributors → intent meta.
-   Version, gamemodes and objective are the generator's, read off the stored map and shown locked: a phase is
+   Version, gamemodes and goal are the generator's, read off the stored map and shown locked: a phase is
    saved before the next opens, so they are the ones the map's map.xml states. A username resolves on
    blur to its head + canonical name, and an unknown one is flagged and kept out of the intent. Edits patch the wizard's working Intent and mark it dirty. *@
 
@@ -18,7 +18,7 @@
           <Field Label="Version" Class="field--short" Note="Auto: 1.0 on every new map.">
             <input class="field-input" type="text" value="@(stored?.Version ?? "")" disabled />
           </Field>
-          <Field Label="Gamemode" Note="Auto: one for each kind of objective the map carries.">
+          <Field Label="Gamemode" Note="Auto: one for each kind of goal the map carries.">
             <div class="field-tags" role="list" aria-label="Gamemodes">
               @if (!asked) { }
               else if (Gamemodes.Count == 0)
@@ -35,7 +35,7 @@
             </div>
           </Field>
         </div>
-        <Field Label="Objective" Note="Auto: written from the objectives the map carries.">
+        <Field Label="Goal text" Note="Auto: written from the goals the map carries.">
           <textarea class="field-input field-input--textarea" rows="2" disabled>@(stored?.Objective ?? "")</textarea>
         </Field>
       </div>

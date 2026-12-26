@@ -1,6 +1,6 @@
-# Destroyables and cores — the DTM/DTC objectives
+# Destroyables and cores — the DTM/DTC goals
 
-What PGM requires of its other two objective types — the **destroyable** (gamemode DTM) and the **core**
+What PGM requires of its other two goal types — the **destroyable** (gamemode DTM) and the **core**
 (DTC) — what the corpus actually builds for them, and the rules the studio holds itself to as a result. It is
 the law and the measurements; the tools that author one are elsewhere.
 
@@ -11,12 +11,12 @@ Read alongside:
   groundwork for.
 - `water-lanes.md` — the mechanism a first-generation lane is built from, which is a phantom destroyable (OB16).
 - `../generator/rules-history.md` ST1–ST4 — the stamped-structure law. The structures here are ST-class.
-- `filter-region-wiring.md` — the wiring templates. Neither objective needs any of them (§4).
+- `filter-region-wiring.md` — the wiring templates. Neither goal needs any of them (§4).
 
-Rule ids here are `OB*` (both objectives), `DT*` (destroyable structures) and `DC*` (core structures), local
+Rule ids here are `OB*` (both goals), `DT*` (destroyable structures) and `DC*` (core structures), local
 to this file.
 
-> **Scope:** the base objective only. Sparks, repairability, progress display, scoreboard filters, proximity
+> **Scope:** the base goal only. Sparks, repairability, progress display, scoreboard filters, proximity
 > metrics and `required` are deliberately out (§7).
 
 ---
@@ -29,14 +29,14 @@ throughout this codebase for the *CTW wool-monument* — the block a capturing t
 load-bearing in `Wool.Monument`, `MonumentRow.wool_id`, `MonumentIntent`,
 `monument_candidate`, and `MonumentSuggester`.
 
-**OB1 — the objective is called a `Destroyable` in code, never a monument.** The core is a `Core`.
+**OB1 — the goal is called a `Destroyable` in code, never a monument.** The core is a `Core`.
 Colloquially a destroyable *is* the DTM monument; in types, columns, ids, and JSON keys it is not.
 
 ---
 
 ## 2. What PGM actually requires
 
-Both objectives are `ProximityGoalDefinition`s owned by one team and destroyed by everyone else. Neither has
+Both goals are `ProximityGoalDefinition`s owned by one team and destroyed by everyone else. Neither has
 the wool's per-capturing-team fan-out: **one object, one owner, N−1 attackers**. This makes them structurally
 *simpler* than the wool, which drags a room region, a spawner, a dye item, team filters, apply rules, and the
 monument-subtraction-from-spawns coupling.
@@ -67,7 +67,7 @@ core does not leak. PGM's own arithmetic says the same thing from the other side
 `y = region.min.y − leak − 1`. The `leak/leakRequired` pair is the progress readout — it does not gate
 completion — but it is the readout of the same line the region draws, which is what makes it evidence.
 
-**OB3 — both objectives only *warn* when the world doesn't back the XML.** An empty casing, missing lava, or
+**OB3 — both goals only *warn* when the world doesn't back the XML.** An empty casing, missing lava, or
 a destroyable whose region contains none of its `materials` logs a warning and yields a degenerate goal
 (`maxHealth = 0`), not a load failure. PGM will not catch a mistake here; §8 is what does.
 
@@ -85,14 +85,14 @@ actual monument inside it is a **1×3×1 obsidian pillar**, three blocks in a si
   y=43   ·  49  ·          maxHealth = 3, not 27
 ```
 
-Two consequences. **Any survey of these objectives must read the world**, not the XML — §5's figures do. And
+Two consequences. **Any survey of these goals must read the world**, not the XML — §5's figures do. And
 **validation must never treat region ⊋ structure as an error** (§8); it is the norm for imported maps.
 
-**OB16 — not every `<destroyable>` is an objective; `show="false"` marks the ones that aren't.** 8% of them
+**OB16 — not every `<destroyable>` is a goal; `show="false"` marks the ones that aren't.** 8% of them
 (80 of 951 leaves, across 39 maps) are not goals at all — they are **scripted block-swap regions** that borrow
 the destroyable element purely to carry a `<mode>`. The tell is exact and semantic rather than heuristic: **a
-goal players cannot see is not a goal.** Of the 80, not one names itself a monument or reads as an objective;
-conversely the one *real* objective that targets an air mode — `gold_in_them_thar_kills`, gold block,
+goal players cannot see is not a goal.** Of the 80, not one names itself a monument or reads as a goal;
+conversely the one *real* goal that targets an air mode — `gold_in_them_thar_kills`, gold block,
 `completion="50%"`, crumbling at 20m — declares `show="true"`. Neither `completion="0%"` nor
 `required="false"` is sufficient alone (170 destroyables are non-required and most are genuine); `show="false"`
 is the discriminator.
@@ -111,9 +111,9 @@ The instance that matters for CTW is the **pre-game build floor**, and authors n
 | vesuvius | — | air; water | 0 | `20m → water` |
 | down_side_up | — | wool:10 | 0 | 12-step colour cycle, every 60s |
 
-A slab of stained glass sits at the **world floor** marking the bridge / build regions. It ships in the world
+A slab of stained glass sits at the **world floor** marking the bridge / build zones. It ships in the world
 file, so it is visible while the server cycles the map; at match start the mode replaces it with air and the
-real build region is defined by a void filter instead. abstract goes as far as giving both "owners" the
+real build zone is defined by a void filter instead. abstract goes as far as giving both "owners" the
 *identical* region — proof the ownership is vestigial. The swap target is not always air (water lanes, a wool
 disco floor), so the mechanism is **a timed block-swap**, of which "erase at `0s`" is merely the common case.
 
@@ -124,7 +124,7 @@ Three consequences, and they reach further than this document:
    **30 of the 297 maps with `<destroyables>` are phantom-only**, so PGM calls them DTM and they are not.
    Module presence gives *PGM's answer*, not the truth. **A module whose every destroyable is `show="false"`
    contributes no gamemode.**
-2. **Phantoms are load-bearing — dropping one is worse than losing an objective.** Lose abstract's phantom and
+2. **Phantoms are load-bearing — dropping one is worse than losing a goal.** Lose abstract's phantom and
    the glass floor is never erased: the map keeps a solid bridge between the teams and plays wrong, rather
    than merely missing a goal.
 3. **It is what island detection would otherwise have to guess.** `SurfaceExtractors.CleanBaseExclude` excludes
@@ -179,7 +179,7 @@ x∈{20,21,22}, y∈{43,44,45}, z∈{146,147,148} — **3×3×3, not 4×4×4**. 
 measurement by one block per axis. A `<block>x,y,z</block>` region is a single block, and is the most common
 destroyable region in the corpus (26%) — region handling must cover `block`, not just `cuboid`.
 
-**OB7 — the objective module *is* the gamemode; `<gamemode>` is a label, not the truth.** This is not a
+**OB7 — the goal module *is* the gamemode; `<gamemode>` is a label, not the truth.** This is not a
 DTM/DTC quirk — it is exactly as true for CTW, where what makes a map CTW is the presence of `<wools>`, not
 the text in `<gamemode>`. PGM never reads that element to decide: each module contributes a `MapTag` when it
 parses anything, and the gamemode falls out of which modules produced one.
@@ -189,16 +189,16 @@ parses anything, and the gamemode falls out of which modules produced one.
 (`MapInfoImpl.parseGamemodes` loops `getChildren("gamemode")`), resolves every one against its own closed,
 25-value `Gamemode` enum (`Gamemode.byId`, matched case-insensitively, no splitting), and throws
 `InvalidXMLException("Unknown gamemode")` — failing the whole map to load — the moment one does not match. A
-board declaring two objective kinds must therefore write two `<gamemode>` elements, never one value with a
+board declaring two goal kinds must therefore write two `<gamemode>` elements, never one value with a
 space in it; the export gate refuses a label outside that enum before it ships (`OB20`, `configure.md`).
 
 | Module present | Gamemode |
 |---|---|
 | `<wools>` | CTW |
-| `<destroyables>` with ≥1 real objective (OB16) | DTM (`Gamemode.DESTROY_THE_MONUMENT`, tag `monument`) |
+| `<destroyables>` with ≥1 real goal (OB16) | DTM (`Gamemode.DESTROY_THE_MONUMENT`, tag `monument`) |
 | `<cores>` | DTC (`Gamemode.DESTROY_THE_CORE`, tag `core`) |
 
-The element is demonstrably unreliable: of the 150 maps carrying these objectives, **68 declare no
+The element is demonstrably unreliable: of the 150 maps carrying these goals, **68 declare no
 `<gamemode>` at all**, and 9 declare `ctw` while carrying destroyables. So the author's word is kept as
 `DeclaredGamemode` — sometimes it says something the modules cannot — and the answer is derived:
 `Gamemodes.From(...)` reads the modules, and `MapXml.Gamemodes` is what anything downstream asks.
@@ -211,7 +211,7 @@ citadel, down_side_up, fairy_tales_metamorphose, mine_your_own_business, newgen_
 maps, every one. Only `sentient` (8 real destroyables) and `bungee_coorde` (a core) are genuine.
 
 **OB15 — CTW, DTM, and DTC coexist in the same map**, which is why the gamemode is a set and not a scalar.
-This is not a curiosity to guard against; it is 10% of the objective corpus (72 of 742 maps across both
+This is not a curiosity to guard against; it is 10% of the goal corpus (72 of 742 maps across both
 corpora), and both corpora keep a `mixed/` directory for it:
 
 | Modules | Maps | |
@@ -225,26 +225,26 @@ corpora), and both corpora keep a `mixed/` directory for it:
 | CTW + DTM + DTC | 2 | cacti_the_wool, the_fenland_epic_style |
 
 Architecturally it costs nothing — `wool`, `destroyable` and `core` all hang off `map_id`, and each
-objective's validity is independent (`MapValidity`'s "every wool needs a monument" is a wool rule, not a map
-rule). The requirement is purely negative: **nothing may assume a map has exactly one objective type** — not
+goal's validity is independent (`MapValidity`'s "every wool needs a monument" is a wool rule, not a map
+rule). The requirement is purely negative: **nothing may assume a map has exactly one goal type** — not
 the parser, not the schema, not the UI, not the gamemode field. A wool room and a core can sit in the same
 map, and 26 real maps prove it.
 
 **A module the studio does not parse is refused, never dropped.** `MapParser` reads the tags it names rather
-than enumerating the root, so an unparsed objective module would load "successfully" and lose the map's goal
-on round-trip. `EnsureSupported` therefore rejects a map carrying an objective module outside the parsed set —
+than enumerating the root, so an unparsed goal module would load "successfully" and lose the map's goal
+on round-trip. `EnsureSupported` therefore rejects a map carrying a goal module outside the parsed set —
 the modules contributing a non-auxiliary `Gamemode` tag — and that set grows as each parser lands. Silently
 eating a goal is worse than refusing the map.
 
 ---
 
-## 4. Two teams, and what these objectives do not need
+## 4. Two teams, and what these goals do not need
 
 **OB14 — a destroyable and a core are authored at orbit order 2 only.** `rot_180` and `mirror_*` get the
 placement kinds; `rot_90` does not, and the game settings check (`IntentCheck`) refuses a map that places one
 outside order 2 rather than building a map nobody has a design position on.
 
-PGM grounds the distinction exactly. Both objectives define `canComplete(team) { return team != getOwner(); }`,
+PGM grounds the distinction exactly. Both goals define `canComplete(team) { return team != getOwner(); }`,
 and both compute `isShared = competitors.filter(canComplete).count() != 1`. With N teams, N−1 competitors can
 complete, so:
 
@@ -262,19 +262,19 @@ to generate it. **The parser and schema stay N-team** — reading, storing and r
 works, and nothing but the sketch's Layout dock, which offers a destroyable and a core on a two-team board
 only, may assume two teams.
 
-Beyond that, these objectives need **no wiring templates, no spawner, no room region, no dye, no team filters,
+Beyond that, these goals need **no wiring templates, no spawner, no room region, no dye, no team filters,
 no apply rules, and no subtraction from spawn protection**. A destroyable or core is `owner + region +
-material(s)` plus a stamped structure — the cheapest objective in PGM, not the most expensive.
+material(s)` plus a stamped structure — the cheapest goal in PGM, not the most expensive.
 
 ---
 
 ## 5. The standard structures
 
-Both objectives **stand above the terrain**, which is why no carving, void, or negative-space primitive is
+Both goals **stand above the terrain**, which is why no carving, void, or negative-space primitive is
 needed. The gap below is what lets a core's lava fall, and what players dig through to extend it.
 
 **Every figure in this section is world-measured, not XML-measured** — see OB12 for why that distinction is
-the whole ballgame. The method: for each objective, resolve its region, read the actual `.mca` blocks inside
+the whole ballgame. The method: for each goal, resolve its region, read the actual `.mca` blocks inside
 it, keep only those matching `materials`/`material`, and take *that* bounding box. Corpus is
 `/media/sf_repos/CommunityMaps` + `/media/sf_repos/PublicMaps` (n=500 destroyables, n=255 cores with a
 resolvable region and a known material).
@@ -543,7 +543,7 @@ cancels only the owner *breaking* its own casing — a block placed back into th
 check it makes. So on a core the ladder is the whole of the pressure.
 
 Measured over the 314 DTM/DTC maps of `CommunityMaps` and `PublicMaps`: **173 declare `<modes>`**, and **171 of
-those have an objective opted in**. The modal ladder is two rungs — of the 118 maps whose first mode is a gold
+those have a goal opted in**. The modal ladder is two rungs — of the 118 maps whose first mode is a gold
 block, 63 fire it at 15m, and of the 57 whose first is `gold block @ 15m`, 18 follow with `glass @ 20m`. That
 pair is what the studio writes when a map states none (`ObjectiveModes.Default`), and `OB26` names a destroy
 map that has neither a ladder its goals take nor the include below.
@@ -557,7 +557,7 @@ The include reads its two teams, each team's goals, the pickaxe and the times fr
 `EfficiencyInclude` writes them at export. It covers two teams with up to three goals each; a map past that goes without and
 `OB26` complains. The pickaxe leaves the kit without an enchantment, because the include sets the level itself.
 
-Modes are otherwise declarative — they change an objective's material at a match time — so there is no world
+Modes are otherwise declarative — they change a goal's material at a match time — so there is no world
 or structure impact, and the read side is parse, store, write, and a feature-id registry alongside regions and
 filters so `modes="a b"` resolves.
 
@@ -570,7 +570,7 @@ filters so `modes="a b"` resolves.
 
 **OB9 — mode membership is a tri-state, not a list.** `modes="a b"` is a specific set; `mode-changes="true"`
 means *all* modes (PGM models this as a null set, not an enumerated one); neither attribute means *no* modes.
-**Declaring the ladder is therefore only half of it** — an objective that says nothing takes nothing, and a
+**Declaring the ladder is therefore only half of it** — a goal that says nothing takes nothing, and a
 map with a `<modes>` block none of its goals opted into plays exactly like a map with none. That is the half
 worth checking, because it looks right: 163 corpus maps state the opt-in on the *containing* `<destroyables>`
 or `<cores>` element and let PGM's `InheritingElement` push it down to each child, which is invisible to any
@@ -597,15 +597,15 @@ written `repairable="false"` (`ObjectiveDefaults.Repairable`, the author's rulin
 as fast as it is broken is not a goal. Only one corpus map states it — `alpine_mining_ii`.
 
 **But the corpus's own answer to repair is `<item-remove>`, not `repairable`**, and it is near-unanimous: 309
-of the 313 DTM/DTC maps carry one, **202 list obsidian**, and 190 list every material their objectives ever
+of the 313 DTM/DTC maps carry one, **202 list obsidian**, and 190 list every material their goals ever
 are. `ItemDestroyMatchModule` cancels the `ItemSpawnEvent`, so a matched block never becomes an item anyone
 can pick up — which is upstream of both repair rules and is the **only** lever that reaches a core, since a
 core has no `repairable` and a block placed back into its casing passes every check `CoreMatchModule` makes.
 
-It has to name the **ladder** as well as the starting block: an objective that becomes a gold block at 15m and
+It has to name the **ladder** as well as the starting block: a goal that becomes a gold block at 15m and
 glass at 20m drops those from then on. `alpine_mining_ii` removes obsidian, beacon and coal block — its start
 material and both of its rungs — and states `repairable="false"` besides. A generated map now writes the same
-list, derived from its own objectives and its own modes (`MapStandards.DestroyDrops`), so the three cannot
+list, derived from its own goals and its own modes (`MapStandards.DestroyDrops`), so the three cannot
 drift apart.
 
 **`completion` is the exception — it is parsed, stored and written**, defaulting to `1.0`. It is semantically
@@ -626,7 +626,7 @@ editor: every stamped style completes at 100%.
 
 ## 8. What has to be validated
 
-PGM only warns (OB3), so the export gate is where a broken objective is caught.
+PGM only warns (OB3), so the export gate is where a broken goal is caught.
 
 **OB11 — assert what PGM lets pass.** Each destroyable's region must contain at least one block matching its
 `materials`, and each core's region both casing blocks and lava. Because the structure and the region come
@@ -638,11 +638,11 @@ none of its declared material), so it catches real breakage.
 contains mostly air — a 3×3×3 region holding a 1×3×1 pillar is correct and common. Anything stricter would
 reject most of the corpus.
 
-**A goal over the void has to stand on marked columns or in a build region (`EZ3`, `EZ4`).** Under a void rule the column decides:
+**A goal over the void has to stand on marked columns or in a build zone (`EZ3`, `EZ4`).** Under a void rule the column decides:
 over a column with nothing at y=0 the break side lets only vegetation through, so obsidian cannot be broken, and
 the place side refuses the lava a breached core lets out, so it cannot leak. The read asks each goal's own
 material and each core's lava against the map's rules, as PGM does (`filter-region-wiring.md`, *How PGM decides
-one block change*); the fix is block 36 at y=0 under the goal or a build region over it. `EZ3`, *Unbreakable goal*, refuses
+one block change*); the fix is block 36 at y=0 under the goal or a build zone over it. `EZ3`, *Unbreakable goal*, refuses
 the export where no column of a core may be broken, or fewer of a monument than its completion asks, since the match
 cannot be finished. Where only some columns refuse, it complains. A seal standing on ground is broken as any block of
 the ground is, so it is not named.
@@ -666,10 +666,10 @@ still be wrong, and why the check needs the same footprint the stamper builds (`
 the plan layer and the stamper for exactly that reason).
 
 The export-time gate judges every goal over the ground the rasterizer actually produced, an absolutely placed
-goal included, and refuses a void placement outside every build region.
+goal included, and refuses a void placement outside every build zone.
 
-*Over void outside every build region* (`EZ3`). The build slice closes the void outside the build areas, and everywhere where none is
-stated, so blocks hanging off the land cannot be broken and the objective can never be completed. A one-block pillar at
+*Over void outside every build zone* (`EZ3`). The build slice closes the void outside the build areas, and everywhere where none is
+stated, so blocks hanging off the land cannot be broken and the goal can never be completed. A one-block pillar at
 the very edge of an island is fine; the 4×4 cube centred on the same block is not. Inside a build area the rule is not
 applied, so a goal may stand over the void there.
 
@@ -687,7 +687,7 @@ construction (`WoolGenerator` folds each monument block out of the union so capt
 rule); a destroyable or a core has no such fold and is refused instead, because a goal inside a spawn is a
 design error rather than a case to work around.
 
-*Inside a wool room* (`OB30`). The room carries its own enter/block rules for its owner, which a second objective
+*Inside a wool room* (`OB30`). The room carries its own enter/block rules for its owner, which a second goal
 sharing that ground inherits — and it reads as part of the room besides.
 
 The refusals are **errors, not lint**, so an agent driving the export is stopped for every one of the three rather
@@ -719,7 +719,7 @@ the board, so the refusal reads as a place rather than a sentence.
 does not mine obsidian at all, so a mismatched kit made a monument unwinnable, and `B116` wired that claim
 into the export gate as a hard 409 (`DestroyKitPairing.Unwinnable`, naming every goal it judged unbreakable).
 The premise is false: an iron pickaxe **breaks** obsidian, it just does not **drop** it, and a destroy
-objective only requires the block gone, so a mismatched kit makes a raid slow, never unwinnable — a design
+goal only requires the block gone, so a mismatched kit makes a raid slow, never unwinnable — a design
 choice about raid length, not a broken map. `B134` removed the gate and the derivation behind it.
 `RequiredPickaxe` stays: the generated kit still upgrades its pickaxe to match the goal's material (obsidian
 to diamond, anything softer to iron) because that pairing is the corpus norm and a faster raid is still a
@@ -727,7 +727,7 @@ better one — but it is a generation choice now, not a legality check, and the 
 kit an author hand-edits away from it.
 
 `OB19` — a tree, a boulder or a building standing inside a goal's clearance — is a dressing rule rather than
-an objective one, raised by the dressing pass. It is not a refusal: the prop is
+a goal one, raised by the dressing pass. It is not a refusal: the prop is
 declined and the map exports, because a prop is removable where a misplaced goal is not. A second
 export-time refusal, `OB20` — a declared `<gamemode>` outside PGM's own closed enum, checked by
 `MapExport` before the world checks — is stated in full above, at `OB7`: it exists because `OB7`'s own "not the truth" was once
@@ -740,7 +740,7 @@ misread as "unvalidated", and `MetaGenerator` wrote a joined, space-separated va
 
 `destroyable` and `core` are their own tables, both hanging off `map_id`, with `mode` beside them. Neither
 reuses `monument`, whose `wool_id` is `NOT NULL` with an `ON DELETE CASCADE` to `wool` — a destroyable has no
-wool, and that FK makes a wool-less objective unrepresentable.
+wool, and that FK makes a wool-less goal unrepresentable.
 
 Neither needs the doc-tree codec bypass the wools use (`WriteWoolsFromDocAsync`/`GroupedWoolsAsync`). That
 bypass exists because the flat `MapXml` cannot represent a monument-less wool or wool-level fields; a
@@ -755,5 +755,5 @@ Water lanes have their own contract, `water-lanes.md`, which owns the mechanism 
 at `y=0`), the four wirings the corpus authors them in, detection and the authored form. The connection here is
 the oldest of those wirings: a first-generation lane *is* a destroyable — `show="false"`, materials `air`,
 swapped to water by a mode — so it is a **phantom** (OB16) rather than a goal, and nothing could tell one from
-a DTM objective until the phantom classification landed. `Destroyable.Phantom` reporting `BlockSwap` is what
+a DTM goal until the phantom classification landed. `Destroyable.Phantom` reporting `BlockSwap` is what
 `WaterLaneDetector` reads for that form.

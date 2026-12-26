@@ -15,6 +15,9 @@ public partial class Glossary : IDisposable
     /// <summary>The filter the address carries: <c>/glossary?q=wool</c>.</summary>
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
 
+    /// <summary>The order the address asks for: <c>/glossary?by=group</c>; A to Z where it names none.</summary>
+    [SupplyParameterFromQuery(Name = "by")] public string? View { get; set; }
+
     private IReadOnlyList<GlossaryTerm>? terms;
     private HashSet<string> slugs = [];
     private string? scrolledTo;
@@ -43,7 +46,7 @@ public partial class Glossary : IDisposable
         // A link to a word the search would hide clears the search, so a link always lands on its entry.
         if (Searching && slugs.Contains(target) && !Ranked.Any(entry => entry.Term is { } term && Slug(term.Term) == target))
         {
-            Nav.NavigateTo($"glossary#{target}", replace: true);
+            Nav.NavigateTo(Link(target), replace: true);
             return;
         }
         scrolledTo = target;
@@ -75,13 +78,37 @@ public partial class Glossary : IDisposable
         {
             var all = terms ?? [];
             var filings = all.Select(term => new Filing(term.Term, term, null))
-                .Concat(all.SelectMany(term => term.AlsoCalled.Select(name => new Filing(name, null, term))));
+                .Concat(all.SelectMany(term => term.AlsoCalled.Select(other => new Filing(other.Name, null, term))));
             return filings.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                 .GroupBy(entry => Initial(entry.Name))
                 .OrderBy(group => group.Key == "#" ? 1 : 0).ThenBy(group => group.Key, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.ToList());
         }
     }
+
+    private IReadOnlyList<(string Group, List<Filing> Entries)> Grouped =>
+    [
+        .. GlossaryGroups.All.Select(group => (group, (terms ?? []).Where(term => term.Group == group)
+            .Select(term => new Filing(term.Term, term, null)).ToList())),
+    ];
+
+    private bool ByGroup => View == "group";
+
+    private string Link(string anchor) => ByGroup ? $"glossary?by=group#{anchor}" : $"glossary#{anchor}";
+
+    private static string GroupAnchor(string group) => $"group-{Slug(group)}";
+
+    private static string Heading(string group) => char.ToUpperInvariant(group[0]) + group[1..];
+
+    private static string Marking(string mark) => mark switch
+    {
+        NameMarks.Old => "old word",
+        NameMarks.Field => "field",
+        _ => mark,
+    };
+
+    private void Show(string? view) =>
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("by", view), replace: true);
 
     /// <summary>What a search finds, best first: a term whose name holds it, a retired name that holds it, then a
     /// term whose definition or other names hold it.</summary>
@@ -95,11 +122,11 @@ public partial class Glossary : IDisposable
                 .OrderBy(term => term.Term.StartsWith(needle, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(term => term.Term, StringComparer.OrdinalIgnoreCase)
                 .Select(term => new Filing(term.Term, term, null));
-            var retired = all.SelectMany(term => term.AlsoCalled.Where(name => Holds(name, needle))
-                    .Select(name => new Filing(name, null, term)))
+            var retired = all.SelectMany(term => term.AlsoCalled.Where(other => Holds(other.Name, needle))
+                    .Select(other => new Filing(other.Name, null, term)))
                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase);
             var meant = all.Where(term => !Holds(term.Term, needle)
-                    && (Holds(term.Definition, needle) || term.AlsoCalled.Any(name => Holds(name, needle))))
+                    && (Holds(term.Definition, needle) || term.AlsoCalled.Any(other => Holds(other.Name, needle))))
                 .OrderBy(term => term.Term, StringComparer.OrdinalIgnoreCase)
                 .Select(term => new Filing(term.Term, term, null));
             return [.. named, .. retired, .. meant];

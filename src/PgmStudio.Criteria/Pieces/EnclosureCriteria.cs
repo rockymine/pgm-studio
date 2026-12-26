@@ -7,7 +7,7 @@ namespace PgmStudio.Criteria;
 public static class EnclosureCriteria
 {
     /// <summary>An enclosure's columns hold a block of a spawn, wool room or goal.</summary>
-    public static readonly Criterion EnclosureHoldsObjective = Criterion.Complaint("enclosure holds objective", CriteriaGroups.Pieces,
+    public static readonly Criterion EnclosureHoldsObjective = Criterion.Complaint("enclosure holds goal", CriteriaGroups.Pieces,
         "An enclosure's columns hold a block of a spawn, wool room or goal.", Subject.Each(PieceKinds.Enclosure), "holdsAnObjective") with { Against = Other.AnyOf(PieceKinds.Objectives) };
 
     /// <summary>An enclosure has void beside its floor, open from the bottom of the world to its roof.</summary>
