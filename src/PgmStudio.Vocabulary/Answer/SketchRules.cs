@@ -16,9 +16,9 @@ public static class SketchRules
     /// <summary>The extent, in columns, that <see cref="BoardTooLarge"/> refuses past.</summary>
     public const int MaxBoardColumns = 4_000_000;
 
-    /// <summary>A layout names a shape kind, mirror mode, palette, shape or group that does not
+    /// <summary>A layout names a shape kind, mirror mode, theme, shape or group that does not
     /// exist.</summary>
-    /// <remarks>Either change the field the finding names to a name that exists, or add the palette to
+    /// <remarks>Either change the field the finding names to a name that exists, or add the theme to
     /// <c>themes</c>.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Board, RuleConcern.Terrain, RuleConcern.Theme, Stops = RuleStop.Read,
         Name = "names nothing", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
@@ -54,8 +54,8 @@ public static class SketchRules
         Name = "nothing drawn", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string NothingDrawn = "SK7";
 
-    /// <summary>A sketch has no palettes, no terraform and no props.</summary>
-    /// <remarks>Either add a palette to <c>themes</c>, or add a modifier to <c>modifiers</c>, or add a prop
+    /// <summary>A sketch has no themes, no terraform and no props.</summary>
+    /// <remarks>Either add a theme to <c>themes</c>, or add a modifier to <c>modifiers</c>, or add a prop
     /// to <c>dressing.props</c>.</remarks>
     [Rule(RuleCategory.Unfinished, RuleConcern.Terrain, RuleConcern.World,
         Name = "sketch without a finish", Group = CriteriaGroups.Ground)]
@@ -97,7 +97,7 @@ public static class SketchRules
     public const string MassUnreached = "SK11";
 
     /// <summary>An override add overlaps a taller override add that covers more columns and states another
-    /// palette.</summary>
+    /// theme.</summary>
     /// <remarks>Either set the <c>theme</c> of the smaller shape to the <c>theme</c> of the taller shape, or change
     /// the <c>height</c> of the smaller shape until its top is at least the top of the taller shape.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme,
@@ -160,23 +160,23 @@ public static class SketchRules
         Name = "heights or frames not read", Group = CriteriaGroups.Ground)]
     public const string PerVertexHeightUnread = "SK22";
 
-    /// <summary>A shape with a palette has no column that has ground on all 8 sides, on its layer.</summary>
+    /// <summary>A shape with a theme has no column that has ground on all 8 sides, on its layer.</summary>
     /// <remarks>Either set the <c>theme</c> of the shape to <c>null</c> and its <c>material</c> to a block, or set
-    /// the <c>rim.enabled</c> of the palette in <c>themes</c> to <c>false</c>.</remarks>
+    /// the <c>rim.enabled</c> of the theme in <c>themes</c> to <c>false</c>.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World,
         Name = "palette shows only its edge", Group = CriteriaGroups.Ground)]
     public const string ThemeShowsOnlyItsEdge = "SK23";
 
-    /// <summary>A shape states a palette, and it also states a material.</summary>
+    /// <summary>A shape states a theme, and it also states a material.</summary>
     /// <remarks>Either set the <c>theme</c> of the shape to <c>null</c>, or set the <c>material</c> of the shape to
     /// <c>null</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, Stops = RuleStop.Read,
         Name = "paint stated twice", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string PaintStatedTwice = "SK24";
 
-    /// <summary>An island that stands at several surfaces has more than 1 palette or material across its
+    /// <summary>An island that stands at several surfaces has more than 1 theme or material across its
     /// shapes.</summary>
-    /// <remarks>Either set the <c>theme</c> of each shape of the island to one palette, or split the island in
+    /// <remarks>Either set the <c>theme</c> of each shape of the island to one theme, or split the island in
     /// <c>shapes</c> with a notch through it.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Terrain, RuleConcern.Theme,
         Name = "plateaus painted apart", Group = CriteriaGroups.Ground, Verdict = Verdicts.Report)]

@@ -28,9 +28,9 @@ drawn with because no specific one existed:
 
 | icon | stands for |
 |---|---|
-| `layers` | an island, a sketch group, the Palettes library, a palette part, a room part, the Section view, the 3-D layer switch, the scan summary |
+| `layers` | an island, a sketch group, the Themes library, a theme part, a room part, the Section view, the 3-D layer switch, the scan summary |
 | `box` | the defence chest, the chest prop, imported chests, region files, the Box solid, a cuboid region, the Blocks overlay, the 3-D view |
-| `mountain` | the Terraform phase, a boulder, the Contours overlay, the palette's ground and edges |
+| `mountain` | the Terraform phase, a boulder, the Contours overlay, the theme's ground and edges |
 | `eye` | the Review phase, the observer piece, show and hide, the View only tag |
 | `flag` | a capture point, a flag and the Flags phase, imported wool monuments |
 | `dot` | a spawn, an observer spawn, a wool spawn, a wool monument, a flag post, the point tool, a point region |
@@ -48,13 +48,13 @@ pressed on the canvas is `pin` in Places, `crosshair` in Notes and `dot` in Conf
 **Actions, statuses and plain geometry stay Lucide.** Close, add, delete, move, the eye as a switch, undo, the
 shape tools and the region types are the vocabulary every tool shares, and a general icon set draws them well.
 What moves is the studio's own things: pieces, objectives, zones, props, library kinds, phases, the island, the
-group, the paint rule, the palette's parts and the glyphs the world canvas draws as text.
+group, the paint rule, the theme's parts and the glyphs the world canvas draws as text.
 
 **The order is collisions first.** The first priority is every thing in the two tables above, each given one glyph
 of its own: `terrain-land` for the island, which exists and is unused; a group, an override and a paint rule; a
 glyph each for wool, wool spawn, wool monument, spawn, observer, score box, capture point, flag post, monument,
 iron cube, build region, water lane, spawn room, wool room, protection, approach wall and chest; and boulder,
-palette, pattern, tree, house, stroke, roof, storey, biome, porch and doorway for the library. The second is the
+theme, pattern, tree, house, stroke, roof, storey, biome, porch and doorway for the library. The second is the
 things whose Lucide picture works but is generic: core and casing, team, fluid and flora, course, window, the
 map.xml regions and filters, symmetry. The third is the things with no icon yet that a reader meets on the canvas
 or in a dock: the room and zone pieces the Layout dock shows as swatches, the play pieces the canvas draws as

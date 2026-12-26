@@ -846,7 +846,7 @@ once, so a pad four blocks over its own approach reads as a colour step exactly 
 against a hill as the ruled edge it is. Its text twin answers the same question as characters rather than
 tone: a neighbour's height is a subtraction rather than an estimate, and the houses, halls, fluids, spawns
 and goals overprinted on it say what the ground carries rather than leaving a reader to guess from shape
-alone. `render/debug?tone=paint` answers whether a board's paint is the palette it was authored from — a whole tone
+alone. `render/debug?tone=paint` answers whether a board's paint is the theme it was authored from — a whole tone
 family taken where two members were meant reads as the noise it is. `render/debug?tone=mirror` answers whether a board
 somebody believes is symmetric actually is, comparing the world with itself through the symmetry the intent states.
 

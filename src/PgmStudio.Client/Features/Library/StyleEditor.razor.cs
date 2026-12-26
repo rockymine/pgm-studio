@@ -127,7 +127,7 @@ public partial class StyleEditor
 
         // An edit reaches every theme binding this style — the library is the shared copy, and a map's applied
         // theme is its own snapshot, so nothing already exported moves.
-        note = editingId is null ? "Added to the library." : "Saved. Palettes and houses that use this pattern take the change.";
+        note = editingId is null ? "Added to the library." : "Saved. Themes and houses that use this pattern take the change.";
         await OnSaved.InvokeAsync("saved");
         if (editingId is null) Nav.NavigateTo($"/library/{LibraryKinds.StylesSlug}/{saved.Id}");
         else editingId = saved.Id;

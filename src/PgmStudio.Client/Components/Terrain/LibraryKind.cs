@@ -49,7 +49,7 @@ public static class LibraryKinds
         DraftPreview: false);
 
     public static readonly LibraryKind Themes = new(
-        ThemesSlug, "themes", "Palettes", "palette", "layers",
+        ThemesSlug, "themes", "Themes", "theme", "layers",
         "palette",
         Composed: true);
 

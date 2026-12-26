@@ -138,16 +138,16 @@ public static class DressingRules
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string BoulderInTheGroundsTone = "DR-TONE";
 
-    /// <summary>The slope under a boulder is at least the angle at which its palette paints a cliff, or 30 degrees
-    /// where the palette has no band stack by slope, or more than 45 degrees.</summary>
+    /// <summary>The slope under a boulder is at least the angle at which its theme paints a cliff, or 30 degrees
+    /// where the theme has no band stack by slope, or more than 45 degrees.</summary>
     /// <remarks>Move the boulder in <c>dressing.props</c> until the slope under it is less than both 45 degrees
-    /// and the angle at which the palette paints a cliff.</remarks>
+    /// and the angle at which the theme paints a cliff.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Terrain, RuleConcern.World)]
     public const string BoulderOnAFace = "DR-STEEP";
 
     /// <summary>The ground round the foot of a tree has less than 50 percent soil.</summary>
     /// <remarks>Either move the tree in <c>dressing.props</c> onto soil, or change the <c>surface</c> of the
-    /// palette round it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
+    /// theme round it in <c>themes</c> to a <c>banded</c> material whose first band is soil.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.Material, RuleConcern.Terrain)]
     public const string TreeOnBareGround = "DR-ROOT";
 

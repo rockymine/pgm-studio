@@ -12,15 +12,15 @@ no objective until Configure gives it one. Opened on a map stored from a compile
 layout — the plan's abutting same-height pieces already fused into single polygons — and refines it.
 
 The route is `/maps/{slug}/sketch`. Six phases sit on the rail in the order the work is done: **Identity**,
-**Draw**, **Terraform**, **Palette**, **Decoration** and **Review** — and, at the rail's foot and outside Back and
+**Draw**, **Terraform**, **Theme**, **Decoration** and **Review** — and, at the rail's foot and outside Back and
 Next, one that is not a step in making the board: **History**, its changes. This
-document names them as the app does; the code calls Identity the Info phase, Terraform the Relief phase, Palette
+document names them as the app does; the code calls Identity the Info phase, Terraform the Relief phase, Theme
 the Theme phase, and Decoration the Dressing phase. Identity states what the
 board is and is its own body; Review is the board as a player sees it, with the author's notes on it, in two
 steps: Cameras, on the canvas, and Notes, a body of its own. The
 other phases share the one live canvas, which stays mounted while Identity or Notes is up so the
 drawing state and the zoom survive the trip. Draw has three steps, Places, Ground and Layout, on that one canvas, and Places is an admin's only. Terraform,
-Palette, Decoration and History have no steps: each swaps what the columns hold and which overlays the overlay bar offers, and the canvas is reused as it stands.
+Theme, Decoration and History have no steps: each swaps what the columns hold and which overlays the overlay bar offers, and the canvas is reused as it stands.
 
 **The address says where the author is.** It carries the phase by the rail's word — `identity`, `draw`, `terraform`,
 `palette`, `decoration`, `review`, `history` — and its step by the rail's (`?phase=draw&step=layout`), and is
@@ -31,8 +31,8 @@ What a drive reads back about the board is not a phase: it is `GET /map/{slug}/r
 read (*The report*, under the API).
 
 **Each phase owns its state, in one of two shapes.** A phase whose truth is on the canvas — Terraform,
-Decoration and Palette — takes one snapshot the bridge announces (`OnRelief`, `OnDressing`, `OnThemes`) and hands
-it, with the bridge handle, to its list and its inspector, which write back through the handle. The Palette
+Decoration and Theme — takes one snapshot the bridge announces (`OnRelief`, `OnDressing`, `OnThemes`) and hands
+it, with the bridge handle, to its list and its inspector, which write back through the handle. The Theme
 snapshot is one value, `SketchThemes`: the registry and each theme's document, the map default, which shape
 carries which theme, where each copy came from, the room shells and the biome, announced on every change of any
 of them and on a load and a step taken back alike. A phase whose truth is the server's loads it itself: Identity
@@ -1483,7 +1483,7 @@ What becomes of those columns once the map is exported — the layer scheme the 
 
 **Selection is a ladder of three rungs, and exactly one of them is on screen.** A plain click picks the unit
 the phase states: a group in Draw, because a landmass is what moves; a modifier in Terraform, through its mask;
-a shape in Palette, because a theme is assigned to one shape or to everything a group holds. A
+a shape in Theme, because a theme is assigned to one shape or to everything a group holds. A
 **double-click goes one rung down** — from a group to the member under the cursor, from a shape to that
 shape's points — and `Escape` comes back up one, so the two are the same gesture reversed. `Enter` is the
 keyboard's way down, where the double-click is the pointer's.
@@ -1520,7 +1520,7 @@ inspector** (`SketchLayerInspector`): what it holds, its name, its base y, its u
 layer** at the foot, where every inspector deletes, absent on the last layer since a board always stands on one;
 picking a shape or a group, on the canvas or in the Shapes list under the layers, takes the inspector back.
 Whatever is placed lands on the active layer — a placement takes it unless it already names one — so an author is
-never asked twice which layer something belongs to. The Palette phase's swatch strip is canvas chrome for the
+never asked twice which layer something belongs to. The Theme phase's swatch strip is canvas chrome for the
 board's themes and floats above the dock.
 
 **A phase offers the overlays it can use, and switches on the ones it works with.** The overlay bar is not a
@@ -1528,7 +1528,7 @@ fixed six: a phase shows the layer it works on and the layer it works against, a
 a fact another shown layer already carries is not offered at all. Draw and Terraform keep the shapes, the mirror,
 the chunk grid, the blocks and the contours; Draw offers the contours off, for the heights a shape builds while
 it is being placed, and Terraform leads with them, because the paint has not run yet and the contours are the only
-view of what is being stated. Palette and Decoration open with **Blocks and
+view of what is being stated. Theme and Decoration open with **Blocks and
 Shapes on** — the paint is what they act on and the outlines say what carries it — and offer no contour chip,
 because the painted ground already carries the height. Snap is in none of them: it changes what a drag does
 rather than what is drawn, so it sits in the dock beside the shape tools, in Draw, the one phase that drags a
@@ -1551,12 +1551,12 @@ where one is edited.
 
 **Undo takes back only what the phase in view edited.** Each phase that edits the layout keeps its own stack of
 steps, sixty deep, and the editor bar's Undo and Redo — and `Ctrl`/`⌘`+`Z`, `Ctrl`/`⌘`+`Shift`+`Z` (or `Ctrl`+`Y`)
-— walk the open phase's stack and no other: a shape drawn in Draw is not taken back from Palette, where Undo is
-greyed until Palette has a step of its own. The host tells the bridge the phase on every switch (`setPhase`).
+— walk the open phase's stack and no other: a shape drawn in Draw is not taken back from Theme, where Undo is
+greyed until Theme has a step of its own. The host tells the bridge the phase on every switch (`setPhase`).
 
 **The layout is cut into slices, each owned by the phase that edits it** (`bridge/sketch-undo.js`). Draw owns the
 layers — every shape and group as drawn, the play pieces Layout places and the room ground they bring — and the
-intent a piece write changes. Palette owns the finish (the registry, where each theme came from, the map default,
+intent a piece write changes. Theme owns the finish (the registry, where each theme came from, the map default,
 the room shells, the biome and the paint rules) and each shape's `theme`. Terraform owns the modifier stack and
 each shape's `relief_scope`, which its Shapes list sets. Decoration owns the dressing. Identity takes no undo: it
 holds words and simple choices, the symmetry among them, so a setup edit is no step and no step restores the
@@ -1580,13 +1580,13 @@ a turn: a piece write waits for the one before it to be kept, so two pieces plac
 and an undo or redo pressed while a write is in flight waits for it and steps over the piece just placed rather
 than the step before it.
 
-**Every chord below is also live in the sheet and the palette.** `?` opens the keyboard sheet grouped like the
+**Every chord below is also live in the sheet and the theme.** `?` opens the keyboard sheet grouped like the
 table below, dimming whatever cannot run on the current selection; `Ctrl`/`⌘`+`K` runs any of them by name.
 `docs/client/canvas-interaction.md` describes the mechanism both draw from.
 
 | Chord | Does | Group |
 |---|---|---|
-| `1`–`7` | Go to Identity · Draw · Terraform · Palette · Decoration · Review · History | Phases |
+| `1`–`7` | Go to Identity · Draw · Terraform · Theme · Decoration · Review · History | Phases |
 | `V` | Select | Tools |
 | `H` | Pan | Tools |
 | `R` | Rectangle | Tools |
@@ -1609,9 +1609,9 @@ table below, dimming whatever cannot run on the current selection; `Ctrl`/`⌘`+
 | `Ctrl`/`⌘`+`D` | Duplicate the selected shape | Canvas |
 | `Alt`+`1`…`5` | Toggle Shapes · Mirror · Chunks · Blocks · Contours, where the phase offers it | Overlays |
 | `Alt`+`6` | Snap while dragging | Tools |
-| `[` / `]` | Take the previous / next theme in hand — answers only in Palette | Palette |
-| `Shift`+click | Paint every shape the group holds, with a theme in hand | Palette |
-| `Alt`+click | Lift a shape's theme into the hand, with a theme in hand | Palette |
+| `[` / `]` | Take the previous / next theme in hand — answers only in Theme | Theme |
+| `Shift`+click | Paint every shape the group holds, with a theme in hand | Theme |
+| `Alt`+click | Lift a shape's theme into the hand, with a theme in hand | Theme |
 | `Ctrl`/`⌘`+`Z` | Undo the open phase's last step | Everywhere |
 | `Ctrl`/`⌘`+`Shift`+`Z` (or `Ctrl`+`Y`) | Redo the open phase's step | Everywhere |
 | `Ctrl`/`⌘`+`S` | Save the sketch | Everywhere |
@@ -2177,7 +2177,7 @@ modifier switched off, or a word this build does not know, answers 0. The stack 
 }
 ```
 
-### Palette
+### Theme
 
 One step: the map's paint, picked and placed. A theme is not authored here — that is the library's, and
 `library.md` is where a bucket, a material and the fourteen material kinds are written out. This phase takes
@@ -2187,7 +2187,7 @@ one of the board's themes in hand and puts it on the ground.
 because a theme belongs to the board rather than to the phase and every click in the phase is addressed to
 whichever one is in hand. Clicking a swatch takes it in hand; clicking it again puts it down; `[` and `]` step
 through the registry with the empty hand as one of the stops, so one pair of keys reaches every theme however
-many there are. The strip is labelled *Palettes*, each palette a bordered pill, and the map default carries a
+many there are. The strip is labelled *Themes*, each theme a bordered pill, and the map default carries a
 *default* badge inside its own. The trailing `+` opens the inspector's **Add from the library** panel,
 which takes the column while it is up: a library theme copied in lands as a snapshot under its library name,
 and the snapshot records the row it came from (`themeSources`, keyed by the board's theme id). That note is
@@ -2208,7 +2208,7 @@ cell that carries none falls to the map default, so the resolution is shape, the
 down — a thing in hand is the first thing it lets go of — and so does leaving the phase.
 
 **The inspector says what is in hand, what the selection carries, and — with neither — what the board falls
-back to.** Palette, badged **in hand**: where the theme was copied from and whether it still says what that
+back to.** Theme, badged **in hand**: where the theme was copied from and whether it still says what that
 row says — the row is read and the two documents compared, so a snapshot that has been edited on either side
 says so instead of reading as current — the sample plateau the theme finishes, and **Delete**, which takes it
 off the board. A theme is edited in the library, never here. Selection: what that shape or group is painted
@@ -2258,12 +2258,12 @@ library, where they are picked like any other (`docs/tools/library.md`, *The see
 **The map's biome sits with the default theme**, because it is the same kind of statement: what every column
 falls back to. A biome places no block — it is the byte a client reads to tint grass, leaves and water — so it
 is neither a prop nor a per-shape choice, and what the phase offers is a **select over the biome library**.
-The kinds, the scale and the palette are the library editor's; picking one here copies its field onto the
+The kinds, the scale and the theme are the library editor's; picking one here copies its field onto the
 board and records the row it came from (`biome`, `biomeSource`), so editing the library afterwards retints
 nothing. The select resolves what is held by that note first and by the field's own content after it, so a
 field written straight to `PUT …/sketch/biome` reads as the preset it is; one the library does not hold says
 so rather than reading as none. With no field the select reads *Plains*, which is what a board that never
-opened the question exports as; with no default palette it reads *Stone*, for the same reason.
+opened the question exports as; with no default theme it reads *Stone*, for the same reason.
 
 **Room shells** are two more of those bindings, and they are a fallback in the same sense the default theme
 is: one shell for every wool cage and one for every spawn cube. What separates them from the theme and the
@@ -3412,9 +3412,9 @@ a shape drawn out to that edge with the Coast over it; past the last drawn colum
 **A solid is made in the inspector, not dragged out in the dock.** The dock draws a rectangle, a
 polyline and a polygon, by its corners or freehand with the Lasso; a box, cylinder or sphere is that footprint read as a solid by the Form row. A dock tool that drags a chosen solid out is open (`TS212`).
 
-**Only Draw edits geometry.** Palette and Decoration run the canvas as a selection surface: a group or a shape
+**Only Draw edits geometry.** Theme and Decoration run the canvas as a selection surface: a group or a shape
 can be picked, and the view panned and zoomed, but nothing can be moved, resized, rotated, reshaped or given a
-vertex. Terraform draws and edits the masks of the modifier stack and no shape. Palette and Decoration reach the
+vertex. Terraform draws and edits the masks of the modifier stack and no shape. Theme and Decoration reach the
 ground the Draw phase owns by *picking* it — one to assign paint, one to place things on it — so an edit offered
 there makes the gesture that selects a group the gesture that reshapes it, from a rail with no snapping and no
 height controls to make sense of it. Decoration was the one that did not, and the way it showed was a plinth
@@ -3509,7 +3509,7 @@ map's findings carry, and there is no score over the drawing itself. What a boar
 
 **Only a stored board is pictured.** The world reads and the Review phase draw the world the *stored* layout
 and intent build, which is why the phase saves before it draws. A working layout posted as a body — what
-`Gauging the result` checks before saving — answers only in data: palette runs, contour polylines, the built
+`Gauging the result` checks before saving — answers only in data: theme runs, contour polylines, the built
 columns, and SVG for the finish previews.
 
 **The pictures that do exist are now built to be read.** They used to imitate what a map looks like — grass

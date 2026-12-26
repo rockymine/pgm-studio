@@ -261,7 +261,7 @@ Every selection the canvas makes reaches the bridge through `onShapeSelected` / 
 into the canvas, so there is no second field to fall out of step with the first.
 
 **A brush pre-empts the rule, and is the only thing that does.** `SketchCanvas.#themeBrush` holds the theme
-the Palette phase has in hand; while it is set, a click on a shape paints it, `Shift`+click paints every shape
+the Theme phase has in hand; while it is set, a click on a shape paints it, `Shift`+click paints every shape
 its group holds and `Alt`+click lifts that shape's theme back into the hand — none of the three reaches
 `resolvePick` at all. `Escape` follows the same reading: a thing in hand is the first thing it lets go of, so
 with a brush armed it puts the brush down and touches neither the scope nor the selection, and with a drawing or
@@ -493,7 +493,7 @@ instead, until `Escape` or `V` puts the tool down. `keepsTool()` is that rule, r
 (`noteModifiers`, installed in the capture phase so it is current when the release lands), and the
 sketch's drop-to-select site asks it — the sketch bridge's `dropTool`. A
 `held` entry is how the sheet lists it: it is shown, it takes no `run`, and neither the dispatcher nor the
-palette ever offers it. `KEEP_TOOL` is that row, and `sketch-canvas` includes it in its set.
+theme ever offers it. `KEEP_TOOL` is that row, and `sketch-canvas` includes it in its set.
 
 The `?` sheet and the `Ctrl`/`⌘`+`K` command palette (`shared/keys-overlay.js`) are both rendered from this
 same registry, so neither can offer a chord the app does not have. The sheet lists every registered binding,

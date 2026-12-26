@@ -158,7 +158,7 @@ The visible label is deliberately decoupled from the concept the code is built o
 | **Configure** | **authoring** — `MapIntent`, the intent model, `../pgm/new-map-authoring.md` | `/maps/{slug}/configure` |
 | **Sketch** | sketch | `/maps/{slug}/sketch` |
 | **Pattern** | **style** — `StyleDto`, `LibraryKinds.Styles` | `/library/styles` |
-| **Palette** | **theme** — `TerrainTheme`, `../tools/sketch.md` (Palette) | `/library/themes`, the sketch's `theme` phase |
+| **Theme** | **theme** — `TerrainTheme`, `../tools/sketch.md` (Theme) | `/library/themes`, the sketch's `theme` phase |
 | **Terraform** | **modifiers** — `../tools/sketch.md` | the sketch's terraform phase |
 | **Decoration** | **dressing** — `../tools/sketch.md` (Decoration) | the sketch's `dressing` phase |
 

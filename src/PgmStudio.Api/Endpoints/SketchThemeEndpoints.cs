@@ -158,7 +158,7 @@ public sealed class SketchMapThemeEndpoint(MapRepository repo, MapArtifactStore 
         catch (JsonException)
         {
             await Refusals.UnreadableAsync(HttpContext, "malformed request",
-                "the request's body states no `theme` that is a palette id or `null`",
+                "the request's body states no `theme` that is an id or `null`",
                 ct, field: "theme");
             return;
         }

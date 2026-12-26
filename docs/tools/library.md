@@ -7,7 +7,7 @@ nothing about maps: no slug, no progress, no map row anywhere in it. What it hol
 build worlds reach into it to pick one.
 
 Nine kinds, in three families. Six **compose upward**: **Styles** (*Patterns* on screen) — a style is one
-pattern, a material mixing blocks; **Themes** (*Palettes* on screen) — a terrain finish made of styles; **Roofs**, **Storeys** and
+pattern, a material mixing blocks; **Themes** — a terrain finish made of styles; **Roofs**, **Storeys** and
 **Porches** — the parts a building binds, each made of styles; **Houses** — a whole building made of parts and
 styles. Two are **recipes a click puts down**: **Trees** and **Boulders**, which compose nothing and are what a
 placement names. One places nothing at all: **Biomes**, the byte each column carries, which tints the ground
@@ -22,7 +22,7 @@ in one request without any kind's rows. `/library/{kind}` browses that kind: a s
 whatever else the kind filters by, and **New**, over a grid of cards. `/library/{kind}/{id}`, or
 `/library/{kind}/new`, opens one entry on a page of its own.
 
-Two tools consume the library. The Sketch tool's Palette phase pulls a theme in and pushes one back out, binds a
+Two tools consume the library. The Sketch tool's Theme phase pulls a theme in and pushes one back out, binds a
 room style as the shell every wool cage and spawn cube is stamped with, and picks the biome the board's columns
 carry; the Decoration phase names a room style, a tree recipe or a boulder recipe on each placement, pulling the
 row it picked into the map's own registry. Nothing else reads it.
@@ -39,7 +39,7 @@ parts it is built from. So editing a style reaches every theme and every room st
 says so when it saves — and deleting one is refused rather than allowed to break them.
 
 *Out of* the library, everything is **copied**. A theme applied to a sketch is stored as the painter's own JSON
-in that sketch's registry; the room shells bound in the Palette phase are snapshots; a placed building carries its
+in that sketch's registry; the room shells bound in the Theme phase are snapshots; a placed building carries its
 style rather than a library id. So a library edit can never rebuild a map that already shipped, and there is no
 mechanism by which it could — which is the guarantee, not an omission.
 
@@ -95,7 +95,7 @@ params cannot disagree.
 material editor draws — a layer of a stack, a band of a voronoi, a patch of a cell field, a tint's neutral
 fallback, a frame's panel — offers *Fill from a pattern…* beside the control naming its kind, and the two answer
 the same question: a kind gives an empty recipe of that shape, a style gives one already written. It is how a
-palette of small styles becomes a large one, which is the reason the level exists.
+theme of small styles becomes a large one, which is the reason the level exists.
 
 What lands is a **copy**. The material tree is the wire format the painter deserializes and the form a map
 snapshots, so a slot holding a style's *name* would have to be resolved by everything that reads one, and a
@@ -334,7 +334,7 @@ measured in blocks at the size an area pattern's style card uses, since a biome 
 exactly as one is, and it is drawn through the export's own palette and biome tints, so a card cannot promise
 a colour the game will not show.
 
-**A map takes a copy, never a key.** Picking a pattern in the sketch's Palette phase copies the field onto the
+**A map takes a copy, never a key.** Picking a pattern in the sketch's Theme phase copies the field onto the
 board (`biome`) and records the row it came from (`biomeSource`), the same doctrine a theme and a room shell
 follow: editing a library pattern must never silently retint a shipped map. Nothing binds a row, so forgetting
 one asks no question and changes no board.
@@ -508,7 +508,7 @@ end stone the base is in so the two ends of the building answer each other. Its 
 birch stairs in the two corners of the opening's top course, so the doorway loses its square top.
 
 This is what `GET /api/room-styles/{id}/json` answers for it, unwrapped from its `styleJson` string — the form
-the stamper takes, a sketch's Palette phase stores, and a placed building carries:
+the stamper takes, a sketch's Theme phase stores, and a placed building carries:
 
 ```json POST /api/room-styles/preview-snapshot
 {
