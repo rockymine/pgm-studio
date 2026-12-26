@@ -613,7 +613,7 @@ public sealed class EyeScene
             return back * Air;
         }
 
-        private const double Air = 1.06;
+        private const double Air = 1.04;
 
         private static readonly Vec3[] Corners =
             [.. from x in new[] { -1, 1 } from y in new[] { -1, 1 } from z in new[] { -1, 1 } select new Vec3(x, y, z)];
