@@ -46,7 +46,7 @@ public partial class Glossary : IDisposable
         // A link to a word the search would hide clears the search, so a link always lands on its entry.
         if (Searching && slugs.Contains(target) && !Ranked.Any(entry => entry.Term is { } term && Slug(term.Term) == target))
         {
-            Nav.NavigateTo($"glossary#{target}", replace: true);
+            Nav.NavigateTo(Link(target), replace: true);
             return;
         }
         scrolledTo = target;
@@ -93,6 +93,8 @@ public partial class Glossary : IDisposable
     ];
 
     private bool ByGroup => View == "group";
+
+    private string Link(string anchor) => ByGroup ? $"glossary?by=group#{anchor}" : $"glossary#{anchor}";
 
     private static string GroupAnchor(string group) => $"group-{Slug(group)}";
 

@@ -51,9 +51,45 @@ await page.waitForSelector("#group-paint", { timeout: 10000 });
 checks.add("the address carries it", new URL(page.url()).searchParams.get("by") === "group", page.url());
 checks.add("every term is listed under a group", (await page.locator(".glossary-letter .glossary-term").count()) === served);
 checks.add("there are eleven groups", (await page.locator(".glossary-letter").count()) === 11);
+const wide = page.viewportSize();
+// A jump lands below the sticky search and chips, not under them.
+const clears = (selector) => page.evaluate((target) => {
+  const bar = document.querySelector(".glossary-tools").getBoundingClientRect().bottom;
+  const top = document.querySelector(target).getBoundingClientRect().top;
+  return { ok: top >= bar - 1, at: `${Math.round(top)} under a bar ending at ${Math.round(bar)}` };
+}, selector);
+for (const [name, anchor] of [["a group", "group-paint"], ["a word", "hub"]]) {
+  await page.goto(`${BASE}/glossary?by=group#${anchor}`, { waitUntil: "networkidle", timeout: 30000 });
+  await page.waitForSelector(`#${anchor}`, { timeout: 20000 });
+  await page.waitForTimeout(600);
+  const found = await clears(`#${anchor}`);
+  checks.add(`a jump to ${name} by group shows it`, found.ok, found.at);
+}
+await page.setViewportSize({ width: 700, height: 800 });
+await page.goto(`${BASE}/glossary?by=group#group-paint`, { waitUntil: "networkidle", timeout: 30000 });
+await page.waitForSelector("#group-paint", { timeout: 20000 });
+await page.waitForTimeout(600);
+const narrow = await clears("#group-paint");
+checks.add("and in a narrow window", narrow.ok, narrow.at);
+await page.setViewportSize(wide);
+await page.goto(`${BASE}/glossary?by=group#hub`, { waitUntil: "networkidle", timeout: 30000 });
+await page.waitForSelector("#hub", { timeout: 20000 });
+await page.click("#hub .glossary-related");
+await page.waitForTimeout(600);
+checks.add("a See also link keeps the order", new URL(page.url()).searchParams.get("by") === "group", page.url());
 await page.screenshot({ path: "/tmp/glossary-group.png" });
 await page.click('button:has-text("A to Z")');
 await page.waitForSelector("#letter-A", { timeout: 10000 });
+
+for (const anchor of ["letter-P", "hub"]) {
+  await page.goto(`${BASE}/glossary#${anchor}`, { waitUntil: "networkidle", timeout: 30000 });
+  await page.waitForSelector(`#${anchor}`, { timeout: 20000 });
+  await page.waitForTimeout(600);
+  const found = await clears(`#${anchor}`);
+  checks.add(`a jump to ${anchor} from A to Z shows it`, found.ok, found.at);
+}
+await page.goto(`${BASE}/glossary`, { waitUntil: "networkidle", timeout: 30000 });
+await page.waitForSelector(".glossary-az", { timeout: 20000 });
 
 checks.section("a search ranks a name above a meaning");
 await page.fill('input[type="search"]', "wool");

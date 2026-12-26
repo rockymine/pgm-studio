@@ -48,12 +48,15 @@ public sealed class GlossaryEndpointTests
         using var schema = await JsonDocument.ParseAsync(await client.GetStreamAsync("/api/openapi/v1.json"));
         var held = new HashSet<string>(StringComparer.Ordinal);
         Gather(schema.RootElement, held);
+        foreach (var segment in schema.RootElement.GetProperty("paths").EnumerateObject().SelectMany(path => path.Name.Split('/')))
+            held.Add(PgmStudio.Vocabulary.Glossary.Key(segment));
 
         var named = (await GlossaryAsync()).SelectMany(row => row.AlsoCalled)
             .Where(other => other.Mark == PgmStudio.Vocabulary.NameMarks.Field).Select(other => other.Name).ToList();
 
         await Assert.That(named).IsNotEmpty();
-        await Assert.That(named.Where(name => !held.Contains(name))).IsEmpty();
+        await Assert.That(named.Where(name => !held.Contains(PgmStudio.Vocabulary.Glossary.Key(name))
+            && !held.Contains(PgmStudio.Vocabulary.Glossary.Key(name) + "s"))).IsEmpty();
     }
 
     private static void Gather(JsonElement element, HashSet<string> held)
@@ -64,12 +67,19 @@ public sealed class GlossaryEndpointTests
         foreach (var member in element.EnumerateObject())
         {
             if (member.NameEquals("properties") && member.Value.ValueKind == JsonValueKind.Object)
-                foreach (var property in member.Value.EnumerateObject()) held.Add(property.Name);
+                foreach (var property in member.Value.EnumerateObject()) held.Add(PgmStudio.Vocabulary.Glossary.Key(property.Name));
             if (member.NameEquals("enum") && member.Value.ValueKind == JsonValueKind.Array)
                 foreach (var value in member.Value.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.String))
-                    held.Add(value.GetString()!);
+                    held.Add(PgmStudio.Vocabulary.Glossary.Key(value.GetString()!));
             Gather(member.Value, held);
         }
+    }
+
+    [Test]
+    public async Task A_field_name_answers_its_term_in_the_spelling_the_schema_uses()
+    {
+        await Assert.That((await GlossaryAsync("?term=maxPlayers")).Single().Term).IsEqualTo("team size");
+        await Assert.That((await GlossaryAsync("?term=roomStyles")).Single().Term).IsEqualTo("house");
     }
 
     [Test]

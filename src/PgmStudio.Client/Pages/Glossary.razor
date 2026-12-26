@@ -41,7 +41,7 @@
               <nav class="glossary-az" aria-label="Jump to a group">
                 @foreach (var group in GlossaryGroups.All)
                 {
-                  <a class="glossary-az-letter" href="@($"glossary?by=group#{GroupAnchor(group)}")">@Heading(group)</a>
+                  <a class="glossary-az-letter" href="@Link(GroupAnchor(group))">@Heading(group)</a>
                 }
               </nav>
             }
@@ -104,14 +104,14 @@
         if (entry.See is { } term)
         {
             <p class="glossary-see">
-              <span class="glossary-see-name">@Marked(entry.Name)</span>, see <a href="@($"glossary#{Slug(term.Term)}")">@term.Term</a>
+              <span class="glossary-see-name">@Marked(entry.Name)</span>, see <a href="@Link(Slug(term.Term))">@term.Term</a>
             </p>
             return;
         }
         var word = entry.Term!;
         var slug = Slug(word.Term);
         <article class="glossary-term@(slug == Target ? " glossary-term--target" : null)" id="@slug" tabindex="-1">
-          <h3 class="glossary-term-name"><a href="@($"glossary#{slug}")">@Marked(word.Term)</a></h3>
+          <h3 class="glossary-term-name"><a href="@Link(slug)">@Marked(word.Term)</a></h3>
           <p class="glossary-term-def">@Marked(word.Definition)</p>
           @if (word.AlsoCalled.Count > 0)
           {
@@ -126,7 +126,7 @@
               <span>See also</span>
               @foreach (var related in word.Related)
               {
-                @if (Known(related)) { <a class="glossary-related" href="@($"glossary#{Slug(related)}")">@related</a> }
+                @if (Known(related)) { <a class="glossary-related" href="@Link(Slug(related))">@related</a> }
                 else { <span class="glossary-related">@related</span> }
               }
             </p>

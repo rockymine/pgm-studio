@@ -8,12 +8,13 @@
 /// <param name="Related">The terms its definition leans on.</param>
 /// <param name="Group">The subject it is filed under, one of <see cref="GlossaryGroups.All"/>.</param>
 public sealed record GlossaryTerm(
-    string Term, string Definition, IReadOnlyList<OtherName> AlsoCalled, IReadOnlyList<string> Related, string Group);
+    string Term, string Definition, IReadOnlyList<OtherName> AlsoCalled, IReadOnlyList<string> Related,
+    [property: WordSet(typeof(GlossaryGroups))] string Group);
 
 /// <summary>Another name a term is met under.</summary>
 /// <param name="Name">The other name.</param>
 /// <param name="Mark">What kind of name it is, one of <see cref="NameMarks.All"/>.</param>
-public sealed record OtherName(string Name, string Mark);
+public sealed record OtherName(string Name, [property: WordSet(typeof(NameMarks))] string Mark);
 
 /// <summary>
 /// <b>Every studio and mapmaking word the rules, the screens and the documents use, defined once.</b> A rule,
@@ -103,7 +104,7 @@ public static class Glossary
             [], ["grid line", "marker"], GlossaryGroups.LinesAndDistances),
         new("boulder",
             "A large rounded stone placed as decoration, standing on the ground like one a glacier carried and left.",
-            [Old("rock"), Old("erratic")], ["prop"], GlossaryGroups.Decoration),
+            [Field("rock"), Old("erratic")], ["prop"], GlossaryGroups.Decoration),
         new("box",
             "A rectangle the generator draws around one part of a layout, such as a hub or a wool approach.",
             [], ["layout", "hub", "approach"], GlossaryGroups.Studio),
@@ -115,7 +116,7 @@ public static class Glossary
             [], ["piece role", "hole"], GlossaryGroups.Ground),
         new("build",
             "To turn a sketch and its game settings into the Minecraft world a match is played in.",
-            [Old("finish"), Old("rasterize")], ["sketch", "export"], GlossaryGroups.Studio),
+            [Field("finish"), Old("rasterize")], ["sketch", "export"], GlossaryGroups.Studio),
         new("build ceiling",
             "The highest level players may place blocks, twenty blocks above the average height of the map's ground.",
             [Old("build height")], ["height"], GlossaryGroups.GoalsAndRooms),
@@ -141,7 +142,7 @@ public static class Glossary
             "The floor of a capture point, built from blocks that take the colour of the team holding the point.",
             [], ["pad"], GlossaryGroups.GoalsAndRooms),
         new("capture point",
-            "A place on the map a team owns by standing on it, which pays its owner score while held. A team takes it by capturing it.",
+            "A place on the map a team owns by standing on it, which pays its owner score while held.",
             [Pgm("control point"), Pgm("hill")], ["King of the Hill", "objective", "symmetry centre"], GlossaryGroups.GoalsAndRooms),
         new("Capture the Flag",
             "A gamemode where each team defends its own flag and scores by carrying another team's flag into its net.",
@@ -298,7 +299,7 @@ public static class Glossary
             [], ["room", "plate", "footprint"], GlossaryGroups.Buildings),
         new("front line",
             "The edge of a team's side that faces the enemy across a build region; players bridge from here into the mid.",
-            [Old("frontline"), Old("frontline face")], ["team side", "mid", "crossing"], GlossaryGroups.MapAndModes),
+            [Field("frontline"), Old("frontline face")], ["team side", "mid", "crossing"], GlossaryGroups.MapAndModes),
         new("fuse",
             "Of plan pieces: to join into one sketch shape when compiled, because they touch and stand at the same height.",
             [], ["compile", "piece", "group"], GlossaryGroups.Studio),
@@ -307,7 +308,7 @@ public static class Glossary
             [], ["house", "roof form", "verge"], GlossaryGroups.Buildings),
         new("gamemode",
             "The kind of match a map is played as, such as Capture the Wool, a destroy map or King of the Hill.",
-            [Old("game mode")], ["Capture the Wool", "destroy map", "King of the Hill"], GlossaryGroups.MapAndModes),
+            [Field("game mode")], ["Capture the Wool", "destroy map", "King of the Hill"], GlossaryGroups.MapAndModes),
         new("game settings",
             "What a map is played for and by whom: its teams, spawns, protections, build regions and objectives, set in Configure.",
             [Field("intent")], ["Configure", "objective"], GlossaryGroups.MapAndModes),
@@ -322,7 +323,7 @@ public static class Glossary
             [], ["block centre", "marker"], GlossaryGroups.LinesAndDistances),
         new("ground",
             "The surface a player can stand on and cross: what the map drew, as against void, fluid, or anything built on top of it.",
-            [Old("land"), Old("terrain")], ["void", "column", "slope"], GlossaryGroups.Ground),
+            [Field("land"), Field("terrain")], ["void", "column", "slope"], GlossaryGroups.Ground),
         new("group",
             "A set of shapes on one layer treated as one island: copied by the symmetry, terraformed and kept clear together.",
             [], ["shape", "layer", "symmetry", "terraform"], GlossaryGroups.ShapesAndModifiers),
@@ -349,7 +350,7 @@ public static class Glossary
             [], ["buffer", "island", "rotation"], GlossaryGroups.MapAndModes),
         new("house",
             "A building from the library, made of wings, storeys and a roof, placed as decoration or over a spawn or wool room.",
-            [Old("room style"), Old("house style")], ["wing", "storey", "library"], GlossaryGroups.Buildings),
+            [Field("room style"), Old("house style")], ["wing", "storey", "library"], GlossaryGroups.Buildings),
         new("hub",
             "The central area of a team's side, which the spawn, the wool approaches and the front line connect to.",
             [], ["team side", "approach"], GlossaryGroups.MapAndModes),
@@ -364,7 +365,7 @@ public static class Glossary
             [], ["spawn", "marker", "room piece"], GlossaryGroups.GoalsAndRooms),
         new("island",
             "Ground a player can cross on foot without building; ground separated from it by void is a different island.",
-            [Old("landmass"), Old("component")], ["stepping stone", "gap", "seam"], GlossaryGroups.Ground),
+            [Old("landmass"), Field("component")], ["stepping stone", "gap", "seam"], GlossaryGroups.Ground),
         new("isolation cut",
             "A build region inside one team's own side that separates a piece from the rest, so its defenders must bridge back.",
             [], ["build region", "team side", "gap"], GlossaryGroups.MapAndModes),
@@ -448,7 +449,7 @@ public static class Glossary
             [], ["pattern", "palette part", "band", "shape"], GlossaryGroups.Paint),
         new("mid",
             "The open void between the teams' front lines, sometimes with islands in it; players build across it.",
-            [Old("middle")], ["front line", "crossing"], GlossaryGroups.MapAndModes),
+            [Field("middle")], ["front line", "crossing"], GlossaryGroups.MapAndModes),
         new("middle zone",
             "The build regions that join the sides of two or more teams, taken together.",
             [Old("mid band")], ["build region", "mid", "crossing"], GlossaryGroups.MapAndModes),
@@ -697,7 +698,7 @@ public static class Glossary
             [], ["open sky", "route"], GlossaryGroups.LinesAndDistances),
         new("slope",
             "How steeply the ground leans at a column, in degrees from level; a ramp climbing one block per block is 45.",
-            [Old("incline"), Old("inclination")], ["palette"], GlossaryGroups.Ground),
+            [Field("incline"), Old("inclination")], ["palette"], GlossaryGroups.Ground),
         new("slug",
             "A map's short name in the studio: the lowercase name in its address and in every request that names it.",
             [], ["map"], GlossaryGroups.Studio),
@@ -715,7 +716,7 @@ public static class Glossary
             [], ["layer", "column", "floor", "top"], GlossaryGroups.Ground),
         new("spawn",
             "The place a team enters the match and returns to after dying, built as a room that only its own team may enter.",
-            [Old("spawn point")], ["room piece", "protection", "team side"], GlossaryGroups.GoalsAndRooms),
+            [Field("spawn point")], ["room piece", "protection", "team side"], GlossaryGroups.GoalsAndRooms),
         new("spawn room",
             "The room a team's players spawn in, raised on its room piece; it holds one wool monument for every wool the team captures.",
             [Old("spawn building"), Old("spawn cube")], ["room", "pad", "wool monument", "shell"], GlossaryGroups.GoalsAndRooms),
@@ -772,7 +773,7 @@ public static class Glossary
             [], ["shell", "course"], GlossaryGroups.Buildings),
         new("team colour",
             "The dye colour a team plays in; a team colour pattern lays clay, wool or glass in it on that team's ground.",
-            [Old("team tint")], ["pattern", "team side", "island"], GlossaryGroups.MapAndModes),
+            [Field("team tint")], ["pattern", "team side", "island"], GlossaryGroups.MapAndModes),
         new("team deathmatch",
             "A gamemode won on score, where every kill earns a point for the killer's team.",
             [Pgm("TDM"), Old("deathmatch")], ["gamemode"], GlossaryGroups.MapAndModes),
@@ -781,7 +782,7 @@ public static class Glossary
             [Old("team ground")], ["hub", "front line", "island"], GlossaryGroups.MapAndModes),
         new("team size",
             "How many players one team holds in a match.",
-            [Old("players per team"), Old("max players")], ["game settings"], GlossaryGroups.MapAndModes),
+            [Old("players per team"), Field("max players")], ["game settings"], GlossaryGroups.MapAndModes),
         new("terraform",
             "Shaping the built ground with the modifier stack: mounds, hollows, ridges, canyons, rivers, coasts, roads and more, run in order, each inside its area. Rivers and coasts hold water.",
             [], ["modifier", "area"], GlossaryGroups.ShapesAndModifiers),
@@ -859,7 +860,7 @@ public static class Glossary
             [], ["wool room", "wool monument", "capture", "Capture the Wool"], GlossaryGroups.GoalsAndRooms),
         new("wool monument",
             "Where a team places a wool it has taken, to capture it.",
-            [Old("pedestal")], ["wool", "capture"], GlossaryGroups.GoalsAndRooms),
+            [Field("pedestal")], ["wool", "capture"], GlossaryGroups.GoalsAndRooms),
         new("wool room",
             "The room a wool is kept in, defended by the team that owns it.",
             [Old("wool cage")], ["wool", "room piece", "protection"], GlossaryGroups.GoalsAndRooms),
@@ -871,11 +872,18 @@ public static class Glossary
             [], ["protection", "wool room", "build region", "water lane"], GlossaryGroups.GoalsAndRooms),
     ];
 
-    /// <summary>The terms a word names: its own term, or the term it is another name for, matched without
-    /// case. Empty for a word the glossary does not define.</summary>
-    public static IReadOnlyList<GlossaryTerm> Find(string word) =>
+    /// <summary>The terms a word names, however it is spaced or cased, singular or plural.</summary>
+    public static IReadOnlyList<GlossaryTerm> Find(string word)
+    {
+        var found = Named(Key(word));
+        return found.Count > 0 || !Key(word).EndsWith('s') ? found : Named(Key(word)[..^1]);
+    }
+
+    /// <summary>A name as two spellings of it are compared.</summary>
+    public static string Key(string name) => string.Concat(name.Where(letter => letter is not (' ' or '-' or '_'))).ToLowerInvariant();
+
+    private static IReadOnlyList<GlossaryTerm> Named(string key) =>
     [
-        .. Terms.Where(term => string.Equals(term.Term, word, StringComparison.OrdinalIgnoreCase)
-                               || term.AlsoCalled.Any(other => other.Name.Equals(word, StringComparison.OrdinalIgnoreCase))),
+        .. Terms.Where(term => Key(term.Term) == key || term.AlsoCalled.Any(other => Key(other.Name) == key)),
     ];
 }
