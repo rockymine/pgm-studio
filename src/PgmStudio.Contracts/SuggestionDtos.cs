@@ -89,11 +89,8 @@ public sealed record CoreSuggestionDto(
 /// <param name="MaxZ">One past its south edge.</param>
 public sealed record SuggestedBoxDto(int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ);
 
-/// <summary>The destroyables the ingest scan proposed for a map, and the defaults a hand-placed one takes.
-/// </summary>
-/// <param name="Defaults">What a destroyable placed by hand starts as. A suggestion says what is in the
-/// world; it cannot say what the author wants stamped, and the client cannot reach the generator's own
-/// numbers.</param>
+/// <summary>The destroyables the scan proposed for a map, and hand-placed defaults.</summary>
+/// <param name="Defaults">What a hand-placed destroyable starts as.</param>
 /// <param name="Destroyables">The proposals, most convincing first.</param>
 public sealed record DestroyableSuggestionsDto(
     DestroyableDefaultsDto Defaults,
@@ -112,12 +109,11 @@ public sealed record DestroyableDefaultsDto(
     IReadOnlyList<string> StyleOptions,
     IReadOnlyList<string> MaterialOptions);
 
-/// <summary>One proposed destroyable: the mass in the world, and why it was proposed.</summary>
-/// <param name="Box">The connected mass's block box — the goal's blocks, never a region around them.</param>
+/// <summary>One proposed destroyable: the mass in the world, and why.</summary>
+/// <param name="Box">The connected mass's block box, holding the goal's blocks.</param>
 /// <param name="Materials">What it is made of, as the authoring vocabulary spells it.</param>
 /// <param name="Blocks">How many blocks the mass holds.</param>
-/// <param name="SameNearby">Same-material blocks within ten, excluding the mass. Low is the signal: a goal is
-/// placed once and decoration repeats.</param>
+/// <param name="SameNearby">Same-material blocks within ten outside the mass; low is good.</param>
 /// <param name="Elevation">Blocks above the median terrain of the ring around it.</param>
 public sealed record DestroyableSuggestionDto(
     SuggestedBoxDto Box, string Materials, int Blocks, int SameNearby, int Elevation);

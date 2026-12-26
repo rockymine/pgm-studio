@@ -9,24 +9,7 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>
-/// GET /api/map/{slug}/destroyable-suggestions[?box=x0,y0,z0,x1,y1,z1] — the destroyables the ingest scan
-/// proposed for this map, read straight out of <c>destroyable_candidate</c>. <c>box</c> is optional and
-/// narrows the list to masses intersecting it, which is how the configure step scopes a detect to the area
-/// the author drew.
-///
-/// <para>Each proposal carries the two readings that produced it rather than a score, because a destroyable
-/// is not self-evident the way a core is: a sealed lava container is a core, while a mass of ender stone is a
-/// goal only relative to what surrounds it. About one proposal in two is real
-/// (docs/world-scan/objective-suggestion.md §4), so this is a list to confirm from and the readings are what
-/// a person confirms against — how alone the mass is, and how far it stands above the ground around it.</para>
-///
-/// <para>The response also carries the generator's <b>defaults</b> and the two vocabularies a picker offers.
-/// A destroyable placed by hand has no suggestion to read its style, material and float from, and the client
-/// cannot reach <see cref="ObjectiveDefaults"/> or <see cref="DestroyableMaterials"/> — so the one source of
-/// truth is served rather than duplicated on the far side of the wire, where it would drift out of step with
-/// the stamper silently.</para>
-/// </summary>
+/// <summary>GET /api/map/{slug}/destroyable-suggestions[?box=x0,y0,z0,x1,y1,z1]: the scan's proposed destroyables to confirm, with defaults.</summary>
 [Operation(Area.Configure, "List the destroyables the scan proposed")]
 public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
     : EndpointWithoutRequest<DestroyableSuggestionsDto>

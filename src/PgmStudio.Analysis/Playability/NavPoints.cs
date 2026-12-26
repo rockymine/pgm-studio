@@ -6,21 +6,13 @@ using PgmStudio.Geom;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>One place a match starts or ends a journey at, as the map document states it: a spawn, a wool, a
-/// destroyable, a core, a control point, a flag post or a score box. <see cref="Owner"/> is the team that defends it, which is what tells the journey a
-/// team must make to a goal from the one it makes to its own — an attacker has to stand on the goal, and a
-/// defender only has to reach the border of the ground its own goal's protection bars it from.</summary>
-/// <param name="Kind">What it is: <c>spawn</c>, <c>wool</c>, <c>destroyable</c>, <c>core</c>, <c>point</c>,
-/// <c>flag</c> or <c>scorebox</c>.</param>
-/// <param name="Name">What names it — a team for a spawn, a colour for a wool, the goal's own name.</param>
-/// <param name="Owner">The team that defends it — a spawn's own team, a destroyable's or core's stated owner,
-/// and for a wool the team its room belongs to — <c>wool.team</c>, which the document carries because the
-/// codec infers it from the teams the monuments do not name. Empty where the document names none.</param>
-/// <param name="X">Where it stands, east–west.</param>
-/// <param name="Z">Where it stands, north–south.</param>
-/// <param name="Y">Which storey of that cell it is on, where the document states one — the floor of a spawn's
-/// box, a wool's own location, a goal region's underside. Null where the region carries no height, and then
-/// the cell's lowest place is what is meant.</param>
+/// <summary>One place a journey starts or ends: a spawn, wool, destroyable, core, point, flag or score box.</summary>
+/// <param name="Kind">One of `spawn|wool|destroyable|core|point|flag|scorebox`.</param>
+/// <param name="Name">A spawn's team, a wool's colour, else the goal's name.</param>
+/// <param name="Owner">The defending team (a wool's <c>wool.team</c>), or empty.</param>
+/// <param name="X">Its x block.</param>
+/// <param name="Z">Its z block.</param>
+/// <param name="Y">The storey it is on; null takes the cell's lowest place.</param>
 public sealed record NavPoint(string Kind, string Name, string Owner, int X, int Z, int? Y = null)
 {
     public Column Cell => (X, Z);

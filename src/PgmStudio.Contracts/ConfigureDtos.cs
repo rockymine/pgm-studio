@@ -83,13 +83,9 @@ public sealed record CoreVocabularyDto(
     IReadOnlyList<int> LavaRange, IReadOnlyList<int> LavaHeightRange,
     GoalHeightDto Height, int Leak, bool OpenTop);
 
-/// <summary>The dyes a wool goal may be. Unlike a destroyable's design there is no default colour to show: a
-/// wool the author leaves unstated takes the owning team's colour where it is that team's first, and the next
-/// unused dye where it is not, so which colour a marker ends up with is not knowable from the marker alone.
-/// That is what <see cref="Auto"/> names, and why it is a word rather than a colour.</summary>
+/// <summary>The dyes a wool goal may be, and the word for leaving it unstated.</summary>
 /// <param name="Colors">The sixteen dyes, in the order a picker reads them.</param>
-/// <param name="Auto">The label for stating no colour — the compiler picks, and a marker that says nothing
-/// stays the bare <c>{ piece, at }</c> it was placed as.</param>
+/// <param name="Auto">The label for no colour: the compiler picks by team.</param>
 public sealed record WoolVocabularyDto(
     IReadOnlyList<WoolColorDto> Colors,
     string Auto);

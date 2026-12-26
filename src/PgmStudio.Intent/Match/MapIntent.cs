@@ -6,19 +6,7 @@ using PgmStudio.World;
 
 namespace PgmStudio.Intent;
 
-/// <summary>
-/// Declarative authoring intent — the source of truth for a <b>new</b> map
-/// (docs/pgm/new-map-authoring.md). The author states what they want; a generator projects it
-/// into the PGM document (teams/kits/regions/filters/apply-rules/spawns). Persisted as a
-/// <c>map_intent_json</c> artifact, outside the entity-replace codec (like the draft sidecar).
-/// <para>Teams slice: teams, per-team spawns + protection, and the observer (<c>&lt;default&gt;</c>)
-/// spawn. Build/wools slices extend this record later.</para>
-/// <para>A <b>record</b> so a pass that rewrites part of an intent can say <c>intent with { … }</c> and
-/// carry the rest. Rebuilding it by naming every field is how <see cref="SymmetryExpander"/> silently
-/// deleted the four slices added after it was written: a whole map's cores and destroyables vanished from
-/// the export, and nothing said so. Carrying is the default; transforming is the thing that must be
-/// spelled out.</para>
-/// </summary>
+/// <summary>What the author wants a new map to be, from which it is generated.</summary>
 public sealed record MapIntent
 {
     /// <summary>Teams to generate. Null leaves the doc's existing teams untouched (e.g. a map that was
@@ -348,9 +336,7 @@ public sealed record BuildIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Water { get; init; }
 
-    /// <summary>What a player may do to the board's blocks (<see cref="BuildModes"/>). Null takes
-    /// <see cref="ModeFor"/>: built on where the map carries a wool, a destroyable or a core, and left alone
-    /// where it is played for control.</summary>
+    /// <summary>What a player may do to blocks; null builds on wool, destroyable and core maps.</summary>
     [WordSet(typeof(BuildModes))]
     public string? Mode { get; init; }
 
@@ -716,8 +702,7 @@ public sealed record DestroyableIntent
 
     /// <summary>The DEFENDING team — the same meaning as <see cref="WoolIntent.Owner"/>.</summary>
     public string Owner { get; init; } = "";
-    /// <summary>Required by PGM, which rejects a nameless destroyable; the compiler auto-names from the owner
-    /// and index rather than pushing the burden to the author.</summary>
+    /// <summary>Required by PGM; the compiler names it from owner and index.</summary>
     public string Name { get; init; } = "";
 
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>
@@ -792,7 +777,7 @@ public sealed record CoreIntent
     /// <summary>The DEFENDING team. Emitted as the XML's <c>team</c> attribute, not <c>owner</c> — a PGM
     /// inconsistency we mirror in the XML while naming the field for what it means.</summary>
     public string Owner { get; init; } = "";
-    /// <summary>Optional: PGM auto-names a core per team, unlike a destroyable, which it rejects nameless.</summary>
+    /// <summary>Optional: PGM names a core per team itself.</summary>
     public string Name { get; init; } = "";
 
     /// <summary>What the goal is called in a sentence about it (<see cref="PlayIds.GoalName"/>).</summary>

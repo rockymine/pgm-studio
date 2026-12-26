@@ -12,8 +12,7 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The dressing a map carries: everything the author placed, in the order they placed it. Stored
-/// beside the sketch geometry, because a prop's position is as much a part of the map as a shape's.</summary>
+/// <summary>The dressing a map carries: everything the author placed, in order.</summary>
 public sealed record DressingDoc
 {
     /// <summary>The placements, in the order they were placed. The order is read rather than decorative: the

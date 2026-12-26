@@ -243,21 +243,17 @@ public sealed record PieceMoveRequest(
     bool Alone = false,
     int Wing = 0);
 
-/// <summary>One play piece where the sketch draws it — the answer of <c>GET /map/{slug}/intent/pieces</c>, one
-/// per spawn, wool room, destroyable, core, control point, build area, water lane, iron cube, approach wall and the
-/// observer, the images the map's symmetry draws included.</summary>
-/// <param name="Id">The piece's id, which <c>PATCH …/intent/pieces/{id}</c> moves it by.</param>
+/// <summary>One play piece where the sketch draws it, symmetry images included.</summary>
+/// <param name="Id">The id <c>PATCH …/intent/pieces/{id}</c> moves it by.</param>
 /// <param name="Kind">What the piece is.</param>
-/// <param name="Color">The team or dye colour it is drawn in, or empty for a piece that belongs to no team.</param>
-/// <param name="MinX">Its west edge, in world blocks: the rectangle a move of it states.</param>
+/// <param name="Color">Its team or dye colour, or empty.</param>
+/// <param name="MinX">Its west edge, in world blocks, as a move states it.</param>
 /// <param name="MinZ">Its north edge.</param>
 /// <param name="MaxX">Its east edge.</param>
 /// <param name="MaxZ">Its south edge.</param>
-/// <param name="Carried">True where the sketch does not pick the piece on its own: an image the symmetry draws
-/// that the intent does not store, an image of an orbit other than its authored one, or an iron cube seated in a
-/// spawn room. A move of an image still names its id and moves the whole orbit.</param>
-/// <param name="Line">A wall's corners in order, each <c>[x, z]</c> on a block corner; absent for every other piece.</param>
-/// <param name="Shape">A control point's pad, a square or a disc; absent for every other piece.</param>
+/// <param name="Carried">True when not picked alone; a move carries the whole orbit.</param>
+/// <param name="Line">A wall's corners as <c>[x, z]</c>; absent for other pieces.</param>
+/// <param name="Shape">A control point's square or disc pad; absent for others.</param>
 public sealed record PlayPieceDto(
     string Id,
     [property: WordSet(typeof(PieceKinds), nameof(PieceKinds.PlayPieces))] string Kind,
@@ -270,18 +266,14 @@ public sealed record PlayPieceDto(
     int[][]? Line = null,
     [property: WordSet(typeof(ControlPointShapes))] string? Shape = null);
 
-/// <summary>A play piece to add — the body of <c>POST /map/{slug}/intent/pieces</c>. The piece arrives with every
-/// image the map's symmetry draws of it.</summary>
+/// <summary>A play piece to add, the body of <c>POST /map/{slug}/intent/pieces</c>, with its symmetry images.</summary>
 /// <param name="Kind">What to add.</param>
-/// <param name="MinX">The placed rectangle's west edge, in world blocks: a room's region or an area for a spawn, a
-/// wool room, a build area and a water lane; the block clicked for a destroyable, a core, a control point, an iron
-/// cube, a defence chest and the observer, which stand centred on it.</param>
+/// <param name="MinX">West edge of a spawn, room or area, or centred block.</param>
 /// <param name="MinZ">Its north edge.</param>
 /// <param name="MaxX">Its east edge.</param>
 /// <param name="MaxZ">Its south edge.</param>
-/// <param name="Team">The team the authored image belongs to; absent takes the first in orbit order.</param>
-/// <param name="Points">A wall's corners in order, two or more, each <c>[x, z]</c> on a block corner, which a wall
-/// states in place of the rectangle.</param>
+/// <param name="Team">The authored image's team; absent takes the first in orbit.</param>
+/// <param name="Points">A wall's <c>[x, z]</c> corners, two or more, replacing the rectangle.</param>
 public sealed record PieceAddRequest(
     [property: WordSet(typeof(PieceKinds), nameof(PieceKinds.PlayPieces))] string Kind,
     [property: JsonPropertyName("minX")] double? MinX = null,

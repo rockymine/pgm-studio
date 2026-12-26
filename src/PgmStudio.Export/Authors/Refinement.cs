@@ -9,14 +9,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors;
 
-/// <summary>
-/// Everything a board states that its plan cannot: the paint on the compiled shapes, the storeys and shapes
-/// drawn over the compiled ground, the outlines reshaped a point at a time and bent into coasts, the modifier stack,
-/// the theme registry, the biome, the room styles, the dressing, and the parts of the intent a plan has no words for.
-/// A material it states more than once is named once, in <see cref="Materials"/>, and used by name.
-/// It is applied onto the layout and intent a plan compiles to, or onto a drawn pair, by <see cref="Apply"/>;
-/// each statement is the one a Sketch route makes, so a board stated here and one edited by hand end the same.
-/// </summary>
+/// <summary>What a board states that its plan cannot, applied onto a layout and intent.</summary>
 public sealed record Refinement
 {
     /// <summary>The materials the refinement states once, by name. A <c>{"use": name}</c> wherever a material is

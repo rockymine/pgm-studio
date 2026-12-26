@@ -45,8 +45,7 @@ public sealed class TreeStyleGetEndpoint(PropStyleStore store) : EndpointWithout
     }
 }
 
-/// <summary>GET /api/tree-styles/{id}/json — the recipe as the dressing document states it, which is what a
-/// pull copies into a map's registry under a key.</summary>
+/// <summary>GET /api/tree-styles/{id}/json: the recipe as the dressing states it, for copies.</summary>
 [Operation(Area.Library, "Read a tree style as the dressing document states it")]
 public sealed class TreeStyleDocumentEndpoint(PropStyleStore store) : EndpointWithoutRequest<StyleJsonDto>
 {
