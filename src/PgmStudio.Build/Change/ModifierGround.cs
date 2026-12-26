@@ -96,7 +96,7 @@ internal sealed class Ground
         var places = new List<double[]>();
         foreach (var (from, to) in line.Points.Zip(line.Points.Skip(1)))
         {
-            var samples = Math.Max(1, (int)Polyline.Length([from, to]));
+            var samples = Math.Max(1, (int)Math.Round(Polyline.Length([from, to]), 6));
             for (var k = 0; k < samples; k++)
             {
                 var along = (double)k / samples;

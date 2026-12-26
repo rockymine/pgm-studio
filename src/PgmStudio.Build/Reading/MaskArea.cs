@@ -10,7 +10,6 @@ public sealed class MaskArea
 
     private readonly Shape? _shape;
     private IReadOnlyList<double[]>? _rim;
-    private bool _flipped;
     private Turn _turn;
     private IReadOnlyList<Turn> _own = [];
     private double _aboutX, _aboutZ;
@@ -88,26 +87,33 @@ public sealed class MaskArea
     public PolylineHit Fix(double x, double z)
     {
         if (Line is not { } line) throw new InvalidOperationException("Only a line has a side and a run.");
-        var hit = Polyline.Nearest(line.Points, x, z);
-        return _flipped ? hit with { Side = -hit.Side } : hit;
+        if (_turn == Turn.None) return Polyline.Nearest(line.Points, x, z);
+        var (drawnX, drawnZ) = Back(x, z);
+        return Drawn.Fix(drawnX, drawnZ);
     }
 
     /// <summary>A line as the <see cref="CatmullRom"/> curve through its points, sampled every <paramref name="step"/> blocks;
     /// any other outline as it is.</summary>
-    public MaskArea Smoothed(double step) => Line is not { Points.Count: > 2 } line ? this
-        : Standing(new(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), Scale) { RunsBothWays = RunsBothWays, Rough = Rough });
-
-    private MaskArea Standing(MaskArea outline)
+    public MaskArea Smoothed(double step)
     {
-        outline._flipped = _flipped;
-        (outline._own, outline._aboutX, outline._aboutZ) = (_own, _aboutX, _aboutZ);
-        return _turn == Turn.None ? outline : outline.ImageOf(Drawn, _turn, _aboutX, _aboutZ);
+        if (Line is not { Points.Count: > 2 } line) return this;
+        return _turn == Turn.None ? As(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), RunsBothWays) : Drawn.Smoothed(step).Image(_turn, _aboutX, _aboutZ);
     }
+
+    private MaskArea As(Shape? shape, bool bothWays) =>
+        new(shape, Scale) { RunsBothWays = bothWays, Rough = Rough, _own = _own, _aboutX = _aboutX, _aboutZ = _aboutZ };
+
+    private (double X, double Z) Back(double x, double z) => _turn.Inverse().About(x, z, _aboutX, _aboutZ);
 
     /// <summary>How far out the point lies: 0 at the middle, 1 on the rim, over 1 outside.</summary>
     public double E(double x, double z)
     {
         if (_shape is null) return 0;
+        if (_turn != Turn.None)
+        {
+            var (drawnX, drawnZ) = Back(x, z);
+            return Drawn.E(drawnX, drawnZ);
+        }
         if (Kind == ShapeKind.Line) return Fix(x, z).Distance / Scale;
         if (_shape.Axes is { } axes) return axes.Out(x, z);
         var edge = Polyline.Nearest(_rim ??= Rim(_shape), x, z).Distance / Scale;
@@ -123,21 +129,19 @@ public sealed class MaskArea
     }
 
     /// <summary>Whether the area holds the point, its rim counted where <paramref name="edge"/> is true.</summary>
-    public bool Holds(double x, double z, bool edge = true) => Holds(x, z, _shape?.Axes is null ? E(x, z) : 0, edge);
-
-    private bool Holds(double x, double z, double e, bool edge) =>
-        _shape?.Axes is { } axes ? (axes with { Edge = edge }).Contains(x, z) : edge ? e <= 1 : e < 1;
-
-    /// <summary>This area after a turn about a centre, its distances measured from the image's own middle.</summary>
-    public MaskArea Image(Turn turn, double centreX, double centreZ) => _shape is null ? this
-        : new MaskArea(_shape.Turned(turn, centreX, centreZ), Scale) { _flipped = Line is not null && _flipped ^ turn.Reflects() }
-            .ImageOf(this, turn, centreX, centreZ);
-
-    private MaskArea ImageOf(MaskArea drawn, Turn turn, double centreX, double centreZ)
+    public bool Holds(double x, double z, bool edge = true)
     {
-        (Drawn, _turn, _aboutX, _aboutZ) = (drawn, turn, centreX, centreZ);
-        return this;
+        if (_turn != Turn.None)
+        {
+            var (drawnX, drawnZ) = Back(x, z);
+            return Drawn.Holds(drawnX, drawnZ, edge);
+        }
+        return _shape?.Axes is { } axes ? (axes with { Edge = edge }).Contains(x, z) : edge ? E(x, z) <= 1 : E(x, z) < 1;
     }
+
+    /// <summary>This area after a turn about a centre, every distance and side read in its own frame.</summary>
+    public MaskArea Image(Turn turn, double centreX, double centreZ) => _shape is null ? this
+        : new(_shape.Turned(turn, centreX, centreZ), Scale) { RunsBothWays = RunsBothWays, Drawn = this, _turn = turn, _aboutX = centreX, _aboutZ = centreZ };
 
     /// <summary>The area on a map repeated by <paramref name="fold"/>, one part standing for every copy of itself.</summary>
     public MaskArea On(Fold fold)
@@ -146,7 +150,7 @@ public sealed class MaskArea
         var own = fold.Mode.Turns().Where(turn => IsBoard || IsCopy(Image(turn, fold.CentreX, fold.CentreZ))).ToList();
         return own.Count == 0 ? this : new(_shape, Scale)
         {
-            Rough = Rough, RunsBothWays = RunsBothWays, _flipped = _flipped, _own = own, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ,
+            Rough = Rough, RunsBothWays = RunsBothWays, _own = own, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ,
         };
     }
 
@@ -156,7 +160,7 @@ public sealed class MaskArea
     /// <summary>The point of <see cref="Drawn"/> that stands for a point, and the turn that carries it back.</summary>
     public (double X, double Z, Turn Turn) ToDrawn(double x, double z)
     {
-        var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
+        var (drawnX, drawnZ) = Back(x, z);
         var stands = (X: drawnX, Z: drawnZ, Turn: _turn);
         foreach (var turn in Drawn._own)
         {
@@ -188,7 +192,7 @@ public sealed class MaskArea
     {
         if (Reach is not { } bounds) yield break;
         foreach (var column in RegionSpan.Cells(bounds))
-            if (column.Centre is var centre && E(centre[0], centre[1]) is var e && Holds(centre[0], centre[1], e, edge: false)) yield return (column, e);
+            if (column.Centre is var centre && Holds(centre[0], centre[1], edge: false)) yield return (column, E(centre[0], centre[1]));
     }
 
     /// <summary>The columns inside the rough edge of an area, with <see cref="E"/> as that edge reads it.</summary>
@@ -210,13 +214,11 @@ public sealed class MaskArea
                 if (!fanned.Any(area.SameOutline)) fanned.Add(area);
                 continue;
             }
-            var bothWays = area.Line is { } line && fold.RunsBack(line.Points);
-            var drawn = bothWays ? area.BothWays() : area;
+            var drawn = area.Line is { } line && fold.RunsBack(line.Points) ? area.As(line, bothWays: true) : area;
             if (!fanned.Any(drawn.SameOutline)) fanned.Add(drawn);
             foreach (var turn in fold.Mode.Turns())
             {
-                var image = area.Image(turn, fold.CentreX, fold.CentreZ);
-                if (bothWays) image = image.BothWays();
+                var image = drawn.Image(turn, fold.CentreX, fold.CentreZ);
                 if (!fanned.Any(image.SameOutline)) fanned.Add(image);
             }
         }
@@ -226,9 +228,6 @@ public sealed class MaskArea
     /// <summary>The images of <paramref name="fold"/> this area stands on, the drawn one first and no outline twice.</summary>
     public IReadOnlyList<int> OwnImages(Fold fold) =>
         IsBoard ? [0] : [.. Fanned([this], fold).Select(area => fold.Frames.Index().First(image => image.Item.Turn == area._turn).Index)];
-
-    // This line marked as running both ways, standing where it stands and an image of what this one is an image of.
-    private MaskArea BothWays() => Standing(new(_shape, Scale) { RunsBothWays = true, Rough = Rough });
 
     private bool SameOutline(MaskArea other)
     {
@@ -242,7 +241,7 @@ public sealed class MaskArea
         }
         if (Line is not null)
             return shape.Points.Count == drawn.Points.Count && Math.Abs(Scale - other.Scale) <= SameTolerance
-                && shape.Points.Zip(_flipped != other._flipped ? drawn.Points.Reverse() : drawn.Points).All(pair => Same(pair.First, pair.Second));
+                && shape.Points.Zip(_turn.Reflects() != other._turn.Reflects() ? drawn.Points.Reverse() : drawn.Points).All(pair => Same(pair.First, pair.Second));
         return shape.Outline.Count == drawn.Outline.Count
                && shape.Outline.All(point => drawn.Outline.Any(corner => Same(point, corner)));
     }
