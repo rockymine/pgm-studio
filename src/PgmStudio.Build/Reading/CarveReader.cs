@@ -47,7 +47,7 @@ public static class CarveReader
         return new CarveSpec
         {
             Op = op.Value, Areas = areas, Floor = modifier.Floor, Height = modifier.Height,
-            Cover = modifier.Cover, Mouth = modifier.Mouth, Sag = modifier.Sag, Wander = modifier.Wander,
+            Cover = modifier.Cover, Mouth = modifier.Mouth, Sag = modifier.Sag,
             Undulation = modifier.Undulation,
             MaxClimb = modifier.MaxClimb, LevelMouths = modifier.LevelMouths ?? false,
             Brush = modifier.Brush == CarveBrushes.Tube ? CarveBrush.Tube : CarveBrush.Boulder,

@@ -18,7 +18,7 @@ public sealed class CarvesTests
     private static HashSet<BlockPlace> Cut(CarveSpec spec, Func<int, int, int?> top) =>
         [.. Carves.Cut(spec, [.. spec.Areas.Select(area => area.Drawn)], new CarveGround(top))];
 
-    private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = [.. areas.Select(area => new CarveArea(area, [0]))], Wander = 0, Brush = CarveBrush.Tube };
+    private static CarveSpec Tunnel(params MaskArea[] areas) => new() { Op = CarveOp.Tunnel, Areas = [.. areas.Select(area => new CarveArea(area, [0]))], Brush = CarveBrush.Tube };
 
     private static MaskArea Through => MaskArea.Of(Shape.Line([[0.5, 20.5], [40.5, 20.5]], 2.5));
 
@@ -34,6 +34,40 @@ public sealed class CarvesTests
         await Assert.That(air.Contains((20, 9, 20))).IsFalse().Because("below the floor stays solid");
         await Assert.That(air.Where(cell => cell.X == 20).Max(cell => cell.Y)).IsLessThan(27).Because("three of cover stay over it");
         await Assert.That(air.Any(cell => cell.Y >= 30)).IsFalse();
+    }
+
+    [Test]
+    public async Task A_rough_tunnel_is_as_wide_at_each_place_as_its_edge_says()
+    {
+        var air = Cut(Tunnel(Narrowing(10)) with { Cover = 1 }, (_, _) => 60);
+
+        await Assert.That(Across(air, 10)).IsBetween(12, 14).Because("4 / 0.6 is 6.7 to each side");
+        await Assert.That(Across(air, 32)).IsBetween(4, 6).Because("4 / 1.4 is 2.9 to each side");
+    }
+
+    [Test]
+    public async Task The_boulders_of_a_rough_tunnel_are_as_large_as_its_edge_says()
+    {
+        var boulders = Tunnel(Narrowing(10)) with { Brush = CarveBrush.Boulder, Cover = 1 };
+        var rough = Cut(boulders, (_, _) => 60);
+        var even = Cut(boulders with { Areas = [new CarveArea(MaskArea.Of(Narrowing(10).Line!), [0])] }, (_, _) => 60);
+
+        await Assert.That(Across(rough, 10)).IsGreaterThan(Across(even, 10) + 2);
+        await Assert.That(Across(rough, 32)).IsLessThan(Across(even, 32) - 1);
+    }
+
+    private static MaskArea Narrowing(double floor) =>
+        MaskArea.Of(Shape.Line([[0.5, 20.5, floor], [40.5, 20.5, floor]], 4), (x, _) => x < 20 ? 0.6 : 1.4);
+
+    private static int Across(HashSet<BlockPlace> air, int x) => air.Where(block => block.X == x).Select(block => block.Z).Distinct().Count();
+
+    [Test]
+    public async Task A_tunnel_without_a_rough_edge_is_as_wide_along_its_whole_run()
+    {
+        var air = Cut(Tunnel(Floored(10, 10)), (_, _) => 60);
+        var widths = Enumerable.Range(3, 34).Select(x => air.Where(block => block.X == x).Select(block => block.Z).Distinct().Count());
+
+        await Assert.That(widths.Distinct().Count()).IsEqualTo(1);
     }
 
     [Test]

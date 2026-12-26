@@ -127,7 +127,7 @@ public sealed record ModifierSpec
     /// <summary>A Noise's sizes, each its own fractal added to the others.</summary>
     public IReadOnlyList<NoiseSize>? Sizes { get; init; }
 
-    /// <summary>How far a Ridge's foot wanders in from its mask, in blocks; also how far Gullies bend.</summary>
+    /// <summary>How far Gullies bend, in turns, and the edges of a Shatter's patches stray, in blocks.</summary>
     public double? Wander { get; init; }
 
     /// <summary>Width in blocks of a Butte's or a Scarp's cliff.</summary>

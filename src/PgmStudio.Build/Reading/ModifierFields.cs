@@ -28,7 +28,7 @@ public static class ModifierFields
         [ModifierOps.Coast] = [.. Ground, "level", "shelf", "depth", "slope"],
         [ModifierOps.Lumps] = [.. Ground, "count", "across", "heights", "stretch", "angle", "rough", "power"],
         [ModifierOps.Shatter] = [.. Ground, "cell", "amount", "tilt", "gap", "depth", "wander"],
-        [ModifierOps.Tunnel] = ["cover", "mouth", "sag", "wander", "undulation", "max_climb", "level_mouths", "brush", "dress"],
+        [ModifierOps.Tunnel] = ["cover", "mouth", "sag", "undulation", "max_climb", "level_mouths", "brush", "dress"],
         [ModifierOps.Chamber] = ["floor", "height", "cover", "dress"],
         [ModifierOps.Shaft] = ["floor", "ladder", "dress"],
     };

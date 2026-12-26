@@ -92,7 +92,7 @@ public sealed class ModifierFieldsTests
     [Arguments("lumps", "ellipse", "rough")]
     [Arguments("mound", "ellipse", "rough")]
     [Arguments("noise", "ellipse", "rough")]
-    [Arguments("tunnel", "polyline", "rough")]
+    [Arguments("canyon", "polyline", "rough")]
     public async Task A_rough_edge_is_taken_by_the_operations_that_read_one_and_refused_by_the_rest(string op, string type, string? field)
     {
         var area = type == "polyline" ? """{"type":"polyline","vertices":[[0,0],[9,0]],"radius":20,"rough":{"cell":2.5,"share":0.5}}"""
