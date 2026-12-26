@@ -43,12 +43,10 @@ public sealed class MaskArea
     /// <summary>All the ground there is, at full strength everywhere.</summary>
     public static MaskArea Board { get; } = new(null, 1);
 
-    /// <summary>The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.</summary>
-    /// <param name="shape">A line or an area.</param>
-    /// <param name="rough">The mask's <see cref="Rough"/>.</param>
+    /// <summary>The mask of a shape with a <see cref="Rough"/> edge.</summary>
     public static MaskArea Of(Shape shape, Func<double, double, double>? rough) => new(shape, Of(shape).Scale) { Rough = rough };
 
-    /// <summary>The mask of a shape with a straight edge.</summary>
+    /// <summary>The mask of a shape: an ellipse measured in radii, a line from its centreline, an area from its rim.</summary>
     public static MaskArea Of(Shape shape)
     {
         switch (shape)

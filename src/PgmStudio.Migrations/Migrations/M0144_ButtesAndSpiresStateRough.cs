@@ -6,8 +6,7 @@ using FluentMigrator;
 
 namespace PgmStudio.Migrations.Migrations;
 
-/// <summary>The areas of a butte and a spire state <c>rough</c> in place of the modifier's <c>jag</c>, and a <c>seed</c>
-/// stays only on an operation that reads one; there is no way back.</summary>
+/// <summary>Areas of a butte and a spire state <c>rough</c>, and only an operation that reads a <c>seed</c> keeps it; there is no way back.</summary>
 [Migration(144, "Buttes and spires state a rough edge")]
 public sealed class M0144_ButtesAndSpiresStateRough : Migration
 {
@@ -25,8 +24,7 @@ public sealed class M0144_ButtesAndSpiresStateRough : Migration
     /// <inheritdoc/>
     public override void Down() { }
 
-    /// <summary>The document with its modifiers in the current words; null keeps the stored one.</summary>
-    /// <param name="document">A layout or a refinement.</param>
+    /// <summary>The document after <see cref="Convert"/>, or null where nothing changes.</summary>
     internal static byte[]? Converted(byte[] document)
     {
         JsonNode? root;
@@ -35,7 +33,7 @@ public sealed class M0144_ButtesAndSpiresStateRough : Migration
         return root is JsonObject held && Convert(held) ? Encoding.UTF8.GetBytes(held.ToJsonString(Plain)) : null;
     }
 
-    /// <summary>Brings the modifiers of a layout or a refinement into the current words, and says whether any changed.</summary>
+    /// <summary>Rewrites the modifiers in place, and says whether any changed.</summary>
     internal static bool Convert(JsonObject document) =>
         (document["modifiers"] as JsonArray ?? []).OfType<JsonObject>().ToList().Count(Changed) > 0;
 

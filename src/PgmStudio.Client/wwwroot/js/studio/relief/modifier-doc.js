@@ -11,9 +11,7 @@ import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 export const LINE_WIDTH = 6;
 
 /**
- * The operations, with what the screen calls each and what the board traces for it: a `ring` outlines an area,
- * a `line` is an open run with a width, and `rough` is the edge a fresh area starts with. The words mirror
- * `PgmStudio.Vocabulary.ModifierOps`.
+ * The operations of `PgmStudio.Vocabulary.ModifierOps`, what is traced for each and the edge a fresh area gets.
  */
 export const MODIFIER_OPS = [
   { op: "mound", label: "Mound", trace: "ring" },

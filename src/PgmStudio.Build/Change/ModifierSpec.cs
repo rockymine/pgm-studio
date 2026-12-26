@@ -139,7 +139,7 @@ public sealed record ModifierSpec
     /// <summary>The share of the way up its cliff a Butte's or a Scarp's talus starts at.</summary>
     public double? Apron { get; init; }
 
-    /// <summary>How far a Profile's edges wander, in blocks, or how rough each of the Lumps' edges is, as a share of its size.</summary>
+    /// <summary>How far a Profile's edges wander, in blocks, or an edge of the Lumps, as a share of its size.</summary>
     public double? Jag { get; init; }
 
     /// <summary>How a Spire's sides fall: above one they bulge out toward a dome, below one they hollow in to a needle.</summary>

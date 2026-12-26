@@ -104,7 +104,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("apron"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Apron { get; set; }
 
-    /// <summary>How far the edges of a Profile wander, in blocks, or how rough the edge of each of the Lumps or of a Chamber is, a share of its size.</summary>
+    /// <summary>How far the edges of a Profile wander, in blocks, or those of Lumps and a Chamber, a share of their size.</summary>
     [JsonPropertyName("jag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Jag { get; set; }
 
@@ -249,7 +249,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("sizes"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<NoiseSizeJson>? Sizes { get; set; }
 
-    /// <summary>What its noise is drawn from; absent, 1. An operation without noise of its own reads none.</summary>
+    /// <summary>What the noise of an operation that has its own is drawn from; absent, 1.</summary>
     [JsonPropertyName("seed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Seed { get; set; }
 }
