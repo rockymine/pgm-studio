@@ -441,6 +441,14 @@ public static class SketchGeometryEdit
         return null;
     }
 
+    /// <summary>The layout's list whose entry an edit of the points at <paramref name="id"/> reaches, or null.</summary>
+    internal static string? ListOf(JsonObject root, string id) =>
+        ShapeAt(Layers(root), id) is not null ? "layers"
+        : Holds(root["dressing"]?["props"], id) ? "dressing"
+        : Holds(root["paint"], id) ? "paint" : null;
+
+    private static bool Holds(JsonNode? list, string id) => (list as JsonArray ?? []).Any(entry => entry is JsonObject held && held["id"].Word() == id);
+
     private static JsonObject? RuleOutline(JsonNode? root, string id) =>
         (root?["paint"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(rule => rule["id"].Word() == id)?["outline"] as JsonObject;
 
