@@ -149,4 +149,46 @@ public sealed class HousePaintWorldTests
         await Assert.That(changed.Count).IsGreaterThan(0);
         await Assert.That(changed.Where(House(plain).Contains)).IsEmpty();
     }
+
+    [Test]
+    public async Task A_rule_on_a_house_leaves_every_block_that_is_no_full_block_stair_or_slab()
+    {
+        var (plain, painted) = (Built(), Built(Rule("all", Sandstone, Mill())));
+        var was = Blocks(plain);
+
+        foreach (var at in Changed(plain, painted))
+            await Assert.That(Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Full)
+                || Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Stair) || Minecraft.Palette.Blocks.Is(was[at].Id, BlockTag.Slab)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_log_read_along_the_wall_lies_along_it_on_the_long_wall_and_the_short_one()
+    {
+        var painted = Built("""{"id":"beam","material":{"kind":"laidLog","id":17,"data":0},"masks":[{"kind":"blocks","of":"mill","parts":["wall"]}]}""");
+        var logs = Blocks(painted).Where(block => block.Value.Id == 17 && Part(painted, "wall").Contains(block.Key)).ToList();
+        var axes = logs.ToLookup(block => block.Key.Z is 4 or 12, block => block.Value.Data & 12);
+
+        await Assert.That(axes[true]).IsNotEmpty();
+        await Assert.That(axes[false]).IsNotEmpty();
+        await Assert.That(axes[true].Distinct()).IsNotEquivalentTo(axes[false].Distinct());
+    }
+
+    [Test]
+    public async Task A_rule_that_only_leaves_a_house_part_out_paints_the_ground_and_no_house()
+    {
+        var (plain, painted) = (Built(), Built(Rule("yard", Gravel, """{"kind":"blocks","of":"mill","parts":["roof"],"not":true}""")));
+        var changed = Changed(plain, painted);
+
+        await Assert.That(changed.Count).IsGreaterThan(0);
+        await Assert.That(changed.Where(House(plain).Contains)).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_rule_on_a_house_that_was_not_placed_says_it_paints_nothing()
+    {
+        var board = Board.Replace("[[10,4],[18,12]]", "[[100,100],[108,108]]").Replace("RULES", Rule("moss", Sandstone, Mill()));
+        var map = BuiltWorlds.Of(board, new MapIntent { Symmetry = new Geom.Fold(Geom.FoldMode.Rot180) }, pastRefusals: true);
+
+        await Assert.That(Said(map).Where(message => message.Contains("paints nothing"))).Count().IsEqualTo(1);
+    }
 }

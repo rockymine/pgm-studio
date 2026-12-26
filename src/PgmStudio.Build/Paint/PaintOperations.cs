@@ -40,8 +40,9 @@ public static class PaintOperations
                 if (HousePaint.Lay(site, rule, house)) ground = RuledGround.Of(site, depth);
                 continue;
             }
-            var laid = ground.Laid(rule);
-            if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
+            var on = rule.Hall is { } hall ? RuledGround.Of(site, hall, depth) : ground;
+            var laid = on.Laid(rule);
+            if (rule.Label is not null) Label(site, rule, pieces, on, laid);
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(image.Key), [],
                     [(rule.Part, [.. image.Select(block => Lies(site.World, block))])]);

@@ -19,6 +19,7 @@ public static class PaintRuleReader
     {
         var rules = new List<PaintRule>();
         var houses = layout is null ? [] : PaintRuleFields.Houses(layout);
+        var halls = layout is null ? [] : PaintRuleFields.Halls(layout);
         var late = false;
         var sketch = new Lazy<SketchImages>(() => new SketchImages(layout));
         var ground = new Lazy<HashSet<Column>>(() => [.. SketchRasterizer.RasterizeColumns(sketch.Value).Select(segment => segment.Cell)]);
@@ -36,7 +37,8 @@ public static class PaintRuleReader
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, Late = late, House = PaintRuleFields.PaintedHouse(rule, houses), Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                PatchFloor = rule.PatchFloor ?? 0, Late = late, House = PaintRuleFields.PaintedHouse(rule, houses), Hall = PaintRuleFields.PaintedHall(rule, halls), Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                Paints = PaintRuleFields.PaintsOf(rule, houses, halls),
                 Label = PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
         }

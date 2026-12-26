@@ -62,6 +62,19 @@ public sealed class RuledGround
         return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
     }
 
+    /// <summary>The floor, roof or other parts of a hall, as far down as <paramref name="depth"/> reaches.</summary>
+    /// <param name="site">The site.</param>
+    /// <param name="hall">The hall's id and the names of the parts.</param>
+    /// <param name="depth">How many courses of a column a rule reaches.</param>
+    public static RuledGround Of(BuildSite site, (string Id, IReadOnlyList<string> Parts) hall, int depth)
+    {
+        var teamAt = TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent);
+        var columns = new Dictionary<Column, RuledColumn>();
+        foreach (var (cell, courses) in site.PlacesOf(hall.Id, hall.Parts))
+            if (ColumnOf(site, cell, depth, courses, courses.Highest + 1) is { } column) columns[cell] = column with { Team = teamAt(cell.X, cell.Z) };
+        return new RuledGround(columns, site.Around, site.Map.Options.Paint.Images);
+    }
+
     /// <summary>The blocks <paramref name="rule"/> lays by the image they lie on, decided before one of them is laid.</summary>
     public ILookup<int, LaidBlock> Laid(PaintRule rule)
     {
@@ -121,10 +134,15 @@ public sealed class RuledGround
     {
         var ground = site.Log.StackAt(cell.X, cell.Z).Where(held => Array.IndexOf(Kinds, held.Piece.Kind) >= 0)
             .Aggregate(default(CourseSet), (all, held) => all.Union(held.Courses));
+        return site.Terrain.Ground.TryGetValue(cell, out var over) ? ColumnOf(site, cell, depth, ground, over) : null;
+    }
+
+    private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth, CourseSet ground, int over)
+    {
         BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
         PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint or PieceKinds.Path } paint ? paint : null;
         bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintAt(y) is not null);
-        if (ground.IsEmpty || !site.Terrain.Ground.TryGetValue(cell, out var over)) return null;
+        if (ground.IsEmpty) return null;
         var top = Math.Min(ground.Highest, over - 1);
         while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
         if (top < 1 || At(top).Id == Blocks.Bedrock) return null;

@@ -167,10 +167,29 @@ public static class PaintRuleFields
     internal static string? PaintedHouse(SketchPaintRuleJson rule, IReadOnlySet<string> houses) =>
         (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, houses) && !mask!.Not)?.Of;
 
+    /// <summary>The hall whose named parts <paramref name="rule"/> paints, or null for a rule that names none.</summary>
+    internal static (string Id, IReadOnlyList<string> Parts)? PaintedHall(SketchPaintRuleJson rule, IReadOnlySet<string> halls) =>
+        (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, halls) && !mask!.Not && mask.Parts is { Count: > 0 }) is { Of: { } of, Parts: { } parts }
+            ? (of, parts) : null;
+
     private static bool AtOf(PaintMaskJson? mask, IReadOnlySet<string> houses) =>
         mask is { Kind: MaskKinds.Blocks, Of: { } of, Side: null or MaskSides.At } && houses.Contains(of);
 
-    private static HashSet<string> Halls(SketchLayout layout) =>
+    /// <summary>What <paramref name="rule"/> paints, in words: the ground with houses left out, or a house or hall and its parts.</summary>
+    internal static string PaintsOf(SketchPaintRuleJson rule, IReadOnlySet<string> houses, IReadOnlySet<string> halls)
+    {
+        var named = (rule.Masks ?? []).OfType<PaintMaskJson>()
+            .Where(mask => mask is { Kind: MaskKinds.Blocks, Side: null or MaskSides.At, Of: not null } && (houses.Contains(mask.Of) || halls.Contains(mask.Of))).ToList();
+        if (named.FirstOrDefault(mask => !mask.Not) is not { } painted) return houses.Count > 0 ? "ground, houses left out" : "ground";
+        if (named.Any(mask => !mask.Not && houses.Contains(mask.Of!) && mask.Of != painted.Of && houses.Contains(painted.Of!)))
+            return "nothing: two houses";
+        var kind = houses.Contains(painted.Of!) ? "house" : "hall";
+        var parts = painted.Parts is { Count: > 0 } stated ? $": {string.Join(", ", stated)}" : "";
+        var left = named.Where(mask => mask.Not && mask.Of == painted.Of && mask.Parts is { Count: > 0 }).SelectMany(mask => mask.Parts!).ToList();
+        return $"{kind} {painted.Of}{parts}{(left.Count > 0 ? $", {string.Join(", ", left)} left out" : "")}";
+    }
+
+    internal static HashSet<string> Halls(SketchLayout layout) =>
         [.. SketchLayout.Stack(layout).SelectMany(layer => layer.Shapes).Where(shape => shape.Operation == ShapeOperations.Enclose).Select(shape => shape.Id)];
 
     private static FieldRow<SketchLayout> NullMasks() =>

@@ -81,7 +81,7 @@ public static class SketchPaintRuleSet
 
     /// <summary>The ground one rule took in the last paint: the columns that show it, and the columns a later
     /// rule lies over it.</summary>
-    public readonly record struct RuleClaim(int Columns, int Shadowed, bool Judged = true);
+    public readonly record struct RuleClaim(int Columns, int Shadowed, bool Judged = true, string Paints = "");
 
     /// <summary>What the last paint says rule <paramref name="id"/> took, or null where it said nothing of it.</summary>
     public static RuleClaim? Claim(string? claimsJson, string id)
@@ -92,14 +92,21 @@ public static class SketchPaintRuleSet
             foreach (var claim in claims.OfType<JsonObject>())
                 if (claim["rule"]?.GetValue<string>() == id)
                     return new RuleClaim(claim["columns"]?.GetValue<int>() ?? 0, claim["shadowed"]?.GetValue<int>() ?? 0,
-                        claim["judged"]?.GetValue<bool>() ?? true);
+                        claim["judged"]?.GetValue<bool>() ?? true, claim["paints"]?.GetValue<string>() ?? "");
         }
         catch (JsonException) { }
         return null;
     }
 
     /// <summary>A rule's claim as its row says it.</summary>
-    public static string ClaimText(RuleClaim claim) => claim switch
+    public static string ClaimText(RuleClaim claim) => claim.Paints switch
+    {
+        "" => ColumnsText(claim),
+        var paints when claim.Paints.StartsWith("house ", StringComparison.Ordinal) => paints,
+        var paints => $"{paints} · {ColumnsText(claim)}",
+    };
+
+    private static string ColumnsText(RuleClaim claim) => claim switch
     {
         { Judged: false } => "looks for blocks, not previewed",
         { Columns: 1 } => "claims 1 column",
