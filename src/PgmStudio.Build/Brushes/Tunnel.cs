@@ -34,13 +34,12 @@ internal static class Tunnel
                              CarveGround ground, HashSet<BlockPlace> air)
     {
         double length = drawn.Length, radius = drawn.Scale, sag = spec.Sag ?? 0, cover = spec.Cover ?? CarveDefaults.Cover;
-        var widest = radius * (1 + Math.Abs(spec.Wander ?? CarveDefaults.TunnelWander));
-        foreach (var (x, z, hit) in Shape.Line(path.Points, widest, LineEnds.Round).Hits())
+        foreach (var (x, z, hit) in Shape.Line(path.Points, 2 * radius, LineEnds.Round).Hits())
         {
             if (ground.Top(x, z) is not { } top) continue;
             var along = hit.Arc / Math.Max(path.Arcs[^1], 1e-9) * length;
-            var breathing = Breathing(spec, radius, along);
-            if (hit.Distance > Math.Min(widest, breathing)) continue;
+            var breathing = radius / drawn.RoughAt(x + 0.5, z + 0.5);
+            if (hit.Distance > breathing) continue;
             var floor = Math.Round(floors.HeightAlong(along)!.Value - sag * Wave.Arch(along, length));
             var axis = floor + CarveDefaults.TunnelLift * breathing;
             var crown = (int)Math.Ceiling(axis + Ellipse.HalfChord(breathing, hit.Distance)) - 1;
@@ -60,7 +59,7 @@ internal static class Tunnel
         double length = drawn.Length, cover = spec.Cover ?? CarveDefaults.Cover;
         foreach (var stamp in BrushedLine.Stamps(path, floors, length, StampSpacing))
         {
-            var size = 2 * Breathing(spec, drawn.Scale, stamp.Along);
+            var size = 2 * drawn.Scale / drawn.RoughAt(stamp.X, stamp.Z);
             var floor = Math.Round(stamp.Height);
             var middle = Column.Holding(stamp.X, stamp.Z);
             var course = Icosphere.MiddleCourse(size / 2, floor);
@@ -85,9 +84,6 @@ internal static class Tunnel
             }
         }
     }
-
-    private static double Breathing(CarveSpec spec, double radius, double along) =>
-        new Roughness(spec.Wander ?? CarveDefaults.TunnelWander, CarveDefaults.TunnelCell, 2).Moved(radius, along, 0.5, spec.Seed);
 
     private static Shape Profile(CarveSpec spec, Shape floors, double length, double levelRun)
     {
