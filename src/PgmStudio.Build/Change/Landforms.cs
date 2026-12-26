@@ -16,7 +16,8 @@ internal static class Landforms
     {
         var change = None(view);
         if (!view.Is(ShapeKind.Area)) return change;
-        double taper = spec.Taper ?? ModifierDefaults.SpireTaper, jag = spec.Jag ?? ModifierDefaults.SpireJag;
+        double taper = spec.Taper ?? ModifierDefaults.SpireTaper;
+        var rough = new Roughness(spec.Jag ?? ModifierDefaults.SpireJag, SpireCell, 3);
         var (middleX, middleZ) = view.Area.Centre;
         var median = Modifiers.MedianWithin(ground.Heights, view.E, 1);
         if (double.IsNaN(median)) return change;
@@ -25,7 +26,7 @@ internal static class Landforms
         for (var i = 0; i < change.Length; i++)
         {
             var (drawnX, drawnZ, _) = view.Drawn(i);
-            var across = view.E[i] * (1 + jag * ValueNoise.Fractal(drawnX, drawnZ, SpireCell, 3, spec.Seed));
+            var across = rough.Moved(view.E[i], drawnX, drawnZ, spec.Seed);
             if (across >= 1) continue;
             var shaped = baseHeight + (top - baseHeight) * Math.Pow(1 - Math.Max(across, 0), 1 / Math.Max(taper, 1e-6));
             change[i] = Math.Max(0, shaped - ground.Heights[i]);
@@ -100,14 +101,15 @@ internal static class Landforms
             : ModifierDefaults.ProfileSteps.Select(step => new ProfileStep(step.Start * half, step.End * half, step.Rise)).ToArray();
         var nominal = spec.Floor ?? (ground.Under(view.Area.Line!) is { } stood ? Modifiers.Median(stood.Points.Select(point => point[2])) : double.NaN);
         if (double.IsNaN(nominal)) return change;
-        double jag = spec.Jag ?? ModifierDefaults.ProfileJag, talus = spec.Talus ?? ModifierDefaults.ProfileTalus;
+        var rough = new Roughness(spec.Jag ?? ModifierDefaults.ProfileJag, ProfileCell, 2);
+        var talus = spec.Talus ?? ModifierDefaults.ProfileTalus;
         var apron = spec.Apron ?? ModifierDefaults.Apron;
         for (var i = 0; i < change.Length; i++)
         {
             if (view.E[i] >= 1 || spec.Side is { } hand && sides[i] != (hand >= 0 ? 1 : -1)) continue;
             var distance = view.Blocks(i);
             var (drawnX, drawnZ, _) = view.Drawn(i);
-            var ragged = jag * ValueNoise.Fractal(drawnX, drawnZ, ProfileCell, 2, spec.Seed);
+            var ragged = rough.At(drawnX, drawnZ, spec.Seed);
             var height = ground.Heights[i];
             var shaped = spec.Floor ?? height;
             if (talus > 0)

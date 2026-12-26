@@ -9,8 +9,7 @@ public enum StrokeEdge { Solid, Rough, Tapered }
 /// <summary>A line drawn with one of the stroke edges.</summary>
 public static class StrokeLine
 {
-    private const int RoughPeriod = 8;
-    private const double RoughSwing = 0.45;
+    private static readonly Roughness Frayed = new(0.45, 8, Whole: true);
     private const int RightRow = 512;
 
     /// <summary>The line <paramref name="halfWidth"/> to each side of a centreline, a rough edge drawn from <paramref name="seed"/>.</summary>
@@ -23,5 +22,5 @@ public static class StrokeLine
         });
 
     private static double Share(int at, int row, uint seed) =>
-        1 - RoughSwing + 2 * RoughSwing * PatternNoise.Value(at, row, seed, RoughPeriod);
+        Frayed.Moved(1, at, row, unchecked((int)seed));
 }

@@ -25,7 +25,7 @@ internal static class Tunnel
 
         var mouth = spec.Mouth ?? CarveDefaults.Mouth;
         var floors = Profile(spec, stated, drawn.Length, spec.Mouth is > 0 ? spec.Mouth.Value : CarveDefaults.LevelRun);
-        var path = Woven(spec, drawn.Smoothed(1).Line!, drawn.Length);
+        var path = drawn.Smoothed(1).Line!;
         if (spec.Brush == CarveBrush.Boulder) Boulders(spec, drawn, path, floors, mouth, ground, air);
         else Tube(spec, drawn, path, floors, mouth, ground, air);
     }
@@ -87,7 +87,7 @@ internal static class Tunnel
     }
 
     private static double Breathing(CarveSpec spec, double radius, double along) =>
-        radius * (1 + (spec.Wander ?? CarveDefaults.TunnelWander) * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
+        new Roughness(spec.Wander ?? CarveDefaults.TunnelWander, CarveDefaults.TunnelCell, 2).Moved(radius, along, 0.5, spec.Seed);
 
     private static Shape Profile(CarveSpec spec, Shape floors, double length, double levelRun)
     {
@@ -119,22 +119,6 @@ internal static class Tunnel
 
     private static double[] Run(double length)
         => [.. Enumerable.Range(0, (int)Math.Floor(length / CarveDefaults.RunStep) + 2).Select(step => Math.Min(step * CarveDefaults.RunStep, length))];
-
-    private static Shape Woven(CarveSpec spec, Shape path, double length)
-    {
-        var whole = path.Arcs[^1];
-        if (spec.Weave is not { } weave || weave == 0 || spec.WeaveWaves is not { Count: > 0 } waves || whole <= 0) return path;
-        var points = new List<double[]>();
-        foreach (var along in Run(length))
-        {
-            var offset = 0.0;
-            for (var wave = 0; wave < waves.Count; wave++) offset += Wave.At(along, waves[wave], Wave.Phase(spec.Seed, wave + 1));
-            offset = weave * offset / waves.Count * Fade(along, length);
-            var (x, z) = path.PointBeside(along / Math.Max(length, 1e-9) * whole, offset, CarveDefaults.RunStep);
-            points.Add([x, z]);
-        }
-        return Shape.Line(points, path.HalfWidth);
-    }
 
     private static double Fade(double along, double length)
     {

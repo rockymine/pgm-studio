@@ -36,13 +36,6 @@ public enum SectionCurve
 /// <param name="Power">The power of a bent run.</param>
 public readonly record struct SectionPoint(double Out, double Share, SectionCurve Curve = SectionCurve.Straight, double Power = 1);
 
-/// <summary>How a section's edge wanders.</summary>
-/// <param name="Share">The most it moves, as a share of the distance.</param>
-/// <param name="Cell">The width of the noise's largest feature.</param>
-/// <param name="Octaves">How many finer sizes ride on it.</param>
-/// <param name="Inward">Whether it only draws the edge in.</param>
-public readonly record struct Roughness(double Share, double Cell, int Octaves, bool Inward = false);
-
 /// <summary>How high the ground gets and how it falls off, which every landform translates into.</summary>
 public sealed record Landform
 {
@@ -88,8 +81,7 @@ internal static class LandformLay
             else if (land.Rough is { } rough)
             {
                 var (x, z, _) = view.Drawn(i);
-                var noise = ValueNoise.Fractal(x, z, rough.Cell, rough.Octaves, seed);
-                distance *= 1 + rough.Share * (rough.Inward ? 0.5 + 0.5 * noise : noise);
+                distance = rough.Moved(distance, x, z, seed);
             }
             var share = ShareAt(land.Section, distance - rim);
             var height = ground.Heights[i];

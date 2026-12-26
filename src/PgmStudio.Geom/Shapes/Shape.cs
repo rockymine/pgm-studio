@@ -258,20 +258,6 @@ public sealed class Shape
         return to;
     }
 
-    /// <summary>The place <paramref name="aside"/> blocks to the left of a line, <paramref name="arc"/> blocks along it.</summary>
-    /// <param name="arc">How many blocks along the line.</param>
-    /// <param name="aside">How far beside it, negative to the right.</param>
-    /// <param name="reach">How far before and behind the line's direction is read.</param>
-    public (double X, double Z) PointBeside(double arc, double aside, double reach)
-    {
-        var (x, z) = PointAlong(arc);
-        var ahead = PointAlong(Math.Min(arc + reach, Arcs[^1]));
-        var behind = PointAlong(Math.Max(arc - reach, 0));
-        double alongX = ahead.X - behind.X, alongZ = ahead.Z - behind.Z;
-        var length = Math.Max(double.Hypot(alongX, alongZ), 1e-9);
-        return (x - alongZ / length * aside, z + alongX / length * aside);
-    }
-
     /// <summary>The height <paramref name="arc"/> blocks along a line, straight between stated points; null where none is stated.</summary>
     public double? HeightAlong(double arc)
     {

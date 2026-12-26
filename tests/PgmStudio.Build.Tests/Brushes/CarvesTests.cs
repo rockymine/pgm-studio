@@ -120,18 +120,6 @@ public sealed class CarvesTests
     }
 
     [Test]
-    public async Task A_woven_tunnel_leaves_the_drawn_line_in_its_middle_and_keeps_its_ends()
-    {
-        var spec = Tunnel(Floored(10.0, 10.0)) with { Weave = 3.5, WeaveWaves = [13, 21, 34], Mouth = 0 };
-        var air = Cut(spec, (x, z) => 60);
-        double Middle(int x) => air.Where(cell => cell.X == x).Average(cell => cell.Z + 0.5);
-
-        await Assert.That(Math.Abs(Middle(0) - 20.5)).IsLessThan(0.6).Because("the weave fades out at each end");
-        await Assert.That(Enumerable.Range(12, 17).Max(x => Math.Abs(Middle(x) - 20.5))).IsGreaterThan(1)
-            .Because("between the fades the line weaves off the drawn one");
-    }
-
-    [Test]
     public async Task An_undulating_floor_rises_and_falls_between_level_ends()
     {
         var spec = Tunnel(Floored(10.0, 10.0)) with { Mouth = 0, Undulation = 1.5 };
@@ -146,7 +134,7 @@ public sealed class CarvesTests
     public async Task A_tunnel_stating_none_of_the_new_fields_cuts_as_it_did()
     {
         var plain = Cut(Tunnel(Through), Hill);
-        var stated = Cut(Tunnel(Through) with { Weave = 0, Undulation = 0, LevelMouths = false }, Hill);
+        var stated = Cut(Tunnel(Through) with { Undulation = 0, LevelMouths = false }, Hill);
 
         await Assert.That(stated.SetEquals(plain)).IsTrue();
     }

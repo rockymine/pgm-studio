@@ -51,14 +51,14 @@ public static class Carves
     private static void Chamber(CarveSpec spec, MaskArea area, CarveGround ground, HashSet<BlockPlace> air)
     {
         double height = Math.Max(1, spec.Height ?? CarveDefaults.ChamberHeight), cover = spec.Cover ?? CarveDefaults.Cover;
-        var jag = spec.Jag ?? CarveDefaults.ChamberJag;
+        var rough = new Roughness(spec.Jag ?? CarveDefaults.ChamberJag, CarveDefaults.ChamberCell, 2);
         var inside = Inside(area, ground);
         if (inside.Count == 0) return;
         var floor = spec.Floor ?? inside.Min(cell => cell.Top) - height - cover;
         foreach (var (column, reach, top) in inside)
         {
             var centre = column.Centre;
-            var jagged = reach * (1 + jag * ValueNoise.Fractal(centre[0], centre[1], 5, 2, spec.Seed));
+            var jagged = rough.Moved(reach, centre[0], centre[1], spec.Seed);
             if (jagged >= 1) continue;
             var roof = floor + height * Ellipse.HalfChord(1, jagged);
             for (var y = (int)Math.Round(floor); y < roof && y < top - cover; y++) air.Add((column.X, y, column.Z));
