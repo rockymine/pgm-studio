@@ -58,7 +58,7 @@ public sealed class FluidRecipeTests
     private static FluidProp Pool(int least, int most) => new()
     {
         Id = "pond", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[least, -6], [most, -6], [most, 6], [least, 6]] }, Shallows = 1, Depth = 3, Level = Top - 2,
-        Seed = 5,
+        
     };
 
     [Test]

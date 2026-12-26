@@ -246,5 +246,5 @@ public static class DressingScope
             .SelectMany(at => PropPieces.Copies(at.Tree, symmetry).Select(copy => (copy.Placement.Frame.Origin.X, copy.Placement.Frame.Origin.Z, at.Radius)))];
     }
 
-    internal static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, tree.Seed));
+    internal static Stamp BuiltOf(PlacedProp tree) => tree is RecipeProp stated ? StatedRecipe.Build(stated.Style) : TreeRecipe.Build(new(((TreeProp)tree).Style, ((TreeProp)tree).Seed));
 }

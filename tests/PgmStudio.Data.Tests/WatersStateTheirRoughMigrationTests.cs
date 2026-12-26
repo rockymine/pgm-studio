@@ -45,6 +45,28 @@ public sealed class WatersStateTheirRoughMigrationTests
         await Assert.That(ShareOf(carried)).IsEqualTo(0.095);
     }
 
+    /// <summary>A curved side bulges past its corners, so the middle lies deeper than the corners alone say.</summary>
+    [Test]
+    public async Task A_curved_pond_counts_its_bulges()
+    {
+        string Pond(string controls) => "\"shape\":\"pool\",\"edge\":2,\"outline\":{\"type\":\"polygon\",\"vertices\":[[0,0],[20,0],[20,20],[0,20]]" + controls + "}";
+        const string bulge = ",\"controls\":{\"0\":{\"in\":[-12,6],\"out\":[6,-12]},\"2\":{\"in\":[32,14],\"out\":[14,32]}}";
+
+        await Assert.That(ShareOf(await Carried(Pond(bulge)))).IsLessThan(ShareOf(await Carried(Pond(""))));
+    }
+
+    [Test]
+    [Arguments("[[0,0],[\"20\",0],[20,20]]")]
+    [Arguments("[[0,0],[null,0],[20,20]]")]
+    [Arguments("[[0,0],null,[20,20]]")]
+    [Arguments("null")]
+    [Arguments("4")]
+    public async Task A_pond_whose_outline_cannot_be_read_keeps_it(string vertices)
+    {
+        var outline = "\"shape\":\"pool\",\"outline\":{\"type\":\"polygon\",\"vertices\":" + vertices + "}";
+        await Assert.That(await Carried("\"edge\":2," + outline)).IsEqualTo(Stored(outline));
+    }
+
     private static double ShareOf(string document) =>
         double.Parse(document[(document.IndexOf("\"share\":", StringComparison.Ordinal) + 8)..].Split(',', '}')[0], System.Globalization.CultureInfo.InvariantCulture);
 

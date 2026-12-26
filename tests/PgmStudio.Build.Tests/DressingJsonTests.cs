@@ -50,7 +50,7 @@ public sealed class DressingJsonTests
         {
             Props =
             [
-                new FluidProp { Id = "w", Seed = 2, Outline = Line([0, 0], [10, 10]) },
+                new FluidProp { Id = "w", Outline = Line([0, 0], [10, 10]) },
                 new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1 },
                 new BoulderProp { Id = "b", Seed = 4, X = 2, Z = 2 },
                 new FloraProp { Id = "f", Seed = 5, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [10, 0], [10, 10]] } },
@@ -311,6 +311,17 @@ public sealed class DressingJsonTests
 
         if (refused) await Assert.That(Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json)).Field).IsEqualTo("shallows");
         else await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
+    }
+
+    /// <summary>The roll of a rough shore stands in its <c>rough</c>, so one beside it is said to be unread.</summary>
+    [Test]
+    public async Task A_seed_beside_the_outline_of_a_fluid_is_unread()
+    {
+        DressingJson.Deserialize(Drawn("\"fluid\",\"shape\":\"pool\",\"seed\":4", Pond), out var ofWater);
+        DressingJson.Deserialize(Drawn("\"flora\",\"seed\":4", Pond), out var ofCover);
+
+        await Assert.That(ofWater).IsEquivalentTo(["props[0].seed"]);
+        await Assert.That(ofCover).IsEmpty();
     }
 
     [Test]

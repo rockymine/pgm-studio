@@ -3,7 +3,9 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentMigrator;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Migrations.Migrations;
 
@@ -63,15 +65,10 @@ public sealed class M0142_WatersStateTheirRough : Migration
 
     private static double Deepest(JsonObject outline)
     {
-        double At(string name) => Number(outline, name) ?? 0;
-        var area = Word(outline, "type") switch
-        {
-            "ellipse" => Shape.Ellipse(At("center_x"), At("center_z"), At("radius"), Number(outline, "radius_z") ?? At("radius"), At("turn")),
-            "rectangle" => Shape.Rectangle(At("min_x"), At("min_z"), At("max_x"), At("max_z")),
-            _ => Shape.Area([.. (outline["vertices"] as JsonArray ?? []).OfType<JsonArray>().Where(corner => corner.Count >= 2)
-                .Select(corner => new[] { corner[0]!.GetValue<double>(), corner[1]!.GetValue<double>() })]),
-        };
-        if (area.Outline is not { Count: >= 3 } ring) return 0;
+        Shape? area;
+        try { area = outline.Deserialize<StatedOutline>() is { } stated ? OutlineReader.ShapeOf(stated) : null; }
+        catch (JsonException) { return 0; }
+        if (area is not { Kind: ShapeKind.Area, Outline: { Count: >= 3 } ring }) return 0;
         IReadOnlyList<double[]> rim = [.. ring, ring[0]];
         return area.Cells().Select(cell => Polyline.Nearest(rim, cell.Centre[0], cell.Centre[1]).Distance).Append(1).Max();
     }
