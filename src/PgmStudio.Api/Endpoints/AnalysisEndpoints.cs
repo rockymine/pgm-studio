@@ -209,7 +209,7 @@ public sealed class WoolSourcesInRegionEndpoint(MapRepository repo, MapReader re
     }
 }
 
-/// <summary>GET /api/map/{slug}/wool-suggestions: wool colours in the world not yet declared as objectives.</summary>
+/// <summary>GET /api/map/{slug}/wool-suggestions: wool colours in the world not yet declared as goals.</summary>
 [Operation(Area.Configure, "List wool colours in the world that no goal declares")]
 public sealed class WoolSuggestionsEndpoint(MapRepository repo, MapReader reader, FeatureData feature) : EndpointWithoutRequest<WoolSuggestionsResponseDto>
 {

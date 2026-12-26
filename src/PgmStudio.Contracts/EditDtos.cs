@@ -25,9 +25,8 @@ public sealed record RegionOrbitDto(
     IReadOnlyList<string> Created,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Counterpart = null);
 
-/// <summary>A wool objective was written, in the same shape <c>GET /map/{slug}</c> carries it — it is the
-/// same wool, so it is the same record.</summary>
-/// <param name="Wool">The wool as it now stands, including whatever the write defaulted.</param>
+/// <summary>The wool goal a write left, in the shape <c>GET /map/{slug}</c> carries.</summary>
+/// <param name="Wool">The wool as it now stands, defaults included.</param>
 public sealed record WoolWrittenDto(MapWoolDto Wool);
 
 /// <summary>A monument was written, in the shape the map document carries it.</summary>

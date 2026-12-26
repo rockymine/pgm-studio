@@ -9,7 +9,7 @@ namespace PgmStudio.Api.Endpoints;
 
 // ── wools ───────────────────────────────────────────────────────────────────────────
 
-/// <summary>POST /api/map/{slug}/wools: add a wool objective.</summary>
+/// <summary>POST /api/map/{slug}/wools: add a wool goal.</summary>
 [Operation(Area.Configure, "Add a wool goal")]
 public sealed class WoolCreateEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {

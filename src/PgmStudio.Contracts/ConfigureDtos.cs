@@ -22,7 +22,7 @@ public sealed record ConfigureStateDto(
     [property: JsonPropertyName("symmetry_status")] string SymmetryStatus,
     [property: JsonPropertyName("configure_complete")] bool ConfigureComplete);
 
-/// <summary>What an objective marker may be, and what each unstated field is worth.</summary>
+/// <summary>What a goal marker may be, and what each unstated field is worth.</summary>
 /// <param name="Destroyable">The words and defaults of a destroyable.</param>
 /// <param name="Core">The words and defaults of a core.</param>
 /// <param name="Wool">The dyes a wool may be.</param>
