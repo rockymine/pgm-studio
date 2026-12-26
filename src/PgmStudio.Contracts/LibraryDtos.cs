@@ -1,4 +1,5 @@
 
+using System.Text.Json;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
@@ -251,9 +252,9 @@ public sealed record RoofStyleDetail(
     long Id, string Name, string Form,
     int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
     IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1,
-    double RoofWear = 0, bool Seeded = false)
+    bool Seeded = false)
     : RoofStyleSaveRequest(
-        Name, Form, Pitch, Overhang, RoofHole, RidgeCap, Bands, RoofSlab, RoofSlabData, RoofStair, RoofWear);
+        Name, Form, Pitch, Overhang, RoofHole, RidgeCap, Bands, RoofSlab, RoofSlabData, RoofStair);
 
 /// <summary>Create or replace a roof style. <paramref name="RoofSlab"/> is the block a half-course rise steps
 /// on every odd course, or -1 for a roof laid in whole blocks — the roof's own, since a roof style owns
@@ -277,13 +278,10 @@ public sealed record RoofStyleDetail(
 /// fills is the stamper's and is not stated here.</param>
 /// <param name="RoofStair">The stair a roof laid in whole courses steps in, climbing toward its ridge and hung
 /// upside down under its rake, or -1 for a roof laid in cubes. Never with <paramref name="RoofSlab"/>.</param>
-/// <param name="RoofWear">0–1; how weathered the roof is: this share of a stair roof's slope laid as whole
-/// blocks and of its rim as slabs, and of the courses hung under any roof's edge left out.</param>
 public record RoofStyleSaveRequest(
     string Name, [property: WordSet(typeof(RoofForms))] string Form,
     int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
-    IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1,
-    double RoofWear = 0);
+    IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1);
 
 /// <summary>One row in the storey library, with the room it stamps. <paramref name="Clear"/> rides along
 /// because a house binding a stack of these has to say how tall the stack comes out, and asking the server
@@ -456,13 +454,14 @@ public sealed record RoomStyleDetail(
     IReadOnlyList<RoomBandDto> Bands,
     RoomBeamDto? Beams = null, int RoofSlab = -1, int RoofSlabData = 0,
     RoomWindowDto? GableWindows = null, RoomDoorHeadDto? DoorHead = null, int? DoorWidth = null,
-    int RoofStair = -1, double RoofWear = 0, string Front = PorchEdges.Front,
-    string Footprint = HouseFootprints.Default, bool Seeded = false)
+    int RoofStair = -1, string Front = PorchEdges.Front,
+    string Footprint = HouseFootprints.Default, bool Seeded = false,
+    JsonElement? Paint = null, IReadOnlyList<string>? Paints = null)
     : RoomStyleSaveRequest(
         Name, FloorDepth, WallHeight, RoofForm, Pitch, Overhang, RoofHole, RidgeCap, BorderWidth, InlayInset,
         StoreyCount, StoreyClear, Windows, Porch, Door, DoorHeight, RoofStyleId, PorchStyleId, Storeys,
-        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, RoofWear, Front,
-        Footprint)
+        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, Front,
+        Footprint, Paint)
 {
     /// <summary>The style as the request that would store it unchanged — every field, including the ones an
     /// editor draws no control for. An editor loading a row into a draft takes this rather than restating the
@@ -471,67 +470,41 @@ public sealed record RoomStyleDetail(
     public RoomStyleSaveRequest AsSaveRequest() => new(
         Name, FloorDepth, WallHeight, RoofForm, Pitch, Overhang, RoofHole, RidgeCap, BorderWidth, InlayInset,
         StoreyCount, StoreyClear, Windows, Porch, Door, DoorHeight, RoofStyleId, PorchStyleId, Storeys,
-        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, RoofWear, Front,
-        Footprint);
+        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, Front,
+        Footprint, Paint);
 }
 
-/// <summary>Create or replace a room style (POST /api/room-styles, PUT /api/room-styles/{id}) — a whole
-/// building: the parts it is finished in, the numbers that decide its proportions, and the library rows it
-/// binds for its roof, its storeys and its porch.</summary>
+/// <summary>A whole house style, as posted to create or replace one.</summary>
 /// <param name="Name">What the library lists it under.</param>
 /// <param name="FloorDepth">How many courses the floor plate runs down.</param>
-/// <param name="WallHeight">How many courses of wall stand between the floor and the eave, where the
-/// building is one storey. A stack of storeys spends this height instead.</param>
-/// <param name="RoofForm">The roof's shape, from <see cref="RoofForms"/>, where no
-/// <paramref name="RoofStyleId"/> is bound.</param>
-/// <param name="Pitch">Bands of rise per block travelled inward. 1 is 45°.</param>
-/// <param name="Overhang">How far the roof reaches past the walls, in blocks. 0 ends it flush.</param>
-/// <param name="RoofHole">Whether a flat roof carries a centred hole — the light a windowless room otherwise
-/// has none of. A gable never takes one.</param>
-/// <param name="RidgeCap">Whether the line the slopes meet on is laid in the <c>verge</c> band rather than
-/// the roof's own material.</param>
-/// <param name="BorderWidth">How many blocks in from the walls the floor's border ring runs.</param>
-/// <param name="InlayInset">How far in from the walls the floor's centred plate starts.</param>
-/// <param name="StoreyCount">How many floors are stacked inside. Each but the top carries a slab and a ladder,
-/// and 1 is the plain single-storey shell. Where <paramref name="Storeys"/> names rows, this is a count
-/// of them rather than a second answer.</param>
-/// <param name="StoreyClear">Blocks of air in each storey. 0 spends <paramref name="WallHeight"/> instead,
-/// and the stamper never goes below three — a room has to be stood up in.</param>
+/// <param name="WallHeight">Courses of wall from floor to eave, for one storey.</param>
+/// <param name="RoofForm">The roof's shape, where no <paramref name="RoofStyleId"/> is bound.</param>
+/// <param name="Pitch">Bands of rise per block inward; 1 is 45 degrees.</param>
+/// <param name="Overhang">Blocks the roof reaches past the walls; 0 is flush.</param>
+/// <param name="RoofHole">Whether a flat roof has a centred hole for light.</param>
+/// <param name="RidgeCap">Whether the ridge is laid in the <c>verge</c> band.</param>
+/// <param name="BorderWidth">Blocks the floor's border ring runs in from the walls.</param>
+/// <param name="InlayInset">Blocks from the walls to the floor's centred plate.</param>
+/// <param name="StoreyCount">Floors stacked inside; a stated <paramref name="Storeys"/> list sets this.</param>
+/// <param name="StoreyClear">Air per storey, at least 3; 0 spends the wall height.</param>
 /// <param name="Windows">The openings cut through the walls, or <c>none</c>.</param>
-/// <param name="Porch">The strip of footprint the walls give up, or absent for a building whose walls stand
-/// on the whole of it. A bound <paramref name="PorchStyleId"/> supersedes it.</param>
-/// <param name="Door">What fills the doorway, by door slug — a closed set, because only these can be broken
-/// by an attacker and so only these open a cage. <c>GET /api/room-styles/doors</c> answers it.</param>
-/// <param name="DoorHeight">How many courses tall the opening is cut. What it actually clears depends on
-/// <paramref name="DoorHead"/>, which takes the top course.</param>
-/// <param name="RoofStyleId">A roof library row to wear instead of the flat roof knobs, or absent to use
-/// them.</param>
-/// <param name="PorchStyleId">A porch library row to wear instead of <paramref name="Porch"/>, or
-/// absent.</param>
-/// <param name="Storeys">One entry per storey, ground first — which storey style fills it and the clear
-/// it takes here. Empty means the building is the single storey the flat knobs describe; the position in the
-/// list is the position in the building, so reordering the list is reordering the house.</param>
-/// <param name="Bands">The material stacks for the parts the building itself owns. A part with no bands
-/// keeps the built-in finish, the way an unbound theme bucket does.</param>
-/// <param name="Beams">The log ends that run out past the corners where two storeys meet, or absent for a
-/// building whose storeys meet without them.</param>
-/// <param name="RoofSlab">The block a half-course rise steps on every odd course, or -1 for a roof laid in
-/// whole blocks.</param>
-/// <param name="RoofSlabData">That slab's variant nibble — which wood, which stone.</param>
-/// <param name="GableWindows">The openings cut through the gable ends, where they differ from the wall's, or
-/// absent for a gable left blank.</param>
-/// <param name="DoorHead">The beam over the doorway, or absent to leave the opening a plain
-/// rectangle.</param>
-/// <param name="DoorWidth">How wide the opening is asked for, or absent for the default: a room's door then
-/// follows its wall (<c>WX7</c>) and a house's is 2. A stated width on a room is kept a block from each corner and
-/// narrowed by one where it cannot centre. An opening one block wide holds a wooden door.</param>
-/// <param name="RoofStair">The stair a roof laid in whole courses steps in, or -1 for one laid in cubes.
-/// Never with <paramref name="RoofSlab"/>.</param>
-/// <param name="RoofWear">0–1; how weathered the roof is.</param>
-/// <param name="Front">The wall the doorway is cut through, from <see cref="PorchEdges"/>: <c>front</c> leaves the
-/// building's own, read off its footprint.</param>
-/// <param name="Footprint">The sample shell the house is drawn on, from <see cref="HouseFootprints"/> — its card
-/// and the editor's pictures alike. The library's, and never part of the building a map stamps.</param>
+/// <param name="Porch">The porch, or null; <paramref name="PorchStyleId"/> supersedes it.</param>
+/// <param name="Door">A door slug from <c>GET /api/room-styles/doors</c>.</param>
+/// <param name="DoorHeight">Courses the opening is cut, the door head included.</param>
+/// <param name="RoofStyleId">A library roof worn over the flat roof knobs, or null.</param>
+/// <param name="PorchStyleId">A library porch worn over <paramref name="Porch"/>, or null.</param>
+/// <param name="Storeys">Storey styles, ground first; empty is one storey.</param>
+/// <param name="Bands">Material stacks by part; a part without bands keeps its default.</param>
+/// <param name="Beams">Log ends past the corners where two storeys meet, or null.</param>
+/// <param name="RoofSlab">The slab a half-course rise steps, or -1 for whole blocks.</param>
+/// <param name="RoofSlabData">That slab's variant.</param>
+/// <param name="GableWindows">The openings in the gable ends, or null for none.</param>
+/// <param name="DoorHead">What the door's top course is cut as, or null for square.</param>
+/// <param name="DoorWidth">Blocks the doorway is wide, or null for the default.</param>
+/// <param name="RoofStair">The stair a whole-course roof steps in, or -1 for cubes.</param>
+/// <param name="Front">The wall the doorway is cut through, from <see cref="PorchEdges"/>.</param>
+/// <param name="Footprint">The sample shell the library draws the house on.</param>
+/// <param name="Paint">Paint rules on the house; <c>height</c> counts from its floor.</param>
 public record RoomStyleSaveRequest(
     string Name,
     int FloorDepth, int WallHeight,
@@ -546,9 +519,10 @@ public record RoomStyleSaveRequest(
     // building has none" — which is what every stored style already was.
     RoomBeamDto? Beams = null, int RoofSlab = -1, int RoofSlabData = 0,
     RoomWindowDto? GableWindows = null, RoomDoorHeadDto? DoorHead = null, int? DoorWidth = null,
-    int RoofStair = -1, double RoofWear = 0,
+    int RoofStair = -1,
     [property: WordSet(typeof(PorchEdges))] string Front = PorchEdges.Front,
-    [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default);
+    [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default,
+    JsonElement? Paint = null);
 
 /// <summary>What an editor draws a room style from: three flat pictures — from above, projected onto its
 /// front, and one plane at the scale of the pieces in it — and the building itself, as the columns a 3-D view

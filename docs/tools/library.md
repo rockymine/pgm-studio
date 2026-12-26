@@ -280,7 +280,7 @@ and patterns, turn that kind's knobs — and what differs between them is data r
 
 A **roof** is everything above the eave: its form, pitch and overhang, whether it carries a hole and a ridge
 cap, the `roofSlab` a half-course rise steps on every odd course or the `roofStair` a whole-course rise steps
-in, its `roofWear`, and a material for each of its `roof`, `verge` and `gable` parts. It has no thickness: a band stack counts upward from its part's own base, which a
+in, and a material for each of its `roof`, `verge` and `gable` parts. It has no thickness: a band stack counts upward from its part's own base, which a
 wall has and a roof does not, since a slope's depth at a cell is however many courses close the step down to
 its neighbour. The slab is the roof's own rather than the house's, which is what lets the slab/pitch pairing be
 checked here as well as on a whole shell — and what makes a house binding a roof take that roof's answer, the
@@ -462,6 +462,11 @@ A band names its part, its ordinal (0 being the band nearest that part's own bas
 is a post all the way up, a head course is one course round the walls, and a canopy is one block rim and all — so only their first band is read. A part
 with no bands keeps the built-in finish, exactly as an unbound theme part does, which is what makes a room
 style that only changes its roof worth storing.
+
+**A style states its own paint** in `paint`, a list of the map's paint rules with `of` left out. A `blocks` mask
+with `parts` names the house's own parts, and a `height` mask counts courses up from the floor, which is 0.
+`{"id":"moss","material":{"kind":"solid","id":48},"masks":[{"kind":"blocks","parts":["wall"]},{"kind":"height","from":1,"to":2}]}`
+mosses the lowest two courses of the wall on every house built from the style. A map's rule on the house lies over it.
 
 **No house carries a footing** (author). A style's `foundation` is what it stands on: a `plate` claiming downward
 from the course players walk on, that plate's `surface` zoning, and a `footing` ringing it one block proud. The

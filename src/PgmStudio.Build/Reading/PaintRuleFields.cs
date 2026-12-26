@@ -118,14 +118,14 @@ public static class PaintRuleFields
     private static IEnumerable<string> Drawn(StatedOutline outline) =>
         OfOutline.Where(field => field.Value.GetValue(outline) is not null).Select(field => field.Key);
 
-    private static IEnumerable<(SketchPaintRuleJson Rule, int At)> Rules(SketchLayout layout) =>
+    private static IEnumerable<(PaintRuleJson Rule, int At)> Rules(SketchLayout layout) =>
         (layout.Paint ?? []).Select((rule, at) => (rule, at)).Where(entry => entry.rule is not null);
 
     private static IEnumerable<(PaintMaskJson Mask, string Where, string Named, IReadOnlyList<string> Subjects)> Of(SketchLayout layout) =>
         Rules(layout).SelectMany(entry => (entry.Rule.Masks ?? []).Select((mask, at) =>
             (mask, $"paint[{entry.At}].masks[{at}]", $"paint rule '{entry.Rule.Id}'", (IReadOnlyList<string>)[entry.Rule.Id])).Where(stated => stated.mask is not null));
 
-    private static FieldRow<SketchLayout> Said(string field, string rule, Severity verdict, FieldTakes<string?> takes, Func<SketchPaintRuleJson, string?> read) =>
+    private static FieldRow<SketchLayout> Said(string field, string rule, Severity verdict, FieldTakes<string?> takes, Func<PaintRuleJson, string?> read) =>
         new FieldRow<SketchLayout, string?>(Layout, $"paint[].{field}", field.Split('.')[^1], rule, verdict, takes,
             layout => Rules(layout).Select(entry => new FieldPlace<string?>($"paint[{entry.At}].{field}", read(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
 
@@ -164,11 +164,11 @@ public static class PaintRuleFields
         [.. LayoutFields.Props(layout).Where(prop => LayoutFields.Text(prop, "kind") == PieceKinds.House).Select(prop => LayoutFields.Text(prop, "id")).OfType<string>()];
 
     /// <summary>The house whose blocks <paramref name="rule"/> paints, or null for the ground.</summary>
-    internal static string? PaintedHouse(SketchPaintRuleJson rule, IReadOnlySet<string> houses) =>
+    internal static string? PaintedHouse(PaintRuleJson rule, IReadOnlySet<string> houses) =>
         (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, houses) && !mask!.Not)?.Of;
 
     /// <summary>The hall <paramref name="rule"/> paints and its parts, or null for no hall.</summary>
-    internal static (string Id, IReadOnlyList<string> Parts)? PaintedHall(SketchPaintRuleJson rule, IReadOnlySet<string> halls) =>
+    internal static (string Id, IReadOnlyList<string> Parts)? PaintedHall(PaintRuleJson rule, IReadOnlySet<string> halls) =>
         (rule.Masks ?? []).FirstOrDefault(mask => AtOf(mask, halls) && !mask!.Not) is { Of: { } of } mask
             ? (of, mask.Parts is { Count: > 0 } parts ? parts : Enclosure.PaintedParts) : null;
 
@@ -176,7 +176,7 @@ public static class PaintRuleFields
         mask is { Kind: MaskKinds.Blocks, Of: { } of, Side: null or MaskSides.At } && houses.Contains(of);
 
     /// <summary>What <paramref name="rule"/> paints, in words: the ground with houses left out, or a house or hall and its parts.</summary>
-    internal static string PaintsOf(SketchPaintRuleJson rule, IReadOnlySet<string> houses, IReadOnlySet<string> halls)
+    internal static string PaintsOf(PaintRuleJson rule, IReadOnlySet<string> houses, IReadOnlySet<string> halls)
     {
         var named = (rule.Masks ?? []).OfType<PaintMaskJson>()
             .Where(mask => mask is { Kind: MaskKinds.Blocks, Side: null or MaskSides.At, Of: not null } && (houses.Contains(mask.Of) || halls.Contains(mask.Of))).ToList();
@@ -199,7 +199,7 @@ public static class PaintRuleFields
 
     private static IEnumerable<FieldRow<SketchLayout>> OfHouseRules()
     {
-        IEnumerable<(SketchPaintRuleJson Rule, int At, string House)> Painting(SketchLayout layout)
+        IEnumerable<(PaintRuleJson Rule, int At, string House)> Painting(SketchLayout layout)
         {
             var houses = Houses(layout);
             return Rules(layout).Where(entry => !entry.Rule.Off).Select(entry => (entry.Rule, entry.At, House: PaintedHouse(entry.Rule, houses)!))
@@ -250,7 +250,7 @@ public static class PaintRuleFields
                     .Select(entry => new FieldPlace<IReadOnlyList<(int Id, int Data)>?>($"paint[{entry.At}].material", LaidBy(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
     }
 
-    private static bool Reaches(SketchPaintRuleJson rule, string house, string[] parts)
+    private static bool Reaches(PaintRuleJson rule, string house, string[] parts)
     {
         var masks = (rule.Masks ?? []).OfType<PaintMaskJson>().Where(mask => mask.Of == house && mask.Side is null or MaskSides.At).ToList();
         var named = masks.FirstOrDefault(mask => !mask.Not)?.Parts ?? [.. StampParts.OfHouse];
@@ -258,7 +258,7 @@ public static class PaintRuleFields
         return named.Except(left).Any(parts.Contains);
     }
 
-    private static IReadOnlyList<(int Id, int Data)>? LaidBy(SketchPaintRuleJson rule)
+    private static IReadOnlyList<(int Id, int Data)>? LaidBy(PaintRuleJson rule)
     {
         if (rule.Material is not { } json) return null;
         try { return [.. Materials.Laid(TerrainThemeJson.DeserializeMaterial(json.GetRawText()))]; }

@@ -180,7 +180,6 @@ public sealed class RoomStyleLibraryEndpointsTests
             DoorHead = new RoomDoorHeadDto(DoorHeadForms.Arched, StoneBrickStairs,
                 DoorHeadFills.UpperSlab, Blocks.StoneSlab, StoneBrickSlabData),
             DoorWidth = 3,
-            RoofWear = 0.2,
         };
 
         var created = await client.PostAsJsonAsync("/api/room-styles", draft);
@@ -200,7 +199,6 @@ public sealed class RoomStyleLibraryEndpointsTests
         await Assert.That(after.DoorHead).IsNotNull();
         await Assert.That(after.DoorHead!.Form).IsEqualTo(DoorHeadForms.Arched);
         await Assert.That(after.DoorWidth).IsEqualTo(3);
-        await Assert.That(after.RoofWear).IsEqualTo(0.2);
         await Assert.That(after.Windows.HostBlock).IsEqualTo(Blocks.Cobblestone);
     }
 
@@ -415,6 +413,43 @@ public sealed class RoomStyleLibraryEndpointsTests
         await Assert.That((await client.GetAsync("/api/room-styles/404")).StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That((await client.PutAsJsonAsync("/api/room-styles/404", Draft("stone-hut"))).StatusCode)
             .IsEqualTo(HttpStatusCode.NotFound);
+    }
+
+    private static JsonElement Json(string text) => JsonSerializer.Deserialize<JsonElement>(text);
+
+    [Test]
+    public async Task A_style_reads_back_its_paint_and_what_each_rule_paints()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var draft = Draft("mossy walls") with
+        {
+            Paint = Json("""[{"id":"moss","material":{"kind":"solid","id":48},"masks":[{"kind":"blocks","parts":["wall"]}]}]"""),
+        };
+
+        var saved = await (await client.PostAsJsonAsync("/api/room-styles", draft)).Content.ReadFromJsonAsync<RoomStyleDetail>();
+        var read = await client.GetFromJsonAsync<RoomStyleDetail>($"/api/room-styles/{saved!.Id}");
+
+        await Assert.That(read!.Paint!.Value[0].GetProperty("id").GetString()).IsEqualTo("moss");
+        await Assert.That(string.Join("|", read.Paints!)).IsEqualTo("house: wall");
+    }
+
+    [Test]
+    [Arguments("""[null]""", "paint[0]")]
+    [Arguments("\"moss\"", "paint")]
+    [Arguments("""[{"id":"steep","material":{"kind":"solid","id":48},"masks":[{"kind":"slope","from":1}]}]""", "paint[0]")]
+    public async Task A_paint_a_save_refuses_is_refused_by_the_preview_too(string paint, string field)
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var draft = Draft("refused") with { Paint = Json(paint) };
+
+        var saved = await client.PostAsJsonAsync("/api/room-styles", draft);
+        var previewed = await client.PostAsJsonAsync("/api/room-styles/preview", draft);
+
+        await Assert.That(saved.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(previewed.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await previewed.Content.ReadAsStringAsync()).Contains($"\"field\":\"{field}");
     }
 
     private static async Task<RoomStylePreviewDto> Preview(HttpClient client, RoomStyleSaveRequest draft)

@@ -72,8 +72,8 @@ public sealed class SketchLayout
     /// the note a copied theme carries in <see cref="ThemeSources"/>, for one field rather than a registry.</summary>
     [JsonPropertyName("biomeSource")] public long? BiomeSource { get; set; }
 
-    /// <summary>Every <see cref="SketchPaintRuleJson"/>, a later one over an earlier one.</summary>
-    [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? Paint { get; set; }
+    /// <summary>Every <see cref="PaintRuleJson"/>, a later one over an earlier one.</summary>
+    [JsonPropertyName("paint")] public List<PaintRuleJson>? Paint { get; set; }
 
     /// <summary>The stacks each stamped chest role holds; a role absent holds the library seed's.</summary>
     [JsonPropertyName("loadouts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

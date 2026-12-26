@@ -1,4 +1,5 @@
 using PgmStudio.Build.Lay;
+using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.World;
@@ -33,6 +34,7 @@ public static class HouseStamper
         DoorBuilder.Lay(house, blocks);
         PorchBuilder.Lay(house, blocks);
         InsideBuilder.Lay(house, blocks);
+        HousePaint.Lay(house, blocks);
         return blocks.Stamp;
     }
 

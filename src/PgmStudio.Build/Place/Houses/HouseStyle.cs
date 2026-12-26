@@ -1,3 +1,5 @@
+using System.Text.Json;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using System.Text.Json.Serialization;
 using PgmStudio.Intent;
@@ -343,11 +345,6 @@ public sealed record RoofStyle
     /// geometry.</para></summary>
     public int Stair { get; init; } = -1;
 
-    /// <summary>0–1; how weathered the roof is. On a stair roof this share of the slope's stairs is laid as
-    /// whole blocks and of the rim's as slabs; on any roof this share of the courses hung under its edge is
-    /// left out. Nought, the default, is a roof laid true.</summary>
-    public double Wear { get; init; }
-
     /// <summary>How far the roof reaches past the walls. One block is an eave; zero ends the roof flush and
     /// leaves the wall to carry the weather.</summary>
     public int Overhang { get; init; } = 1;
@@ -605,6 +602,10 @@ public sealed record HouseStyle
     /// <see cref="PorchStyle.Edge"/> wins too, since a porch names the wall it fronts.</para></summary>
     public Side? Front { get; init; }
 
+    /// <summary>Paint rules on this house; a <c>height</c> mask counts courses up from its floor.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PaintRuleJson>? Paint { get; init; }
+
     /// <summary>The logs that run out past the corners where two storeys meet, or none.</summary>
     public BeamStyle Beams { get; init; } = new();
 
@@ -629,7 +630,7 @@ public sealed record HouseStyle
            && Wall == other.Wall && Post == other.Post && Head == other.Head && Windows == other.Windows
            && Storeys.SequenceEqual(other.Storeys)
            && Porch == other.Porch && Front == other.Front
-           && Beams == other.Beams && Doorway == other.Doorway;
+           && Beams == other.Beams && Doorway == other.Doorway && Stated(Paint) == Stated(other.Paint);
 
     public override int GetHashCode()
     {
@@ -638,9 +639,11 @@ public sealed record HouseStyle
         hash.Add(Wall); hash.Add(Post); hash.Add(Head); hash.Add(Windows);
         foreach (var storey in Storeys) hash.Add(storey);
         hash.Add(Porch); hash.Add(Front);
-        hash.Add(Beams); hash.Add(Doorway);
+        hash.Add(Beams); hash.Add(Doorway); hash.Add(Stated(Paint));
         return hash.ToHashCode();
     }
+
+    private static string? Stated(IReadOnlyList<PaintRuleJson>? paint) => paint is null ? null : JsonSerializer.Serialize(paint);
 
     /// <summary>The shipped wool structure: a flat bedrock shell, a wool band at the fourth course, a light
     /// slit at the sixth, and a stained-glass-pane door. No posts and no footing — a shell's corners are wall

@@ -165,13 +165,12 @@ public sealed class HousePartLibraryEndpointsTests
 
         var planks = new SlotBlockDto(Blocks.Planks, 0, Laid: false);
         var staired = Roof("worn-oak", RoofForms.Gable, new RoomBandDto(RoomParts.Roof, 0, 0, planks, 1))
-            with { RoofStair = Blocks.OakStairs, RoofWear = 0.25 };
+            with { RoofStair = Blocks.OakStairs };
         var created = await (await client.PostAsJsonAsync("/api/roof-styles", staired))
             .Content.ReadFromJsonAsync<RoofStyleDetail>();
 
         var detail = await client.GetFromJsonAsync<RoofStyleDetail>($"/api/roof-styles/{created!.Id}");
         await Assert.That(detail!.RoofStair).IsEqualTo(Blocks.OakStairs);
-        await Assert.That(detail.RoofWear).IsEqualTo(0.25);
 
         var both = await client.PostAsJsonAsync("/api/roof-styles", staired with { Name = "worn-oak-slabbed", RoofSlab = Blocks.WoodenSlab });
         await Assert.That((int)both.StatusCode).IsEqualTo(400);

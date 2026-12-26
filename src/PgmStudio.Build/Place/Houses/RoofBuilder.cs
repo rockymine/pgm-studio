@@ -8,8 +8,6 @@ namespace PgmStudio.Build.Houses;
 /// <summary>Lays the roof of a house, column by column.</summary>
 public static class RoofBuilder
 {
-    private const uint WearSeed = 0x5EA7;
-
     private readonly record struct RoofTop(BlockState Block, bool Slope, BlockState Hung);
 
     /// <summary>Lays the roof over every wing.</summary>
@@ -31,9 +29,7 @@ public static class RoofBuilder
         var slab = half ? SlabOf(house, blocks, column) : default;
         if (half) blocks.Set(part, at, crown, slab);
         else if (stair is not { } top) blocks.Put(part, at, crown, material, ring, run: run);
-        else if (!top.Slope || !Worn(house, blocks, column, crown)) blocks.Set(part, at, crown, top.Block);
-        else if (IsBody(house, material)) blocks.Put(part, at, crown, material, ring, run: run);
-        else blocks.Set(part, at, crown, CutSlab(blocks, column) ?? top.Block);
+        else blocks.Set(part, at, crown, top.Block);
 
         if (Hung(house, blocks, column, stair, half ? slab : null) is { } hung) blocks.Set(part, at, crown - 1, hung);
     }
@@ -42,7 +38,6 @@ public static class RoofBuilder
     {
         var (at, under) = (column.At, column.Crown - 1);
         if (!column.Hangs || column.Spot.Riser != 1 || under < column.Lowest || under <= 0 || !blocks.IsClear(at, under)) return null;
-        if (stair is not { Slope: false } && !Worn(house, blocks, column, column.Crown) && Worn(house, blocks, column, under)) return null;
         if (stair is { Slope: false } ridge) return ridge.Hung;
         if (!column.Spot.StepsDown) return null;
         return stair?.Hung ?? (slab is { } course ? new BlockState(course.Id, course.Data | Blocks.SlabUpperHalf) : null);
@@ -79,6 +74,4 @@ public static class RoofBuilder
 
     private static bool IsBody(HouseDesign house, TerrainMaterial material) => ReferenceEquals(material, house.Style.Roof.Body);
 
-    private static bool Worn(HouseDesign house, HouseBlocks blocks, RoofColumn column, int y) =>
-        house.Style.Roof.Wear > 0 && HouseBlocks.Noise(column.At, y, WearSeed) < house.Style.Roof.Wear;
 }

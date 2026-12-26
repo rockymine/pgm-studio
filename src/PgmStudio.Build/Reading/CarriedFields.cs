@@ -36,6 +36,6 @@ public static class CarriedFields
         new(typeof(SketchRoomStyles), nameof(SketchRoomStyles.Spawn), CarriedForm.Whole, [typeof(HouseStyle)], Null: true),
         new(typeof(SketchShape), nameof(SketchShape.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
         new(typeof(RoomGround), nameof(RoomGround.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
-        new(typeof(SketchPaintRuleJson), nameof(SketchPaintRuleJson.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
+        new(typeof(PaintRuleJson), nameof(PaintRuleJson.Material), CarriedForm.Whole, [typeof(TerrainMaterial)]),
     ];
 }

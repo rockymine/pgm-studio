@@ -174,6 +174,8 @@ public static class DressingJson
                 if (HouseStyleJson.Unreadable(shell, "shell") is { } unreadable)
                     throw new DressingParseException($"recipe '{key}'", unreadable.Field, unreadable.Detail);
             }
+            if (value is JsonObject stated && stated["kind"].Word() == StatedRecipes.Kind && stated["paint"] is not null)
+                throw new DressingParseException($"recipe '{key}'", "paint", "is stated on a recipe, and a stated house keeps its blocks");
             if (value is JsonObject tree && tree["kind"].Word() == PieceKinds.Tree && BlockListOf(tree) is { } field)
                 throw new DressingParseException($"recipe '{key}'", field,
                     $"states a tree block by block, and one is stated with the kind {StatedRecipes.Kind}, a label and parts");
@@ -185,7 +187,7 @@ public static class DressingJson
             {
                 throw Fault($"recipe '{key}'", ex);
             }
-            if (styles.GetValueOrDefault(key) is RecipeStyle stated) Check(stated, $"recipe '{key}'");
+            if (styles.GetValueOrDefault(key) is RecipeStyle recipeRead) Check(recipeRead, $"recipe '{key}'");
             if (styles.GetValueOrDefault(key) is BoulderStyle { Rough: { } rough } && BoulderRoughFields.Check(rough, $"recipe '{key}'") is [var fault, ..])
                 throw new DressingParseException(fault);
         }

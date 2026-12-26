@@ -485,11 +485,11 @@ public sealed class HouseStamperTests
 
     /// <summary>An oak gable over a 13 × 9 plan: the ridge runs along x, so the slopes climb in z toward
     /// z 4, with a dark oak verge.</summary>
-    private static HouseStyle StairRoof(double wear = 0) => new()
+    private static HouseStyle StairRoof() => new()
     {
         Roof = new RoofStyle
         {
-            Form = RoofForm.Gable, Stair = Blocks.OakStairs, Wear = wear, RidgeCap = false,
+            Form = RoofForm.Gable, Stair = Blocks.OakStairs, RidgeCap = false,
             Body = new SolidMaterial(Blocks.Planks, 0),
             Verge = new SolidMaterial(Blocks.Planks, DarkOak),
         },
@@ -590,30 +590,6 @@ public sealed class HouseStamperTests
         var lowest = halves.MinBy(column => column.Top.Y);
         foreach (var (z, (y, id, data)) in halves.Where(column => column.Z != lowest.Z))
             await Assert.That(world.GetBlock(-1, y - 1, z)).IsEqualTo((id, data | Blocks.SlabUpperHalf));
-    }
-
-    /// <summary><b>A worn roof shows grain and crumble, and the same wear every time it is stamped.</b> Some of
-    /// the slope's stairs are whole blocks of the body, some of the rim's are the verge's slab, and a worn roof
-    /// is still a shell; an unworn one has none of either.</summary>
-    [Test]
-    public async Task A_worn_stair_roof_lays_some_blocks_and_slabs_and_wears_alike_each_time()
-    {
-        var worn = House(13, 9, StairRoof(wear: 0.3));
-        var again = House(13, 9, StairRoof(wear: 0.3));
-        var true_ = House(13, 9, StairRoof());
-
-        var slope = (from x in Enumerable.Range(1, 11) from z in Enumerable.Range(0, 9) where z != 4 select (x, z)).ToList();
-        var rim = Enumerable.Range(-1, 15).Select(x => (X: x, Z: -1)).ToList();
-        int Cubes(VoxelWorld world) => slope.Count(cell => Top(world, cell.x, cell.z).Id == Blocks.Planks);
-        int Slabs(VoxelWorld world) => rim.Count(cell => Blocks.Is(Top(world, cell.X, cell.Z).Id, BlockTag.Slab));
-
-        await Assert.That(Cubes(worn)).IsGreaterThan(slope.Count / 10);
-        await Assert.That(Cubes(worn)).IsLessThan(slope.Count / 2);
-        await Assert.That(Slabs(worn)).IsGreaterThan(0);
-        await Assert.That(Cubes(true_)).IsEqualTo(0);
-        await Assert.That(Slabs(true_)).IsEqualTo(0);
-        foreach (var (x, z) in slope) await Assert.That(Top(again, x, z)).IsEqualTo(Top(worn, x, z));
-        await Assert.That(Leaks(worn, 13, 9)).IsFalse();
     }
 
     [Test]

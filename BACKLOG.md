@@ -147,6 +147,10 @@ them one rather than with the contract work that shipped them.
 The depth pass has shipped (select/drag, rotate, scale/squash, split, selection highlight);
 what is gathered here is the parked and dormant slices of the same surface.
 
+- [ ] **WE296 — A house style's paint rules edited in the library.** The house editor shows what each rule of a
+  style's `paint` covers and offers no control; a rule is added or changed through `PUT /api/room-styles/{id}`
+  (`HouseEditor.razor`, `docs/tools/library.md`).
+
 - [ ] **TS263** The seam check measures a slanted build area's width across its band. `SketchSeamCheck`
   `CorridorWidth` takes `RegionSpan.Blocks(zone.Bounds).ShortSide`, the bounding rectangle's short side, which
   overstates a diagonal band: a 45 degree band 10 blocks across has a bounding square of its whole length. Measure

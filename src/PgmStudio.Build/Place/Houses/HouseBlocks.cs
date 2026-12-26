@@ -55,6 +55,13 @@ public sealed class HouseBlocks(HouseDesign house)
         if (laid.TryGetValue((at, y), out var set)) laid[(at, y)] = set with { Part = part };
     }
 
+    /// <summary>Lays over each block what <paramref name="over"/> answers for it, under its own part.</summary>
+    public void Repaint(Func<PartBlock, LaidBlock?> over)
+    {
+        foreach (var (key, set) in laid.ToArray())
+            if (over(set) is { } block) laid[key] = set with { Block = block };
+    }
+
     /// <summary>Whether the house has laid nothing at the block.</summary>
     public bool IsClear(Column at, int y) => !laid.TryGetValue((at, y), out var set) || set.Block.Id == Blocks.Air;
 

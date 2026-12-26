@@ -31,7 +31,7 @@ public sealed class RoomStyleJsonTests
         await Assert.That(members).IsEquivalentTo(new[]
         {
             "Beams", "Doorway", "Front", "Foundation",
-            "Head", "Porch", "Post", "Roof", "Storeys", "Wall", "Windows",
+            "Head", "Paint", "Porch", "Post", "Roof", "Storeys", "Wall", "Windows",
         }.Order().ToList());
     }
 

@@ -126,7 +126,7 @@ public partial class HousePartEditor
                 roof = new RoofStyleSaveRequest(
                     roofDetail.Name, roofDetail.Form, roofDetail.Pitch,
                     roofDetail.Overhang, roofDetail.RoofHole, roofDetail.RidgeCap, roofDetail.Bands,
-                    roofDetail.RoofSlab, roofDetail.RoofSlabData, roofDetail.RoofStair, roofDetail.RoofWear);
+                    roofDetail.RoofSlab, roofDetail.RoofSlabData, roofDetail.RoofStair);
                 break;
             case LibraryKinds.StoreysSlug:
                 if (await Library.GetAsync<StoreyStyleDetail>(Part.Kind, id) is not { } storeyDetail)
@@ -228,9 +228,6 @@ public partial class HousePartEditor
     private Task StepInStairs() => Roof(r => r with { RoofSlab = -1, RoofSlabData = 0, RoofStair = BlockNames.IdOf("Oak Stairs") });
 
     private Task PickRoofStair(PaintBlockDto block) => Roof(r => r with { RoofStair = block.Id });
-
-    private Task SetRoofWear(double value)
-        => Roof(r => r with { RoofWear = Math.Clamp((int)value, 0, 100) / 100.0 });
 
     private Task PickRoofSlab(PaintBlockDto block)
         => Roof(r => r with { RoofSlab = block.Id, RoofSlabData = block.Data });
