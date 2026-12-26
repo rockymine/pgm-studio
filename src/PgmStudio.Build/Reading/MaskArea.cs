@@ -176,6 +176,15 @@ public sealed class MaskArea
     private static bool Before((double X, double Z) one, (double X, double Z) other) =>
         (Math.Round(one.Z, 6), Math.Round(one.X, 6)).CompareTo((Math.Round(other.Z, 6), Math.Round(other.X, 6))) < 0;
 
+    /// <summary>The column a point falls in, on an image the copy of the column it falls in as drawn.</summary>
+    public Column ColumnAt(double x, double z)
+    {
+        var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
+        var middle = Column.Holding(Math.Round(drawnX, 6), Math.Round(drawnZ, 6)).Centre;
+        var (hereX, hereZ) = FromDrawn(middle[0], middle[1], _turn);
+        return Column.Holding(hereX, hereZ);
+    }
+
     /// <summary>Where a point of <see cref="Drawn"/> stands here.</summary>
     public (double X, double Z) FromDrawn(double x, double z, Turn turn) => turn.About(x, z, _aboutX, _aboutZ);
 

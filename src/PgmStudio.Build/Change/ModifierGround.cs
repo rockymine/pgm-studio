@@ -79,16 +79,17 @@ internal sealed class Ground
         return _index.TryGetValue(cell, out var found) ? found : -1;
     }
 
-    /// <summary>The height of the column the point falls in, or null over no ground.</summary>
-    public double? HeightAt(double x, double z)
+    /// <summary>The height of the column a point of an area falls in, the same column on every image; null over no ground.</summary>
+    public double? HeightAt(MaskArea area, double x, double z)
     {
-        var at = IndexAt(Column.Holding(x, z));
+        var at = IndexAt(area.ColumnAt(x, z));
         return at < 0 ? null : Heights[at];
     }
 
-    /// <summary>The line with the ground's height about every block; null where it crosses no ground.</summary>
-    public Shape? Under(Shape line)
+    /// <summary>The line of an area with the ground's height about every block; null where it crosses no ground.</summary>
+    public Shape? Under(MaskArea area)
     {
+        var line = area.Line!;
         var places = new List<double[]>();
         foreach (var (from, to) in line.Points.Zip(line.Points.Skip(1)))
         {
@@ -101,7 +102,7 @@ internal sealed class Ground
         }
         places.Add(line.Points[^1]);
 
-        var heights = places.Select(place => HeightAt(place[0], place[1])).ToArray();
+        var heights = places.Select(place => HeightAt(area, place[0], place[1])).ToArray();
         if (heights.FirstOrDefault(height => height is not null) is not { } held) return null;
         return Shape.Line([.. places.Zip(heights, (place, height) => new[] { place[0], place[1], held = height ?? held })], line.HalfWidth);
     }
