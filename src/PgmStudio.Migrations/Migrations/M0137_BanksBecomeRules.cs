@@ -27,8 +27,8 @@ public sealed class M0137_BanksBecomeRules : Migration
     public override void Down() { }
 
     /// <summary>The document with its banks as rules, or null where no water states one.</summary>
-    /// <param name="document">A layout or a refinement.</param>
-    /// <param name="map">The layout of its map, or null.</param>
+    /// <param name="document">What the map or a change of it stores.</param>
+    /// <param name="map">The stored map, for its layers.</param>
     internal static byte[]? Converted(byte[] document, JsonObject? map)
     {
         JsonNode? root;

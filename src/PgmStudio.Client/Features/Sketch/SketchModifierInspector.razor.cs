@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PgmStudio.Client.Components;
-using PgmStudio.Client.Features.Library;
 using PgmStudio.Contracts;
 using PgmStudio.Vocabulary;
 
