@@ -104,7 +104,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("apron"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Apron { get; set; }
 
-    /// <summary>How far the edges of a Profile wander, in blocks, or those of Lumps and a Chamber, a share of their size.</summary>
+    /// <summary>How far the edges of a Profile wander, in blocks, or of Lumps and a Chamber, a share of their size.</summary>
     [JsonPropertyName("jag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Jag { get; set; }
 
