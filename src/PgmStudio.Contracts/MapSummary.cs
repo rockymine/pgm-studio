@@ -11,7 +11,7 @@ namespace PgmStudio.Contracts;
 /// <param name="Progress">How far the map has got.</param>
 /// <param name="Authors">The credited authors in order; an empty <c>uuid</c> is an agent's.</param>
 /// <param name="UpdatedAt">When the map's row was last written (UTC).</param>
-/// <param name="HasSurface">Whether the rasterized world, which the Configure wizard edits, exists.</param>
+/// <param name="HasSurface">Whether the rasterized world, which the Configure wizard works on, exists.</param>
 /// <param name="HasSketch">Whether a drawn sketch layout is stored.</param>
 /// <param name="YouWroteAt">When the caller last changed it in a browser (UTC), or absent.</param>
 /// <param name="AgentMade">Whether an agent made the map, listed only to admins and owner.</param>

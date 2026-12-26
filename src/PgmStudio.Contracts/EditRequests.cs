@@ -138,7 +138,7 @@ public sealed record ObserverSpawnRequest(
     double? Yaw = null);
 
 /// <summary>Add a team.</summary>
-/// <param name="Id">Its id on spawns and goals; a used one is <c>RQ5</c>.</param>
+/// <param name="Id">The team's id; one in use is refused as <c>RQ5</c>.</param>
 /// <param name="Name">What players see; the id when absent.</param>
 /// <param name="Color">The team's colour; <c>red</c> when absent.</param>
 /// <param name="DyeColor">The kit's wool colour, where it differs from <see cref="Color"/>.</param>

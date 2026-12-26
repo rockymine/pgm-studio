@@ -36,7 +36,7 @@ public sealed record RegionGroupDto(string Name, string Label, IReadOnlyList<Reg
 /// <param name="IsNegative">Whether the region subtracts from a compound.</param>
 /// <param name="SyntheticId">Whether the region is inline, with an empty <paramref name="Id"/>.</param>
 /// <param name="Category">The region's own category; a nested build zone keeps its own.</param>
-/// <param name="Subtype">A spawn's <c>point</c> or <c>protection</c>; a wool's <c>room</c> or <c>monument</c>.</param>
+/// <param name="Subtype">Spawn: <c>point</c>/<c>protection</c>; wool: <c>room</c>/<c>monument</c>/<c>spawner</c>.</param>
 /// <param name="Wiring">The spatial filter events applied here, such as <c>enter=only-blue</c>.</param>
 /// <param name="Children">Every region nested under this one.</param>
 /// <param name="Source">The region a <c>mirror</c> or <c>translate</c> derives from.</param>

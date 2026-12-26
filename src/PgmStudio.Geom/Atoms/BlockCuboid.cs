@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Geom;
 
-/// <summary>A block volume as a PGM <c>cuboid</c>: min inclusive and max exclusive, holding the blocks of a goal.</summary>
+/// <summary>A block volume as a PGM <c>cuboid</c>: min inclusive and max exclusive.</summary>
 public readonly record struct BlockCuboid
 {
     /// <summary>A volume from its first block on each axis to one past its last.</summary>
@@ -84,7 +84,7 @@ public readonly record struct BlockCuboid
         return new BlockCuboid(minX, minY, minZ, minX + inner.Width, minY + inner.Height, minZ + inner.Depth);
     }
 
-    /// <summary>The footprint's centre on half-steps, where a goal's marker goes.</summary>
+    /// <summary>The footprint's centre, on half-steps.</summary>
     [JsonIgnore]
     public double CentreX => (MinX + MaxX) / 2.0;
 

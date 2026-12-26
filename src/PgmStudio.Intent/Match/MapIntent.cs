@@ -43,16 +43,16 @@ public sealed record MapIntent
     /// leaves them untouched, which is every map that has none.</summary>
     public WaterLaneIntent? WaterLanes { get; init; }
 
-    /// <summary>The goal wools, one per defending team; empty leaves them.</summary>
+    /// <summary>The wools, one per defending team; empty leaves the map's own.</summary>
     public List<WoolIntent>? Wools { get; init; }
 
-    /// <summary>The destroyable (DTM) goals; empty leaves them.</summary>
+    /// <summary>The destroyable (DTM) goals; empty leaves the map's own.</summary>
     public List<DestroyableIntent>? Destroyables { get; init; }
 
-    /// <summary>The core (DTC) goals; empty leaves them.</summary>
+    /// <summary>The core (DTC) goals; empty leaves the map's own.</summary>
     public List<CoreIntent>? Cores { get; init; }
 
-    /// <summary>The control points, owned by no team; empty leaves them.</summary>
+    /// <summary>Control points: state centre or one side, symmetry copies; empty leaves the map's own.</summary>
     public List<ControlPointIntent>? ControlPoints { get; init; }
 
     /// <summary>The flags of King of the Flag and Capture the Flag; null leaves them.</summary>
@@ -100,7 +100,7 @@ public sealed record MapIntent
     /// under them. Null states none.</summary>
     public int? KillHeight { get; init; }
 
-    /// <summary>When each goal changes material; null takes the default.</summary>
+    /// <summary>When each goal changes material; null takes the default, empty none.</summary>
     public List<ModeIntent>? Modes { get; init; }
 
     /// <summary>What ends a long match on monuments or cores (<see cref="LongMatchEndings"/>), or null for the modes.</summary>
@@ -1297,7 +1297,7 @@ public static class ObjectiveModes
         new(ObjectiveDefaults.SecondModeAfter, ObjectiveDefaults.SecondMode),
     ];
 
-    /// <summary>The map's own mode changes, or the default.</summary>
+    /// <summary>The stated mode changes, even an empty list; the default when unstated.</summary>
     public static IReadOnlyList<ModeIntent> For(MapIntent intent) =>
         intent.Modes ?? (HasDestroyGoal(intent) && intent.LongMatch != LongMatchEndings.EfficiencyVariables ? Default : []);
 
