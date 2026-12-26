@@ -272,7 +272,7 @@ nothing is the fault a setting must avoid.
 | `GET /api/glossary` | every word a rule and a screen uses |
 | `/rules` | the same rules for a person, by group, with each level and where it came from |
 
-**The name is the key of a row.** Criteria split from one rule share its old id, so `?rule=WL13` can answer several
+**The name is the key of a row.** Criteria split from one rule share its old id, so `?rule=WL12` can answer several
 rows, and a criterion without an id has no `rule`, `means` or `fix`: its `asks` and its limits say what it wants.
 
 **A rule that may refuse says when**, in `refusesAt`:
