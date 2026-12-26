@@ -46,7 +46,7 @@ for the map's x/z axes seen from above while this surface's second axis is eleva
 draws are raw context calls inside a `layer()` phase, which brackets them in save/restore.
 
 **Every colour a canvas draws in is a token, except the game's own.** The axis, a piece role, a box kind, a
-zone, a goal, a building, a dressing prop, a seam, rule evidence, a diff and a refused drop are each a
+zone, a goal, a building, a decoration prop, a seam, rule evidence, a diff and a refused drop are each a
 `--canvas-*` custom property in `css/studio/tokens.css`: the dark value in `:root`, and a light one under
 `:root[data-theme="light"]` wherever the dark one loses its contrast on the light viewport. A layer writes
 `var(--canvas-…)` with no fallback beside it, so the stylesheet is the one source. An svg attribute takes the
@@ -104,12 +104,12 @@ canvas layer can then reuse or test it.
 | `geometry/polyline.js` | points and the lines between them: `distance`, `lineLength`, the nearest point of a line (`nearestOnLine`), the step from one point toward another |
 | `geometry/turn.js` | angles about a point: `radians`, `angleAbout`, `turnBetween`, and the ring of a turned ellipse |
 | `geometry/shape.js` | the unified primitive model: rectangle / ellipse / polygon / polyline, `toRing`/`toBounds`/`containsPoint` |
-| `geometry/outline-points.js` | the point edits every outline outside the shape editor takes — a modifier's mask, a dressing route or area, an approach wall: the edge a pointer is near, a point put at an edge's middle, a point taken out while a ring keeps three and a run two |
+| `geometry/outline-points.js` | the point edits every outline outside the shape editor takes — a modifier's mask, a decoration route or area, an approach wall: the edge a pointer is near, a point put at an edge's middle, a point taken out while a ring keeps three and a run two |
 | `geometry/boolean.js` | group booleans over `polygon-clipping` — the one sketch-domain geometry layer; falls back to `polysOverlap` where the clipper throws (§5.1) |
 | `geometry/decompose-cut.js` | lane decomposition: lasso enclosure, edge markers, splitting a piece at two seams |
 | `geometry/symmetry.js` | the JS twin of `PgmStudio.Geom.Fold` (`.claude/rules/client.md`) |
 | `geometry/islands.js`, `region-convert.js` | GeoJSON coercion; PGM `+1`-rule bounds conversions |
-| `dressing/dressing-doc.js` | the dressing document: the flat list of placed props, in the wire shape `DressingDoc` deserializes, and `onLayer` (§6) |
+| `dressing/dressing-doc.js` | the decoration document: the flat list of placed props, in the wire shape `DressingDoc` deserializes, and `onLayer` (§6) |
 | `relief/modifier-doc.js` | the modifier stack, in the wire shape `SketchLayout.Modifiers` is: the operations and which of them trace a line, a new modifier from a traced outline or run, a patch, a move in the order, a mask moved or reshaped, the distance to a line, and every area a mask is drawn with under the symmetry |
 | `theme/theme-model.js` | the unthemed ground a new terrain theme starts from, and the theme id uniquifier |
 | `render/svg.js` | the retained dialect: the element factory for the screen-space overlays and the fixed-fit previews, plus the path builders both dialects share |
@@ -165,7 +165,7 @@ canvas to the same.
 `_readOnly` and calls the `_onReadOnlyChanged` hook; the base then begins no body-drag, and each surface
 refuses its own edits rather than discarding their results. The sketch canvas treats it as select-only and
 more: no draw tool or placement begins, no brush paints, no edit handle, transform grip or point grip is
-drawn, and its delete, promote and join chords stand down; the dressing and modifier controllers take an
+drawn, and its delete, promote and join chords stand down; the decoration and modifier controllers take an
 `isEditable` accessor that keeps a prop or a mask pickable and never placed, dragged or gripped. The world
 canvas draws, places and resizes nothing and drops its arrow nudge, and the side view's height line cannot be dragged. Each bridge
 exposes `setReadOnly`; `sketch-bridge` also refuses a tool that changes the board, its nudge, undo, redo and
@@ -277,7 +277,7 @@ and a shape answer the same question in the same words in the same place. What a
 rides with it: `renderSelectionMarks` writes its name small and left-aligned above the box and draws the pill
 under it, and both canvases call that for a picked region or piece. The goal colours are the same
 story: `render/primitive-style.js`'s `OBJECTIVE_COLORS` is the one table, and `render/sketch-render.js` reads
-the sketch's destroyables, cores, spawns and wools out of it rather than naming colours of its own.
+the sketch's monuments, cores, spawns and wools out of it rather than naming colours of its own.
 
 **One transform box, four anchors, and the edges are bands rather than things.** `renderTransformBox` is the
 box a selection is scaled by, and every authoring surface draws that one: the sketch at each rung of its
@@ -372,9 +372,9 @@ board comes back carrying the workings' id, and because
 the tool saves what the canvas holds, the wrong id is written into the document. `loadActiveToCanvas`
 therefore sets the live list to the incoming layer's own groups before recomputing.
 
-**The active layer reaches the dressing through the dressing document, and nowhere else.** A layer switch
+**The active layer reaches the decoration through the decoration document, and nowhere else.** A layer switch
 calls `pushActiveLayer`, which sets `DressingDoc.layer` before the recompute repaints; the document stamps it on
-each new placement, `sketch-canvas` hands it to `paintDressing` as `activeLayer`, and the dressing controller's
+each new placement, `sketch-canvas` hands it to `paintDressing` as `activeLayer`, and the decoration controller's
 hit test reads it too. One predicate, `onLayer` in `dressing-doc.js`, answers whether a prop rests on it, so
 the dimmed drawing and the click that skips a dimmed prop cannot disagree — the same pair of answers another
 layer's shapes get from being ghosted rather than loaded onto the canvas.

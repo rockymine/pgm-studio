@@ -57,7 +57,7 @@ island exclusion (`PATCH /api/configure/{slug}/exclude-island`) and the import i
 ## What a save produces
 
 `IntentGenerator.Apply` runs the slices in a fixed order, and the order is load-bearing: symmetry expands
-first, then meta, teams, wools, destroyables, cores, control points, water lanes, and **build last** — because
+first, then meta, teams, wools, monuments, cores, control points, water lanes, and **build last** — because
 the build slice's broad "not a void block" rule allows editing any solid block and PGM stops at the first
 apply-rule that decides, so a build rule emitted before the spawn and wool-room protections would
 short-circuit them.
@@ -134,7 +134,7 @@ run at ingest, inside the one world pass (`WorldFeatureWriter.WriteAsync` → `S
   up is often a map's real walking surface. The scan keeps them as floor marks (`floor_marks.parquet`), and
   `SegmentIndex.Y0Columns` is the segments' `y=0` columns and the floor marks together: the one answer to
   whether a column is void.
-- **Erased blocks are what the map removes at load.** A hidden destroyable swapped to air by a mode at `0s` is
+- **Erased blocks are what the map removes at load.** A hidden monument swapped to air by a mode at `0s` is
   gone before the match starts, so `PhantomErasure.From(map)` subtracts exactly its region and materials. A mode
   that fires later, a swap to anything but air, or a region that does not reduce to boxes leaves the blocks as
   terrain. Only a corpus scan has the XML this needs; a zip or folder import passes `PhantomErasure.None`.
@@ -282,7 +282,7 @@ those columns as ground and every reading of the studio reads them as void. The 
 stated through `PUT …/intent`.
 
 **Breaking out there is a second rule, and it is not the same rule.** `block-break=block-break-void-filter`
-allows what placing allows, and over the void additionally admits what the dressing stage leaves hanging
+allows what placing allows, and over the void additionally admits what the decoration stage leaves hanging
 there — a tree's log and leaves, and every plant the flora overlay scatters. Without it a canopy reaching
 past a coast is sealed for the whole match, since no column out there has a block at y=0. Terrain materials
 are deliberately not in that list: a crag is a shape the author built, and a team may not mine it away.
@@ -358,7 +358,7 @@ buildable region.
 everywhere would decide inside the declared build area too — denying the very placements `areas` exists to
 permit — and would precede the spawn and wool-room protections (`docs/pgm/new-map-authoring.md` §5b).
 
-**A board played for control is not built on.** Where the intent carries no wool, destroyable or core — a KotH
+**A board played for control is not built on.** Where the intent carries no wool, monument or core — a KotH
 or a King of the Flag board — the build mode defaults to `never`: one rule over `everywhere` refusing every
 block placed or broken, and the `areas` build nothing. `only` is the same rule letting the named `materials`
 through, and the spawn kit hands out a stack of each of them in place of wood and clay — a `never` board's kit
@@ -442,11 +442,11 @@ room region, the spawner and the room wiring.
 
 ### Monuments — Goals
 
-One step, because a destroyable states less than a core does: what shape it is, what it is built of, and how
+One step, because a monument states less than a core does: what shape it is, what it is built of, and how
 far it stands over the ground solved under its anchor. There is no casing to describe and, like a core, no
 per-attacking-team mapping — one team defends it and the rest break it.
 
-**It is a confirm list, and the precision is why.** The ingest scan proposes destroyables from what surrounds
+**It is a confirm list, and the precision is why.** The ingest scan proposes monuments from what surrounds
 them rather than from what they are, because a DTM goal has no local signature at all
 (`docs/world-scan/objective-suggestion.md` §4). About two proposals in three are real, against a core's
 near-certainty, so the step never applies a proposal: it lists them, and each row states the two readings it
@@ -458,16 +458,16 @@ map, a bell hung in a church.
 
 Confirming a proposal adopts the mass the detector measured as the goal's own region, which is what keeps the
 blocks and the region scoping them the same box (OB8). Boxing an area on the canvas confirms every proposal
-inside it, and a box holding none places a destroyable on that footprint — which is how a goal the detector
+inside it, and a box holding none places a monument on that footprint — which is how a goal the detector
 missed, or one on a map with no scan at all, is authored. A hand-placed goal stands over the column under it
 by the world-export stamper's own rule, so one described here and one built from a plan stand at the same
 height over the same terrain.
 
-A destroyable is named on the way in, because PGM rejects a nameless one and a refusal three phases later is
+A monument is named on the way in, because PGM rejects a nameless one and a refusal three phases later is
 a worse way to learn it.
 
 **A monument players break into to reach a wool is a seal.** The intent states `seal: true` on
-that destroyable, and the walk the reachability check takes passes its blocks; any other monument is a wall to
+that monument, and the walk the reachability check takes passes its blocks; any other monument is a wall to
 it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, so it is stated in the intent
 document.
 
@@ -570,7 +570,7 @@ protection, a wool room or the build areas the phases set, is the studio's fault
 
 They are drawn as check rows over a single static top-down picture of the map: real island geometry, the
 orbit-filled build bridges, and the spawn and goal nodes in their team and dye colours. On a map the studio
-built, every goal gates, and a destroyable or core whose approach ground the spawns cannot reach fails the same
+built, every goal gates, and a monument or core whose approach ground the spawns cannot reach fails the same
 check an unreachable wool does. A failed reachability links back to Build, because a bridge is the fix.
 
 **The checks' `exportReady` is not the whole export gate on a sketch-origin map.** The checks above run
@@ -598,7 +598,7 @@ refused. Both ask `GET /export?override=true`, which builds and writes the world
 anything can be written. Every refusal rides on the answer as a complaint under its own rule, and `EX10`
 leads them, naming the rules that would have stopped it.
 
-**What leaves nothing to write is still refused.** A board too large to build (`SK2`) and a dressing document
+**What leaves nothing to write is still refused.** A board too large to build (`SK2`) and a decoration document
 that does not parse are refused, because no world comes out of either. An export that cannot be written past
 what a refusal found answers the refusals it overrode.
 

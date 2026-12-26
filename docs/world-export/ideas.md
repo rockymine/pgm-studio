@@ -1,9 +1,9 @@
 # Map decoration — the idea pool
 
-The dressing stage's open work that is not on the board. The stage ships its five tools — paths, ground cover,
-boulders, trees and fluids — placed on the Sketch's Dressing canvas and run over the built world, with one claim
+The decoration stage's open work that is not on the board. The stage ships its five tools — paths, ground cover,
+boulders, trees and fluids — placed on the Sketch's Decoration canvas and run over the built world, with one claim
 book and one keep-out mask between them; what is here is what would turn those tools into a
-dressing that reads the ground for itself.
+decoration that reads the ground for itself.
 
 **Every entry is one bullet — its id and a title in bold, then what it would build and where, with the reason it
 matters.** An id is never reused or renumbered, and an entry pulled onto `BACKLOG.md` keeps its id and leaves this
@@ -24,7 +24,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   fused mass as intended. Cheap to detect (the prop's own bounds against the axis) and to test, since the fairness
   check that counts unmirrored cover cells exists.
 
-- **WE108 — A dressing budget, and the props that narrow a lane.** A building is held to the width of the way past it
+- **WE108 — A decoration budget, and the props that narrow a lane.** A building is held to the width of the way past it
   (`DR-PASS`, `DR-SPAN`), its walking detour (`DR-WAY`) and the road it crosses (`DR-CROSS`); every prop keeps off the spawns,
   wool rooms, structures and door approaches (`DR-KEEP`) and a road's standoff (`DR-ROAD`); and a goal reads its
   own ground. Open: a **density cap per region kind** — a lane takes far less than a
@@ -44,32 +44,32 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   beside the exclusion — each pass reads what the earlier ones wrote and leans its own draw by it — it belongs in
   the claim book.
 
-- **WE106 — One biome or season over every dressing palette.** Each tool picks its materials and species by hand,
+- **WE106 — One biome or season over every decoration palette.** Each tool picks its materials and species by hand,
   so nothing prevents snow ground under oak trees beside unfrozen water. One selector — temperate, desert, snow,
-  autumn, swamp — harmonizes the dressing palettes at once (grass → dead bush and cactus, water → ice, oak →
+  autumn, swamp — harmonizes the decoration palettes at once (grass → dead bush and cactus, water → ice, oak →
   spruce, sand → snow). Its home is the per-cell theme resolution the painter uses (`TerrainThemeScope`),
-  extended from materials to the dressing's species tables; the client tint a biome byte carries is already its
+  extended from materials to the decoration's species tables; the client tint a biome byte carries is already its
   own family.
 
 ## Placement by context: grown rather than scattered
 
 - **WE107 — Context-aware placement.** Placement is by hand, which is right for the props that decide a fight and
-  tedious for the ones that only fill a hillside. The optional half is a brush that scatters cosmetic dressing over
+  tedious for the ones that only fill a hillside. The optional half is a brush that scatters cosmetic decoration over
   an area by **affinity** over derivable fields — slope, height, distance to water, border proximity, canopy cover,
   distance to a lane — so trees thin along lanes and thicken at the edges, boulders follow cliff bases and
   ridgelines, flowers avoid shade and moss prefers shaded faces. The fields are cheap derivations off the built
   surface and the sketch's regions, and the blue-noise scatter it needs is in `Fields` (`BlueNoise`, with
-  Geom's `Fold` binding it to a map's symmetry) and unused by the dressing.
+  Geom's `Fold` binding it to a map's symmetry) and unused by the decoration.
 
 - **WE109 — Framing the border and the places that matter.** The **void edge** reads as a boundary — a treeline
   wall, a cliff or a beach at the void — so players read the play-space limit without an invisible wall, as PGM maps
-  already do with terrain. And dressing **frames** the important places rather than only keeping out of them: a
+  already do with terrain. And decoration **frames** the important places rather than only keeping out of them: a
   clearing round a monument, flowers marking a spawn, a path leading to a wool room. Both lean on `WE107`'s
   distance-to-border and distance-to-objective fields.
 
 ## Faces and water: the ground that is not a top
 
-- **WE104 — Dressing a vertical face.** Every tool but the fluid dresses the top of a column, and the Sketch builds
+- **WE104 — Decoration a vertical face.** Every tool but the fluid dresses the top of a column, and the Sketch builds
   cliffs and walls that dress differently: moss and lichen creeping on stone faces, vines and hanging foliage
   dripping from ledges and overhangs (the copied tree's hanging strand turned vertical), the occasional ledge shrub
   or exposed root, and **scree** — the boulder scatter shed at a cliff base. It attaches to **faces** read off the
