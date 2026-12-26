@@ -2295,7 +2295,7 @@ gravel is `of` the house, `around`, `within` 3 and `depth` 1.
  {"id": "yard", "material": {"kind": "solid", "id": 13},
   "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3}, {"kind": "depth", "to": 1}]},
  {"id": "sand", "material": {"kind": "solid", "id": 12},
-  "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 8, "not": true}, {"kind": "depth", "to": 1}]}]
+  "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3, "not": true}, {"kind": "depth", "to": 1}]}]
 ```
 
 **A rule on a house is laid after the houses, and so is every rule below it.** Houses stand after the paint because they
