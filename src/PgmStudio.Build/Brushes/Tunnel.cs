@@ -1,5 +1,4 @@
 using PgmStudio.Build.Reading;
-using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Brushes;
@@ -24,16 +23,15 @@ internal static class Tunnel
                                  [.. line.Points[^1][..2], last ?? either]], drawn.Scale);
 
         var mouth = spec.Mouth ?? CarveDefaults.Mouth;
-        var floors = Profile(spec, stated, drawn.Length, spec.Mouth is > 0 ? spec.Mouth.Value : CarveDefaults.LevelRun);
         var path = drawn.Smoothed(1).Line!;
-        if (spec.Brush == CarveBrush.Boulder) Boulders(spec, drawn, path, floors, mouth, ground, air);
-        else Tube(spec, drawn, path, floors, mouth, ground, air);
+        if (spec.Brush == CarveBrush.Boulder) Boulders(spec, drawn, path, stated, mouth, ground, air);
+        else Tube(spec, drawn, path, stated, mouth, ground, air);
     }
 
     private static void Tube(CarveSpec spec, MaskArea drawn, Shape path, Shape floors, double mouth,
                              CarveGround ground, HashSet<BlockPlace> air)
     {
-        double length = drawn.Length, radius = drawn.Scale, sag = spec.Sag ?? 0, cover = spec.Cover ?? CarveDefaults.Cover;
+        double length = drawn.Length, radius = drawn.Scale, cover = spec.Cover ?? CarveDefaults.Cover;
         foreach (var (x, z, hit) in Shape.Line(path.Points, 2 * radius, LineEnds.Round).Hits())
         {
             if (ground.Top(x, z) is not { } top) continue;
@@ -41,7 +39,7 @@ internal static class Tunnel
             var centre = new Column(x, z).Centre;
             var breathing = radius / drawn.RoughAt(centre[0], centre[1]);
             if (hit.Distance > breathing) continue;
-            var floor = Math.Round(floors.HeightAlong(along)!.Value - sag * Wave.Arch(along, length));
+            var floor = Math.Round(floors.HeightAlong(along)!.Value);
             var axis = floor + CarveDefaults.TunnelLift * breathing;
             var crown = (int)Math.Ceiling(axis + Ellipse.HalfChord(breathing, hit.Distance)) - 1;
             var cutting = along < mouth || along > length - mouth || crown >= top - cover;
@@ -84,46 +82,5 @@ internal static class Tunnel
                 for (var at = low; at < top; at++) air.Add((column.X, at, column.Z));
             }
         }
-    }
-
-    private static Shape Profile(CarveSpec spec, Shape floors, double length, double levelRun)
-    {
-        var run = Run(length);
-        var floor = new double[run.Length];
-        var phase = Wave.Phase(spec.Seed, 0);
-        for (var i = 0; i < run.Length; i++)
-        {
-            var along = run[i];
-            var held = along;
-            if (spec.LevelMouths)
-            {
-                var level = Math.Min(levelRun, length / 2);
-                held = length - 2 * level > 0 ? Math.Clamp((along - level) / (length - 2 * level), 0, 1) * length : along;
-            }
-            floor[i] = floors.HeightAlong(held)!.Value
-                       + (spec.Undulation ?? 0) * Wave.At(along, CarveDefaults.UndulationWave, phase) * Fade(along, length);
-        }
-        if (spec.MaxClimb is { } climb and > 0)
-            for (var pass = 0; pass < 3; pass++)
-            {
-                for (var i = 1; i < run.Length; i++)
-                    floor[i] = Math.Clamp(floor[i], floor[i - 1] - climb * (run[i] - run[i - 1]), floor[i - 1] + climb * (run[i] - run[i - 1]));
-                for (var i = run.Length - 2; i >= 0; i--)
-                    floor[i] = Math.Clamp(floor[i], floor[i + 1] - climb * (run[i + 1] - run[i]), floor[i + 1] + climb * (run[i + 1] - run[i]));
-            }
-        return floors.Graded(run.Zip(floor));
-    }
-
-    private static double[] Run(double length)
-        => [.. Enumerable.Range(0, (int)Math.Floor(length / CarveDefaults.RunStep) + 2).Select(step => Math.Min(step * CarveDefaults.RunStep, length))];
-
-    private static double Fade(double along, double length)
-    {
-        static double Ramp(double distance)
-        {
-            var share = Math.Clamp((distance - CarveDefaults.FadeFrom) / (CarveDefaults.FadeTo - CarveDefaults.FadeFrom), 0, 1);
-            return share * share * (3 - 2 * share);
-        }
-        return Math.Min(Ramp(along), Ramp(length - along));
     }
 }

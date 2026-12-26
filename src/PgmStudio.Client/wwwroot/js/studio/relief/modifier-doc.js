@@ -54,7 +54,7 @@ const FRESH = {
   coast: { shelf: 10, depth: 6, slope: 0.35 },
   lumps: { count: 12, across: [6, 16], heights: [2, 5], rough: { cell: 4, share: 0.25 } },
   shatter: { cell: 10, amount: 3, tilt: 0.25, gap: 1, depth: 4, wander: 3 },
-  tunnel: { cover: 3, mouth: 0, sag: 0 },
+  tunnel: { cover: 3, mouth: 0 },
   chamber: { height: 6, cover: 3 },
   shaft: {},
 };

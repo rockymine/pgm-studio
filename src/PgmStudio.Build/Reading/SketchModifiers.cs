@@ -214,22 +214,6 @@ public sealed class SketchModifierJson
     [JsonPropertyName("mouth"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Mouth { get; set; }
 
-    /// <summary>How far a Tunnel's floor dips under the straight run between its ends at its middle, in blocks.</summary>
-    [JsonPropertyName("sag"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Sag { get; set; }
-
-    /// <summary>How far a Tunnel's floor rises and falls about its straight run, in blocks.</summary>
-    [JsonPropertyName("undulation"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? Undulation { get; set; }
-
-    /// <summary>The most a Tunnel's floor climbs or falls over one block of its run.</summary>
-    [JsonPropertyName("max_climb"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public double? MaxClimb { get; set; }
-
-    /// <summary>Whether a Tunnel's floor lies level over its mouths, so each opens onto a flat; absent, it does not.</summary>
-    [JsonPropertyName("level_mouths"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? LevelMouths { get; set; }
-
     /// <summary>What a Tunnel is cut with: <c>boulder</c>, corners moved up to a quarter, or <c>tube</c>; absent, boulder.</summary>
     [WordSet(typeof(CarveBrushes))]
     [JsonPropertyName("brush"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

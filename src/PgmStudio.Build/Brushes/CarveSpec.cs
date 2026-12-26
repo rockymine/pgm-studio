@@ -60,20 +60,8 @@ public sealed record CarveSpec
     /// <summary>The blocks at both ends of a tunnel without a roof.</summary>
     public double? Mouth { get; init; }
 
-    /// <summary>How far a tunnel's floor dips at the middle of its run.</summary>
-    public double? Sag { get; init; }
-
-    /// <summary>How far a tunnel's floor rises and falls along its run, in blocks.</summary>
-    public double? Undulation { get; init; }
-
-    /// <summary>The steepest a tunnel's floor runs, in blocks per block.</summary>
-    public double? MaxClimb { get; init; }
-
     /// <summary>What a tunnel's passage is cut with.</summary>
     public CarveBrush Brush { get; init; } = CarveBrush.Boulder;
-
-    /// <summary>Whether each end lies level, over <see cref="Mouth"/> or <see cref="CarveDefaults.LevelRun"/>.</summary>
-    public bool LevelMouths { get; init; }
 
     /// <summary>Whether a shaft carries a ladder up one wall.</summary>
     public bool Ladder { get; init; } = true;
@@ -94,23 +82,11 @@ public static class CarveDefaults
     /// <summary>The blocks at each end of a tunnel cut open to the sky.</summary>
     public const double Mouth = 0;
 
-    /// <summary>The blocks at each end that <c>LevelMouths</c> lays level, where no mouth above 0 is stated.</summary>
-    public const double LevelRun = 4;
-
     /// <summary>How far over its floor a tube's axis runs, as a share of its radius.</summary>
     public const double TunnelLift = 0.45;
 
     /// <summary>How high a chamber's dome stands.</summary>
     public const double ChamberHeight = 6;
-
-    /// <summary>The wavelength of a tunnel's undulation, in blocks.</summary>
-    public const double UndulationWave = 17;
-
-    /// <summary>The blocks from an end where undulation begins, and where it is whole.</summary>
-    public const double FadeFrom = 3, FadeTo = 11;
-
-    /// <summary>The blocks between two samples of a tunnel's floor.</summary>
-    public const double RunStep = 0.5;
 
     /// <summary>How far under the lowest ground of its area a shaft reaches.</summary>
     public const double ShaftDepth = 16;
