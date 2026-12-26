@@ -249,7 +249,7 @@ public sealed record RegionsDto(
     IReadOnlyDictionary<string, int> CategoryCounts);
 
 /// <summary>Whether one declared wool can be got hold of, and from what.</summary>
-/// <param name="WoolId">The objective this is about.</param>
+/// <param name="WoolId">The goal this is about.</param>
 /// <param name="Color">Its colour.</param>
 /// <param name="Obtainable">Whether the world holds any source of it.</param>
 /// <param name="Repeatable">Whether at least one source refills.</param>
@@ -290,13 +290,13 @@ public sealed record WoolColorSummaryDto(
 /// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map.</param>
 public sealed record WoolSourcesResponseDto(IReadOnlyList<WoolColorSummaryDto> Colors, bool HaveLayers);
 
-/// <summary>A colour the world holds that the intent does not declare as an objective.</summary>
+/// <summary>A colour the world holds that the intent does not declare as a goal.</summary>
 /// <param name="Color">The colour nobody declared.</param>
 /// <param name="Total">How much of it the world holds.</param>
 /// <param name="SourceTypes">What kinds of source hold it.</param>
 public sealed record WoolSuggestionDto(string Color, int Total, IReadOnlyList<string> SourceTypes);
 
-/// <summary>GET /api/map/{slug}/wool-suggestions: world wool colours not declared as objectives.</summary>
+/// <summary>GET /api/map/{slug}/wool-suggestions: world wool colours not declared as goals.</summary>
 /// <param name="Suggestions">One entry per undeclared colour, most of it first.</param>
 /// <param name="HaveLayers">Whether the map has scanned world data.</param>
 public sealed record WoolSuggestionsResponseDto(IReadOnlyList<WoolSuggestionDto> Suggestions, bool HaveLayers);

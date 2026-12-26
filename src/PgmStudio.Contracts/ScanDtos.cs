@@ -74,7 +74,7 @@ public sealed record ScanSummaryDto(
     [property: JsonPropertyName("chest_items")] int ChestItems);
 
 /// <summary>One wool colour the world holds, most of it first.</summary>
-/// <param name="Color">The colour's slug, which a wool objective names it by.</param>
+/// <param name="Color">The colour's slug, which a wool goal names it by.</param>
 /// <param name="Name">The colour as an author reads it.</param>
 /// <param name="Hex">The swatch colour the block is.</param>
 /// <param name="Count">How many blocks of it the world holds.</param>

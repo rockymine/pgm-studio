@@ -12,20 +12,20 @@ namespace PgmStudio.Contracts;
 /// <param name="Version">The version its <c>map.xml</c> states.</param>
 /// <param name="Created">When the map was made, as <c>yyyy-mm-dd</c>, or empty.</param>
 /// <param name="Phase">How finished the map is, <c>development</c> when the studio authors it.</param>
-/// <param name="Objective">The one-line objective sentence a player is shown.</param>
+/// <param name="Objective">The one-line goal text a player is shown.</param>
 /// <param name="MaxBuildHeight">The ceiling players may build to, if stated.</param>
 /// <param name="Authors">Who is credited, and for what.</param>
 /// <param name="Kits">Kit definitions, in the contract's encoding.</param>
 /// <param name="Teams">The teams that play it.</param>
 /// <param name="Spawns">Where each team enters.</param>
 /// <param name="ObserverSpawn">Where observers watch from, if stated.</param>
-/// <param name="Wools">The wool objectives, each with its monuments.</param>
+/// <param name="Wools">The wool goals, each with its monuments.</param>
 /// <param name="Spawners">Dispenser and spawner definitions.</param>
 /// <param name="Renewables">The regions whose blocks grow back.</param>
 /// <param name="BlockDropRules">What breaking a block yields, where the map overrides it.</param>
 /// <param name="ApplyRules">Which filter applies to which region.</param>
-/// <param name="Destroyables">The DTM objectives, if any.</param>
-/// <param name="Cores">The DTC objectives, if any.</param>
+/// <param name="Destroyables">The DTM goals, if any.</param>
+/// <param name="Cores">The DTC goals, if any.</param>
 /// <param name="Modes">The timed mode changes, if any.</param>
 public sealed record MapDocumentDto(
     string? Name,
@@ -87,8 +87,8 @@ public sealed record MapSpawnDto(string? Team, string? Kit, IReadOnlyList<MapSpa
 /// <param name="Yaw">Which way the player faces there, in degrees.</param>
 public sealed record MapSpawnRegionDto(JsonElement Region, double? Yaw);
 
-/// <summary>One wool objective and the monuments it is placed on.</summary>
-/// <param name="Id">What the rest of the document names the objective by.</param>
+/// <summary>One wool goal and the monuments it is placed on.</summary>
+/// <param name="Id">What the rest of the document names the goal by.</param>
 /// <param name="Color">The wool colour to be captured.</param>
 /// <param name="Team">The team that must capture it.</param>
 /// <param name="Location">Where the wool is placed.</param>

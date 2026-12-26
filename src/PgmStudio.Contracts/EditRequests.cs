@@ -138,7 +138,7 @@ public sealed record ObserverSpawnRequest(
     double? Yaw = null);
 
 /// <summary>Add a team.</summary>
-/// <param name="Id">Its id on spawns and objectives; a used one is <c>RQ5</c>.</param>
+/// <param name="Id">Its id on spawns and goals; a used one is <c>RQ5</c>.</param>
 /// <param name="Name">What players see; the id when absent.</param>
 /// <param name="Color">The team's colour; <c>red</c> when absent.</param>
 /// <param name="DyeColor">The kit's wool colour, where it differs from <see cref="Color"/>.</param>
@@ -168,7 +168,7 @@ public sealed record TeamUpdateRequest(
     [property: JsonPropertyName("max_players")] int? MaxPlayers = null,
     [property: JsonPropertyName("min_players")] int? MinPlayers = null);
 
-/// <summary>Add a wool objective by colour; a colour already on the map is <c>RQ5</c>.</summary>
+/// <summary>Add a wool goal by colour; a colour already on the map is <c>RQ5</c>.</summary>
 /// <param name="Color">One of the sixteen wool colours, else <c>RQ1</c>; <c>white</c> when absent.</param>
 public sealed record WoolCreateRequest(string? Color = null);
 

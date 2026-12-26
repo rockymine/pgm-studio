@@ -5,9 +5,9 @@ namespace PgmStudio.Contracts;
 /// <summary>One entry in the map list (<c>GET /api/maps</c>).</summary>
 /// <param name="Slug">What every route names the map by.</param>
 /// <param name="Name">The map's title, as its <c>map.xml</c> states it.</param>
-/// <param name="Gamemodes"><c>ctw</c>, <c>dtm</c>, <c>dtc</c>, from its objectives.</param>
+/// <param name="Gamemodes"><c>ctw</c>, <c>dtm</c>, <c>dtc</c>, from its goals.</param>
 /// <param name="Version">The version its <c>map.xml</c> states, or absent.</param>
-/// <param name="Objective">The one-line objective sentence a player is shown, or absent.</param>
+/// <param name="Objective">The one-line goal text a player is shown, or absent.</param>
 /// <param name="Progress">How far the map has got.</param>
 /// <param name="Authors">The credited authors in order; an empty <c>uuid</c> is an agent's.</param>
 /// <param name="UpdatedAt">When the map's row was last written (UTC).</param>

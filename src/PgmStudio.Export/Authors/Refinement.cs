@@ -86,7 +86,7 @@ public sealed record Refinement
     /// <summary>Who the map credits: a bare name, or <c>{name, contribution}</c>.</summary>
     [JsonPropertyName("authors")] public List<JsonElement>? Authors { get; init; }
 
-    /// <summary>The capture points, fanned across the board's symmetry.</summary>
+    /// <summary>The control points, fanned across the board's symmetry.</summary>
     [JsonPropertyName("controlPoints")] public List<ControlPointIntent>? ControlPoints { get; init; }
 
     /// <summary>The score the match ends at.</summary>

@@ -49,7 +49,7 @@ public sealed record SolidBiome(byte Id = Biome.Plains) : BiomeField
     public override byte At(int x, int z) => Id;
 }
 
-/// <summary>Jittered regions, each taking one biome from the palette, sized in blocks.</summary>
+/// <summary>Jittered regions, each taking one biome from the list, sized in blocks.</summary>
 public sealed record CellBiome(uint Seed, int CellSize, int Jitter, IReadOnlyList<byte> Palette) : BiomeField
 {
     public override byte At(int x, int z)

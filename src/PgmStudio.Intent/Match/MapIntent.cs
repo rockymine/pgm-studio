@@ -43,16 +43,16 @@ public sealed record MapIntent
     /// leaves them untouched, which is every map that has none.</summary>
     public WaterLaneIntent? WaterLanes { get; init; }
 
-    /// <summary>The objective wools, one per defending team; empty leaves them.</summary>
+    /// <summary>The goal wools, one per defending team; empty leaves them.</summary>
     public List<WoolIntent>? Wools { get; init; }
 
-    /// <summary>The destroyable (DTM) objectives; empty leaves them.</summary>
+    /// <summary>The destroyable (DTM) goals; empty leaves them.</summary>
     public List<DestroyableIntent>? Destroyables { get; init; }
 
-    /// <summary>The core (DTC) objectives; empty leaves them.</summary>
+    /// <summary>The core (DTC) goals; empty leaves them.</summary>
     public List<CoreIntent>? Cores { get; init; }
 
-    /// <summary>The capture points, owned by no team; empty leaves them.</summary>
+    /// <summary>The control points, owned by no team; empty leaves them.</summary>
     public List<ControlPointIntent>? ControlPoints { get; init; }
 
     /// <summary>The flags of King of the Flag and Capture the Flag; null leaves them.</summary>
@@ -100,7 +100,7 @@ public sealed record MapIntent
     /// under them. Null states none.</summary>
     public int? KillHeight { get; init; }
 
-    /// <summary>When each objective changes material; null takes the default.</summary>
+    /// <summary>When each goal changes material; null takes the default.</summary>
     public List<ModeIntent>? Modes { get; init; }
 
     /// <summary>What ends a long match on monuments or cores (<see cref="LongMatchEndings"/>), or null for the modes.</summary>
@@ -130,7 +130,7 @@ public sealed record MapIntent
         .. (ScoreBoxes is { Count: > 0 } ? [Vocabulary.Gamemodes.Scorebox] : Array.Empty<string>()),
     ];
 
-    /// <summary>The map's name and its authors; the gamemode and objective text follow from the intent's objectives.</summary>
+    /// <summary>The map's name and its authors; the gamemode and goal text follow from the intent's goals.</summary>
     public MetaIntent? Meta { get; init; }
 
     /// <summary>The confirmed symmetry of the map, which fans the authored orbit unit onto the other teams.</summary>
@@ -358,7 +358,7 @@ public sealed record BuildIntent
     /// material names.</summary>
     public List<string> Materials { get; init; } = new();
 
-    /// <summary>The mode this intent's board is played under: the stated one, or the default its objectives
+    /// <summary>The mode this intent's board is played under: the stated one, or the default its goals
     /// imply.</summary>
     public string ModeFor(MapIntent intent) => Mode
         ?? (IsBuiltOn(intent) ? BuildModes.Void : BuildModes.Never);
@@ -481,7 +481,7 @@ public sealed record ObserverIntent
 /// <param name="Facing">The side its signs face.</param>
 public readonly record struct SignHolder(Pt Point, [property: WordSet(typeof(EdgeWords))] string Facing);
 
-/// <summary>One objective wool: its owner, room, spawn and monuments.</summary>
+/// <summary>One goal wool: its owner, room, spawn and monuments.</summary>
 public sealed record WoolIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
@@ -508,7 +508,7 @@ public sealed record WoolIntent
     public string Color { get; init; } = "";
     /// <summary>The region the wool room owns and stands on, as rings unioned; empty until it is drawn.</summary>
     public List<RegionRing> Protection { get; init; } = new();
-    /// <summary>Where the wool is dispensed, floored to whole blocks for the objective's <c>location</c>.</summary>
+    /// <summary>Where the wool is dispensed, floored to whole blocks for the goal's <c>location</c>.</summary>
     public Pt Spawn { get; init; }
 
     /// <summary>What the attackers take the wool from: a spawner at <see cref="Spawn"/>, or the chest standing
@@ -696,7 +696,7 @@ public sealed record MonumentIntent
     public bool Placed => Location != default;
 }
 
-/// <summary>One destroyable (DTM) objective, defended by <see cref="Owner"/> and broken by every other team.</summary>
+/// <summary>One destroyable (DTM) goal, defended by <see cref="Owner"/> and broken by every other team.</summary>
 public sealed record DestroyableIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
@@ -770,7 +770,7 @@ public sealed record DestroyableIntent
 }
 
 /// <summary>
-/// One core (DTC) objective: an obsidian casing of lava, defended by <see cref="Owner"/>.
+/// One core (DTC) goal: an obsidian casing of lava, defended by <see cref="Owner"/>.
 /// </summary>
 public sealed record CoreIntent
 {
@@ -835,7 +835,7 @@ public sealed record CoreIntent
     public int? DigDepth => Height.OverGround is { } over ? ObjectiveDefaults.DigDepth(Leak, over) : null;
 }
 
-/// <summary>One capture point: a pad of ground a team owns by standing on it, fanned by its position.</summary>
+/// <summary>One control point: a pad of ground a team owns by standing on it, fanned by its position.</summary>
 public sealed record ControlPointIntent
 {
     /// <summary>The piece's id, which the piece route finds it by.</summary>
@@ -1276,9 +1276,9 @@ public sealed record SpawnerIntent
     public const int ProtectHeight = 5;
 }
 
-/// <summary>One mode change: what every opted-in objective becomes, and when.</summary>
+/// <summary>One mode change: what every opted-in goal becomes, and when.</summary>
 /// <param name="After">When it fires, as a PGM duration (<c>15m</c>, <c>1h</c>).</param>
-/// <param name="Material">What every opted-in objective becomes: a block name, optionally <c>:data</c>.</param>
+/// <param name="Material">What every opted-in goal becomes: a block name, optionally <c>:data</c>.</param>
 /// <param name="Name">The name on the boss bar and announcement; empty for PGM's own.</param>
 [method: JsonConstructor]
 public readonly record struct ModeIntent(string After, string Material, string Name = "");

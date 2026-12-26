@@ -25,7 +25,7 @@ public sealed record RegionOrbitDto(
     IReadOnlyList<string> Created,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Counterpart = null);
 
-/// <summary>The wool objective a write left, in the shape <c>GET /map/{slug}</c> carries.</summary>
+/// <summary>The wool goal a write left, in the shape <c>GET /map/{slug}</c> carries.</summary>
 /// <param name="Wool">The wool as it now stands, defaults included.</param>
 public sealed record WoolWrittenDto(MapWoolDto Wool);
 

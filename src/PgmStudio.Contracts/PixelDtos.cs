@@ -5,10 +5,10 @@ namespace PgmStudio.Contracts;
 /// <summary>A footprint drawn as block pixels, in whichever of three encodings is smallest.</summary>
 /// <param name="Xs">With <paramref name="Zs"/>, one entry per painted cell.</param>
 /// <param name="Zs">The other half of the per-cell coordinate pair.</param>
-/// <param name="Colors">A full hex colour per cell, with no palette.</param>
+/// <param name="Colors">A full hex colour per cell, with no colour table.</param>
 /// <param name="Palette">The distinct colours, indexed by <paramref name="ColorIdx"/> and <paramref name="Runs"/>.</param>
-/// <param name="ColorIdx">One palette index per cell, parallel to <paramref name="Xs"/>.</param>
-/// <param name="Runs">The box row by row as <c>[paletteIndex, length, …]</c>, <c>-1</c> outside.</param>
+/// <param name="ColorIdx">One colour-table index per cell, parallel to <paramref name="Xs"/>.</param>
+/// <param name="Runs">The box row by row as <c>[colourIndex, length, …]</c>, <c>-1</c> outside.</param>
 /// <param name="MinX">The west edge of the ground, in blocks.</param>
 /// <param name="MinZ">The north edge.</param>
 /// <param name="MaxX">The east edge.</param>
