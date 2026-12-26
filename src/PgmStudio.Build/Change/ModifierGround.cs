@@ -43,6 +43,9 @@ internal sealed class AreaView
     /// <summary>Where a column stands in the drawn outline's frame.</summary>
     public (double X, double Z, Turn Turn) Drawn(int i) => Area.ToDrawn(_xs[i], _zs[i]);
 
+    /// <summary>Every place a column stands at in the drawn outline's frame, more than one where that is its own copy.</summary>
+    public IReadOnlyList<(double X, double Z)> DrawnPlaces(int i) => Area.DrawnPlaces(_xs[i], _zs[i]);
+
     public bool Is(params ShapeKind[] kinds) => !Area.IsBoard && Array.IndexOf(kinds, Area.Kind) >= 0;
 }
 

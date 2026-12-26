@@ -83,13 +83,13 @@ public sealed class DressingAlgorithmTests
     }
 
     [Test]
-    public async Task A_per_cell_radius_is_how_a_band_tapers_or_wanders()
+    public async Task A_line_reaches_as_far_at_each_place_as_its_widths_say()
     {
-        double[][] line = [[0, 0], [40, 0]];
-        // Fat in the middle, pinched at both ends — the taper gate, as one function.
-        var tapered = Shape.Line(line, 4).Hits((_, _, hit) => 4 * Math.Sin(hit.Along * Math.PI))
-            .Select(cell => (cell.X, cell.Z)).ToHashSet();
-        await Assert.That(tapered).Contains((20, 3));
-        await Assert.That(tapered).DoesNotContain((1, 3));
+        var tapered = Shape.Line([[0, 0], [40, 0]], 4, LineEnds.Tapered);
+        double Reach(double x) => tapered.HalfWidthAt(Polyline.Nearest(tapered.Points, x, 1), x, 1);
+
+        await Assert.That(Reach(20)).IsEqualTo(4).Within(1e-9);
+        await Assert.That(Reach(0)).IsEqualTo(1.4).Within(1e-9);
+        await Assert.That(tapered.Hits().All(cell => cell.Hit.Distance <= Reach(cell.X + 0.5) + 1e-6)).IsTrue();
     }
 }

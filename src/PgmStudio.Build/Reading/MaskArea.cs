@@ -12,7 +12,7 @@ public sealed class MaskArea
     private IReadOnlyList<double[]>? _rim;
     private bool _flipped;
     private Turn _turn;
-    private Fold _folded = Fold.None;
+    private IReadOnlyList<Turn> _own = [];
     private double _aboutX, _aboutZ;
 
     /// <summary>What the mask is drawn as: a line, or an area (the board is the area of all the ground).</summary>
@@ -68,7 +68,8 @@ public sealed class MaskArea
         }
     }
 
-    private static double Deepest(Shape area)
+    /// <summary>How far the deepest column of <paramref name="area"/> lies from its rim, at least 1 block.</summary>
+    internal static double Deepest(Shape area)
     {
         var rim = Rim(area);
         return area.Cells().Select(column => column.Centre)
@@ -99,6 +100,7 @@ public sealed class MaskArea
     private MaskArea Standing(MaskArea outline)
     {
         outline._flipped = _flipped;
+        (outline._own, outline._aboutX, outline._aboutZ) = (_own, _aboutX, _aboutZ);
         return _turn == Turn.None ? outline : outline.ImageOf(Drawn, _turn, _aboutX, _aboutZ);
     }
 
@@ -137,27 +139,45 @@ public sealed class MaskArea
         return this;
     }
 
-    /// <summary>The point of <see cref="Drawn"/> a point is the image of, and the turn that carries it back.</summary>
+    /// <summary>The area on a map repeated by <paramref name="fold"/>, one part standing for every copy of itself.</summary>
+    public MaskArea On(Fold fold)
+    {
+        if (_turn != Turn.None) return this;
+        var own = fold.Mode.Turns().Where(turn => IsBoard || IsCopy(Image(turn, fold.CentreX, fold.CentreZ))).ToList();
+        return own.Count == 0 ? this : new(_shape, Scale)
+        {
+            Rough = Rough, RunsBothWays = RunsBothWays, _flipped = _flipped, _own = own, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ,
+        };
+    }
+
+    private bool IsCopy(MaskArea image) => SameOutline(image)
+        || Line is { } line && image.Line is { } other && line.Points.Zip(other.Points.Reverse()).All(pair => Same(pair.First, pair.Second));
+
+    /// <summary>The point of <see cref="Drawn"/> that stands for a point, and the turn that carries it back.</summary>
     public (double X, double Z, Turn Turn) ToDrawn(double x, double z)
     {
-        if (_turn != Turn.None)
+        var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
+        var stands = (X: drawnX, Z: drawnZ, Turn: _turn);
+        foreach (var turn in Drawn._own)
         {
-            var (drawnX, drawnZ) = _turn.Inverse().About(x, z, _aboutX, _aboutZ);
-            return (drawnX, drawnZ, _turn);
+            var (imageX, imageZ) = turn.About(drawnX, drawnZ, _aboutX, _aboutZ);
+            if (Before((imageX, imageZ), (stands.X, stands.Z))) stands = (imageX, imageZ, turn.Inverse().Then(_turn));
         }
-        if (_folded.Order == 1) return (x, z, Turn.None);
-        var stands = _folded.Canonical(x, z);
-        if (Fold.SamePlace((x, z), stands)) return (x, z, Turn.None);
-        foreach (var turn in _folded.Mode.Turns())
-            if (turn.About(x, z, _aboutX, _aboutZ) is var image && Fold.SamePlace(image, stands)) return (image.X, image.Z, turn.Inverse());
-        throw new InvalidOperationException("An image of the point stands for it.");
+        return stands;
     }
+
+    /// <summary>Every place of <see cref="Drawn"/> a point stands at, one for an area that is no copy of itself.</summary>
+    public IReadOnlyList<(double X, double Z)> DrawnPlaces(double x, double z)
+    {
+        var (drawnX, drawnZ, _) = ToDrawn(x, z);
+        return [.. Drawn._own.Select(turn => turn.About(drawnX, drawnZ, _aboutX, _aboutZ)).Prepend((drawnX, drawnZ)).Distinct()];
+    }
+
+    private static bool Before((double X, double Z) one, (double X, double Z) other) =>
+        (Math.Round(one.Z, 6), Math.Round(one.X, 6)).CompareTo((Math.Round(other.Z, 6), Math.Round(other.X, 6))) < 0;
 
     /// <summary>Where a point of <see cref="Drawn"/> stands here.</summary>
     public (double X, double Z) FromDrawn(double x, double z, Turn turn) => turn.About(x, z, _aboutX, _aboutZ);
-
-    private static MaskArea FoldedBoard(Fold fold) =>
-        new(null, 1) { _folded = fold, _aboutX = fold.CentreX, _aboutZ = fold.CentreZ };
 
     /// <summary>The square one <see cref="Scale"/> round an ellipse's centre, or another outline's bounds; null for a board.</summary>
     public Rectangle? Reach => _shape?.Axes is { } axes
@@ -183,11 +203,11 @@ public sealed class MaskArea
     public static List<MaskArea> Fanned(IEnumerable<MaskArea> areas, Fold fold)
     {
         var fanned = new List<MaskArea>();
-        foreach (var area in areas)
+        foreach (var area in areas.Select(area => area.On(fold)))
         {
             if (area.IsBoard)
             {
-                if (!fanned.Any(area.SameOutline)) fanned.Add(fold.Order > 1 ? FoldedBoard(fold) : area);
+                if (!fanned.Any(area.SameOutline)) fanned.Add(area);
                 continue;
             }
             var bothWays = area.Line is { } line && fold.RunsBack(line.Points);

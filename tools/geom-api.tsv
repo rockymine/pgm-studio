@@ -460,10 +460,11 @@ Shape.Ellipse(double,double,double,double,double)	A7	The ellipse about a centre,
 Shape.EllipsePoints	A7	Points round an ellipse's outline.	
 Shape.Graded(IEnumerable<(doubleArc,doubleHeight)>)	A7	The line with the heights stated at distances along it, a point put in where none stands.	
 Shape.HalfWidth	A7	How far a line reaches to each side of its centreline; 0 for every other kind.	
+Shape.HalfWidthAt(PolylineHit,double,double)	A7	How far a line reaches at a place, to the side the place lies on.	
 Shape.HeightAlong(double)	A7	The height arc blocks along a line, straight between stated points; null where none is stated.	
 Shape.HeightAt(double,double)	A7	The height at a place, from a line's nearest point or the surface there; null where none is stated.	
 Shape.Heights(ColumnRect)	A7	A mesh's height at the centre of every column of grid, row by row along x.	
-Shape.Hits(Func<int,int,PolylineHit,double>?)	A7	A line's columns whose centre is within its half-width, past neither square end, in order along it.	
+Shape.Hits()	A7	A line's columns whose centre is within its half-width, past neither square end, in order along it.	
 Shape.Contains(double,double)	A7	Whether the point is on a line's band, inside an area's outline, or is the point itself.	
 Shape.Inside(IReadOnlyList<double[]>)	A7	The columns whose centre is inside ring, x by x.	
 Shape.Kind	A7	What the shape is.	

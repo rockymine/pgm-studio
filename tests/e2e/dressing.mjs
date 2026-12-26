@@ -46,12 +46,9 @@ checks.add("a marker kept its cell", props[1]?.x === 10 && props[1]?.z === 12, J
 // ── 2. the pickers are drawn, and the preview places ──────────────────────────────────────────────────
 checks.section("every option is drawn by the pass");
 
-const fluidFormCards = await api("/terrain/fluid-forms");
 const forms = await api("/terrain/boulder-forms");
 const species = await api("/terrain/species");
 
-checks.add("three channel forms, each drawn", fluidFormCards.length === 3 && fluidFormCards.every(f => f.svg?.includes("<rect")),
-  fluidFormCards.map(f => f.key).join(" "));
 checks.add("four boulder forms, each drawn", forms.length === 4 && forms.every(f => f.svg?.includes("<rect")),
   forms.map(f => f.key).join(" "));
 checks.add("every species drawn, and carrying its own proportions",
@@ -252,7 +249,7 @@ try {
   await shot("dressing-path.png");
 
   // Drag a fluid channel: the same press-trace-release, but its inspector is the fluid one — a depth and a
-  // form, the knobs a channel has and a path does not.
+  // rough edge.
   await page.click(`button[aria-label^="${DRIVEN.fluid}"]`);
   await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.35);
   await page.mouse.down();
@@ -262,8 +259,8 @@ try {
   }
   await page.mouse.up();
   await page.waitForTimeout(2000);
-  checks.add("a drag places a fluid channel, with its own depth + form knobs",
-    await page.locator("text=Depth").count() > 0 && await page.locator("text=Form").count() > 0);
+  checks.add("a drag places a fluid channel, with its own depth and rough edge",
+    await page.locator("text=Depth").count() > 0 && await page.locator("text=Rough edge").count() > 0);
   await shot("dressing-fluid.png");
 
   // Trace a ground cover: a ring, stored as the polygon of its outline.

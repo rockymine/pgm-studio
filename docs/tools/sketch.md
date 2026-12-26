@@ -2065,7 +2065,8 @@ the middle, so the edge of a butte 10 blocks across its half moves by about 1 bl
 a straight edge, and any other operation refuses it.
 
 An ellipse is measured in its
-radii here, so on a long one the edge moves farther at its far ends than at its sides.
+radii here and from the shore in a pool, so the same ellipse gets another edge in each: here a long one moves farther at
+its far ends than at its sides.
 
 **`seed` is a field of the operations with noise of their own**: Roughness, Ridge, Gullies, Warp, Profile, Lumps,
 Shatter, Tunnel, Chamber and Shaft, 1 where it is absent. A Butte and a Spire read the one inside `rough`.
@@ -2093,8 +2094,11 @@ for the whole run, under the lowest ground anywhere along it, so the bed reads t
 river down the middle of the board is as fair as the map. A River lying *along* a mirror is its own image run
 the same way, and falls. **An image carries the same noise and the same pieces as the
 area it is an image of**: every operation that reads noise or scatters by seed reads it at the point of the drawn
-area the column is the image of (`MaskArea.ToDrawn`), and a `board` under a symmetry reads it at the member of
-each column's orbit that stands for all of it, so a Roughness, a Lumps or a Shatter is as fair as the map. Where
+area the column is the image of (`MaskArea.ToDrawn`), so a Roughness, a Lumps or a Shatter is as fair as the map.
+
+**An outline that lies on its own image reads one part of itself for all of it.** The `board` does, and so does an
+ellipse round the centre of the map, with `mask.mirror` or without (`MaskArea.On`). Only the turns that keep the
+outline count: an oblong on a quarter-turned map repeats after a half turn, and its quarter turn is a second area. Where
 a Hill's or a Hollow's areas overlap, `join` adds them: 0 keeps the larger change, and above 0 they sum as a
 p-norm, so the saddle between two hills fills into a ridge. Any other operation keeps the larger change of its
 areas column by column.
@@ -2415,7 +2419,7 @@ Seven things can be placed, in three placement geometries.
 | Tool | Kind | Placed by | Starts as |
 |---|---|---|---|
 | Painted path | a paint rule | tracing a line | gravel, 5 blocks wide, labelled `path` |
-| Fluid | `fluid` | tracing a line | water, a `canal` radius 3, cut 2 deep; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
+| Fluid | `fluid` | tracing a line | water, radius 3 with a straight edge, cut 2 deep; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
 | Ground cover | `flora` | tracing a ring | coverage 0.45 at scale 12, with fern and flower shares |
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
@@ -2487,11 +2491,12 @@ and then the fill reaches it whatever the column beneath is doing, which is what
 shapes: a lake, a harbour, the water a ship floats on has no surface up at the line for a derived one to find.
 **The basin is a low floor and not a hole** — the pass skips any column the surface map does not carry, so a
 subtract leaves nothing to fill and a harbour is an override add laying a floor at the depth the fluid reaches
-down to. The footprint bounds it either way — the pass never floods outward, so the rim is the author's. Its `form` is `canal`
-(a clean uniform width, deepest on the centreline), `natural` (the width wandered by noise) or `stream` (the
-width pinching and swelling on a beat down the arc, running shallower throughout, so it reads as riffles
-rather than one even channel). Around that: `depth`, and `edge` for how far a natural or stream bank
-wobbles. The outline of a channel may state its `ends`, `square` (the default) or `round`.
+down to. The footprint bounds it either way — the pass never floods outward, so the rim is the author's. `depth` is how deep
+the bed is cut in the middle. A channel may state its `ends`, `square` (the default), `round` or `tapered`.
+
+**A shore is straight unless its outline states `rough`.** The words are those of a rough line (*Polylines*): `cell`, `share` and `seed`.
+In a pool or a basin the share counts from the middle, which is as far from the shore as its deepest place, so a pool 40
+by 20 with a share of 0.2 moves its shore about 2 blocks on every side. The bed follows the moved shore and is one block deep there.
 
 **A tree and a boulder are recipes in the document, tuned in the sidebar.** What is placed is a point plus a
 `style` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
@@ -2550,7 +2555,7 @@ canvas takes the value once, on release, as one patch. A push re-renders the who
 for saving, which is why it waits for the release rather than following every step.
 
 The pickers show **your** prop rather than a stock one. `GET /terrain/boulder-forms?rock=…` draws the rock shapes in the author's
-stone, and `/terrain/fluid-forms` the three channels as actual dug beds — so the question answered is
+stone, so the question answered is
 "what would mine look like", not "what does the catalogue contain". A tree and a boulder are picked from their
 library instead, each row drawn through the pass that builds it; a boulder's four shapes are labelled with
 the names the library's seeded boulders carry: Erratic, Shattered, Outcrop and Cairn. A
@@ -2683,11 +2688,12 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 
 ```json SketchLayout
 { "dressing": { "props": [
-  { "id": "d2", "kind": "fluid", "seed": 2, "outline": { "type": "polyline", "vertices": [[-30, -16], [-16, -12]], "radius": 3 },
-    "depth": 2, "form": "stream", "edge": 0.8 },
-  { "id": "d2b", "kind": "fluid", "seed": 6, "shape": "pool", "layer": "ground", "level": 12,
+  { "id": "d2", "kind": "fluid", "outline": { "type": "polyline", "vertices": [[-30, -16], [-16, -12]], "radius": 3,
+      "rough": { "cell": 5, "share": 0.25, "seed": 2 } },
+    "depth": 2 },
+  { "id": "d2b", "kind": "fluid", "shape": "pool", "layer": "ground", "level": 12,
     "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "shallows": 6, "depth": 3 },
-  { "id": "d2c", "kind": "fluid", "seed": 7, "shape": "basin", "level": 9,
+  { "id": "d2c", "kind": "fluid", "shape": "basin", "level": 9,
     "outline": { "type": "ellipse", "center_x": 17, "center_z": 25, "radius": 13, "radius_z": 9 } },
   { "id": "d3", "kind": "flora", "seed": 3,
     "outline": { "type": "rectangle", "min_x": -38, "min_z": 8, "max_x": -26, "max_z": 18 },
@@ -3324,8 +3330,8 @@ what stands *above* the surface, so it is the read for asking what a structure o
 
 **The finish previews draw, in SVG — or as PNG on request.** `POST /terrain/material-preview` and
 `/terrain/theme-preview` answer a material and a theme as they will paint — the theme as a cut-open sample
-plateau plus a top-down swatch per part. `POST /terrain/prop-preview` and the four card sets
-(`/terrain/fluid-forms`, `/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
+plateau plus a top-down swatch per part. `POST /terrain/prop-preview` and the three card sets
+(`/terrain/boulder-forms`, `/species`, `/woods`) answer a prop as it will be
 built. `POST /room-styles/preview`, its `-snapshot` twin, and `/roof-styles/preview`, `/storey-styles/preview`,
 `/porch-styles/preview` answer a building in plan, section, isometric and cutaway. The default is **SVG text
 inside JSON**, which the client renders inline — and every one of them also answers

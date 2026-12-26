@@ -11,10 +11,6 @@ public class LineRasterTests
 {
     private static readonly string[] Named =
     [
-        "PgmStudio.Build.Brushes.FluidBed.BasinCells",
-        "PgmStudio.Build.Brushes.FluidBed.Cells",
-        "PgmStudio.Build.Brushes.FluidBed.PoolCells",
-        "PgmStudio.Build.Brushes.FluidBed.RingCells",
         "PgmStudio.Build.Render.Transect.Beside",
         "PgmStudio.Build.Render.Transect.Sampled",
         "PgmStudio.Build.Reading.LaidColumns.Attributed",

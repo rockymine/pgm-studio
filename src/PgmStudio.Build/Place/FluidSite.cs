@@ -55,12 +55,14 @@ public sealed class FluidSite
         };
     }
 
+    private const double PoolShallows = 3;
+
     private static IReadOnlyDictionary<Column, int> Drawn(FluidProp fluid) => fluid switch
     {
-        { Shape: FluidShape.Basin } => FluidBed.BasinCells(fluid.Ring, fluid.Edge, fluid.Seed).ToDictionary(at => at, _ => 0),
-        { Shape: FluidShape.Pool } => Depths(FluidBed.PoolCells(fluid.Ring, fluid.Shallows, fluid.Depth, fluid.Edge, fluid.Seed)),
-        _ => Depths(FluidBed.Cells(fluid.Line, fluid.Outline?.Radius ?? 0, fluid.Depth, fluid.Form, fluid.Edge, fluid.Seed,
-            OutlineReader.EndsOf(fluid.Outline))),
+        { Outline: not { } } => new Dictionary<Column, int>(),
+        { Shape: FluidShape.Basin, Outline: { } area } => FluidBed.BasinCells(area).ToDictionary(at => at, _ => 0),
+        { Shape: FluidShape.Pool, Outline: { } area } => Depths(FluidBed.PoolCells(area, fluid.Shallows ?? PoolShallows, fluid.Depth)),
+        { Outline: { } line } => Depths(FluidBed.Cells(line, fluid.Depth)),
     };
 
     private static Dictionary<Column, int> Depths(IEnumerable<BedCell> cells) => cells.ToDictionary(cell => new Column(cell.X, cell.Z), cell => cell.Depth);

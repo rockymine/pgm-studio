@@ -331,13 +331,6 @@ what is gathered here is the parked and dormant slices of the same surface.
   and it now draws the built world, but it is a modal swap rather than a companion view, so it
   confirms an edit after the fact rather than while it is being made.
 
-- [ ] **TS276** **Noise on an outline that is its own symmetry copy breaks the symmetry.** `MaskArea.Fanned` drops the
-  copy of an outline that lands on itself, and `ToDrawn` then answers the place as it is, so both halves read other
-  noise. An ellipse round the centre of a half-turned map differs in 768 of its columns as a rough `butte`, 256 as
-  `noise` and 494 as `lumps`. The whole board already reads one half for both (`FoldedBoard`), and an outline that is
-  its own copy should do the same. No stored map has such an ellipse round 0, 0; other centres and polygons are not
-  counted.
-
 ## The shop: buying things in the middle of a match
 
 - [ ] **PG16 — A spawner's drop height is the author's and nothing checks it.** `SpawnerIntent.At` carries a
@@ -618,6 +611,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   three blocks high, (32, -81) on `spec-opus5-gallowsholt`. Read how far the ground beside the walls stands over the
   floor, and say that in the finding. Start from `StepReadings.SunkFloors`, which `floor not sunk` asks of objects, and
   widen it to houses and to more than one block. `docs/world-export/sketch-world-export.md`.
+
+- [ ] **WE295 — A house, a chest and a stated recipe carry a `seed` that nothing reads.** `HouseProp`, `ChestProp` and
+  `RecipeProp` store it and the schema offers it, so an agent who changes it gets the same piece and no word about it.
+  Drop the field from the three records, take it out of the stored maps with a migration, and take the seed out of
+  their inspectors. A fluid lost its own the same way. *Evidence: `Seed` of a tree, a boulder, a cloud and a ground
+  cover is read in `SiteReadings.cs` and `FloraOverlay.cs`; no line reads the other three.*
 
 - [ ] **WE291 — The distance of a house to a goal is asked per kind of goal.** One limit holds for monuments, cores, control
   points and flags, and a seal is left out by two region words of its own (`PlayRegions.GoalNoSeal`, `GoalMarkerNoSeal`).

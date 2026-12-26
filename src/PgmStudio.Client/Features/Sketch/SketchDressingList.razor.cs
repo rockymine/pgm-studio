@@ -97,7 +97,7 @@ public partial class SketchDressingList
             PieceKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Paint => PaintRow(id, prop),
             PieceKinds.Fluid when Field(prop, PropFields.Shape, PropFields.Channel) != PropFields.Channel => new Row(id, Capital(Field(prop, PropFields.Shape, PropFields.Pool)), Extent(prop), "Width and depth"),
-            PieceKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
+            PieceKinds.Fluid => new Row(id, "Channel", Length(prop), "Length along the line"),
             PieceKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
             PieceKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
             PieceKinds.Chest => new Row(id, "Chest", Cell(prop), "Position"),
