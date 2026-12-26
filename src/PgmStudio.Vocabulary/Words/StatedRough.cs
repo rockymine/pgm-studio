@@ -8,7 +8,7 @@ public sealed class StatedRough
     /// <summary>The width in blocks of the widest bump.</summary>
     [JsonPropertyName("cell")] public double? Cell { get; set; }
 
-    /// <summary>How far the edge moves, 0 to 0.5; at 0.5 it reaches from two thirds to twice its distance from the middle.</summary>
+    /// <summary>How far the edge moves, 0 to 0.5; at 0.5 it reaches between two thirds and twice as far.</summary>
     [JsonPropertyName("share")] public double? Share { get; set; }
 
     /// <summary>What the bumps are drawn from; absent, 0.</summary>
