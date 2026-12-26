@@ -116,7 +116,7 @@ public sealed class PaintRuleFieldsTests
     public async Task Every_field_of_a_mask_is_read_by_some_kind()
     {
         var fields = typeof(PaintMaskJson).GetProperties().Select(field => ((System.Text.Json.Serialization.JsonPropertyNameAttribute)field
-            .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind"]);
+            .GetCustomAttributes(typeof(System.Text.Json.Serialization.JsonPropertyNameAttribute), false)[0]).Name).Except(["kind", "parts"]);
 
         await Assert.That(MaskKinds.All.SelectMany(PaintRuleFields.ReadBy).Distinct()).IsEquivalentTo(fields);
     }

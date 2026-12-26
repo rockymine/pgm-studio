@@ -185,6 +185,12 @@ what is gathered here is the parked and dormant slices of the same surface.
   corner meet in `polysOverlap` and do not join in `ShapeRelation`. Cases: `boolean.json` and `polygon.json` in
   `tests/fixtures/browser-geometry`.
 
+- [ ] **WE294 — The build record names the modifier that moved a hall's floor.** A floor modifier moves a hall's floor
+  blocks and the record still credits them to the hall alone, so a mask over parts cannot pick them out.
+  `SketchTerraform.ShapeFloors` already reports each raised column with its modifier; lowered ones are counted only.
+  Seen on a hall floor at y 8 with a `level` to 11. Task 10E needs it.
+
+
 ### Painting terrain
 
 - [ ] **TS51 — A paint scoped to the shape being edited.** `POST /map/{slug}/sketch/paint` paints the whole

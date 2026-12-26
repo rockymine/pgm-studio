@@ -132,7 +132,10 @@ public static class SketchRasterizer
         return new BuiltColumns(segments, water, history, cuts, enclosures);
     }
 
-    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch)
+    private const int LevelBeforeMouth = 3;
+
+    private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch, List<int>? changed = null,
+        Dictionary<(string Layer, Column Cell), string>? raisedBy = null)
     {
         var all = new List<IReadOnlyList<Enclosure>>();
         foreach (var layer in sketch.Layers)
@@ -148,7 +151,23 @@ public static class SketchRasterizer
             if (stated.Count == 0) continue;
             var rooms = layer.Shapes.Where(shape => shape.Role == StructuralRoles.WoolRoom && shape.Clearance is not null)
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
-            foreach (var enclosure in EnclosureReader.Of(layer.Id!, (int)Math.Round(layer.BaseY), stated, rooms))
+            var baseY = (int)Math.Round(layer.BaseY);
+            var statedHigh = stated.ToDictionary(member => member.shape, member => member.Item2.Values.Max());
+            if (sketch.Modifiers.Any(modifier => ModifierGrounds.Of(modifier).OnFloors))
+            {
+                var held = EnclosureReader.Of(layer.Id!, baseY, stated, rooms).SelectMany(hall => hall.Entries)
+                    .SelectMany(entry => Geom.Columns.Of(entry.Frame.ToMap(new ColumnRect(0, -LevelBeforeMouth, entry.Width, 0))))
+                    .Concat(rooms.SelectMany(room => room.Item1.SelectMany(cell => cell.Within(LevelBeforeMouth).CellsAlongZ())))
+                    .ToHashSet();
+                var shaped = SketchTerraform.ShapeFloors(sketch,
+                    [.. stated.Select(member => (member.shape.Id,
+                        (IReadOnlyDictionary<Column, int>)member.Item2.ToDictionary(cell => cell.Key, cell => cell.Value + baseY),
+                        baseY + (int)Math.Round(Math.Max(0, member.shape.Floor ?? 0))))],
+                    held, changed, raisedBy is null ? null : (cell, modifier) => raisedBy[(layer.Id!, cell)] = modifier);
+                stated = [.. stated.Select(member => (member.shape,
+                    (IReadOnlyDictionary<Column, int>)member.Item2.Keys.ToDictionary(cell => cell, cell => shaped[cell] - baseY)))];
+            }
+            foreach (var enclosure in EnclosureReader.Of(layer.Id!, baseY, stated, rooms, statedHigh))
                 all.Add(sketch.Of(layer, enclosure));
         }
         return all;
@@ -163,6 +182,14 @@ public static class SketchRasterizer
 
     internal static IReadOnlyList<Enclosure> Enclosures(SketchImages sketch) =>
         sketch.Layers.Any(layer => layer.Shapes.Any(EnclosureReader.Is)) ? [.. Built(sketch).Enclosures.SelectMany(copies => copies)] : [];
+
+    /// <summary>Per layer and column of a hall's floor, the modifier that last raised it.</summary>
+    internal static IReadOnlyDictionary<(string Layer, Column Cell), string> FloorRaisers(SketchImages sketch)
+    {
+        var raisedBy = new Dictionary<(string Layer, Column Cell), string>();
+        EnclosuresOf(sketch, raisedBy: raisedBy);
+        return raisedBy;
+    }
 
     /// <summary>The drawn enclosures of a layout, in the order they are laid.</summary>
     internal static IReadOnlyList<Enclosure> DrawnEnclosures(SketchImages sketch) =>
@@ -221,6 +248,8 @@ public static class SketchRasterizer
         var changed = new List<int>();
         var laid = LaidLayers(sketch);
         SketchTerraform.Run(sketch, laid.Segments, laid.Lofted, changed);
+        if (changed.Count == 0) changed.AddRange(new int[sketch.Modifiers.Count]);
+        EnclosuresOf(sketch, changed);
         return [.. sketch.Modifiers.Select((modifier, at) => (modifier.Id, changed[at]))];
     }
 
