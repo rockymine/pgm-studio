@@ -75,9 +75,9 @@ public static class RoomFrameRules
         Name = "pad clearance", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List], KeptInMinimal = true)]
     public const string PadClearance = "WX4";
 
-    /// <summary>A wool's room piece has no seam with another piece or a build region.</summary>
+    /// <summary>A wool's room piece has no seam with another piece or a build zone.</summary>
     /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> until it has a seam
-    /// with another piece, or add a build region to <c>zones</c> along its edge.</remarks>
+    /// with another piece, or add a build zone to <c>zones</c> along its edge.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective, Stops = RuleStop.Finish,
         Name = "room unreachable", Group = CriteriaGroups.Pieces,
         RefusesAt = [RuleMoments.List],
@@ -371,7 +371,7 @@ public static class RoomFrames
         if (cut.Count == 0 && !spawn)
         {
             findings.Add(new Finding(RoomFrameRules.RoomUnreachable,
-                "has no seam with another piece or a build region"));
+                "has no seam with another piece or a build zone"));
             raised = findings;
             return null;
         }

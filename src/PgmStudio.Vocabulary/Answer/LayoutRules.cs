@@ -5,13 +5,13 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The rules on how a map plays, each stating one limit (<c>docs/generator/rules-history.md</c>).</summary>
 public static class LayoutRules
 {
-    /// <summary>A build region is less than 10 blocks across its shorter side.</summary>
-    /// <remarks>Widen the <c>rect</c> of the build region in <c>zones</c> until its shorter side is at least 10
+    /// <summary>A build zone is less than 10 blocks across its shorter side.</summary>
+    /// <remarks>Widen the <c>rect</c> of the build zone in <c>zones</c> until its shorter side is at least 10
     /// blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string CorridorWidth = "G2";
 
-    /// <summary>The gap between two islands on one team's side that a build region links is not between 10 and 20
+    /// <summary>The gap between two islands on one team's side that a build zone links is not between 10 and 20
     /// blocks.</summary>
     /// <remarks>Either move the <c>rect</c> of one of the two pieces in <c>pieces</c> until the gap is between 10
     /// and 20 blocks, or add a piece to <c>pieces</c> in the gap.</remarks>
@@ -39,7 +39,7 @@ public static class LayoutRules
 
     /// <summary>A hole with ground all round is, away from the rooms, less than 12 blocks across at its narrowest.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the hole is at least 12 blocks
-    /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the hole.</remarks>
+    /// across, or add a piece to <c>pieces</c> or a build zone to <c>zones</c> over the hole.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string HoleWidth = "LN6";
 
@@ -50,8 +50,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.World, Measured = true)]
     public const string LaneVoidClosed = "LN7";
 
-    /// <summary>A layout has more than 3 build regions that join two team sides.</summary>
-    /// <remarks>Either merge two build regions between the same team sides into one entry in <c>zones</c>, or
+    /// <summary>A layout has more than 3 build zones that join two team sides.</summary>
+    /// <remarks>Either merge two build zones between the same team sides into one entry in <c>zones</c>, or
     /// delete one from <c>zones</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string CrossingCount = "CT1";
@@ -64,13 +64,13 @@ public static class LayoutRules
 
     /// <summary>A team side has more than 6 isolation cuts.</summary>
     /// <remarks>Move the <c>rect</c> of the piece an isolation cut separates until it touches its team side, then
-    /// delete the cut's build region from <c>zones</c>.</remarks>
+    /// delete the cut's build zone from <c>zones</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string TeamSideCuts = "CT5";
 
     /// <summary>A layout has more than 15 holes.</summary>
     /// <remarks>Either add a piece to <c>pieces</c> that fills a hole, or delete a piece from <c>pieces</c> or a
-    /// build region from <c>zones</c> around it.</remarks>
+    /// build zone from <c>zones</c> around it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string RotationHoles = "CT8";
 
@@ -87,9 +87,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string TeamSteppingStones = "CT13";
 
-    /// <summary>The attackers' route covers more than 87.5 percent of the defenders' route to an objective,
-    /// averaged over all objectives.</summary>
-    /// <remarks>Add a piece to <c>pieces</c> that gives the attackers a way to the objective off the defenders'
+    /// <summary>The attackers' route covers more than 87.5 percent of the defenders' route to a goal,
+    /// averaged over all goals.</summary>
+    /// <remarks>Add a piece to <c>pieces</c> that gives the attackers a way to the goal off the defenders'
     /// route.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string SharedAttackRoute = "CT14";
@@ -116,15 +116,15 @@ public static class LayoutRules
 
     /// <summary>Void lies less than 8 blocks ahead of a spawn's door, so a player leaving the spawn falls
     /// off.</summary>
-    /// <remarks>Either add a piece to <c>pieces</c> or a build region to <c>zones</c> beside the door, or delete the
+    /// <remarks>Either add a piece to <c>pieces</c> or a build zone to <c>zones</c> beside the door, or delete the
     /// door from the <c>doors</c> of the spawn.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnDoorGround = "SP9";
 
-    /// <summary>The walking distance from a spawn to where its team's ground meets the build region between the teams is
+    /// <summary>The walking distance from a spawn to where its team's ground meets the build zone between the teams is
     /// less than 55 blocks.</summary>
-    /// <remarks>Either move the spawn in <c>placements.spawns</c> to a piece farther from the build region, or lengthen
-    /// the <c>rect</c> of a piece in <c>pieces</c> between the spawn and the build region.</remarks>
+    /// <remarks>Either move the spawn in <c>placements.spawns</c> to a piece farther from the build zone, or lengthen
+    /// the <c>rect</c> of a piece in <c>pieces</c> between the spawn and the build zone.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnFrontDistance = "SP10";
 
@@ -143,13 +143,13 @@ public static class LayoutRules
 
     /// <summary>A gap beside a room piece is less than 14 blocks across toward the front line.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 14 blocks
-    /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
+    /// across, or add a piece to <c>pieces</c> or a build zone to <c>zones</c> over the gap.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string RoomFrontGapWidth = "WL12";
 
     /// <summary>A gap beside a room piece is less than 12 blocks across toward its own team side.</summary>
     /// <remarks>Either move the <c>rect</c> of a piece in <c>pieces</c> until the gap is at least 12 blocks
-    /// across, or add a piece to <c>pieces</c> or a build region to <c>zones</c> over the gap.</remarks>
+    /// across, or add a piece to <c>pieces</c> or a build zone to <c>zones</c> over the gap.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string RoomHomeGapWidth = "WL20";
 
@@ -186,29 +186,29 @@ public static class LayoutRules
     public const string WoolSpawnRatio = "WL15";
 
     /// <summary>The walking distance from the spawn minus the walking distance to where its team's ground meets the build
-    /// region between the teams differs by more than 116 blocks between two wools of a team.</summary>
+    /// zone between the teams differs by more than 116 blocks between two wools of a team.</summary>
     /// <remarks>Move the <c>rect</c> of one wool's room piece in <c>pieces</c> until the two wools differ by at
     /// most 116 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontBalance = "WL16";
 
-    /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build region
+    /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build zone
     /// between the teams is more than 1.44 times that from its nearest wool.</summary>
     /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the build
-    /// region, or move the nearest one farther from it.</remarks>
+    /// zone, or move the nearest one farther from it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontRatio = "WL17";
 
-    /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build region
+    /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build zone
     /// between the teams is more than 130 blocks.</summary>
     /// <remarks>Move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> until its walking distance to
-    /// the build region is at most 130 blocks.</remarks>
+    /// the build zone is at most 130 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string WoolRemoteness = "WL18";
 
-    /// <summary>The walking distance from a wool to where its team's ground meets the build region between the teams is
+    /// <summary>The walking distance from a wool to where its team's ground meets the build zone between the teams is
     /// less than 59 blocks.</summary>
-    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the build region, or
+    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the build zone, or
     /// lengthen the <c>rect</c> of a piece in <c>pieces</c> between them.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontFloor = "WL19";
@@ -227,48 +227,48 @@ public static class LayoutRules
 
     /// <summary>The front lines on one side of an island, 10 or more blocks together, take less than a third of its
     /// edge facing void.</summary>
-    /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c>, or shrink the <c>rect</c> of the
+    /// <remarks>Either widen the <c>rect</c> of the build zone in <c>zones</c>, or shrink the <c>rect</c> of the
     /// island's pieces in <c>pieces</c>, until the front line covers at least a third of the side.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string FrontlineShare = "FR8";
 
     /// <summary>A front line is less than 15 blocks wide and faces no wider one of another team.</summary>
-    /// <remarks>Either widen the <c>rect</c> of the build region in <c>zones</c> along the shore until the front line is
+    /// <remarks>Either widen the <c>rect</c> of the build zone in <c>zones</c> along the shore until the front line is
     /// at least 15 blocks wide, or move it until it no longer touches the ground there.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string MinimumFrontline = "FR9";
 
-    /// <summary>The mid build region is less than 24 blocks wide along the front lines at nano, 32 at micro, 40 at
+    /// <summary>The mid build zone is less than 24 blocks wide along the front lines at nano, 32 at micro, 40 at
     /// milli or 48 at centi.</summary>
     /// <remarks>Widen the <c>rect</c> of the <c>mid-band</c> entry in <c>zones</c> until it is at least 24 blocks
     /// at nano, 32 at micro, 40 at milli or 48 at centi.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string ThinMiddle = "MD7";
 
-    /// <summary>The mid build region is more than 2 times as long from front line to front line as it is
+    /// <summary>The mid build zone is more than 2 times as long from front line to front line as it is
     /// wide.</summary>
     /// <remarks>Either widen the <c>rect</c> of the <c>mid-band</c> entry in <c>zones</c>, or shorten its
     /// <c>rect</c> from front line to front line, until it is at most 2 times as long as it is wide.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string LongMiddle = "MD8";
 
-    /// <summary>A build region or water lane touches a spawn's room piece.</summary>
-    /// <remarks>Either shrink the <c>rect</c> of the build region or water lane in <c>zones</c>, or move it, until
+    /// <summary>A build zone or water lane touches a spawn's room piece.</summary>
+    /// <remarks>Either shrink the <c>rect</c> of the build zone or water lane in <c>zones</c>, or move it, until
     /// void lies between it and the spawn's room piece.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn,
         Name = "zone touches a spawn", Group = CriteriaGroups.Zones)]
     public const string ZoneTouchesSpawn = "BZ5";
 
-    /// <summary>The build region between the fronts is less than 10 blocks from a wool's room, in any symmetry
+    /// <summary>The build zone between the fronts is less than 10 blocks from a wool's room, in any symmetry
     /// copy.</summary>
-    /// <remarks>Either shrink the <c>rect</c> of the build region between the fronts, or move the wool's room,
+    /// <remarks>Either shrink the <c>rect</c> of the build zone between the fronts, or move the wool's room,
     /// until the gap is at least 10 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective)]
     public const string MidZoneNearWool = "BZ6";
 
-    /// <summary>A build region runs past the last piece it touches, along the side it touches.</summary>
-    /// <remarks>Either shrink the <c>rect</c> of the build region in <c>zones</c> to the span of the pieces it
-    /// touches, or lengthen the <c>rect</c> of a piece in <c>pieces</c> until it meets the build region's
+    /// <summary>A build zone runs past the last piece it touches, along the side it touches.</summary>
+    /// <remarks>Either shrink the <c>rect</c> of the build zone in <c>zones</c> to the span of the pieces it
+    /// touches, or lengthen the <c>rect</c> of a piece in <c>pieces</c> until it meets the build zone's
     /// end.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board)]
     public const string ZoneOverhang = "BZ9";

@@ -42,7 +42,7 @@ public static partial class RuleWords
         RuleConcern.Feature => "decoration",
         RuleConcern.Terrain => "ground",
         RuleConcern.Style => "pattern",
-        RuleConcern.Theme => "palette",
+        RuleConcern.Objective => "goal",
         _ => concern.ToString().ToLowerInvariant(),
     };
 
@@ -61,9 +61,9 @@ public static partial class RuleWords
     /// <summary>What a finding of a rule does where no setting states a level.</summary>
     public static string VerdictSays(RuleDto rule) => rule.Verdict switch
     {
-        Verdicts.Refusal => $"Stops the work where it is a problem{MomentsSay(rule)}, and shows beside the result where it is a warning.",
+        Verdicts.Refusal => $"Stops the work where it is a refusal{MomentsSay(rule)}, and shows beside the result where it is a complaint.",
         Verdicts.Decline => "Leaves the piece out, and the rest is built.",
-        Verdicts.Complaint => "Never stops the work: the finding is a warning beside the result.",
+        Verdicts.Complaint => "Never stops the work: the finding is a complaint beside the result.",
         _ => "Never stops the work: the finding is a report beside the result.",
     };
 

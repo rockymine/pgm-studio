@@ -170,7 +170,7 @@ public static class WorldReadCatalog
         new("themes/census", null,
             "Every ground cell counted by the theme that paints it: cells per theme and their share, the "
             + "distinct surface materials each carries, which theme borders which and over how many cells, "
-            + "and the board's whole palette count. The number for a board that mashes its themes, which "
+            + "and how many different surface blocks they use together. The number for a board that mashes its themes, which "
             + "`render/debug?tone=paint`'s tone-family legend has no count for."),
 
         new("render/eye", null,

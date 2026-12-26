@@ -1,20 +1,11 @@
 @namespace PgmStudio.Client.Features.Sketch
 
-@* The map's palette registry, as canvas chrome above the dock. A palette belongs to the map rather
-   than to a phase, and every click in the Theme phase is addressed to whichever one is in hand — so it hangs
-   off the canvas where a thing in hand belongs, rather than in a column the eye has to leave the board to
-   read.
 
-   Clicking a swatch takes it in hand; clicking the one in hand puts it down, and `[`/`]` step through the
-   registry with the empty hand as one of the stops. What a theme paints is drawn in the inspector rather than
-   on the chip: a bucket swatch is a server render of a sample plateau, so a strip of them would be one
-   round-trip per theme on every entry to the phase. *@
-
-<div class="canvas-theme-strip" role="group" aria-label="Palettes">
-  <span class="canvas-theme-strip-label">Palettes</span>
+<div class="canvas-theme-strip" role="group" aria-label="Themes">
+  <span class="canvas-theme-strip-label">Themes</span>
   @if (Themes.Ids.Count == 0)
   {
-    <span class="canvas-theme-strip-empty">No palette yet</span>
+    <span class="canvas-theme-strip-empty">No theme yet</span>
   }
   else
   {
@@ -32,7 +23,7 @@
   }
   <WriteGate Context="closed">
     <button type="button" class="canvas-theme-add @(AddOpen ? "canvas-theme-add--on" : null)"
-            title="@(closed ?? "Add a palette from the library")" aria-pressed="@AddOpen"
+            title="@(closed ?? "Add a theme from the library")" aria-pressed="@AddOpen"
             disabled="@(closed is not null)" @onclick="OnAdd">
       <i data-lucide="plus" @key="@("theme-plus")"></i>
     </button>

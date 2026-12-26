@@ -1,8 +1,8 @@
 # The match — how it ends, and how the dead come back
 
-A PGM match ends when a team completes its objectives, reaches the score limit, is the last one standing, or
+A PGM match ends when a team completes its goals, reaches the score limit, is the last one standing, or
 runs out of time; and between the start and the end its players die and come back. Five modules state those
-rules — `<time>`, `<respawn>`, `<blitz>`, `<rage>` and `<kill-rewards>` — none of them an objective, and a
+rules — `<time>`, `<respawn>`, `<blitz>`, `<rage>` and `<kill-rewards>` — none of them a goal, and a
 sixth rule, the kill height, is a portal rather than a module. This document is the contract, read from
 `tc.oc.pgm.timelimit`, `spawns`, `blitz`, `rage` and `killreward` in `PGMDev/PGM`, what the corpus builds, and
 how a board states them.
@@ -11,9 +11,9 @@ how a board states them.
 
 `TimeLimitModule` reads one `<time>` element at the root: its text is the duration, in PGM's notation (`10m`,
 `8m30s`, `1h`), and `result` names what decides the match when the clock runs out. A result is `default` — the
-match's own order, the team furthest along its objectives and then the higher score — `objectives`, `score`,
+match's own order, the team furthest along its goals and then the higher score — `objectives`, `score`,
 `tie`, or a team's id, which wins outright. `overtime`, `max-overtime` and `end-overtime` extend a match whose
-objectives are in contention at the bell, and `show="false"` hides the clock. On an older proto the limit may sit
+goals are in contention at the bell, and `show="false"` hides the clock. On an older proto the limit may sit
 inside `<score>` or `<blitz>` instead, and PGM reads it as the same limit; it refuses one there from
 `REMOVE_SCORE_TIME_LIMIT` on, and refuses two.
 
@@ -103,7 +103,7 @@ Every match ends. `MatchEnd` answers how: the limits the intent states, else the
 
 | what teams score by | ends at |
 |---|---|
-| capture points that pay | 250 seconds of holding all of them |
+| control points that pay | 250 seconds of holding all of them |
 | teams' flags | 3 captures |
 | flags nobody owns | 200 points |
 | score boxes alone | 7 entries, at the points of the dearest box |
@@ -115,5 +115,5 @@ that states an empty `duration` and has nothing else to end it is refused (`OB52
 A member the intent leaves null is left as the map has it, so a board built from an imported map keeps the
 rules it came with; the kill height is the generator's own, rebuilt on every write and removed when the intent
 states none. The rules are map-wide, so nothing fans across a symmetry. A board stating `lives` or `rage` states
-`blitz` or `rage` among its gamemodes, after the ones its objectives make it. A plan-built board states the same
+`blitz` or `rage` among its gamemodes, after the ones its goals make it. A plan-built board states the same
 members through its refinement (`tools/flow.md`).

@@ -120,7 +120,7 @@ public static class SketchLayoutCheck
                      ThemesHiddenUnderAnother(layout))
                 findings.Add(new Finding(SketchRules.ThemeHiddenUnderAnother,
                     $"override add '{hidden}' on layer '{layerId}' overlaps taller override add '{standing}' "
-                    + $"over {Wording.Count(cells, "column")} from ({x}, {z}), and states palette '{hiddenTheme}' "
+                    + $"over {Wording.Count(cells, "column")} from ({x}, {z}), and states theme '{hiddenTheme}' "
                     + $"where '{standing}' states '{standingTheme}'",
                     Severity.Complaint, Subjects: [standing, hidden]));
 
@@ -189,7 +189,7 @@ public static class SketchLayoutCheck
             // exists to end.
             if (shape.Theme is not null && shape.Material is not null)
                 findings.Add(new Finding(SketchRules.PaintStatedTwice,
-                    $"{drawn.Named} states both palette '{shape.Theme}' and a material",
+                    $"{drawn.Named} states both theme '{shape.Theme}' and a material",
                     Severity.Refusal, Field: $"{where}.material", Subjects: drawn.Subjects));
 
         }

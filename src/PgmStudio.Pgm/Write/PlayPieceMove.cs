@@ -222,7 +222,7 @@ public static class PlayPieceMove
 
         if ((intent.Destroyables ?? []).Any(goal => goal.Id == id) || (intent.Cores ?? []).Any(core => core.Id == id)
             || (intent.ControlPoints ?? []).Any(point => point.Id == id))
-            return Refuse(RequestRules.Unreadable, "turn", $"'{id}' is an objective, which states no facing to turn");
+            return Refuse(RequestRules.Unreadable, "turn", $"'{id}' is a goal, which states no facing to turn");
         if (PlayIds.RoomOfMarker(id) is { } room
             && (intent.Spawns.Any(spawn => spawn.Id == room) || (intent.Wools ?? []).Any(wool => wool.Id == room)))
             return Refuse(RequestRules.Unreadable, "turn", $"'{id}' is a room's marker, which turns with its room");

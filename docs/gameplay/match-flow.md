@@ -114,7 +114,7 @@ they multiply rather than compete.
 
 At the **entrance**, the legs of a two-legged frontline and the mid band enclose a void between them, so the
 band crossing forks before the attacker has touched the defender's land. This is the largest single source
-of routing options in the corpus: **97%** of objectives behind a two-legged frontline have more than one
+of routing options in the corpus: **97%** of goals behind a two-legged frontline have more than one
 attack route, against 38% behind a plain bar.
 
 In the **middle**, a hub body that encloses a void — ring, double-hole, P, G — offers two ways across when
@@ -123,7 +123,7 @@ its two doors straddle the hole. Ring hubs deliver this on 163 of 224 spawn-to-w
 hubs never do. A large rectangular hub spreads players out without giving them a choice, and over a long
 match that degenerates into push and pull along one shortest line.
 
-At the **objective**, the bay of a U, H or clamp approach is the same mechanism a third time.
+At the **goal**, the bay of a U, H or clamp approach is the same mechanism a third time.
 
 These do not merely add distance. They enforce rotation, and they do it for both sides: a defender coming
 to stop a rush must also go around, which is why a void near the hub changes the defensive problem as much
@@ -144,7 +144,7 @@ difference between the two spawn-to-wool distances, over their mean, roughly dou
 top and to one side is shorter to reach once a player is already in it, which makes losing control of the
 sky above it lose the game outright, because the connection is small. Defence of such a board can be
 simpler when a single attack route serves both wools, but is generally harder because the spawn is farther
-from at least one objective than an even arrangement would put it.
+from at least one goal than an even arrangement would put it.
 
 Arrangement also decides whether the second-wool rotation runs past the spawn (§4.8).
 
@@ -164,14 +164,14 @@ Because players return after dying, **how long it takes a defender to get back t
 as the choke itself** — but distance alone does not decide whether the position is retaken, because the
 attacking team is already standing on it. The measurable that respects this is relative, not absolute:
 comparing the defender's distance from their spawn to the choke against the attacker's distance from the
-band to the same choke, the median is 1.00 and the mean 1.75, and **on 44% of objectives the defender starts
+band to the same choke, the median is 1.00 and the mean 1.75, and **on 44% of goals the defender starts
 farther from their own choke than the attacker does**.
 
 ### 4.2 The funnel
 
 Where an approach has one door, that door is where attacking and defending players clash, and its width
 decides how much can funnel through at once. Measured from the mid band to the wool room, the minimum cut
-is **2 cells — 10 blocks — on 79%** of objectives, 4 cells on 18%, with almost nothing in between. That
+is **2 cells — 10 blocks — on 79%** of goals, 4 cells on 18%, with almost nothing in between. That
 frontage does not widen with the player count: a board built for thirty per team funnels through the same
 ten blocks as one built for eight.
 
@@ -269,7 +269,7 @@ second wool is attacked the same way the first was.
 ### 4.9 Why the second wool is contested before it is reached
 
 The tension in that phase is that two routes collide: the attacker approaching the remaining wool, and the
-defender travelling from spawn to the same wool. Both are heading for one objective from different origins,
+defender travelling from spawn to the same wool. Both are heading for one goal from different origins,
 and the ground they cross is shared. The attacker's origin is their own spawn rather than the captured room
 (§4.8), which changes where the collision starts but not that it happens.
 
@@ -288,7 +288,7 @@ encloses a void and the long way round is taken. That choice is worth its distan
 
 The far side measurably reduces the collision on **74%** of the boards that offer one, which is the clearest
 statement of what a void in the hub actually buys: not a shortcut, and not merely rotation, but the option
-to reach an objective without spending the whole approach inside the enemy's reinforcement lane. Solid hubs
+to reach a goal without spending the whole approach inside the enemy's reinforcement lane. Solid hubs
 have no such option. Dock arrangement (§3.3) still decides how close the rotation passes to the spawn point
 itself, but interference is the more fundamental quantity and it never falls to nothing.
 
@@ -361,7 +361,7 @@ the ground stops being viable is not a figure of speech.
 
 Where the ceiling is used is as informative as how much. Along the spawn-to-spawn axis the at-cap share
 peaks near **45% in the middle of the map** for both teams and falls away at both ends. Against distance to
-the objective it falls off sharply: 33.6% at 50–80 blocks, 27.4% at 20–30, **6.6% inside ten**. The sky is a
+the goal it falls off sharply: 33.6% at 50–80 blocks, 27.4% at 20–30, **6.6% inside ten**. The sky is a
 transit layer with a terminus, and the last stretch to the wool is a ground problem — which is where the
 wall, the pit and the funnel of §4.2 and §4.3 all live. That terminus is a property of the individual map,
 not a constant, and locating it per board is unfinished work.
@@ -381,7 +381,7 @@ Read that way, **32% of the cells that ever see a sub-surface position are activ
 runs against distance from the wool-room face. Normalised for how much diggable ground each column has —
 surface down to the bedrock ceiling — **completeness peaks at 10–19 blocks from the room face at 0.83 and
 falls to 0.70 by 80 blocks out**. Raw depth rises with distance instead, which is an artifact of deeper
-bedrock further from the objective and not a statement about where the digging happens.
+bedrock further from the goal and not a statement about where the digging happens.
 
 The excavation is a process, not a state. Taking the median time a cell is first dug: **5.5 minutes at the
 room face, 6.5 at 10–19 blocks, 7.4 at 20–29 and 8.2 at 30–39**. Digging starts at the room and works
@@ -450,9 +450,9 @@ median 92% of samples, and 5 spawn staircases walked by their own team in 4 of 5
 After a capture the map splits cleanly. Within fifteen blocks of the captured room the attacking team logs
 **nearly nine times** the defenders' samples; within fifteen of the room still in play the defenders log
 twice the attackers'. Presence in the captured room is sustained rather than incidental — 95% of team-frames
-show it — and the room draws about 78% as much attacker traffic as the objective they still need. It is
+show it — and the room draws about 78% as much attacker traffic as the goal they still need. It is
 also a losing place for the defence to enter: near the captured room defenders die more often than
-attackers in absolute terms while holding a ninth of the presence, and near the live objective the sign
+attackers in absolute terms while holding a ninth of the presence, and near the live goal the sign
 flips.
 
 And it leads nowhere. Only **5%** of attacking lives that reach the captured room reach the other one, and
@@ -462,7 +462,7 @@ measurable effect on whether the second wool falls, though with roughly one winn
 weak and the flat result should not be read as a proven null.
 
 The reason the rotation is dead is an authoring convention that is not in the vocabulary. On **62 of the 87
-maps** whose two objectives stand more than 40 blocks apart, the defending spawn lies on the segment between
+maps** whose two goals stand more than 40 blocks apart, the defending spawn lies on the segment between
 them, a median 11 blocks off the line. The rotation therefore runs through the enemy's respawn point.
 Traverse rates follow: 5% where the spawn is on the line, 16% where it sits off to one side, 82% where the
 two wools are effectively one room.
@@ -476,12 +476,12 @@ spawn**, not centre it.
 ### 6.5 One wool falls early, and which one is predictable — but not from the plan
 
 The median first capture lands at **6.1 minutes**, a third of the way into a median 16.5-minute match, with
-76% inside ten minutes. A two-wool stalemate is not two contested objectives; it is one objective contested
+76% inside ten minutes. A two-wool stalemate is not two contested goals; it is one goal contested
 for a long time after the other has gone.
 
 Which one goes first is strongly predictable per map: mean concordance **0.839** across map-and-team pairs
 with five or more matches, against a chance baseline of 0.661 at those sample sizes. Where the two
-objectives differ materially — more than ten blocks in approach distance — the nearer one falls first 63% of
+goals differ materially — more than ten blocks in approach distance — the nearer one falls first 63% of
 the time. But that describes about a fifth of frames. On the mirror-exact majority every distance rule
 compares two equal numbers, and the discriminator is the **flank**: the first wool to fall sits on the same
 side of the attacker's advance in **81%** of frames, and on 41 of 44 maps both teams favour the same hand
@@ -527,7 +527,7 @@ dug and nothing is built, so position is the only variable there is. Once a room
 and the wall begin and the second wool becomes a structural problem instead — which is why the effect
 appears in the first capture and nowhere afterwards.
 
-Some maps settle it outright. `sanctum_wasser` has two cheap objectives and two fortresses: across all six
+Some maps settle it outright. `sanctum_wasser` has two cheap goals and two fortresses: across all six
 recorded matches the same two wools fall in the first minutes and the survivor is always one of the other
 two, once holding for three and a half hours.
 
@@ -551,20 +551,20 @@ resampling those by arc length and asking where the bundle separates into two gr
 a fifth of the traffic, locates the fork.
 
 Over **490 approach bundles on 150 maps**, the answer is lopsided and the distinction is *where* the fork
-sits. A second way in at the objective, within 45 blocks, occurs on **9%**. A second lane further out
+sits. A second way in at the goal, within 45 blocks, occurs on **9%**. A second lane further out
 occurs on **35%**. And **63% are a single corridor end to end** — the best-sampled of them emphatically so,
 with `honeycombed` at 157 approaches, `pirates_i` at 133 and `ingwaz` at 119 all showing a maximum bundle
 gap under five blocks. Counting options therefore overstates what a board delivers: the option at the
-objective is the rare kind, and the common one is the lane fork out in the middle that a two-legged
+goal is the rare kind, and the common one is the lane fork out in the middle that a two-legged
 frontline and the mid band already produce (§3.2).
 
 ### 6.8 The voids a route forks around
 
 What a route forks around is an enclosed hole in the playable surface, and that is recoverable without any
-match data: rasterise the terrain footprint and the declared build regions, flood the complement inward
+match data: rasterise the terrain footprint and the declared build zones, flood the complement inward
 from the border, and whatever the flood cannot reach is enclosed. Labelled with `BoardDeriver`'s own classes
 — **middle** when anchored terrain of two teams rings it, **encased** when nothing built touches it,
-**frontline** when it touches a non-intra-team build region, **gap** when the only build touching it is
+**frontline** when it touches a non-intra-team build zone, **gap** when the only build touching it is
 intra-team — the detector reproduces an author's own count of four maps they built: kanto 5, outback 10,
 townside_mini 3, sanctum_wasser 8.
 
@@ -581,23 +581,23 @@ between them. The case that shows why sits inside one class: outback's corner ga
 The two maps whose design intent is known in detail answer the question in opposite ways, and together they
 give the rule the classes do not.
 
-`outback`'s central build region is one polygon and an H on the ground: two wide bands joined by a bridge
+`outback`'s central build zone is one polygon and an H on the ground: two wide bands joined by a bridge
 fourteen blocks across at the dead centre. That bridge is the map's only lateral connection and the attack
 never uses it — **none of 97 approaches that reached a wool crossed it**, three set foot on it, and it
 carries 0.57% of every position sample. Inside each band the traffic hugs the outside: **90.8%** of approach
 travel on the outer half against 9.2% on the inner. The four intra-team zones at the corners record 18, 11,
 1 242 and 1 410 samples out of 323 152. The alternatives are not bad, they are pointless — the two bands are
-wide and lead straight to the objective, so moving inward costs distance and buys nothing.
+wide and lead straight to the goal, so moving inward costs distance and buys nothing.
 
-`sanctum_wasser` is the opposite case. Both of a team's objectives sit 156 and 168 blocks from its spawn and
-fall five times apart in time, so distance explains nothing; which build regions the approaches cross
+`sanctum_wasser` is the opposite case. Both of a team's goals sit 156 and 168 blocks from its spawn and
+fall five times apart in time, so distance explains nothing; which build zones the approaches cross
 explains it entirely. The wool falling at a median 5.5 to 6.4 minutes is reached over the large central zone
 plus one short hop. The wool holding for 28 to 46 minutes is reached over that zone plus a ten-by-forty-three
 corridor, and the corridor is not one span but gap, islet, gap — a 130-cell island sits inside it. Reaching
 the islet is not passing it. Those two crossings are the **largest two sky spans on the map**, 19.5% and
 18.4% of all ceiling traffic over empty space, and the corner islands never connect onward: the span from an
 inner corner island to the corridor islet beyond it carries 14 and 4 samples across every recorded match.
-Crossing forty-three blocks of narrow build region at height against defenders who reach the same height by
+Crossing forty-three blocks of narrow build zone at height against defenders who reach the same height by
 running up the staircase at their own spawn is what produced this map's three-and-a-half-hour match.
 
 The rule the two give jointly: **an alternative is used when taking it costs little, and refused when the
@@ -629,7 +629,7 @@ partly. Ranking 133 maps by median duration against everything measurable:
 | traffic concentration | +0.38 |
 | enclosed voids | +0.20 |
 
-Two of those are clean. Population dominates everything, and the objective count is next: **one wool per
+Two of those are clean. Population dominates everything, and the goal count is next: **one wool per
 team runs a median 3.1 minutes, two runs 7.8, three runs 10.2**. A defender who starts close to the wool
 also makes a long match — matches where the defender's distance is under a quarter of the attacker's run
 7.6 minutes against 3.9 where it is over 0.6.
@@ -637,11 +637,11 @@ also makes a long match — matches where the defender's distance is under a qua
 The deflating part is that **within a fixed format almost all of it collapses**. Across two-wool maps only,
 players fall to +0.51 and everything else to noise: spawn distance +0.21, voids +0.19, funnel +0.17,
 concentration +0.16, the defender ratio −0.02. Match length is mostly how many people are playing and how
-many objectives the map asks for; the scalar geometry available today adds little on top.
+many goals the map asks for; the scalar geometry available today adds little on top.
 
-What a scalar misses is shape. Land width along the route, bucketed by distance from the objective, splits
+What a scalar misses is shape. Land width along the route, bucketed by distance from the goal, splits
 maps that share a median: `outback` runs 72 blocks wide at 50–59 blocks out and collapses to 16 by 30–39 —
-frontloaded terrain, thin at the objective — while `sanctum_wasser` never opens beyond 12–16 blocks from
+frontloaded terrain, thin at the goal — while `sanctum_wasser` never opens beyond 12–16 blocks from
 40 blocks in. And a map either concentrates contact or spreads it: the twenty busiest cells used by *both*
 teams hold **23.8%** of all co-presence on `sanctum_wasser`, in one cluster 59–72 blocks from the nearest
 wool, against **15.6%** on `outback` spread over a mirrored pair. Those two quantities describe what the
@@ -661,7 +661,7 @@ rotation point — carries **0.59%** of all position samples, which is the same 
 independently at 0.57% and crossed by none of the 97 approaches that reached a wool. `zone`, the build zone
 leading to a wool, carries **0.72%**. The big central `zone-2` carries **36.3%**. On `sanctum_wasser`,
 `piece-10` together with `zone-2` and `zone-3` maps to the world strip at `x −38…−26, z 170…210` — the same
-ten-by-forty-three corridor found from the build regions — and those three pieces carry **9.7% of all
+ten-by-forty-three corridor found from the build zones — and those three pieces carry **9.7% of all
 traffic on the map** inside a twelve-by-forty sliver. Its outward islands, `piece` and `piece-2`, carry 1.8%
 and 2.6%.
 
@@ -710,13 +710,13 @@ weighted question is a board played without building, which this mode does not h
 
 | Measure | Reading |
 |---|---|
-| funnel width at an objective | 2 cells / 10 blocks on 79% of objectives; 4 cells on 18% |
-| attack routes per objective | more than one on 566 of 1 029; median second route 1.31× the first, never worse than 1.92× |
+| funnel width at a goal | 2 cells / 10 blocks on 79% of goals; 4 cells on 18% |
+| attack routes per goal | more than one on 566 of 1 029; median second route 1.31× the first, never worse than 1.92× |
 | routes by frontline body | two legs 97% multi-route; one leg 47%; plain bar 38%; no frontline box 37% |
 | doors per approach | I / L / donut one; U / H / clamp two, three cells apart |
 | ways across the hub | ring 163/224 spawn-to-wool, 203/209 wool-to-wool; solid and branched hubs never |
 | dock arrangement | canonical 27%, lopsided 73%; imbalance 0.18 against 0.40 |
-| defender contest at the choke | defender starts farther than the attacker on 44% of objectives |
+| defender contest at the choke | defender starts farther than the attacker on 44% of goals |
 | route interference, second phase | attacker's rotation covers a median 34% of the defender's lane; zero on no board |
 | what a hub void buys | 76% interference on the near side against 37% on the far side; the far side helps on 74% |
 | rotation past the spawn point | canonical 63% within 10 blocks; lopsided 2% |
@@ -732,7 +732,7 @@ of a bridge are not geometry at all.
 Two of these now have a measured shape even though the plan cannot derive them. The climb is a 22-second tax
 on 60% of late-game lives, and the push–pull reverses a median 3.2 times per ten minutes across 58% of the
 map — quantities a plan can be scored against but not asked for. What no plan geometry reaches at all is
-which of a mirror-seated pair of objectives falls first, because the discriminator is a flank preference the
+which of a mirror-seated pair of goals falls first, because the discriminator is a flank preference the
 board is symmetric under (§6.5).
 
 ## 9. What this changes downstream
@@ -746,7 +746,7 @@ never occurs.
 
 An **interference** term is the one this account adds that was not previously on the list, and it is the
 term that gives a hub void its worth. Ways-round-a-void counts alternatives; interference says what the
-alternative is *for*, which is reaching an objective without spending the approach inside the enemy's
+alternative is *for*, which is reaching a goal without spending the approach inside the enemy's
 reinforcement lane. A layout offering two ways that both collide equally has not bought anything.
 
 Two seating rules fall out directly. When a hub encloses a void, seating the two docks on opposite sides of
@@ -761,7 +761,7 @@ verdict bucket key. It is cheap: the faces fall straight out of the mouth positi
 ### 9.1 What the corpus changes
 
 A third seating rule comes out of §6.4, and it is more specific than either of the two above: **interpose
-the defending spawn between the two objectives it defends**. Built maps do this on roughly three quarters
+the defending spawn between the two goals it defends**. Built maps do this on roughly three quarters
 of boards whether or not the two wools are symmetric, and it is what kills the wool-to-wool rotation — the
 route runs through the enemy's respawn point, so nobody takes it. Centring the spawn is not the rule; on a
 mirror-seated board the centring comes free, which is why it looked like one. It belongs beside the two
@@ -769,7 +769,7 @@ arrangement rules already filed as **G166** and **G167**.
 
 The interference term is vindicated and built. Measured traffic sits at 28.6% against a
 predicted 34%, so the term measures what it claims. Its origin is the attacker's **own spawn**: the logs put
-four fifths of the players who reach the remaining objective there rather than at a captured room, and it is
+four fifths of the players who reach the remaining goal there rather than at a captured room, and it is
 the same origin in both game states, so nothing about it waits on a post-capture reading.
 
 The remaining gap is the generator's rather than the term's. 18% of real team-frames have zero overlap; over
@@ -779,7 +779,7 @@ not. Whatever produces that option, the far side of a hub void being one candida
 another, interference is the term that shows it arriving.
 
 The **sky terminus** is a measurable the plan does not carry. Nothing in the model says how close to an
-objective a bridge gets before the ground game takes over, and the logs put the wall line at a median 13
+goal a bridge gets before the ground game takes over, and the logs put the wall line at a median 13
 blocks from the room face where a map supplies bedrock to build on and against the room face where it does
 not. `BuildGenerator` already stamps a bedrock wall where a plan declares a wall interface; what the corpus
 supplies is the distance to stamp it at, and the fact that about two thirds of built maps declare one at
@@ -791,9 +791,9 @@ Reading a board is not reading a route. §6.1 puts the ceiling at a quarter of a
 ground route alone is scoring the phase that ends first. A **spread** term over the cell route is the term
 that reaches the layer the match is actually played on, because §5 confines the sky to that footprint.
 
-**Counting routing options overstates a board.** §6.7 puts a second way in at the objective on 9% of
-recorded objectives and a single corridor end to end on 63%, so a plan reporting more than one route on 566
-of 1 029 objectives is counting a thing players decline. The measure worth having is not how many options
+**Counting routing options overstates a board.** §6.7 puts a second way in at the goal on 9% of
+recorded goals and a single corridor end to end on 63%, so a plan reporting more than one route on 566
+of 1 029 goals is counting a thing players decline. The measure worth having is not how many options
 exist but whether taking one is cheap: the alternatives that get used are the lane forks in the middle, and
 the ones refused are those that trade distance for nothing. `outback` offers ten voids and a lateral bridge
 across its mid and is played on two straight lines — a board can be rich in options and poor in choices, and
@@ -801,19 +801,19 @@ nothing currently distinguishes the two.
 
 **Ways-round-a-void needs a companion.** The topological count says an alternative exists; §6.8 shows the
 same class of void rotated around in 5 of 97 approaches on one map and 22 of 101 on another. Whatever
-separates them is not the class, the size or the distance to the objective — exposure is the standing
+separates them is not the class, the size or the distance to the goal — exposure is the standing
 hypothesis and it is unmeasured. Until it is, a hub void should be credited with an option rather than with
 a route being taken.
 
 **Two shape measures are worth deriving, and one scalar is not.** §6.10 puts match length mostly down to
-player count and objective count, with the plan's own geometry adding little once those are held. What does
+player count and goal count, with the plan's own geometry adding little once those are held. What does
 separate maps of the same format is shape: the **width profile** along the approach — width as a function of
-distance from the objective, which tells a frontloaded map from a uniformly narrow one where a median cannot
+distance from the goal, which tells a frontloaded map from a uniformly narrow one where a median cannot
 — and the **co-presence concentration**, the share of contested ground held by its busiest cells, which
 separates a map where every route joins at one place from one with independent lanes. Both are computable on
 a plan, and both are absent from `StructureSummary` today. A single funnel-width number should not be added
 in their place; it is the quantity that misreports `outback` as wide when its 72-block shelf collapses to 16
-at the objective.
+at the goal.
 
 **A traced plan is a measurement frame.** §6.11 shows the model describing four real maps closely enough to
 test claims on, including maps the composer could not emit. That makes generated and built layouts
@@ -823,16 +823,16 @@ generated board behaves like a good map rather than merely resembling one.
 ### 9.2 Evaluating a board twice, corrected
 
 A board is worth evaluating twice — **G168** — and the corpus changes what the second reading is. Before the
-first wool falls, both objectives are defended from the spawn. After it falls, one room is an attacker's
+first wool falls, both goals are defended from the spawn. After it falls, one room is an attacker's
 forward position that produces attrition, the defender has one fewer thing to hold, and **the approach to
-the remaining objective is unchanged from the approach to the first** — no new route opens, because the
+the remaining goal is unchanged from the approach to the first** — no new route opens, because the
 wool-to-wool rotation is not taken (§4.8, §6.4). The second state is a change in pressure and in what the
-defence must cover, not in the graph. A post-capture state defined as "rotation between objectives becomes
+defence must cover, not in the graph. A post-capture state defined as "rotation between goals becomes
 available" would model something that does not happen.
 
-Which objective the second state belongs to is the open question. On a mirror-seated pair the plan cannot
+Which goal the second state belongs to is the open question. On a mirror-seated pair the plan cannot
 know, because the discriminator is a flank preference the board is symmetric under, so both post-capture
-states have to be scored. Seating the two objectives with a material asymmetry makes the answer roughly
+states have to be scored. Seating the two goals with a material asymmetry makes the answer roughly
 two-to-one predictable, at the cost of the fairness the mirror provides. That trade is currently made by
 default — the composer emits mirror pairs under `rot_180` — and is worth making deliberately.
 
@@ -855,8 +855,8 @@ claims the corpus supports, and they are the ones the generator should be built 
 ## 10. The capture board
 
 Everything above is a board played for a **thing**: a wool carried, a monument broken, a core leaked. The
-objective leaves the map or the map leaves the objective, and the match is a sequence of one-way errands
-with a front between them. A capture board has no such thing in it. Its objective is a **place**, it never
+goal leaves the map or the map leaves the goal, and the match is a sequence of one-way errands
+with a front between them. A capture board has no such thing in it. Its goal is a **place**, it never
 moves and never breaks, and the only way to score is to be standing on it while nobody else is. That one
 difference reorganises the whole board, and every claim in this section is the author's.
 
@@ -864,7 +864,7 @@ difference reorganises the whole board, and every claim in this section is the a
 
 **[author]** A capture board is about **control and combat** — more so than CTW, DTM or DTC. On those, the
 fight is instrumental: players fight because a wool has to be carried through them. On a capture board the
-fight *is* the objective, because the score is paid out for occupying ground and the only way to take ground
+fight *is* the goal, because the score is paid out for occupying ground and the only way to take ground
 is to remove whoever is on it. So the questions that decide a capture board are not the ones §4 asks about a
 funnel and a return walk. They are: from how many directions can this point be entered, what can be seen
 from it, where can a player stand that is not in the open, and what does a team that has just lost it do
@@ -940,7 +940,7 @@ and still be the same walk from both spawns, because the structure is mirrored t
 of the board's symmetry; control is a property of the pad's own walls.
 
 **[author] Some sections are one-way.** A tunnel running toward a point whose exit is two blocks above its
-floor can be left but not re-entered: a player drops out of it onto the objective and cannot climb back in.
+floor can be left but not re-entered: a player drops out of it onto the goal and cannot climb back in.
 One-way ground is how a board makes an approach committing — it is cheap to build, it costs a step of relief,
 and it turns a route into a decision.
 
@@ -970,5 +970,5 @@ separately fought for belongs at the top of it rather than at the median.
 **[author]** These boards carry **more detail and more finesse** than a destroy board, and most of it has to
 be planned before anything is drawn. The order is the reverse of a landscape board's: the routes and the
 sections they run through are decided first, the cover that breaks their sightlines second, and the ground's
-look last. A capture board authored the other way round — relief first, objectives placed on it afterwards —
+look last. A capture board authored the other way round — relief first, goals placed on it afterwards —
 produces §10.2's board every time, because the relief has already decided who can see and reach what.

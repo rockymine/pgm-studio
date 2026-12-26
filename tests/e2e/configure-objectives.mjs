@@ -1,5 +1,5 @@
 /**
- * The Configure wizard's objective phases, which are a group rather than a choice.
+ * The Configure wizard's goal phases, which are a group rather than a choice.
  *
  * A PGM map may carry wools, destroyables, cores and flags at once, so each is its own phase and every one
  * is offered on every map. The two claims worth holding down in a browser are that the Cores phase
@@ -81,10 +81,10 @@ await arrange({ cores: [core(owner)] });
 await openPhase("Identity");
 await page.waitForSelector(".field-tags .badge, .field-tags-none", { timeout: 20000 });
 const gamemodes = await page.$$eval(".field-tags .badge", els => els.map(e => e.textContent.trim()));
-checks.add("Identity lists every gamemode the objectives make, one tag each",
+checks.add("Identity lists every gamemode the goals make, one tag each",
            gamemodes.join(",") === "Capture the Wool,Destroy the Core", gamemodes.join(" · "));
 const objective = (await page.inputValue(".section-body textarea")).trim();
-checks.add("and the objective names both", /wool/i.test(objective) && /core/i.test(objective), objective);
+checks.add("and the goal text names both", /wool/i.test(objective) && /core/i.test(objective), objective);
 
 await openPhase("Cores", { canvas: true });
 const phaseTitle = await page.textContent(".nav-rail .nav-btn.active .nav-btn-caption");
@@ -95,7 +95,7 @@ checks.add("Wools and Cores are both on the rail", railTitles.includes("Wools") 
            railTitles.join(" · "));
 
 const steps = await page.$$eval(".nav-rail .nav-step", els => els.map(e => e.textContent.trim()));
-checks.add("the phase walks Objectives → Casing", steps.join(",") === "Objectives,Casing", steps.join(" · "));
+checks.add("the phase walks Goals → Casing", steps.join(",") === "Goals,Casing", steps.join(" · "));
 
 const listed = await page.textContent(".workspace");
 checks.add("the stored core is listed", listed.includes("Probe Core"));

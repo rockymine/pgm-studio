@@ -24,11 +24,29 @@ public class GlossaryTests
     public async Task Every_other_name_points_at_one_term()
     {
         var terms = Glossary.Terms.Select(term => term.Term).ToHashSet(Words);
-        var names = Glossary.Terms.SelectMany(term => term.AlsoCalled).ToList();
+        var names = Glossary.Terms.SelectMany(term => term.AlsoCalled).Select(other => other.Name).ToList();
 
         await Assert.That(names.Where(terms.Contains)).IsEmpty();
         await Assert.That(names.GroupBy(name => name, Words).Where(group => group.Count() > 1).Select(group => group.Key))
             .IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_term_is_filed_under_one_listed_group()
+    {
+        var unfiled = Glossary.Terms.Where(term => !GlossaryGroups.All.Contains(term.Group))
+            .Select(term => $"{term.Term}: '{term.Group}'");
+
+        await Assert.That(unfiled).IsEmpty();
+        await Assert.That(GlossaryGroups.All.Except(Glossary.Terms.Select(term => term.Group))).IsEmpty();
+    }
+
+    [Test]
+    public async Task Every_other_name_carries_a_listed_mark()
+    {
+        var unmarked = Glossary.Terms.SelectMany(term => term.AlsoCalled).Where(other => !NameMarks.All.Contains(other.Mark));
+
+        await Assert.That(unmarked).IsEmpty();
     }
 
     [Test]

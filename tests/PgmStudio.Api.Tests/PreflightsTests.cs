@@ -70,7 +70,7 @@ public sealed class PreflightsTests
 
         var preflight = await client.GetFromJsonAsync<JsonElement>("/api/map/oneside/preflight");
 
-        await Assert.That(preflight.GetProperty("log").EnumerateArray().First().GetString()).StartsWith("Written: 2 teams · 2 capture points");
+        await Assert.That(preflight.GetProperty("log").EnumerateArray().First().GetString()).StartsWith("Written: 2 teams · 2 control points");
     }
 
     /// <summary>Two islands with a wool on one and its capturing team, with the wool's monument, over the void.</summary>

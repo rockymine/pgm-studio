@@ -23,7 +23,7 @@ public static class TerrainThemeRules
         Name = "pattern too fine", Group = CriteriaGroups.Ground)]
     public const string BrushTooFine = "PT3";
 
-    /// <summary>The rise of a sampled pattern in the wall or fill of a palette is less than 1 block.</summary>
+    /// <summary>The rise of a sampled pattern in the wall or fill of a theme is less than 1 block.</summary>
     /// <remarks>Either set the <c>rise</c> of the pattern to at least 1 block, or change the <c>kind</c> of the
     /// pattern to <c>solid</c> or <c>checker</c>.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain,
@@ -40,7 +40,7 @@ public static class TerrainThemeRules
 
     /// <summary>Grass, podzol, mycelium or farmland of the ground lay under a full block of a piece, and the build
     /// turned it to dirt.</summary>
-    /// <remarks>Change the <c>surface</c> of the palette under the pieces the finding names in <c>themes</c> to a
+    /// <remarks>Change the <c>surface</c> of the theme under the pieces the finding names in <c>themes</c> to a
     /// material without grass, only where dirt is unwanted.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Theme, RuleConcern.Terrain, RuleConcern.World,
         Name = "grass turned to dirt", Group = CriteriaGroups.Blocks, Verdict = Verdicts.Report)]

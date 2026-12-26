@@ -72,10 +72,7 @@ public sealed record MapIntent
     /// as a spawn does. Null leaves the map's boxes untouched.</summary>
     public List<ScoreBoxIntent>? ScoreBoxes { get; init; }
 
-    /// <summary>The zones the author states beside the ones the other slices write — a region with rules of its
-    /// own: who may enter, whether blocks are placed or broken there, whether anyone is hurt, a kit given inside
-    /// (<c>docs/pgm/zones.md</c>). A team's zone fans by team; one with no team orbits by position, as a build
-    /// region does. Null leaves the map's zones untouched.</summary>
+    /// <summary>The zones the author states, or null to leave them.</summary>
     public List<ZoneIntent>? Zones { get; init; }
 
     /// <summary>The shops the map sells from, one catalogue for every team, each with the keeper set at every spawn.</summary>
@@ -1348,7 +1345,7 @@ public sealed class GoalHeightJson : JsonConverter<Height>
     public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
         Stored.Read(ref reader, typeToConvert, options) is var height and not Height.Local
             ? height
-            : throw new JsonException($"an objective states '{HeightJson.Over}' or '{HeightJson.At}'");
+            : throw new JsonException($"a goal states '{HeightJson.Over}' or '{HeightJson.At}'");
 
     /// <inheritdoc/>
     public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options) => Stored.Write(writer, value, options);

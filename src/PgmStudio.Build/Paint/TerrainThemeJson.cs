@@ -36,7 +36,7 @@ public static class TerrainThemeJson
     public static TerrainTheme Deserialize(string json, out IReadOnlyList<string> unread)
     {
         var node = Upgraded(json);
-        if (node is not JsonObject buckets) throw new DocumentFault("", "is not a palette");
+        if (node is not JsonObject buckets) throw new DocumentFault("", "is not a theme");
         foreach (var field in (string[])["wall", "fill"])
             if (buckets[field] is JsonObject band && band["kind"] is null && band["material"] is not null)
                 throw new DocumentFault(field, "is a band with a `material`, and takes the material alone");

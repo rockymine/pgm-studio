@@ -1,4 +1,4 @@
-# Approaches — what the ground around an objective does to a match
+# Approaches — what the ground around a goal does to a match
 
 Every other document in this repository can be settled by reading something. The corpus says what authors
 built, `PGM` says what a server does with an element, and the code says what the studio produces. **None of
@@ -45,17 +45,17 @@ scaffolding for the building.
 between pieces are not what is left over once the ground is drawn; they are the instrument.
 
 **[author]** A void works on a plain rectangle too. Even a large rectangular board becomes a designed one by
-cutting a hole in front of the objective — a gap far enough across that it cannot simply be jumped, roughly
+cutting a hole in front of the goal — a gap far enough across that it cannot simply be jumped, roughly
 twenty blocks, though that number is illustrative rather than a law. It need not be a straight edge: an
 organic polygon reads as terrain where a ruled line reads as a wall. What it does is force every attacker to
 pass **around** it, which is a decision, a delay, and a place a defender can watch.
 
 **[author]** On a destroy board that instrument is narrower than the paragraph above makes it sound, and the
 narrowing is law rather than preference. **Void belongs between the teams, not across an approach.** A hole
-cut in the middle of a team's own ground — between its objectives and the middle, where its defenders move —
+cut in the middle of a team's own ground — between its goals and the middle, where its defenders move —
 funnels play into whatever side channels are left and empties the ground the contest was supposed to happen
 on. `tallow-kilnrow` is the worked counter-example: an 88-block cut across 65% of the board's width sat
-between the objectives and the middle while the mid band, where the two sides actually meet, stayed solid
+between the goals and the middle while the mid band, where the two sides actually meet, stayed solid
 ground. The hole was where the join belongs and the join was where the hole belongs.
 
 **[author]** So on a `dtm` or `dtc` board, the middle-of-terrain hole is **withdrawn**, and what replaces it
@@ -77,26 +77,26 @@ forest *does* is. The elements differ in dimension and in timing, not in flavour
 
 A **void hole** in front of a goal makes players go around, and turns the two ways round it into two
 approaches a defender must split attention across. A **hill** is not merely height and sightline: attackers
-climb to its ledge and bridge from there toward the objective, arriving from **above**, so a defender on the
+climb to its ledge and bridge from there toward the goal, arriving from **above**, so a defender on the
 ground has to watch the sky as well as the approaches, and the bridge is a visible commitment that takes time
-to build. A **forest** gives cover to within a few blocks of the objective, which makes it most valuable
+to build. A **forest** gives cover to within a few blocks of the goal, which makes it most valuable
 **early**, when someone can move through unseen and be on the goal quickly; it also gives height a second way,
-since a tree can be climbed for the same advantage a hill gives. A **small depression** near the objective is
+since a tree can be climbed for the same advantage a hill gives. A **small depression** near the goal is
 an entrance from **below** — a player drops in, tunnels, and comes up under the goal where nobody is looking.
 A **river or a drop** forces a bridge, which is a chokepoint that must be built before it can be used. A
 **village** gives cover the whole way in and is fought through room by room. And **open ground** exposes,
-which is what an objective itself wants around it.
+which is what a goal itself wants around it.
 
 Read together those are approaches from **around**, **above**, **below** and **through** — not four flavours
-of the same walk. That difference is what separates a composed objective from a decorated one.
+of the same walk. That difference is what separates a composed goal from a decorated one.
 
-## An objective sits exposed, and the ground around it is composed
+## A goal sits exposed, and the ground around it is composed
 
 **[author]** A monument or a core in the open, a forest on one side, a hill on the other, a village behind.
 That is the method in one sentence: the approach is legible, the defender has somewhere to hold, the attacker
 has a way to arrive unseen and a price for using it. None of it survives being scattered.
 
-**[author]** The point of composing it that way is that the approaches **differ**. Ringing an objective with
+**[author]** The point of composing it that way is that the approaches **differ**. Ringing a goal with
 different ground is not scenery variety — it is how a goal comes to have several ways in that are not the same
 way twice, and that arrive from different directions in three dimensions. A defender must then choose what to
 watch and an attacker must choose what to pay, which is a decision on both sides rather than one lane
@@ -172,10 +172,10 @@ emptier. It is also why destroy maps have room for scenery that capture maps do 
 
 **[author]** A destroyable and a core may stand almost anywhere ground exists — a field, a plateau, a
 frontline. Neither needs a room, a dead-end lane or a protection region; both are stamped directly into the
-world. The three places they may not stand are void outside every build region, a spawn and a wool room, which is `EZ3` and
+world. The three places they may not stand are void outside every build zone, a spawn and a wool room, which is `EZ3` and
 `OB30` and is enforced (`docs/pgm/destroyables-and-cores.md` §8).
 
-**[author]** Over void inside a build region, a goal is held by land on at least two sides, two sides at a corner
+**[author]** Over void inside a build zone, a goal is held by land on at least two sides, two sides at a corner
 included. The gap to that land is 1 to 5 blocks. Its height is judged against that land: level with it reads as
 buried, and more than 6 blocks over it is too high.
 
@@ -186,12 +186,12 @@ goal needs beneath it is terrain somewhere below, not terrain directly under its
 scattered** — a west and an east, or two forward with one back near the spawn, or two back with one forward.
 That arrangement is the board's shape, because each goal is a place a team has to hold and their spacing is
 what decides whether the defence is one line or three. Measured over the 127 corpus maps carrying a destroy
-objective, per team: one destroyable in 55% of them, two in 37%, three in 5%; cores are rarer and tighter,
+goal, per team: one destroyable in 55% of them, two in 37%, three in 5%; cores are rarer and tighter,
 one in 77%, two in 19%, three in a single map. The ordinary combined board is one destroyable and one core.
 **A large board with a single goal on it is not an underfilled board** — it is the most common destroy map
 there is.
 
-## A capture-point board is laid out around its own centre
+## A control-point board is laid out around its own centre
 
 **[author]** A hill is a **square** pad. Round is legal, common and looks well, but what the studio authors
 is square, and a board that wants a disc says so rather than getting one by default.
@@ -205,7 +205,7 @@ five points.
 **[author]** The arrangement is **one point dead centre and the rest to the sides** — and "the sides" means
 across the line between the spawns, not along it. That is the whole difference between a capture board and a
 destroy board: a destroyable belongs to the team behind it, so it sits forward of its own spawn and the pair
-of them defines a front; a capture point belongs to nobody, so it has to be the same walk for everyone, and
+of them defines a front; a control point belongs to nobody, so it has to be the same walk for everyone, and
 the only positions that are the same walk for everyone lie on the map's own axis of symmetry.
 
 The corpus states it as symmetry rather than as distance. Of the 80 two-team maps with a usable spawn frame,
@@ -247,8 +247,8 @@ something else.
 the endgame should change shape rather than the opening. `docs/pgm/water-lanes.md` owns the mechanism.
 
 **[author]** Whether a hole can be **crossed** is a separate decision from cutting it, and it is made in the
-intent rather than in the geometry. A void gap with no build region over it is permanent: nobody bridges it,
-and the approach it forces is around. The same gap with a build region covering it is crossable from the first
+intent rather than in the geometry. A void gap with no build zone over it is permanent: nobody bridges it,
+and the approach it forces is around. The same gap with a build zone covering it is crossable from the first
 minute, at the price of the time and material a bridge costs and the visibility of building one. Both are
 legitimate and they play differently, so a channel cut without deciding which it is has had half of it decided
 by accident.
@@ -257,7 +257,7 @@ by accident.
 
 **[author]** Scenery is placed last in the pipeline and decided first in the design, and reversing those is
 what makes a board read as cluttered rather than as furnished. Placing props wherever the ground will take one
-produces trees and buildings standing in the routes, so reaching a build region means walking round a house
+produces trees and buildings standing in the routes, so reaching a build zone means walking round a house
 and then round a tree, neither of which anybody put there.
 
 The order that works states the **movement** first: where a player walks from spawn to goal, where the
@@ -273,7 +273,7 @@ answer it is neither number but what share of the ground stands under a leaf.
 
 ## A second storey is played on
 
-**[author]** A tunnel under the ground is not scenery beneath the board. It is a second way to an objective —
+**[author]** A tunnel under the ground is not scenery beneath the board. It is a second way to a goal —
 a flanking route with its own cover, its own sightlines and its own way of being defended — so the storeys of
 a stacked board and the ways between them are part of the map, and a read that cannot see them is describing
 half of it.

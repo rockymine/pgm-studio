@@ -17,13 +17,13 @@ blocks are a per-section palette rather than the numeric id and data nibble the 
 would parse; the world would not, and every derivation that reads terrain would answer about an empty map. In
 the corpus this excludes `allure` (1.21.10).
 
-**No unread objective module.** This is the gate that matters most, and it is not about the format at all.
-PGM's objective modules are the ones contributing a **non-auxiliary `Gamemode` MapTag**: `wools` (CTW),
+**No unread goal module.** This is the gate that matters most, and it is not about the format at all.
+PGM's goal modules are the ones contributing a **non-auxiliary `Gamemode` MapTag**: `wools` (CTW),
 `destroyables` (DTM), `cores` (DTC), `control-points` and `king` (CP/KotH), `score` (TDM), `payloads` and
 `flags` (CTF). `MapParser` reads the tags it names rather than enumerating the root, so a module it does not
 parse would vanish on round-trip — the map would export cleanly and be unplayable, missing the only thing it
 is played for. Its presence therefore refuses the map. Auxiliary modules (`blitz`, `ffa`, `rage`) modify play
-rather than the goal and are not objectives, so they gate nothing. When a parser lands, its tag joins
+rather than the goal and are not goals, so they gate nothing. When a parser lands, its tag joins
 `ParsedObjectiveModules` and its maps become readable.
 
 Read today: `wools`, `destroyables`, `cores`, `control-points`, `king`, `flags` and `score`.
@@ -34,7 +34,7 @@ elements only: a box's `<redeemables>` is not read, so a box paying for items wo
 nothing, and the gate looks one level into `<score>` for it. A payload is a furnace minecart players push
 around the board, and none of the geometry describing one is read.
 
-`portals` and `damage` are read as well, though neither is an objective: a map's lifts, home doors and lobby exits are how it is
+`portals` and `damage` are read as well, though neither is a goal: a map's lifts, home doors and lobby exits are how it is
 walked, a damage rule is what makes a lobby safe or a fall harmless, and `portals.md` and `damage.md` are what
 the parser reads.
 The match's own rules — the time limit, respawning, a blitz's lives, rage and kill rewards — are read too, and
@@ -51,7 +51,7 @@ Two ids need no element at all: PGM registers `everywhere` and `nowhere` as buil
 own are parsed, and 110 corpus maps write `region="everywhere"` without defining it. `RegionFootprint`
 answers those two ids with PGM's regions when the map defines neither.
 
-**No unreadable shop.** `shops` is not an objective module at all — its map tag is auxiliary and carries no
+**No unreadable shop.** `shops` is not a goal module at all — its map tag is auxiliary and carries no
 gamemode, so a board keeps its goal whether or not the menu survives. What a fourth gate exists for is the
 fifteen bedwars boards whose every building block is bought: an icon dropped in silence there is a map nobody
 can play. `MapParser.EnsureShopsReadable` therefore refuses a map whose shop states something this reader
@@ -72,7 +72,7 @@ exported `map.xml`, so a map plays as the one read. A kit stating nothing but th
 
 Swept over every `map.xml` in both corpora — 1,626 directories, which is more than the 350-slug set the
 round-trip harness runs because it counts the nested category folders too — **1,522 parse**. The 104 refused
-are 37 below the proto floor, 32 for an unread objective module (23 a score box that redeems items, 9
+are 37 below the proto floor, 32 for an unread goal module (23 a score box that redeems items, 9
 `payloads`), 27 for a modern world, 5 for a `resize` region, and 3 for a flag whose kit is written inside it
 rather than named (`flags.md` §9). Of the maps that carry a control point or a score module, all 392 also survive the XML round trip
 with every point and every knob unchanged. Of the 39 that carry a shop or a keeper, 35 parse — the other four

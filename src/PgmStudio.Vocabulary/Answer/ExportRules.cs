@@ -8,7 +8,7 @@ namespace PgmStudio.Vocabulary;
 public static class ExportRules
 {
     /// <summary>A waypoint has no route to the rest of the waypoints.</summary>
-    /// <remarks>Either add a build region to <c>zones</c> between the waypoint and the rest, or move the
+    /// <remarks>Either add a build zone to <c>zones</c> between the waypoint and the rest, or move the
     /// waypoint the finding names onto ground the other waypoints reach.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Terrain, Stops = RuleStop.Finish,
         Name = "map not traversable", Group = CriteriaGroups.Goals,
@@ -55,9 +55,9 @@ public static class ExportRules
         Name = "team without a spawn", Group = CriteriaGroups.Goals)]
     public const string TeamWithoutSpawn = "EX9";
 
-    /// <summary>A map was exported though a rule found a problem with it, and the export was asked to override
-    /// its problems.</summary>
-    /// <remarks>Change the map until no rule finds a problem with it, then send the request again without
+    /// <summary>A map was exported though a rule refused it, and the export was asked to override its
+    /// refusals.</summary>
+    /// <remarks>Change the map until no rule refuses it, then send the request again without
     /// <c>override</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Studio,
         Name = "refusals overridden", Group = CriteriaGroups.Request)]
@@ -75,7 +75,7 @@ public static class ExportRules
     public const string WithoutItsParent = "EX12";
 
     /// <summary>A check did not answer.</summary>
-    /// <remarks>Either send the request the finding names, or change the map until no other rule finds a problem with
+    /// <remarks>Either send the request the finding names, or change the map until no other rule refuses
     /// it.</remarks>
     [Rule(RuleCategory.Unfinished, RuleConcern.World,
         Name = "checks not asked", Group = CriteriaGroups.Request)]

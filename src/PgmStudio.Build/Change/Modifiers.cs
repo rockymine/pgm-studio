@@ -42,15 +42,13 @@ public static class Modifiers
             for (var i = 0; i < count; i++) nearest[i] = Math.Min(nearest[i], view.E[i]);
             changes[at] = spec.Op switch
             {
-                ModifierOp.Mound => MoundChange(spec, view.E),
+                ModifierOp.Mound or ModifierOp.Level or ModifierOp.Ridge or ModifierOp.Butte or ModifierOp.Scarp
+                    or ModifierOp.Canyon => LandformWords.Of(spec, view, ground) is { } land
+                        ? LandformLay.Lay(land, view, ground, spec.Seed)
+                        : new double[count],
                 ModifierOp.Crater => CraterChange(spec, area.Scale, view.E, heights),
-                ModifierOp.Level => LevelChange(spec, view.E, heights),
                 ModifierOp.Noise => NoiseChange(spec, view),
-                ModifierOp.Ridge => Landforms.Ridge(spec, view, ground),
-                ModifierOp.Butte => Landforms.Butte(spec, view, ground),
                 ModifierOp.Spire => Landforms.Spire(spec, view, ground),
-                ModifierOp.Scarp => Landforms.Scarp(spec, view),
-                ModifierOp.Canyon => Landforms.Canyon(spec, view, ground),
                 ModifierOp.Gullies => Landforms.Gullies(spec, view, ground),
                 ModifierOp.Warp => Landforms.Warp(spec, view, ground),
                 ModifierOp.River => Paths.River(spec, view, ground, stepWater),
@@ -80,6 +78,13 @@ public static class Modifiers
         }
     }
 
+    /// <summary>Lays one landform over one outline, over the heights in place.</summary>
+    public static void Lay(Landform land, MaskArea area, double[] heights, double[] xs, double[] zs, int seed = 1)
+    {
+        var change = LandformLay.Lay(land, new AreaView(area, xs, zs), new Ground(heights, xs, zs), seed);
+        for (var i = 0; i < change.Length; i++) heights[i] += change[i];
+    }
+
     /// <summary>The lower of two heights with the seam between them rounded over <paramref name="melt"/> blocks;
     /// where they meet it lies a quarter of the melt under both. A melt of zero is the plain minimum.</summary>
     public static double SmoothMin(double ground, double bowl, double melt)
@@ -98,20 +103,6 @@ public static class Modifiers
         return along * along * (3 - 2 * along);
     }
 
-    // A Hill's height falls as 1 - e^power to nothing at the rim; a negative rise sinks that shape.
-    private static double[] MoundChange(ModifierSpec spec, double[] distance)
-    {
-        var rise = spec.Rise ?? ModifierDefaults.MoundRise;
-        var power = spec.Power ?? ModifierDefaults.MoundPower;
-        var change = new double[distance.Length];
-        for (var i = 0; i < change.Length; i++)
-        {
-            if (distance[i] >= 1) continue;
-            change[i] = rise * (1 - Math.Pow(Math.Clamp(distance[i], 0, 1), power));
-        }
-        return change;
-    }
-
     // The bowl is flat to `flat` blocks, climbs `slope` a block, and past the rim climbs out of reach.
     private static double[] CraterChange(ModifierSpec spec, double scale, double[] distance, double[] heights)
     {
@@ -123,31 +114,6 @@ public static class Modifiers
             var bowl = floor + slope * Math.Max(0, distance[i] * scale - flat)
                        + (distance[i] > 1 ? 1000 * (distance[i] - 1) : 0);
             change[i] = SmoothMin(heights[i], bowl, melt) - heights[i];
-        }
-        return change;
-    }
-
-    // Inside `inner` the ground is the top; to `outer` it eases back, and a mode on the skirt keeps it from
-    // crossing the ground it eases to.
-    private static double[] LevelChange(ModifierSpec spec, double[] distance, double[] heights)
-    {
-        double inner = spec.Inner ?? ModifierDefaults.LevelInner, outer = spec.Outer ?? ModifierDefaults.LevelOuter;
-        var change = new double[distance.Length];
-        var top = spec.Top ?? MedianWithin(heights, distance, inner);
-        if (double.IsNaN(top)) return change;
-        for (var i = 0; i < change.Length; i++)
-        {
-            var ground = heights[i];
-            if (distance[i] < inner) { change[i] = top - ground; continue; }
-            if (distance[i] >= outer) continue;
-            var ease = SmoothStep(inner, outer, distance[i]);
-            var shaped = top * (1 - ease) + ground * ease;
-            change[i] = spec.Mode switch
-            {
-                ModifierMode.Lift => Math.Max(ground, shaped),
-                ModifierMode.Cut => Math.Min(ground, shaped),
-                _ => shaped,
-            } - ground;
         }
         return change;
     }
@@ -201,14 +167,17 @@ public static class Modifiers
         return combined;
     }
 
-    internal static double MedianWithin(double[] heights, double[] distance, double below)
+    /// <summary>The median of the heights of the columns nearer than <paramref name="below"/>, or NaN.</summary>
+    internal static double MedianWithin(double[] heights, double[] distance, double below) =>
+        Median(heights.Where((_, column) => distance[column] < below));
+
+    /// <summary>The middle value, or the mean of the two middle ones; NaN of none.</summary>
+    internal static double Median(IEnumerable<double> values)
     {
-        var within = new List<double>();
-        for (var i = 0; i < heights.Length; i++)
-            if (distance[i] < below) within.Add(heights[i]);
-        if (within.Count == 0) return double.NaN;
-        within.Sort();
-        var middle = within.Count / 2;
-        return within.Count % 2 == 1 ? within[middle] : (within[middle - 1] + within[middle]) / 2;
+        var sorted = values.Order().ToArray();
+        var middle = sorted.Length / 2;
+        return sorted.Length == 0 ? double.NaN
+             : sorted.Length % 2 == 1 ? sorted[middle]
+             : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 }

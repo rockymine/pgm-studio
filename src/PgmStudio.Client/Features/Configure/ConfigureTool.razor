@@ -82,7 +82,7 @@ else
   }
   @* Keyed on the step label, not its index: sketch-origin maps drop the Wool monuments step, which
      shifts Wool room's index down (ConfigureTool.razor.cs LoadOriginAsync). *@
-  else if (Phase.Id == "wools" && StepLabel == "Objectives")
+  else if (Phase.Id == "wools" && StepLabel == "Goals")
   {
     <WoolObjectivesStep @key="@("wools-objectives")" />
   }

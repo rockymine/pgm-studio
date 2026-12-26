@@ -13,7 +13,7 @@
   <Sidebar>
       <Section Title="Wool spawn" Description="Where each wool spawns, starting at the wool found in the world, or the chest in its room that holds it.">
         <div class="panel-list">
-          @if (wools.Count == 0) { <EmptyState>No wools yet. Confirm them in the Objectives step first.</EmptyState> }
+          @if (wools.Count == 0) { <EmptyState>No wools yet. Confirm them in the Goals step first.</EmptyState> }
           @foreach (var w in wools)
           {
             <ListRow Compact Selected="selectedColor == w.Color"

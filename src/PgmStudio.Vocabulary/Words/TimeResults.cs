@@ -6,10 +6,10 @@ namespace PgmStudio.Vocabulary;
 /// </summary>
 public static class TimeResults
 {
-    /// <summary>The match's own order: the team furthest along its objectives, then the higher score.</summary>
+    /// <summary>The match's own order: the team furthest along its goals, then the higher score.</summary>
     public const string Default = "default";
 
-    /// <summary>The team furthest along its objectives.</summary>
+    /// <summary>The team furthest along its goals.</summary>
     public const string Objectives = "objectives";
 
     /// <summary>The team with the higher score.</summary>

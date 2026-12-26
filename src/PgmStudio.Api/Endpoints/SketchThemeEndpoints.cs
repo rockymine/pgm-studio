@@ -65,7 +65,7 @@ public sealed class SketchThemeReadEndpoint(MapRepository repo, MapArtifactStore
         var found = TerrainThemeScope.ThemesOf(layoutJson)
             .Where(row => string.Equals(row.Id, id, StringComparison.Ordinal))
             .Select(row => row.Theme).FirstOrDefault();
-        if (found is null) { await Refusals.NotFoundAsync(HttpContext, "palette", ct, id); return; }
+        if (found is null) { await Refusals.NotFoundAsync(HttpContext, "theme", ct, id); return; }
         await Send.OkAsync(found, ct);
     }
 }
@@ -126,7 +126,7 @@ public sealed class SketchThemeDeleteEndpoint(MapRepository repo, MapArtifactSto
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
         var id = Route<string>("themeId")!;
         var layoutJson = await SketchPartWrite.LayoutOf(artifacts, map.Id, ct);
-        if (!SketchThemeWrite.Carries(layoutJson, id)) { await Refusals.NotFoundAsync(HttpContext, "palette", ct, id); return; }
+        if (!SketchThemeWrite.Carries(layoutJson, id)) { await Refusals.NotFoundAsync(HttpContext, "theme", ct, id); return; }
         var written = await SketchPartWrite.StoreAsync(HttpContext, artifacts, map.Id,
             SketchThemeWrite.With(layoutJson, id, null), id, ct);
         if (await SketchPartWrite.RefusedAsync(HttpContext, written, ct)) return;
@@ -158,7 +158,7 @@ public sealed class SketchMapThemeEndpoint(MapRepository repo, MapArtifactStore 
         catch (JsonException)
         {
             await Refusals.UnreadableAsync(HttpContext, "malformed request",
-                "the request's body states no `theme` that is a palette id or `null`",
+                "the request's body states no `theme` that is an id or `null`",
                 ct, field: "theme");
             return;
         }

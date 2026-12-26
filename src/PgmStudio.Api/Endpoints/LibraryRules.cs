@@ -21,7 +21,7 @@ internal static class LibraryRules
         Name = "pattern of one block", Group = CriteriaGroups.Request, RefusesAt = [RuleMoments.Request])]
     public const string OneBlock = "LB1";
 
-    /// <summary>A palette part or a band names both a block and a pattern as its material.</summary>
+    /// <summary>A theme part or a band names both a block and a pattern as its material.</summary>
     /// <remarks>Either set the <c>styleId</c> of the entry in <c>buckets</c> or <c>bands</c> to 0, or set its
     /// <c>block</c> to <c>null</c>.</remarks>
     [Rule(RuleCategory.Malformed, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
@@ -29,7 +29,7 @@ internal static class LibraryRules
     public const string BlockAndPattern = "LB2";
 
     /// <summary>A pattern saved to the library has the same material as another library entry.</summary>
-    /// <remarks>Either set the <c>styleId</c> of the palette part or band to the entry the finding names, or
+    /// <remarks>Either set the <c>styleId</c> of the theme part or band to the entry the finding names, or
     /// change the <c>params</c> of the pattern until it differs from the entry.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Request, RuleConcern.Material, Stops = RuleStop.Read,
         Name = "pattern held already", Group = CriteriaGroups.Request,

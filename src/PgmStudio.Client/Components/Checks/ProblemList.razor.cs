@@ -143,20 +143,20 @@ public partial class ProblemList
 
     private static string Group(ProblemKind kind) => kind switch
     {
-        ProblemKind.Problem => "Problems",
+        ProblemKind.Problem => "Refusals",
         ProblemKind.OutOfRange => "Out of range",
-        ProblemKind.LeftOut => "Left out",
+        ProblemKind.LeftOut => "Declined",
         ProblemKind.Report => "Reports",
-        _ => "Warnings",
+        _ => "Complaints",
     };
 
     private static string One(ProblemKind kind) => kind switch
     {
-        ProblemKind.Problem => "Problem",
+        ProblemKind.Problem => "Refusal",
         ProblemKind.OutOfRange => "Out of range",
-        ProblemKind.LeftOut => "Left out",
+        ProblemKind.LeftOut => "Declined",
         ProblemKind.Report => "Report",
-        _ => "Warning",
+        _ => "Complaint",
     };
 
     private static string Slug(ProblemKind kind) => kind switch

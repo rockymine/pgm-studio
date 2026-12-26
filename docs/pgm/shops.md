@@ -1,7 +1,7 @@
 # Shops and shopkeepers — buying things in the middle of a match
 
 A shop is a menu a player opens by right-clicking an entity standing on the map, and buys things out of with
-the items in their inventory. Nothing about it is an objective: PGM tags a map carrying one `shops` and the
+the items in their inventory. Nothing about it is a goal: PGM tags a map carrying one `shops` and the
 tag is auxiliary, with no gamemode behind it, so a shop board is still played for whatever its wools, cores or
 hills say. What a shop changes is the economy — what a player can hold at minute ten that they could not hold
 at minute one — and on the fifteen bedwars boards whose every building block is bought, dropping one would
@@ -15,7 +15,7 @@ entities that open them, joined by a shop id. This document is the contract — 
 
 `ShopModule.parse` reads the document twice. First every `<shops>` container, flattened with
 `XMLUtils.flattenElements(root, "shops")`, which takes the container's children whatever they are named and
-recurses through nested containers — the same flatten every objective group gets, so attributes cascade from
+recurses through nested containers — the same flatten every goal group gets, so attributes cascade from
 an outer container to each leaf. Each leaf is a `Shop`: a required `id`, an optional `name`, and its
 categories. Then every `<shopkeepers>` container the same way, each leaf a `ShopKeeper`.
 
@@ -263,8 +263,8 @@ putting it through a wall. The minimum is one block: a keeper on the spawn point
 the players.
 
 **Nothing is stamped.** A keeper is an entity PGM spawns from the element, so the slice writes no blocks, no
-entity data and nothing the world build has to resolve — which is why it runs beside the objective generators
-instead of waiting for the terrain the way a capture point's pad does. A shop board exports the moment the
+entity data and nothing the world build has to resolve — which is why it runs beside the goal generators
+instead of waiting for the terrain the way a control point's pad does. A shop board exports the moment the
 intent is stored.
 
 The catalogue is written as stated, under one rule: **nothing is written that cannot load.** PGM refuses a
@@ -349,7 +349,7 @@ nothing.
 
 **The drop's height is the author's.** `at.y` is written verbatim and the pad is laid one course under it, so
 the coordinate comes from a `column` read of the ground it is meant to sit on — there is no way yet to say
-*on the ground here* and have the export solve it, the way a capture point's pad is cut into whatever the
+*on the ground here* and have the export solve it, the way a control point's pad is cut into whatever the
 world build found (`PG16`).
 
 **And a spawner cannot yet state a filter.** `mame_i_shrunk_the_pvpers` states its two generators four
