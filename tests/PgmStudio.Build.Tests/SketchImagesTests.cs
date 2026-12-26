@@ -63,6 +63,19 @@ public sealed class SketchImagesTests
     }
 
     [Test]
+    [Arguments(true, 0, -8)]
+    [Arguments(false, 0, -8)]
+    [Arguments(false, 20, 8)]
+    public async Task A_mask_on_its_own_image_reads_one_half_and_another_reads_each_place(bool mirrors, double centreX, double stands)
+    {
+        var mask = new ModifierMaskJson { Mirror = mirrors, Areas = [new StatedOutline { Type = OutlineKinds.Ellipse, CenterX = centreX, CenterZ = 0, Radius = 9 }] };
+        var area = Board(groups: true).Of(mask)[0];
+
+        await Assert.That(area.ToDrawn(-8, 2).X).IsEqualTo(-8);
+        await Assert.That(area.ToDrawn(8, 2).X).IsEqualTo(stands);
+    }
+
+    [Test]
     [Arguments("point")]
     [Arguments("line")]
     [Arguments("blob")]
