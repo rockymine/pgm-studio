@@ -50,7 +50,12 @@
 
   <!-- The date of the commit that is built, which GET /api/health answers. Empty where git is not there. -->
   <Target Name="StampCommitDate" BeforeTargets="GetAssemblyAttributes">
-    <Exec Command="git log -1 --format=%25cI" ConsoleToMSBuild="true" IgnoreExitCode="true"
+    <!-- A batch file, which Windows runs the command from, takes a doubled percent sign. -->
+    <PropertyGroup>
+      <CommitDateFormat>%25cI</CommitDateFormat>
+      <CommitDateFormat Condition="'$(OS)' == 'Windows_NT'">%25%25cI</CommitDateFormat>
+    </PropertyGroup>
+    <Exec Command="git log -1 --format=$(CommitDateFormat)" ConsoleToMSBuild="true" IgnoreExitCode="true"
           StandardOutputImportance="low" StandardErrorImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="CommitDate" />
     </Exec>
