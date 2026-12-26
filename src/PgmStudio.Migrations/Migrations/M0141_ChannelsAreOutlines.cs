@@ -46,7 +46,7 @@ public sealed class M0141_ChannelsAreOutlines : Migration
         if (Lies(fluid))
         {
             foreach (var word in new[] { "radius", "ends", "points" }) fluid.Remove(word);
-            if (radius is { } far && Word(fluid, "shape") == "pool") fluid["shallows"] = far;
+            if (radius is { } far && Word(fluid, "shape") == "pool") fluid["shallows"] = Math.Max(0, far);
             return radius is not null || ends is not null;
         }
         if (!fluid.ContainsKey("points")) return false;
