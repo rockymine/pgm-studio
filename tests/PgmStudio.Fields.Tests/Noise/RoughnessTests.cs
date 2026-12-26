@@ -8,11 +8,9 @@ public sealed class RoughnessTests
         [.. Enumerable.Range(0, 4000).Select(at => rough.At(at * 0.7, at % 13, seed))];
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task An_edge_moves_to_both_sides_and_never_past_its_share(bool whole)
+    public async Task An_edge_moves_to_both_sides_and_never_past_its_share()
     {
-        var moves = Along(new Roughness(0.3, 6, Whole: whole));
+        var moves = Along(new Roughness(0.3, 6));
 
         await Assert.That(moves.Max()).IsBetween(0.2, 0.3);
         await Assert.That(moves.Min()).IsBetween(-0.3, -0.2);
@@ -28,11 +26,9 @@ public sealed class RoughnessTests
     }
 
     [Test]
-    [Arguments(false)]
-    [Arguments(true)]
-    public async Task The_cell_is_the_blocks_one_feature_takes(bool whole)
+    public async Task The_cell_is_the_blocks_one_feature_takes()
     {
-        var (fine, coarse) = (new Roughness(0.3, 4, Whole: whole), new Roughness(0.3, 12, Whole: whole));
+        var (fine, coarse) = (new Roughness(0.3, 4), new Roughness(0.3, 12));
 
         for (var at = 0; at < 200; at++)
             await Assert.That(coarse.At(3 * at, 0, 5)).IsEqualTo(fine.At(at, 0, 5)).Within(1e-12);

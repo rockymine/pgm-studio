@@ -41,6 +41,14 @@ public static class OutlineReader
         return Shape.Line(Centreline.Of(points), outline.Radius ?? 0, stop, widths);
     }
 
+    /// <summary>How far the edge of <paramref name="outline"/> lies from its middle: a line's radius, or how deep an area is.</summary>
+    internal static double? HalfWidthOf(StatedOutline outline) => ShapeOf(outline) switch
+    {
+        { Kind: ShapeKind.Line } line => line.HalfWidth,
+        { Kind: ShapeKind.Area } area => MaskArea.Deepest(area),
+        _ => null,
+    };
+
     /// <summary>What a place's distance from the middle is multiplied by to read a rough edge; null for a straight one.</summary>
     internal static Func<double, double, double>? MovedBy(StatedRough? rough)
     {

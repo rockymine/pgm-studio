@@ -41,8 +41,8 @@ public sealed class WireJsonTests
           "paint":[{"id":"road","label":"path","material":{"kind":"solid","id":13},
                     "outline":{"type":"polyline","vertices":[[-20,-20],[-10,-20]],"radius":1.5}}],
           "dressing":{"props":[
-            {"id":"beck","kind":"fluid","seed":2,"shape":"channel","form":"natural","fluid":"water",
-             "outline":{"type":"polyline","vertices":[[-25,10],[25,12]],"radius":2},"depth":1},
+            {"id":"beck","kind":"fluid","shape":"channel","fluid":"water",
+             "outline":{"type":"polyline","vertices":[[-25,10],[25,12]],"radius":2,"rough":{"cell":5,"share":0.4,"seed":2}},"depth":1},
             {"id":"bothy","kind":"house","seed":3,"front":"east","style":"croft",
              "wings":[{"corners":[[10,-25],[17,-19]],"spec":{"storeysHigh":1,"form":"gable","ridge":"alongX"}}]},
             {"id":"chest","kind":"chest","seed":4,"x":0,"z":0,"turn":0},

@@ -68,7 +68,8 @@ public sealed class MaskArea
         }
     }
 
-    private static double Deepest(Shape area)
+    /// <summary>How far the deepest column of <paramref name="area"/> lies from its rim, at least 1 block.</summary>
+    internal static double Deepest(Shape area)
     {
         var rim = Rim(area);
         return area.Cells().Select(column => column.Centre)

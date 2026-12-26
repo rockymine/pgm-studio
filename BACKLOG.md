@@ -619,6 +619,12 @@ out byte-identical, and the rest of its work waits in `docs/generator/ideas.md`.
   floor, and say that in the finding. Start from `StepReadings.SunkFloors`, which `floor not sunk` asks of objects, and
   widen it to houses and to more than one block. `docs/world-export/sketch-world-export.md`.
 
+- [ ] **WE295 — A house, a chest and a stated recipe carry a `seed` that nothing reads.** `HouseProp`, `ChestProp` and
+  `RecipeProp` store it and the schema offers it, so an agent who changes it gets the same piece and no word about it.
+  Drop the field from the three records, take it out of the stored maps with a migration, and take the seed out of
+  their inspectors. A fluid lost its own the same way. *Evidence: `Seed` of a tree, a boulder, a cloud and a ground
+  cover is read in `SiteReadings.cs` and `FloraOverlay.cs`; no line reads the other three.*
+
 - [ ] **WE291 — The distance of a house to a goal is asked per kind of goal.** One limit holds for monuments, cores, control
   points and flags, and a seal is left out by two region words of its own (`PlayRegions.GoalNoSeal`, `GoalMarkerNoSeal`).
   Michael expects other numbers per objective. Ask each kind with its own limit, a seal being a kind without one, and
