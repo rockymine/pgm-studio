@@ -62,7 +62,7 @@ public sealed record VoronoiBands(uint Seed, int CellSize, IReadOnlyList<Voronoi
     public override int GetHashCode() => HashCode.Combine(Field, MaterialHash.Of(Bands));
 }
 
-/// <summary>One material for each cell of a <see cref="CellField"/>, drawn from a palette.</summary>
+/// <summary>One material for each cell of a <see cref="CellField"/>, drawn from a list.</summary>
 public sealed record CellPalette(uint Seed, int CellSize, int Jitter, int Warp,
     IReadOnlyList<TerrainMaterial> Palette, int Rise = 0) : TerrainMaterial
 {

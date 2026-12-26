@@ -2,30 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace PgmStudio.Contracts;
 
-/// <summary>
-/// A footprint drawn as block pixels, in whichever of three encodings is smallest for it. Every one carries
-/// the same bounds, so a caller reads the box first and then whichever arrays are present.
-///
-/// <para><b>Colours by index, and cells by run, because terrain repeats.</b> A board is tens of thousands of
-/// cells drawn from under twenty materials, so the colour goes out once in <see cref="Palette"/> and an index
-/// stands in for it; and a painted footprint emits 0.05 to 0.27 runs per cell, because even a voronoi paints
-/// in patches and the void between islands is one long run. The producer picks whichever is smaller and the
-/// reader decodes all three, so the choice costs nothing and tunes itself.</para>
-///
-/// <para><b>An absent array is absent, not null.</b> The encodings are alternatives rather than optional
-/// extras, so a reader tells them apart by which keys the object has — which is the same test whether it
-/// reads this or the raw JSON.</para>
-/// </summary>
+/// <summary>A footprint drawn as block pixels, in whichever of three encodings is smallest.</summary>
 /// <param name="Xs">With <paramref name="Zs"/>, one entry per painted cell.</param>
 /// <param name="Zs">The other half of the per-cell coordinate pair.</param>
-/// <param name="Colors">A full hex colour per cell — the encoding with no palette, for a read whose cells
-/// carry no repetition worth indexing.</param>
-/// <param name="Palette">The distinct colours, once each, indexed by <paramref name="ColorIdx"/> and by the
-/// values inside <paramref name="Runs"/>.</param>
-/// <param name="ColorIdx">One palette index per cell, parallel to <paramref name="Xs"/>.</param>
-/// <param name="Runs">The bounding box walked row by row as <c>[paletteIndex, length, …]</c>, with
-/// <c>-1</c> for a cell the footprint does not cover.</param>
-/// <param name="MinX">The west edge of the ground it covers, in blocks.</param>
+/// <param name="Colors">A full hex colour per cell, with no colour table.</param>
+/// <param name="Palette">The distinct colours, indexed by <paramref name="ColorIdx"/> and <paramref name="Runs"/>.</param>
+/// <param name="ColorIdx">One colour-table index per cell, parallel to <paramref name="Xs"/>.</param>
+/// <param name="Runs">The box row by row as <c>[colourIndex, length, …]</c>, <c>-1</c> outside.</param>
+/// <param name="MinX">The west edge of the ground, in blocks.</param>
 /// <param name="MinZ">The north edge.</param>
 /// <param name="MaxX">The east edge.</param>
 /// <param name="MaxZ">The south edge.</param>

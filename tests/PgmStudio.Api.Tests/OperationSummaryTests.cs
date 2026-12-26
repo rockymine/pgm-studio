@@ -84,6 +84,34 @@ public sealed class OperationSummaryTests
         await Assert.That(Enum.GetNames<Area>().Where(area => !described.Contains(area)).ToList()).IsEmpty();
     }
 
+    /// <summary>Checks only the names swapped so far; the others are still in use.</summary>
+    [Test]
+    public async Task No_published_description_uses_a_retired_word()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        using var document = JsonDocument.Parse(await client.GetStringAsync("/api/openapi/v1.json"));
+        var found = Descriptions(document.RootElement, "")
+            .SelectMany(entry => Writing.RetiredIn(Writing.Prose(entry.Text.Replace("<objective>", "")))
+                .Where(hit => Swapped.Contains(hit.Name))
+                .Select(hit => $"{entry.Path}: '{hit.Name}', which the glossary calls '{hit.Term}'"))
+            .ToList();
+
+        await Assert.That(found).IsEmpty().Because(string.Join(Environment.NewLine, found));
+    }
+
+    private static readonly HashSet<string> Swapped = new(StringComparer.OrdinalIgnoreCase)
+        { "palette", "objective", "objective marker", "objective clearance", "capture point", "build region", "warning" };
+
+    private static IEnumerable<(string Path, string Text)> Descriptions(JsonElement element, string path) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(member =>
+            member.Name is "description" or "summary" && member.Value.ValueKind == JsonValueKind.String
+                ? [(path, member.Value.GetString()!)]
+                : Descriptions(member.Value, $"{path}/{member.Name}")),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany((item, index) => Descriptions(item, $"{path}/{index}")),
+        _ => [],
+    };
+
     private readonly record struct Operation(string Name, string Summary, IReadOnlyList<string> Tags);
 
     private static async Task<List<Operation>> OperationsAsync()
