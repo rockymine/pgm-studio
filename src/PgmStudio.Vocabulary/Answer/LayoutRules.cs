@@ -186,7 +186,7 @@ public static class LayoutRules
     public const string WoolSpawnRatio = "WL15";
 
     /// <summary>The walking distance from the spawn minus the walking distance to where its team's ground meets the build
-    /// region between the teams differs by more than 116 blocks between two wools of a team.</summary>
+    /// zone between the teams differs by more than 116 blocks between two wools of a team.</summary>
     /// <remarks>Move the <c>rect</c> of one wool's room piece in <c>pieces</c> until the two wools differ by at
     /// most 116 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
@@ -195,7 +195,7 @@ public static class LayoutRules
     /// <summary>The walking distance from a team's farthest wool to where its team's ground meets the build zone
     /// between the teams is more than 1.44 times that from its nearest wool.</summary>
     /// <remarks>Either move the <c>rect</c> of the farthest wool's room piece in <c>pieces</c> closer to the build
-    /// region, or move the nearest one farther from it.</remarks>
+    /// zone, or move the nearest one farther from it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string WoolFrontRatio = "WL17";
 
