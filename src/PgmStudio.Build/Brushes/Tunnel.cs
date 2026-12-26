@@ -87,7 +87,7 @@ internal static class Tunnel
     }
 
     private static double Breathing(CarveSpec spec, double radius, double along) =>
-        radius * (1 + (spec.Wander ?? CarveDefaults.TunnelWander) * ValueNoise.Fractal(along, 0.5, 9, 2, spec.Seed));
+        new Roughness(spec.Wander ?? CarveDefaults.TunnelWander, CarveDefaults.TunnelCell, 2).Moved(radius, along, 0.5, spec.Seed);
 
     private static Shape Profile(CarveSpec spec, Shape floors, double length, double levelRun)
     {

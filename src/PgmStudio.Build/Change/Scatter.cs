@@ -12,6 +12,7 @@ namespace PgmStudio.Build.Change;
 internal static class Scatter
 {
     private const double LumpTurn = 25;
+    private const double LumpCell = 4;
     private const double Jitter = 0.8;
     private static readonly Rectangle Unit = new(0, 0, 1, 1);
 
@@ -28,7 +29,8 @@ internal static class Scatter
         var across = spec.Across ?? ModifierDefaults.LumpsAcross;
         var heights = spec.Heights ?? ModifierDefaults.LumpsHeights;
         var stretch = spec.Stretch ?? ModifierDefaults.LumpsStretch;
-        double jag = spec.Jag ?? ModifierDefaults.LumpsJag, power = spec.Power ?? ModifierDefaults.LumpsPower;
+        var rough = new Roughness(spec.Jag ?? ModifierDefaults.LumpsJag, LumpCell, 2);
+        var power = spec.Power ?? ModifierDefaults.LumpsPower;
 
         var lumps = new List<(MaskArea Outline, Rectangle Reach, double Rise, int Seed)>();
         for (var k = 0; k < count; k++)
@@ -39,7 +41,7 @@ internal static class Scatter
             var radius = Math.Max(0.5, Between(across, Draw(2)) / 2);
             var turn = spec.Angle is { } heading ? heading + LumpTurn * (2 * Draw(4) - 1) : 180 * Draw(4);
             var outline = MaskArea.Of(Shape.Ellipse(x, z, radius, Math.Max(0.5, radius * Between(stretch, Draw(3))), turn));
-            lumps.Add((outline, new Rectangle(x, z, x, z).Grown(radius * (1 + Math.Abs(jag))), Between(heights, Draw(5)), unchecked(spec.Seed + k)));
+            lumps.Add((outline, new Rectangle(x, z, x, z).Grown(radius * (1 + Math.Abs(rough.Share))), Between(heights, Draw(5)), unchecked(spec.Seed + k)));
         }
         if (lumps.Count == 0) return change;
 
@@ -49,7 +51,7 @@ internal static class Scatter
             foreach (var lump in lumps)
             {
                 if (!lump.Reach.Contains(x, z)) continue;
-                var e = lump.Outline.E(x, z) + jag * ValueNoise.Fractal(x, z, 4, 2, lump.Seed);
+                var e = lump.Outline.E(x, z) + rough.At(x, z, lump.Seed);
                 if (e < 1) change[i] += lump.Rise * (1 - Math.Pow(Math.Max(e, 0), power));
             }
         }
