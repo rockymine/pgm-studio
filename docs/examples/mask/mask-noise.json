@@ -1,0 +1,11 @@
+{
+  "summary": "Paint drifts where layered noise is high",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "drifts",
+    "material": { "kind": "solid", "id": 82 },
+    "masks": [
+      { "kind": "noise", "scale": 12, "from": 0.55, "seed": 3 }
+    ]
+  }
+}

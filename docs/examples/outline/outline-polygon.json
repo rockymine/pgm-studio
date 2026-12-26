@@ -1,0 +1,9 @@
+{
+  "summary": "Paint a ring of points",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "plaza",
+    "material": { "kind": "solid", "id": 98 },
+    "outline": { "type": "polygon", "vertices": [[-22, -14], [-4, -10], [-8, 8], [-18, 12]] }
+  }
+}

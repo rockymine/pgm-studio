@@ -1,0 +1,11 @@
+{
+  "summary": "Paint sand within two blocks of water",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "shore",
+    "material": { "kind": "solid", "id": 12 },
+    "masks": [
+      { "kind": "blocks", "blocks": ["water"], "side": "around", "within": 2 }
+    ]
+  }
+}

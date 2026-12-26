@@ -1,0 +1,5 @@
+{
+  "summary": "Bend one edge of a shape outward",
+  "route": "POST /api/map/{slug}/sketch/shapes/{shapeId}/bend",
+  "body": { "edges": [0], "side": "out", "wander": 2.5, "step": 6, "seed": 4 }
+}

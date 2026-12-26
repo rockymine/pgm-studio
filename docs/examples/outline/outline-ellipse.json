@@ -1,0 +1,9 @@
+{
+  "summary": "Paint an ellipse of ground",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "pond-bed",
+    "material": { "kind": "solid", "id": 12 },
+    "outline": { "type": "ellipse", "center_x": -14, "center_z": 0, "radius": 9, "radius_z": 6, "turn": 30 }
+  }
+}

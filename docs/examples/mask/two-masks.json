@@ -1,0 +1,12 @@
+{
+  "summary": "Paint ground that is both steep and high",
+  "shape": "PaintRuleJson",
+  "body": {
+    "id": "high-scree",
+    "material": { "kind": "solid", "id": 4 },
+    "masks": [
+      { "kind": "slope", "from": 20 },
+      { "kind": "height", "from": 10 }
+    ]
+  }
+}
