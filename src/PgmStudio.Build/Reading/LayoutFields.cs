@@ -40,17 +40,17 @@ public static class LayoutFields
             new StatedId(), layout => SketchLayout.Stack(layout).Select((layer, index) =>
                 new FieldPlace<string?>($"layers[{index}].thing", layer.Piece, $"layer '{layer.Id}'", Subject(layer.Id))),
             Ids: layout => PieceIds(layout).ToHashSet(StringComparer.Ordinal)),
-        new FieldRow<SketchLayout, string?>(Layout, "layers[].layout.shapes[].theme", "palette", SketchRules.NamesNothing, Severity.Complaint,
+        new FieldRow<SketchLayout, string?>(Layout, "layers[].layout.shapes[].theme", "theme", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => Shapes(layout).Select(drawn =>
                 new FieldPlace<string?>("themes", drawn.Shape.Theme, drawn.Named, drawn.Subjects)), Ids: Palettes),
-        new FieldRow<SketchLayout, string?>(Layout, "mapTheme", "palette", SketchRules.NamesNothing, Severity.Complaint,
+        new FieldRow<SketchLayout, string?>(Layout, "mapTheme", "theme", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => [new("mapTheme", layout.MapTheme, "the layout's `mapTheme`")], Ids: Palettes),
         .. ModifierFields.Masks,
     ];
 
     /// <summary>What a finished layout has to state at least one of.</summary>
     public static FieldRow<SketchLayout> Finish { get; } =
-        new FieldRow<SketchLayout, object?>(Layout, "themes, modifiers or dressing.props", "palettes, terraform or props",
+        new FieldRow<SketchLayout, object?>(Layout, "themes, modifiers or dressing.props", "themes, terraform or props",
             SketchRules.NoFinish, Severity.Complaint, new AnyValue(),
             layout => [new("themes", layout.Themes is { Count: > 0 } || layout.Modifiers is { Count: > 0 } || Props(layout).Any() ? layout : null, "the layout")],
             MustState: true);

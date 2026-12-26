@@ -111,7 +111,7 @@ public static class Traversability
                   + "rule leaves it"
                 : comps.Count == 0
                     ? "no spawn or goal stands on walkable ground"
-                    : $"{Wording.Count(isolated.Count, "spawn or objective", "spawns or objectives")} cannot be walked to "
+                    : $"{Wording.Count(isolated.Count, "spawn or goal", "spawns or goals")} cannot be walked to "
                       + $"from the rest: {string.Join(", ", isolated.Select(point => $"{point.Kind} {point.Name}"))}";
         var findings = connected ? Findings.None : Findings.Of(new Finding(ExportRules.NotTraversable, message,
             Subjects: [.. isolated.Select(point => point.For is { } team

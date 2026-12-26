@@ -50,7 +50,7 @@ public static class LibraryKinds
 
     public static readonly LibraryKind Themes = new(
         ThemesSlug, "themes", "Themes", "theme", "layers",
-        "palette",
+        "theme",
         Composed: true);
 
     public static readonly LibraryKind Roofs = new(
