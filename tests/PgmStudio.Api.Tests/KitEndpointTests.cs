@@ -54,10 +54,10 @@ public sealed class KitEndpointTests
             assert kit.SolidMaterial(id=12) == {"kind": "solid", "id": 12}
             assert kit.SolidMaterial(id=12, data=None) == {"kind": "solid", "id": 12}, "a None for a number was written"
             try:
-                kit.StrokeProp(style="dashed")
+                kit.FluidProp(form="dashed")
                 raise AssertionError("a word outside the set was accepted")
             except ValueError as refused:
-                assert "solid" in str(refused), str(refused)
+                assert "canal" in str(refused), str(refused)
             print("ok")
             """);
         await Assert.That(run.Exit).IsEqualTo(0).Because(run.Output);

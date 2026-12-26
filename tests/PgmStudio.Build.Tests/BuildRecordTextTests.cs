@@ -54,21 +54,21 @@ public sealed class BuildRecordTextTests
     }
 
     [Test]
-    public async Task A_paint_step_reads_as_its_theme_and_band_and_a_route_as_its_ends_line_and_owned_courses()
+    public async Task A_paint_step_reads_as_its_theme_and_band_and_a_path_as_its_ends_line_and_coloured_blocks()
     {
         var provenance = new WorldProvenance();
         provenance.Paint([(0, 0)], 7, 7, "meadow", "surface");
-        var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
-        provenance.Stroke(lane, [(0, 0), (1, 0), (2, 0)]);
+        var lane = new PieceId(PieceKinds.Path, "lane", 0);
+        provenance.Path(lane, [(0, 0), (1, 0), (2, 0)]);
         provenance.Lay([(0, 0), (1, 0)], 7, 7, lane, StampParts.Paving);
 
         var text = BuildRecordText.Of("board", provenance, new DressingPlacement());
 
         await Assert.That(text.Split('\n').Single(line => line.Contains("meadow"))).Contains("paint:meadow#0 surface");
-        await Assert.That(text).Contains("=== routes: 1 ===");
+        await Assert.That(text).Contains("=== paths: 1 ===");
         var row = text.Split('\n').Last(line => line.Contains("lane"));
         await Assert.That(row).Contains("(0, 0)");
         await Assert.That(row).Contains("(2, 0)");
-        await Assert.That(row.TrimEnd()).EndsWith("3       2");
+        await Assert.That(row.TrimEnd()).EndsWith("3        2");
     }
 }

@@ -67,7 +67,7 @@ public sealed class RouteCrossingTests
     [Test]
     public async Task A_gap_of_two_blocks_is_one_run_rather_than_two()
     {
-        // The stroke's own coverage leaves cells out, and a two-block hole in the paving is not a road that
+        // The path's own masks leave cells out, and a two-block hole in the paving is not a road that
         // stops. A building beside such a hole is not standing across anything.
         var worn = new List<Column>([.. Road(0, 18), .. Road(21, 40)]);
         await Assert.That(RouteCrossing.Crosses(worn, Box(30, -4, 45, 4))).IsFalse();

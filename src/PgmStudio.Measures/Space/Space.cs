@@ -195,7 +195,7 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
         var own = but is { } left ? Record.WholePieceOf(left) : (PieceId?)null;
         return column =>
         {
-            var stack = before.StackAt(column.X, column.Z);
+            var stack = before.StackAndPathsAt(column.X, column.Z);
             foreach (var held in stack)
             {
                 if (OfOwn(Record.WholePieceOf(held.Piece)) || (own != but && OfOwn(Record.Listed(held.Piece)?.Parent))) continue;

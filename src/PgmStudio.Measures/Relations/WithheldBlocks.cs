@@ -32,7 +32,7 @@ internal static class WithheldBlocks
     {
         var missing = Contents.Missing(space.World!, stated);
         if (missing.Count == 0) return [];
-        var laid = space.Record.Steps.Where(step => step.Piece == stated.Piece).SelectMany(step => step.Laid).ToList();
+        var laid = space.Record.Steps.Where(step => step.Piece == stated.Piece).SelectMany(step => step.Laid.Concat(step.Coloured)).ToList();
         return [.. from at in missing
                    where !laid.Any(part => part.Columns.TryGetValue((at.X, at.Z), out var courses) && courses.Contains(at.Y))
                    let held = space.Record.BlockAt(at.X, at.Y, at.Z)

@@ -53,7 +53,7 @@ public static class Images
 
         bool Alike(Column image, CourseSet courses)
         {
-            var stack = space.Record.StackAt(image.X, image.Z);
+            var stack = space.Record.StackAndPathsAt(image.X, image.Z);
             return stack.Any(held => (held.Piece.Kind, held.Piece.Unit) == unit)
                 || courses.Except(Extent.Held(space.Record, image.X, image.Z, held => held.Piece.OfTheGround)).IsEmpty;
         }
@@ -70,7 +70,7 @@ public static class Images
         int FirstWithout(Column column) => Enumerable.Range(1, fold.Order - 1)
             .FirstOrDefault(k => PartsAt(column, subject.Piece).Except(PartsAt(fold.Copies[k - 1].ToMap(column), null)).Any());
 
-        IEnumerable<string?> PartsAt(Column column, PieceId? piece) => space.Record.StackAt(column.X, column.Z)
+        IEnumerable<string?> PartsAt(Column column, PieceId? piece) => space.Record.StackAndPathsAt(column.X, column.Z)
             .Where(held => piece is { } one ? held.Piece == one : held.Piece.Kind == kind).Select(held => held.Part);
     }
 

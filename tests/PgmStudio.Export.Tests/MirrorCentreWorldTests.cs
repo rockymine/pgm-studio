@@ -150,8 +150,8 @@ public sealed class MirrorCentreWorldTests
         """;
 
     private const string QuartzRoad = """
-        { "id": "road", "kind": "stroke", "seed": 3, "points": [[44, 38], [66, 38]], "radius": 1, "style": "solid",
-          "claimsGround": true, "pave": { "kind": "solid", "id": 155, "data": 3 } }
+        { "id": "road", "label": "path", "outline": { "type": "polyline", "vertices": [[44, 38], [66, 38]], "radius": 1 },
+          "material": { "kind": "solid", "id": 155, "data": 3 } }
         """;
 
     private const string PumpkinPond = """
@@ -181,8 +181,9 @@ public sealed class MirrorCentreWorldTests
             {
                 layout.Themes = new() { ["hay"] = JsonSerializer.Deserialize<JsonElement>(HayFloor) };
                 layout.MapTheme = "hay";
+                layout.Paint = [JsonSerializer.Deserialize<SketchPaintRuleJson>(QuartzRoad, SketchLayout.Json)!];
                 var dressing = JsonNode.Parse(layout.Dressing!.Value.GetRawText())!;
-                foreach (var prop in new[] { Furniture, QuartzRoad, PumpkinPond }) dressing["props"]!.AsArray().Add(JsonNode.Parse(prop));
+                foreach (var prop in new[] { Furniture, PumpkinPond }) dressing["props"]!.AsArray().Add(JsonNode.Parse(prop));
                 dressing["styles"]!["furniture"] = JsonNode.Parse(FurnitureStyle);
                 layout.Dressing = JsonSerializer.SerializeToElement(dressing);
             });

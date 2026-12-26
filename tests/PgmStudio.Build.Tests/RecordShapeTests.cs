@@ -89,7 +89,7 @@ public class RecordShapeTests
     [Test]
     public async Task A_line_a_piece_was_drawn_as_survives_the_file()
     {
-        var stroke = new PieceId(PieceKinds.Stroke, "road", 0);
+        var stroke = new PieceId(PieceKinds.Path, "road", 0);
         var line = Shape.Line([[0, 0], [9, 0], [9, 6]], 2);
         var provenance = new WorldProvenance();
         provenance.List(new Piece(stroke, new Placement(new Frame((0, 0)), Height.OnGround), Shape: line));
@@ -107,13 +107,13 @@ public class RecordShapeTests
     [Test]
     public async Task The_pieces_laying_a_part_are_the_listed_ones_a_step_of_which_laid_it()
     {
-        var paved = new PieceId(PieceKinds.Stroke, "paved", 0);
-        var painted = new PieceId(PieceKinds.Stroke, "painted", 0);
+        var paved = new PieceId(PieceKinds.Path, "paved", 0);
+        var painted = new PieceId(PieceKinds.Path, "painted", 0);
         var provenance = new WorldProvenance();
         provenance.Road(paved, [(0, 0), (1, 0)], 4);
-        provenance.Stroke(painted, [(0, 5), (1, 5)]);
+        provenance.Path(painted, [(0, 5), (1, 5)]);
         provenance.Lay(0, 5, 4, 4, painted, "border");
-        provenance.Lay(0, 9, 4, 4, new PieceId(PieceKinds.Stroke, "unlisted", 0), StampParts.Paving);
+        provenance.Lay(0, 9, 4, 4, new PieceId(PieceKinds.Path, "unlisted", 0), StampParts.Paving);
 
         await Assert.That(provenance.PiecesLaying(StampParts.Paving).Select(piece => piece.Id)).IsEquivalentTo(new[] { paved });
     }
@@ -121,7 +121,7 @@ public class RecordShapeTests
     [Test]
     public async Task A_column_is_shaped_by_the_last_ground_step_that_is_not_the_undivided_ground()
     {
-        var hill = new PieceId(PieceKinds.Stroke, "hill", 0);
+        var hill = new PieceId(PieceKinds.Path, "hill", 0);
         var provenance = new WorldProvenance();
         provenance.LayRect(0, 0, 2, 0, 0, 5, new PieceId(PieceKinds.Ground, "ground", 0));
         provenance.AddStep(new BuildStep(BuildStages.Ground, BuildOperations.Lay, hill)
@@ -135,16 +135,16 @@ public class RecordShapeTests
     [Test]
     public async Task An_owner_that_was_not_placed_is_no_piece_of_the_list()
     {
-        var road = new PieceId(PieceKinds.Stroke, "road", 0);
+        var crate = new PieceId(PieceKinds.Object, "crate", 0);
         var provenance = new WorldProvenance();
-        provenance.Lay(0, 0, 4, 4, road);
+        provenance.Lay(0, 0, 4, 4, crate);
         var dir = Path.Combine(Path.GetTempPath(), "record-owner-" + Guid.NewGuid().ToString("N"));
         try
         {
             WorldProvenanceFile.Write(provenance, dir);
             var read = WorldProvenanceFile.TryRead(dir)!;
             await Assert.That(read.Pieces).IsEmpty();
-            await Assert.That(read.TopAt(0, 0)?.Piece).IsEqualTo(road);
+            await Assert.That(read.TopAt(0, 0)?.Piece).IsEqualTo(crate);
         }
         finally { Directory.Delete(dir, recursive: true); }
     }

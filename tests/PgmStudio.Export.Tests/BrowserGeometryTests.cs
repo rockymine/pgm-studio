@@ -104,8 +104,7 @@ public class BrowserGeometryTests
 
         // stroke.js
         ["strokeCenterline"] = ask => Line(Centreline.Of(Points(ask["points"]))),
-        ["strokePath"] = ask => Line(PathOf(ask)),
-        ["strokeRing"] = ask => Line(StrokeLine.Of(PathOf(ask), Number(ask["radius"]), Edge((string?)ask["style"]), Seed(ask["seed"]), Ends((string?)ask["ends"])).Outline),
+        ["strokeRing"] = ask => Line(StrokeLine.Of(Centreline.Of(Points(ask["points"])), Number(ask["radius"]), Edge((string?)ask["style"]), Seed(ask["seed"]), Ends((string?)ask["ends"])).Outline),
         ["valueNoise"] = ask => new JsonArray([.. ask["at"]!.AsArray().Select(at =>
             Rounded(PatternNoise.Value((int)at![0]!, (int)at[1]!, (uint)at[2]!, (int)at[3]!)))]),
 
@@ -198,13 +197,10 @@ public class BrowserGeometryTests
     private static IEnumerable<Column> Inside(JsonObject ask) =>
         Shape.Inside(Points(ask["ring"])).Except((ask["holes"]?.AsArray() ?? []).SelectMany(hole => Shape.Inside(Points(hole))));
 
-    private static List<double[]> PathOf(JsonObject ask) => WanderingLine.Of(
-        Points(ask["points"]), ask["wander"] is { } wander ? Number(wander) : 0, (int?)ask["wanderLength"], Seed(ask["seed"]));
-
     private static StrokeEdge Edge(string? word) =>
         word switch { "rough" => StrokeEdge.Rough, "tapered" => StrokeEdge.Tapered, _ => StrokeEdge.Solid };
 
-    private static LineEnds Ends(string? word) => word == "round" ? LineEnds.Round : LineEnds.Square;
+    private static LineEnds Ends(string? word) => Enum.TryParse<LineEnds>(word, ignoreCase: true, out var ends) ? ends : LineEnds.Square;
 
     private static Dictionary<string, object?> Dict(JsonNode stated) => stated.AsObject().ToDictionary(field => field.Key, field => field.Value switch
     {
@@ -239,16 +235,16 @@ public class BrowserGeometryTests
         return board.ToJsonString();
     }
 
-    // A closed outline is edited as a polygon and an open one as the route of a stroke.
+    // A closed outline is edited as a polygon and an open one as the line of a paint rule.
     private static JsonNode? Edited(JsonObject ask, Func<string, int, GeometryEdit> edit, string at)
     {
         var points = ask["points"]!.DeepClone();
         var layout = (bool)ask["closed"]!
             ? Layout(new JsonArray(new JsonObject { ["id"] = "drawn", ["type"] = "polygon", ["vertices"] = points }), null, null)
-            : new JsonObject { ["dressing"] = new JsonObject { ["props"] = new JsonArray(new JsonObject { ["id"] = "drawn", ["kind"] = "stroke", ["points"] = points }) } }.ToJsonString();
+            : new JsonObject { ["paint"] = new JsonArray(new JsonObject { ["id"] = "drawn", ["outline"] = new JsonObject { ["type"] = "polyline", ["vertices"] = points } }) }.ToJsonString();
         if (edit(layout, (int)ask[at]!).Layout is not { } edited) return null;
         var root = JsonNode.Parse(edited)!;
-        return Line(Points((bool)ask["closed"]! ? root["layers"]![0]!["layout"]!["shapes"]![0]!["vertices"] : root["dressing"]!["props"]![0]!["points"]));
+        return Line(Points((bool)ask["closed"]! ? root["layers"]![0]!["layout"]!["shapes"]![0]!["vertices"] : root["paint"]![0]!["outline"]!["vertices"]));
     }
 
     // ── how an answer is written ─────────────────────────────────────────────────

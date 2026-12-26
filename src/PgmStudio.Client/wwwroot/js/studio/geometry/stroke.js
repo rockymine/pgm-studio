@@ -37,7 +37,7 @@ export function strokeRing(prop) {
   const radius = prop.radius ?? 2;
   if (centerline.length < 2 || radius <= 0) return [];
   // Only the two styles that vary a width change the outline; the rest gate cells inside it.
-  const edge = prop.style === "tapered" || prop.style === "rough" ? prop.style : "solid";
+  const edge = prop.ends === "tapered" ? "tapered" : prop.style === "tapered" || prop.style === "rough" ? prop.style : "solid";
   const seed = prop.seed ?? 0;
 
   const ring = edge === "solid"

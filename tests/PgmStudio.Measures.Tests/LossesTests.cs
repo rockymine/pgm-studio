@@ -9,7 +9,7 @@ public sealed class LossesTests
 {
     private static readonly PieceId Boulder = new(PieceKinds.Boulder, "rock", 0);
     private static readonly PieceId House = new(PieceKinds.House, "mill", 0);
-    private static readonly PieceId Road = new(PieceKinds.Stroke, "road", 0);
+    private static readonly PieceId Deck = new(PieceKinds.Object, "deck", 0);
 
     private static WorldProvenance Standing()
     {
@@ -26,12 +26,12 @@ public sealed class LossesTests
     {
         var record = Standing();
         record.Lay(1, 0, 10, 10, House);
-        record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, Road) { Removed = [new StepPart(null, RecordFixtures.Courses([(2, 0)], 11, 11))] });
+        record.AddStep(new BuildStep(BuildStages.Caves, BuildOperations.Change, Deck) { Removed = [new StepPart(null, RecordFixtures.Courses([(2, 0)], 11, 11))] });
         record.Paint([(3, 0)], 11, 11, "moss");
 
         await Assert.That(Of(record, Boulder)).IsEquivalentTo(new[]
         {
-            (1, 10, 0, House, Taken.Replaced), (2, 11, 0, Road, Taken.Removed),
+            (1, 10, 0, House, Taken.Replaced), (2, 11, 0, Deck, Taken.Removed),
             (3, 11, 0, new PieceId(PieceKinds.Paint, "moss", 0), Taken.Coloured),
         });
     }
@@ -54,10 +54,10 @@ public sealed class LossesTests
         var record = Standing();
         record.Paint([(1, 0)], 10, 10, "moss");
         record.Lay(1, 0, 10, 10, House);
-        record.Lay(1, 0, 10, 10, Road);
+        record.Lay(1, 0, 10, 10, Deck);
 
         await Assert.That(Of(record, Boulder)).IsEquivalentTo([(1, 10, 0, House, Taken.Replaced)]);
-        await Assert.That(Of(record, House)).IsEquivalentTo([(1, 10, 0, Road, Taken.Replaced)]);
+        await Assert.That(Of(record, House)).IsEquivalentTo([(1, 10, 0, Deck, Taken.Replaced)]);
     }
 
     [Test]
@@ -65,7 +65,7 @@ public sealed class LossesTests
     {
         var record = Standing();
         record.Lay(1, 0, 10, 10, House);
-        record.Lay(1, 0, 10, 11, Road);
+        record.Lay(1, 0, 10, 11, Deck);
 
         var alone = Losses.Of(record, new HashSet<PieceId> { Boulder });
 

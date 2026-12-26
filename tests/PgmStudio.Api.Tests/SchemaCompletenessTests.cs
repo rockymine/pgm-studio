@@ -505,7 +505,7 @@ public sealed class SchemaCompletenessTests
         ("GET /api/map/{slug}/transect", "text/plain"),
         ("GET /api/map/{slug}/walk", "text/plain"),
         ("GET /api/map/{slug}/themes/census", "text/plain"),
-        ("GET /api/map/{slug}/stroke", "text/plain"),
+        ("GET /api/map/{slug}/path", "text/plain"),
 
         // The kit a Python caller drives the studio with, written from this document.
         ("GET /api/kit.py", "text/x-python"),

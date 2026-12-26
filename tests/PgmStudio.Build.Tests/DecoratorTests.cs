@@ -49,48 +49,6 @@ public sealed class DecoratorTests
         => new(top, props, keptClear ?? ((_, _) => null), new Fold(symmetry, centreX, centreZ),
                Regions: region is { } drawn ? new Dictionary<string, Columns> { [drawn.Word] = drawn.Ground } : null);
 
-    /// <summary><b>A stroke is turned away by ground somebody drew, and by nothing else.</b> The keep-out mask
-    /// is about things that <em>stand</em> on ground; a stroke stands on nothing, replaces one course of
-    /// finish, and in front of a door it IS the lane the approach is being kept clear for. Held to the whole
-    /// mask a road stops short of every spawn and tapers away as the approach rect crosses it.</summary>
-    [Test]
-    public async Task A_stroke_paves_through_a_door_approach_and_stops_at_a_drawn_structure()
-    {
-        var (world, top) = Plateau();
-        // The mask a spawn at the far end of the plateau builds: its own margin over z 30+, the lane in
-        // front of its door over z 24..29, and a drawn thing — a wall, a stair, a crop bed — at x 30.
-        static KeepOut? Mask(int x, int z) =>
-            x is >= 29 and <= 31 ? KeepOut.Structure
-            : z >= 30 ? KeepOut.Spawn
-            : z >= 24 ? KeepOut.Approach
-            : null;
-
-        var tally = Decorator.Decorate(world, Context(top,
-        [
-            new StrokeProp
-            {
-                Id = "lane", Points = [[20, 4], [20, 34]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            },
-            new StrokeProp
-            {
-                Id = "cross", Points = [[4, 12], [36, 12]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            },
-        ], keptClear: Mask));
-
-        await Assert.That(tally.Declines).IsEmpty();
-        // Through the approach and on into the spawn's own margin: a road that stops in front of a door
-        // leads nowhere, and neither reason is about a block standing on the ground.
-        await Assert.That(world.GetBlock(20, 7, 26).Id).IsEqualTo(Blocks.Gravel);
-        await Assert.That(world.GetBlock(20, 7, 32).Id).IsEqualTo(Blocks.Gravel);
-        // And stopped dead at the drawn structure, which is the one thing `keepClear` exists to protect:
-        // the crossing road paves either side of x 30 and not on it.
-        await Assert.That(world.GetBlock(27, 7, 12).Id).IsEqualTo(Blocks.Gravel);
-        await Assert.That(world.GetBlock(30, 7, 12).Id).IsNotEqualTo(Blocks.Gravel);
-        await Assert.That(world.GetBlock(34, 7, 12).Id).IsEqualTo(Blocks.Gravel);
-    }
-
     private static (string Word, Columns Ground) GoalAt20 => (PlayRegions.Goal, Columns.Of([new Column(20, 20)]));
 
     private static (string Word, Columns Ground) Kept(Func<int, int, bool> holds) =>
@@ -127,27 +85,22 @@ public sealed class DecoratorTests
 
     // ── every whole-prop decline is reported with its reason ───────────────────────────────────────
     [Test]
-    public async Task A_house_stands_over_the_stroke_and_the_paving_still_keeps_a_tree_off_it()
+    public async Task A_house_stands_over_the_road_and_the_paving_still_keeps_a_tree_off_it()
     {
         // The path is laid first and a road is meant to run to a porch or a door, so a house at the END of
         // the pavement wins the ground and the path simply ends at its wall (a house the road carries on past
         // is DR-CROSS, below). The band's claim still holds against the props above the buildings: a trunk in
         // the middle of the route is refused, with the colliding cell named.
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top,
+        var tally = PaintedRoads.Decorate(world, Context(top,
         [
-            new StrokeProp
-            {
-                Id = "p", Points = [[16, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            },
             new HouseProp
             {
                 Id = "h", Wings = [new AuthoredWing([[12, 16], [20, 24]])],
                 Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
             },
             new TreeProp { Id = "t", X = 30, Z = 20, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
-        ]));
+        ]), [PaintedRoads.Road("p", [[16, 20], [35, 20]])]);
 
         await Assert.That(tally.Houses).IsEqualTo(1);
         await Assert.That(tally.Trees).IsEqualTo(0);
@@ -158,35 +111,28 @@ public sealed class DecoratorTests
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
         await Assert.That(drop.Message).Contains("prop off paving fails tree:t");
         await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("prop off paving", (string?)BuildStages.Populate));
-        await Assert.That(drop.Message).Contains("0 blocks from stroke:p at (30, 20), at least 1");
+        await Assert.That(drop.Message).Contains("0 blocks from path:p at (30, 20), at least 1");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);
         await Assert.That(world.GetBlock(6, 7, 20).Id).IsNotEqualTo(Blocks.Gravel);
     }
 
     [Test]
-    public async Task A_route_is_its_line_end_to_end_and_the_record_gives_it_only_the_courses_it_still_paves()
+    public async Task A_path_is_its_line_end_to_end_and_the_record_gives_it_only_the_blocks_it_still_colours()
     {
-        // The same road ending at a house: the courses under the house are the house's, so the stroke owns only
-        // what carries its gravel when the pass ends.
         var (world, top) = Plateau();
         var record = new WorldProvenance();
-        var tally = Decorator.Decorate(world, Context(top,
+        PaintedRoads.Decorate(world, Context(top,
         [
-            new StrokeProp
-            {
-                Id = "p", Points = [[16, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            },
             new HouseProp
             {
                 Id = "h", Wings = [new AuthoredWing([[12, 16], [20, 24]])],
                 Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
             },
-        ]), record);
+        ]), [PaintedRoads.Road("p", [[16, 20], [35, 20]])], record);
 
         var road = record.PiecesLaying(StampParts.Paving).Single();
-        await Assert.That(road.Id).IsEqualTo(new PieceId(PieceKinds.Stroke, "p", 0));
+        await Assert.That(road.Id).IsEqualTo(new PieceId(PieceKinds.Path, "p", 0));
         var line = road.Shape!.Centreline();
         await Assert.That((line[0], line[^1])).IsEqualTo(((16, 20), (35, 20)));
         var paved = record.BlocksOf(road.Id);
@@ -199,21 +145,17 @@ public sealed class DecoratorTests
     public async Task A_house_the_road_runs_past_is_declined_and_paint_is_not_a_road()
     {
         // The same road and a house in the middle of it: what was one way through the board becomes two dead
-        // ends facing a wall, so the whole building is declined (DR-CROSS). The stroke has to be a route — a
+        // ends facing a wall, so the whole building is declined (DR-CROSS). The rule has to be a path — a
         // band laid to change a finish is ground rather than a way, and a house on paint is a house on grass.
         HouseProp Middle() => new()
         {
             Id = "h", Wings = [new AuthoredWing([[14, 16], [22, 24]])],
             Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
         };
-        StrokeProp Band(bool route) => new()
-        {
-            Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = route,
-            Pave = new SolidMaterial(Blocks.Gravel),
-        };
+        PaintRule Band(bool path) => PaintedRoads.Road("p", [[4, 20], [35, 20]], label: path ? PaintLabels.Path : null);
 
         var (paved, pavedTop) = Plateau();
-        var across = Decorator.Decorate(paved, Context(pavedTop, [Band(route: true), Middle()]));
+        var across = PaintedRoads.Decorate(paved, Context(pavedTop, [Middle()]), [Band(path: true)]);
 
         await Assert.That(across.Houses).IsEqualTo(0);
         var drop = across.Declines.Single(finding => finding.SubjectIds.Contains("h"));
@@ -222,7 +164,7 @@ public sealed class DecoratorTests
         await Assert.That(drop.Message).Contains("overlaps road 'p'");
 
         var (painted, paintedTop) = Plateau();
-        var overPaint = Decorator.Decorate(painted, Context(paintedTop, [Band(route: false), Middle()]));
+        var overPaint = PaintedRoads.Decorate(painted, Context(paintedTop, [Middle()]), [Band(path: false)]);
 
         await Assert.That(overPaint.Houses).IsEqualTo(1);
         await Assert.That(overPaint.Declines).IsEmpty();
@@ -231,30 +173,25 @@ public sealed class DecoratorTests
     [Test]
     public async Task Paint_is_planted_over_and_only_a_route_is_kept_clear_of()
     {
-        // The standoff exists to stop a canopy closing over a road. A stroke that is a grass tongue over a
+        // The standoff exists to stop a canopy closing over a road. A rule that lays a grass tongue over a
         // crag is ground rather than a way through, and asking the same distance of it is what leaves a board
         // with nothing plantable: the same geometry, the same brush, one word apart.
-        StrokeProp Band(bool route) => new()
-        {
-            Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = route,
-            Pave = new SolidMaterial(Blocks.Gravel),
-        };
+        PaintRule Band(bool path) => PaintedRoads.Road("p", [[4, 20], [35, 20]], label: path ? PaintLabels.Path : null);
 
         var (painted, paintedTop) = Plateau();
-        var overPaint = Decorator.Decorate(painted, Context(paintedTop,
-            [Band(route: false), new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]));
+        var overPaint = PaintedRoads.Decorate(painted, Context(paintedTop,
+            [new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]), [Band(path: false)]);
         await Assert.That(overPaint.Trees).IsEqualTo(1);
         await Assert.That(overPaint.Declines).IsEmpty();
 
         var (paved, pavedTop) = Plateau();
-        var overRoute = Decorator.Decorate(paved, Context(pavedTop,
-            [Band(route: true), new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]));
+        var overRoute = PaintedRoads.Decorate(paved, Context(pavedTop,
+            [new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]), [Band(path: true)]);
         await Assert.That(overRoute.Trees).IsEqualTo(0);
         await Assert.That(overRoute.Declines.Single(d => d.SubjectIds.Contains("t")).Rule)
             .IsEqualTo(DressingRules.RoadStandoff);
 
-        // Both lay the same ground: paint is not a weaker road, it is the same band without the claim.
-        await Assert.That(overPaint.PathCells).IsEqualTo(overRoute.PathCells);
+        foreach (var world in new[] { painted, paved }) await Assert.That(world.GetBlock(10, 7, 20).Id).IsEqualTo(Blocks.Gravel);
     }
 
     [Test]
@@ -264,19 +201,15 @@ public sealed class DecoratorTests
         // road. The path here paves z 18–21 (radius 2 on the z=20 line), so a trunk at z=23 stands two blocks
         // off the pavement — inside a tree's three-block standoff — and one at z=25 keeps it. A rock is
         // placed at the edge and in the middle: the finished map says how much of the road it leaves.
-        StrokeProp Road() => new()
-        {
-            Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
-            Pave = new SolidMaterial(Blocks.Gravel),
-        };
+        PaintRule[] road = [PaintedRoads.Road("p", [[4, 20], [35, 20]])];
 
         var (near, nearTop) = Plateau();
-        var refused = Decorator.Decorate(near, Context(nearTop,
-            [Road(), new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]));
+        var refused = PaintedRoads.Decorate(near, Context(nearTop,
+            [new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]), road);
         await Assert.That(refused.Trees).IsEqualTo(0);
         var drop = refused.Declines.Single(d => d.SubjectIds.Contains("t"));
         await Assert.That(drop.Rule).IsEqualTo(DressingRules.RoadStandoff);
-        await Assert.That(drop.Message).Contains("2 blocks from stroke:p at (");
+        await Assert.That(drop.Message).Contains("2 blocks from path:p at (");
         // The decline states the move that clears the standoff: the tree's own anchor carried away from the
         // road, on the layout's props by the tree's id, to a cell three or more off the pavement's z 18–21.
         var edit = drop.Suggestions?[0];
@@ -288,18 +221,17 @@ public sealed class DecoratorTests
         await Assert.That(edit.Value.GetProperty("z").GetInt32()).IsGreaterThanOrEqualTo(24);
 
         var (clear, clearTop) = Plateau();
-        var seated = Decorator.Decorate(clear, Context(clearTop,
-            [Road(), new TreeProp { Id = "t", X = 20, Z = 25, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]));
+        var seated = PaintedRoads.Decorate(clear, Context(clearTop,
+            [new TreeProp { Id = "t", X = 20, Z = 25, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } }]), road);
         await Assert.That(seated.Trees).IsEqualTo(1);
         await Assert.That(seated.Declines).IsEmpty();
 
         var (rocky, rockyTop) = Plateau();
-        var rocks = Decorator.Decorate(rocky, Context(rockyTop,
+        var rocks = PaintedRoads.Decorate(rocky, Context(rockyTop,
         [
-            Road(),
             new BoulderProp { Id = "b-edge", X = 10, Z = 23, Seed = 3, Style = new BoulderStyle { Size = 1 } },
             new BoulderProp { Id = "b-middle", X = 28, Z = 20, Seed = 3, Style = new BoulderStyle { Size = 3 } },
-        ]));
+        ]), road);
         await Assert.That(rocks.Boulders).IsEqualTo(2);
         await Assert.That(rocks.Declines).IsEmpty();
     }
@@ -724,20 +656,6 @@ public sealed class DecoratorTests
         await Assert.That(report.Declines.Any(finding => finding.Rule == DressingRules.PropCut)).IsEqualTo(cut);
     }
 
-    /// <summary>Ground a stroke painted is ground: the tree stands and its trunk there is a complaint.</summary>
-    [Test]
-    public async Task A_trunk_in_ground_a_stroke_painted_is_placed_with_a_complaint()
-    {
-        var (world, top) = Sunken(0);
-        var record = new WorldProvenance();
-        Commit.Write(world, record, BuildOperations.Place, new PieceId(PieceKinds.Stroke, "soil", 0), [(null, [new LaidBlock(-1, 10, 0, 3, 0)])]);
-        var report = Decorator.Decorate(world, Context(top,
-            [new TreeProp { Id = "oak", X = -1, Z = 0, Seed = 7, Style = new TreeStyle { Species = "oak", Height = 10 } }]), record);
-
-        await Assert.That(report.Trees).IsEqualTo(1);
-        await Assert.That(report.Declines.Count(finding => finding is { Name: "trunk over the ground", Severity: Severity.Complaint })).IsEqualTo(1);
-    }
-
     /// <summary>The foot may stand in ground that rises a course under it.</summary>
     [Test]
     [Arguments(1, 0)]
@@ -876,59 +794,12 @@ public sealed class DecoratorTests
         // The distinction the phase is built on: terrain is the draw phase's, a finish is dressing's. A path
         // that added a cell would lift itself into a kerb and would belong in the other phase.
         var (world, top) = Plateau();
-        var tally = Decorator.Decorate(world, Context(top, [new StrokeProp
-        {
-            Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5,
-            Pave = new SolidMaterial(Blocks.Gravel),
-        }]));
+        var tally = PaintedRoads.Decorate(world, Context(top, []), [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);
 
         await Assert.That(tally.PathCells).IsGreaterThan(60);
         await Assert.That(Placed(world, top.Keys, 8, 40)).IsEmpty();          // nothing above the surface
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.Gravel);
-        await Assert.That(world.GetBlock(20, 7, 30).Id).IsEqualTo(Blocks.Grass);   // clear of the stroke
-    }
-
-    [Test]
-    public async Task The_style_is_what_separates_a_road_from_a_trail_from_stones()
-    {
-        // Three gates on one distance field. Solid paves its whole band; worn thins it; stones leave the gaps
-        // that make them stones — which is exactly what a single closed outline could not express.
-        int Paved(StrokeStyle style, double coverage = 0.7)
-        {
-            var (world, top) = Plateau();
-            return Decorator.Decorate(world, Context(top, [new StrokeProp
-            {
-                Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Style = style, Coverage = coverage, Seed = 5,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            }])).PathCells;
-        }
-
-        var solid = Paved(StrokeStyle.Solid);
-        await Assert.That(Paved(StrokeStyle.Worn, 0.5)).IsLessThan(solid);
-        await Assert.That(Paved(StrokeStyle.Stones)).IsLessThan(solid);
-        await Assert.That(Paved(StrokeStyle.Stones)).IsGreaterThan(0);
-        await Assert.That(Paved(StrokeStyle.Tapered)).IsLessThan(solid);       // thin at both ends
-    }
-
-    [Test]
-    public async Task A_patterned_pave_spends_every_material_it_was_given()
-    {
-        // The paving is a terrain material, resolved cell by cell — so a cobbled road is a cell pattern at a
-        // small patch size rather than a mode of the stroke, and every material in it reaches the ground.
-        var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new StrokeProp
-        {
-            Id = "p", Points = [[4, 20], [35, 20]], Radius = 3, Seed = 5,
-            Pave = new CellPalette(5, 3, 100, 0,
-            [
-                new SolidMaterial(Blocks.Cobblestone), new SolidMaterial(Blocks.Gravel), new SolidMaterial(Blocks.Stone),
-            ]),
-        }]));
-
-        var paved = top.Keys.Select(cell => world.GetBlock(cell.X, 7, cell.Z).Id).ToHashSet();
-        await Assert.That(paved).Contains(Blocks.Cobblestone);
-        await Assert.That(paved).Contains(Blocks.Gravel);
-        await Assert.That(paved).Contains(Blocks.Stone);
+        await Assert.That(world.GetBlock(20, 7, 30).Id).IsEqualTo(Blocks.Grass);   // clear of the path
     }
 
     [Test]
@@ -940,13 +811,10 @@ public sealed class DecoratorTests
     {
         var (world, top) = Plateau();
         world.SetBlock(20, 7, 20, standing);
-        var record = new WorldProvenance();
+        var record = new WorldProvenance().Grounded(top);
         record.LayRect(20, 20, 20, 20, 7, 7, new PieceId(kind, "m", 0));
 
-        Decorator.Decorate(world, Context(top, [new StrokeProp
-        {
-            Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel),
-        }]), record);
+        Decorator.Decorate(world, Context(top, []), record, [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(left);
         await Assert.That(world.GetBlock(21, 7, 20).Id).IsEqualTo(Blocks.Gravel);
@@ -955,13 +823,11 @@ public sealed class DecoratorTests
     [Test]
     public async Task Nothing_grows_through_a_road()
     {
-        // The one ordering rule the pass has: paths go down first and their cells become bare ground.
         var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top,
+        PaintedRoads.Decorate(world, Context(top,
         [
-            new StrokeProp { Id = "p", Points = [[4, 20], [35, 20]], Radius = 3, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel) },
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(Coverage: 1.0), Seed = 7 },
-        ]));
+        ]), [PaintedRoads.Road("p", [[4, 20], [35, 20]], radius: 3)]);
 
         var overRoad = Placed(world, [(20, 20), (18, 20), (24, 20)], 8, 10).ToList();
         await Assert.That(overRoad).IsEmpty();
@@ -2581,22 +2447,6 @@ public sealed class DecoratorTests
     }
 
     [Test]
-    public async Task A_path_is_mirrored_as_a_whole_route_rather_than_cell_by_cell()
-    {
-        var (world, top) = Plateau(80, from: -40);
-        var tally = Decorator.Decorate(world, Context(top, [new StrokeProp
-        {
-            Id = "p", Points = [[6, 6], [20, 14], [30, 8]], Radius = 2, Seed = 5,
-            Pave = new SolidMaterial(Blocks.Gravel),
-        }], symmetry: FoldMode.Rot180));
-
-        await Assert.That(tally.PathCells).IsGreaterThan(80);
-        var paved = top.Keys.Where(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.Gravel).ToHashSet();
-        var unmirrored = paved.Count(cell => !paved.Contains((-cell.X - 1, -cell.Z - 1)));
-        await Assert.That(unmirrored).IsEqualTo(0);
-    }
-
-    [Test]
     public async Task Without_symmetry_a_prop_is_placed_once()
     {
         var (world, top) = Plateau(80, from: -40);
@@ -2656,7 +2506,6 @@ public sealed class DecoratorTests
     {
         PlacedProp[] props =
         [
-            new StrokeProp { Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Style = StrokeStyle.Worn, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel) },
             new TreeProp { Id = "t", X = 12, Z = 12, Seed = 5 },
             new BoulderProp { Id = "b", X = 28, Z = 28, Seed = 3 },
             new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = AreaOver(40) }, Spec = new FloraSpec(), Seed = 7 },
@@ -2665,8 +2514,8 @@ public sealed class DecoratorTests
         var first = Plateau();
         var again = Plateau();
         var (oneRecord, twoRecord) = (new WorldProvenance(), new WorldProvenance());
-        var one = Decorator.Decorate(first.World, Context(first.SurfaceTop, props), oneRecord);
-        var two = Decorator.Decorate(again.World, Context(again.SurfaceTop, props), twoRecord);
+        var one = PaintedRoads.Decorate(first.World, Context(first.SurfaceTop, props), [PaintedRoads.Road("p", [[4, 20], [35, 20]])], oneRecord);
+        var two = PaintedRoads.Decorate(again.World, Context(again.SurfaceTop, props), [PaintedRoads.Road("p", [[4, 20], [35, 20]])], twoRecord);
 
         // The counts, then the claims by value — the report holds lists now, and a record comparison over
         // those is reference equality, which would pass for two runs that agreed about nothing.
@@ -2676,8 +2525,8 @@ public sealed class DecoratorTests
             .IsEquivalentTo(two.WholeStamps.SelectMany(stamp => stamp.Blocks), TUnit.Assertions.Enums.CollectionOrdering.Matching);
         await Assert.That(one.TreeOutlines.SelectMany(tree => tree.Blocks))
             .IsEquivalentTo(two.TreeOutlines.SelectMany(tree => tree.Blocks));
-        await Assert.That(oneRecord.BlocksOf(new PieceId(PieceKinds.Stroke, "p", 0)))
-            .IsEquivalentTo(twoRecord.BlocksOf(new PieceId(PieceKinds.Stroke, "p", 0)));
+        await Assert.That(oneRecord.BlocksOf(new PieceId(PieceKinds.Path, "p", 0)))
+            .IsEquivalentTo(twoRecord.BlocksOf(new PieceId(PieceKinds.Path, "p", 0)));
         await Assert.That(one.Placements.Select(claim => (claim.Piece, claim.Cells.Count)))
             .IsEquivalentTo(two.Placements.Select(claim => (claim.Piece, claim.Cells.Count)));
         await Assert.That(one.Placements.SelectMany(claim => claim.Cells))
@@ -2689,14 +2538,12 @@ public sealed class DecoratorTests
     [Test]
     public async Task Every_kind_of_prop_round_trips_through_its_json()
     {
-        // One list holds four different shapes of thing, so the discriminator is what makes the wire format
+        // One list holds different shapes of thing, so the discriminator is what makes the wire format
         // readable at all — and a prop that lost its kind on the way back would be silently dropped.
         var doc = new DressingDoc
         {
             Props =
             [
-                new StrokeProp { Id = "p", Points = [[1, 2], [3, 4]], Radius = 4, Style = StrokeStyle.Rough, Seed = 5,
-                               Pave = new CellPalette(5, 3, 100, 0, [new SolidMaterial(4), new SolidMaterial(13)]) },
                 new TreeProp { Id = "t", X = 5, Z = 6, Seed = 9, Style = new TreeStyle { Species = "birch", Height = 22 } },
                 new BoulderProp { Id = "b", X = 7, Z = 8, Seed = 11, Style = new BoulderStyle { Form = BoulderForm.Cairn, Size = 4 } },
                 new FloraProp { Id = "f", Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [8, 0], [8, 8]] }, Spec = new FloraSpec(Coverage: 0.9), Seed = 13 },
@@ -2707,11 +2554,9 @@ public sealed class DecoratorTests
 
         await Assert.That(back.Props.Select(prop => prop.GetType().Name))
             .IsEquivalentTo(doc.Props.Select(prop => prop.GetType().Name));
-        await Assert.That(((StrokeProp)back.Props[0]).Style).IsEqualTo(StrokeStyle.Rough);
-        await Assert.That(((StrokeProp)back.Props[0]).Pave).IsEqualTo(((StrokeProp)doc.Props[0]).Pave);
-        await Assert.That(((TreeProp)back.Props[1]).Style.Species).IsEqualTo("birch");
-        await Assert.That(((BoulderProp)back.Props[2]).Style.Form).IsEqualTo(BoulderForm.Cairn);
-        await Assert.That(((FloraProp)back.Props[3]).Spec.Coverage).IsEqualTo(0.9);
+        await Assert.That(((TreeProp)back.Props[0]).Style.Species).IsEqualTo("birch");
+        await Assert.That(((BoulderProp)back.Props[1]).Style.Form).IsEqualTo(BoulderForm.Cairn);
+        await Assert.That(((FloraProp)back.Props[2]).Spec.Coverage).IsEqualTo(0.9);
     }
 
     // ── a path and a rock are finished with a material, like everything else ──────────────────────────
@@ -2762,26 +2607,6 @@ public sealed class DecoratorTests
         var prop = (BoulderProp)DressingJson.DeserializeProp(
             "{\"kind\":\"boulder\",\"id\":\"b\",\"x\":1,\"z\":2,\"blockId\":4,\"blockData\":3}")!;
         await Assert.That(prop.Style.Rock).IsEqualTo((TerrainMaterial)new SolidMaterial(4, 3));
-    }
-
-    /// <summary>A cobbled stroke stored its blocks and a style that tiled them over a jittered grid. The style
-    /// is gone — the tiling is what the cell pattern does — so the stored one becomes that pattern, over the
-    /// same grid it was already tiled by, and its style falls back to the band it always paved.</summary>
-    [Test]
-    public async Task A_cobbled_stroke_written_before_the_pave_material_keeps_its_tiling()
-    {
-        var prop = (StrokeProp)DressingJson.DeserializeProp(
-            "{\"kind\":\"stroke\",\"id\":\"p\",\"seed\":5,\"style\":\"cobble\","
-            + "\"blocks\":[{\"id\":4,\"data\":0},{\"id\":13,\"data\":0}]}")!;
-
-        await Assert.That(prop.Style).IsEqualTo(StrokeStyle.Solid);
-        await Assert.That(prop.Pave).IsEqualTo((TerrainMaterial)new CellPalette(34, 3, 100, 0,
-            [new SolidMaterial(4), new SolidMaterial(13)]));
-
-        // A stroke of any other style spent only its first block, so that is the solid it becomes.
-        var plain = (StrokeProp)DressingJson.DeserializeProp(
-            "{\"kind\":\"stroke\",\"id\":\"p\",\"seed\":5,\"blocks\":[{\"id\":13,\"data\":0}]}")!;
-        await Assert.That(plain.Pave).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
     }
 
     // The part of one column standing above the plateau's surface, bottom-up — the half of a boulder that is
@@ -2965,11 +2790,6 @@ public sealed class DecoratorTests
                 Id = "h", Wings = [new AuthoredWing([[12, 12], [20, 20]])],
                 Style = new HouseStyle { Doorway = new Doorway { Door = DoorMaterial.Air } },
             },
-            new StrokeProp
-            {
-                Id = "p", Points = [[4, 48], [55, 48]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            },
             new FluidProp
             {
                 Id = "w", Points = [[4, 54], [50, 54]], Radius = 3, Depth = 2, Seed = 5, Shore = 0,
@@ -2981,7 +2801,7 @@ public sealed class DecoratorTests
         var orders = tally.Placements
             .Select(claim => ReaderTable.PlaceOfProp(claim.Piece.Kind)!.Value).ToList();
 
-        await Assert.That(orders.Distinct().Count()).IsEqualTo(6)
+        await Assert.That(orders.Distinct().Count()).IsEqualTo(5)
             .Because("every kind has to land for the order between them to be pinned at all");
         for (var i = 1; i < orders.Count; i++)
             await Assert.That(orders[i]).IsGreaterThanOrEqualTo(orders[i - 1])

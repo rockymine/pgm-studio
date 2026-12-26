@@ -94,16 +94,10 @@ public sealed class TreeOnBareGroundTests
     public async Task A_tree_that_did_not_land_is_not_asked_what_it_stands_on()
     {
         var (world, top) = Ground(Blocks.Stone);
-        // The stroke claims the ground first, and a tree placing later meets that claim.
-        var placed = Decorator.Decorate(world, Context(top,
+        var placed = PaintedRoads.Decorate(world, Context(top,
         [
-            new StrokeProp
-            {
-                Id = "road", Points = [[10, 20], [30, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new SolidMaterial(Blocks.Gravel),
-            },
             Oak("rowan", 20, 20),
-        ]));
+        ]), [PaintedRoads.Road("road", [[10, 20], [30, 20]])]);
 
         await Assert.That(placed.Trees).IsEqualTo(0);
         await Assert.That(Root(placed)).IsNull();

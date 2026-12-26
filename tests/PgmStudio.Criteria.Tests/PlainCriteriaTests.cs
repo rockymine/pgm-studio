@@ -255,7 +255,7 @@ public sealed class PlainCriteriaTests
     [Test]
     public async Task A_road_ends_at_a_house_a_road_a_cave_mouth_or_the_void()
     {
-        var (good, joins, bad) = (new PieceId(PieceKinds.Stroke, "good", 0), new PieceId(PieceKinds.Stroke, "joins", 0), new PieceId(PieceKinds.Stroke, "bad", 0));
+        var (good, joins, bad) = (new PieceId(PieceKinds.Path, "good", 0), new PieceId(PieceKinds.Path, "joins", 0), new PieceId(PieceKinds.Path, "bad", 0));
         var record = Field(top: 8);
         record.LayRect(0, 0, 4, 4, 9, 12, new PieceId(PieceKinds.House, "h", 0));
         record.LayRect(-10, 0, -10, 0, 9, 12, Wall);
@@ -282,7 +282,7 @@ public sealed class PlainCriteriaTests
     [Arguments(PieceKinds.Object, "wall", 3, 0, 20)]
     public async Task The_paving_of_a_road_touches_a_pad_or_the_door_of_a_recipe(string kind, string part, int x, int z, int gap)
     {
-        var (road, place) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(kind, "p", 0));
+        var (road, place) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(kind, "p", 0));
         var record = Field(top: 8);
         record.LayRect(-2, -2, 2, 2, 8, 9, place, part);
         record.Road(road, [(40, 5), (x, z)], 8);
@@ -304,7 +304,7 @@ public sealed class PlainCriteriaTests
         var spawn = new SpawnIntent { Team = "red", Point = new Pt(0.5, 10, 0.5), Protection = [(Rectangle)ColumnRect.FromSize(-4, -4, 9, 9)] };
         var intent = new MapIntent { Spawns = [spawn] }.Played();
         var room = intent.Spawns[0].Stamp.For(PieceKinds.House);
-        var (road, pad) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.SpawnPoint, room.Unit, room.Image));
+        var (road, pad) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.SpawnPoint, room.Unit, room.Image));
         var record = Field(top: 8);
         record.List(new Piece(room, new Placement(new Frame(new Column(0, 0)), Height.OnGround), Use: PieceKinds.Spawn));
         record.List(new Piece(pad, new Placement(new Frame(new Column(0, 0)), Height.OnGround), room));
@@ -324,11 +324,11 @@ public sealed class PlainCriteriaTests
     [Arguments(14, 39, false)]
     public async Task A_road_meets_the_band_of_another_and_the_edge_of_the_land(int from, int to, bool holds)
     {
-        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var (road, other) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Path, "other", 0));
         var record = Field(top: 8);
-        record.Stroke(other, [(12, -20), (12, 40)]);
+        record.Path(other, [(12, -20), (12, 40)]);
         record.LayRect(11, -20, 13, 40, 8, 8, other, StampParts.Paving);
-        record.Stroke(road, [(from, 5), (to, 5)]);
+        record.Path(road, [(from, 5), (to, 5)]);
         record.LayRect(from, 4, to, 6, 8, 8, road, StampParts.Paving);
 
         await Fails(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), PathCriteria.RoadEndsAtPlace, holds ? [] : [road]);
@@ -340,11 +340,11 @@ public sealed class PlainCriteriaTests
     [Arguments(4, false)]
     public async Task A_road_meets_another_by_half_its_width_and_not_by_a_corner(int lastRow, bool holds)
     {
-        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var (road, other) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Path, "other", 0));
         var record = Field(top: 8);
-        record.Stroke(other, [(12, -40), (12, lastRow)]);
+        record.Path(other, [(12, -40), (12, lastRow)]);
         record.LayRect(11, -40, 13, lastRow, 8, 8, other, StampParts.Paving);
-        record.Stroke(road, [(14, 5), (40, 5)]);
+        record.Path(road, [(14, 5), (40, 5)]);
         record.LayRect(14, 4, 40, 6, 8, 8, road, StampParts.Paving);
 
         var ends = EndsOfLine.Of(new Space(record, new VoxelWorld(), Surface: Ground(_ => 9)), new Subject(road), PathCriteria.RoadEndsAtPlace.Against!)!;
@@ -357,9 +357,9 @@ public sealed class PlainCriteriaTests
     [Arguments(60, false)]
     public async Task The_void_ends_a_road_where_a_build_zone_begins_and_nowhere_else(int zoneFrom, bool holds)
     {
-        var road = new PieceId(PieceKinds.Stroke, "road", 0);
+        var road = new PieceId(PieceKinds.Path, "road", 0);
         var record = Field(top: 8);
-        record.Stroke(road, [(20, 5), (40, 5)]);
+        record.Path(road, [(20, 5), (40, 5)]);
         record.LayRect(20, 4, 40, 6, 8, 8, road, StampParts.Paving);
         var intent = new MapIntent { Build = new BuildIntent { Mode = BuildModes.Void, Areas = [PieceArea.Rectangle(zoneFrom, 0, zoneFrom + 10, 10)] } };
 
@@ -371,11 +371,11 @@ public sealed class PlainCriteriaTests
     [Test]
     public async Task A_sliver_of_a_road_at_its_end_is_held_to_the_width_of_the_whole_road()
     {
-        var (road, other) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Stroke, "other", 0));
+        var (road, other) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Path, "other", 0));
         var record = Field(top: 8);
-        record.Stroke(other, [(12, -40), (12, 5)]);
+        record.Path(other, [(12, -40), (12, 5)]);
         record.LayRect(11, -40, 13, 5, 8, 8, other, StampParts.Paving);
-        record.Stroke(road, [(14, 5), (40, 5)]);
+        record.Path(road, [(14, 5), (40, 5)]);
         record.LayRect(18, 3, 40, 7, 8, 8, road, StampParts.Paving);
         record.LayRect(14, 5, 17, 5, 8, 8, road, StampParts.Paving);
 

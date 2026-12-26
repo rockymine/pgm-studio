@@ -26,7 +26,7 @@ public sealed class MovesTests
 
     private static Space Road(Space space, int z)
     {
-        space.Record.Road(new PieceId(PieceKinds.Stroke, "lane" + z, 0), [.. Enumerable.Range(-60, 121).Select(x => (x, z))], 9);
+        space.Record.Road(new PieceId(PieceKinds.Path, "lane" + z, 0), [.. Enumerable.Range(-60, 121).Select(x => (x, z))], 9);
         return space;
     }
 

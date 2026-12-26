@@ -93,7 +93,7 @@ public sealed class HandoverTests
     public async Task A_prop_drawn_by_hand_loses_the_bend_and_the_point_edits_made_to_it(string id, string drawn, string field)
     {
         var before = Edited(Layout, root => root["dressing"]!["props"]!.AsArray()
-            .Add(JsonNode.Parse($$"""{"kind":"stroke","id":"{{id}}","seed":1,{{drawn}}}""")));
+            .Add(JsonNode.Parse($$"""{"kind":"fluid","id":"{{id}}","seed":1,{{drawn}}}""")));
         IReadOnlyList<DocumentEdit> Handed(Action<JsonNode> edit)
         {
             var after = Edited(before, root => edit(root["dressing"]!["props"]![1]!));

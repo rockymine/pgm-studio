@@ -227,17 +227,13 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task The_section_crops_to_what_is_there_so_a_path_and_a_tree_read_at_the_same_scale()
+    public async Task The_section_crops_to_what_is_there_so_a_boulder_and_a_tree_read_at_the_same_scale()
     {
-        // A fixed sky would draw a path as one grey line under forty courses of nothing.
-        var path = DressingPreview.Views(new StrokeProp
-        {
-            Points = [[0, 20], [40, 20]], Radius = 3, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel),
-        }, TerrainTheme.Default);
+        // A fixed sky would draw a boulder as one grey speck under forty courses of nothing.
+        var boulder = DressingPreview.Views(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
         var tree = DressingPreview.Views(new TreeProp { Seed = 5, Style = new TreeStyle { Species = "spruce", Height = 24 } }, TerrainTheme.Default);
 
-        await Assert.That(path.Counts.PathCells).IsGreaterThan(50);
-        await Assert.That(Height(tree.Section)).IsGreaterThan(Height(path.Section));
+        await Assert.That(Height(tree.Section)).IsGreaterThan(Height(boulder.Section));
     }
 
     [Test]
@@ -313,17 +309,13 @@ public sealed class DressingPreviewTests
     {
         // The cards are the real algorithm at card size, so a picker can never promise a look the export does
         // not produce — which is only true if every option actually draws something.
-        var styles = DressingPreview.StrokeStyleCards(
-            new StrokeProp { Radius = 3, Seed = 5, Pave = new SolidMaterial(Blocks.Gravel) }, TerrainTheme.Default);
         var forms = DressingPreview.BoulderFormCards(new BoulderProp { Seed = 3, Style = new BoulderStyle { Size = 3 } }, TerrainTheme.Default);
         var species = DressingPreview.SpeciesCards(TerrainTheme.Default);
 
-        await Assert.That(styles.Select(card => card.Key))
-            .IsEquivalentTo(Enum.GetValues<StrokeStyle>().Select(style => style.ToString().ToLowerInvariant()));
         await Assert.That(forms.Select(card => card.Key)).IsEquivalentTo(PgmStudio.Vocabulary.BoulderForms.All);
         await Assert.That(species.Select(card => card.Key)).IsEquivalentTo(DressingPalette.Species.Select(row => row.Name));
 
-        foreach (var card in styles.Concat(forms).Concat(species))
+        foreach (var card in forms.Concat(species))
         {
             await Assert.That(card.Svg).Contains("<rect");
             await Assert.That(card.Label).IsNotEmpty();
@@ -331,14 +323,14 @@ public sealed class DressingPreviewTests
     }
 
     // ── the claims raster ───────────────────────────────────────────────────────────────────
-    // A flat board wide enough to carry a stroke off to one side and a goal well clear of it, so the two
+    // A flat board wide enough to carry a path off to one side and a goal well clear of it, so the two
     // classes never overlap and each can be read in isolation.
     private const string ClaimsBoard = """
         {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
             {"id":"a","type":"rectangle","operation":"add","min_x":-60,"max_x":60,"min_z":-60,"max_z":60,"height":10}],
           "groups":[{"id":"i1","name":"Ground","mirrors":false,"shapeIds":["a"]}]} }],
-         "dressing":{"props":[
-            {"kind":"stroke","id":"p1","points":[[-40,0],[40,0]],"radius":2,"seed":5}]}}
+         "paint":[{"id":"p1","label":"path","outline":{"type":"polyline","vertices":[[-40,0],[40,0]],"radius":2},
+                   "material":{"kind":"solid","id":13}}]}
         """;
 
     private static async Task<string> MapAsync(HttpClient client)
@@ -400,17 +392,17 @@ public sealed class DressingPreviewTests
     }
 
     [Test]
-    public async Task A_strokes_own_covered_cells_read_as_route_on_the_raster()
+    public async Task A_paths_own_covered_cells_read_as_route_on_the_raster()
     {
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
 
         var body = await (await PostDressingAsync(client, slug)).Content.ReadFromJsonAsync<JsonElement>();
         var claims = body.GetProperty("claims");
-        var stroke = body.GetProperty("props").EnumerateArray()
-            .First(prop => prop.GetProperty("kind").GetString() == "stroke");
+        var path = body.GetProperty("props").EnumerateArray()
+            .First(prop => prop.GetProperty("kind").GetString() == "path");
 
-        foreach (var cell in stroke.GetProperty("covered").EnumerateArray())
+        foreach (var cell in path.GetProperty("covered").EnumerateArray())
             await Assert.That(At(claims, cell.GetProperty("x").GetInt32(), cell.GetProperty("z").GetInt32()))
                 .IsEqualTo('2');
     }
@@ -471,7 +463,7 @@ public sealed class DressingPreviewTests
     [Test]
     public async Task The_seat_read_answers_where_a_prop_of_its_kind_and_footprint_may_stand()
     {
-        // The board carries one stroke along z=0. A boulder may stand on it and a tree keeps its distance.
+        // The board carries one path along z=0. A boulder may stand on it and a tree keeps its distance.
         using var client = ApiTestFactory.Shared.CreateClient();
         var slug = await MapAsync(client);
 

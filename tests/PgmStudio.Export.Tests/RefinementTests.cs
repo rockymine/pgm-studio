@@ -201,13 +201,13 @@ public sealed class RefinementTests
     {
         var refined = Apply("""
             {"addShapes":[{"id":"ridge","type":"polyline","operation":"add","height":14,"radius":3,"vertices":[[0,20],[40,20]]}],
-             "dressing":{"props":[{"kind":"stroke","id":"lane","points":[[0,20],[40,20]]}]},
+             "paint":[{"id":"lane","outline":{"type":"polyline","vertices":[[0,20],[40,20]],"radius":2},"material":{"kind":"solid","id":13}}],
              "bend":{"ID":{"wander":3,"step":10,"seed":5}}}
             """.Replace("ID", id));
 
         await Assert.That(refined.Findings.Count).IsEqualTo(0);
         var drawn = id == "lane"
-            ? JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["points"]!.AsArray()
+            ? JsonNode.Parse(refined.LayoutJson)!["paint"]![0]!["outline"]!["vertices"]!.AsArray()
             : Shape(refined, id)["vertices"]!.AsArray();
         var line = drawn.Select(point => (X: point![0]!.GetValue<double>(), Z: point[1]!.GetValue<double>())).ToList();
         await Assert.That(line[0]).IsEqualTo((0.0, 20.0));
@@ -238,11 +238,11 @@ public sealed class RefinementTests
     public async Task A_bend_of_a_line_that_states_what_no_line_takes_is_a_complaint(string bend, string named)
     {
         var refined = Apply("""
-            {"dressing":{"props":[{"kind":"stroke","id":"lane","points":[[0,20],[40,20]]}]},"bend":{"lane":BEND}}
+            {"paint":[{"id":"lane","outline":{"type":"polyline","vertices":[[0,20],[40,20]],"radius":2},"material":{"kind":"solid","id":13}}],"bend":{"lane":BEND}}
             """.Replace("BEND", bend));
 
         await Assert.That(refined.Findings.Single().Message).Contains($"`{named}`");
-        await Assert.That(JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["points"]!.AsArray().Count).IsEqualTo(2);
+        await Assert.That(JsonNode.Parse(refined.LayoutJson)!["paint"]![0]!["outline"]!["vertices"]!.AsArray().Count).IsEqualTo(2);
     }
 
     [Test]
@@ -263,15 +263,15 @@ public sealed class RefinementTests
     }
 
     [Test]
-    public async Task A_point_edit_reaches_a_prop_by_its_id_as_it_reaches_a_shape()
+    public async Task A_point_edit_reaches_a_paint_rule_by_its_id_as_it_reaches_a_shape()
     {
         var refined = Apply("""
-            {"dressing":{"props":[{"kind":"stroke","id":"lane","points":[[0,0],[20,0]]}]},
+            {"paint":[{"id":"lane","outline":{"type":"polyline","vertices":[[0,0],[20,0]],"radius":2},"material":{"kind":"solid","id":13}}],
              "editShapes":{"lane":[{"after":0},{"index":2,"x":20,"z":8}]}}
             """);
 
         await Assert.That(refined.Findings.Count).IsEqualTo(0);
-        var points = JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["points"]!.AsArray()
+        var points = JsonNode.Parse(refined.LayoutJson)!["paint"]![0]!["outline"]!["vertices"]!.AsArray()
             .Select(point => $"{point![0]},{point[1]}").ToList();
         await Assert.That(points).IsEquivalentTo(new[] { "0,0", "10,0", "20,8" });
     }

@@ -53,8 +53,10 @@ public sealed class RoomObjectWorldTests
         return layout.ToJson();
     }
 
-    private static MapExportResult Export(TestBoard board, params PlacedProp[] props) =>
-        MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Room Object", ["version"] = "1.0.0" }, LayoutOf(board, props), board.Intent(), overrideRefusals: true);
+    private static MapExportResult Export(TestBoard board, params PlacedProp[] props) => Export(board, LayoutOf(board, props));
+
+    private static MapExportResult Export(TestBoard board, string layout) =>
+        MapExport.BuildAndWrite(new Dictionary<string, object?> { ["name"] = "Room Object", ["version"] = "1.0.0" }, layout, board.Intent(), overrideRefusals: true);
 
     private static RecipeProp Hall(RecipeStyle? style = null, string? room = Spawn, bool? mirrors = null) =>
         new() { Id = "hall", X = 15, Z = -27, Room = room, Mirrors = mirrors, Style = style ?? Hut() };
@@ -122,10 +124,15 @@ public sealed class RoomObjectWorldTests
     [Test]
     public async Task A_road_that_ends_at_the_ground_of_the_room_and_short_of_the_object_is_reported()
     {
-        var road = new StrokeProp { Id = "road", Points = [[15.5, -16.5], [15.5, -5.5]], Radius = 1, ClaimsGround = true };
+        IEnumerable<string> Ending(double from)
+        {
+            var layout = JsonSerializer.Deserialize<SketchLayout>(LayoutOf(Board(Open), Hall()), SketchLayout.Json)!;
+            layout.Paint = [PathFixtures.Road([15.5, from], [15.5, -5.5], radius: 1)];
+            return Failed(Export(Board(Open), layout.ToJson()), "road");
+        }
 
-        await Assert.That(Failed(Export(Board(Open), Hall(), road), "road")).Contains(PathCriteria.RoadEndsAtPlace.Name);
-        await Assert.That(Failed(Export(Board(Open), Hall(), road with { Points = [[15.5, -22.5], [15.5, -5.5]] }), "road")).DoesNotContain(PathCriteria.RoadEndsAtPlace.Name);
+        await Assert.That(Ending(-16.5)).Contains(PathCriteria.RoadEndsAtPlace.Name);
+        await Assert.That(Ending(-22.5)).DoesNotContain(PathCriteria.RoadEndsAtPlace.Name);
     }
 
     [Test]

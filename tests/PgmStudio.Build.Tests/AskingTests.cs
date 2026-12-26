@@ -18,7 +18,7 @@ public sealed class AskingTests
         for (var x = -10; x <= 10; x++)
             for (var z = -10; z <= 10; z++) world.SetBlock(x, 9, z, ground);
         foreach (var x in roads)
-            record.Road(new PieceId(PieceKinds.Stroke, $"lane{x}", 0), [.. Enumerable.Range(-10, 21).Select(z => (x, z))], 9);
+            record.Road(new PieceId(PieceKinds.Path, $"lane{x}", 0), [.. Enumerable.Range(-10, 21).Select(z => (x, z))], 9);
 
         var oak = new PieceId(PieceKinds.Tree, "oak", 0);
         var piece = new Piece(oak, new Placement(new Frame((0, 0)), Height.OnGround, Writes.Yield));

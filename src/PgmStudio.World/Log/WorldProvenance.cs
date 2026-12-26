@@ -197,6 +197,9 @@ public sealed class WorldProvenance
     /// <summary>The paths over a column with the blocks of each that nothing took since, oldest first; another piece owns them.</summary>
     public IReadOnlyList<ColumnPiece> PathsAt(int x, int z) => Reading((x, z))?.Paths ?? [];
 
+    /// <summary>What <see cref="StackAt"/> answers, then the paths over the column.</summary>
+    public IReadOnlyList<ColumnPiece> StackAndPathsAt(int x, int z) => PathsAt(x, z) is { Count: > 0 } paths ? [.. StackAt(x, z), .. paths] : StackAt(x, z);
+
     /// <summary>What <see cref="PathsAt"/> answers, for every column.</summary>
     public IEnumerable<(Column Cell, ColumnPiece Held)> EveryPath =>
         Columns.SelectMany(column => column.Value.Paths.Select(path => (column.Key, path)));

@@ -169,7 +169,7 @@ public sealed class WorldBuilderTests
     }
 
     [Test]
-    public async Task The_paint_stage_files_every_surface_column_and_the_props_stage_every_stroke_image()
+    public async Task The_paint_stage_files_every_surface_column_and_the_props_stage_every_path_image()
     {
         // A plate ten thick under the half turn, with one paint rule laid everywhere and one road.
         const string layout =
@@ -177,13 +177,12 @@ public sealed class WorldBuilderTests
             {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
               {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
              "groups":[]}}],
-             "paint":[{"id":"sand","material":{"kind":"solid","id":12}}],
-             "dressing":{"props":[{"kind":"stroke","id":"lane","points":[[-30,-30],[-30,-5]],"radius":1,"seed":5,
-               "claimsGround":true,"pave":{"kind":"solid","id":13}}]}}
+             "paint":[{"id":"sand","material":{"kind":"solid","id":12}},
+               {"id":"lane","label":"path","outline":{"type":"polyline","vertices":[[-30,-30],[-30,-5]],"radius":1},"material":{"kind":"solid","id":13}}]}
             """;
         var built = WorldBuilder.Build(layout, new MapIntent { Teams = SampleIntent().Teams, Symmetry = new Fold(FoldMode.Rot180) });
 
-        // The record answers what coloured the top course of a column, with its rule, and that the stroke laid its paving.
+        // The record answers what coloured the top course of a column, with its rule, and which path coloured it.
         var top = built.Surface[(-35, -35)] - 1;
         var block = built.Provenance.BlockAt(-35, top, -35)!.Value;
         await Assert.That(block.Name).IsEqualTo("shape:a#0, paint:rule:sand#0");
@@ -198,7 +197,7 @@ public sealed class WorldBuilderTests
             var paved = built.Provenance.BlocksOf(road.Id);
             await Assert.That(paved).IsNotEmpty();
             await Assert.That(paved.All(column => built.World.GetBlock(column.Key.X, column.Value.Highest, column.Key.Z).Id == 13
-                && built.Provenance.BlockAt(column.Key.X, column.Value.Highest, column.Key.Z)?.Laid.Piece == road.Id)).IsTrue();
+                && built.Provenance.BlockAt(column.Key.X, column.Value.Highest, column.Key.Z)?.Coloured?.Piece == road.Id)).IsTrue();
         }
     }
 

@@ -108,7 +108,7 @@ public sealed class GroundClaims
         public (ClaimKind Kind, string Owner)? HolderAt(int x, int z)
         {
             if (!Ground.TryGetValue((x, z), out var top)) return null;
-            IReadOnlyList<ColumnPiece> stack = [.. Book.Record.StackAt(x, z), .. Book.Record.PathsAt(x, z)];
+            var stack = Book.Record.StackAndPathsAt(x, z);
             (ClaimKind Kind, string Owner)? over = null;
             for (var index = stack.Count - 1; index >= 0; index--)
             {

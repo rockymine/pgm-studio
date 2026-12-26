@@ -28,9 +28,11 @@ internal static class RecordFixtures
         return record;
     }
 
-    /// <summary>Lays the stated courses of each column for one part of a piece, in one step.</summary>
+    /// <summary>Lays the stated courses of each column for one part of a piece, in one step; a path colours them.</summary>
     public static void Lay(this WorldProvenance record, PieceId owner, IReadOnlyDictionary<Column, CourseSet> courses, string? part = null) =>
-        record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, record.Housed(owner)) { Laid = [new StepPart(part, courses)] });
+        record.AddStep(owner.Kind == PieceKinds.Path
+            ? new BuildStep(record.Stage, BuildOperations.Paint, owner) { Coloured = [new StepPart(part, courses)] }
+            : new BuildStep(record.Stage, BuildOperations.Lay, record.Housed(owner)) { Laid = [new StepPart(part, courses)] });
 
     /// <summary>The piece a stated id is listed as: a spawn or a wool room as the house with that use, any other as it is.</summary>
     public static PieceId Housed(this WorldProvenance record, PieceId stated)
@@ -67,16 +69,16 @@ internal static class RecordFixtures
     public static void Clear(this WorldProvenance record, IEnumerable<Column> cells, int floor, int top, PieceId owner, string? part = null) =>
         record.AddStep(new BuildStep(record.Stage, BuildOperations.Lay, record.Housed(owner)) { Removed = [new StepPart(part, Courses(cells, floor, top))] });
 
-    /// <summary>Lists <paramref name="stroke"/> as a road whose line runs along <paramref name="line"/>, its paving at <paramref name="course"/>.</summary>
-    public static void Road(this WorldProvenance record, PieceId stroke, IReadOnlyList<Column> line, int course)
+    /// <summary>Lists <paramref name="path"/> as a road whose line runs along <paramref name="line"/>, which it colours at <paramref name="course"/>.</summary>
+    public static void Road(this WorldProvenance record, PieceId path, IReadOnlyList<Column> line, int course)
     {
-        record.Stroke(stroke, line);
-        record.Lay(line, course, course, stroke, StampParts.Paving);
+        record.Path(path, line);
+        record.Lay(line, course, course, path, StampParts.Paving);
     }
 
-    /// <summary>Lists <paramref name="stroke"/> with a line along <paramref name="line"/>, laying nothing.</summary>
-    public static void Stroke(this WorldProvenance record, PieceId stroke, IReadOnlyList<Column> line) =>
-        record.List(new Piece(stroke, new Placement(new Frame(line[0], Turn.None), Height.OnGround),
+    /// <summary>Lists <paramref name="path"/> with a line along <paramref name="line"/>, colouring nothing.</summary>
+    public static void Path(this WorldProvenance record, PieceId path, IReadOnlyList<Column> line) =>
+        record.List(new Piece(path, new Placement(new Frame(line[0], Turn.None), Height.OnGround),
             Shape: Shape.Line([.. line.Select(cell => (Column)cell)], 1)));
 
     /// <summary>Paints courses <paramref name="floor"/> to <paramref name="top"/> of every column in a set with a theme's band.</summary>

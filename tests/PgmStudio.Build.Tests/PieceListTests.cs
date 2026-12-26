@@ -313,7 +313,7 @@ public sealed class PieceListTests
     private static IEnumerable<TeamDef> Teams(params string[] ids) => ids.Select(id => new TeamDef { Id = id, Color = id });
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })], Rules = [new PaintRule(new SolidMaterial(13), [], "scree")] },
+        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })], Rules = [new PaintRule(new SolidMaterial(13), [], "scree"), new PaintRule(new SolidMaterial(13), [], "road") { Label = PaintLabels.Path }] },
         CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,
@@ -350,7 +350,7 @@ public sealed class PieceListTests
     [
         new CloudProp { X = 100, Z = 10 }, new FloraProp { Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[100, 20], [104, 20], [104, 24]] } }, new RecipeProp { X = 100, Z = 30 },
         new TreeProp { X = 100, Z = 40 }, new BoulderProp { X = 100, Z = 50 }, new ChestProp { X = 100, Z = 60 },
-        new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] }, new StrokeProp { Points = [[100, 90], [110, 90]] },
+        new HouseProp { Wings = [new AuthoredWing([[100, 70], [108, 78]])] },
         new FluidProp { Points = [[100, 100], [110, 100]] },
     ];
 
