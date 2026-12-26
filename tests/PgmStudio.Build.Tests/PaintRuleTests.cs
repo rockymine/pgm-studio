@@ -119,4 +119,28 @@ public sealed class PaintRuleTests
         await Assert.That(PaintRule.First(rules, (0, 0), Column(20, 0), (0, 0), (Blocks.Grass, 0))!.Material).IsEqualTo(new SolidMaterial(Sand));
         await Assert.That(PaintRule.First(rules, (0, 0), Column(20, 0), (0, 0), (Blocks.Grass, 1))).IsNull().Because("only the stated variant is replaced");
     }
+
+    [Test]
+    public async Task A_small_patch_keeps_its_own_rule_where_the_rule_around_it_may_not_replace_its_block()
+    {
+        PaintRule[] rules = [new(new SolidMaterial(Rock), [new BlockMask([(Blocks.Grass, null)])]), new(new SolidMaterial(Sand), [])];
+        var tops = Enumerable.Range(0, 12).SelectMany(x => Enumerable.Range(0, 12).Select(z => new Column(x, z))).ToDictionary(cell => cell, _ => 20);
+        var world = new VoxelWorld();
+        foreach (var (cell, top) in tops)
+            for (var y = 0; y < top; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone, 0);
+        var spotted = Theme with { Surface = new BucketSetting(new SpotMaterial(), Depth: 1), WallEnabled = false, PatchFloor = 16 };
+
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, (_, _) => new CellPaint(spotted, Rules: rules));
+
+        foreach (var cell in tops.Keys.Where(cell => cell is { X: > 0 and < 11, Z: > 0 and < 11 }))
+            await Assert.That(world.GetBlock(cell.X, 19, cell.Z).Id).IsEqualTo(SpotMaterial.Dirty(cell) ? Sand : Rock);
+    }
+
+    private sealed record SpotMaterial : TerrainMaterial
+    {
+        public static bool Dirty(Column cell) => cell is { X: 5 or 6, Z: 5 or 6 };
+
+        public override TerrainMaterial? Pick(in BucketContext ctx) =>
+            new SolidMaterial(Dirty(ctx.Sample) ? Blocks.Dirt : Blocks.Grass);
+    }
 }

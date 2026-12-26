@@ -181,7 +181,7 @@ public static class TerrainPainter
         ColumnDecision Settled(Column cell, ColumnDecision own, SurfaceChoice taken)
         {
             var laid = LaidBy(taken.Rule, cell, own.Column, own.Sample, own.Paint.Theme, teamDamageAt(cell.X, cell.Z), profile.Ground, own.Turn);
-            return taken.Rule is not null && laid == 0 ? own with { Rule = null, Laid = 0 }
+            return taken.Rule is not null && laid == 0 ? own
                 : own with { Rule = taken.Rule, Top = taken.Material, Laid = laid };
         }
     }
