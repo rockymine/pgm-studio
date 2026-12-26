@@ -85,7 +85,7 @@ public sealed class DecoratorTests
 
     // ── every whole-prop decline is reported with its reason ───────────────────────────────────────
     [Test]
-    public async Task A_house_stands_over_the_road_and_the_paving_still_keeps_a_tree_off_it()
+    public async Task A_house_stands_over_the_road_and_a_tree_still_stands_back_from_it()
     {
         // The path is laid first and a road is meant to run to a porch or a door, so a house at the END of
         // the pavement wins the ground and the path simply ends at its wall (a house the road carries on past
@@ -105,13 +105,13 @@ public sealed class DecoratorTests
         await Assert.That(tally.Houses).IsEqualTo(1);
         await Assert.That(tally.Trees).IsEqualTo(0);
         var drop = tally.Declines.Single(d => d.SubjectIds.Contains("t"));
-        await Assert.That(drop.Rule).IsEqualTo(DressingRules.GroundTaken);
+        await Assert.That(drop.Rule).IsEqualTo(DressingRules.RoadStandoff);
         // Neither a refusal nor a remark: the world is built and this tree is not in it, which is the one
         // thing a caller reading the 2xx cannot learn any other way.
         await Assert.That(drop.Severity).IsEqualTo(Severity.Decline);
-        await Assert.That(drop.Message).Contains("prop off paving fails tree:t");
-        await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("prop off paving", (string?)BuildStages.Populate));
-        await Assert.That(drop.Message).Contains("0 blocks from path:p at (30, 20), at least 1");
+        await Assert.That(drop.Message).Contains("prop back from road fails tree:t");
+        await Assert.That((drop.Name, drop.Stage)).IsEqualTo(("prop back from road", (string?)BuildStages.Populate));
+        await Assert.That(drop.Message).Contains("0 blocks from path:p at (30, 20), at least 3");
         // The road survives up to the wall and the house's floor owns the ground inside it.
         await Assert.That(world.GetBlock(25, 7, 20).Id).IsEqualTo(Blocks.Gravel);
         await Assert.That(world.GetBlock(6, 7, 20).Id).IsNotEqualTo(Blocks.Gravel);
