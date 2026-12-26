@@ -21,19 +21,24 @@ public sealed class M0133_GoalsStateHeight : Migration
     private static void Carry(JsonSpan goal, JsonEdits edits)
     {
         var (over, grounded) = (goal.Member("float"), goal.Member("grounded"));
+        var gone = new HashSet<string>();
+        if (goal.Member("height") is { Value.Type: System.Text.Json.JsonTokenType.Number }) gone.Add("height");
         if (grounded is { Value.Type: System.Text.Json.JsonTokenType.True }
             && goal.Member("anchor")?.Value.Member("y")?.Value.Number is { } course)
         {
             edits.Rename(grounded, "height");
             edits.Replace(grounded.Value, $"{{\"at\":{(int)Math.Floor(course)}}}");
-            if (over is not null) edits.Remove(goal, over);
-            return;
+            gone.Add("float");
         }
-        if (over is { Value.Number: { } blocks })
+        else
         {
-            edits.Rename(over, "height");
-            edits.Replace(over.Value, $"{{\"over\":{(int)blocks}}}");
+            if (over is { Value.Number: { } blocks })
+            {
+                edits.Rename(over, "height");
+                edits.Replace(over.Value, $"{{\"over\":{(int)blocks}}}");
+            }
+            if (grounded is not null) gone.Add("grounded");
         }
-        if (grounded is not null) edits.Remove(goal, grounded);
+        if (gone.Count > 0) edits.Remove(goal, gone);
     }
 }
