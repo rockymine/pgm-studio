@@ -206,6 +206,9 @@ public static class SketchGeometryEdit
         if (bend.Step is < WanderingLine.MinLength or > WanderingLine.MaxLength)
             return Refused($"the bend of the line '{id}' has a `step` of {bend.Step} blocks, not between {WanderingLine.MinLength} and {WanderingLine.MaxLength}", "step");
 
+        if (outline.Points.Any(point => point is JsonArray { Count: > 2 } stated && Floor(point) is null))
+            return Refused($"the line '{id}' has a point whose third entry is no number", "floor");
+
         var before = Ring(outline.Points);
         var stated = outline.Points.Select((point, at) => Floor(point) is { } floor ? [.. before[at], floor] : before[at]).ToList();
         var drawn = WanderingLine.Of(stated, bend.Wander, (int)Math.Round(bend.Step), bend.Seed);
@@ -253,7 +256,7 @@ public static class SketchGeometryEdit
         return new(root.ToJsonString(), id);
     }
 
-    /// <summary>The shape at <paramref name="shapeId"/> with points pulled across its edges
+    /// <summary>The outline at <paramref name="shapeId"/> with points pulled across its edges
     /// (<see cref="RingPull"/>): each edge named by its index on the outline as it stands, each point a fraction
     /// of the way along its edge — above 0 and below 1 — moved its number of blocks into the ring, or out of it
     /// where the number is negative. An outline the board's symmetry carries onto itself takes every pull at each
@@ -264,8 +267,9 @@ public static class SketchGeometryEdit
         string? layoutJson, string shapeId, IReadOnlyDictionary<int, IReadOnlyList<RingPull.Pull>> pulls, bool fan = true)
     {
         var root = Root(layoutJson);
-        if (Outline(Layers(root), shapeId, out var shape, out var vertices) is { } refused) return refused;
-        if (IsLine(shape))
+        if (PointsAt(root, shapeId, out var outline) is { } refused) return refused;
+        var (shape, vertices) = (outline.Owner, outline.Points);
+        if (!outline.Closed)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"the edit of the line '{shapeId}' states `pulls`, which only a closed outline has", Field: "pulls", Subjects: [shapeId]));
         foreach (var (edge, along) in pulls)
@@ -274,7 +278,7 @@ public static class SketchGeometryEdit
             foreach (var pull in along)
                 if (pull.At is not (> 0 and < 1) || !double.IsFinite(pull.In))
                     return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                        $"edge {edge} of shape '{shapeId}' has a pull at "
+                        $"edge {edge} of {outline.Noun} '{shapeId}' has a pull at "
                         + $"{pull.At.ToString(CultureInfo.InvariantCulture)} by "
                         + $"{pull.In.ToString(CultureInfo.InvariantCulture)}, not a position between 0 and 1 "
                         + "moved by a number of blocks",
@@ -340,7 +344,9 @@ public static class SketchGeometryEdit
         ring[index] = [x, z];
         if (outline.Closed && Polygon.SelfIntersects(ring)) return Folded(shapeId, "a point is moved");
 
-        outline.Points[index] = Floor(outline.Points[index]) is { } floor ? Point([x, z, floor]) : Point(x, z);
+        var moved = Point(x, z).AsArray();
+        foreach (var kept in (outline.Points[index] as JsonArray ?? []).Skip(2)) moved.Add(kept?.DeepClone());
+        outline.Points[index] = moved;
         Recontrol(outline.Owner, index, outline.Points.Count, shift: null);
         return new(root.ToJsonString(), shapeId);
     }
@@ -442,11 +448,6 @@ public static class SketchGeometryEdit
                 Field: "mask.areas", Subjects: [id]));
     }
 
-    /// <summary>Whether an edit of the points at <paramref name="id"/> reaches a modifier.</summary>
-    internal static bool IsModifier(JsonObject root, string id) =>
-        ShapeAt(Layers(root), id) is null && RuleOutline(root, id) is null && MaskAreas(root, id) is not null
-        && !(root["dressing"]?["props"] as JsonArray ?? []).Any(prop => prop?["id"].Word() == id);
-
     private static List<JsonObject?>? MaskAreas(JsonNode? root, string id) =>
         (root?["modifiers"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(modifier => modifier["id"].Word() == id) is { } found
             ? [.. (found["mask"]?["areas"] as JsonArray ?? []).Select(area => area as JsonObject)] : null;
@@ -462,6 +463,15 @@ public static class SketchGeometryEdit
         outline = new(owner, points, closed, noun);
         return null;
     }
+
+    /// <summary>The layout's list whose entry an edit of the points at <paramref name="id"/> reaches, or null.</summary>
+    internal static string? ListOf(JsonObject root, string id) =>
+        ShapeAt(Layers(root), id) is not null ? "layers"
+        : Holds(root["dressing"]?["props"], id) ? "dressing"
+        : Holds(root["paint"], id) ? "paint"
+        : Holds(root["modifiers"], id) ? "modifiers" : null;
+
+    private static bool Holds(JsonNode? list, string id) => (list as JsonArray ?? []).Any(entry => entry is JsonObject held && held["id"].Word() == id);
 
     private static JsonObject? RuleOutline(JsonNode? root, string id) =>
         (root?["paint"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(rule => rule["id"].Word() == id)?["outline"] as JsonObject;
@@ -530,7 +540,8 @@ public static class SketchGeometryEdit
 
     private static JsonNode Point(params double[] numbers) => new JsonArray([.. numbers.Select(number => (JsonNode)JsonValue.Create(number))]);
 
-    private static double? Floor(JsonNode? point) => point is JsonArray { Count: > 2 } stated ? Number(stated[2]) : null;
+    private static double? Floor(JsonNode? point) =>
+        point is JsonArray { Count: > 2 } stated && stated[2] is JsonValue value && value.TryGetValue<double>(out var floor) ? floor : null;
 
     private const int ExactDigits = 9;
     private const int LineDigits = 2;

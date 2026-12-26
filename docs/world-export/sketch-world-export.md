@@ -45,8 +45,8 @@ enclosures, as bedrock and stone.
 The **game pieces** are the houses the spawn and wool rooms are, with their foundations and contents, the walls, the
 iron cubes, the defence chests and entrance lines, the build-zone outline, the goals with their sky markers, the
 control points, the flags, the score boxes and the spawner pads. Then come the **paint**, the **caves**, a step to
-each carve and one to its dressing, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
-dressing places, the snow a theme states, the observer platform and the soil under all of it.
+each carve and one to its decoration, the **fluids**, and **populate**: the roads, houses, chests, boulders, trees, objects, flora and clouds the
+decoration places, the snow a theme states, the observer platform and the soil under all of it.
 
 A `ReadMap` holds the intent with every team's side made, the ground as `BuildGround`, and the `BuildOptions`: the room
 shells, the paint of every column (`MapPaint`), the carves, the props, the cells kept clear, the stack's water and the
@@ -170,10 +170,10 @@ row.
 
 A path drawn as a line also holds that line, a list of points and half its width in map coordinates (`line`). A path owns no
 block. The courses it still paves are the ones it was the last to colour, so two
-paths crossing on one block give it to the later. A block a clipped prop did not land is the dressing's too
+paths crossing on one block give it to the later. A block a clipped prop did not land is the decoration's too
 (`DressingPlacement.Clips`).
 
-**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>` or its dressing as `caveDressing:<id>`,
+**A build can be replayed to any of its stages.** `BuildOptions.StopAfter` names a stage, one carve as `carve:<id>` or its decoration as `caveDressing:<id>`,
 and the build answers the world as it stood when that finished; the record ends there too. The build is deterministic, so
 the same map built to two stages differs only by what the stages between them wrote.
 A stop inside the ground is a cut of the layout (`SketchSteps.Through`): after any move of the ground by its
@@ -295,7 +295,7 @@ folder's `loadouts.json`. A "row" = 9 slots. The stacks below are the seed's.
 
 ### 2c. The goal's buried plate, and the chest under it
 
-Every destroyable stands over a **one-block-thick 5×5 bedrock plate**, buried **three courses** beneath the
+Every monument stands over a **one-block-thick 5×5 bedrock plate**, buried **three courses** beneath the
 surface block of the ground the goal resolved on, and centred on the goal's anchor. The depth follows the
 goal's own box rather than the plate's square, because the square is fixed and reaches whatever is beside the
 goal: a plate reading its own footprint takes the tallest column in it and lands under the street over a
@@ -428,7 +428,7 @@ A monument with no `location` stated takes a seat of its team's spawn house. The
 step in the Configure wizard for sketch-origin maps.
 
 **A stated `location` is where the monument stands**, inside the spawn or outside it. Its column is read, and it stands
-on the ground there. A `y` that differs from the built block draws the complaint `monument built elsewhere`.
+on the ground there. A `y` that differs from the built block draws the complaint `wool monument built elsewhere`.
 
 A column that is one of the spawn's seats takes that seat. Outside the spawn house the sign faces the team's spawn point,
 and the sign and glass cap can be broken. The studio never picks a place outside the spawn by itself.
@@ -468,7 +468,7 @@ and never stored.
 
 The credit is `Original builder of the copied trees`, and it covers the copied trees only, since a vanilla
 tree on the same map is not theirs. A recipe names who built it as
-`builder`, and the dressing pass reports the builders of the trees that landed. A tree
+`builder`, and the decoration pass reports the builders of the trees that landed. A tree
 declined everywhere credits nobody, since it is not in the map. The builder of a recipe with any other label is credited the same way
 as `Original builder of the objects`, and a person who built both a tree and an object on one map is
 credited once, for the trees. A corpus map is left as its authors credited it.
@@ -512,9 +512,9 @@ export XML only — none of the structure synthesis or the constraints below tou
 
 **Every stamp the build lays for a piece runs unless the piece switches it off.** A piece states the stamps it
 switches off in `stampsOff`, words of `StampSwitches`, and a piece stating none runs every one. Seven are switchable,
-each on the pieces it belongs to (`StampSwitches.Of`): the **marker** hanging over a wool room, a destroyable, a
+each on the pieces it belongs to (`StampSwitches.Of`): the **marker** hanging over a wool room, a monument, a
 core or a control point; the redstone **outline** round a build area; a wall's own bedrock (**wall**); the
-**loot** chests of a wool room, or the one chest under a destroyable or a core, and the redstone **line** at its edge; a destroyable's or a core's say in the kit's pickaxe (**kitPairing**,
+**loot** chests of a wool room, or the one chest under a monument or a core, and the redstone **line** at its edge; a monument's or a core's say in the kit's pickaxe (**kitPairing**,
 `DestroyKitPairing`); and the **floatCheck** below. A switch is what a world built elsewhere asks for — its own
 marker, outline or wall already stands — and the piece stays a piece: it is placed, moved and read by every rule
 as before, and only the blocks of that one stamp are not laid. A control point with its marker off has no owner
@@ -556,7 +556,7 @@ frame and course it landed on. A stamp that would reach out of the world is not 
 all.
 
 **A block enters a built world through the commit.** `Placer.Place` stands a stamp on the ground and commits it, and the
-ground and the paint commit their blocks themselves. A dressing prop gathers its blocks
+ground and the paint commit their blocks themselves. A prop gathers its blocks
 in a `Laying`, which answers reads over what it set so far, and commits them when it is done. The house
 stamper sets no block in a world: it answers a stamp, and the placer lays it.
 
@@ -599,7 +599,7 @@ centre along the other moves half a block toward the low side before its pad is 
 taken for the authored marker, and an intent as it is played states the marker of a copy at the image of that place, for a
 spawn and for a wool room.
 
-**A goal stands at its stated height, and a hill is sunk into the ground.** A destroyable or a core stated `over` n is
+**A goal stands at its stated height, and a hill is sunk into the ground.** A monument or a core stated `over` n is
 laid `Height.Area(n)` over its ground, and one stated `at` a course takes that course. A flag's banner stands on the
 ground, and a control point's pad is sunk one course, so `Height.Area(-1)` lays it in place of the ground's top block.
 
@@ -620,7 +620,7 @@ do, and the height of the piece is measured without it. Such a part is left out 
 turn or a symmetry.
 
 **A block is named.** It is an entry of the block list, a dyed one through `TeamColours.Dyed`. Where a document states the
-material of a piece, the piece carries it, as a destroyable and a spawner pad do.
+material of a piece, the piece carries it, as a monument and a spawner pad do.
 
 **The recipes and their parts.**
 
@@ -629,16 +629,16 @@ material of a piece, the piece carries it, as a destroyable and a spawner pad do
 | `StructureRecipes.IronCube` | `cube` | the intent's `ironCube` stamp |
 | `StructureRecipes.Wall` | `wall` | the intent's `wall` stamp |
 | `StructureRecipes.RedstoneLine` | `line` | the intent's `redstoneLine` stamp, or `redstoneLine` of the wool, its parent the house of the room |
-| `ChestRecipes.Chest` | `chest` | a dressing chest |
+| `ChestRecipes.Chest` | `chest` | a decoration chest |
 | `ChestRecipes.Defence` | `chest`, `lid` | the intent's `chest` stamp, or `chest` of the goal, its parent the goal |
 | `ChestRecipes.WoolSpawn` | `pad`, `chest/lower/chest`, `chest/upper/chest` | `woolSpawn` of the wool, its parent the house of the room |
 | `RimRecipe.Build` | `rim` | the enclosure |
-| `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the dressing |
+| `HouseRecipe.Build` | `foundation`, `floor`, `wall`, `postAndBeam`, `window`, `door`, `wayUp`, `roof`, `gable`, `porch` | the house, of a spawn, a wool room or the decoration |
 | `GoalRecipes.Marker` | `marker` | `marker` of the goal |
 | `OutlineRecipe.Build` | `outline` | `outline` `build` |
 | `ObserverRecipe.Build` | `floor`, `platform` where the default is laid, `holders`, `signs` | `observer` |
 | `StructureRecipes.Pad` | `pad` | the spawner, or `spawnPoint` of the spawn, its parent the house of the spawn |
-| `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's destroyable stamp |
+| `GoalRecipes.Destroyable` | `body`, `core`, `plate` | the intent's monument stamp |
 | `GoalRecipes.Core` | `casing`, `lava` | the intent's core stamp |
 | `GoalRecipes.ControlPoint` | `pad`, `air`, `skirt` | the intent's control point stamp |
 | `StructureRecipes.Banner` | `banner` | the intent's post stamp |
@@ -652,7 +652,7 @@ prefixed by the piece's name. A wool room's contents are one recipe: its `pad`, 
 stack set in at each stack's cell.
 
 **A house is a stamp of named parts.** The house stamper answers every block it set under the part that set it last (`Stamp.Of`). The parts go by kind over the whole house and
-never by wing or storey. A room and a building of the dressing state their house in one form (`StatedHouse`) and lay what one
+never by wing or storey. A room and a building of the decoration state their house in one form (`StatedHouse`) and lay what one
 recipe builds from it (`HouseRecipe.Build`), under the name `house`, so the record holds its roof as `house/roof`.
 
 **A spawn and a wool room are houses with a use.** The record lists the house of the spawn `spawn:red#0` as
@@ -694,7 +694,7 @@ house, so every image holds the same stones.
 middle block, so the authored piece takes the lower of the two and every copy takes that block's image (`Middle` in
 `WorldBuilder`).
 
-**A goal's region is read from the record.** A destroyable's and a core's box, a control point's capture box, and a
+**A goal's region is read from the record.** A monument's and a core's box, a control point's capture box, and a
 flag's banner box are the smallest box holding every course the build laid of the piece (`WorldProvenance.LaidBox`,
 asked through `Standing`), and a wool monument's location is the cell over its `pedestal`. The pad box is the capture
 box's lowest course, and a control point's skirt is laid under the pad's own columns after the pad.
@@ -704,7 +704,7 @@ fixed course over the build ceiling. It is 3 high, 3 wide along an odd side of t
 (`MarkerSeat.Over`), so the markers of a mirrored board are images of each other.
 
 **The enclosure's bedrock rim is the enclosure's part `rim`, one stamp over every image; a score box is a piece `scoreBox:<index>`.** The
-rim lies under the roof's cover, and every read asks the course it means, so the cover stays ground to the dressing.
+rim lies under the roof's cover, and every read asks the course it means, so the cover stays ground to the decoration.
 
 ## 6. Resolved decisions
 

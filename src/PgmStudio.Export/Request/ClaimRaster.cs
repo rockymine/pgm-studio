@@ -122,7 +122,7 @@ public static class ClaimRaster
         List<string> unasked = [.. still.Select(RuleNames.NameOf)];
         return new Seating(grid.MinX, grid.MinZ, grid.Width, grid.Height, rows, kind, standoff, width, depth,
             seats, [.. refused.OrderByDescending(entry => entry.Value).Select(entry => Declined(entry.Key, entry.Value))],
-            unasked.Count == 0 ? [] : [Finding.NotAsked($"the dressing may still decline a seat marked 1 under {string.Join(", ", unasked)}", unasked)], building is null ? null : level?.Limit);
+            unasked.Count == 0 ? [] : [Finding.NotAsked($"the decoration may still decline a seat marked 1 under {string.Join(", ", unasked)}", unasked)], building is null ? null : level?.Limit);
     }
 
     private static Finding Declined(string rule, int cells) => new(rule,

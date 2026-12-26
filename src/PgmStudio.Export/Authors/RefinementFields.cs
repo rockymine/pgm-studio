@@ -42,7 +42,7 @@ public static class RefinementFields
         Names("themeById", "shape", SourceRules.NamesNothing, Severity.Complaint, "layout"),
         Names("shapePropsById", "shape", SourceRules.NamesNothing, Severity.Complaint, "layout"),
         Names("outlines", "shape or prop", SourceRules.NamesNothing, Severity.Complaint, "layout"),
-        Names("editShapes", "shape", SourceRules.NamesNothing, Severity.Complaint, "layout"),
+        Names("editShapes", "shape, prop or modifier", SourceRules.NamesNothing, Severity.Complaint, "layout"),
         Names("bend", "shape, prop or modifier", SourceRules.NamesNothing, Severity.Complaint, "layout"),
         Names(ShapeLayer, "layer", SourceRules.NamesNothing, Severity.Complaint, "layout"),
         Names(Use, "material", SourceRules.UsesNoMaterial, Severity.Refusal, "refinement"),

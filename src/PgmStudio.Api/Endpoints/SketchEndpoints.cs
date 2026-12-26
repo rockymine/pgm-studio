@@ -214,7 +214,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
         // A dressing document that will not read is refused by name, exactly as the export refuses it — the
         // preview and the export cannot disagree about what a malformed prop list is.
         catch (DressingParseException fault)
-        { await Refusals.WriteAsync(HttpContext, 422, "dressing document invalid", [fault.Finding], ct); return; }
+        { await Refusals.WriteAsync(HttpContext, 422, "decoration document invalid", [fault.Finding], ct); return; }
         catch (Exception fault) when (fault is JsonException or ArgumentException
                                           or InvalidOperationException or FormatException
                                           or OverflowException or KeyNotFoundException)
@@ -224,10 +224,10 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
     }
 }
 
-/// <summary>Every prop the dressing pass of the export places on the posted layout, with its claim and its height.</summary>
+/// <summary>Every prop the decoration pass of the export places on the posted layout, with its claim and its height.</summary>
 [CostlyRead]
 [Queued]
-[Operation(Area.Sketch, "Say what the dressing pass would place")]
+[Operation(Area.Sketch, "Say what the decoration pass would place")]
 public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<DressingRunDto>
 {
@@ -302,7 +302,7 @@ internal static class DressedBoard
                 placesJson: await artifacts.LoadPlacesAsync(mapId, ct));
         }
         catch (DressingParseException fault)
-        { await Refusals.WriteAsync(http, 422, "dressing document invalid", [fault.Finding], ct); return null; }
+        { await Refusals.WriteAsync(http, 422, "decoration document invalid", [fault.Finding], ct); return null; }
         catch (Exception fault) when (fault is JsonException or ArgumentException
                                           or InvalidOperationException or FormatException
                                           or OverflowException or KeyNotFoundException)

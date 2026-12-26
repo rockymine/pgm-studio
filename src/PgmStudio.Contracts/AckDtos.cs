@@ -3,10 +3,8 @@ namespace PgmStudio.Contracts;
 /// <summary>A write happened: an empty object, with any `warnings`.</summary>
 public sealed record AppliedDto;
 
-/// <summary>One placement of a map's dressing was written, and this is the id it is addressed by from now
-/// on — the one the body stated where it stated a free one, and a minted <c>{kind}-{n}</c> otherwise. A
-/// caller that let the studio name the prop needs it back to edit or remove that prop.</summary>
-/// <param name="Id">What every later route names this placement by.</param>
+/// <summary>The id of a written decoration placement, stated or minted as <c>{kind}-{n}</c>.</summary>
+/// <param name="Id">What later routes name this placement by, to edit or remove.</param>
 public sealed record PropWrittenDto(string Id);
 
 /// <summary>One addressable part of a sketch — a theme, a relief — was written, and this is the id it is

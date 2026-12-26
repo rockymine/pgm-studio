@@ -44,7 +44,7 @@ public static class Preflights
             if (MapExport.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
             BuiltWorld built;
             try { built = (await feature.BuiltAsync(map.Id, ct))!.Value.World; }
-            catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "dressing document invalid", [fault.Finding])); }
+            catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "decoration document invalid", [fault.Finding])); }
 
             answer = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);
@@ -124,7 +124,7 @@ public static class Preflights
             return [];
         if (!res.HasY0)
         {
-            unasked.Add(Finding.NotAsked("whether every spawn, wool and monument stands over solid ground is not asked, because the world has no scan of its lowest layer", "solid ground"));
+            unasked.Add(Finding.NotAsked("whether every spawn, wool and wool monument stands over solid ground is not asked, because the world has no scan of its lowest layer", "solid ground"));
             return [];
         }
 
@@ -133,7 +133,7 @@ public static class Preflights
         foreach (var w in intent.Wools ?? [])
         {
             placements.Add(($"{WoolName(w)} wool", w.Spawn.X, w.Spawn.Z));
-            foreach (var m in w.Monuments.Where(m => m.Placed)) placements.Add(($"{WoolName(w)} monument", m.Location.X, m.Location.Z));
+            foreach (var m in w.Monuments.Where(m => m.Placed)) placements.Add(($"{WoolName(w)} wool monument", m.Location.X, m.Location.Z));
         }
 
         // Only an explicit void verdict fails (off-grid placements are outside the analysed box — left to
@@ -141,7 +141,7 @@ public static class Preflights
         var overVoid = placements.Where(p => res.VoidAt(p.X, p.Z) == true).Select(p => p.Label).ToList();
         if (overVoid.Count == 0)
         {
-            log.Add("Solid ground: every spawn, wool and monument stands over solid ground.");
+            log.Add("Solid ground: every spawn, wool and wool monument stands over solid ground.");
             return [];
         }
         return [new Finding(EditZoneRules.OverTheVoid,
@@ -152,7 +152,7 @@ public static class Preflights
     }
 
     // The middle zone's measures in one line, every span as its first and last block.
-    private static string Line(ZoneFront.Reading reading)
+    private static string Line(ZoneFront reading)
     {
         static string Blocks(Span span) => $"{span.Min} to {span.Max - 1}";
         static string Ends(Alignment ends) => $"{ends.Low} and {ends.High}";
@@ -169,7 +169,7 @@ public static class Preflights
         return $"Middle build area: {string.Join(", ", parts)}.";
     }
 
-    private static BuildZoneReadDto Dto(ZoneFront.Reading reading)
+    private static BuildZoneReadDto Dto(ZoneFront reading)
     {
         static BlockSpanDto SpanOf(Span span) => new(span.Min, span.Max);
         static AlignmentDto Ends(Alignment ends) => new(ends.Low, ends.High);

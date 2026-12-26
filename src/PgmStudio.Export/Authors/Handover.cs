@@ -18,7 +18,7 @@ public static class Handover
 
     /// <summary>The layout's members a refinement states entry by entry, and the ones it states whole.</summary>
     private static readonly string[] Registries = ["themes", "roomStyles"];
-    private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things"];
+    private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things", "paint"];
 
     private static readonly string[] OutlineFields = ["vertices", "controls", "points", "outline", "outline.vertices", "outline.controls"];
 
@@ -86,7 +86,7 @@ public static class Handover
                     : [Whole($"{head}.{entry}", layoutBefore[head]?[entry], layoutAfter[head]?[entry], edit.Says)];
             }
             if (Wholes.Contains(head))
-                return [Whole(head, layoutBefore[head], layoutAfter[head], edit.Says), .. head == "modifiers" ? Reshaped().SelectMany(Settled) : []];
+                return [Whole(head, layoutBefore[head], layoutAfter[head], edit.Says), .. StatedWith(head).SelectMany(Settled)];
             return [edit];
         }
 
@@ -113,8 +113,8 @@ public static class Handover
         private IEnumerable<DocumentEdit> DrawnByHand(string id, string field) =>
             OutlineFields.Any(drawing => field == drawing || field.StartsWith(drawing + "[", StringComparison.Ordinal)) ? Settled(id) : [];
 
-        private IEnumerable<string> Reshaped() => (layoutAfter["modifiers"] as JsonArray ?? []).Select(modifier => modifier?["id"].Word()).OfType<string>()
-            .Where(id => SketchGeometryEdit.IsModifier(layoutAfter, id)).Distinct();
+        private IEnumerable<string> StatedWith(string list) =>
+            new[] { layoutBefore, layoutAfter }.SelectMany(layout => Ids(layout[list]).Where(id => SketchGeometryEdit.ListOf(layout, id) == list)).Distinct();
 
         private IEnumerable<DocumentEdit> Settled(string id) =>
             ((string[])["editShapes", "bend"]).Where(reshaping => (reshapings[reshaping] as JsonObject)?.ContainsKey(id) == true)

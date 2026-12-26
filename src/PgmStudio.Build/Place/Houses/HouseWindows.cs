@@ -183,18 +183,7 @@ public enum DoorHeadFill
     Solid,
 }
 
-/// <summary>
-/// The beam over a doorway: an <see cref="DoorHeadForm.Arched"/> head puts an upside-down stair in each corner
-/// of the opening's top course and spans whatever is between them.
-///
-/// <para><b>It is dressing on the opening, not a change to it.</b> The doorway is cut as it always was and the
-/// head is written into its top course, so a three-course door keeps two clear courses to walk through — which
-/// is why a head is only laid on an opening at least three tall. Below that there is nothing to spare.</para>
-///
-/// <para>Blocks rather than materials, for the reason a window's are: the data on a stair is which way it
-/// climbs and on a slab which half it fills, and a material resolving that from the cell would turn both
-/// corners the same way and lay a solid lintel instead of an arch.</para>
-/// </summary>
+/// <summary>The beam over a doorway, set into the top course of an opening three or more tall.</summary>
 public sealed record DoorHeadStyle
 {
     /// <summary>Which head it is — the shape the wall takes over the opening, or none for a plain

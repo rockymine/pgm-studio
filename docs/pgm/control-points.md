@@ -396,7 +396,7 @@ round trip unchanged.
 **And the reads count one as a goal.** `NavPoints` resolves a point out of a document's `control_points`
 and `DeclaredGoals` out of an intent's, so `traversability`, `coverage`, `reach` and the export gate quantify
 over every goal family, the control point among them. A point carries no owner — a hill belongs to whoever
-stands on it — which is its difference from a wool, a destroyable and a core: every team is required to reach it, and
+stands on it — which is its difference from a wool, a monument and a core: every team is required to reach it, and
 none of them gets the weaker "walk up to your own goal" question a defended wool room earns. *Measured on
 `opus5-sparholt`, a three-hill board: coverage went from 3 journeys and **72.1%** of the ground dead to 15
 journeys and **31.4%**, and the walk read from naming two spawns to naming the two spawns and the three
@@ -476,14 +476,14 @@ the capture time in whole seconds and the points (`PlayPieceSettings`), so a poi
 the same intent an agent's array does (`docs/tools/sketch.md`, *Draw*).
 
 **The pad is cut into the ground rather than raised over it**, and that is the one way the stamper differs
-from every other goal's. A destroyable and a core float — the gap is what a raid climbs and what a core's
+from every other goal's. A monument and a core float — the gap is what a raid climbs and what a core's
 lava falls through — but a hill is ground: `GoalRecipes.ControlPoint` replaces the terrain's top course over its
 square or round footprint with white stained clay, and the capture volume is the three blocks of air starting at that
 course. A pad that floated would be a hill nobody could stand on.
 
 **The marker over it is the board's one changing signal.** Every goal the studio stamps carries a small
 marker hanging five blocks over the map's build ceiling, out of reach by construction (`ST7`). A wool room's
-is the wool's colour and a destroyable's or a core's is the owning team's, fixed for the match, because those
+is the wool's colour and a monument's or a core's is the owning team's, fixed for the match, because those
 goals belong to somebody from the start. A point does not, so its marker is a 3×3×3 wool cube laid in
 **white** and its box is emitted as the point's `owner-display-region` — PGM paints it flat in the holder's
 dye on capture and restores the white when the point goes neutral. It is the owner region and not the

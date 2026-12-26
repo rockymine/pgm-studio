@@ -285,7 +285,7 @@ public sealed record MapReportPictureDto(string Name, string Route, string? Png,
 /// <param name="Walked">Ground cells whose greatest difference is walked.</param>
 /// <param name="ClimbOne">Cells that take one placed block.</param>
 /// <param name="ClimbMore">Cells that take two or more.</param>
-/// <param name="Placed">Props the dressing placed.</param>
+/// <param name="Placed">Props the decoration placed.</param>
 /// <param name="Declined">Props the document names and the world lacks.</param>
 /// <param name="GreatestDifference">The greatest difference on a fewest-blocks walk to a goal.</param>
 /// <param name="GreatestRoute">The route with it, as the report names it.</param>
