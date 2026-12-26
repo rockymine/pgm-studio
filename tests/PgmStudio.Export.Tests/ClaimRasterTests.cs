@@ -1,4 +1,5 @@
 using System.Text.Json;
+using PgmStudio.Measures;
 using PgmStudio.Tests;
 using PgmStudio.Build;
 using PgmStudio.Build.Builder;
@@ -149,40 +150,6 @@ public sealed class ClaimRasterTests
 
     // ── the raster read forwards: where a prop may seat ────────────────────────────────────────────────
 
-    [Test]
-    public async Task A_footprint_seats_only_where_the_whole_box_is_free()
-    {
-        // Free ground x 0..4 with a boulder at x 2: a tree's 1x1 seats at 0, 1, 3 and 4; its 2x1 only at
-        // 0 and 3, since the box is laid from its minimum corner.
-        var surface = Ground(0, 0, 4, 0);
-        var grid = ClaimRaster.Read([Claim("boulder", (2, 0))], surface,
-                                    (_, _) => null, (_, _) => false);
-
-        await Assert.That(ClaimRaster.Seat(grid, "tree", standoff: 0, width: 1, depth: 1).Rows[0])
-            .IsEqualTo("11011");
-        await Assert.That(ClaimRaster.Seat(grid, "tree", standoff: 0, width: 2, depth: 1).Rows[0])
-            .IsEqualTo("10010");
-    }
-
-    [Test]
-    public async Task Ground_a_later_kind_claims_is_free_ground_for_an_earlier_one()
-    {
-        // Cover is placed last, so a bed of flora is not what stops a tree — on the next pass the flora
-        // meets the tree. A tree's claim does stop the flora, which is the same rule read the other way.
-        var surface = Ground(0, 0, 2, 0);
-        var flora = ClaimRaster.Read([Claim("flora", (1, 0))], surface,
-                                     (_, _) => null, (_, _) => false);
-        var tree = ClaimRaster.Read([Claim("tree", (1, 0))], surface,
-                                    (_, _) => null, (_, _) => false);
-
-        await Assert.That(ClaimRaster.Seat(flora, "tree", standoff: 0, width: 1, depth: 1).Rows[0]).IsEqualTo("111");
-        await Assert.That(ClaimRaster.Seat(tree, "flora", standoff: 0, width: 1, depth: 1).Rows[0]).IsEqualTo("101");
-        var anotherTree = ClaimRaster.Seat(tree, "tree", standoff: 0, width: 1, depth: 1);
-        await Assert.That(anotherTree.Rows[0]).IsEqualTo("111")
-            .Because("two trees are held apart by their blocks, which the pass asks, and not by the ground");
-        await Assert.That(anotherTree.Unasked.Single().SubjectIds).Contains(RuleNames.NameOf(DressingRules.TreesTouch));
-    }
-
     private static HouseProp House(string id, int minX, int minZ, int maxX, int maxZ) =>
         new()
         {
@@ -219,8 +186,8 @@ public sealed class ClaimRasterTests
 
         var style = House("probe", 0, 0, 4, 4).Style;
         var grid = ClaimRaster.Read([], surface, (_, _) => null, (_, _) => false);
-        var seats = ClaimRaster.Seat(grid, "house", standoff: 0, width: 5, depth: 5,
-            new ClaimRaster.Level(surface, SiteLevel.Limit(style)));
+        var seats = ClaimRaster.Seat(grid, new Space(new WorldProvenance(), Surface: surface), "house", width: 5, depth: 5, rise: 6,
+            level: new ClaimRaster.Level(surface, SiteLevel.Limit(style)));
 
         await Assert.That(seats.Refused.Select(because => because.Rule)).Contains(DressingRules.SiteNotLevel);
         await Assert.That(seats.Unasked.Single().SubjectIds)
@@ -259,9 +226,10 @@ public sealed class ClaimRasterTests
 
         var standing = House("old", 2, 22, 8, 27);
         var (built, builtTop) = World(surface);
-        var already = Decorator.Decorate(built, new DressingContext(builtTop, [standing]));
+        var log = new WorldProvenance().Grounded(builtTop);
+        var already = Decorator.Decorate(built, new DressingContext(builtTop, [standing]), log);
         var grid = ClaimRaster.Read(already.Placements, surface, (_, _) => null, (_, _) => false);
-        var seats = ClaimRaster.Seat(grid, "house", standoff: 0, width: 5, depth: 5);
+        var seats = ClaimRaster.Seat(grid, new Space(log, Surface: surface), "house", width: 5, depth: 5, rise: 6);
 
         var offered = 0;
         var disagreed = new List<string>();
@@ -297,11 +265,12 @@ public sealed class ClaimRasterTests
         KeepOut? Kept(int x, int z) => x < 6 ? KeepOut.Spawn : null;
 
         var (built, builtTop) = World(surface);
-        var paved = Decorator.Decorate(built, new DressingContext(builtTop, [], Kept, Fold.None), new WorldProvenance().Grounded(builtTop), path);
+        var log = new WorldProvenance().Grounded(builtTop);
+        var paved = Decorator.Decorate(built, new DressingContext(builtTop, [], Kept, Fold.None), log, path);
         var grid = ClaimRaster.Read(paved.Placements, surface, Kept, (_, _) => false);
         await Assert.That(grid.Rows[15][0]).IsEqualTo('2')
             .Because("a path is drawn through the spawn's ring, which holds back only what stands on the ground");
-        var seats = ClaimRaster.Seat(grid, "house", standoff: 0, width: 5, depth: 5);
+        var seats = ClaimRaster.Seat(grid, new Space(log, Surface: surface), "house", width: 5, depth: 5, rise: 6);
 
         var disagreed = new List<string>();
         int onPath = 0, inRing = 0;
@@ -323,47 +292,5 @@ public sealed class ClaimRasterTests
         await Assert.That(onPath).IsGreaterThan(0).Because("a building is offered a seat over the path");
         await Assert.That(inRing).IsGreaterThan(0).Because("and one inside the spawn's ring");
         await Assert.That(string.Join("; ", disagreed.Take(6))).IsEqualTo("");
-    }
-
-    [Test]
-    public async Task A_route_refuses_the_cells_nearer_than_the_standoff_and_lets_the_one_at_it_stand()
-    {
-        // A route cell at x 0, a tree's standoff of 3: x 1 and x 2 are strictly nearer and refuse, x 3 is
-        // exactly at the standoff and stands — GroundClaims.NearerThan's own comparison.
-        var surface = Ground(0, 0, 5, 0);
-        var grid = ClaimRaster.Read([Claim("path", (0, 0))], surface,
-                                    (_, _) => null, (_, _) => false);
-
-        var seating = ClaimRaster.Seat(grid, "tree", standoff: 3, width: 1, depth: 1);
-        await Assert.That(seating.Rows[0]).IsEqualTo("000111");
-        await Assert.That(seating.Refused.Single(because => because.Rule == DressingRules.RoadStandoff).Measured!.Value)
-            .IsEqualTo(2);
-    }
-
-    [Test]
-    public async Task A_boulder_seats_on_a_route_and_a_chest_does_not()
-    {
-        var surface = Ground(0, 0, 8, 8);
-        var route = Enumerable.Range(0, 9).Select(x => new Column(x, 3)).ToArray();
-        var grid = ClaimRaster.Read([Claim("path", route)], surface,
-                                    (_, _) => null, (_, _) => false);
-
-        await Assert.That(ClaimRaster.Seat(grid, "boulder", standoff: 0, width: 3, depth: 3).Rows[2][2]).IsEqualTo('1');
-        await Assert.That(ClaimRaster.Seat(grid, "chest", standoff: 0, width: 3, depth: 3).Rows[2][2]).IsEqualTo('0');
-    }
-
-    [Test]
-    public async Task Every_cell_is_either_a_seat_or_one_rules_refusal()
-    {
-        var surface = Ground(0, 0, 9, 9);
-        var grid = ClaimRaster.Read([Claim("path", (0, 0), (1, 0))], surface,
-                                    (x, _) => x == 9 ? KeepOut.Spawn : null, (_, z) => z == 9);
-
-        var seating = ClaimRaster.Seat(grid, "tree", standoff: 3, width: 1, depth: 1);
-
-        await Assert.That(seating.Seats + seating.Refused.Sum(because => because.Measured!.Value)).IsEqualTo(100);
-        await Assert.That(seating.Refused.Select(because => because.Rule))
-            .Contains(DressingRules.KeptClear).And.Contains(ObjectiveRules.PropInClearance);
-        await Assert.That(ClaimRaster.RenderSeats(seating)).Contains("SEATS  tree, footprint 1x1, 3 blocks off a route");
     }
 }

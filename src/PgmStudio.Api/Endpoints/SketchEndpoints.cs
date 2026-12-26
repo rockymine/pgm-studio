@@ -336,13 +336,16 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
     /// <summary>The largest footprint worth asking about: a building is capped at 20×20 by `ST9`, and a box
     /// wider than the board is a question with one answer.</summary>
     private const int WidestFootprint = 32;
+    private const int MostRise = 64;
 
     public override void Configure()
     {
         Post("/map/{slug}/sketch/seats");
         Description(b => b.Accepts<SketchLayout>("application/json").AlsoText().Refuses(400, 404, 422).Reads(
-            new QueryWord("kind", "Whose placement rules to run — the standoff a route is kept at is the "
-                + "kind's own. Absent runs `tree`'s.", PieceKinds.Props),
+            new QueryWord("kind", "Whose placement rules to run. Absent runs `tree`'s.", KeptColumns.Kinds),
+            new QueryWord("rise", "The courses the prop rises over the ground. A branch over the ground "
+                + "stops what reaches it. Absent is 1 for a chest, the style's height for a building and 6 otherwise.",
+                Min: 1, Max: MostRise),
             new QueryWord("width", $"The footprint across, in blocks, 1 to {WidestFootprint}. Absent is 1. "
                 + "For a building this is its walls: the roof over them reaches a block further, and the "
                 + "passage beside it is measured from there.",
@@ -359,12 +362,12 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
         if (await repo.OfRouteAsync(HttpContext, ct) is not { } map) return;
 
         var kind = Query<string?>("kind", isRequired: false) is { Length: > 0 } asked ? asked : PieceKinds.Tree;
-        if (PlacedProp.PavingStandoffOf(kind) is not { } standoff)
+        if (!KeptColumns.Kinds.Contains(kind))
         {
             await Refusals.WriteAsync(HttpContext, 422, "no such prop kind",
                 [new Finding(RequestRules.NoSuchSubject,
                     $"the request's `kind` '{kind}' is not one of "
-                    + string.Join(", ", PieceKinds.Props), Field: "kind")], ct);
+                    + string.Join(", ", KeptColumns.Kinds), Field: "kind")], ct);
             return;
         }
 
@@ -374,6 +377,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
         if (await DressedBoard.OfAsync(HttpContext, map.Id, artifacts, ct) is not { } board) return;
 
         ClaimRaster.Level? level = null;
+        var rise = ClaimRaster.RiseOf(kind);
         if (kind == PieceKinds.House)
         {
             var key = Query<string?>("style", isRequired: false);
@@ -391,8 +395,11 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
                 style = recipe.Shell;
             }
             level = new ClaimRaster.Level(board.Built.Surface, SiteLevel.Limit(style));
+            rise = SiteLevel.Limit(style);
         }
-        var seating = ClaimRaster.Seat(board.Claims, kind, standoff, width, depth, level, SurfaceSoil.Of(board.Built, width, depth));
+        rise = Math.Clamp(Query<int?>("rise", isRequired: false) ?? rise, 1, MostRise);
+        var seating = ClaimRaster.Seat(board.Claims, ClaimRaster.Under(board.Built, kind), kind, width, depth, rise, level,
+            SurfaceSoil.Of(board.Built, width, depth));
 
         if (TextAnswer.Wanted(HttpContext))
         {
@@ -402,7 +409,7 @@ public sealed class SketchSeatsEndpoint(MapRepository repo, MapArtifactStore art
 
         await Send.OkAsync(new SeatsDto(
             PostedBounds.Of(ColumnRect.FromSize(seating.MinX, seating.MinZ, seating.Width, seating.Height)),
-            seating.Width, seating.Height, seating.Kind, seating.Standoff,
+            seating.Width, seating.Height, seating.Kind, seating.Rise,
             seating.FootprintWidth, seating.FootprintDepth, seating.Rows, seating.Seats,
             seating.Refused, seating.Unasked, seating.SlopeLimit), ct);
     }

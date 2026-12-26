@@ -88,6 +88,10 @@ public static class ReaderTable
     public static int? PlaceOfProp(string kind) =>
         Rows.Index().Where(row => row.Item.Field == Props && row.Item.Words.Contains(kind)).Select(row => (int?)row.Index).FirstOrDefault();
 
+    /// <summary>The record a prop of <paramref name="kind"/> is placed over: every step but those of the props placed after its kind.</summary>
+    public static WorldProvenance Before(WorldProvenance record, string kind) => PlaceOfProp(kind) is not { } place ? record
+        : record.Only(step => step.Stage != BuildStages.Populate || PlaceOfProp(step.Piece.Kind) is not { } other || other <= place);
+
     private static ReaderRow Stated(string field, bool folded, IReadOnlyList<string> words, Func<ReadMap, IEnumerable<Piece>> pieces) =>
         new(MapDocumentNames.Intent, field, words, folded, pieces);
 

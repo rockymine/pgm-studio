@@ -473,7 +473,7 @@ public sealed class DressingPreviewTests
         var seats = await resp.Content.ReadFromJsonAsync<JsonElement>();
 
         await Assert.That(seats.GetProperty("kind").GetString()).IsEqualTo("boulder");
-        await Assert.That(seats.GetProperty("standoff").GetInt32()).IsEqualTo(0);
+        await Assert.That(seats.GetProperty("rise").GetInt32()).IsEqualTo(6);
         await Assert.That(seats.GetProperty("seats").GetInt32()).IsGreaterThan(0);
         await Assert.That(At(seats, -1, -1)).IsEqualTo('1').Because("a boulder may stand on the road");
         await Assert.That(At(seats, 0, 40)).IsEqualTo('1').Because("open ground well off the road seats");
@@ -496,7 +496,7 @@ public sealed class DressingPreviewTests
             .ReadFromJsonAsync<JsonElement>();
 
         await Assert.That(seats.GetProperty("kind").GetString()).IsEqualTo("tree");
-        await Assert.That(seats.GetProperty("standoff").GetInt32()).IsEqualTo(3);
+        await Assert.That(seats.GetProperty("rise").GetInt32()).IsEqualTo(6);
         await Assert.That(seats.GetProperty("seats").GetInt32()).IsEqualTo(0);
         await Assert.That(seats.GetProperty("refused").EnumerateArray()
                 .Any(because => because.GetProperty("rule").GetString() == "DR-ROOT")).IsTrue();
@@ -554,7 +554,7 @@ public sealed class DressingPreviewTests
         var text = await PostSeatsAsync(client, slug, "?kind=boulder&format=text");
         await Assert.That(text.Content.Headers.ContentType!.MediaType).IsEqualTo("text/plain");
         var body = await text.Content.ReadAsStringAsync();
-        await Assert.That(body).StartsWith("SEATS  boulder, footprint 1x1, no route standoff");
+        await Assert.That(body).StartsWith("SEATS  boulder, footprint 1x1, 6 courses over the ground");
         await Assert.That(body).Contains("KEY  1 the footprint seats");
 
         var nonsense = await PostSeatsAsync(client, slug, "?kind=obelisk");

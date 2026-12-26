@@ -1,8 +1,11 @@
 using PgmStudio.Build.Render;
 using PgmStudio.Build;
+using PgmStudio.Criteria;
+using PgmStudio.Measures;
 using PgmStudio.Geom;
 using System.Text;
 using PgmStudio.Build.Reading;
+using PgmStudio.Build.Builder;
 using PgmStudio.Build.Lay;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
@@ -74,55 +77,76 @@ public static class ClaimRaster
 
     /// <summary>Where one kind and footprint seats, with the declines of <see cref="Refused"/> and the rules not asked.</summary>
     public sealed record Seating(int MinX, int MinZ, int Width, int Height, IReadOnlyList<string> Rows,
-        string Kind, int Standoff, int FootprintWidth, int FootprintDepth, int Seats,
+        string Kind, int Rise, int FootprintWidth, int FootprintDepth, int Seats,
         IReadOnlyList<Finding> Refused, IReadOnlyList<Finding> Unasked, int? SlopeLimit = null);
+
+    /// <summary>The courses a prop rises over the ground where a request states none.</summary>
+    public static int RiseOf(string kind) => kind == PieceKinds.Chest ? 1 : 6;
+
+    /// <summary>The build a prop of <paramref name="kind"/> is placed on, without the props placed after its kind.</summary>
+    public static Space Under(BuiltWorld built, string kind) => new(ReaderTable.Before(built.Provenance, kind), built.World,
+        Regions: built.Regions ?? DressingScope.Regions(built.Standing, built.Shells), Surface: built.Surface);
 
     /// <summary>The ground a building's site is read against and the rise its style may not reach
     /// (<see cref="SiteLevel"/>).</summary>
     public sealed record Level(IReadOnlyDictionary<Column, int> Ground, int Limit);
 
     /// <summary>Every cell a footprint may stand on with its minimum corner, and the rules that refuse the others.</summary>
-    /// <param name="grid">The claims.</param>
+    /// <param name="grid">The claims, for the extent and the ground.</param>
+    /// <param name="space">The build the prop goes on, as <see cref="Under"/> gives it.</param>
     /// <param name="kind">The kind of prop.</param>
-    /// <param name="standoff">How many blocks it keeps from a road.</param>
     /// <param name="width">The footprint along x.</param>
     /// <param name="depth">The footprint along z.</param>
+    /// <param name="rise">The courses it rises over the ground.</param>
     /// <param name="level">The ground a building is judged on, or null.</param>
     /// <param name="roots">Whether a tree roots at a cell, or null.</param>
-    public static Seating Seat(Grid grid, string kind, int standoff, int width, int depth, Level? level = null,
+    public static Seating Seat(Grid grid, Space space, string kind, int width, int depth, int rise, Level? level = null,
                                Func<int, int, bool>? roots = null)
     {
         width = Math.Max(1, width);
         depth = Math.Max(1, depth);
-        var near = NearRoute(grid, standoff);
-        var after = ReaderTable.PlaceOfProp(kind) ?? int.MaxValue;
-        var building = kind == PieceKinds.House ? Crowded(grid) : null;
-        var rooted = kind == "tree" ? roots : null;
+        rise = Math.Max(1, rise);
+        var building = kind == PieceKinds.House;
+        var kept = KeptColumns.Of(space, kind, rise, building ? PropCriteria.OfHouseWalls : null);
+        var eaves = building ? KeptColumns.Of(space, kind, rise, PropCriteria.OfHouseEaves) : null;
+        var rooted = kind == PieceKinds.Tree ? roots : null;
 
         var refused = new Dictionary<string, int>();
         var seats = 0;
         var rows = Printed(grid.Cells, cell =>
         {
             if (grid.ClassOf(cell) is null) return ' ';
-            var footprint = ColumnRect.FromSize(cell.X, cell.Z, width, depth);
             var (x, z) = cell.Shifted(grid.MinX, grid.MinZ);
-            var stopped = Stops(grid, near, after, building, kind == PieceKinds.Boulder, kind == PieceKinds.Tree, footprint)
-                ?? (building is not null && level is not null && !Levels(level, footprint.Shifted(grid.MinX, grid.MinZ))
-                    ? DressingRules.SiteNotLevel : null)
+            var site = ColumnRect.FromSize(x, z, width, depth);
+            var stopped = Stops(grid, kept, site)
+                ?? (eaves is null ? null : Refusal(eaves, site.Grown(Eave)))
+                ?? (building && level is not null && !Levels(level, site) ? DressingRules.SiteNotLevel : null)
                 ?? (rooted is null || rooted(x, z) ? null : DressingRules.TreeOnBareGround);
             if (stopped is null) { seats++; return '1'; }
             refused[stopped] = refused.GetValueOrDefault(stopped) + 1;
             return '0';
         });
 
-        string[] still = kind == "tree" ? [DressingRules.TreesTouch]
-            : building is null ? []
+        string[] still = kind == PieceKinds.Tree ? [DressingRules.TreesTouch]
+            : !building ? []
             : level is null ? [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround, DressingRules.SiteNotLevel]
             : [DressingRules.RouteCrossed, DressingRules.WayThrough, DressingRules.PassAround];
         List<string> unasked = [.. still.Select(RuleNames.NameOf)];
-        return new Seating(grid.MinX, grid.MinZ, grid.Width, grid.Height, rows, kind, standoff, width, depth,
+        return new Seating(grid.MinX, grid.MinZ, grid.Width, grid.Height, rows, kind, rise, width, depth,
             seats, [.. refused.OrderByDescending(entry => entry.Value).Select(entry => Declined(entry.Key, entry.Value))],
-            unasked.Count == 0 ? [] : [Finding.NotAsked($"the decoration may still decline a seat marked 1 under {string.Join(", ", unasked)}", unasked)], building is null ? null : level?.Limit);
+            unasked.Count == 0 ? [] : [Finding.NotAsked($"the decoration may still decline a seat marked 1 under {string.Join(", ", unasked)}", unasked)], building ? level?.Limit : null);
+    }
+
+    private const int Eave = 1;
+
+    private static string? Stops(Grid grid, IReadOnlyDictionary<Column, Criterion> kept, ColumnRect site) =>
+        site.Cells().Any(cell => !grid.Board.Contains(cell)) ? DressingRules.NoGround : Refusal(kept, site);
+
+    private static string? Refusal(IReadOnlyDictionary<Column, Criterion> kept, ColumnRect site)
+    {
+        foreach (var cell in site.Cells())
+            if (kept.TryGetValue(cell, out var criterion)) return criterion.Alias ?? criterion.Name;
+        return null;
     }
 
     private static Finding Declined(string rule, int cells) => new(rule,
@@ -132,51 +156,6 @@ public static class ClaimRaster
     {
         var (lowest, highest, bare) = SiteLevel.Read(level.Ground, site.Cells());
         return bare is not null || lowest == int.MaxValue || highest - lowest < level.Limit;
-    }
-
-    private static string? Stops(Grid grid, bool[] near, int after, Columns? building, bool boulder, bool tree, ColumnRect footprint)
-    {
-        for (var place = 0; place < footprint.Area; place++)
-        {
-            var cell = footprint.At(place);
-            if (!grid.Cells.Contains(cell)) return DressingRules.NoGround;
-            var held = grid.ClassOf(cell);
-            var stopped = held switch
-            {
-                GoalClearance => ObjectiveRules.PropInClearance,
-                DoorApproach => DressingRules.KeptClear,
-                SpawnKeepOut or WoolRoomKeepOut or StructureKeepOut => building is not null ? null : DressingRules.KeptClear,
-                Route when building is not null || boulder => null,
-                Tree when tree => null,
-                null => DressingRules.NoGround,
-                _ when held != Free && Places(held.Value) <= after => DressingRules.GroundTaken,
-                _ => null,
-            };
-            if (building?.Contains(cell) == true) stopped ??= DressingRules.GroundTaken;
-            stopped ??= near[grid.Cells.IndexOf(cell)] ? DressingRules.RoadStandoff : null;
-            if (stopped is not null) return stopped;
-        }
-        return null;
-    }
-
-    private const int Eave = 1;
-
-    private static Columns Crowded(Grid grid) =>
-        grid.Of(Structure).Grown(Eave + DressingLimits.StructureClearance, Neighbours.Eight).Union(grid.Of(Fluid).Grown(Eave, Neighbours.Eight));
-
-    private static int Places(int claimedClass) => ReaderTable.PlaceOfProp(claimedClass switch
-    {
-        Fluid => PieceKinds.Fluid, Route => PieceKinds.Path, Structure => PieceKinds.House,
-        Tree => PieceKinds.Tree, Boulder => PieceKinds.Chest, Flora => PieceKinds.Flora, _ => "",
-    }) ?? int.MinValue;
-
-    private static bool[] NearRoute(Grid grid, int standoff)
-    {
-        var near = new bool[grid.Cells.Area];
-        if (standoff <= 0) return near;
-        foreach (var cell in grid.Of(Route).Grown(standoff - 1, Neighbours.Eight))
-            if (grid.Cells.Contains(cell)) near[grid.Cells.IndexOf(cell)] = true;
-        return near;
     }
 
     private static IReadOnlyList<string> Printed(ColumnRect cells, Func<Column, char> printed)
@@ -193,13 +172,12 @@ public static class ClaimRaster
     private static int? At(char printed) =>
         printed == ' ' ? null : printed <= '9' ? printed - '0' : printed - 'a' + 10;
 
-    /// <summary>The seat mask as characters, with the footprint and the standoff it was read for on the
-    /// first line and the refusals tallied under the grid.</summary>
+    /// <summary>The seat mask as characters, footprint and rise on the first line, refusals tallied under it.</summary>
     public static string RenderSeats(Seating seating)
     {
         var text = new StringBuilder();
         text.Append($"SEATS  {seating.Kind}, footprint {seating.FootprintWidth}x{seating.FootprintDepth}")
-            .Append(seating.Standoff > 0 ? $", {seating.Standoff} blocks off a route" : ", no route standoff")
+            .Append($", {Wording.Count(seating.Rise, "course")} over the ground")
             .Append($"  1 char = 1 block  {Spans(ColumnRect.FromSize(seating.MinX, seating.MinZ, seating.Width, seating.Height))}\n");
         text.Append("KEY  1 the footprint seats with its minimum corner here  0 refused  space void\n");
         TextGrid.Frame(text, seating.MinX, seating.MinZ, seating.Width, seating.Height, 1,
