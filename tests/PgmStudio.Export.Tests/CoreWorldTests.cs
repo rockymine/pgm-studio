@@ -188,7 +188,7 @@ public sealed class CoreWorldTests
         await Assert.That(core.LavaHeight).IsEqualTo(ObjectiveDefaults.CoreLavaHeight);
         // and the casing those two imply, which is the 5×5×5 obsidian DC1 names.
         await Assert.That(core.Size).IsEqualTo(5);
-        await Assert.That(core.Height).IsEqualTo(5);
+        await Assert.That(core.CasingHeight).IsEqualTo(5);
         await Assert.That(core.Shell).IsEqualTo(ObjectiveDefaults.CoreShell);
         await Assert.That(core.Height.OverGround).IsEqualTo(ObjectiveDefaults.CoreFloat);
         await Assert.That(core.Leak).IsEqualTo(ObjectiveDefaults.CoreLeak);

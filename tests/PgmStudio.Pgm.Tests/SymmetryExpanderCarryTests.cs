@@ -153,7 +153,7 @@ public sealed class SymmetryExpanderCarryTests
         await Assert.That(mirrored.LavaHeight).IsEqualTo(3);
         // and the casing those carry: 3 lava walled both sides, open, so its floor is the only obsidian
         // course over the interior.
-        await Assert.That((mirrored.Size, mirrored.Height, mirrored.Shell)).IsEqualTo((5, 4, 1));
+        await Assert.That((mirrored.Size, mirrored.CasingHeight, mirrored.Shell)).IsEqualTo((5, 4, 1));
         await Assert.That(mirrored.OpenTop).IsTrue();
         await Assert.That(mirrored.Height.OverGround).IsEqualTo(6);
         await Assert.That(mirrored.Leak).IsEqualTo(9);

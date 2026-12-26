@@ -29,7 +29,7 @@ public sealed class CoreIntentWireTests
               "anchor": { "x": 10.5, "y": 12, "z": 20.5 },
               "lava": 5,
               "lavaHeight": 2,
-              "float": 6,
+              "height": { "over": 6 },
               "leak": 9,
               "openTop": true,
               "box": { "minX": 8, "minY": 18, "minZ": 18, "maxX": 15, "maxY": 22, "maxZ": 25 }
@@ -52,12 +52,22 @@ public sealed class CoreIntentWireTests
         await Assert.That(core.LavaHeight).IsEqualTo(2);
         // and the casing they imply, which is what the stamper fills: an open top gives up the cap course,
         // so two courses of lava stand under three of obsidian rather than four.
-        await Assert.That((core.Size, core.Height, core.Shell)).IsEqualTo((7, 3, 1));
+        await Assert.That((core.Size, core.CasingHeight, core.Shell)).IsEqualTo((7, 3, 1));
         await Assert.That(core.Height.OverGround).IsEqualTo(6);
         await Assert.That(core.Leak).IsEqualTo(9);
         await Assert.That(core.OpenTop).IsTrue();
         // leak 9 over float 6 — capturing this core means digging four blocks out from under it (DC2).
         await Assert.That(core.DigDepth).IsEqualTo(4);
+    }
+
+    [Test]
+    [Arguments("cores")]
+    [Arguments("destroyables")]
+    public async Task A_goal_over_each_column_of_the_ground_is_refused(string slice)
+    {
+        var json = "{\"" + slice + "\":[{\"anchor\":{\"x\":0,\"y\":0,\"z\":0},\"height\":{\"each\":0}}]}";
+
+        await Assert.That(() => JsonSerializer.Deserialize<MapIntent>(json, Web)).Throws<JsonException>();
     }
 
     [Test]

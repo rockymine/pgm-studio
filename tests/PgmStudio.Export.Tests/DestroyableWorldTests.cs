@@ -419,7 +419,7 @@ public sealed class DestroyableWorldTests
         var built = WorldBuilder.Build(FlatLayout, OnFlat(GroundedSeal(),
             new DestroyableIntent
             {
-                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Height = new Height.Absolute(5),
+                Id = "blue-pillar", Owner = "blue", Name = "Blue Pillar", Style = "pillar-1", Height = new Height.Absolute(8),
                 Anchor = new Pt(20, 8, 20), Stamp = new PieceId("destroyable", "blue-pillar", 0),
             }));
 

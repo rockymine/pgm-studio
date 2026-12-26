@@ -16,9 +16,7 @@ using PgmStudio.Vocabulary;
 // the world-export path stamps one, which is why it rides through untouched rather than being invented here.
 public static class DestroyableAuthoring
 {
-    /// <summary>What the generator starts a hand-placed destroyable as. Served by
-    /// <c>GET /destroyable-suggestions</c> so <c>ObjectiveDefaults</c> is the one definition rather than a
-    /// copy on this side of the wire.</summary>
+    /// <summary>What a hand-placed destroyable starts as, served by <c>GET /destroyable-suggestions</c>.</summary>
     public sealed record Defaults(string Style, string Materials, int Over,
                                   IReadOnlyList<string> StyleOptions, IReadOnlyList<string> MaterialOptions)
     {

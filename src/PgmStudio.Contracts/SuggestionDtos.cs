@@ -53,25 +53,20 @@ public sealed record CoreSuggestionsDto(
     CoreDefaultsDto Defaults,
     IReadOnlyList<CoreSuggestionDto> Cores);
 
-/// <summary>What a core is when nobody has said otherwise: the lava inside it, how far it floats and how far
-/// that lava may fall before the core counts as leaked. The casing follows from the interior rather than
-/// being stated beside it.</summary>
+/// <summary>What a core is where nothing is stated.</summary>
 /// <param name="Lava">The lava's footprint, in blocks.</param>
-/// <param name="LavaHeight">How many courses of it stand inside the casing.</param>
+/// <param name="LavaHeight">Courses of lava inside the casing.</param>
 /// <param name="Height">How high it stands.</param>
 /// <param name="Leak">How far its lava must fall to count as leaked.</param>
 public sealed record CoreDefaultsDto(int Lava, int LavaHeight, GoalHeightDto Height, int Leak);
 
 /// <summary>
-/// One detected core casing. <see cref="Size"/> and <see cref="CasingHeight"/> are read off the box that was
-/// actually found rather than taken from the defaults, so confirming a suggestion states the structure
-/// standing in the world instead of the generator's idea of one.
+/// One detected core casing, its sizes read off the box that was found.
 /// </summary>
-/// <param name="Lava">How many lava blocks the casing holds — the measure of whether it is a real core or a
-/// shell someone never filled.</param>
+/// <param name="Lava">How many lava blocks the casing holds.</param>
 /// <param name="Box">The block volume the casing occupies, for checking it in-game.</param>
 /// <param name="Size">The casing's width and depth, read off the box that was found.</param>
-/// <param name="CasingHeight">The casing's height, likewise read.</param>
+/// <param name="CasingHeight">The casing's height, read off the box.</param>
 /// <param name="Shell">How thick its wall is.</param>
 /// <param name="Height">How high the casing found stands.</param>
 /// <param name="OpenTop">Whether it is uncapped, its lava flush with the rim.</param>

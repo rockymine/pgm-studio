@@ -294,7 +294,7 @@ blocks in total. The cube is real but is the minority form. Pillars are 98% obsi
 | `cube-4` | 4×4×4 around a 2×2×2 bedrock core (DT2) | ender stone / emerald | 12 (2%) |
 | `block` | no size of its own: one solid cuboid of the `size` the goal states | any | not measured |
 
-**A monument is a size, a material, whether it floats or is grounded, and whether it is repairable, and a
+**A monument is a size, a material, how high it stands, and whether it is repairable, and a
 style is a preset of the first.** Each style names a size and, for a cube, a bedrock core; a goal stating its own
 `size` or `core` keeps its preset's other values and overrides that one (§5).
 
@@ -404,17 +404,10 @@ miss most real structures. Measured on the declared blocks themselves (not the c
 something**. Only 68 float 3–5. The floating pillar is the authored ideal; the corpus overwhelmingly seats its
 destroyables on terrain, a pedestal or a build.
 
-**The studio's `float` counts from the ground as built, not from a plan-nominal surface (`B128`).** A marker's
-plan-side `piece` (when it has one) states an `x`/`z` and, for spawns and wools, a Y — but a destroyable or a
-core is never given a Y at all: the structure floats `float` blocks over whatever the terrain actually left
-under its column, resolved by the world-export path once the layout is rasterized and the modifier stack run, which
-is the only place that ground is known. `float` is an offset, not an authored world Y, so it survives a modifier
-moving the ground under it — a goal placed "on the mesa" stays on the mesa however the mesa's own height
-is later solved. Because the plan compiler resolves nothing about height for these two markers, a destroyable
-or a core is also the one marker kind that may name no plan piece at all: its `at` reads as an absolute board
-position, and the ground it rides can be an authored sketch shape with no piece behind it — a landform is then
-authored once, as the shape it is, rather than twice: once as a plan rectangle purely to give a marker
-something to ride, and again as the polygon it actually is.
+**A goal's `height: {"over": n}` counts from the ground as built, not from a plan-nominal surface (`B128`).** A
+destroyable or a core is never given a Y of its own: the structure stands `n` blocks over whatever the terrain left
+under its column, resolved by the world-export path once the layout is rasterized and the modifier stack run. The
+height is a difference and not a world Y, so it survives a modifier moving the ground under it.
 
 ### DC1 — the core structure (default lava 3×3×3, giving 5×5×5 obsidian)
 
@@ -445,7 +438,7 @@ minority style, so it is a **flag, not the default**:
   y=B+2   O L L L O     ← 3×3×3 lava, fully enclosed
   y=B+1   O L L L O
   y=B     O O O O O     ← floor;  region.min.y = B
-          ·  ·  ·       ← air gap, `float` blocks (DC2)
+          ·  ·  ·       ← air gap, `height.over` blocks (DC2)
   ────────▓▓▓▓▓▓▓▓──    ← terrain surface
 ```
 
@@ -522,22 +515,21 @@ no block of the monument to break is refused.
 block only, so the bedrock is neither counted in the goal's health nor breakable, and the material correction of
 DC3 counts the blocks of material: more than 3 of obsidian are built in ender stone.
 
-### A grounded monument
+### A monument at a course
 
-**A `grounded` monument stands on or in the ground, at the height the intent states.** Its anchor's `y` is the
-box's lowest course, so the inclusive box runs `y` to `y + height - 1` whatever the ground there is, and it
-floats nothing. The stamper lays the structure over whatever ground is inside the box, and lays no bedrock plate
-and no defence chest, which would stand inside the box. An absent `grounded` is false and keeps the float.
+**A monument with `height: {"at": y}` stands on or in the ground, at that course.** The box runs from `y` to
+`y + height - 1` whatever the ground there is. The stamper lays the structure over whatever ground is inside the
+box, and lays no bedrock plate and no defence chest, which would stand inside the box.
 
-**The float check (`OB37`) and the plate check (`ST6`) do not ask a grounded monument.** The void rule
-(`EZ3`) still does, and the region is still the box the stamper filled (OB8).
+**The float check (`OB37`) and the plate check (`ST6`) ask only a monument stated `over`.** The void rule (`EZ3`)
+asks both, and the region is the box the stamper filled (OB8).
 
 A seal of end stone 10 by 11 by 6 with its floor at y 14 and its centre on x −55, z 0 is stated so, and its box
 runs from (−59, 14, −2) to (−50, 24, 3):
 
 ```json
 { "id": "red-seal", "owner": "red", "name": "Red Seal", "style": "block", "materials": "end stone",
-  "seal": true, "grounded": true, "size": { "width": 10, "height": 11, "depth": 6 }, "anchor": { "x": -55, "y": 14, "z": 0 } }
+  "seal": true, "height": { "at": 14 }, "size": { "width": 10, "height": 11, "depth": 6 }, "anchor": { "x": -55, "y": 14, "z": 0 } }
 ```
 
 ## 6. Modes

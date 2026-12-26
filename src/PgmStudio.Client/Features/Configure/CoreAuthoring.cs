@@ -16,8 +16,7 @@ using PgmStudio.Client.Components;
 // world-export path stamps it, which is why the box rides through untouched instead of being invented here.
 public static class CoreAuthoring
 {
-    /// <summary>The casing numbers the generator defaults when a field is unauthored. Served by
-    /// <c>GET /core-suggestions</c> so the one definition (<c>ObjectiveDefaults</c>) is not copied here.</summary>
+    /// <summary>The casing numbers of a core with unauthored fields, served by <c>GET /core-suggestions</c>.</summary>
     public sealed record Defaults(int Lava, int LavaHeight, int Over, int Leak)
     {
         public static readonly Defaults Empty = new(3, 3, 6, 5);

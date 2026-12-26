@@ -717,12 +717,7 @@ public sealed record MonumentIntent
     public bool Placed => Location != default;
 }
 
-/// <summary>One destroyable (DTM) objective: a small structure of <see cref="Materials"/> blocks at
-/// <see cref="Anchor"/>, defended by <see cref="Owner"/> and broken by every other team.
-/// <para>The structure parameters are resolved here: the plan's optional fields are defaulted by the compiler.
-/// <see cref="Anchor"/> is the marker column, on which the box is centred, and <see cref="Height"/> says how high
-/// it stands. <see cref="Box"/> is the real answer once the world is built.</para>
-/// </summary>
+/// <summary>One destroyable (DTM) objective, defended by <see cref="Owner"/> and broken by every other team.</summary>
 public sealed record DestroyableIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>
@@ -788,6 +783,7 @@ public sealed record DestroyableIntent
     public Pt Anchor { get; init; }
 
     /// <summary>How high it stands: <c>over</c> the ground under it, or <c>at</c> a course with no plate or chest.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
     public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.DestroyableFloat);
 
     /// <summary>The volume its blocks stand in, stated by a map that ships its own world.</summary>
@@ -795,15 +791,7 @@ public sealed record DestroyableIntent
 }
 
 /// <summary>
-/// One core (DTC) objective: an obsidian casing enclosing lava, defended by <see cref="Owner"/> and breached
-/// by every other team. The destroyable's shape with the casing's own knobs.
-/// <para>The material is not a knob: obsidian is effectively universal in the corpus (DC1), and PGM defaults
-/// to it, so the generator emits no <c>material</c> attribute at all.</para>
-/// <para><see cref="Height"/> and <see cref="Leak"/> are one knob (DC2) — together they state how far players
-/// must dig under the core to make its lava leak (<see cref="DigDepth"/>). Neither means anything alone.</para>
-/// <para><see cref="Anchor"/>.Y is informational only, the same as a destroyable's
-/// (<see cref="DestroyableIntent"/>) — the casing's real floor is <see cref="Box"/>.MinY, resolved from the
-/// terrain the world build actually solved under the column plus <see cref="Height"/>.</para>
+/// One core (DTC) objective: an obsidian casing of lava, defended by <see cref="Owner"/>.
 /// </summary>
 public sealed record CoreIntent
 {
@@ -854,17 +842,16 @@ public sealed record CoreIntent
     /// it, so a second thickness knob would only be a way of contradicting the first number.</summary>
     [JsonIgnore] public int Shell => ObjectiveDefaults.CoreShell;
     /// <summary>How high the casing stands: <c>over</c> the ground under it, or <c>at</c> a course.</summary>
+    [JsonConverter(typeof(GoalHeightJson))]
     public Height Height { get; init; } = new Height.Area(ObjectiveDefaults.CoreFloat);
 
-    /// <summary>How far the lava must fall below the casing to count as leaked. Together with
-    /// <see cref="Height"/> it says how far players must dig — <c>max(0, leak − over)</c>.</summary>
+    /// <summary>Blocks the lava must fall below the casing to leak.</summary>
     public int Leak { get; init; } = ObjectiveDefaults.CoreLeak;
 
     /// <summary>The volume its casing and lava stand in, stated by a map that ships its own world.</summary>
     public BlockCuboid? Box { get; init; }
 
-    /// <summary>How many blocks players must dig into the terrain under the core before its lava can leak.
-    /// Zero when breaching the casing is enough on its own.</summary>
+    /// <summary>Blocks to dig under the core before lava can leak.</summary>
     public int DigDepth => ObjectiveDefaults.DigDepth(Leak, Height.OverGround ?? 0);
 }
 
@@ -1346,6 +1333,21 @@ public static class ObjectiveModes
     /// so a pure CTW map gets no ladder however long it runs.</summary>
     public static bool HasDestroyGoal(MapIntent intent) =>
         intent.Destroyables is { Count: > 0 } || intent.Cores is { Count: > 0 };
+}
+
+/// <summary>A goal's height: <c>over</c> the ground or <c>at</c> a course, never over each column's ground.</summary>
+public sealed class GoalHeightJson : JsonConverter<Height>
+{
+    private static readonly HeightJson Stored = new();
+
+    /// <inheritdoc/>
+    public override Height Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        Stored.Read(ref reader, typeToConvert, options) is var height and not Height.Local
+            ? height
+            : throw new JsonException($"a goal states '{HeightJson.Over}' or '{HeightJson.At}'");
+
+    /// <inheritdoc/>
+    public override void Write(Utf8JsonWriter writer, Height value, JsonSerializerOptions options) => Stored.Write(writer, value, options);
 }
 
 /// <summary>A world point (spawn location).</summary>

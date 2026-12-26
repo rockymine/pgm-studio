@@ -78,18 +78,14 @@ public sealed record DestroyableVocabularyDto(
 /// <param name="Over">Blocks of air between the ground and its underside.</param>
 public sealed record GoalHeightDto(int Over);
 
-/// <summary>What an unauthored core is. A core resting on the ground cannot leak.</summary>
-/// <param name="Lava">The lava's own footprint in blocks — the first of a core's three knobs, and what the
-/// casing is derived from. A core is chosen rather than designed: stating the interior is what makes a
-/// casing with no lava in it unstatable, where a size and a wall thickness are two numbers that can
-/// disagree.</param>
-/// <param name="LavaHeight">How many courses of lava stand inside it — the second knob.</param>
+/// <summary>What an unauthored core is.</summary>
+/// <param name="Lava">The lava's own footprint in blocks.</param>
+/// <param name="LavaHeight">Courses of lava inside the casing.</param>
 /// <param name="LavaRange">The footprints on offer, low to high.</param>
 /// <param name="LavaHeightRange">The heights on offer, low to high.</param>
 /// <param name="Height">How high the casing stands.</param>
-/// <param name="Leak">How far the lava must fall below the casing to count as leaked.</param>
-/// <param name="OpenTop">Whether the casing is left uncapped, its lava flush with the rim — the third
-/// knob.</param>
+/// <param name="Leak">Blocks the lava falls below the casing to leak.</param>
+/// <param name="OpenTop">Whether the casing is left without a cap.</param>
 public sealed record CoreVocabularyDto(
     int Lava, int LavaHeight,
     IReadOnlyList<int> LavaRange, IReadOnlyList<int> LavaHeightRange,

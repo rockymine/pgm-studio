@@ -49,7 +49,7 @@ public partial class SketchStructuralInspector
         StampSwitches.Loot => "Chest under it",
         StampSwitches.Line => "Redstone line at its edge",
         StampSwitches.KitPairing => "Sets the kit's pickaxe",
-        StampSwitches.FloatCheck => "Float checked on export",
+        StampSwitches.FloatCheck => "Height checked on export",
         _ => word,
     };
 

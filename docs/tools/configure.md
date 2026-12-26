@@ -472,9 +472,9 @@ it (`docs/pgm/destroyables-and-cores.md` §5). The step has no control for it, s
 document.
 
 **A monument's form is a preset of its size and its bedrock core.** The form picker offers the five presets
-and `block`, and the step has no control for `size`, `core` or `grounded`, so they are stated in the intent
+and `block`, and the step has no control for `size`, `core` or `height`, so they are stated in the intent
 document; a stated `size` or `core` overrides the preset's. A monument longer than 4 on a side is refused unless
-it is a seal (`OB48`), and a `grounded` monument stands at its anchor's `y` with no float
+it is a seal (`OB48`), and a monument with `height: {"at": y}` stands at that course
 (`docs/pgm/destroyables-and-cores.md` §5).
 
 ### Cores — Objectives · Casing
@@ -493,12 +493,12 @@ from four lava footprints and four heights (`docs/pgm/destroyables-and-cores.md`
 therefore mapped onto the preset it fits rather than kept as a size nothing can now state, and the measured
 volume it came from stays the core's region.
 
-**Casing** reads out the obsidian and the lava inside it — footprint, height, capped or flush, and float —
+**Casing** reads out the obsidian and the lava inside it — footprint, height, capped or flush, and height —
 and edits exactly one field: **`leak`**. The reasoning is the tool's own boundary. The others describe blocks — on an imported
 map they are measurements of obsidian that exists, and changing them would recompute a region that no longer
 scopes it; on a plan-built map they are what the export is about to place, which is the plan's statement.
 Leak is not a block: it is an attribute on the `<core>` element and nowhere else, so it belongs to the tool
-that authors the element. Paired with the measured float it states the dig — a leak greater than the float
+that authors the element. Paired with the measured height it states the dig: a leak greater than the height
 means breaching the casing is not enough and players must cut the ground out from under it.
 
 ### Flags — Posts

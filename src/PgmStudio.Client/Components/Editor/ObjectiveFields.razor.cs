@@ -81,8 +81,6 @@ public partial class ObjectiveFields
 
     private string? GoalNamePlaceholder => Kind == "core" ? "Core" : null;
 
-    /// <summary>A vocabulary word as a chip shows it, opening with a capital.</summary>
-    /// <summary>How far players must dig under the casing before its lava can leak.</summary>
     private int CoreDigDepth => CoreDig.Depth(CoreLeak, CoreHeight);
 
     /// <summary>The dye the wool states, or empty where it states none.</summary>
