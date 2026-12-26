@@ -1,8 +1,10 @@
 using System.Globalization;
 using PgmStudio.Build.Builder;
 using PgmStudio.Build.Reading;
+using PgmStudio.Api.Services;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
+using PgmStudio.Render.Isometric;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
@@ -16,8 +18,9 @@ namespace PgmStudio.Api.Endpoints;
 /// <param name="After">The position <c>from=</c> states.</param>
 /// <param name="Through">The position <c>to=</c> states, or null.</param>
 /// <param name="Json">Whether the answer is asked as JSON.</param>
+/// <param name="Picture">How the picture is drawn, or null where none is asked.</param>
 internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, IReadOnlySet<string>? Did, BlockCuboid? Box,
-    int After, int? Through, bool Json)
+    int After, int? Through, bool Json, PictureAsk? Picture)
 {
     private const int ListedPieces = 40;
 
@@ -31,7 +34,13 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
         new("from", "Leave out every step up to and with this one: a name `?stage=` takes, or a number from the first column."),
         new("to", "List the steps up to and with this one, named as `from` is."),
         new("box", "List only the blocks in a volume, as `x0,y0,z0,x1,y1,z1` with the far corner one past the last block."),
-        new("format", "`json` answers the steps in the shape of `provenance.json`; absent and `text` answer a table.", ["text", "json"]),
+        new("format", "`json` answers the steps in the shape of `provenance.json`, `png` their blocks as cubes with a legend; absent "
+            + "and `text` answer a table.", ["text", "json", "png"]),
+        new("tone", "With `png`, what gives a block its colour, the last step that touched it deciding. Absent colours by `did` where "
+            + "the answer holds one kind of piece and by `kind` where it holds several.", [.. RecordPicture.Tones]),
+        BoardIsometricEndpoint.Corner,
+        BoardIsometricEndpoint.Cube,
+        new("upside", "With `png`, draw it upside down, so that a floor is seen.", Value: QueryValue.Flag),
     ];
 
     /// <summary>Whether any word narrows the record.</summary>
@@ -50,10 +59,29 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
         var (piece, did, from, to, box, format) = (FindingQuery.Stated(http, "piece"), FindingQuery.Stated(http, "did"), FindingQuery.Stated(http, "from"), FindingQuery.Stated(http, "to"),
             FindingQuery.Stated(http, "box"), FindingQuery.Stated(http, "format"));
 
-        if (format is not null && format != TextAnswer.Text && format != "json")
-            return await Refuse("no such format", $"the format '{format}' is not one of text, json", "format");
+        if (format is not null && format is not (TextAnswer.Text or "json" or "png"))
+            return await Refuse("no such format", $"the format '{format}' is not one of text, json, png", "format");
+
+        var (tone, corner, scale, upside) = (FindingQuery.Stated(http, "tone"), FindingQuery.Stated(http, "corner"),
+            FindingQuery.Stated(http, "scale"), FindingQuery.Stated(http, "upside"));
+        if (tone is not null && !RecordPicture.Tones.Contains(tone))
+            return await Refuse("no such tone", $"the tone '{tone}' is not one of {string.Join(", ", RecordPicture.Tones)}", "tone");
+        var quarter = 0;
+        if (corner is not null)
+        {
+            quarter = BoardIsometric.Corners.TakeWhile(name => !name.Equals(corner, StringComparison.OrdinalIgnoreCase)).Count();
+            if (quarter == BoardIsometric.Corners.Count)
+                return await Refuse("no such corner", $"the corner '{corner}' is not one of {string.Join(", ", BoardIsometric.Corners)}", "corner");
+        }
+        var cube = 3;
+        if (scale is not null && !int.TryParse(scale, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out cube))
+            return await Refuse("unreadable scale", $"the request's `scale` '{scale}' is not a whole number", "scale");
+        var turned = false;
+        if (upside is not null && !bool.TryParse(upside, out turned))
+            return await Refuse("unreadable upside", $"the request's `upside` '{upside}' is not true or false", "upside");
 
         Func<BuildStep, bool>? asked = null;
+        var copies = new List<PieceWord>();
         if (piece is not null)
         {
             var wanted = new List<IReadOnlyList<PieceWord>>();
@@ -70,6 +98,7 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
                 if (!Exists(names, record, stageNames) && names.Count == 1)
                     return await Refuse("no such piece", $"the map has no piece '{word}'. {Vocabulary(record)}", "piece");
                 wanted.Add(names);
+                if (word.Contains('#', StringComparison.Ordinal)) copies.AddRange(names);
             }
             asked = step => kinds.Any(kind => record.Is(step.Piece, kind))
                 || wanted.Any(names => names.Any(PieceWord.Of(step.Piece.ToString()).Meets))
@@ -117,7 +146,8 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
 
         var said = string.Join(", ", new[] { ("piece", piece), ("did", did), ("from", from), ("to", to), ("box", box) }
             .Where(word => word.Item2 is not null).Select(word => $"{word.Item1}={word.Item2}"));
-        return new RecordQuery(said, asked, done, within, after, through, format == "json");
+        var picture = format == "png" ? new PictureAsk(tone, quarter, Math.Clamp(cube, 1, 8), turned, copies) : null;
+        return new RecordQuery(said, asked, done, within, after, through, format == "json", picture);
 
         async Task<RecordQuery?> Refuse(string title, string message, string field)
         {

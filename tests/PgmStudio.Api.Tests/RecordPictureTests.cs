@@ -1,0 +1,67 @@
+using PgmStudio.Api.Services;
+using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
+using PgmStudio.World;
+
+namespace PgmStudio.Api.Tests;
+
+/// <summary>Which colour and which legend row each block of a record question's steps takes.</summary>
+public sealed class RecordPictureTests
+{
+    private static IReadOnlyList<StepPart> At(int x, int low, int high) =>
+        [new StepPart(null, new Dictionary<Column, CourseSet> { [new Column(x, 0)] = CourseSet.Span(low, high) })];
+
+    private static BuildStep Step(string kind, string unit, IReadOnlyList<StepPart>? laid = null, IReadOnlyList<StepPart>? removed = null) =>
+        new(BuildStages.Caves, kind, new PieceId(kind, unit, 0)) { Laid = laid ?? [], Removed = removed ?? [] };
+
+    private static IEnumerable<string> Rows(IReadOnlyList<BuildStep> steps, string? tone = null) =>
+        RecordPicture.Coloured(steps, tone).Legend.Select(row => $"{row.Label} {row.Blocks}");
+
+    [Test]
+    public async Task The_last_step_that_touched_a_block_colours_it_and_the_legend_counts_what_is_drawn()
+    {
+        IReadOnlyList<BuildStep> steps = [Step(PieceKinds.Shape, "a", laid: At(0, 0, 3)), Step(PieceKinds.Carve, "way", removed: At(0, 2, 3))];
+
+        var (blocks, legend) = RecordPicture.Coloured(steps, null);
+        var carve = legend.Single(row => row.Label == "carve").Rgb;
+
+        await Assert.That(blocks.Count).IsEqualTo(4);
+        await Assert.That(blocks.Count(block => block.Value == carve)).IsEqualTo(2);
+        await Assert.That(Rows(steps)).IsEquivalentTo(["shape 4", "carve 2"]);
+        await Assert.That(Rows(steps, RecordPicture.Did)).IsEquivalentTo(["laid 4", "removed 2"]);
+        await Assert.That(Rows(steps, RecordPicture.Piece)).IsEquivalentTo(["shape:a 4", "carve:way 2"]);
+        await Assert.That(Rows(steps, RecordPicture.Stage)).IsEquivalentTo([$"{BuildStages.Caves} 6"]);
+    }
+
+    [Test]
+    public async Task One_kind_of_piece_is_coloured_by_what_it_did()
+    {
+        IReadOnlyList<BuildStep> steps = [Step(PieceKinds.Carve, "a", removed: At(0, 0, 1)), Step(PieceKinds.Carve, "b", laid: At(1, 0, 0))];
+
+        await Assert.That(Rows(steps)).IsEquivalentTo(["removed 2", "laid 1"]);
+    }
+
+    [Test]
+    public async Task Copies_share_a_row_unless_the_question_names_one()
+    {
+        IReadOnlyList<BuildStep> steps =
+            [Step(PieceKinds.Carve, "way", removed: At(0, 0, 0)), Step(PieceKinds.Carve, "way", removed: At(5, 0, 1)) with
+                { Piece = new PieceId(PieceKinds.Carve, "way", 1) }];
+
+        await Assert.That(Rows(steps, RecordPicture.Piece)).IsEquivalentTo(["carve:way 3"]);
+        await Assert.That(RecordPicture.Coloured(steps, RecordPicture.Piece, [PieceWord.Of("carve:way#1")]).Legend
+            .Select(row => row.Label)).IsEquivalentTo(["carve:way#1", "carve:way"]);
+    }
+
+    [Test]
+    public async Task No_two_rows_share_a_colour_and_the_most_blocks_stand_first()
+    {
+        // fluid and water lane are one family, and so one colour before the rows are told apart
+        IReadOnlyList<BuildStep> steps = [Step(PieceKinds.WaterLane, "a", laid: At(0, 0, 0)), Step(PieceKinds.Fluid, "b", laid: At(1, 0, 4))];
+
+        var legend = RecordPicture.Coloured(steps, null).Legend;
+
+        await Assert.That(legend.Select(row => row.Blocks)).IsEquivalentTo([5, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(legend.Select(row => row.Rgb).Distinct().Count()).IsEqualTo(2);
+    }
+}

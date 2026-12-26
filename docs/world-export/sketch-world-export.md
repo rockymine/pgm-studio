@@ -226,7 +226,8 @@ of its line and how many courses it still paves, so an agent sees
 which stage changed what without drawing a picture.
 
 **The record answers a question.** `piece`, `did`, `from`, `to` and `box` narrow it to the steps and blocks asked
-for, and `format=json` answers them in the shape of the record file.
+for. `format=json` answers them in the shape of the record file. `format=png` draws their blocks as solid cubes, the
+last step that touched a block giving its colour, with a legend naming each colour and the blocks its steps list.
 
 ---
 
