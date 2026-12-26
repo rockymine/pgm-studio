@@ -13,13 +13,8 @@ namespace PgmStudio.Api.Endpoints;
 
 using PgmStudio.Analysis.Suggest;
 
-/// <summary>
-/// GET /api/map/{slug}/monument-suggestions?box=x0,y0,z0,x1,y1,z1[&amp;style=pedestal,label,cap] — score the
-/// pre-gathered <c>monument_candidate</c> rows inside the author's box for the declared style (F9). No
-/// world access: loads the candidates and runs <c>MonumentSuggester.Score</c>. <c>box</c> is required (the
-/// author marks the monument area); <c>style</c> defaults to <c>Any,Any,Any</c>.
-/// </summary>
-[Operation(Area.Configure, "Score the monument candidates inside a box")]
+/// <summary>GET /api/map/{slug}/monument-suggestions?box=…[&amp;style=…]: wool monument candidates in a box, scored.</summary>
+[Operation(Area.Configure, "Score the wool monument candidates inside a box")]
 public sealed class MonumentSuggestionsEndpoint(MapRepository repo, PgmDb db)
     : EndpointWithoutRequest<List<MonumentSuggestionDto>>
 {
@@ -28,7 +23,7 @@ public sealed class MonumentSuggestionsEndpoint(MapRepository repo, PgmDb db)
         Get("/map/{slug}/monument-suggestions");
         Description(b => b.Refuses(404).Reads(
             new QueryWord("box", "The volume to search, as `x0,y0,z0,x1,y1,z1`, the far corner one past the last block.", Required: true),
-            new QueryWord("style", "The monument style the author declared, as `pedestal,label,cap`, which ranks the "
+            new QueryWord("style", "The wool monument style the author declared, as `pedestal,label,cap`, which ranks the "
                 + $"candidates that match it first. The pedestal is one of {Named<PedestalKind>()}, the label one of "
                 + $"{Named<LabelKind>()} and the cap one of {Named<CapKind>()}, each read regardless of case; an "
                 + "absent or unreadable part is `any`.")));

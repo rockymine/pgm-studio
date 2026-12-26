@@ -45,8 +45,8 @@ internal static class ZoneReadings
         return
         [
             gaps.Count == 0 ? At(space.Zones.Zone.Min(), true, "every coast beside a zone reaches it")
-                : At((gaps[0].MinX, gaps[0].MinZ), true, string.Join("; ", gaps.Select(gap =>
-                    $"void up to {gap.Width} blocks wide at x {gap.MinX} to {gap.MaxX}, z {gap.MinZ} to {gap.MaxZ}")), gaps.Min(gap => gap.Width)),
+                : At((gaps[0].Patch.Bounds.MinX, gaps[0].Patch.Bounds.MinZ), true, string.Join("; ", gaps.Select(gap => (gap.Width, Box: gap.Patch.Bounds)).Select(gap =>
+                    $"void up to {gap.Width} blocks wide at x {gap.Box.MinX} to {gap.Box.LastX}, z {gap.Box.MinZ} to {gap.Box.LastZ}")), gaps.Min(gap => gap.Width)),
         ];
     }
 

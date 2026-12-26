@@ -63,6 +63,10 @@ public sealed class SpanTests
     }
 
     [Test]
+    public async Task Blocks_stand_in_the_runs_nothing_breaks() =>
+        await Assert.That(Span.Runs([4, -1, 0, 5, 9])).IsEquivalentTo([new Span(-1, 1), new Span(4, 6), new Span(9, 10)], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+
+    [Test]
     [Arguments(5, 5)]
     [Arguments(-3, 2)]
     [Arguments(11, 8)]

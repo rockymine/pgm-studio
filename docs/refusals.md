@@ -23,7 +23,7 @@ finding carries either, both or neither.
 | Severity | Means | Where it travels |
 |---|---|---|
 | refusal | the work stopped, and nothing was built, stored or exported | the refusal envelope, on a 4xx or 500 |
-| decline | the work happened, and one thing the author wrote is missing from it, such as a tree the dressing pass could not seat | `warnings` on the success |
+| decline | the work happened, and one thing the author wrote is missing from it, such as a tree the decoration pass could not seat | `warnings` on the success |
 | complaint | the work happened with everything in it, and something looks wrong or a size is off | `warnings` on the success |
 | none | a report: the finding states what was measured and judges nothing | `warnings` on the success, with no `severity` key |
 

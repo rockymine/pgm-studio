@@ -81,7 +81,7 @@ plan ──compile──┤                                  ├──► what a
 ```
 
 The two branches rejoin at the end rather than staying independent. Building the world **resolves** parts of
-the intent — a destroyable's and a core's block volume, which only the terrain they stand over can fix, and,
+the intent — a monument's and a core's block volume, which only the terrain they stand over can fix, and,
 on a sketch-built map, the monuments themselves — and the `map.xml` is rendered from that resolved copy. It is
 why Configure drops its Wool monuments step on a map that came from a sketch: the answer is derived at build time
 rather than authored.
@@ -432,7 +432,7 @@ separately addressable.
 | shapes | `SketchShape` | under a layer's `shapes` | `GET·POST /sketch/layers/{layerId}/shapes`, `GET·PATCH·DELETE /sketch/shapes/{shapeId}`, and `…/bend` and `…/vertices` on one |
 | modifiers | `SketchModifierJson` | under `modifiers`, **in the order they run** | `GET·PUT /map/{slug}/sketch` |
 | themes | `TerrainTheme` | under `themes`, which a shape names | `GET /sketch/themes`, `GET·PUT·DELETE /sketch/themes/{themeId}`, `PUT /sketch/map-theme`; library at `/themes` |
-| dressing | `DressingDoc` | under `dressing` | `GET·POST /sketch/props`, `PATCH·DELETE /sketch/props/{propId}` |
+| decoration | `DressingDoc` | under `dressing` | `GET·POST /sketch/props`, `PATCH·DELETE /sketch/props/{propId}` |
 | biome | `BiomeField` | under `biome` | `GET·PUT·DELETE /sketch/biome` |
 | room styles | `HouseStyle` | under `roomStyles` | `GET·PUT·DELETE /sketch/room-styles/{part}`, library at `/room-styles` |
 | kept views | `WorldView` | its own sidecar, beside the layout | `GET·POST /map/{slug}/views`, `DELETE /map/{slug}/views/{viewId}` |
@@ -456,7 +456,7 @@ Worth knowing before looking for a control that is not there.
 **The observer spawn** is Configure's alone. A compiled intent puts it at the origin at a computed height, so
 unless it is placed in Configure's spawn step, spectators stand at `0, 0`.
 
-**Terrain paint and dressing** are the Sketch tool's alone. Configure has no control for them. That is where the finish belongs rather than where its controls
+**Terrain paint and decoration** are the Sketch tool's alone. Configure has no control for them. That is where the finish belongs rather than where its controls
 happened to be built: the sketch rasterizer is what makes the world, so a finish authored a level above it is
 authored before the thing it finishes exists,. It is also the half of a map a generator cannot reach — a
 generator emits ground and play, never a theme — so the finish is always hand-authored, at the level where the geometry
@@ -476,7 +476,7 @@ a spawn's `kit` field on the entity routes, naming which kit it grants — nothi
 
 | Document | Read it for |
 |---|---|
-| `sketch.md` | the ground: shapes, groups, modifiers, themes, dressing — the largest tool |
+| `sketch.md` | the ground: shapes, groups, modifiers, themes, decoration — the largest tool |
 | `configure.md` | the play: the intent, the import path, the goal phases, the export gate |
 | `generator.md` | composed boards: the request, what a compose produces, the library and the browse feed |
 | `shapes.md` | the vocabulary the generator fills boxes with, and how far each shape actually gets |

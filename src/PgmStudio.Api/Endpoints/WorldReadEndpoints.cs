@@ -931,7 +931,7 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
                                + "walks the ground every team shares."),
             new QueryWord("beside", "Every distinct piece recorded within this many cells (Chebyshev) of any "
                                + "cell the route passes through — a wall, a redstone line, an iron cube, a "
-                               + "spawn, a wool, a destroyable, a core, a control point, a house, a tree, a "
+                               + "spawn, a wool, a monument, a core, a control point, a house, a tree, a "
                                + "boulder or a fluid. 0 to 6, absent asks for none.", Min: 0, Max: 6)));
     }
 
@@ -1153,7 +1153,7 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
         Get("/map/{slug}/stroke");
         Summary(s => s.Summary = WorldReadCatalog.Sentence("stroke"));
         Description(b => b.AlsoText().Refuses(404, 422).Reads(
-            new QueryWord("id", "Which stroke of the dressing document to walk, by its own id."),
+            new QueryWord("id", "Which stroke of the decoration document to walk, by its own id."),
             new QueryWord("image", "Which image of the symmetry orbit, 0 for the one the author drew. Absent "
                 + "walks that one, and out of range clamps.", Min: 0)));
     }

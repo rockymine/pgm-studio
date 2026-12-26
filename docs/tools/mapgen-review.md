@@ -3,7 +3,7 @@
 A review of the boards under `CommunityMaps/ctw` and `CommunityMaps/dtcm` built by `tools/mapgen` from the
 specs in `specs/`, read against what the corpus actually ships. It is a **pool, not a board**: the entries
 carry doc-local `MG` ids so one can be referred to, and an entry moves onto `BACKLOG.md` with a real id when it
-becomes the focus. The order is the pipeline's — board, goals, ground, paint, dressing, then the reading
+becomes the focus. The order is the pipeline's — board, goals, ground, paint, decoration, then the reading
 back — rather than the order the faults were noticed.
 
 The common thread is worth stating once, because most of the entries are instances of it. The tool reaches
@@ -20,7 +20,7 @@ describable in prose and built from that description** — an agent reads "a des
 island, the monument in the open with a forest closing the west flank, a hill east that attackers can bridge
 from, a village behind, a void channel twenty blocks in front" and authors the documents that say it: the
 shapes,
-their heights, the themes on each, the relief, the dressing, the goal and its kit.
+their heights, the themes on each, the relief, the decoration, the goal and its kit.
 
 **That is already possible, and it has already been done.** The first seeded houses — now files in the
 library's seed folder — were authored exactly this way — described in prose and built from the description, down to "seven courses between spruce
@@ -48,7 +48,7 @@ thin addressing layer over the real documents instead of a reduction of them):
 
 - **MG30 / MG34 — a map was composed in one shot and judged at the end.** A layout is meant to be built up
   **layer by layer** — pieces, then their shaping in the sketch tool, then heights, then paint, then relief,
-  then dressing — with each step looked at before the next is laid on it. Fifteen boards were emitted whole
+  then decoration — with each step looked at before the next is laid on it. Fifteen boards were emitted whole
   and inspected once, from a single top-down, after every decision had already been made.
 
 ## What broke a map, and what closed it
@@ -67,7 +67,7 @@ built, loaded, and looked correct from above.
 | MG5 | `B83` | a relief solved under a sited room, cutting its floor |
 | MG4 | `B84` | a spawn whose only exit opened over the drop |
 | MG7 | `B85` | buildings inside buildings and trees through both |
-| MG26 | `B86` | a mirrored board whose dressing differed side to side |
+| MG26 | `B86` | a mirrored board whose decoration differed side to side |
 | MG20 | `B87` | wool-room chests turned into the wall |
 
 **MG18's row is corrected, not merely historical.** The entry judged an unpaired kit unwinnable; that
@@ -78,7 +78,7 @@ derivation is still in place; what `B81` also shipped on top of the derivation �
 mismatch, later carried into the export gate as `OB18` (`B116`) — was built on the false premise and was
 removed by `B134`.
 
-Two more that were not faults but absences closed with them: a destroyable now stands on a one-block bedrock
+Two more that were not faults but absences closed with them: a monument now stands on a one-block bedrock
 platform (MG23, `B88`) and every goal carries a marker above the build cap (MG24, `B89`). A third closed
 later: the composer seats a defence wall on every wool approach where a seam allows (MG21, `G275`).
 
@@ -107,7 +107,7 @@ markers — the wool placement the generator budgeted and sited became a monumen
 cells along, with the board underneath unchanged: the same lanes, the same hub, the same two rooms at the
 same distance, sized by a budget that was solving for a wool run. `Retarget` is gone, and `tools/mapgen` has
 no mechanism left that turns a wool marker into anything else — a destroy board is authored as its own
-`plan`, a destroyable or a core placed on whichever piece the design wants rather than the piece a wool
+`plan`, a monument or a core placed on whichever piece the design wants rather than the piece a wool
 budget sited.
 
 What MG1 also named and `B118` does not deliver is the other half: composing a board **for** a destroy
@@ -197,14 +197,14 @@ static render has no biome to read, so a top-down would need to read the array t
 
 ## The ground
 
-**MG6 — Relief and dressing compete, and the competition is currently settled by luck.** Steep ground is
+**MG6 — Relief and decoration compete, and the competition is currently settled by luck.** Steep ground is
 unplantable, so the same spec at a harsher relief silently loses its forest — one scarp took a board from 785
 leaves to none. The tool reports the two numbers that distinguish "no site was acceptable" from "the pass
 dropped what was offered", but nothing reconciles them: the relief is solved first and the trees take
 whatever is left. Deliberate placement (MG9) largely dissolves this, since a chosen grove sits where the
 ground was chosen to suit it.
 
-## The dressing
+## The decoration
 
 **MG8's document-model half shipped: an L or a T house is authorable now, not merely buildable (`G177`).**
 `HouseProp.Wings` states one or more touching rectangles and the build composes them into one `BuildingPlan`
@@ -300,7 +300,7 @@ working rule is that a stage which produced something gets looked at before the 
 
 The other half of the same fault is that the layout was never **built up in layers**. A board is meant to
 accumulate — pieces placed, then reshaped in the sketch tool, then given heights, then paint, then relief,
-then dressing — each pass laid on something already read and accepted. Emitting a whole board in one call
+then decoration — each pass laid on something already read and accepted. Emitting a whole board in one call
 and rendering it once at the end means no pass was ever chosen in response to what the pass before it
 actually produced, which is why nothing on these boards answers anything else on them: the trees do not know
 where the hill is, the paint does not know where the steps are, and the relief does not know a room is
@@ -335,7 +335,7 @@ raised, none in void. The run reported these as impossible while quoting the doc
 them.
 
 **Three were real, and none of them was a missing capability.** No spec field weighted where trees went, so a
-forest could not be leaned onto one flank — though the dressing document beneath placed every tree at an
+forest could not be leaned onto one flank — though the decoration document beneath placed every tree at an
 explicit coordinate, which is exactly what a spec's addressing layer needs to reach rather than replace. No
 spec field reached a shape, so the paint could not differ per shape (`MG2`, still open — the addressing layer
 `B118` shipped lets a spec **add** a themed shape but not retarget the theme of one the plan or the composer
