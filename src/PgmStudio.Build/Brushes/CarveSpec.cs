@@ -106,6 +106,9 @@ public static class CarveDefaults
     /// <summary>How much a tunnel's width breathes, as a share.</summary>
     public const double TunnelWander = 0.2;
 
+    /// <summary>The blocks along a tunnel in which its width breathes once.</summary>
+    public const double TunnelCell = 9;
+
     /// <summary>How far over its floor a tube's axis runs, as a share of its radius.</summary>
     public const double TunnelLift = 0.45;
 
@@ -114,6 +117,9 @@ public static class CarveDefaults
 
     /// <summary>How rough a chamber's wall is, as a share.</summary>
     public const double ChamberJag = 0.15;
+
+    /// <summary>The width of the widest feature of a chamber's wall.</summary>
+    public const double ChamberCell = 5;
 
     /// <summary>The wavelength of a tunnel's undulation, in blocks.</summary>
     public const double UndulationWave = 17;

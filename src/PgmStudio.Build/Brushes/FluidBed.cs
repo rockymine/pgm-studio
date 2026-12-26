@@ -95,12 +95,16 @@ public static class FluidBed
         for (var x = (int)Math.Floor(minX - slack); x <= (int)Math.Ceiling(maxX + slack); x++)
         for (var z = (int)Math.Floor(minZ - slack); z <= (int)Math.Ceiling(maxZ + slack); z++)
         {
-            var wobble = edge <= 0 ? 0 : edge * (PatternNoise.Value(x, z, seed + 5, WidthNoiseScale) - 0.5);
+            var wobble = edge <= 0 ? 0 : Shore(edge).At(x, z, SeedOf(seed));
             var reach = Polyline.Nearest(closed, x + 0.5, z + 0.5).Distance;
             var inset = Polygon.Contains(outline, x + 0.5, z + 0.5) ? reach : -reach;
             if (inset + wobble > 0) yield return (x, z, Math.Max(0, inset + wobble));
         }
     }
+
+    private static Roughness Shore(double edge) => new(edge / 2, WidthNoiseScale, Whole: true);
+
+    private static int SeedOf(uint seed) => unchecked((int)(seed + 5));
 
     private static List<double[]> Closed(IReadOnlyList<double[]> ring)
         => [.. ring, ring[0]];
@@ -114,7 +118,7 @@ public static class FluidBed
     // beat — with the same small wobble on top, so it narrows and widens down its length rather than tapering once.
     private static double WidthAt(ChannelForm form, double radius, double edge, int x, int z, PolylineHit hit, uint seed)
     {
-        var wobble = edge * (PatternNoise.Value(x, z, seed + 5, WidthNoiseScale) - 0.5);
+        var wobble = Shore(edge).At(x, z, SeedOf(seed));
         return form switch
         {
             ChannelForm.Natural => radius + 2 * wobble,
