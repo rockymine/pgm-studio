@@ -143,7 +143,7 @@ public sealed class LandformsTests
     [Test]
     public async Task A_step_farther_from_the_line_of_a_rough_profile_moves_farther()
     {
-        int Moved(double start)
+        double Moved(double start)
         {
             ReliefField Laid(double share)
             {
@@ -155,11 +155,13 @@ public sealed class LandformsTests
                 });
                 return field;
             }
-            return Laid(0).Heights.Zip(Laid(0.3).Heights, (one, other) => Math.Abs(one - other) > 1 ? 1 : 0).Sum();
+            var (straight, rough) = (Laid(0), Laid(0.3));
+            return Enumerable.Range(0, Size * Size).Where(at => Math.Abs(straight.Heights[at] - rough.Heights[at]) > 1)
+                .Max(at => Math.Abs(Math.Abs(at / Size - 20) - start));
         }
 
-        await Assert.That(Moved(4)).IsGreaterThan(0);
-        await Assert.That(Moved(12)).IsGreaterThan(2 * Moved(4));
+        await Assert.That(Moved(4)).IsBetween(0, 1.5);
+        await Assert.That(Moved(12)).IsBetween(2, 4);
     }
 
     [Test]
