@@ -286,7 +286,7 @@ public static class WaterLaneDetector
         return Math.Min(minY, maxY) <= 0 && 0 < Math.Max(minY, maxY);
     }
 
-    // Shared area, not a shared edge — two lanes meeting along a border are still two lanes.
+    // Shared area, not a seam — two lanes meeting along a border are still two lanes.
     private static bool Overlaps(Rectangle a, Rectangle b) => ShapeRelation.Of(a, b).Overlaps;
 
     private static Rectangle RectOf(Region region)

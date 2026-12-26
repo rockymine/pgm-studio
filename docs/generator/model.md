@@ -1439,7 +1439,7 @@ Where each concept lives (paths under `src/PgmStudio.Export/Authors/Composition/
 | `FrontlineBoxEmitter` | `Boxes/FrontlineBoxEmitter.cs` | the **front line**: a compound with no room whose spine docks the hub and whose arm-tips are the face toward the axis. |
 | `FillMenu` | `Boxes/FillMenu.cs` | the forms a box of each role takes. |
 | `BoxFiller` · `FillFindings` | `Boxes/` | the form laid in a wool box, or the findings that say why not. |
-| `BoxInterfaces` | `Boxes/BoxInterfaces.cs` | the sides of a box read off its form: the stretch each piece takes on it, and its part. |
+| `BoxOpenEdges` | `Boxes/BoxOpenEdges.cs` | the sides of a box read off its form: the stretch each piece takes on it, and its part. |
 | `Docks` | `Boxes/Docks.cs` | whether a form may lie against its hub at a side, judged by `DockCriteria`. |
 | `MidCarver` | `Crossing/MidCarver.cs` | the mid: the crossing's half-gap, the flush hull-exact build band, and the row of shared stones standing astride the axis inside it. |
 | `ComposedBoard` | `Boards/ComposedBoard.cs` | the composer's working board, in memory only: pieces, the mid band, the spawn and wool markers, the walls. Its role word set, `PieceRoles`, is `PgmStudio.Vocabulary`'s. |
