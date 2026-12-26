@@ -54,13 +54,13 @@ public sealed class RulesEndpointTests
     [Test]
     public async Task One_rule_can_be_asked_about_by_id()
     {
-        var rules = await RulesAsync("?rule=WL2");
+        var rules = await RulesAsync("?rule=WL13");
 
-        var wl2 = rules.Single();
-        await Assert.That(wl2.Family).IsEqualTo("WL");
-        await Assert.That(wl2.Owner).StartsWith($"{Layout.FullName}.");
-        await Assert.That(wl2.Means).Contains("spawn");
-        await Assert.That(wl2.Fix).Contains("`pieces`");
+        var wl13 = rules.Single();
+        await Assert.That(wl13.Family).IsEqualTo("WL");
+        await Assert.That(wl13.Owner).StartsWith($"{Layout.FullName}.");
+        await Assert.That(wl13.Means).Contains("spawn");
+        await Assert.That(wl13.Fix).Contains("`pieces`");
     }
 
     /// <summary>Walks, distances, gap widths and front lines are measured rather than enforced: every rule of the
