@@ -14,6 +14,7 @@ public sealed class ChannelsAreOutlinesMigrationTests
     [Arguments(""" "points":[[0,0],[9,0]] """, """ "outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":3} """)]
     [Arguments($$""" "shape":"Pool",{{Ring}},"radius":6 """, $$""" "shape":"Pool",{{Ring}},"shallows":6 """)]
     [Arguments($$""" "shape":"pool",{{Ring}} """, $$""" "shape":"pool",{{Ring}} """)]
+    [Arguments($$""" "shape":"pool",{{Ring}},"radius":-2 """, $$""" "shape":"pool",{{Ring}},"shallows":0 """)]
     [Arguments($$""" "shape":"basin",{{Ring}},"radius":6,"level":9 """, $$""" "shape":"basin",{{Ring}},"level":9 """)]
     public async Task A_channel_is_drawn_by_an_outline_and_a_pool_states_its_shallows(string before, string after) =>
         await Assert.That((await Carried("sketch_layout_json", Stored(before)), await Carried("refinement_json", Stored(before)))).IsEqualTo((Stored(after), Stored(after)));
