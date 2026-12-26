@@ -5,8 +5,8 @@ namespace PgmStudio.Migrations.Migrations;
 
 /// <summary>The shapes a stored modifier leaves alone become <c>blocks</c> masks with <c>not</c>; the way back
 /// turns such a mask into the list again.</summary>
-[Migration(139, "Modifiers leave shapes by a mask")]
-public sealed class M0139_ModifiersLeaveShapesByMask : Migration
+[Migration(140, "Modifiers leave shapes by a mask")]
+public sealed class M0140_ModifiersLeaveShapesByMask : Migration
 {
     public override void Up() => Execute.WithConnection((conn, tx) => StoredJson.Rewrite(conn, tx, "\"leaves\"", Mask));
 
