@@ -76,6 +76,42 @@ public sealed class LandformsTests
     }
 
     [Test]
+    public async Task A_butte_with_no_talus_stands_on_the_ground_from_the_foot_of_its_cliff()
+    {
+        var field = Flat(50);
+        field.Run(new ModifierSpec { Op = ModifierOp.Butte, Areas = [Round], Top = 60, Jag = 0, Cliff = 2, Talus = 0, Apron = 0.3 });
+
+        await Assert.That(field.At(20, 11)).IsEqualTo(56.5).Within(1e-9);
+        await Assert.That(field.At(20, 10)).IsEqualTo(50).Within(1e-9);
+    }
+
+    [Test]
+    public async Task A_levels_skirt_eases_from_its_top_to_the_ground()
+    {
+        var field = Flat(50);
+        field.Run(new ModifierSpec { Op = ModifierOp.Level, Areas = [Round], Top = 60, Inner = 0.5, Outer = 1.5 });
+
+        await Assert.That(field.At(20, 14)).IsEqualTo(58.4375).Within(1e-9);
+        await Assert.That(field.At(20, 12)).IsEqualTo(55).Within(1e-9);
+    }
+
+    [Test]
+    public async Task A_scarp_stands_half_its_height_on_its_line_and_ends_at_its_edge()
+    {
+        var field = Flat(50);
+        field.Run(new ModifierSpec
+        {
+            Op = ModifierOp.Scarp, Areas = [Along(10)], Height = 8, Cliff = 2, Talus = 6, Apron = 0.25, Side = 1,
+        });
+
+        await Assert.That(field.At(20, 20)).IsEqualTo(54).Within(1e-9);
+        await Assert.That(field.At(20, 24)).IsEqualTo(58).Within(1e-9);
+        await Assert.That(field.At(20, 25)).IsEqualTo(50);
+        await Assert.That(field.At(20, 16)).IsEqualTo(50 + 8 * 0.25 * (1 - 4 / 6.0)).Within(1e-9);
+        await Assert.That(field.At(20, 15)).IsEqualTo(50);
+    }
+
+    [Test]
     public async Task A_butte_with_no_top_stands_twelve_over_the_median_ground_and_never_lowers_it()
     {
         var field = new ReliefField(Size, Size, (x, _) => 50 + x * 0.1);

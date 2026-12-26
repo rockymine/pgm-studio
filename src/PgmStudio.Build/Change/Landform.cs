@@ -170,7 +170,7 @@ internal static class LandformWords
             {
                 var top = spec.Top ?? Modifiers.MedianWithin(ground.Heights, view.E, 1) + ModifierDefaults.ButteHeight;
                 var cliff = Math.Max(spec.Cliff ?? ModifierDefaults.ButteCliff, 1e-6);
-                var talus = Math.Max(spec.Talus ?? ModifierDefaults.ButteTalus, 1e-6);
+                var talus = Math.Max(spec.Talus ?? ModifierDefaults.ButteTalus, 0);
                 return double.IsNaN(top) ? null : new Landform
                 {
                     From = LandFrom.At, Height = top, Mode = ModifierMode.Lift,
