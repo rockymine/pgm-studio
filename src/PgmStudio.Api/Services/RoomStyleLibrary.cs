@@ -261,7 +261,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         DoorHeadFillData = Math.Clamp(req.DoorHead?.FillData ?? 0, 0, 15),
     };
 
-    /// <summary>The rules a stored or posted list states, or null where it states none or cannot be read.</summary>
+    /// <summary>The rules of a paint list, or null for none or an unreadable one.</summary>
     public static IReadOnlyList<SketchPaintRuleJson>? PaintOf(string? json)
     {
         if (json is null) return null;

@@ -473,63 +473,37 @@ public sealed record RoomStyleDetail(
         Footprint, Paint);
 }
 
-/// <summary>Create or replace a room style (POST /api/room-styles, PUT /api/room-styles/{id}) — a whole
-/// building: the parts it is finished in, the numbers that decide its proportions, and the library rows it
-/// binds for its roof, its storeys and its porch.</summary>
+/// <summary>A whole house style, as posted to create or replace one.</summary>
 /// <param name="Name">What the library lists it under.</param>
 /// <param name="FloorDepth">How many courses the floor plate runs down.</param>
-/// <param name="WallHeight">How many courses of wall stand between the floor and the eave, where the
-/// building is one storey. A stack of storeys spends this height instead.</param>
-/// <param name="RoofForm">The roof's shape, from <see cref="RoofForms"/>, where no
-/// <paramref name="RoofStyleId"/> is bound.</param>
-/// <param name="Pitch">Bands of rise per block travelled inward. 1 is 45°.</param>
-/// <param name="Overhang">How far the roof reaches past the walls, in blocks. 0 ends it flush.</param>
-/// <param name="RoofHole">Whether a flat roof carries a centred hole — the light a windowless room otherwise
-/// has none of. A gable never takes one.</param>
-/// <param name="RidgeCap">Whether the line the slopes meet on is laid in the <c>verge</c> band rather than
-/// the roof's own material.</param>
-/// <param name="BorderWidth">How many blocks in from the walls the floor's border ring runs.</param>
-/// <param name="InlayInset">How far in from the walls the floor's centred plate starts.</param>
-/// <param name="StoreyCount">How many floors are stacked inside. Each but the top carries a slab and a ladder,
-/// and 1 is the plain single-storey shell. Where <paramref name="Storeys"/> names rows, this is a count
-/// of them rather than a second answer.</param>
-/// <param name="StoreyClear">Blocks of air in each storey. 0 spends <paramref name="WallHeight"/> instead,
-/// and the stamper never goes below three — a room has to be stood up in.</param>
+/// <param name="WallHeight">Courses of wall from floor to eave, for one storey.</param>
+/// <param name="RoofForm">The roof's shape, where no <paramref name="RoofStyleId"/> is bound.</param>
+/// <param name="Pitch">Bands of rise per block inward; 1 is 45 degrees.</param>
+/// <param name="Overhang">Blocks the roof reaches past the walls; 0 is flush.</param>
+/// <param name="RoofHole">Whether a flat roof has a centred hole for light.</param>
+/// <param name="RidgeCap">Whether the ridge is laid in the <c>verge</c> band.</param>
+/// <param name="BorderWidth">Blocks the floor's border ring runs in from the walls.</param>
+/// <param name="InlayInset">Blocks from the walls to the floor's centred plate.</param>
+/// <param name="StoreyCount">Floors stacked inside; a stated <paramref name="Storeys"/> list sets this.</param>
+/// <param name="StoreyClear">Air per storey, at least 3; 0 spends the wall height.</param>
 /// <param name="Windows">The openings cut through the walls, or <c>none</c>.</param>
-/// <param name="Porch">The strip of footprint the walls give up, or absent for a building whose walls stand
-/// on the whole of it. A bound <paramref name="PorchStyleId"/> supersedes it.</param>
-/// <param name="Door">What fills the doorway, by door slug — a closed set, because only these can be broken
-/// by an attacker and so only these open a cage. <c>GET /api/room-styles/doors</c> answers it.</param>
-/// <param name="DoorHeight">How many courses tall the opening is cut. What it actually clears depends on
-/// <paramref name="DoorHead"/>, which takes the top course.</param>
-/// <param name="RoofStyleId">A roof library row to wear instead of the flat roof knobs, or absent to use
-/// them.</param>
-/// <param name="PorchStyleId">A porch library row to wear instead of <paramref name="Porch"/>, or
-/// absent.</param>
-/// <param name="Storeys">One entry per storey, ground first — which storey style fills it and the clear
-/// it takes here. Empty means the building is the single storey the flat knobs describe; the position in the
-/// list is the position in the building, so reordering the list is reordering the house.</param>
-/// <param name="Bands">The material stacks for the parts the building itself owns. A part with no bands
-/// keeps the built-in finish, the way an unbound theme bucket does.</param>
-/// <param name="Beams">The log ends that run out past the corners where two storeys meet, or absent for a
-/// building whose storeys meet without them.</param>
-/// <param name="RoofSlab">The block a half-course rise steps on every odd course, or -1 for a roof laid in
-/// whole blocks.</param>
-/// <param name="RoofSlabData">That slab's variant nibble — which wood, which stone.</param>
-/// <param name="GableWindows">The openings cut through the gable ends, where they differ from the wall's, or
-/// absent for a gable left blank.</param>
-/// <param name="DoorHead">The beam over the doorway, or absent to leave the opening a plain
-/// rectangle.</param>
-/// <param name="DoorWidth">How wide the opening is asked for, or absent for the default: a room's door then
-/// follows its wall (<c>WX7</c>) and a house's is 2. A stated width on a room is kept a block from each corner and
-/// narrowed by one where it cannot centre. An opening one block wide holds a wooden door.</param>
-/// <param name="RoofStair">The stair a roof laid in whole courses steps in, or -1 for one laid in cubes.
-/// Never with <paramref name="RoofSlab"/>.</param>
-/// <param name="Front">The wall the doorway is cut through, from <see cref="PorchEdges"/>: <c>front</c> leaves the
-/// building's own, read off its footprint.</param>
-/// <param name="Footprint">The sample shell the house is drawn on, from <see cref="HouseFootprints"/> — its card
-/// and the editor's pictures alike. The library's, and never part of the building a map stamps.</param>
-/// <param name="Paint">Paint rules on the house; <c>height</c> counts courses up from its floor.</param>
+/// <param name="Porch">The porch, or null; <paramref name="PorchStyleId"/> supersedes it.</param>
+/// <param name="Door">A door slug from <c>GET /api/room-styles/doors</c>.</param>
+/// <param name="DoorHeight">Courses the opening is cut, the door head included.</param>
+/// <param name="RoofStyleId">A library roof worn over the flat roof knobs, or null.</param>
+/// <param name="PorchStyleId">A library porch worn over <paramref name="Porch"/>, or null.</param>
+/// <param name="Storeys">Storey styles, ground first; empty is one storey.</param>
+/// <param name="Bands">Material stacks by part; a part without bands keeps its default.</param>
+/// <param name="Beams">Log ends past the corners where two storeys meet, or null.</param>
+/// <param name="RoofSlab">The slab a half-course rise steps, or -1 for whole blocks.</param>
+/// <param name="RoofSlabData">That slab's variant.</param>
+/// <param name="GableWindows">The openings in the gable ends, or null for none.</param>
+/// <param name="DoorHead">What the door's top course is cut as, or null for square.</param>
+/// <param name="DoorWidth">Blocks the doorway is wide, or null for the default.</param>
+/// <param name="RoofStair">The stair a whole-course roof steps in, or -1 for cubes.</param>
+/// <param name="Front">The wall the doorway is cut through, from <see cref="PorchEdges"/>.</param>
+/// <param name="Footprint">The sample shell the library draws the house on.</param>
+/// <param name="Paint">Paint rules on the house; <c>height</c> counts from its floor.</param>
 public record RoomStyleSaveRequest(
     string Name,
     int FloorDepth, int WallHeight,
