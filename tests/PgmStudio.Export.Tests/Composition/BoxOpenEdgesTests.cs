@@ -5,27 +5,27 @@ using PgmStudio.Geom;
 namespace PgmStudio.Export.Tests.Composition;
 
 /// <summary>
-/// The valid-edges data model: <see cref="BoxInterfaces.Of"/> reads a box's four edges off the emitted
-/// shape as <see cref="BoxEdgeInterface"/> <b>facts</b> — its length, and the parts of the pieces reaching it,
+/// The valid-edges data model: <see cref="BoxOpenEdges.Of"/> reads a box's four edges off the emitted
+/// shape as <see cref="BoxOpenEdge"/> <b>facts</b> — its length, and the parts of the pieces reaching it,
 /// the room included. It observes; it does not judge — the dockability <em>rules</em> over
 /// these facts are the docking gate's. Shape-relative: the facts are read from the shape, so they move with the
 /// room's position rather than naming a box coordinate.
 /// </summary>
-public sealed class BoxInterfacesTests
+public sealed class BoxOpenEdgesTests
 {
     private const int LaneWidth = 2;
 
-    private static IReadOnlyList<BoxEdgeInterface> Edges(CompoundForm family, int w, int h, bool flip = false)
+    private static IReadOnlyList<BoxOpenEdge> Edges(CompoundForm family, int w, int h, bool flip = false)
     {
         var shape = ShapeEmitter.Emit(family, w, h, LaneWidth, flip);
-        return BoxInterfaces.Of(shape, ColumnRect.FromSize(0, 0, w, h));
+        return BoxOpenEdges.Of(shape, ColumnRect.FromSize(0, 0, w, h));
     }
 
-    private static BoxEdgeInterface Edge(IReadOnlyList<BoxEdgeInterface> es, Side e) => es.Single(x => x.Edge == e);
+    private static BoxOpenEdge Edge(IReadOnlyList<BoxOpenEdge> es, Side e) => es.Single(x => x.Edge == e);
 
-    private static bool TouchesRoom(BoxEdgeInterface edge) => edge.Parts.Contains(CompoundParts.Room);
+    private static bool TouchesRoom(BoxOpenEdge edge) => edge.Parts.Contains(CompoundParts.Room);
 
-    private static bool HasGround(BoxEdgeInterface edge) => edge.Parts.Any(part => part != CompoundParts.Room);
+    private static bool HasGround(BoxOpenEdge edge) => edge.Parts.Any(part => part != CompoundParts.Room);
 
     [Test]
     public async Task I_the_room_edge_is_wool_touched_the_mouth_edge_is_clear_terrain()
@@ -101,8 +101,8 @@ public sealed class BoxInterfacesTests
         // it touches changes — the facts are read off the shape, not a hard-coded box edge (an L's room caps a
         // corner, touching two edges; the flip moves it to the mirror corner)
         var box = (w: 12, h: 14);
-        var normal = BoxInterfaces.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: false), ColumnRect.FromSize(0, 0, box.w, box.h));
-        var flipped = BoxInterfaces.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: true), ColumnRect.FromSize(0, 0, box.w, box.h));
+        var normal = BoxOpenEdges.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: false), ColumnRect.FromSize(0, 0, box.w, box.h));
+        var flipped = BoxOpenEdges.Of(ShapeEmitter.Emit(CompoundForm.L, box.w, box.h, LaneWidth, flip: true), ColumnRect.FromSize(0, 0, box.w, box.h));
         var normalRoom = normal.Where(TouchesRoom).Select(e => e.Edge).ToHashSet();
         var flippedRoom = flipped.Where(TouchesRoom).Select(e => e.Edge).ToHashSet();
         await Assert.That(normalRoom).IsNotEmpty();

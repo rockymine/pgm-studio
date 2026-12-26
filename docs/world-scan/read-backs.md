@@ -41,7 +41,7 @@ Every route is `GET /api/map/{slug}/…`. The two pictures drawn in the round, `
 | `render/debug` | — | every flat picture of a board, and the one a rule or a finding is judged on, as an SVG, a PNG or text: heights, walks, distances, roofs, angles, paint, reach, symmetry, upright cuts and any place marked on them. See *The debug board*, below |
 | `slopes` | — | the worst height difference to a neighbour per sampled cell, as JSON digit rows or, on `?format=text`, `.`/`:`/`#` with `H` and `~` over houses and fluids — walk, climb 1 block, climb 2 or more. `climb runs` names the runs of the last worth checking, largest first |
 | `incline` | — | how steeply the ground is inclined per sampled cell, as `text/plain`: the glyph is the **tens of degrees**, so `0` is under ten from level, `4` is forty to fifty, `8` is a face. Below the grid, how much ground stands in each ten degrees. The angle a slope band is picked by (`TP24`), read through the painter's own formula. `window` widens the gradient from the 2 cells either side the painter reads at |
-| `artefacts` | — | the small-scale artefacts of the built ground, each with the build step that laid it: a `hole`, a `lone-block`, a `spur-tip`, an `indent`, a one-wide `ridge` or `trench`, a `finger` or `gully` one or two blocks wide, a `straight-edge` of eight blocks or more, `even-stairs` of three equal treads or more, a `seam` where two build steps meet at a difference no walk takes, a `lip` the land does not lead into and a `flat-join` where a large flat meets ground far above or below it. Counts by kind and by step, then one line per artefact with its middle cell and box. `kind`, `box` and `limit` narrow it; `?format=text` answers a table (*What the artefacts read finds*, below) |
+| `artefacts` | — | the small-scale artefacts of the built ground, each with the build step that laid it: a `hole`, a `lone-block`, a `spur-tip`, an `indent`, a one-wide `ridge` or `trench`, a `finger` or `gully` one or two blocks wide, a `straight-edge` of eight blocks or more, `even-stairs` of three equal treads or more, an `uneven-seam` where two build steps meet at a difference no walk takes, a `lip` the land does not lead into and a `flat-join` where a large flat meets ground far above or below it. Counts by kind and by step, then one line per artefact with its middle cell and box. `kind`, `box` and `limit` narrow it; `?format=text` answers a table (*What the artefacts read finds*, below) |
 | `reach` | — | which standing ground **no player can get to**, and which is reached only by placing blocks, as `text/plain`. The walk from every spawn says it of each place to stand, so a deck and the passage under it are answered apart. The text counts the places `on foot`, `with blocks` and `not at all`, lists the patches never reached with their size, lowest course, box and reason, then the 20 largest reached with blocks with the fewest blocks a player places on the way. The reason is a missing build zone, or ground above the map's `maxbuildheight`. No block is placed at that course or over it, and none is bridged above it: a taller rise is reached only where a player can break stairs into what stands there. A patch never reached that a spawn or goal stands on is listed apart, with its name. **It names nothing as wrong**: scenery, a side observer island and a shelf over the ceiling read exactly like a shape stranded by accident, and only the author can tell them apart. A board without a spawn on ground answers 422 |
 | `editability` | — | which columns a player may edit and **what makes each one editable**, as JSON: digit rows over a bounding box, the four `EditZone` words, a colour each, the counts, and `findings`. The zones are `build_zone` · `ground` · `filtered` · `sealed`, read by following PGM's own resolution — the first region-filter application that does not abstain settles the column, and place and break are the separate scopes PGM makes them |
 | `render/isometric` | — | the board from above at 2:1, a cube a block in the 3-D preview's colours; `corner` = `south-east` · `north-east` · `north-west` · `south-west` stands the camera, `box` = `x0,y0,z0,x1,y1,z1` frames it to one place |
@@ -53,7 +53,7 @@ Every route is `GET /api/map/{slug}/…`. The two pictures drawn in the round, `
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. Beside each block stands the piece and part owning it, off the build record, and for a painted block the theme, band and rule that coloured it last. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, up, down, greatestDifference, climbs, drops, falls, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table. The line follows the player: it walks onto a deck or storey a jump reaches and passes under one out of reach. A station names the piece stood on and, with `under`, a piece hanging overhead |
 | `stroke` | — | a drawn stroke walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the greatest difference, the materials and every stretch the paving misses. `?id=` names the stroke, `image` which of the orbit's roads; `?format=text` answers the station table |
-| `themes/census` | — | every ground cell counted by the theme that paints it: cells and share per theme, its distinct surface materials, which theme borders which, and the board's whole palette count |
+| `themes/census` | — | every ground cell counted by the theme that paints it: cells and share per theme, its distinct surface materials, which themes share a seam, and the board's whole palette count |
 | `render/eye` | — | the board seen from a player's eye, drawn with Minecraft's own block sprites. `look=x,z` names a thing and the eye finds a place to see it from, `from=x,z` stands the eye there (`yaw`, `pitch`, `y`), both together face the one from the other (`y` and `pitch` still apply), `look=x0,y0,z0,x1,y1,z1` holds a box in the frame and `look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names, and `eye=x,y,z` stands it exactly, facing `yaw` and `pitch` — 90 is straight down; `fov`, `width`, `height`; `flat=1` draws the same frame in one colour a block. `?format=text` answers where the eye ended up and what fills the frame, by share. 503 (`RQ10`) on a studio with no textures. The Sketch tool's **Review** phase is a gallery of these, and `GET /map/{slug}/views` lists the views it draws (`docs/tools/sketch.md`) |
 | `render/picture` | — | the picture a PGM server shows the map by, in the game's own block sprites: the view the map keeps as its picture, else the whole board from above the middle of its long side. `width`/`height` size it (default 960x540). The picture a map card on the landing is headed with, and the one an export's `map.png` is drawn from. 422 where the board has no ground to frame, 503 (`RQ10`) on a studio with no textures |
 | `render/eye/pick` | — | what a mark on a `render/eye` picture is on the ground, as JSON: the picture's own query words, and `at=x,y` (one pixel: the block its ray hits and the ground under it), `box=x,y,x,y` or `lasso=x,y;x,y;…` (every ground column the rays through its pixels hit, each `[x, y, z]`, and under `overVoid` every empty column a ray that hits nothing and looks down crosses at the level of that ground). Ground no ray reached is not in it. `query` answers the camera exactly as `eye=…&yaw=&pitch=&fov=`, which is how a note's picture is drawn again, and `change` the map's change the pick read (`docs/tools/sketch.md`, *Notes*) |
@@ -454,7 +454,7 @@ is three themes mashed together rather than one graded slope. `palette` is the b
 `id:data` count, over every theme, whichever theme spent which block.
 
 `?format=text` answers `THEMES  n themes over c ground cells, p distinct surface blocks`, one row per theme
-with its cells, share and materials, then `borders:` and one row per bordering pair with the cells that cross
+with its cells, share and materials, then `seams:` and one row per pair of themes with the cells that cross
 it.
 
 ## What the artefacts read finds
@@ -480,9 +480,9 @@ its fourth neighbour off the surface, is a `spur-tip` where it stands above its 
 stands below them. No single block or arm is named beside a column that is not ground, so nothing is found against a
 house.
 
-**A `seam` is where ground two build steps laid meets at a step no walk takes.** Its cells are the upper columns of
+**An `uneven-seam` is where ground two build steps laid meets at a difference no walk takes.** Its cells are the upper columns of
 every block edge between two steps whose tops differ by more than `Step.MaxWalk`, the one step function the
-spawn door, the wool room entry, a flight's end and a flat entry plate's rim are measured with. One seam is a run of
+spawn door, the wool room entry, a flight's end and a flat entry plate's rim are measured with. One uneven seam is a run of
 equal step between the same two steps, `size` is the step, and `beside` names the step that laid the lower side.
 
 **Two kinds find shaped ground that does not join the land around it.** A `lip` is the upper column of a block
@@ -508,7 +508,7 @@ was drawn, and the same edge laid by the land's mesh is the flat triangle it cam
 are one step, so the read cannot tell which of the two laid a spur.
 
 **`size` is the one number that sizes it.** A hole's depth, a lone block's height, how far a finger or gully stands
-off the ground without it, a straight edge's length in cells, a staircase's tread and a seam's step; 1 for the rest. `y` is the top block at the middle
+off the ground without it, a straight edge's length in cells, a staircase's tread and an uneven seam's difference; 1 for the rest. `y` is the top block at the middle
 cell, the one `column` names first. A symmetric board lists every artefact once per image, so `box` over the drawn
 half halves the list.
 
@@ -520,7 +520,7 @@ half halves the list.
      straight-edge       9     86  a terrace edge keeping one line for 8 blocks or more
      even-stairs         6    109  3+ equal treads, 2+ long
 === by the step that laid them: 5 ===
-     step                          found  hole lone spur indent ridge trench finger gully straight stairs seam
+     step                          found  hole lone spur indent ridge trench finger gully straight stairs uneven-seam
      shape land                       20     0    0    5      2     0      0      0     0        7      6    0
      shape main-road                   5     0    0    2      2     0      0      0     0        1      0    0
 === artefacts: 8 of 29 ===
@@ -531,7 +531,7 @@ half halves the list.
 
 The text above is cut to the rows it is about; the answer names every kind and every step. The JSON answer carries
 `columns`, `counts` (every kind, with `found` and `cells`) and `artefacts`, each with its `kind`, `x`, `y`, `z`,
-`cells`, `box`, `size`, `laidBy`, `beside` for a seam and every cell it `covered`:
+`cells`, `box`, `size`, `laidBy`, `beside` for an uneven seam and every cell it `covered`:
 
 ```json ArtefactsDto
 {"columns": 7066,

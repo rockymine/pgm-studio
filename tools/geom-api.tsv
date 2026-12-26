@@ -495,7 +495,7 @@ ShapeRelation.Of(ColumnRect,ColumnRect)	O1	The relation of two rectangles of blo
 ShapeRelation.Of(Columns,Columns)	O1	The relation of two column sets, by their columns.	
 ShapeRelation.Of(Rectangle,Rectangle)	O1	The relation of the block columns two PGM rectangles cover, read through RegionSpan.Blocks(Rectangle).	
 ShapeRelation.Overlaps	O1	Whether they share a column.	
-ShapeRelation.SharedEdge(ColumnRect,ColumnRect)	O1	The stretch of a's side that b abuts, or null where no side abuts.	
+ShapeRelation.Seam(ColumnRect,ColumnRect)	O1	The stretch of a's side that b abuts, or null where no side abuts.	
 ShapeRelation.SharesEdge	O1	Whether they abut along an edge of positive length without sharing a column.	
 ShapeRelation.Touches	O1	Whether they touch in any way, a bare corner included.	
 Side	A5	A side of a block shape and the way a wall on it faces, in Bukkit's compass: North is the low-z side, West the low-x side.	

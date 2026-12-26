@@ -311,7 +311,7 @@ public static class LayoutRules
 
     /// <summary>An approach wall stands more than 4 blocks above the ground at its lowest column.</summary>
     /// <remarks>Either level the ground under the wall with terraform, or change the pair in <c>walls</c> to one
-    /// whose shared edge lies on level ground.</remarks>
+    /// whose seam lies on level ground.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Terrain, RuleConcern.World)]
     public const string WallHeight = "ST4";
 
@@ -322,8 +322,8 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Structure, RuleConcern.Objective, RuleConcern.World)]
     public const string MonumentPlatform = "ST6";
 
-    /// <summary>The shared edge an approach wall bars is not between 10 and 20 blocks long.</summary>
-    /// <remarks>Change the pair in <c>walls</c> to one whose shared edge is between 10 and 20 blocks
+    /// <summary>The seam an approach wall bars is not between 10 and 20 blocks long.</summary>
+    /// <remarks>Change the pair in <c>walls</c> to one whose seam is between 10 and 20 blocks
     /// long.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallEdgeLength = "ST8";
@@ -343,7 +343,7 @@ public static class LayoutRules
 
     /// <summary>The distance from an approach wall to its wool room's nearest parallel entrance is not between 10
     /// and 20 blocks.</summary>
-    /// <remarks>Change the pair in <c>walls</c> to one whose shared edge is between 10 and 20 blocks in front of
+    /// <remarks>Change the pair in <c>walls</c> to one whose seam is between 10 and 20 blocks in front of
     /// the wool room's entrance.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Structure, RuleConcern.Objective)]
     public const string ApproachWallStandoff = "ST11";

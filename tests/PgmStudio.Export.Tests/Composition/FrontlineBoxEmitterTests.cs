@@ -12,7 +12,7 @@ public class FrontlineBoxEmitterTests
         FrontlineBoxEmitter.Fill(new Box("frontline", TeamRoles.FrontLine, ColumnRect.FromSize(0, 0, width, depth), LaneWidth: 2), Side.North, form, out refused, arms);
 
     private static IReadOnlyList<Span> Face(Compound front, int width, int depth) =>
-        BoxInterfaces.On(front, ColumnRect.FromSize(0, 0, width, depth), Side.South).Runs;
+        BoxOpenEdges.On(front, ColumnRect.FromSize(0, 0, width, depth), Side.South).Runs;
 
     [Test]
     public async Task The_spine_is_whole_at_the_hub_and_the_arms_end_at_the_face()
@@ -22,7 +22,7 @@ public class FrontlineBoxEmitterTests
         {
             var front = Fill(8, 6, form, out _)!;
             await Assert.That(front.Room).IsNull();
-            await Assert.That(BoxInterfaces.On(front, ColumnRect.FromSize(0, 0, 8, 6), Side.North).Runs).IsEquivalentTo(new[] { new Span(0, 8) });
+            await Assert.That(BoxOpenEdges.On(front, ColumnRect.FromSize(0, 0, 8, 6), Side.North).Runs).IsEquivalentTo(new[] { new Span(0, 8) });
             await Assert.That(Face(front, 8, 6)).IsEquivalentTo(face);
         }
     }

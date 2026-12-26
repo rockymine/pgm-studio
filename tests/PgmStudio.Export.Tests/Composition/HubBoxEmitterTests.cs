@@ -14,7 +14,7 @@ public class HubBoxEmitterTests
         HubBoxEmitter.Fill(new Box("hub", TeamRoles.Hub, ColumnRect.FromSize(10, 20, width, depth), Lane, new HubFill(form, Arms: arms)), out refused);
 
     private static int[] Runs(Compound hub, int width, int depth, Side side) =>
-        [.. BoxInterfaces.On(hub, ColumnRect.FromSize(0, 0, width, depth), side).Runs.Select(run => run.Length)];
+        [.. BoxOpenEdges.On(hub, ColumnRect.FromSize(0, 0, width, depth), side).Runs.Select(run => run.Length)];
 
     [Test]
     [Arguments(CompoundForm.I, 6, 5, 1, new[] { 6 }, new[] { 6 }, new[] { 5 })]

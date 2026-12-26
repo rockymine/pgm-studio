@@ -85,7 +85,7 @@ public sealed class UnitSeating(ComposeEnvelope envelope, Frame frame, ComposeRn
                 for (var seat = ground.Min - entry.Min; seat <= ground.Max - entry.Max; seat++)
                 {
                     var laid = Laid(hub, wool, side, seat);
-                    if (ShapeRelation.SharedEdge(hub.Box.Rect, laid.Rect) is not null
+                    if (ShapeRelation.Seam(hub.Box.Rect, laid.Rect) is not null
                         && !boxes.Any(box => ShapeRelation.Of(box.Rect, laid.Rect).Overlaps)
                         && !Goals(boxes).Any(box => ShapeRelation.Of(box.Rect, laid.Rect).NearerThan(gap)))
                         seats.Add(laid);

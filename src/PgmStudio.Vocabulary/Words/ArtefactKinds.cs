@@ -34,7 +34,7 @@ public static class ArtefactKinds
     public const string EvenStairs = "even-stairs";
 
     /// <summary>A step no walk takes where ground two build steps laid meets.</summary>
-    public const string Seam = "seam";
+    public const string UnevenSeam = "uneven-seam";
 
     /// <summary>A drop of three or more blocks the ground on both sides does not lead into.</summary>
     public const string Lip = "lip";
@@ -44,5 +44,5 @@ public static class ArtefactKinds
 
     /// <summary>Every kind, in the order the read lists them.</summary>
     public static readonly string[] All =
-        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, Seam, Lip, FlatJoin];
+        [Hole, LoneBlock, SpurTip, Indent, Ridge, Trench, Finger, Gully, StraightEdge, EvenStairs, UnevenSeam, Lip, FlatJoin];
 }

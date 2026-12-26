@@ -255,7 +255,7 @@ public sealed class GroundArtefactsTests
     {
         var (surface, laidBy) = HubAndMesh();
 
-        var seam = Of(GroundArtefacts.Find(surface, laidBy: laidBy), GroundArtefactKind.Seam).Single();
+        var seam = Of(GroundArtefacts.Find(surface, laidBy: laidBy), GroundArtefactKind.UnevenSeam).Single();
 
         await Assert.That(seam.Cells.Count).IsEqualTo(15);
         await Assert.That((seam.MinX, seam.MaxX, seam.MinZ, seam.MaxZ)).IsEqualTo((0, 14, 9, 9));
@@ -268,7 +268,7 @@ public sealed class GroundArtefactsTests
     {
         var (surface, _) = HubAndMesh();
 
-        await Assert.That(Of(GroundArtefacts.Find(surface, laidBy: (_, _) => "shape hub"), GroundArtefactKind.Seam)).IsEmpty();
-        await Assert.That(Of(GroundArtefacts.Find(surface), GroundArtefactKind.Seam)).IsEmpty();
+        await Assert.That(Of(GroundArtefacts.Find(surface, laidBy: (_, _) => "shape hub"), GroundArtefactKind.UnevenSeam)).IsEmpty();
+        await Assert.That(Of(GroundArtefacts.Find(surface), GroundArtefactKind.UnevenSeam)).IsEmpty();
     }
 }

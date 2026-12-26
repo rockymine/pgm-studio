@@ -7,7 +7,7 @@ namespace PgmStudio.Pgm.Tests.Shapes;
 /// <summary>
 /// The compound-layer emit↔derive mirror (docs/generator/model.md §5): every room-free compound
 /// <see cref="CompoundEmitter"/> builds classifies back to itself through <see cref="ShapeClassifier.ClassifyCompound"/>.
-/// Each emission must also be one connected mass, tile without overlap, and join along shared edges only — the
+/// Each emission must also be one connected mass, tile without overlap, and join along seams only — the
 /// alignment law (§3), asserted as the absence of a diagonal pinch. The branch family is capped at three arms and
 /// reads by arm count regardless of placement (arms at both ends and arms at an end and the middle both read <c>U</c>).
 /// </summary>

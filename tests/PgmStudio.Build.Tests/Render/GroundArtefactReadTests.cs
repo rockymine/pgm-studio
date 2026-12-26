@@ -42,7 +42,7 @@ public sealed class GroundArtefactReadTests
         var hole = read.Found.Single(laid => laid.Kind == ArtefactKinds.Hole);
         await Assert.That(hole.LaidBy).IsEqualTo("shape:main-road#0");
         await Assert.That(hole.Y).IsEqualTo(8);
-        var seam = read.Found.Single(laid => laid.Kind == ArtefactKinds.Seam);
+        var seam = read.Found.Single(laid => laid.Kind == ArtefactKinds.UnevenSeam);
         await Assert.That((seam.LaidBy, seam.Artefact.Beside, seam.Artefact.Measure)).IsEqualTo(("shape:land#0", "shape:main-road#0", 2))
             .Because("the road's hole is two under the land round it, a step no walk takes");
         await Assert.That(read.Found.Count).IsEqualTo(2);

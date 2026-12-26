@@ -2579,7 +2579,7 @@ of the cap for reading larger on the corner it never stood on (`G177`).
 **Wings touch and never overlap**, and where they touch they share the edge whole — the shorter edge lying
 within the longer. A pair standing clear is two buildings; a pair sharing blocks, or meeting over part of an
 edge only, is neither, and the plan is built and complained of. Which of the two is the **hall** follows from the ridges: the
-hall's runs along the shared edge and the wing's runs into it, both along it is two ranges side by side and
+hall's runs along the seam and the wing's runs into it, both along it is two ranges side by side and
 both into it is one longer range. The four are the criteria of `JointCriteria`, asked of
 the rectangles the plan states before a block is laid, so the criteria read of a built map counts none of them.
 The least width of a wing and the ground a house covers are criteria too, of `SizeCriteria`, as are the size of a room and

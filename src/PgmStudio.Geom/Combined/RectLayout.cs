@@ -17,7 +17,7 @@ public sealed record RectLayout(IReadOnlyList<ColumnRect> Rects, IReadOnlyList<R
         var joints = new List<RectJoint>();
         for (var first = 0; first < rects.Count; first++)
             for (var second = first + 1; second < rects.Count; second++)
-                if (ShapeRelation.SharedEdge(rects[first], rects[second]) is { } shared)
+                if (ShapeRelation.Seam(rects[first], rects[second]) is { } shared)
                     joints.Add(new RectJoint(first, second, shared));
         return new RectLayout(rects, joints);
     }

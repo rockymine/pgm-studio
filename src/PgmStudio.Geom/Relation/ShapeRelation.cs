@@ -35,7 +35,7 @@ public readonly record struct ShapeRelation(ShapeContact Contact, int EdgeLength
         Spanning(Across(a.MinX, a.MaxX, b.MinX, b.MaxX), Across(a.MinZ, a.MaxZ, b.MinZ, b.MaxZ));
 
     /// <summary>The stretch of <paramref name="a"/>'s side that <paramref name="b"/> abuts, or null where no side abuts.</summary>
-    public static EdgeSpan? SharedEdge(ColumnRect a, ColumnRect b)
+    public static EdgeSpan? Seam(ColumnRect a, ColumnRect b)
     {
         foreach (var side in (Side[])[Side.East, Side.West, Side.South, Side.North])
         {

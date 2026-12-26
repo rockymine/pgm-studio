@@ -10,7 +10,7 @@ public static class Joints
 
     /// <summary>The share of the shorter facing side that both have in common, or null where none abuts.</summary>
     public static double? Shared(ColumnRect one, ColumnRect other) =>
-        ShapeRelation.SharedEdge(one, other) is { } edge
+        ShapeRelation.Seam(one, other) is { } edge
             ? (double)edge.Span.Length / Math.Min(one.Along(edge.Side).Length, other.Along(edge.Side).Length) : null;
 
     /// <summary>How many of the ridges run along <paramref name="side"/>, each told by whether it runs along x.</summary>
