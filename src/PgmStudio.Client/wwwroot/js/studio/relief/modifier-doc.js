@@ -5,9 +5,9 @@
  */
 import { applySymmetry, orbitAxes } from "../geometry/symmetry.js";
 import { ellipseRing } from "../geometry/turn.js";
+import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 
-/** The width a traced line starts with, in blocks: the band either side of it is half this. An operation that
- *  states its own `width` below starts there instead. */
+/** The width a traced line starts with, in blocks, where its operation states none below. */
 export const LINE_WIDTH = 6;
 
 /**
@@ -80,7 +80,7 @@ export function freshModifierId(modifiers, op) {
 export function traceArea(op, points) {
   const copy = points.map(([x, z]) => [x, z]);
   const width = MODIFIER_OPS.find(entry => entry.op === op)?.width ?? LINE_WIDTH;
-  return isLineOp(op) ? { kind: "line", points: copy, width } : { kind: "polygon", points: copy };
+  return isLineOp(op) ? { type: "polyline", vertices: copy, radius: width / 2 } : { type: "polygon", vertices: copy };
 }
 
 /** A new modifier of `op` whose mask is the traced `points`. */
@@ -126,30 +126,37 @@ export function moveModifier(modifiers, id, by) {
 const ELLIPSE_POINTS = 48;
 
 /** Whether an area is an open line with a width. */
-export const isLineArea = (area) => area?.kind === "line";
+export const isLineArea = (area) => area?.type === "polyline";
 
-/** One area's points as world points — an outline's ring, a line's run — or null for the whole board. */
+/** How wide the band of a line area is, in blocks. */
+export const lineWidth = (area) => area.radius === undefined ? LINE_WIDTH : area.radius * 2;
+
+/** The points an area is reshaped by, or null for the whole board and an area of too few points. */
 export function areaPoints(area) {
-  if (area?.kind === "polygon") return (area.points ?? []).length >= 3 ? area.points : null;
-  if (area?.kind === "line") return (area.points ?? []).length >= 2 ? area.points : null;
-  if (area?.kind !== "ellipse" || !area.at) return null;
-  return ellipseRing(...area.at, area.rx ?? 0, area.rz ?? 0, area.angle ?? 0, ELLIPSE_POINTS);
+  switch (area?.type) {
+    case "polygon": return (area.vertices ?? []).length >= 3 ? area.vertices : null;
+    case "polyline": return (area.vertices ?? []).length >= 2 ? area.vertices : null;
+    case "rectangle": return toRing(area).slice(0, -1);
+    case "ellipse": return area.center_x === undefined ? null
+      : ellipseRing(area.center_x, area.center_z, area.radius ?? 0, area.radius_z ?? area.radius ?? 0, area.turn ?? 0, ELLIPSE_POINTS);
+    default: return null;
+  }
 }
 
-/** `modifier` with area `index` given `points`: a line stays a line of its width, and an ellipse reshaped
- *  becomes the polygon. */
-export function withAreaPoints(modifier, index, points) {
+/** The run of a line or the ring of an area, curved edges sampled, or null where it draws none. */
+export const areaRing = (area) =>
+  areaPoints(area) && area.type === "polygon" && area.controls ? toRing(area).slice(0, -1) : areaPoints(area);
+
+/** `modifier` with `points` drawing area `index`, `was` as `withVertices` takes it. */
+export function withAreaPoints(modifier, index, points, was) {
   const areas = (modifier.mask?.areas ?? []).map((area, at) =>
-    at !== index ? area : isLineArea(area) ? { ...area, points } : { kind: "polygon", points });
+    at !== index ? area : area.vertices ? withVertices(area, points, was) : { type: "polygon", vertices: points });
   return { ...modifier, mask: { ...modifier.mask, areas } };
 }
 
 /** `modifier` with its whole mask moved by `(dx, dz)`. */
 export function translateModifier(modifier, dx, dz) {
-  const areas = (modifier.mask?.areas ?? []).map(area =>
-    area.kind === "polygon" || area.kind === "line" ? { ...area, points: area.points.map(([x, z]) => [x + dx, z + dz]) }
-    : area.kind === "ellipse" && area.at ? { ...area, at: [area.at[0] + dx, area.at[1] + dz] }
-    : area);
+  const areas = (modifier.mask?.areas ?? []).map(area => area.type === "board" ? area : translateShape(area, dx, dz));
   return { ...modifier, mask: { ...modifier.mask, areas } };
 }
 
@@ -158,9 +165,9 @@ export function translateModifier(modifier, dx, dz) {
 export function maskRings(modifier, mirrorMode, cx = 0, cz = 0) {
   const rings = [];
   for (const area of modifier?.mask?.areas ?? []) {
-    const points = areaPoints(area);
+    const points = areaRing(area);
     if (!points) continue;
-    const line = isLineArea(area), width = line ? area.width ?? LINE_WIDTH : 0;
+    const line = isLineArea(area), width = line ? lineWidth(area) : 0;
     rings.push({ points, image: false, line, width });
     if (modifier.mask.mirror === false) continue;
     for (const axis of orbitAxes(mirrorMode))

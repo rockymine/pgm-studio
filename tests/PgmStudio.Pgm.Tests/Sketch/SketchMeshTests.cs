@@ -44,12 +44,12 @@ public sealed class SketchMeshTests
 
     // A pit in open ground, and noise over the whole board, the road in it.
     private const string Pit = """
-        { "id": "pit", "op": "crater", "mask": { "areas": [ { "kind": "ellipse", "at": [70.5, 30.5], "rx": 12, "rz": 12 } ], "mirror": false },
+        { "id": "pit", "op": "crater", "mask": { "areas": [ { "type": "ellipse", "center_x": 70.5, "center_z": 30.5, "radius": 12 } ], "mirror": false },
           "floor": 3, "slope": 1 }
         """;
 
     private const string Rough = """
-        { "id": "rough", "op": "noise", "mask": { "areas": [ { "kind": "board" } ] },
+        { "id": "rough", "op": "noise", "mask": { "areas": [ { "type": "board" } ] },
           "sizes": [ { "cell": 9, "octaves": 2, "rise": 6 } ], "seed": 7 }
         """;
 

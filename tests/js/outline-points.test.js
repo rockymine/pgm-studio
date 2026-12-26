@@ -55,7 +55,7 @@ test("a modifier's outline: a still press picks a point, delete takes it out, an
   tools.onHandleUp();
   assert.equal(tools.selectedPoint, 2);
   assert.ok(tools.deleteSelectedPoint());
-  assert.deepEqual(stack.list[0].mask.areas[0].points, [[0, 0], [10, 0], [0, 10]]);
+  assert.deepEqual(stack.list[0].mask.areas[0].vertices, [[0, 0], [10, 0], [0, 10]]);
   assert.equal(tools.selectedPoint, -1);
   tools.beginPointDrag(0);
   tools.onHandleUp();

@@ -20,7 +20,7 @@ public sealed class DocumentDiffTests
              {"id":"s2","type":"ellipse","operation":"add","center_x":30,"center_z":0,"radius":6}],
            "groups":[{"id":"g1","name":"Isle","shapeIds":["s1","p1","s2"]}]}}],
          "themes":{"meadow":{"surface":"grass"}},
-         "modifiers":[{"id":"m1","op":"level","top":9,"mask":{"areas":[{"kind":"board"}],"mirror":true}}],
+         "modifiers":[{"id":"m1","op":"level","top":9,"mask":{"areas":[{"type":"board"}],"mirror":true}}],
          "dressing":{"props":[{"kind":"tree","id":"t1","x":10,"z":4,"seed":3}]}}
         """;
 

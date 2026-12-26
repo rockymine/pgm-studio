@@ -20,7 +20,7 @@ import { pointInRing } from "../geometry/polygon.js";
 import { polygonArea } from "../geometry/decompose-cut.js";
 import { svgEl, handleRectAttrs, insertGhost } from "../render/svg.js";
 import { toScreen } from "../geometry/transform.js";
-import { areaPoints, withAreaPoints, translateModifier, isLineOp, isLineArea, LINE_WIDTH }
+import { areaPoints, areaRing, lineWidth, withAreaPoints, translateModifier, isLineOp, isLineArea, LINE_WIDTH }
   from "../relief/modifier-doc.js";
 
 /** The dock tool that traces a modifier of an operation is `modifier:<op>`. */
@@ -97,8 +97,9 @@ export class ModifierController {
     const points = this.#pickedPoints();
     const kept = withoutPoint(points, this.#selectedPoint, !this.#pickedIsLine());
     if (!kept) return false;
+    const gone = this.#selectedPoint;
     this.#selectedPoint = -1;
-    this.#replace(withAreaPoints(this.#byId(this.#selectedId), this.#selectedArea, kept), false);
+    this.#replace(withAreaPoints(this.#byId(this.#selectedId), this.#selectedArea, kept, at => at >= gone ? at + 1 : at), false);
     return true;
   }
 
@@ -227,7 +228,8 @@ export class ModifierController {
   insertPoint(edge) {
     const inserted = withMidpoint(this.#pickedPoints(), edge, !this.#pickedIsLine());
     if (!inserted) return false;
-    this.#replace(withAreaPoints(this.#byId(this.#selectedId), this.#selectedArea, inserted.points), false);
+    this.#replace(withAreaPoints(this.#byId(this.#selectedId), this.#selectedArea, inserted.points,
+      at => at === inserted.index ? -1 : at > inserted.index ? at - 1 : at), false);
     this.#clearGhost();
     this.#selectedPoint = inserted.index;
     this.#pointDrag = { id: this.#selectedId, area: this.#selectedArea, idx: inserted.index, moved: true };
@@ -240,7 +242,7 @@ export class ModifierController {
     const modifier = this.#byId(this.#pointDrag.id);
     const points = modifier ? areaPoints(modifier.mask?.areas?.[this.#pointDrag.area])?.map(point => [...point]) : null;
     if (!points || this.#pointDrag.idx >= points.length) { this.#pointDrag = null; return false; }
-    points[this.#pointDrag.idx] = [Math.round(wx), Math.round(wz)];
+    points[this.#pointDrag.idx] = [Math.round(wx), Math.round(wz), ...points[this.#pointDrag.idx].slice(2)];
     this.#pointDrag.moved = true;
     this.#replace(withAreaPoints(modifier, this.#pointDrag.area, points), true);
     return true;
@@ -318,10 +320,10 @@ export class ModifierController {
     let best = null, bestFit = Infinity;
     for (const modifier of this.#getModifiers()) {
       (modifier.mask?.areas ?? []).forEach((area, index) => {
-        const points = areaPoints(area);
+        const points = areaRing(area);
         if (isLineArea(area)) {
           // A run is picked within its band, and a thin one still within the slack, so it is never unreachable.
-          const reach = Math.max((area.width ?? LINE_WIDTH) / 2, PICK_SLACK);
+          const reach = Math.max(lineWidth(area) / 2, PICK_SLACK);
           if (points && bestFit > 0 && nearestOnLine(points, bx + 0.5, bz + 0.5).distance <= reach) {
             best = { id: modifier.id, area: index };
             bestFit = 0;

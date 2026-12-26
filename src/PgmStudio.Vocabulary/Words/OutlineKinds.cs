@@ -18,6 +18,15 @@ public static class OutlineKinds
     /// <summary>An open chain of two or more <c>vertices</c> and the <c>radius</c> to each side of it.</summary>
     public const string Polyline = "polyline";
 
+    /// <summary>All the ground there is, at full strength everywhere, which only a modifier's mask takes.</summary>
+    public const string Board = "board";
+
+    /// <summary>The kinds drawn with points, edges or radii.</summary>
+    public static readonly string[] Drawn = [Point, Rectangle, Polygon, Ellipse, Polyline];
+
+    /// <summary>The kinds a mask of a modifier takes.</summary>
+    public static readonly string[] Masks = [Rectangle, Polygon, Ellipse, Polyline, Board];
+
     /// <summary>Every kind.</summary>
-    public static readonly string[] All = [Point, Rectangle, Polygon, Ellipse, Polyline];
+    public static readonly string[] All = [.. Drawn, Board];
 }

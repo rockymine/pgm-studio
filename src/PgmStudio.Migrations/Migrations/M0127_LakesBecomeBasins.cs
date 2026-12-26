@@ -168,11 +168,18 @@ public sealed class M0127_LakesBecomeBasins : Migration
         var stack = (JsonArray)before.DeepClone();
         foreach (var later in all.Skip(at + 1).Where(later => !IsLake(later))) stack.Add(later?.DeepClone());
         copy["modifiers"] = stack;
-        var tops = SketchRasterizer.RasterizeColumns(copy.ToJsonString())
+        var tops = SketchRasterizer.RasterizeColumns(InCurrentWords(copy))
             .GroupBy(segment => segment.Cell).ToDictionary(held => held.Key, held => held.Max(segment => segment.YTop));
         var cells = basin.Cells();
         return cells.Where(column => tops.TryGetValue(column, out var top) && top < level)
             .All(column => column.Beside().All(next => cells.Contains(next) || !tops.TryGetValue(next, out var top) || top >= level));
+    }
+
+    private static string InCurrentWords(JsonObject layout)
+    {
+        var text = layout.ToJsonString();
+        text = StoredJson.Carry(text, M0128_GroundShapesAreOutlines.NameOutlines) ?? text;
+        return StoredJson.Carry(text, M0131_MasksHoldOutlines.CarryMasks) ?? text;
     }
 
     private static JsonObject MaskOf(JsonObject lake, Outline outline)
@@ -193,7 +200,7 @@ public sealed class M0127_LakesBecomeBasins : Migration
         var stack = (JsonArray)before.DeepClone();
         stack.Add(new JsonObject { ["id"] = probe, ["op"] = "coast", ["shelf"] = Math.Max(shore, 1), ["mask"] = mask });
         copy["modifiers"] = stack;
-        var made = SketchRasterizer.WaterOf(copy.ToJsonString()).Values.Where(wet => wet.Body == probe).ToList();
+        var made = SketchRasterizer.WaterOf(InCurrentWords(copy)).Values.Where(wet => wet.Body == probe).ToList();
         return made.Count == 0 ? null : made.Min(wet => wet.Surface);
     }
 

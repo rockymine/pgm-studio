@@ -49,6 +49,14 @@ public static class ModifierFields
             Severity.Complaint, new WordOf(ReadBy(op)), layout => Stated(layout, op))),
     ];
 
+    /// <summary>The checked fields of the outlines a mask is made of.</summary>
+    internal static IReadOnlyList<FieldRow<SketchLayout>> Masks { get; } = OutlineFields.Rows<SketchLayout>(
+        new OutlineUse("layout", "modifiers[].mask.areas[]", OutlineKinds.Masks, SketchRules.NamesNothing, SketchRules.DrawsNothing,
+            Severity.Complaint, [OutlineKinds.Polygon]),
+        layout => (layout.Modifiers ?? []).SelectMany((modifier, at) => (modifier.Mask?.Areas ?? []).Select((area, index) =>
+            new OutlineAt(area, $"modifiers[{at}].mask.areas[{index}]", $"the area of modifier '{modifier.Id}'", [modifier.Id])))
+            .Where(at => at.Outline is not null));
+
     private static IEnumerable<FieldPlace<string?>> Stated(SketchLayout layout, string op) =>
         (layout.Modifiers ?? []).SelectMany((modifier, at) => modifier.Op != op ? [] : Own
             .Where(field => field.Value.GetValue(modifier) is not null)

@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
@@ -56,21 +57,47 @@ public sealed class SketchImagesTests
     [Arguments(false, 1)]
     public async Task A_mask_covers_the_images_it_states(bool mirrors, int areas)
     {
-        var mask = new ModifierMaskJson { Mirror = mirrors, Areas = [new MaskAreaJson { At = [8, 0], Rx = 3, Rz = 3 }] };
+        var mask = new ModifierMaskJson { Mirror = mirrors, Areas = [new StatedOutline { Type = OutlineKinds.Ellipse, CenterX = 8, CenterZ = 0, Radius = 3 }] };
 
         await Assert.That(Board(groups: true).Of(mask).Count).IsEqualTo(areas);
     }
 
     [Test]
     [Arguments("point")]
-    [Arguments("rectangle")]
-    [Arguments("polyline")]
+    [Arguments("line")]
     [Arguments("blob")]
     public async Task A_mask_area_of_a_kind_no_mask_has_covers_nothing(string kind)
     {
-        var mask = new ModifierMaskJson { Areas = [new MaskAreaJson { Kind = kind, At = [8, 0], Rx = 3, Points = [[3, 5], [9, 5], [9, 9]], Width = 4 }] };
+        var mask = new ModifierMaskJson { Areas = [new StatedOutline { Type = kind, CenterX = 8, CenterZ = 0, Radius = 3, Vertices = [[3, 5], [9, 5], [9, 9]] }] };
 
         await Assert.That(Board(groups: true).Of(mask)).IsEmpty();
+    }
+
+    private static MaskArea Covered(StatedOutline area) => Board(groups: true).Of(new ModifierMaskJson { Mirror = false, Areas = [area] }).Single();
+
+    [Test]
+    public async Task A_mask_area_with_curved_edges_covers_what_a_ground_shape_of_the_same_outline_does()
+    {
+        var area = new StatedOutline
+        {
+            Type = OutlineKinds.Polygon, Vertices = [[0, 0], [20, 0], [20, 20], [0, 20]],
+            Controls = new() { ["0"] = new() { Out = [6, -9] }, ["1"] = new() { In = [14, -9] } },
+        };
+        var covered = Covered(area).Cells().Select(cell => cell.Column).ToHashSet();
+
+        await Assert.That(covered).Contains((10, -4));
+        await Assert.That(covered.SetEquals(OutlineReader.ShapeOf(area)!.Cells())).IsTrue();
+    }
+
+    [Test]
+    public async Task A_rectangle_mask_is_strongest_in_its_middle_and_fades_to_its_edges()
+    {
+        var area = Covered(new() { Type = OutlineKinds.Rectangle, MinX = 0, MinZ = 0, MaxX = 20, MaxZ = 10 });
+
+        await Assert.That(area.Cells().Count()).IsEqualTo(200);
+        await Assert.That(area.E(10, 5)).IsLessThan(area.E(10, 2));
+        await Assert.That(area.E(10, 0)).IsEqualTo(1);
+        await Assert.That(area.E(10, -3)).IsGreaterThan(1);
     }
 
     [Test]

@@ -26,7 +26,7 @@ public sealed class BuildRecordTests
           {"id":"field","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],"groups":[]} }],
          "modifiers": [
            { "id": "pit", "op": "level", "top": 5, "inner": 1, "outer": 1,
-             "mask": { "areas": [ { "kind": "polygon", "points": [[-10, -10], [10, -10], [10, 10], [-10, 10]] } ], "mirror": false } } ]}
+             "mask": { "areas": [ { "type": "polygon", "vertices": [[-10, -10], [10, -10], [10, 10], [-10, 10]] } ], "mirror": false } } ]}
         """;
 
     private static MapIntent Intent() => new()

@@ -47,6 +47,9 @@ public sealed class LakesBecomeBasinsMigrationTests
             var coast = JsonNode.Parse(carried)!["modifiers"]!.AsArray().Single(modifier => (string)modifier!["op"]! == "coast")!;
             var ids = JsonNode.Parse(carried)!["modifiers"]!.AsArray().Select(modifier => (string)modifier!["id"]!).ToList();
             await Assert.That(ids).IsEquivalentTo(["pool", "pool-3", "pool-water", "pool-2"]);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+            await using (var db = TestDb.Connect())
+                carried = StoredDocumentRows.Data(db, artifactId);
             var water = SketchRasterizer.WaterOf(carried);
             var inside = RegionSpan.Cells(new Rectangle(-10, -10, 10, 17)).Where(column =>
                 Math.Pow(column.Centre[0], 2) + Math.Pow(column.Centre[1], 2) < 81

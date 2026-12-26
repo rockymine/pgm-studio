@@ -56,7 +56,7 @@ public class OutlineReaderTests
             new() { Type = OutlineKinds.Polyline, Vertices = [[0, 0], [8, 0]], Radius = 2 },
         ];
 
-        await Assert.That(outlines.Select(outline => outline.Type)).IsEquivalentTo(OutlineKinds.All);
+        await Assert.That(outlines.Select(outline => outline.Type)).IsEquivalentTo(OutlineKinds.Drawn);
         foreach (var outline in outlines)
             await Assert.That(OutlineReader.ShapeOf(outline)?.Cells().Any()).IsTrue().Because(outline.Type);
     }
