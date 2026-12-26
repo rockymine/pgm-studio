@@ -2453,8 +2453,8 @@ names the piece that takes them, whether the piece or the road was built first. 
 left out for the blocks of that house, as long as the road is wide, because a road docks at a door. An approach wall is left out too, because it
 bars its lane on purpose. Two thirds is `PathCriteria.WidthLeft`.
 
-**A road does not cross water or lava.** It paves the bank and stops at the first column of water. The complaint `road stays dry`
-names the water, the blocks not laid and how many of the water's columns the road would take away. Lead the road round a pond, or
+**A road does not cross water or lava.** Its rule colours the bed, and a mask `{"kind": "blocks", "groups": ["water"], "side": "above", "not": true}`
+ends it at the bank. In both cases the complaint `road stays dry` names the water a channel or a pool dug across it and how many of its columns lie in the way. Lead the road round a pond, or
 state a bridge over a river as an object, with its piers in the water if it has any. The complaint goes once the bridge stands there.
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a

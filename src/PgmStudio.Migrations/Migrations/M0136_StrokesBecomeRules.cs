@@ -48,14 +48,14 @@ public sealed class M0136_StrokesBecomeRules : Migration
         var ground = new Ground(StoredSymmetry.Stating(layout["layers"] is JsonArray ? layout : map ?? layout, map?["symmetry"]));
         var taken = stated.Concat(props).Where(held => Word(held, "kind") != "stroke").Select(held => Word(held, "id")).OfType<string>().ToHashSet(StringComparer.Ordinal);
         var rules = new JsonArray([.. stated.Select(rule => rule?.DeepClone())]);
-        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), DryOf(layout, props, stroke), ground));
+        foreach (var stroke in strokes) rules.Add(RuleOf(stroke, Untaken(taken, Word(stroke, "id")), DryOf(layout, props), ground));
 
         dressing["props"] = new JsonArray([.. props.Where(prop => Word(prop, "kind") != "stroke").Select(prop => prop?.DeepClone())]);
         layout["paint"] = rules;
         return Encoding.UTF8.GetBytes(layout.ToJsonString(Plain));
     }
 
-    private static JsonObject RuleOf(JsonObject stroke, string id, IEnumerable<JsonObject> dry, Ground ground)
+    private static JsonObject RuleOf(JsonObject stroke, string id, List<JsonObject> dry, Ground ground)
     {
         var points = (stroke["points"] as JsonArray ?? []).Select(point => new[] { (double)point![0]!, (double)point[1]! }).ToList();
         var (radius, seed) = ((double?)stroke["radius"] ?? Radius, (uint)((double?)stroke["seed"] ?? 0));
@@ -100,14 +100,14 @@ public sealed class M0136_StrokesBecomeRules : Migration
         return rule;
     }
 
-    // A basin placed after a stroke filled over it and left its blocks on the bed; every other water kept or took the bed.
-    private static IEnumerable<JsonObject> DryOf(JsonObject layout, JsonArray props, JsonObject stroke)
+    // A stroke stopped at a channel or a pool, which dig, and coloured the bed under every other water.
+    private static List<JsonObject> DryOf(JsonObject layout, JsonArray props)
     {
         var fluids = props.OfType<JsonObject>().Where(prop => Word(prop, "kind") == "fluid").ToList();
-        var waters = fluids.Concat((layout["modifiers"] as JsonArray ?? []).OfType<JsonObject>().Where(modifier => Word(modifier, "op") is "river" or "coast")).ToList();
-        var poured = fluids.Where(fluid => Word(fluid, "shape") == "basin" && props.IndexOf(fluid) > props.IndexOf(stroke)).ToList();
-        if (poured.Count == 0) return waters.Count == 0 ? [] : [Dry(null)];
-        return waters.Except(poured).Select(water => Word(water, "id")).OfType<string>().Select(Dry);
+        var dug = fluids.Where(fluid => Word(fluid, "shape") != "basin").ToList();
+        if (dug.Count == 0) return [];
+        var alone = dug.Count == fluids.Count && !(layout["modifiers"] as JsonArray ?? []).Any(modifier => Word(modifier, "op") is "river" or "coast");
+        return alone ? [Dry(null)] : [.. dug.Select(water => Word(water, "id")).OfType<string>().Select(Dry)];
     }
 
     private static JsonObject Dry(string? of)

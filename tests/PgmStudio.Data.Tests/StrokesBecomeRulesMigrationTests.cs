@@ -61,7 +61,7 @@ public sealed class StrokesBecomeRulesMigrationTests
     public async Task A_stroke_leaves_out_water_and_kept_ground_and_runs_under_a_deck()
     {
         var carried = await Carried("sketch_layout_json", $$$"""
-            { {{{Ground}}},"modifiers":[{"id":"beck","op":"river"}],"dressing":{"props":[
+            { {{{Ground}}},"dressing":{"props":[{"kind":"fluid","id":"canal"},
               {"kind":"stroke","id":"road","points":[[0,0],[30,0]],"radius":2},
               {"kind":"stroke","id":"under","layer":"ground","points":[[-30,20],[0,20]],"radius":2},
               {"kind":"stroke","id":"over","points":[[-30,20],[0,20]],"radius":2}]}}
@@ -75,17 +75,17 @@ public sealed class StrokesBecomeRulesMigrationTests
     }
 
     [Test]
-    public async Task A_stroke_a_later_basin_filled_over_stays_on_its_bed_and_off_the_other_waters()
+    public async Task A_stroke_stops_at_dug_water_alone_where_a_map_has_a_basin_or_a_river_too()
     {
         var carried = await Carried("sketch_layout_json", """
             {"modifiers":[{"id":"beck","op":"river"}],"dressing":{"props":[
-              {"kind":"fluid","id":"pond","shape":"basin","level":9},
+              {"kind":"fluid","id":"pond","shape":"pool"},
               {"kind":"stroke","id":"ford","points":[[0,0],[30,0]],"radius":2},
               {"kind":"fluid","id":"canal"},
               {"kind":"fluid","id":"bog","shape":"basin","level":9}]}}
             """);
 
-        await Assert.That(carried["paint"]![0]!["masks"]!.AsArray().Select(mask => (string)mask!["of"]!)).IsEquivalentTo(["pond", "canal", "beck"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(carried["paint"]![0]!["masks"]!.AsArray().Select(mask => (string)mask!["of"]!)).IsEquivalentTo(["pond", "canal"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
     }
 
     [Test]
