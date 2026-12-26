@@ -6,7 +6,7 @@ using PgmStudio.Geom;
 
 using Dict = Dictionary<string, object?>;
 
-/// <summary>One place a journey starts or ends: a spawn, wool, destroyable, core, point, flag or score box.</summary>
+/// <summary>One place a journey starts or ends: a spawn, wool, monument, core, point, flag or score box.</summary>
 /// <param name="Kind">One of `spawn|wool|destroyable|core|point|flag|scorebox`.</param>
 /// <param name="Name">A spawn's team, a wool's colour, else the goal's name.</param>
 /// <param name="Owner">The defending team (a wool's <c>wool.team</c>), or empty.</param>

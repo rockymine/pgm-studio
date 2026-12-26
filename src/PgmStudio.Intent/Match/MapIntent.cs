@@ -34,7 +34,7 @@ public sealed record MapIntent
     /// <summary>The wools, one per defending team; empty leaves the map's own.</summary>
     public List<WoolIntent>? Wools { get; init; }
 
-    /// <summary>The destroyable (DTM) goals; empty leaves the map's own.</summary>
+    /// <summary>The monument (DTM) goals; empty leaves the map's own.</summary>
     public List<DestroyableIntent>? Destroyables { get; init; }
 
     /// <summary>The core (DTC) goals; empty leaves the map's own.</summary>
@@ -336,7 +336,7 @@ public sealed record BuildIntent
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Water { get; init; }
 
-    /// <summary>What a player may do to blocks; null builds on wool, destroyable and core maps.</summary>
+    /// <summary>What a player may do to blocks; null builds on wool, monument and core maps.</summary>
     [WordSet(typeof(BuildModes))]
     public string? Mode { get; init; }
 
@@ -682,7 +682,7 @@ public sealed record MonumentIntent
     public bool Placed => Location != default;
 }
 
-/// <summary>One destroyable (DTM) goal, defended by <see cref="Owner"/> and broken by every other team.</summary>
+/// <summary>One monument (DTM) goal, defended by <see cref="Owner"/> and broken by every other team.</summary>
 public sealed record DestroyableIntent
 {
     /// <summary>The piece's id, unique among the intent's play pieces (<see cref="PlayIds"/>).</summary>

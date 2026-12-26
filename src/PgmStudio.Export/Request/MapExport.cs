@@ -64,7 +64,7 @@ public static class MapExport
         {
             // A malformed dressing document is an authoring error, not a reason to export the map bare —
             // refused by name rather than silently read as though nothing had been placed.
-            return Refuse("dressing document invalid", [ex.Finding], 422);
+            return Refuse("decoration document invalid", [ex.Finding], 422);
         }
     }
 

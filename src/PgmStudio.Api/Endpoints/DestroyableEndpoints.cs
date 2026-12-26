@@ -9,8 +9,8 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Api.Endpoints;
 
-/// <summary>GET /api/map/{slug}/destroyable-suggestions[?box=x0,y0,z0,x1,y1,z1]: the scan's proposed destroyables to confirm, with defaults.</summary>
-[Operation(Area.Configure, "List the destroyables the scan proposed")]
+/// <summary>GET /api/map/{slug}/destroyable-suggestions[?box=x0,y0,z0,x1,y1,z1]: the scan's proposed monuments to confirm, with defaults.</summary>
+[Operation(Area.Configure, "List the monuments the scan proposed")]
 public sealed class DestroyableSuggestionsEndpoint(MapRepository repo, PgmDb db)
     : EndpointWithoutRequest<DestroyableSuggestionsDto>
 {

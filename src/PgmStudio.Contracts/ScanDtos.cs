@@ -14,7 +14,7 @@ namespace PgmStudio.Contracts;
 /// <param name="Islands">Separate landmasses found.</param>
 /// <param name="MonumentCandidates">Scored places for a wool monument.</param>
 /// <param name="CoreCandidates">Scored places for a core.</param>
-/// <param name="DestroyableCandidates">Destroyables the scan proposed.</param>
+/// <param name="DestroyableCandidates">Monuments the scan proposed.</param>
 /// <param name="FlagCandidates">Banners found, each a place for a flag.</param>
 public sealed record WorldScanDto(
     string Slug,

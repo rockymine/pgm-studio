@@ -3,7 +3,7 @@ namespace PgmStudio.Contracts;
 /// <summary>A write happened: an empty object, with any `warnings`.</summary>
 public sealed record AppliedDto;
 
-/// <summary>The id of a written dressing placement, stated or minted as <c>{kind}-{n}</c>.</summary>
+/// <summary>The id of a written decoration placement, stated or minted as <c>{kind}-{n}</c>.</summary>
 /// <param name="Id">What later routes name this placement by, to edit or remove.</param>
 public sealed record PropWrittenDto(string Id);
 

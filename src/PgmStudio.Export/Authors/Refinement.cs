@@ -67,7 +67,7 @@ public sealed record Refinement
     /// <summary>The two room styles the map binds.</summary>
     [JsonPropertyName("roomStyles")] public SketchRoomStyles? RoomStyles { get; init; }
 
-    /// <summary>The dressing document: the recipes and every placed prop.</summary>
+    /// <summary>The decoration document: the recipes and every placed prop.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; init; }
 
     /// <summary>The map's chest loadouts by role, each a list of stacks or a library name.</summary>

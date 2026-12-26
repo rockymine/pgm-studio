@@ -44,7 +44,7 @@ public static class Preflights
             if (MapExport.TooLarge(layoutJson) is { } oversized) return Unbuilt(oversized);
             BuiltWorld built;
             try { built = (await feature.BuiltAsync(map.Id, ct))!.Value.World; }
-            catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "dressing document invalid", [fault.Finding])); }
+            catch (DressingParseException fault) { return Unbuilt(new Refusal(422, "decoration document invalid", [fault.Finding])); }
 
             answer = MapExport.Ask(doc, built, intent, layoutJson, placesJson: await artifacts.LoadPlacesAsync(map.Id, ct));
             if (built.Ended is not null) IntentGenerator.Apply(doc, built.Intent, built.Standing);

@@ -89,14 +89,14 @@ public sealed record CoreSuggestionDto(
 /// <param name="MaxZ">One past its south edge.</param>
 public sealed record SuggestedBoxDto(int MinX, int MinY, int MinZ, int MaxX, int MaxY, int MaxZ);
 
-/// <summary>The destroyables the scan proposed for a map, and hand-placed defaults.</summary>
-/// <param name="Defaults">What a hand-placed destroyable starts as.</param>
+/// <summary>The monuments the scan proposed for a map, and hand-placed defaults.</summary>
+/// <param name="Defaults">What a hand-placed monument starts as.</param>
 /// <param name="Destroyables">The proposals, most convincing first.</param>
 public sealed record DestroyableSuggestionsDto(
     DestroyableDefaultsDto Defaults,
     IReadOnlyList<DestroyableSuggestionDto> Destroyables);
 
-/// <summary>The generator's own starting values for a destroyable placed by hand.</summary>
+/// <summary>The generator's own starting values for a monument placed by hand.</summary>
 /// <param name="Style">The shape it starts as, spelled as <c>DestroyableStyles</c> does.</param>
 /// <param name="Materials">The PGM material match it starts built of.</param>
 /// <param name="Height">How high it stands.</param>
@@ -109,7 +109,7 @@ public sealed record DestroyableDefaultsDto(
     IReadOnlyList<string> StyleOptions,
     IReadOnlyList<string> MaterialOptions);
 
-/// <summary>One proposed destroyable: the mass in the world, and why.</summary>
+/// <summary>One proposed monument: the mass in the world, and why.</summary>
 /// <param name="Box">The connected mass's block box, holding the goal's blocks.</param>
 /// <param name="Materials">What it is made of, as the authoring vocabulary spells it.</param>
 /// <param name="Blocks">How many blocks the mass holds.</param>

@@ -22,7 +22,7 @@ public sealed record DressingCountsDto(int Plants, int Boulders, int Trees, int 
 public sealed record DressingPreviewDto(string Plan, string Section, DressingCountsDto Counts);
 
 /// <summary>A prop previewed against a theme (POST /api/terrain/prop-preview), re-centred on a sample.</summary>
-/// <param name="PropJson">The prop's JSON, one entry of a dressing document.</param>
+/// <param name="PropJson">The prop's JSON, one entry of a decoration document.</param>
 /// <param name="ThemeJson">The theme JSON it stands on; absent takes the built-in finish.</param>
 public sealed record PropPreviewRequest(string PropJson, string? ThemeJson);
 

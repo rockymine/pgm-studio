@@ -23,7 +23,7 @@ public sealed record ConfigureStateDto(
     [property: JsonPropertyName("configure_complete")] bool ConfigureComplete);
 
 /// <summary>What a goal marker may be, and what each unstated field is worth.</summary>
-/// <param name="Destroyable">The words and defaults of a destroyable.</param>
+/// <param name="Destroyable">The words and defaults of a monument.</param>
 /// <param name="Core">The words and defaults of a core.</param>
 /// <param name="Wool">The dyes a wool may be.</param>
 /// <param name="ControlPoint">The words and defaults of a control point.</param>
@@ -50,10 +50,10 @@ public sealed record ControlPointVocabularyDto(
     int Size, int MinSize, int MaxSize, int Points, int CaptureSeconds,
     [property: WordSet(typeof(CaptureModes))] string CaptureMode);
 
-/// <summary>The destroyable designs on offer and what an unauthored one is made of.</summary>
-/// <param name="Styles">The shapes a destroyable can be built as.</param>
+/// <summary>The monument designs on offer and what an unauthored one is made of.</summary>
+/// <param name="Styles">The shapes a monument can be built as.</param>
 /// <param name="MaterialChoices">The blocks it can be built from.</param>
-/// <param name="Style">The shape an unauthored destroyable is built as.</param>
+/// <param name="Style">The shape an unauthored monument is built as.</param>
 /// <param name="Materials">The material an unauthored one is built from.</param>
 /// <param name="Height">How high an unauthored one stands.</param>
 public sealed record DestroyableVocabularyDto(

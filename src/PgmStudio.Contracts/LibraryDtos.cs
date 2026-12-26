@@ -628,5 +628,5 @@ public sealed record LoadoutDetail(long Id, string Name, string ItemsJson, bool 
 
 /// <summary>Create or replace a chest loadout: its name and the stacks a chest holds.</summary>
 /// <param name="Name">What the library lists it under.</param>
-/// <param name="ItemsJson">The stacks as a JSON list, as a dressing chest states them.</param>
+/// <param name="ItemsJson">The stacks as a JSON list, as a decoration chest states them.</param>
 public record LoadoutSaveRequest(string Name, string ItemsJson);

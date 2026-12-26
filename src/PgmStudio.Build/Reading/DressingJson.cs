@@ -12,7 +12,7 @@ using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Build.Reading;
 
-/// <summary>The dressing a map carries: everything the author placed, in order.</summary>
+/// <summary>The decoration a map carries: everything the author placed, in order.</summary>
 public sealed record DressingDoc
 {
     /// <summary>The placements, in the order they were placed. The order is read rather than decorative: the

@@ -324,7 +324,7 @@ public sealed record ResourceTypeSummaryDto(
 /// <param name="HaveLayers">Whether the map has scanned world data. False for an xml-only map.</param>
 public sealed record ResourceSourcesResponseDto(IReadOnlyList<ResourceTypeSummaryDto> Resources, bool HaveLayers);
 
-/// <summary>What the dressing pass of the export places on a layout; what it declines rides under `warnings`.</summary>
+/// <summary>What the decoration pass of the export places on a layout; what it declines rides under `warnings`.</summary>
 /// <param name="Props">Every prop that landed something, one entry per orbit image.</param>
 /// <param name="ClaimedCells">How many columns the pass claimed.</param>
 /// <param name="Claims">Every cell of the board, classed by what claims it.</param>
@@ -359,7 +359,7 @@ public sealed record DressingPropDto(
 public sealed record ClaimRasterDto(
     Bounds2dDto Bounds, int Width, int Height, IReadOnlyList<string> Classes, IReadOnlyList<string> Rows);
 
-/// <summary>Where a prop of one kind and footprint may stand, by the seat rules of the dressing pass.</summary>
+/// <summary>Where a prop of one kind and footprint may stand, by the seat rules of the decoration pass.</summary>
 /// <param name="Bounds">The ground the mask covers, in blocks.</param>
 /// <param name="Width">Cells across, the length of every row.</param>
 /// <param name="Height">Cells down, how many rows there are.</param>
