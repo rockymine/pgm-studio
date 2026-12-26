@@ -96,9 +96,9 @@
       @if (CanImport)
       {
         <Section Title="JSON import" Class="lib-section--wide"
-                 Description="Paste a palette's JSON. Importing it creates one pattern for each part, so the palette stays editable.">
+                 Description="Paste a theme's JSON. Importing it creates one pattern for each part, so the theme stays editable.">
           <Field Error="@importError">
-            <textarea class="field-input theme-json" spellcheck="false" placeholder="Palette JSON"
+            <textarea class="field-input theme-json" spellcheck="false" placeholder="Theme JSON"
                       @bind="importJson"></textarea>
           </Field>
           <div class="panel-actions">

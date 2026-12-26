@@ -214,7 +214,7 @@ public sealed class TraversabilityTests
         await Assert.That(res.Isolated.Count).IsEqualTo(2);
         await Assert.That(res.Isolated.Select(i => i.Name)).Contains("red");
         await Assert.That(res.Isolated.Select(i => i.Name)).Contains("blue");
-        await Assert.That(res.Message).Contains("no spawn or objective stands on walkable ground");
+        await Assert.That(res.Message).Contains("no spawn or goal stands on walkable ground");
     }
 
     [Test]
@@ -256,10 +256,6 @@ public sealed class TraversabilityTests
     [Test]
     public async Task A_gap_no_rule_mentions_is_void_and_not_a_crossing()
     {
-        // A map grants building by naming a region; ground nobody named is not a grant, so a cell outside
-        // every apply rule is not walkable — otherwise a board could pass "all objectives connected" across
-        // a void it cannot cross. The two banks below are 11 blocks apart with
-        // nothing over the gap and nothing said about it.
         var data = new Dict
         {
             ["regions"] = new Dict { ["spawn"] = Rect(0, 0, 4, 4) },

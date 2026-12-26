@@ -7,7 +7,7 @@ nothing about maps: no slug, no progress, no map row anywhere in it. What it hol
 build worlds reach into it to pick one.
 
 Nine kinds, in three families. Six **compose upward**: **Styles** (*Patterns* on screen) — a style is one
-pattern, a material mixing blocks; **Themes** (*Palettes* on screen) — a terrain finish made of styles; **Roofs**, **Storeys** and
+pattern, a material mixing blocks; **Themes** — a terrain finish made of styles; **Roofs**, **Storeys** and
 **Porches** — the parts a building binds, each made of styles; **Houses** — a whole building made of parts and
 styles. Two are **recipes a click puts down**: **Trees** and **Boulders**, which compose nothing and are what a
 placement names. One places nothing at all: **Biomes**, the byte each column carries, which tints the ground
@@ -22,7 +22,7 @@ in one request without any kind's rows. `/library/{kind}` browses that kind: a s
 whatever else the kind filters by, and **New**, over a grid of cards. `/library/{kind}/{id}`, or
 `/library/{kind}/new`, opens one entry on a page of its own.
 
-Two tools consume the library. The Sketch tool's Palette phase pulls a theme in and pushes one back out, binds a
+Two tools consume the library. The Sketch tool's Theme phase pulls a theme in and pushes one back out, binds a
 room style as the shell every wool cage and spawn cube is stamped with, and picks the biome the board's columns
 carry; the Decoration phase names a room style, a tree recipe or a boulder recipe on each placement, pulling the
 row it picked into the map's own registry. Nothing else reads it.
@@ -34,12 +34,12 @@ Twelve tables, one group per level: `style`; `theme` with `theme_bucket`; `roof_
 `room_style_band` and `room_style_storey`; and `chest_loadout`, the stacks a stamped chest holds.
 
 **Two directions, and the difference between them is the whole design.** *Inside* the library, everything is
-bound **by id**: a theme names the pattern that fills each of its buckets, a room style names the bands and
+bound **by id**: a theme names the pattern that fills each of its parts, a room style names the bands and
 parts it is built from. So editing a style reaches every theme and every room style binding it — the editor
 says so when it saves — and deleting one is refused rather than allowed to break them.
 
 *Out of* the library, everything is **copied**. A theme applied to a sketch is stored as the painter's own JSON
-in that sketch's registry; the room shells bound in the Palette phase are snapshots; a placed building carries its
+in that sketch's registry; the room shells bound in the Theme phase are snapshots; a placed building carries its
 style rather than a library id. So a library edit can never rebuild a map that already shipped, and there is no
 mechanism by which it could — which is the guarantee, not an omission.
 
@@ -51,7 +51,7 @@ refinement the map keeps records the row each name resolved to and a hash of wha
 `GET /map/{slug}/state` names the ones whose row has moved on since; the next apply takes the row as it is then.
 *Driving it without the UI* has the shape.
 
-**A slot holds one block or one pattern.** Every theme bucket and every band of a house, a roof and a storey
+**A slot holds one block or one pattern.** Every theme part and every band of a house, a roof and a storey
 is filled either by a block written in place — `block_id`, `block_data`, and `block_laid` for a log lying along
 its run — or by a `style` row bound by id, never both. A single block is not a pattern: a block is named by its
 id and variant, which the block catalogue (`GET /terrain/blocks`) already answers, so it takes no row and no name.
@@ -87,7 +87,7 @@ share is one row, which every house stacking it binds.
 
 `style` rows carry a name, a kind and `params` — the serialized `TerrainMaterial` the painter itself reads,
 any of the kinds below but the two that lay one block: a `solid` and a `laidLog` are what a slot holds in place,
-and saving either as a pattern is refused (`LB1`). There is no second model of a material anywhere: the same editor authors a library style and a theme bucket in
+and saving either as a pattern is refused (`LB1`). There is no second model of a material anywhere: the same editor authors a library style and a theme part in
 the Sketch tool, and the kind is read back off the JSON node the editor rewrote, so the row's kind and its
 params cannot disagree.
 
@@ -95,7 +95,7 @@ params cannot disagree.
 material editor draws — a layer of a stack, a band of a voronoi, a patch of a cell field, a tint's neutral
 fallback, a frame's panel — offers *Fill from a pattern…* beside the control naming its kind, and the two answer
 the same question: a kind gives an empty recipe of that shape, a style gives one already written. It is how a
-palette of small styles becomes a large one, which is the reason the level exists.
+theme of small styles becomes a large one, which is the reason the level exists.
 
 What lands is a **copy**. The material tree is the wire format the painter deserializes and the form a map
 snapshots, so a slot holding a style's *name* would have to be resolved by everything that reads one, and a
@@ -180,9 +180,9 @@ seen as. A stored style's `params` is exactly one of the nodes below, and a save
 
 ### A theme is a terrain finish made of styles
 
-A `theme` binds a style to each of the four buckets and carries the geometry that is not a material.
+A `theme` binds a style to each of the four parts and carries the geometry that is not a material.
 
-**What a bucket is.** The painter reads a column of stone top-down and hands each block to exactly one bucket,
+**What a part is.** The painter reads a column of stone top-down and hands each block to exactly one part,
 and the four are read in that order:
 
 - **`rim`** — the cap on the top course of every **edge** column: what the ground reads as from across the
@@ -191,7 +191,7 @@ and the four are read in that order:
   `depth`. Grass over two dirt is a surface three deep.
 - **`wall`** — the exposed **riser** under the rim, down as far as the shallowest drop beside it. A team tint
   here is what makes a team's ground read as theirs. Its depth is not a knob: the riser it finds is its depth.
-- **`fill`** — every block no other bucket claimed, the body of the terrain under the surface and behind the
+- **`fill`** — every block no other part claimed, the body of the terrain under the surface and behind the
   wall. It takes what is left, so it has no depth either.
 
 **Ground something rests on has no rim and no surface.** Where another layer's stone stands on a column — a
@@ -210,17 +210,17 @@ row, set to *Thins out*, fills with three, two and one course under 25°, 38° a
 It is stored on the surface's `theme_bucket` row and travels on `ThemeBucketDto.soil`.
 
 **The rim and the surface take a band, and the wall and the fill take a material.** A band is
-`{"material": …, "depth": N}`, because those two are the buckets with a depth to state; the other two are a
-material written directly. A bucket key left out entirely keeps its default, and a bucket stated with the
-wrong one of those two shapes is refused, naming the field. A bucket stated with `enabled` false needs no material.
+`{"material": …, "depth": N}`, because those two are the parts with a depth to state; the other two are a
+material written directly. A part key left out entirely keeps its default, and a part stated with the
+wrong one of those two shapes is refused, naming the field. A part stated with `enabled` false needs no material.
 
 **A map stores no theme and no biome that does not read.** The source, the whole layout and each of its parts
 answer 400 with `RQ1` at the member, such as `themes.meadow.fill`. A map that already holds one is refused every write
 of its layout until the entry is replaced or deleted.
 
-Three knobs sit beside the buckets rather than in them. **`bedrock`** is the floor course, either an absolute
-thickness or a terrain-relative depth, and the band resolver always clamps a bucket's depth to the stone above
-it, so no bucket ever recolours bedrock. **`rimEdges`** decides which edges the rim caps at all: `void` caps
+Three knobs sit beside the parts rather than in them. **`bedrock`** is the floor course, either an absolute
+thickness or a terrain-relative depth, and the band resolver always clamps a part's depth to the stone above
+it, so no part ever recolours bedrock. **`rimEdges`** decides which edges the rim caps at all: `void` caps
 only where the ground borders the void, so a staircase of stacked plateaus takes one rim around its outside
 rather than a lip on every tread; `drop` caps wherever the ground falls away; `boundary` caps every plateau
 boundary, a face against a structure included. **`wallOnTerrainFaces`** decides whether risers inside the
@@ -251,23 +251,23 @@ the wall and the fill are **bare materials**, the wall's toggle riding beside it
 seeded `meadow` finish, near enough: a quartz rim, grass over two dirt, a team-tinted clay wall, a stone
 body.
 
-In the library the same theme is a row of bindings rather than a document — each bucket holding a block or naming a
+In the library the same theme is a row of bindings rather than a document — each part holding a block or naming a
 pattern id, with a depth and a toggle — and `GET /themes/{id}/json` is what assembles the row into the above. The
 theme above is two blocks and two patterns: the quartz rim and the stone fill are not rows of their own, and the
 grass-over-dirt stack and the team-tinted clay are.
 
-**Unbound is a real answer, and so is switched off.** A bucket holding neither a block nor a pattern resolves to stone — what
-`TerrainTheme.Default` states for every bucket, and what unpainted ground already is — and is stored by being
+**Unbound is a real answer, and so is switched off.** A part holding neither a block nor a pattern resolves to stone — what
+`TerrainTheme.Default` states for every part, and what unpainted ground already is — and is stored by being
 left out, which is what makes the library worth having for the case it was built for —
 a rim and a fill bound once and reused, with only the surface and the wall differing between themes. A theme
-needs neither a rim nor a wall, so the toggle is offered whether or not a style is bound: an unbound bucket
-that is **off** keeps its binding, because it says a great deal, and only an unbound bucket that still paints
+needs neither a rim nor a wall, so the toggle is offered whether or not a style is bound: an unbound part
+that is **off** keeps its binding, because it says a great deal, and only an unbound part that still paints
 is dropped on save, because that one says nothing.
 
-The preview is a sample plateau painted and cut open, plus a top-down swatch per bucket.
+The preview is a sample plateau painted and cut open, plus a top-down swatch per part.
 `GET /themes/{id}/json` assembles the row into the painter's own theme JSON — the form the export consumes and
-a map snapshots — and `POST /themes/import` runs the other way, lifting a whole theme JSON into the library: a bucket laid in one block
-holds the block, and a bucket laid in a pattern binds the library's own copy of it, or a new pattern named for
+a map snapshots — and `POST /themes/import` runs the other way, lifting a whole theme JSON into the library: a part laid in one block
+holds the block, and a part laid in a pattern binds the library's own copy of it, or a new pattern named for
 what it contains where the library holds none. That import is also what the editor's **JSON import**
 offers while a theme is being started: a whole painter theme pasted in — what an agent writes over the API,
 what a board saves out — lands as an editable row rather than a stored blob. It creates a row, so it is
@@ -334,7 +334,7 @@ measured in blocks at the size an area pattern's style card uses, since a biome 
 exactly as one is, and it is drawn through the export's own palette and biome tints, so a card cannot promise
 a colour the game will not show.
 
-**A map takes a copy, never a key.** Picking a pattern in the sketch's Palette phase copies the field onto the
+**A map takes a copy, never a key.** Picking a pattern in the sketch's Theme phase copies the field onto the
 board (`biome`) and records the row it came from (`biomeSource`), the same doctrine a theme and a room shell
 follow: editing a library pattern must never silently retint a shipped map. Nothing binds a row, so forgetting
 one asks no question and changes no board.
@@ -460,7 +460,7 @@ a field added later is added to it rather than around it.
 A band names its part, its ordinal (0 being the band nearest that part's own base), what it is laid in — a
 `block`, or a pattern's `styleId` — and how many courses it runs. `post`, `head`, `verge` and `canopy` take one material rather than a stack — a post
 is a post all the way up, a head course is one course round the walls, and a canopy is one block rim and all — so only their first band is read. A part
-with no bands keeps the built-in finish, exactly as an unbound theme bucket does, which is what makes a room
+with no bands keeps the built-in finish, exactly as an unbound theme part does, which is what makes a room
 style that only changes its roof worth storing.
 
 **No house carries a footing** (author). A style's `foundation` is what it stands on: a `plate` claiming downward
@@ -508,7 +508,7 @@ end stone the base is in so the two ends of the building answer each other. Its 
 birch stairs in the two corners of the opening's top course, so the doorway loses its square top.
 
 This is what `GET /api/room-styles/{id}/json` answers for it, unwrapped from its `styleJson` string — the form
-the stamper takes, a sketch's Palette phase stores, and a placed building carries:
+the stamper takes, a sketch's Theme phase stores, and a placed building carries:
 
 ```json POST /api/room-styles/preview-snapshot
 {
@@ -583,7 +583,7 @@ handing over.
 
 **The outline is the document, not a menu.** Each row carries what its piece states without being opened — a
 part names its block or pattern or keeps the *Default* look, a stack says how many courses it runs, a theme
-bucket names its block or pattern, says *Stone* while unbound, or says it is *Off*. Every slot is filled through one control, `SlotSelect`:
+part names its block or pattern, says *Stone* while unbound, or says it is *Off*. Every slot is filled through one control, `SlotSelect`:
 one list offering the unset value (*Default look* unless the slot names its own), *Single block* or a saved pattern by kind, with the block picker under it once a
 block is chosen and, for a log, whether it is laid along the run. A material's outline is its own nest: a voronoi's bands, a
 stack's layers and a field's stops are each a row, indented by how deep they sit, so a five-entry pattern is
@@ -594,10 +594,10 @@ five rows rather than five boxes inside one another.
 outline has picked, under a header naming it: its kind, its scalars, its own entries as the rows the outline
 is already carrying. A **flat** document draws every section at once in a responsive grid instead, and the
 outline becomes a way to reach a section rather than a way to choose which one exists. A theme is the one flat
-kind: its whole document is fourteen controls across four buckets plus the geometry that places them, and
+kind: its whole document is fourteen controls across four parts plus the geometry that places them, and
 hiding eleven of those behind a click would buy nothing a document that already fits a screen needs. Picking a
-theme's outline row scrolls the fields column to that bucket's section and marks it with a ring, so a scroll
-that lands mid-column still says which row was asked for; each bucket carries the swatch of what it alone
+theme's outline row scrolls the fields column to that part's section and marks it with a ring, so a scroll
+that lands mid-column still says which row was asked for; each part carries the swatch of what it alone
 paints, from the same preview call the composed picture answers.
 
 **What the outline shows, the preview answers.** A style draws its plan and its section side by side; a house and a part draw the sample building four ways, and add a dock beneath the picture for the shell
@@ -612,7 +612,7 @@ drawing in 3-D rather than in projection. It zooms the same way the sketch's pre
 pointer, a drag to pan, a double-click for the whole building. The turn sits over the picture and appears on hover, because the
 canvas fills its box and a control in the flow would push the box the scene measures. Where WebGL cannot run
 the box says so and the three cuts still read. A theme's preview is the single composed picture, the
-plateau its buckets and edges finish. The chips above the picture and the dock beneath it answer different
+plateau its parts and edges finish. The chips above the picture and the dock beneath it answer different
 questions — which view, and what the view is taken over — so they sit in different chrome rather than one row
 of capsules answering neither clearly.
 
@@ -631,7 +631,7 @@ shape's `theme` pointing at it. `POST /themes/import` collapses the first two wh
 
 A building is the same shape one level up: `POST /roof-styles`, `/storey-styles` and `/porch-styles` for the
 parts, `POST /room-styles` binding them with the shell's own knobs and bands, then `GET
-/room-styles/{id}/json` for the stamper's form — which a sketch's Palette phase stores as its `wool` or `spawn`
+/room-styles/{id}/json` for the stamper's form — which a sketch's Theme phase stores as its `wool` or `spawn`
 snapshot, or a placed building carries as its `style`.
 
 Both `/json` endpoints answer a **string in a field** rather than the document — `{themeJson: "…"}` and
@@ -644,7 +644,7 @@ decided by where it stands. An entry of `themes` is a theme, of `roomStyles` a r
 as `StatedName`, offered beside the type it stands for at a refinement's `themes`, `materials` and `biome`.
 
 **The fields stated beside a name are laid over the copy**, an object member by member and anything else
-whole, so a theme can be the library's with one bucket changed. A name stated inside those fields is resolved
+whole, so a theme can be the library's with one part changed. A name stated inside those fields is resolved
 in its turn and replaces what it stands in:
 
 ```json Refinement

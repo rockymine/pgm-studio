@@ -107,7 +107,7 @@ answered.
 - *History:* the gate was spawn/wool-only for one release, held open deliberately because whether a
   destroy goal *should* be required reachable the way a wool is was a gameplay question the corpus and
   the code could not answer. The author answered it (2026-08-16): an unreachable goal is a match nobody
-  can finish, so it refuses — a hard 409, not a warning.
+  can finish, so it refuses — a hard 409, not a complaint.
 - *What is judged:* not the goal's own column — a destroyable and a core float a few blocks above the
   terrain by design — but the nearest navigable ground around its centre (the snap radius in `LabelAt`),
   which is the approach ground an attacker actually needs.
@@ -172,7 +172,7 @@ does, and the wiring every CTW map carries passes.
 
 ### A water lane is not a route; an open build zone over void is
 Before the lane timer fills it, a water lane is a void a player falls into — the water arrives
-(y0→y1) at the 45-minute mark, and a map that needs the lane to reach an objective would be
+(y0→y1) at the 45-minute mark, and a map that needs the lane to reach a goal would be
 unplayable for the whole match a public server actually runs. The navigability map already says
 this without a special case: a lane's columns have no Y=0 ground and its `deny(void)` rule makes
 them `sealed`, which is not navigable, so a lane-only route reads disconnected and refuses.
@@ -199,7 +199,7 @@ navigable grid, a lane-only route — and no score or refusal penalizes an inten
 relief tooling's concern to surface, not a playability failure to refuse.
 
 - *The author's ruling (2026-08-16):* wool rooms and spawns gate because their protection regions
-  genuinely bar a team; monuments and cores are small floating objectives incapable of making
+  genuinely bar a team; monuments and cores are small floating goals incapable of making
   ground non-traversable, so gating the walk *toward* them is right and gating anything more
   would refuse intended maps.
 - *Enforced:* by absence, deliberately — nothing in `Analysis/Playability` measures climb cost,

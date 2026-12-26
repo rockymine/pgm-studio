@@ -10,7 +10,7 @@
 
   <Sidebar>
       <Section Title="Monuments" Term="monument" Description="Confirm a suggestion below, or drag a rectangle on the canvas to add a monument.">
-        <Actions><Badge Class="@(goals.Count > 0 ? "badge--success" : "badge--dim")">@goals.Count objective@(goals.Count == 1 ? "" : "s")</Badge></Actions>
+        <Actions><Badge Class="@(goals.Count > 0 ? "badge--success" : "badge--dim")">@goals.Count goal@(goals.Count == 1 ? "" : "s")</Badge></Actions>
         <ChildContent>
         @if (loading)
         {

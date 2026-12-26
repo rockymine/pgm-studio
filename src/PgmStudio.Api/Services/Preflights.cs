@@ -95,7 +95,7 @@ public static class Preflights
         var objectives = new (int Count, string Noun)[]
         {
             (intent.Wools?.Count ?? 0, "wool"), (intent.Destroyables?.Count ?? 0, "monument"), (intent.Cores?.Count ?? 0, "core"),
-            (intent.ControlPoints?.Count ?? 0, "capture point"), (intent.Flags?.Count ?? 0, "flag"),
+            (intent.ControlPoints?.Count ?? 0, "control point"), (intent.Flags?.Count ?? 0, "flag"),
             (intent.ScoreBoxes?.Count ?? 0, "score box"),
         }.Where(entry => entry.Count > 0).Select(entry => Wording.Count(entry.Count, entry.Noun, entry.Noun == "score box" ? "score boxes" : null));
         return $"Written: {string.Join(" · ", [Wording.Count(ListCount(doc, "teams"), "team"), .. objectives])}"

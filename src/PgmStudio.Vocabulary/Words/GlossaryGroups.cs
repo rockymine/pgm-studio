@@ -24,7 +24,7 @@ public static class GlossaryGroups
     /// <summary>What is placed on the ground.</summary>
     public const string Decoration = "decoration";
 
-    /// <summary>Objectives, spawns and the rooms round them.</summary>
+    /// <summary>Goals, spawns and the rooms round them.</summary>
     public const string GoalsAndRooms = "goals and rooms";
 
     /// <summary>What the studio reports about a map.</summary>

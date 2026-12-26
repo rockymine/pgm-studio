@@ -16,8 +16,8 @@ public partial class Index
     [
         ("Generator", "Creates whole layouts from players, symmetry and size.", "sparkles", "generator"),
         ("Shape catalog", "Every shape the generator can place, and the settings that draw it.", "shapes", "catalog"),
-        ("Library", "Patterns, palettes, houses and trees to reuse in any map.", "library", "library"),
-        ("Rules", "Every problem the studio can raise, and what each one asks of the map.", "scale", "rules"),
+        ("Library", "Patterns, themes, houses and trees to reuse in any map.", "library", "library"),
+        ("Rules", "Every rule of the studio, and what each one asks of the map.", "scale", "rules"),
     ];
 
     /// <summary>The maps offered on the page, newest first, each with the tool it opens in and the moment shown.</summary>

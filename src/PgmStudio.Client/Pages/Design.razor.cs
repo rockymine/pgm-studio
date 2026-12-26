@@ -90,7 +90,7 @@ public partial class Design
         ("Components", [
             ("primitives", "Primitives"), ("forms", "Forms"), ("data", "Data and lists"),
             ("navigation", "Layout and navigation"), ("filters", "Filter rail"),
-            ("chrome", "Editor chrome"), ("feedback", "Feedback and problems")]),
+            ("chrome", "Editor chrome"), ("feedback", "Feedback and checks")]),
         ("Pages", [("pages", "Cards and the landing")]),
         ("Rules", [("rules", "Usage rules")]),
     ];

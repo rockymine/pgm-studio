@@ -58,7 +58,7 @@ destination is the spawn region, so the scorer lands where the team spawns.
 
 A box belongs to the team it scores for, so under a symmetry it fans by team the way a core does: each other
 team gains its image of the box, with its own way home, and a team already holding a box keeps its own. The
-board states `<gamemode>scorebox</gamemode>`, which PGM would not derive, and its objective reads "Reach your
+board states `<gamemode>scorebox</gamemode>`, which PGM would not derive, and its goal reads "Reach your
 score box!". A map scored by its boxes alone ends after 7 entries where the author states no `ScoreLimit`, and one
 whose kills pay too ends on the clock (`match.md` §7). A box board plays for control, so nothing is built
 on it unless the author says otherwise (`new-map-authoring.md` §5c).
@@ -92,5 +92,5 @@ and the export's `EX1` refuses a board where a team's only place to score is a b
 box out of reach is a complaint (`OB56`).
 
 `ScoringCheck` refuses a box scoring for a team the map does not have (`OB53`), which PGM will not load, and a box that
-holds no block (`OB54`). It complains of a box on a capture point (`OB57`) and of one paying less than 0 (`OB59`). On a map
+holds no block (`OB54`). It complains of a box on a control point (`OB57`) and of one paying less than 0 (`OB59`). On a map
 read from a world, the Configure tool's Score phase draws the boxes (`tools/configure.md`).

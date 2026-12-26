@@ -5,14 +5,14 @@
    a name, then the order and the switch, shown on hover or when picked. Picking one opens it in the inspector;
    the list itself edits only the order and the switch. *@
 
-<Section Title="Paint rules" Help="A column takes the first rule, top to bottom, whose mask its ground meets. A column no rule meets keeps its palette.">
+<Section Title="Paint rules" Help="A column takes the first rule, top to bottom, whose mask its ground meets. A column no rule meets keeps its theme.">
   <Actions>
     <Button Variant="icon" Icon="plus" Writes Title="Add a rule" OnClick="Add" />
   </Actions>
   <ChildContent>
     @if (Rules.Count == 0)
     {
-      <EmptyState>No paint rules yet. Every column keeps its palette until one is added.</EmptyState>
+      <EmptyState>No paint rules yet. Every column keeps its theme until one is added.</EmptyState>
     }
     else
     {

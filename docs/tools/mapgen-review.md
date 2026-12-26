@@ -3,7 +3,7 @@
 A review of the boards under `CommunityMaps/ctw` and `CommunityMaps/dtcm` built by `tools/mapgen` from the
 specs in `specs/`, read against what the corpus actually ships. It is a **pool, not a board**: the entries
 carry doc-local `MG` ids so one can be referred to, and an entry moves onto `BACKLOG.md` with a real id when it
-becomes the focus. The order is the pipeline's — board, objectives, ground, paint, dressing, then the reading
+becomes the focus. The order is the pipeline's — board, goals, ground, paint, dressing, then the reading
 back — rather than the order the faults were noticed.
 
 The common thread is worth stating once, because most of the entries are instances of it. The tool reaches
@@ -20,7 +20,7 @@ describable in prose and built from that description** — an agent reads "a des
 island, the monument in the open with a forest closing the west flank, a hill east that attackers can bridge
 from, a village behind, a void channel twenty blocks in front" and authors the documents that say it: the
 shapes,
-their heights, the themes on each, the relief, the dressing, the objective and its kit.
+their heights, the themes on each, the relief, the dressing, the goal and its kit.
 
 **That is already possible, and it has already been done.** The first seeded houses — now files in the
 library's seed folder — were authored exactly this way — described in prose and built from the description, down to "seven courses between spruce
@@ -88,7 +88,7 @@ difference, and the section that follows is what it is measured against.
 ## How a map is designed
 
 The rest of this document is faults. The frame they are faults against — what a void, a hill, a forest, a
-depression, a village and open ground each do to a match, and why an objective sits exposed with composed
+depression, a village and open ground each do to a match, and why a goal sits exposed with composed
 ground around it — is `docs/gameplay/approaches.md`. It was moved there because every claim in it is a claim
 about **play**, which neither the corpus nor the code can settle, and mixing that kind of statement into a
 list of defects is how an unreviewed opinion becomes a rule. Each claim there carries whether the author has
@@ -111,10 +111,10 @@ no mechanism left that turns a wool marker into anything else — a destroy boar
 budget sited.
 
 What MG1 also named and `B118` does not deliver is the other half: composing a board **for** a destroy
-objective's own topology (`MG32`) rather than requiring the whole plan to be drawn by hand. The corpus
+goal's own topology (`MG32`) rather than requiring the whole plan to be drawn by hand. The corpus
 reading behind that stands as MG1 left it — `--island-study` was run over all 368 destroy worlds to count
 islands and never to look at their *shape*; the 320 readable ones are sitting there with their footprints,
-their monument sitings, their approach geometry and their build regions, unread for shape. That reading is
+their monument sitings, their approach geometry and their build zones, unread for shape. That reading is
 where a destroy-native composer starts. It carried a task id here until that id came to name something else
 entirely; `MG32` above is the standing fault, and the work has no open entry of its own.
 
@@ -128,7 +128,7 @@ blocks of walk away (WL13); a team's wools are 1–3, each on a distinct lane (W
 them (WL7). Those relations are what make a board readable: a goal you can see the way to, that is not behind
 you when you leave your spawn, and that no one reaches by walking through a protection region. **A custom
 destroy board gets none of this for free**, so the rules have to be carried across by hand — sightline to
-the objective, the objective not behind the spawn, the approach not through the spawn — and MG1's
+the goal, the goal not behind the spawn, the approach not through the spawn — and MG1's
 corpus reading is where the destroy-side numbers come from.
 
 **Measured, and nothing carries them across.** A hand-authored board broke both of the spawn rules named
@@ -152,7 +152,7 @@ space between the two teams is correspondingly larger and emptier. Which is also
 for scenery that capture maps do not, and why the retarget shortcut `MG1` closed played wrong even with every
 element present: it kept a capture board's topology under a destroy goal.
 
-## The objectives
+## The goals
 
 **MG19 — The observer spawn takes no kit.** `ObserverIntent` carries a point, a yaw and its sign holders and nothing else, so
 observers arrive with whatever the server hands them. An observer wants its own kit variant — the flight and

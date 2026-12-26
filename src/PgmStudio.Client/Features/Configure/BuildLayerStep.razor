@@ -7,9 +7,9 @@
 <Workspace>
 
   <Sidebar>
-      <Section Title="Build regions" Description="Draw where players may build over the void, such as bridges. Island ground is already buildable. Every other team gets a symmetry copy.">
+      <Section Title="Build zones" Description="Draw where players may build over the void, such as bridges. Island ground is already buildable. Every other team gets a symmetry copy.">
         <div class="panel-list">
-          @if (boxes.Count == 0) { <EmptyState>No build regions yet. Drag a rectangle with the rectangle tool.</EmptyState> }
+          @if (boxes.Count == 0) { <EmptyState>No build zones yet. Drag a rectangle with the rectangle tool.</EmptyState> }
           @foreach (var b in Rows)
           {
             <ListRow Compact Selected="selectedId == b.Id"
@@ -31,7 +31,7 @@
       {
       <Section Title="Buildable key" Description="Buildable colours the map by where players may place or break blocks. Bridge any red void between islands. Colours update on save.">
         <div class="panel-list">
-          <ListRow Compact><span class="list-swatch" style="--swatch: @EditZone.Colors[EditZone.BuildZone]"></span><span class="list-label">Build region</span><Badge Kind="dim">A bridge you drew</Badge></ListRow>
+          <ListRow Compact><span class="list-swatch" style="--swatch: @EditZone.Colors[EditZone.BuildZone]"></span><span class="list-label">Build zone</span><Badge Kind="dim">A bridge you drew</Badge></ListRow>
           <ListRow Compact><span class="list-swatch" style="--swatch: @EditZone.Colors[EditZone.Ground]"></span><span class="list-label">Ground</span><Badge Kind="dim">Island ground</Badge></ListRow>
           <ListRow Compact><span class="list-swatch" style="--swatch: @EditZone.Colors[EditZone.Filtered]"></span><span class="list-label">Behind a filter</span><Badge Kind="dim">A spawn or wool room</Badge></ListRow>
           <ListRow Compact><span class="list-swatch" style="--swatch: @EditZone.Colors[EditZone.Sealed]"></span><span class="list-label">Nobody</span><Badge Kind="dim">Void</Badge></ListRow>
@@ -96,7 +96,7 @@
       else
       {
         <Section>
-          <DetailHeader Icon="rectangle-horizontal" IconMuted Label="Build regions" />
+          <DetailHeader Icon="rectangle-horizontal" IconMuted Label="Build zones" />
           <EmptyState>No bridge or hole selected. Draw one, or pick one to resize it.</EmptyState>
         </Section>
       }

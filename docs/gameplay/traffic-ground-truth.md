@@ -37,7 +37,7 @@ Event codes (inferred from data and validated on ingwaz — no plugin source nee
 | 4 | death | victim's position; **y < 0 ⇒ died falling in the void** |
 | 5 | position sample | every `log_interval` seconds; **y < 0 ⇒ sampled mid-fall** |
 | 6 | wool touch/pickup | `wool_id` set; at/near the wool room |
-| 7 | wool capture | `wool_id` set; at the capture point (beside the owning team's spawn) |
+| 7 | wool capture | `wool_id` set; at the wool monument (beside the owning team's spawn) |
 
 ## 3. Output format: `{slug}.traffic_graph.json`
 
@@ -55,7 +55,7 @@ Event codes (inferred from data and validated on ingwaz — no plugin source nee
     "cx": -60, "cz": 54,     // cell anchor: floor(x/grid)*grid, floor(z/grid)*grid
     "coords": [-58.5, 55.5], // cell centre (cx + grid/2, cz + grid/2)
     "occupation": 11,        // standing samples (event 5, y >= 2) in the cell
-    "island_id": 2,          // terrain island label; null = no land (void / build region)
+    "island_id": 2,          // terrain island label; null = no land (void / build zone)
     "poi_type": null,        // "spawn" | "wool" | null
     "poi_color": null,       // team/wool colour string on POI nodes
     "team": null,            // owning team id on POI nodes
@@ -80,12 +80,12 @@ Validated against the ingwaz reference, whose numbers are quoted per step below:
 1. **Cells + occupancy + edges** — bucket standing position samples (event 5, y ≥ 2) on the
    grid; edges from consecutive samples of the same player life crossing cells.
 2. **POIs** — spawns: event-2 clusters (one per team; block-exact). Wool rooms: event-6
-   clusters per `wool_id`. Capture points: event-7 clusters (sit beside the owning spawn —
+   clusters per `wool_id`. Monuments: event-7 clusters (sit beside the owning spawn —
    which also yields team attribution: a player's team = the spawn cluster their lives start
    at).
 3. **Symmetry centre** — midpoint of the spawn clusters (the symmetry type itself is testable
    by comparing the occupancy field under rot_180 / mirror candidates).
-4. **Void / build regions** — the **fall-share** signal: per cell,
+4. **Void / build zones** — the **fall-share** signal: per cell,
    `fall / (fall + stand)` where `fall` counts sub-zero-y rows (mid-fall positions **and**
    deaths; deaths alone are too sparse — R 0.43) and cells are pooled with their symmetry
    image. Share ≥ 0.08 ⇒ recall 1.0 (precision 0.39); ≥ 0.12 ⇒ P 0.52 / R 0.86. All residual

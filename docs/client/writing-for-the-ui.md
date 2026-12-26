@@ -76,7 +76,7 @@ label or the unit, never opens with the label's own word, and is never put on a 
 (GOV.UK).
 
 **A term is defined once, in the glossary, and shown from there.** Where a label is a glossary term — *Skirt*,
-*Area*, *Mask*, *Soft rim*, *Palette* — the field says `Term="skirt"` and its `?` shows the glossary's own
+*Area*, *Mask*, *Soft rim*, *Theme* — the field says `Term="skirt"` and its `?` shows the glossary's own
 definition with a link to its entry, so the same word is never defined two ways on two screens. `Help` on a
 field whose label is a glossary term is refused: write the definition in `Glossary.cs`, once, where every
 rule, screen and document already reads it (WCAG 3.1.3).
@@ -129,7 +129,7 @@ stop; a second sentence names the action: *No modifier yet. Pick one in the dock
 canvas.* (NN/g, *Designing empty states*).
 
 **A status is short and past tense.** *Saved.* *Loading…* A status line does not explain consequences unless
-the reader must act on them: *Saved. Palettes that use this pattern are updated.* `StatusLine` is where a list
+the reader must act on them: *Saved. Themes that use this pattern are updated.* `StatusLine` is where a list
 will be while it is loading, or the failure that stopped it.
 
 **An option is a name, and its sentence is its note.** A select's options are read at the control's width and
@@ -141,7 +141,7 @@ list into a paragraph with a dropdown around it.
 *Make a map*, *Reroll*. Never a sentence. A busy button names what it is doing: *Saving…*. Removing an entry is
 *Delete* everywhere; *Remove* is refused, because two verbs for one action read as two actions.
 
-**A failure says what happened and what to do.** *Couldn't save the palette. Try again.* *Couldn't load the
+**A failure says what happened and what to do.** *Couldn't save the theme. Try again.* *Couldn't load the
 catalog. Reload the page to try again.* Never a status code and never server text in place of the sentence. A
 finding from a gate is the rule's own text, from `GET /api/rules`, and is governed by `docs/refusals.md`.
 
@@ -156,13 +156,13 @@ divergence found on review becomes a row here and an assertion there in the same
 |---|---|---|
 | a list is empty | *No shapes yet.*, the noun in the plural, then the action | *No shape yet.* |
 | nothing is selected | *No modifier selected. Pick one …* | *picked*, *chosen*, *Click one* |
-| making a document | *Create one …* in prose, *Create map*, *Create palette*, *Create note* on a button | *New …* on a button, *Make*, *Build*, *Start*, *Issue one* |
+| making a document | *Create one …* in prose, *Create map*, *Create theme*, *Create note* on a button | *New …* on a button, *Make*, *Build*, *Start*, *Issue one* |
 | adding an entry to a list | *Add a storey* | *New storey*, a bare *Add* |
 | deleting from an icon | *Delete this rule* | *Delete*, *Remove*, *Delete from …* |
-| a failure | *Couldn't save the palette.* | *this palette*, *that palette* |
+| a failure | *Couldn't save the theme.* | *this theme*, *that theme* |
 | a load failed | *Couldn't load the maps. Reload the page to try again.* | *Try again.* after a load |
 | the studio is unreachable | *Couldn't reach the studio. Check your connection and try again.* | any other wording |
-| what an empty or locked value means | placeholder *Auto*, note *Auto: the median ground plus 12.*, *Auto: one for each kind of objective the map carries.* | *Left empty, …*, *Set automatically.*, *works it out* |
+| what an empty or locked value means | placeholder *Auto*, note *Auto: the median ground plus 12.*, *Auto: one for each kind of goal the map carries.* | *Left empty, …*, *Set automatically.*, *works it out* |
 | a placeholder | a name, *Auto*, *Any*, *Choose a …*, *Search …* | a number, an example, an ellipsis |
 | an option | one note for one option label, on every screen | a second note for the same option |
 | drawing a rectangle | *Drag a rectangle …* | *Draw a box …* |
@@ -186,7 +186,7 @@ deleting a sentence loses nothing the reader needs to act, delete it.
 the retired word. Where an ordinary word is retired for a studio meaning, the screen uses another word for its
 other meaning rather than the glossary losing the entry: the light and dark *theme* is the *Appearance*, a
 floor's *border* is its *Edge*, and the terraform *hill* is a *Mound*, because *hill* is what King of the Hill
-calls a capture point.
+calls a control point.
 
 **One label, one meaning, one explanation.** Every field labelled the same carries the same unit, the same help
 and the same note, on every screen. Two panels describing one input in two ways is two inputs to a reader, so
@@ -201,7 +201,7 @@ names, the code's own words stay off the screen too:
 |---|---|
 | pipeline, emitter, emit, emitted | the generator, generate, generated |
 | realize | build |
-| finding | problem |
+| finding | refusal or complaint |
 | knob | setting |
 | descriptor | layout code, JSON |
 | relief | terraform |
@@ -218,7 +218,7 @@ a colon instead of a dash; two sentences are almost always clearer than one join
 two numbers takes an en dash (*2–4 blocks*), and a separator in a compact readout a middle dot
 (*12 blocks · 3 islands*).
 
-**Use the Oxford comma.** *Pieces, zones, and objectives.*
+**Use the Oxford comma.** *Pieces, zones, and goals.*
 
 **No metaphor, no personification, no wit.** *"A refusal is an answer, not an error — it is the emitter's own
 words"* asks the reader to decode a figure of speech before they learn anything. Say what happens: *"If the
@@ -241,10 +241,10 @@ These come from a reviewer reading the studio for the first time.
 |---|---|
 | Every map that holds a plan — including ones already built and configured. Open one to keep planning. | Maps that have a plan, including finished ones. |
 | Every shape the pipeline can put in a box, emitted once and drawn mouth-up. | Every shape the generator can place, drawn with its opening at the top. |
-| Saved. Every theme binding it now paints this. | Saved. Palettes and buildings that use this pattern are updated. |
+| Saved. Every theme binding it now paints this. | Saved. Themes and buildings that use this pattern are updated. |
 | Emitted through BoxFiller, so the profile check and the docking gate run exactly as they do in composition. A refusal is an answer, not an error — it is the emitter's own words. | Generated with the same checks the generator uses. If the shape can't be built at this size, the reason is shown here. |
 | Six libraries, in the order they compose | Libraries |
-| Author a coarse cell-grid seed — pieces, zones, symmetry and objectives — and compile it straight into a sketch draft. | Block out a map on a grid: its areas, symmetry, and objectives. Then build it into a sketch. |
+| Author a coarse cell-grid seed — pieces, zones, symmetry and goals — and compile it straight into a sketch draft. | Block out a map on a grid: its areas, symmetry, and goals. Then build it into a sketch. |
 | Rise (blocks) `?` *blocks the crest stands above the ground* | Rise (blocks) |
 | Height `?` *the world y it holds; empty takes the median of the ground* | Top (world y), placeholder *Auto*, note *Auto: the median height of the ground in its area.* |
 
@@ -290,7 +290,7 @@ Some details are best finished in game; the sketch is for iterating fast.
 done. Configure is for a map built elsewhere, such as on a mapmaking server: import the world, answer a few
 questions, and the studio detects and writes the rest.
 
-**Library.** The library holds what is reused: block patterns and the palettes that give a map its look,
+**Library.** The library holds what is reused: block patterns and the themes that give a map its look,
 recipes such as hand-cut trees, brushes that generate boulders and trees from a few settings, and parts
 that build houses. The same entry always gives the same result, and a map built this way records which
 patterns it uses, so anyone can see how it was made.
@@ -312,7 +312,7 @@ their wool monument is a *capture*.
 **Generator.** The generator knows how a map's parts relate: hubs, approaches, wool rooms, and the gap
 between the teams. It arranges them into layouts that follow those rules.
 
-**Palette.** A palette sets a map's look, such as a desert or a snowy cliff. Builders already call a set of
+**Theme.** A theme sets a map's look, such as a desert or a snowy cliff. Builders already call a set of
 blocks used together a block palette.
 
 A term that is the studio's own invention (an *approach family*, a *body form*, a *profile check*) is either

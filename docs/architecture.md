@@ -94,7 +94,7 @@ are declared too: the nineteen routes answering `image/png`, the nineteen answer
 
 **And a field that takes one of a handful of words says which.** `PgmStudio.Vocabulary` holds twenty-seven
 closed sets — `MapProgress` and the nine in `TerrainVocabulary` among them — because three parties have to spell a `map.progress`, a
-`style.kind`, a theme bucket, a room part or a roof form identically. They are `const string`s rather than a
+`style.kind`, a theme part, a room part or a roof form identically. They are `const string`s rather than a
 C# enum, since the party writing one furthest down is `Minecraft` and it cannot see `Contracts`, so every one
 of them crossed as a bare `string` and an agent learned the four words by being refused one. A `[WordSet]`
 naming the declaring class now ties the field to its set, and a schema processor reads the words off that
@@ -148,7 +148,7 @@ operation named a response header. Both are published now by an operation proces
 is `allOf` the answer the route names plus the optional `warnings`, and every 2xx names `Pgm-Warnings` —
 which puts one fact in one place rather than a field on a hundred records that no handler fills. **198
 answers carry the key and 262 name the header.** The client reads it in one place too, `ServerWarnings`
-beside `ServerRefusal`, and every document save (`DocumentSave`) takes its warnings from it rather than
+beside `ServerRefusal`, and every document save (`DocumentSave`) takes its complaints from it rather than
 picking the key out of the body by hand.
 
 **And a field says what it is, not only what type it is.** The schema publishes the docstrings the records
@@ -285,7 +285,7 @@ skipped reads as *nothing is wrong*. `GET /map/{slug}/state` answers the other h
 done to it from here, each move with its route. A driver's loop is *act, then ask*.
 
 **A map ends on `DELETE /map/{slug}`.** It answers 204 and removes the `map` row, and every table keyed on a
-map cascades from that row, so the map's teams, regions, objectives, scans and stored documents go with it in
+map cascades from that row, so the map's teams, regions, goals, scans and stored documents go with it in
 one statement; a slug naming nothing is `RQ4` at 404. A world folder under a maps root is the source a map was
 scanned from rather than part of the map, and is left on disk.
 
@@ -320,7 +320,7 @@ So the prefix is close to a **subject** axis already, because for most families 
 the document at fault. What was missing beside it is the category, and the two together are what let a caller
 read `SK3` as *unknown, in the layout* and `ED1` as *unknown, in the map document* without knowing either id.
 The prefix stays a prefix, though: it names one token, and a rule concerns a combination — `WX6` is a plan, a
-structure and an objective at once — which is why `concerns` is a list and why the escalation
+structure and a goal at once — which is why `concerns` is a list and why the escalation
 `refusals.md` § *One question, asked at every grain* states in prose is now a query,
 `?concerns=objective&concerns=board`.
 
@@ -466,7 +466,7 @@ answer already and stopped one step short of the form that makes it machine-read
 | a fault category beside the fault id | a closed category set carried beside the rule, as gRPC, Stripe and RFC 9457 all do | five ids for one category of fault, and every caller that had to learn 77 ids to branch once — **shipped**, as `category` and `concerns` on `/api/rules` |
 | a refusal envelope that is a standard | RFC 9457 Problem Details — `type` as a URI that dereferences to the rule, `title`, `status`, `detail`, findings as an extension | nothing here: **declined**, because the interoperability it buys needs a caller outside this deployment and there is none, while the dereference is already reachable from the `rule` a finding carries (`docs/design-decisions.md`) |
 | a lifecycle a caller can read | the progress, the artifacts and the moves they allow, on the map's own read — a marker rather than a lock, since nothing reading back up is not the same as nothing going back | **shipped** on `GET /map/{slug}/state`, which is where a runtime question is answered |
-| a pre-flight for a late gate | run each gate at the earliest stage that has the facts, and report it as a complaint there | the build an agent paid to hear a refusal — **shipped**, for the two objective gates at their own steps and for every readable gate at once on `GET /map/{slug}/findings` |
+| a pre-flight for a late gate | run each gate at the earliest stage that has the facts, and report it as a complaint there | the build an agent paid to hear a refusal — **shipped**, for the two goal gates at their own steps and for every readable gate at once on `GET /map/{slug}/findings` |
 
 **They depend on each other in one order, and the first of them is in place.** The surface is described, so
 a declared request shape and a generated client now have something to hang off. The application layer comes
