@@ -38,7 +38,7 @@ public static class TerrainThemeScope
         IReadOnlyList<(string Name, TerrainTheme Theme)> named = [.. shapeTheme.Values.Prepend((MapThemeName(layout), mapDefault)).DistinctBy(theme => theme.Item1)];
 
         var places = PlaceAreas.Of(placesJson);
-        var rules = RulesOf(layout, places);
+        var rules = PaintRuleReader.Of(layout, places);
         var symmetry = layout.Fold();
         IReadOnlyList<Frame> frames = [default, .. symmetry.Copies];
         var images = symmetry.Order > 1 ? SketchRasterizer.GroundImages(layoutJson) : [];
@@ -102,46 +102,7 @@ public static class TerrainThemeScope
 
     private const string MaterialPrefix = "material:";
 
-    /// <summary>The paint rules that are switched on, in order.</summary>
-    /// <param name="layout">The layout, or null.</param>
-    /// <param name="places">The map's places, which a rule held to one reads.</param>
-    public static IReadOnlyList<PaintRule> RulesOf(SketchLayout? layout, IReadOnlyDictionary<string, MaskArea>? places = null)
-    {
-        var rules = new List<PaintRule>();
-        foreach (var rule in layout?.Paint ?? [])
-        {
-            if (rule.Off || rule.Material is not { } json) continue;
-            TerrainMaterial material;
-            try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
-            catch (System.Text.Json.JsonException) { continue; }
-            List<Mask> masks = [new DepthMask(To: Math.Max(1, rule.Depth ?? 1))];
-            if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
-            if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
-            var water = rule.Near is { Fluid: { Length: > 0 } fluid } held ? (fluid, Math.Max(0, held.Width)) : ((string, double)?)null;
-            if (water is null && rule.Near is { } near) masks.Add(new CellsMask(CellsNear(layout!, near, places ?? new Dictionary<string, MaskArea>())));
-            if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
-            rules.Add(new PaintRule(material, masks, rule.Id) { Water = water, PatchFloor = rule.PatchFloor ?? 0 });
-        }
-        return rules;
-    }
-
-    private static IReadOnlySet<Column> CellsNear(SketchLayout layout, PaintNearJson near, IReadOnlyDictionary<string, MaskArea> places)
-    {
-        var sketch = new SketchImages(layout);
-        var areas = (near.Modifier, near.Place) switch
-        {
-            ({ } id, null) when layout.Modifiers?.FirstOrDefault(entry => entry.Id == id) is { } modifier
-                && ModifierReader.SpecOf(modifier, sketch.Of(modifier.Mask)) is { } spec =>
-                [.. spec.Areas.Select(area => Modifiers.Followed(spec.Op, area))],
-            (null, { } id) when places.TryGetValue(id, out var place) => sketch.Of(place),
-            _ => [],
-        };
-        if (areas.Count == 0) return new HashSet<Column>();
-        return SketchTerraform.Near(areas, SketchRasterizer.RasterizeColumns(sketch).Select(segment => segment.Cell).ToHashSet(), Math.Max(0, near.Width));
-    }
-
-    /// <summary>PT7 — every paint rule whose <c>near</c> is held to nothing: it names a modifier the layout does not
-    /// state, a place the map's places do not hold, both kinds or neither. Such a rule lays nothing.</summary>
+    /// <summary>PT7: every paint rule whose outline is <c>of</c> an id the map does not have once.</summary>
     public static IEnumerable<Finding> HeldToNothing(MapDocuments documents)
     {
         if (documents.LayoutJson is not { } layoutJson) yield break;
@@ -149,7 +110,7 @@ public static class TerrainThemeScope
         try { layout = SketchLayout.Parse(layoutJson); }
         catch (System.Text.Json.JsonException) { yield break; }
         if (layout is null) yield break;
-        foreach (var finding in FieldCheck.Of(LayoutFields.Near, new PlacedPaint(layout, [.. PlaceAreas.Ids(documents.PlacesJson)])))
+        foreach (var finding in FieldCheck.Of(PaintRuleFields.Held, new PlacedPaint(layout, [.. PlaceAreas.Ids(documents.PlacesJson)])))
             yield return finding;
     }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.JSInterop;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Features.Sketch;
 
@@ -9,9 +10,58 @@ namespace PgmStudio.Client.Features.Sketch;
 /// both send the whole list to the bridge's <c>setPaint</c>, so each change is one undo step.</summary>
 public static class SketchPaintRuleSet
 {
-    public const string Id = "id", Name = "name", Off = "off", Material = "material", Depth = "depth",
-        Slope = "slope", Y = "y", Noise = "noise", Near = "near", Modifier = "modifier", Width = "width",
-        Cell = "cell", Above = "above";
+    public const string Id = "id", Name = "name", Off = "off", Material = "material", Outline = "outline", Masks = "masks",
+        PatchFloor = "patchFloor", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Of = "of",
+        Side = "side", Within = "within", Not = "not", Seed = "seed", CellSize = "cellSize", Jitter = "jitter", Warp = "warp",
+        Scale = "scale", Octaves = "octaves", Rise = "rise";
+
+    /// <summary>The masks of a rule, in order.</summary>
+    public static IReadOnlyList<JsonObject> MasksOf(JsonObject rule) => rule[Masks] is JsonArray masks ? [.. masks.OfType<JsonObject>()] : [];
+
+    /// <summary>What a kind of mask is called.</summary>
+    public static string MaskLabel(string kind) => kind.Length == 0 ? "Mask" : char.ToUpperInvariant(kind[0]) + kind[1..];
+
+    /// <summary>What a kind of mask asks of a block.</summary>
+    public static string MaskNote(string kind) => kind switch
+    {
+        MaskKinds.Depth => "How far down it lies, the top one being 1.",
+        MaskKinds.Height => "The height it lies at.",
+        MaskKinds.Slope => "How steep the top of the ground is.",
+        MaskKinds.Blocks => "Which block stands there or near it.",
+        MaskKinds.Cell => "A number from 0 to 1, one for each cell.",
+        MaskKinds.Voronoi => "Blocks from the seam between two cells.",
+        _ => "The noise there, from 0 to 1.",
+    };
+
+    /// <summary>What the numbers of a kind of mask count, or null.</summary>
+    public static string? MaskUnit(string kind) => kind switch
+    {
+        MaskKinds.Slope => "°",
+        MaskKinds.Height => "world y",
+        MaskKinds.Depth or MaskKinds.Voronoi => "blocks",
+        _ => null,
+    };
+
+    /// <summary>How far one step of a number field moves for a kind of mask.</summary>
+    public static string MaskStep(string kind) => kind == MaskKinds.Cell || MaskKinds.Noises.Contains(kind) ? "0.05" : "1";
+
+    /// <summary>The settings of the field a mask reads, each with its label and what it is unset.</summary>
+    public static IReadOnlyList<(string Field, string Label, double Unset)> FieldsOf(string kind) =>
+        MaskKinds.Noises.Contains(kind) ? [(Scale, "Patch size", 8), (Octaves, "Octaves", 2), (Seed, "Seed", 1), (Rise, "Rise", 0)]
+        : kind == MaskKinds.Cell ? [(CellSize, "Cell size", 4), (Jitter, "Jitter", 100), (Warp, "Edge wander", 0), (Seed, "Seed", 1), (Rise, "Rise", 0)]
+        : kind == MaskKinds.Voronoi ? [(CellSize, "Cell size", 4), (Seed, "Seed", 1), (Rise, "Rise", 0)]
+        : [];
+
+    /// <summary>A mask of a kind with the fields it cannot be read without.</summary>
+    public static JsonObject NewMask(string kind)
+    {
+        var mask = new JsonObject { [Kind] = kind };
+        if (kind == MaskKinds.Blocks) (mask[Blocks], mask[Side]) = (new JsonArray("water"), MaskSides.Above);
+        if (kind == MaskKinds.Depth) mask[To] = 1;
+        if (MaskKinds.Cells.Contains(kind)) mask[CellSize] = 4;
+        if (MaskKinds.Noises.Contains(kind)) (mask[Scale], mask[From]) = (8, 0.5);
+        return mask;
+    }
 
     /// <summary>The rules, a later one over an earlier one; none where the text does not read.</summary>
     public static List<JsonObject> Parse(string? paintJson)
@@ -51,7 +101,7 @@ public static class SketchPaintRuleSet
     /// <summary>A rule's claim as its row says it.</summary>
     public static string ClaimText(RuleClaim claim) => claim switch
     {
-        { Judged: false } => "water, not previewed",
+        { Judged: false } => "looks for blocks, not previewed",
         { Columns: 1 } => "claims 1 column",
         { Columns: > 1 } => $"claims {claim.Columns:N0} columns",
         { Shadowed: > 0 } => "claims none: a later rule lies over it",

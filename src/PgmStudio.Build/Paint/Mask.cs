@@ -3,6 +3,7 @@ using PgmStudio.Geom;
 using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Paint;
@@ -36,7 +37,7 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
 /// <param name="SampleOf">The column whose noise a column shares.</param>
 /// <param name="Held">Whether a block stays as it is, or null for none.</param>
 /// <param name="Record">What each piece laid, or null where nobody owns a block.</param>
-/// <param name="PlacesOf">The blocks each piece of an id laid or cleared, or null where ids are not known.</param>
+/// <param name="PlacesOf">The blocks every piece of an id laid or cleared, or null.</param>
 public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null,
     Func<string, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null);
 
@@ -61,14 +62,14 @@ public abstract record Mask
     }
 }
 
-/// <summary>Ground within a span of degrees.</summary>
-/// <param name="Above">Steeper than this, or null for any.</param>
-/// <param name="UpTo">At most this steep, or null for any.</param>
-public sealed record SlopeMask(int? Above = null, int? UpTo = null) : Mask
+/// <summary>Ground within a span of degrees, both ends included.</summary>
+/// <param name="From">The least degrees that pass, or null for any.</param>
+/// <param name="To">The most degrees that pass, or null for any.</param>
+public sealed record SlopeMask(int? From = null, int? To = null) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) =>
-        (Above is null || position.Slope > Above) && (UpTo is null || position.Slope <= UpTo);
+        (From is null || position.Slope >= From) && (To is null || position.Slope <= To);
 }
 
 /// <summary>Blocks within a span of heights, both ends included.</summary>
@@ -116,12 +117,12 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, bool B
 }
 
 /// <summary>Blocks by what stands at them or near them.</summary>
-/// <param name="Blocks">The blocks that are looked for; one without data stands for every variant.</param>
-/// <param name="Of">The id whose blocks are looked for instead, or null.</param>
+/// <param name="Blocks">The blocks that are looked for, none for any.</param>
+/// <param name="Of">The id whose blocks alone are looked for, or null.</param>
 /// <param name="Side">Where the block stands, seen from the position.</param>
-/// <param name="Within">How many blocks away it may stand, middle to middle.</param>
+/// <param name="Within">The farthest it stands, measured between middles.</param>
 /// <param name="Not">Whether the positions without such a block pass instead.</param>
-public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, MaskSide Side = MaskSide.At, double Within = 1, bool Not = false) : Mask
+public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, string Side = MaskSides.At, double Within = 1, bool Not = false) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => Read(position.Around!).Holds(in position);
@@ -130,9 +131,8 @@ public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string?
     public override Mask Read(MaskSurroundings around)
     {
         var places = Of is { } id ? around.PlacesOf?.Invoke(id) ?? new Dictionary<Column, CourseSet>() : null;
-        bool Found(BlockRead block) => places is null
-            ? Blocks.Any(wanted => wanted.Id == block.Id && (wanted.Data ?? block.Data) == block.Data)
-            : places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y);
+        bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
+            && (Blocks.Count == 0 && Of is not null || Blocks.Any(wanted => wanted.Id == block.Id && (wanted.Data is null || wanted.Data == Minecraft.Palette.Blocks.KindOf(block.Id, block.Data))));
         return new Looked(this, Found, places, []);
     }
 
@@ -143,9 +143,9 @@ public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string?
             var (world, cell, y, within) = (position.Around!.World, position.Cell, position.Y, (int)Stated.Within);
             var holds = Stated.Side switch
             {
-                MaskSide.At => Found(BlockRead.Of(world, cell.X, y, cell.Z)),
-                MaskSide.Above => Cover.Above(world, cell.X, y, cell.Z, block => !Found(block), within).Until is not null,
-                MaskSide.Below => Cover.Below(world, cell.X, y, cell.Z, block => !Found(block), within).Until is not null,
+                MaskSides.At => Found(BlockRead.Of(world, cell.X, y, cell.Z)),
+                MaskSides.Above => Cover.Above(world, cell.X, y, cell.Z, block => !Found(block), within).Until is not null,
+                MaskSides.Below => Cover.Below(world, cell.X, y, cell.Z, block => !Found(block), within).Until is not null,
                 _ => NearTo(world, cell).Contains(y),
             };
             return holds != Stated.Not;
@@ -157,12 +157,10 @@ public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string?
             var near = default(CourseSet);
             foreach (var beside in cell.Within((int)Stated.Within).CellsAlongZ())
             {
-                var across = beside.DistanceTo(cell);
-                if (across > Stated.Within) continue;
+                if (beside.DistanceTo(cell) > Stated.Within) continue;
                 var found = FoundIn(world, beside);
-                var up = Stated.Side == MaskSide.Around ? (int)Math.Sqrt(Stated.Within * Stated.Within - across * across + 1e-9) : 0;
                 var (higher, lower) = (found, found);
-                for (var step = 0; step < up; step++) (higher, lower) = (higher.Union(higher.Up()), lower.Union(lower.Down()));
+                for (var step = 1; Stated.Side == MaskSides.Around && new BlockPlace(beside.X, step, beside.Z).DistanceTo(new BlockPlace(cell.X, 0, cell.Z)) <= Stated.Within; step++) (higher, lower) = (higher.Union(higher.Up()), lower.Union(lower.Down()));
                 near = near.Union(higher).Union(lower);
             }
             Seen[cell] = (FoundIn(world, cell), near);
@@ -171,10 +169,9 @@ public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string?
 
         private CourseSet FoundIn(IBlockSource world, Column cell)
         {
-            if (Places is not null) return Places.GetValueOrDefault(cell);
             if (Seen.TryGetValue(cell, out var seen)) return seen.Found;
             var found = default(CourseSet);
-            for (var y = 0; y < VoxelWorld.MaxHeight; y++)
+            foreach (var y in (Places is null ? CourseSet.Span(0, VoxelWorld.MaxHeight - 1) : Places.GetValueOrDefault(cell)).Courses())
                 if (Found(BlockRead.Of(world, cell.X, y, cell.Z))) found = found.With(y);
             Seen[cell] = (found, null);
             return found;
@@ -242,20 +239,6 @@ public sealed record OpenSidesMask(BlockTag Open) : Mask
     {
         var (world, y) = (position.Around!.World, position.Y);
         return position.Cell.Beside().All(side => BlockRead.Of(world, side.X, y, side.Z) is var block && (block.IsAir || block.Is(Open)));
-    }
-}
-
-/// <summary>Patches of value noise, blended at any point.</summary>
-/// <param name="Cell">The width of a patch in blocks.</param>
-/// <param name="Above">The share the noise must read above.</param>
-/// <param name="Seed">The noise row.</param>
-public sealed record NoiseMask(double Cell, double Above, int Seed = 1) : Mask
-{
-    /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position)
-    {
-        var middle = position.Sample.Centre;
-        return 0.5 + 0.5 * ValueNoise.Fractal(middle[0], middle[1], Cell, 2, Seed) > Above;
     }
 }
 

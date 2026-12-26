@@ -2,6 +2,7 @@
 @using System.Text.Json.Nodes
 @using PgmStudio.Client.Components
 @using PgmStudio.Contracts
+@using PgmStudio.Vocabulary
 @using static PgmStudio.Client.Features.Sketch.SketchPaintRuleSet
 
 @* One paint rule, picked in the Palette phase's list: what it lays and where. Every field writes the whole list
@@ -31,46 +32,69 @@
       </Field>
     </Section>
 
-    @* Where and how the material is laid: every condition narrows where it goes, and the thickness and coverage
-       say how much of it goes there. The glossary's "mask" is behind the heading; an empty condition reads Any. *@
-    <Section Title="Mask" Term="mask">
-      <div class="field-grid">
-        <Field Label="Steeper than" Unit="°" Half>
-          <NumberField Value="@Pair(rule, Slope, 0)" placeholder="Any" Min="0" Max="89" ValueChanged="v => SetPair(Slope, 0, v)" OnCleared="() => SetPair(Slope, 0, null)" />
-        </Field>
-        <Field Label="At most" Unit="°" Half>
-          <NumberField Value="@Pair(rule, Slope, 1)" placeholder="Any" Min="0" Max="89" ValueChanged="v => SetPair(Slope, 1, v)" OnCleared="() => SetPair(Slope, 1, null)" />
-        </Field>
-        <Field Label="From" Unit="world y" Half>
-          <NumberField Value="@Pair(rule, Y, 0)" placeholder="Any" ValueChanged="v => SetPair(Y, 0, v)" OnCleared="() => SetPair(Y, 0, null)" />
-        </Field>
-        <Field Label="To" Unit="world y" Half>
-          <NumberField Value="@Pair(rule, Y, 1)" placeholder="Any" ValueChanged="v => SetPair(Y, 1, v)" OnCleared="() => SetPair(Y, 1, null)" />
-        </Field>
-        <Field Label="Near" Half>
-          <Select Options="NearOptions" Value="@(rule[Near]?[Modifier]?.GetValue<string>() ?? "")" Placeholder="Any"
-                  ValueChanged="SetNear" />
-        </Field>
-        @if (rule[Near] is not null)
-        {
-          <Field Label="Within" Unit="blocks" Half>
-            <NumberField Value="@(Number(rule[Near], Width) ?? 3)" Min="0" ValueChanged="v => Edit(edited => edited[Near]![Width] = v)" />
-          </Field>
-        }
-        <Field Label="Thickness" Unit="blocks" Half>
-          <NumberField Value="@(Number(rule, Depth) ?? 1)" Min="1" Max="8" ValueChanged="v => Edit(edited => edited.SetOrRemove(Depth, (int)v == 1 ? null : (int)v))" />
-        </Field>
-        <Field Label="Coverage" Unit="%" Term="coverage" Half>
-          <NumberField Value="@Coverage(rule)" Min="5" Max="100" Step="5" ValueChanged="SetCoverage" />
-        </Field>
-        @if (rule[Noise] is not null)
-        {
-          <Field Label="Patch size" Unit="blocks" Half>
-            <NumberField Value="@(Number(rule[Noise], Cell) ?? 8)" Min="1" ValueChanged="v => Edit(edited => edited[Noise]![Cell] = v)" />
-          </Field>
-        }
-      </div>
+    <Section Title="Ground">
+      <Field Label="Lays on">
+        <Select Slim="false" Options="GroundOptions(rule)" Value="@GroundOf(rule)" Placeholder="All ground" ValueChanged="SetGround" />
+      </Field>
+      <Field Label="Smallest patch" Unit="columns">
+        <NumberField Value="@(Number(rule, PatchFloor) ?? 1)" Min="1" ValueChanged="v => Edit(edited => edited.SetOrRemove(PatchFloor, (int)v <= 1 ? null : (int)v))" />
+      </Field>
     </Section>
+
+    <Section Title="Masks" Term="mask">
+      <Select Slim="false" Options="KindOptions" Value="" Placeholder="Add a mask" ValueChanged="AddMask" />
+    </Section>
+    var masks = MasksOf(rule);
+    @for (var index = 0; index < masks.Count; index++)
+    {
+      var (at, mask) = (index, masks[index]);
+      var kind = Text(mask, Kind) ?? "";
+      <Section Title="@MaskLabel(kind)" Description="@MaskNote(kind)" @key="at">
+        <Actions>
+          <Button Variant="icon" Icon="trash-2" Writes Title="Delete this mask" OnClick="() => RemoveMask(at)" />
+        </Actions>
+        <ChildContent>
+          <div class="field-grid">
+            @if (kind == MaskKinds.Blocks)
+            {
+              <Field Label="Blocks">
+                <input class="field-input" value="@Listed(mask, Blocks)" placeholder="water, sand" @onchange="e => SetList(at, Blocks, e.Value?.ToString())" />
+              </Field>
+              <Field Label="Block groups">
+                <input class="field-input" value="@Listed(mask, Groups)" @onchange="e => SetList(at, Groups, e.Value?.ToString())" />
+              </Field>
+              <Field Label="Only those of">
+                <input class="field-input" value="@(Text(mask, Of) ?? "")" placeholder="A shape, modifier or fluid" @onchange="e => SetWord(at, Of, e.Value?.ToString())" />
+              </Field>
+              <Field Label="Side" Half>
+                <Select Options="SideOptions" Value="@(Text(mask, Side) ?? MaskSides.At)" ValueChanged="side => SetWord(at, Side, side == MaskSides.At ? null : side)" />
+              </Field>
+              <Field Label="Within" Unit="blocks" Half>
+                <NumberField Value="@(Number(mask, Within) ?? 1)" Min="1" Max="16" ValueChanged="v => SetNumber(at, Within, v == 1 ? null : v)" />
+              </Field>
+              <Field Label="Finds" Half>
+                <Select Options="FindOptions" Value="@(mask[Not]?.GetValue<bool>() == true ? Not : "")" ValueChanged="found => EditMask(at, edited => edited.SetOrRemove(Not, found == Not ? true : null))" />
+              </Field>
+            }
+            else
+            {
+              <Field Label="From" Unit="@MaskUnit(kind)" Half>
+                <NumberField Value="@Number(mask, From)" placeholder="Any" Step="@MaskStep(kind)" ValueChanged="v => SetNumber(at, From, v)" OnCleared="() => SetNumber(at, From, null)" />
+              </Field>
+              <Field Label="To" Unit="@MaskUnit(kind)" Half>
+                <NumberField Value="@Number(mask, To)" placeholder="Any" Step="@MaskStep(kind)" ValueChanged="v => SetNumber(at, To, v)" OnCleared="() => SetNumber(at, To, null)" />
+              </Field>
+            }
+            @foreach (var (field, label, unset) in FieldsOf(kind))
+            {
+              <Field Label="@label" Half>
+                <NumberField Value="@(Number(mask, field) ?? unset)" Min="0" ValueChanged="v => SetNumber(at, field, v)" />
+              </Field>
+            }
+          </div>
+        </ChildContent>
+      </Section>
+    }
     @if (error is not null) { <p class="field-error">@error</p> }
     <InspectorDelete Title="Delete this rule" OnClick="Remove" />
   }
@@ -99,14 +123,26 @@
 
     private JsonObject? Rule => Parse(PaintJson).FirstOrDefault(rule => IdOf(rule) == RuleId);
 
-    private IReadOnlyList<SelectOption> NearOptions => [.. ModifierIds.Select(id => new SelectOption(id, id))];
+    private const string DrawnGround = "\n";
+
+    private IReadOnlyList<SelectOption> GroundOptions(JsonObject rule) =>
+        [new("", "All ground"), .. ModifierIds.Select(id => new SelectOption(id, id)),
+         .. GroundOf(rule) is { Length: > 0 } stated && !ModifierIds.Contains(stated) ? [new SelectOption(stated, stated == DrawnGround ? "A drawn outline" : stated)] : Array.Empty<SelectOption>()];
+
+    private static string GroundOf(JsonObject rule) => rule[Outline] is not JsonObject outline ? "" : Text(outline, Of) ?? DrawnGround;
+
+    private Task SetGround(string id) => id == DrawnGround ? Task.CompletedTask
+        : Edit(rule => rule.SetOrRemove(Outline, id.Length == 0 ? null : new JsonObject { [Of] = id }));
+
+    private static readonly IReadOnlyList<SelectOption> KindOptions = [.. MaskKinds.All.Select(kind => new SelectOption(kind, MaskLabel(kind)))];
+
+    private static readonly IReadOnlyList<SelectOption> SideOptions =
+        [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it")];
+
+    private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
 
     private static double? Number(JsonNode? node, string field) =>
         node?[field] is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;
-
-    private static double? Pair(JsonObject rule, string field, int end) =>
-        rule[field] is JsonArray pair && pair.Count > end && pair[end] is JsonValue value
-        && value.TryGetValue<double>(out var number) ? number : null;
 
     private SlotFill SlotOf(JsonObject rule) => SlotFill.Of(rule[Material] as JsonObject, styles);
 
@@ -114,32 +150,31 @@
 
     private Task Fill(SlotFill fill) => Edit(rule => rule.SetOrRemove(Material, fill.ToMaterial(styles)));
 
-    private Task SetPair(string field, int end, double? value) => Edit(rule =>
+    private Task EditMask(int at, Action<JsonObject> edit) => Edit(rule => { if (rule[Masks]?[at] is JsonObject mask) edit(mask); });
+
+    private Task SetNumber(int at, string field, double? value) => EditMask(at, mask => mask.SetOrRemove(field, value));
+
+    private Task SetWord(int at, string field, string? word) => EditMask(at, mask => mask.SetOrRemove(field, string.IsNullOrWhiteSpace(word) ? null : word.Trim()));
+
+    private Task SetList(int at, string field, string? words) => EditMask(at, mask =>
     {
-        var pair = rule[field] as JsonArray;
-        JsonNode? first = pair is { Count: > 0 } ? pair[0]?.DeepClone() : null;
-        JsonNode? second = pair is { Count: > 1 } ? pair[1]?.DeepClone() : null;
-        if (end == 0) first = value is { } low ? JsonValue.Create((int)low) : null;
-        else second = value is { } high ? JsonValue.Create((int)high) : null;
-        rule.SetOrRemove(field, first is null && second is null ? null : new JsonArray(first, second));
+        var listed = (words ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        mask.SetOrRemove(field, listed.Length == 0 ? null : new JsonArray([.. listed.Select(word => (JsonNode)word)]));
     });
 
-    private Task SetNear(string modifier) => Edit(rule =>
-        rule.SetOrRemove(Near, string.IsNullOrEmpty(modifier) ? null
-            : new JsonObject { [Modifier] = modifier, [Width] = Number(rule[Near], Width) ?? 3 }));
+    private static string Listed(JsonObject mask, string field) => string.Join(", ", (mask[field] as JsonArray ?? []).Select(word => word?.ToString()));
 
-    /// <summary>How much of the masked ground the material takes, in percent: all of it with no noise, and otherwise
-    /// the share of the noise field it lays over — it lays where the noise reads above <c>above</c>.</summary>
-    private static double Coverage(JsonObject rule) =>
-        rule[Noise] is null ? 100 : Math.Round((1 - (Number(rule[Noise], Above) ?? 0.5)) * 100);
-
-    /// <summary>At 100% the rule lays everywhere its mask holds, so it carries no noise; below, it lays in patches.</summary>
-    private Task SetCoverage(double percent) => Edit(rule =>
+    private Task AddMask(string kind) => kind.Length == 0 ? Task.CompletedTask : Edit(rule =>
     {
-        if (percent >= 100) { rule.SetOrRemove(Noise, null); return; }
-        var noise = rule[Noise]?.DeepClone() as JsonObject ?? new JsonObject { [Cell] = 8, ["seed"] = 1 };
-        noise[Above] = Math.Round(1 - percent / 100, 2);
-        rule[Noise] = noise;
+        if (rule[Masks] is not JsonArray masks) rule[Masks] = masks = [];
+        masks.Add(NewMask(kind));
+    });
+
+    private Task RemoveMask(int at) => Edit(rule =>
+    {
+        if (rule[Masks] is not JsonArray masks || at >= masks.Count) return;
+        masks.RemoveAt(at);
+        if (masks.Count == 0) rule.Remove(Masks);
     });
 
     private async Task Remove()

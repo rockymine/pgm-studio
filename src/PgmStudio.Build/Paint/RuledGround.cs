@@ -12,10 +12,22 @@ namespace PgmStudio.Build.Paint;
 /// <summary>The top of the ground in one column, as a paint rule meets it.</summary>
 /// <param name="Top">Its highest block that is full or painted.</param>
 /// <param name="Open">Whether no full block lies on it, water aside.</param>
-/// <param name="Courses">The courses a rule may lay.</param>
+/// <param name="Courses">Its ground as far down as a rule reaches.</param>
+/// <param name="Own">The courses made of the material a shape states for itself.</param>
 /// <param name="Image">The image of the theme piece that painted it.</param>
 /// <param name="Team">The team colour there, or -1.</param>
-public readonly record struct RuledColumn(int Top, bool Open, CourseSet Courses, int Image = 0, int Team = -1);
+public readonly record struct RuledColumn(int Top, bool Open, CourseSet Courses, CourseSet Own = default, int Image = 0, int Team = -1)
+{
+    /// <summary>The courses <paramref name="rule"/> may lay: every one, or the run from an open top down to the first gap.</summary>
+    public CourseSet For(PaintRule rule)
+    {
+        var free = rule.Outlined ? Courses : Courses.Except(Own);
+        if (rule.Beside) return free;
+        var last = Top;
+        while (last > Top - rule.Depth && free.Contains(last)) last--;
+        return Open && last < Top ? CourseSet.Span(last + 1, Top) : default;
+    }
+}
 
 /// <summary>The ground the paint rules of a map lay on, one rule after the other.</summary>
 public sealed class RuledGround
@@ -54,14 +66,15 @@ public sealed class RuledGround
     public ILookup<int, LaidBlock> Laid(PaintRule rule)
     {
         var laid = new List<(int Image, LaidBlock Block)>();
+        List<Mask> masks = [.. rule.Masks.Select(mask => mask.Read(around))];
         foreach (var (cell, column) in columns)
         {
-            if (!column.Open) continue;
+            if (column.For(rule) is not { IsEmpty: false } courses) continue;
             var (sample, slope) = (around.SampleOf(cell.X, cell.Z), SlopeAt(cell, column.Top));
-            foreach (var y in column.Courses.Courses())
+            foreach (var y in courses.Courses())
             {
                 var position = new MaskPosition(cell, sample, column.Top, Slope: slope, Around: around).At(y);
-                if (!Mask.AllHold(rule.Masks, in position)) continue;
+                if (!Mask.AllHold(masks, in position)) continue;
                 var (id, data) = rule.Material.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, column.Top - y, column.Team, SlopeDegrees: slope)
                     { Sample = sample, Ground = smoothed, Turn = images[column.Image].Turn });
                 laid.Add((column.Image, new LaidBlock(cell.X, y, cell.Z, id, data)));
@@ -88,14 +101,15 @@ public sealed class RuledGround
         while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
         if (top < 1 || At(top).Id == Blocks.Bedrock) return null;
 
-        var courses = default(CourseSet);
+        var (courses, own) = (default(CourseSet), default(CourseSet));
         for (var y = top; y > Math.Max(0, top - depth); y--)
         {
-            if (!ground.Contains(y) || !Stands(y) || At(y).Id == Blocks.Bedrock || PaintAt(y) is { } paint && TerrainThemeScope.IsMaterialName(paint.Unit)) break;
+            if (!ground.Contains(y) || !Stands(y) || At(y).Id == Blocks.Bedrock) continue;
             courses = courses.With(y);
+            if (PaintAt(y) is { } paint && TerrainThemeScope.IsMaterialName(paint.Unit)) own = own.With(y);
         }
         var image = ground.Intersect(CourseSet.Span(1, top)).Courses().Reverse().Select(PaintAt).FirstOrDefault(paint => paint is not null)?.Image ?? 0;
-        return new RuledColumn(top, top + 1 >= VoxelWorld.MaxHeight || !At(top + 1).Is(BlockTag.Full), courses, image);
+        return new RuledColumn(top, top + 1 >= VoxelWorld.MaxHeight || !At(top + 1).Is(BlockTag.Full), courses, own, image);
     }
 
     private int SlopeAt(Column cell, int top)

@@ -1,6 +1,7 @@
 using PgmStudio.Build.Paint;
 using System.Text.Json;
 using PgmStudio.Export;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft;
 using PgmStudio.Minecraft.Anvil;
@@ -653,9 +654,9 @@ public sealed class TerrainThemeScopeTests
     /// <summary>Three paint rules: gravel on high steep ground, sand on a river's bank, moss by noise.</summary>
     private const string DocumentedPaint = """
         "paint": [
-          { "id": "scree", "material": { "kind": "solid", "id": 13 }, "slope": [40, null], "y": [70, null] },
-          { "id": "bank",  "material": { "kind": "solid", "id": 12 }, "depth": 2, "near": { "modifier": "river", "width": 3 } },
-          { "id": "moss",  "material": { "kind": "solid", "id": 48 }, "noise": { "cell": 8, "above": 0.6, "seed": 2 } }
+          { "id": "scree", "material": { "kind": "solid", "id": 13 }, "masks": [ { "kind": "slope", "from": 41 }, { "kind": "height", "from": 70 } ] },
+          { "id": "bank",  "material": { "kind": "solid", "id": 12 }, "outline": { "of": "river" }, "masks": [ { "kind": "depth", "to": 2 } ] },
+          { "id": "moss",  "material": { "kind": "solid", "id": 48 }, "masks": [ { "kind": "noise", "scale": 8, "seed": 2, "from": 0.6 } ] }
         ]
         """;
 
@@ -667,13 +668,13 @@ public sealed class TerrainThemeScopeTests
               "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0, 0], [8, 0]], "radius": 2 } ] } } ],
               {{DocumentedPaint}} }
             """);
-        var rules = TerrainThemeScope.RulesOf(layout);
+        var rules = PaintRuleReader.Of(layout);
 
         await Assert.That(rules.Count).IsEqualTo(3);
-        await Assert.That(rules[0].Masks).IsEquivalentTo(new Mask[] { new DepthMask(To: 1), new SlopeMask(Above: 40), new HeightMask(From: 70) });
+        await Assert.That(rules[0].Masks).IsEquivalentTo(new Mask[] { new SlopeMask(From: 41), new HeightMask(From: 70) });
         await Assert.That(rules[1].Depth).IsEqualTo(2);
         await Assert.That(rules[1].Masks.OfType<CellsMask>().Count()).IsEqualTo(1);
-        await Assert.That(rules[2].Masks).Contains(new NoiseMask(8, 0.6, 2));
+        await Assert.That(rules[2].Masks).IsEquivalentTo(new Mask[] { new FieldMask(new NoiseField(2, 8, 2, PatternNoise.NoiseShape.Plain).At, From: 0.6) });
     }
 
     private const string HeldLayout = """
@@ -682,7 +683,7 @@ public sealed class TerrainThemeScopeTests
             { "id": "a", "type": "rectangle", "operation": "add", "min_x": -20, "min_z": -20, "max_x": 20, "max_z": 20, "height": 4 } ],
             "groups": [] } } ],
           "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0, 0], [8, 0]], "radius": 2 } ] } } ],
-          "paint": [ { "id": "yard", "material": { "kind": "solid", "id": 12 }, "near": { "place": "yard", "width": 0 } } ] }
+          "paint": [ { "id": "yard", "material": { "kind": "solid", "id": 12 }, "outline": { "of": "yard" } } ] }
         """;
 
     private const string HeldPlaces = """
@@ -693,7 +694,7 @@ public sealed class TerrainThemeScopeTests
     [Test]
     public async Task A_rule_held_to_a_place_lays_inside_its_area()
     {
-        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Reading.PlaceAreas.Of(HeldPlaces))[0]
+        var cells = PaintRuleReader.Of(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Reading.PlaceAreas.Of(HeldPlaces))[0]
             .Masks.OfType<CellsMask>().Single().Cells;
 
         await Assert.That(cells.Contains((4, 4))).IsTrue();
@@ -710,19 +711,6 @@ public sealed class TerrainThemeScopeTests
         await Assert.That(held.Single().Severity).IsEqualTo(Severity.Complaint);
         await Assert.That(TerrainThemeScope.HeldToNothing(new MapDocuments(null, HeldLayout, HeldPlaces))).IsEmpty();
         await Assert.That(TerrainThemeScope.HeldToNothing(
-            new MapDocuments(null, HeldLayout.Replace("\"place\": \"yard\"", "\"modifier\": \"river\""), null))).IsEmpty();
-    }
-
-    [Test]
-    public async Task A_rule_held_to_a_fluid_the_layout_does_not_state_is_named()
-    {
-        const string layout = """
-            {"paint":[{"id":"bed","material":{"kind":"solid","id":4},"near":{"fluid":"mere","width":0}}],
-             "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5}]},"layers":[]}
-            """;
-
-        await Assert.That(TerrainThemeScope.HeldToNothing(new MapDocuments(null, layout, null))).IsEmpty();
-        var held = TerrainThemeScope.HeldToNothing(new MapDocuments(null, layout.Replace("\"fluid\":\"mere\"", "\"fluid\":\"pond\""), null));
-        await Assert.That(held.Single().Rule).IsEqualTo(TerrainThemeRules.HeldToNothing);
+            new MapDocuments(null, HeldLayout.Replace("\"of\": \"yard\"", "\"of\": \"river\""), null))).IsEmpty();
     }
 }

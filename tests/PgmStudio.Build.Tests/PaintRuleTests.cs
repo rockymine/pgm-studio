@@ -1,4 +1,5 @@
 using PgmStudio.Build.Paint;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
@@ -38,7 +39,7 @@ public sealed class PaintRuleTests
     public async Task Every_mask_of_a_rule_must_hold()
     {
         var terraces = Ground(30, x => x < 15 ? 10 : 20);
-        var rule = Rule(new DepthMask(To: 1), new HeightMask(15, 25), new SlopeMask(UpTo: 30), new CellsMask(new HashSet<Column> { (2, 4), (16, 4), (25, 4) }));
+        var rule = Rule(new DepthMask(To: 1), new HeightMask(15, 25), new SlopeMask(To: 30), new CellsMask(new HashSet<Column> { (2, 4), (16, 4), (25, 4) }));
 
         await Assert.That(Laid(terraces, rule)).IsEquivalentTo([new BlockPlace(25, 20, 4)])
             .Because("x 2 stands too low and x 16 lies on the face");
@@ -49,7 +50,7 @@ public sealed class PaintRuleTests
     {
         var hill = Ground(30, x => x < 10 ? 10 : x < 20 ? 10 + 2 * (x - 9) : 30);
 
-        var laid = Laid(hill, Rule(new DepthMask(To: 1), new SlopeMask(Above: 40))).Select(block => block.X).ToHashSet();
+        var laid = Laid(hill, Rule(new DepthMask(To: 1), new SlopeMask(From: 41))).Select(block => block.X).ToHashSet();
 
         await Assert.That(laid).Contains(15);
         await Assert.That(laid.Any(x => x is < 7 or > 22)).IsFalse();
@@ -80,7 +81,7 @@ public sealed class PaintRuleTests
     {
         var plain = ColumnRect.FromSize(0, 0, 40, 40).Cells().ToDictionary(cell => cell, _ => 20);
 
-        var laid = Laid(plain, Rule(new DepthMask(To: 1), new NoiseMask(6, 0.5, 3)), sampleOf: (x, z) => (Math.Min(x, 39 - x), z))
+        var laid = Laid(plain, Rule(new DepthMask(To: 1), new FieldMask(new NoiseField(3, 6, 2, PatternNoise.NoiseShape.Plain).At, From: 0.5)), sampleOf: (x, z) => (Math.Min(x, 39 - x), z))
             .Select(block => new Column(block.X, block.Z)).ToHashSet();
 
         await Assert.That(laid.Count).IsGreaterThan(200).And.IsLessThan(1400).Because("about half the ground, in patches");

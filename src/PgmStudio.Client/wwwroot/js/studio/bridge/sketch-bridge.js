@@ -1276,7 +1276,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       // What each rule takes goes to the rule list, and the columns stay here for the tint a hovered row asks for.
       paintClaims = new Map((data.rules ?? []).map(claim => [claim.rule, claim.runs]));
       if (tintedRule !== null) canvas.setPaintTint(paintClaims.get(tintedRule));
-      fire("OnPaintRules", JSON.stringify((data.rules ?? []).map(({ rule, columns, shadowed }) => ({ rule, columns, shadowed }))));
+      fire("OnPaintRules", JSON.stringify((data.rules ?? []).map(({ rule, columns, shadowed, judged }) => ({ rule, columns, shadowed, judged }))));
     },
   });
 

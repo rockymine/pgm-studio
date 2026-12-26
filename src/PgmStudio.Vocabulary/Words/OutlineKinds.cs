@@ -24,6 +24,9 @@ public static class OutlineKinds
     /// <summary>The kinds drawn with points, edges or radii.</summary>
     public static readonly string[] Drawn = [Point, Rectangle, Polygon, Ellipse, Polyline];
 
+    /// <summary>The kinds a paint rule draws its ground with.</summary>
+    public static readonly string[] Painted = [Rectangle, Polygon, Ellipse, Polyline];
+
     /// <summary>The kinds a mask of a modifier takes.</summary>
     public static readonly string[] Masks = [Rectangle, Polygon, Ellipse, Polyline, Board];
 

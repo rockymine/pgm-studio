@@ -69,7 +69,8 @@ public static class TerrainPreview
             {
                 painted[cell] = (block.Id, block.Data);
                 ground[cell] = new RuledColumn(top - 1, !column.Column.Covered,
-                    TerrainThemeScope.IsMaterialName(column.Paint.Name) || top < 2 ? default : CourseSet.Span(top - 1, top - 1),
+                    top < 2 ? default : CourseSet.Span(top - 1, top - 1),
+                    TerrainThemeScope.IsMaterialName(column.Paint.Name) ? CourseSet.Span(top - 1, top - 1) : default,
                     column.Paint.Image, teamAt(cell.X, cell.Z));
             }
             else if (BlockRead.Top(terrain.World, cell.X, cell.Z, Math.Min(top, VoxelWorld.MaxHeight - 1)) is { } standing)
@@ -80,7 +81,7 @@ public static class TerrainPreview
         var laid = new List<(string Rule, Columns? Columns)>();
         foreach (var rule in paint.Rules)
         {
-            if (rule.Water is not null) { laid.Add((rule.Id, null)); continue; }
+            if (rule.LooksRound) { laid.Add((rule.Id, null)); continue; }
             var blocks = ruled.Laid(rule).SelectMany(image => image).ToList();
             foreach (var block in blocks) painted[(block.X, block.Z)] = (block.Id, block.Data);
             laid.Add((rule.Id, Columns.Of(blocks.Select(block => new Column(block.X, block.Z)))));

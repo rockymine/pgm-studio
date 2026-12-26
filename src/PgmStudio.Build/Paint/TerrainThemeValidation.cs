@@ -30,12 +30,12 @@ public static class TerrainThemeRules
         Name = "flat pattern on a face", Group = CriteriaGroups.Ground)]
     public const string FlatFieldOnAFace = "PT4";
 
-    /// <summary>A paint rule's <c>near</c> names a modifier, a map place or a fluid prop that does not exist,
-    /// names more than one, or names none.</summary>
-    /// <remarks>Either set one of the rule's <c>near.modifier</c>, <c>near.place</c> or <c>near.fluid</c> to an
-    /// id the map has, or delete the <c>near</c> from the <c>paint</c> entry.</remarks>
+    /// <summary>A paint rule's <c>outline.of</c> names a modifier or a map place that does not exist, or an id that 2 of
+    /// them have.</summary>
+    /// <remarks>Either set the rule's <c>outline.of</c> to an id the map has once, or delete the <c>outline</c> from
+    /// the <c>paint</c> entry.</remarks>
     [Rule(RuleCategory.Unknown, RuleConcern.Theme, RuleConcern.Terrain,
-        Name = "paint rule near nothing", Group = CriteriaGroups.Ground)]
+        Name = "paint rule of nothing", Group = CriteriaGroups.Ground)]
     public const string HeldToNothing = "PT7";
 
     /// <summary>Grass, podzol, mycelium or farmland of the ground lay under a full block of a piece, and the build

@@ -33,9 +33,8 @@ public static class PaintOperations
         var rules = ((PaintRules)pieces[0].Settings!).Rules;
         var depth = rules.Max(rule => rule.Depth);
         var ground = RuledGround.Of(site, depth);
-        foreach (var stated in rules)
+        foreach (var rule in rules)
         {
-            var rule = stated.Water is { } water ? stated with { Masks = [.. stated.Masks, new CellsMask(Wet(site, water.Id, water.Reach))] } : stated;
             var laid = ground.Laid(rule);
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, new PieceId(PieceKinds.Paint, TerrainThemeScope.RuleName(rule.Id), image.Key), [],
@@ -56,15 +55,6 @@ public static class PaintOperations
     private static LaidBlock Lies(VoxelWorld world, LaidBlock block) =>
         Blocks.Is(block.Id, block.Data, BlockTag.Surfacing) && Cover.Above(world, block.X, block.Y, block.Z, within: 1).Until?.Is(BlockTag.Liquid) == true
             ? SoilOperations.Covered(world, block.X, block.Y, block.Z, byFluid: true) : block;
-
-    private static HashSet<Column> Wet(BuildSite site, string water, double reach)
-    {
-        var stack = site.Map.Options.StackWater?.Columns;
-        return site.Log.Every.Where(entry => entry.Held.Piece.Kind == PieceKinds.Fluid && StampParts.Within(entry.Held.Part, StampParts.Fluid)
-                && (entry.Held.Piece.Unit == water || entry.Held.Piece == FluidOperations.StackWaterPiece && stack?.GetValueOrDefault(entry.Cell).Body == water))
-            .SelectMany(entry => entry.Cell.Within((int)reach).CellsAlongZ().Where(near => entry.Cell.DistanceTo(near) <= reach))
-            .ToHashSet();
-    }
 
     private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)
     {

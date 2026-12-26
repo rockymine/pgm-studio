@@ -54,7 +54,7 @@ public static class Cover
     /// <summary>The faces of block x, y, z a player can see: those whose neighbour does not stop sight.</summary>
     public static IReadOnlyList<BlockStep> Seen(IBlockSource world, int x, int y, int z) => Faces(world, x, y, z, beside => !beside.StopsSight);
 
-    /// <summary>The courses over a cell up to the first block that ends them; for the lowest block of a column ask BlockRead.Bottom.</summary>
+    /// <summary>The courses over a cell up to the first block that ends them.</summary>
     /// <param name="passes">The blocks that end nothing, or null for air alone.</param>
     /// <param name="within">How many courses are looked at.</param>
     public static FreeCourses Above(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? passes = null, int within = VoxelWorld.MaxHeight)
@@ -64,7 +64,6 @@ public static class Cover
     }
 
     /// <summary>The courses under a cell down to the first block that ends them.</summary>
-    /// <param name="passes">The blocks that end nothing, or null for air alone.</param>
     /// <param name="within">How many courses are looked at.</param>
     public static FreeCourses Below(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? passes = null, int within = VoxelWorld.MaxHeight) =>
         Free(world, x, y, z, new(0, -1, 0), passes, within);

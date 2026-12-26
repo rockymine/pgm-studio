@@ -57,6 +57,7 @@ BlockMass.Largest(IEnumerable<BlockPlace>)	O4	The largest mass of a body; every 
 BlockMass.Reached(IEnumerable<BlockPlace>,Func<BlockPlace,bool>)	O4	The seeds and every block reached face by face, breadth first; join marks what it accepts.	
 BlockPlace	A5	The place of one block of the world.	
 BlockPlace.Column	A5	The column it stands in.	
+BlockPlace.DistanceTo(BlockPlace)	A4	The straight-line distance between the middles of the two blocks.	
 BlockPlace.implicit((intX,intY,intZ))	A5	The place at those coordinates.	
 BlockPlace.implicit(BlockPlace)	A5	The coordinates of the place.	
 BlockRelation	O1	How two block sets lie in space: the steps and straight distance between their nearest blocks, and the faces they share.	
