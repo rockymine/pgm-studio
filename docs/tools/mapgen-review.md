@@ -123,8 +123,8 @@ carry it too.** The composer never places a wool or a spawn freely, and the reas
 `docs/generator/rules-history.md` rather than buried in it: the frontline→wool path never passes **through** a spawn
 (SP1); a spawn sits near the **back** of its lane, because the space behind a spawn is dead space (SP2); iron
 goes **beside or ahead** of a spawn, since players face forward (SP7); a wool sits at the far end of a
-dead-end lane inset about 5 (WL1), on a **different lane** from the spawn and at least **20** away — all 17
-corpus pairs (WL2); a team's wools are 1–3, each on a distinct lane (WL6), with a measured separation between
+dead-end lane inset about 5 (WL1), on a **different lane** from the spawn and **30 to 175**
+blocks of walk away (WL13); a team's wools are 1–3, each on a distinct lane (WL6), with a measured separation between
 them (WL7). Those relations are what make a board readable: a goal you can see the way to, that is not behind
 you when you leave your spawn, and that no one reaches by walking through a protection region. **A custom
 destroy board gets none of this for free**, so the rules have to be carried across by hand — sightline to

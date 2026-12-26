@@ -113,11 +113,13 @@ public sealed class GateCriteriaTests
     [Arguments(10, false)]
     [Arguments(29, false)]
     [Arguments(30, true)]
-    public async Task A_wool_nearer_its_spawn_than_30_blocks_of_walk_fails_wool_from_spawn(int z, bool met)
+    [Arguments(175, true)]
+    [Arguments(176, false)]
+    public async Task A_wool_walked_to_from_its_spawn_under_30_or_over_175_blocks_fails_wool_from_spawn(int z, bool met)
     {
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 40, 9)
-            .Spawn(new Rectangle(0, 0, 10, 40), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new Rectangle(0, 0, 10, 40), new Pt(5, 9, z)), cell: 5);
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 190, 9)
+            .Spawn(new Rectangle(0, 0, 10, 190), new Pt(5, 9, 0), 180, Side.North)
+            .Wool(new Rectangle(0, 0, 10, 190), new Pt(5, 9, z)), cell: 1);
         var score = Broken(ctx, SpacingCriteria.WoolFromSpawn);
         await Assert.That(score is null).IsEqualTo(met);
         if (!met) await Assert.That(score!.Rule).IsEqualTo(LayoutRules.WoolSpawnDistance);
