@@ -152,7 +152,6 @@ public static class SketchRasterizer
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
             var baseY = (int)Math.Round(layer.BaseY);
             var statedHigh = stated.ToDictionary(member => member.shape.Id, member => member.Item2.Values.Max(), StringComparer.Ordinal);
-            // The floor just inside a mouth keeps its stated height, so no passage, flight or plate outside moves.
             var mouths = EnclosureReader.Of(layer.Id!, baseY, stated, rooms).SelectMany(hall => hall.Entries)
                 .SelectMany(entry => Geom.Columns.Of(entry.Frame.ToMap(new ColumnRect(0, -LevelBeforeMouth, entry.Width, 0)))).ToHashSet();
             var shaped = SketchTerraform.ShapeFloors(sketch,
