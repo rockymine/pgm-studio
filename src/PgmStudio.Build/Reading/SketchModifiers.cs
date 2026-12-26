@@ -87,8 +87,7 @@ public sealed class SketchModifierJson
     [JsonPropertyName("outer"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Outer { get; set; }
 
-    /// <summary>How far a Ridge's foot wanders in from its mask, in blocks; how far Gullies' grooves bend, in
-    /// turns.</summary>
+    /// <summary>How far the grooves of Gullies bend, in turns; how far a Shatter's patch edges stray, in blocks.</summary>
     [JsonPropertyName("wander"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Wander { get; set; }
 

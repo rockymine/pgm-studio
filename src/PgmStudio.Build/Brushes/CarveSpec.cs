@@ -75,9 +75,6 @@ public sealed record CarveSpec
     /// <summary>Whether each end lies level, over <see cref="Mouth"/> or <see cref="CarveDefaults.LevelRun"/>.</summary>
     public bool LevelMouths { get; init; }
 
-    /// <summary>How much a tunnel's width breathes along its run, as a share of it.</summary>
-    public double? Wander { get; init; }
-
     /// <summary>Whether a shaft carries a ladder up one wall.</summary>
     public bool Ladder { get; init; } = true;
 
@@ -99,12 +96,6 @@ public static class CarveDefaults
 
     /// <summary>The blocks at each end that <c>LevelMouths</c> lays level, where no mouth above 0 is stated.</summary>
     public const double LevelRun = 4;
-
-    /// <summary>How much a tunnel's width breathes, as a share.</summary>
-    public const double TunnelWander = 0.2;
-
-    /// <summary>The blocks along a tunnel in which its width breathes once.</summary>
-    public const double TunnelCell = 9;
 
     /// <summary>How far over its floor a tube's axis runs, as a share of its radius.</summary>
     public const double TunnelLift = 0.45;
