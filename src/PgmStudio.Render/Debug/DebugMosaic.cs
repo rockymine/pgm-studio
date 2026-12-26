@@ -107,10 +107,12 @@ public static class DebugMosaic
             var legendColumns = Math.Max(1, (sheetWidth - Gutter) / legendColumnWidth);
             legendRows = (legend.Count + legendColumns - 1) / legendColumns;
             Frame = new DebugFrame(0, 0, sheetWidth,
-                legendTop + legendRows * DebugPainter.LegendRowHeight + (footnote.Length > 0 ? 24 : 0) + 8);
+                legendTop + legendRows * DebugPainter.LegendRowHeight + (footnote.Length > 0 ? 8 + FootnoteLines.Length * 16 : 0) + 8);
         }
 
         public DebugFrame Frame { get; }
+
+        private string[] FootnoteLines => footnote.Split('\n');
 
         private int HeightOf(Drawing drawing) => (int)Math.Ceiling(drawing.Frame.Height * (double)tileWidth / drawing.Frame.Width);
 
@@ -130,7 +132,9 @@ public static class DebugMosaic
             foreach (var (index, column) in legend.Chunk(Math.Max(1, legendRows)).Index())
                 DebugPainter.DrawLegend(canvas, column, Gutter + index * legendColumnWidth, legendTop + 17);
             if (footnote.Length > 0)
-                canvas.Text(Gutter, legendTop + legendRows * DebugPainter.LegendRowHeight + 22, footnote, new DebugInk("#333", 12, Bold: false));
+                foreach (var (line, text) in FootnoteLines.Index())
+                    canvas.Text(Gutter, legendTop + legendRows * DebugPainter.LegendRowHeight + 22 + line * 16, text,
+                        new DebugInk("#333", 12, Bold: false));
         }
     }
 
