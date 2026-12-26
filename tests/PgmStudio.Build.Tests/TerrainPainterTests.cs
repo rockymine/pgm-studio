@@ -328,30 +328,23 @@ public sealed class TerrainPainterTests
     }
 
     [Test]
-    public async Task Every_painted_block_lies_in_one_paint_step_named_by_its_theme_band_and_rule()
+    public async Task Every_painted_block_lies_in_one_paint_step_named_by_its_theme_and_band()
     {
-        // The same plateau, with a rule laying sand on the columns west of x 2 only.
         var columns = new List<ColumnSegment>();
         for (var x = 0; x < 5; x++)
         for (var z = 0; z < 5; z++)
             columns.Add(Seg(x, z, 1, 9));
         var terrain = TerrainBuilder.Build(columns);
-        var rule = new PaintRule(new SolidMaterial(Blocks.Sand),
-            [new CellsMask(new HashSet<Column>([(0, 2), (1, 2)])), new DepthMask(1)], Id: "beach");
         var record = terrain.Record;
         TerrainPainter.Paint(terrain.World, record,
             new Dictionary<string, IReadOnlyDictionary<Column, int>> { ["ground"] = terrain.SurfaceTop },
-            (_, _, _) => new CellPaint(Themed, Rules: [rule], Name: "plateau"));
+            (_, _, _) => new CellPaint(Themed, Name: "plateau"));
 
         var paint = record.Steps.Single(step => step.Piece == new PieceId(PieceKinds.Paint, "plateau", 0));
         await Assert.That(paint.Coloured.Select(part => part.Name).Distinct().Count()).IsEqualTo(paint.Coloured.Count);
         await Assert.That(record.BlockAt(2, 8, 2)?.Colour).IsEqualTo("surface");
         await Assert.That(record.BlockAt(2, 4, 2)?.Colour).IsEqualTo("fill");
         await Assert.That(record.BlockAt(0, 8, 0)?.Colour).IsEqualTo("rim");
-        // The rule lays the one top course over the surface band, so that course is a part of its own.
-        await Assert.That(record.BlockAt(1, 8, 2)?.Colour).IsEqualTo("surface rule beach");
-        await Assert.That(record.BlockAt(1, 7, 2)?.Colour).IsEqualTo("surface");
-        await Assert.That(terrain.World.GetBlock(1, 8, 2)).IsEqualTo((Blocks.Sand, 0));
         var painted = 0;
         for (var x = 0; x < 5; x++)
             for (var z = 0; z < 5; z++)

@@ -186,7 +186,7 @@ public sealed class WorldBuilderTests
         // The record answers what coloured the top course of a column, with its rule, and that the stroke laid its paving.
         var top = built.Surface[(-35, -35)] - 1;
         var block = built.Provenance.BlockAt(-35, top, -35)!.Value;
-        await Assert.That(block.Name).IsEqualTo("shape:a#0, paint:default#0 surface rule sand");
+        await Assert.That(block.Name).IsEqualTo("shape:a#0, paint:rule:sand#0");
         await Assert.That(built.Surface.Keys.All(cell => built.Provenance.Steps.Any(step => step.Stage == BuildStages.Paint && !step.CoursesAt(cell).IsEmpty))).IsTrue();
 
         var roads = built.Provenance.PiecesLaying(StampParts.Paving);

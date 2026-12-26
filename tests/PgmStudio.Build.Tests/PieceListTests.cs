@@ -216,7 +216,7 @@ public sealed class PieceListTests
     [Test]
     public async Task The_paint_of_a_copy_stands_in_the_frame_of_that_copy()
     {
-        var paint = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces.Where(piece => piece.Id.Kind == PieceKinds.Paint).ToList();
+        var paint = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces.Where(piece => piece.Settings is MapPaint && piece.Id.Kind == PieceKinds.Paint).ToList();
         await Assert.That(paint.Select(piece => (piece.Id.Image, piece.Placement.Frame)))
             .IsEquivalentTo(HalfTurn.Images(default).Select((frame, image) => (image, frame)));
     }
@@ -313,7 +313,7 @@ public sealed class PieceListTests
     private static IEnumerable<TeamDef> Teams(params string[] ids) => ids.Select(id => new TeamDef { Id = id, Color = id });
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })] },
+        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })], Rules = [new PaintRule(new SolidMaterial(13), [], "scree")] },
         CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,

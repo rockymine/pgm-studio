@@ -91,8 +91,6 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // over HTTP, or none at all. The field itself is the snapshot; this only says which row to show as held.
   let biomeSource = 0;
   let things = [];        // the things the layers draw (`things`), held as read and written back
-  // The board's paint rules, in the order a column meets them: each a material laid
-  // over the top courses where the ground is what it asks for. Empty paints every column its theme.
   let paint = [];
   // Which library row each theme was copied from, theme id -> row id. A theme authored on the board
   // has no entry. It is what a copy-in matches by, so a rename on either side still finds the one theme.

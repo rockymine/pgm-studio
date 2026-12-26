@@ -13,7 +13,7 @@ public static class SketchPaintRuleSet
         Slope = "slope", Y = "y", Noise = "noise", Near = "near", Modifier = "modifier", Width = "width",
         Cell = "cell", Above = "above";
 
-    /// <summary>The rules in the order a column meets them; none where the text does not read.</summary>
+    /// <summary>The rules, a later one over an earlier one; none where the text does not read.</summary>
     public static List<JsonObject> Parse(string? paintJson)
     {
         try { return JsonNode.Parse(paintJson ?? "[]") is JsonArray rules ? [.. rules.OfType<JsonObject>()] : []; }
@@ -29,8 +29,8 @@ public static class SketchPaintRuleSet
 
     public static bool IsOff(JsonObject rule) => rule[Off]?.GetValue<bool>() == true;
 
-    /// <summary>The ground one rule took in the last paint: the columns it lays, and the columns it meets where an
-    /// earlier rule lays.</summary>
+    /// <summary>The ground one rule took in the last paint: the columns that show it, and the columns a later
+    /// rule lies over it.</summary>
     public readonly record struct RuleClaim(int Columns, int Shadowed, bool Judged = true);
 
     /// <summary>What the last paint says rule <paramref name="id"/> took, or null where it said nothing of it.</summary>
@@ -54,7 +54,7 @@ public static class SketchPaintRuleSet
         { Judged: false } => "water, not previewed",
         { Columns: 1 } => "claims 1 column",
         { Columns: > 1 } => $"claims {claim.Columns:N0} columns",
-        { Shadowed: > 0 } => "claims none: an earlier rule wins",
+        { Shadowed: > 0 } => "claims none: a later rule lies over it",
         _ => "claims none",
     };
 
@@ -83,7 +83,7 @@ public static class SketchPaintRuleSet
         return SendAsync(handle, rules);
     }
 
-    /// <summary>Move a rule <paramref name="by"/> places in the order a column meets them.</summary>
+    /// <summary>Move a rule <paramref name="by"/> places in the list.</summary>
     public static Task<string?> MoveAsync(IJSObjectReference? handle, string? paintJson, string id, int by)
     {
         var rules = Parse(paintJson);

@@ -1,91 +1,101 @@
-using PgmStudio.Geom;
-using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Paint;
+using PgmStudio.Geom;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
 
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// What a board's paint rules guarantee: the first rule a column meets lays its material over that many top
-/// courses, every mask of a rule must hold, a column no rule meets keeps its theme, and a covered column
-/// or bedrock is never laid on.
+/// Which blocks one paint rule lays: its top courses, where every mask holds, and nothing on covered ground.
 /// </summary>
 public sealed class PaintRuleTests
 {
-    private const int Rock = 4, Sand = 12, Gravel = 13;
+    private const int Rock = 4, Sand = 12;
 
-    private static ColumnProfile Column(int top, int slope, bool covered = false) =>
-        new(top, VoidEdge: false, OpenEdge: false, ClosedEdge: false, VoidDrop: -1, TerrainDrop: -1, Slope: slope,
-            Covered: covered);
-
-    private static readonly TerrainTheme Theme = TerrainTheme.Default with
+    /// <summary>The columns the rule lays on ground standing at the tops given, each four courses deep.</summary>
+    private static List<BlockPlace> Laid(IReadOnlyDictionary<Column, int> tops, PaintRule rule, Func<Column, bool>? open = null, Func<int, int, Column>? sampleOf = null)
     {
-        Surface = new BucketSetting(new SolidMaterial(Blocks.Grass), Depth: 1),
-        Fill = new SolidMaterial(Blocks.Dirt),
-    };
+        var ground = tops.ToDictionary(column => column.Key,
+            column => new RuledColumn(column.Value, open?.Invoke(column.Key) ?? true, CourseSet.Span(Math.Max(1, column.Value - 3), column.Value)));
+        return [.. new RuledGround(ground, new MaskSurroundings(new VoxelWorld(), sampleOf ?? ((x, z) => (x, z))), [default])
+            .Laid(rule).SelectMany(image => image).Select(block => new BlockPlace(block.X, block.Y, block.Z))];
+    }
 
-    private static int[] Laid(ColumnProfile column, PaintRule? rule) =>
-        [.. TerrainPainter.ColumnBlocks(0, 0, column, Theme, rule: rule).Select(block => block.Id)];
+    private static Dictionary<Column, int> Ground(int width, Func<int, int> topAt) =>
+        ColumnRect.FromSize(0, 0, width, 9).Cells().ToDictionary(cell => cell, cell => topAt(cell.X));
 
-    private static PaintRule? First(ColumnProfile column, params PaintRule[] rules) =>
-        PaintRule.First(rules, (0, 0), column, (0, 0));
+    private static PaintRule Rule(params Mask[] masks) => new(new SolidMaterial(Sand), masks);
 
     [Test]
-    public async Task The_first_rule_a_column_meets_lays_and_a_later_one_never_does()
+    public async Task A_rule_lays_as_many_top_courses_as_it_states()
     {
-        PaintRule[] rules = [new(new SolidMaterial(Rock), [new SlopeMask(Above: 40)]), new(new SolidMaterial(Sand), [])];
+        var laid = Laid(new Dictionary<Column, int> { [(0, 0)] = 20 }, Rule(new DepthMask(2)));
 
-        await Assert.That(First(Column(20, 50), rules)!.Material).IsEqualTo(new SolidMaterial(Rock));
-        await Assert.That(First(Column(20, 10), rules)!.Material).IsEqualTo(new SolidMaterial(Sand));
-        await Assert.That(First(Column(20, 40), rules[0])).IsNull().Because("steeper than 40, not 40 itself");
+        await Assert.That(laid).IsEquivalentTo([new BlockPlace(0, 20, 0), new BlockPlace(0, 19, 0)]);
     }
 
     [Test]
-    public async Task A_rule_lays_its_depth_of_top_courses_and_the_theme_paints_under_it()
+    public async Task Every_mask_of_a_rule_must_hold()
     {
-        var blocks = Laid(Column(20, 0), new PaintRule(new SolidMaterial(Sand), [new DepthMask(2)]));
+        var terraces = Ground(30, x => x < 15 ? 10 : 20);
+        var rule = Rule(new DepthMask(1), new HeightMask(15, 25), new SlopeMask(UpTo: 30), new CellsMask(new HashSet<Column> { (2, 4), (16, 4), (25, 4) }));
 
-        await Assert.That(blocks[0]).IsEqualTo(Sand);
-        await Assert.That(blocks[1]).IsEqualTo(Sand);
-        await Assert.That(blocks[2]).IsEqualTo(Blocks.Dirt);
-        await Assert.That(Laid(Column(20, 0), null)[0]).IsEqualTo(Blocks.Grass).Because("no rule keeps the theme");
+        await Assert.That(Laid(terraces, rule)).IsEquivalentTo([new BlockPlace(25, 20, 4)])
+            .Because("x 2 stands too low and x 16 lies on the face");
     }
 
     [Test]
-    public async Task Every_condition_a_rule_states_must_hold()
+    public async Task A_steep_rule_lays_on_the_side_of_a_hill_and_not_on_its_flat_top()
     {
-        var banded = new PaintRule(new SolidMaterial(Gravel), [new HeightMask(15, 25), new SlopeMask(UpTo: 30),
-                                   new CellsMask(new HashSet<Column> { (0, 0) })]);
+        var hill = Ground(30, x => x < 10 ? 10 : x < 20 ? 10 + 2 * (x - 9) : 30);
 
-        await Assert.That(First(Column(20, 10), banded)).IsNotNull();
-        await Assert.That(First(Column(30, 10), banded)).IsNull().Because("its top course stands above 25");
-        await Assert.That(First(Column(12, 10), banded)).IsNull().Because("its top course stands under 15");
-        await Assert.That(First(Column(20, 45), banded)).IsNull().Because("it is steeper than 30");
-        await Assert.That(PaintRule.First([banded], (1, 0), Column(20, 10), (1, 0))).IsNull()
-            .Because("the cell is not among the ones the rule may lay on");
+        var laid = Laid(hill, Rule(new DepthMask(1), new SlopeMask(Above: 40))).Select(block => block.X).ToHashSet();
+
+        await Assert.That(laid).Contains(15);
+        await Assert.That(laid.Any(x => x is < 7 or > 22)).IsFalse();
     }
 
     [Test]
-    public async Task A_covered_column_takes_no_rule_and_bedrock_is_never_laid_on()
+    public async Task A_patch_under_the_floor_of_its_rule_stays_unpainted_and_its_holes_stay_holes()
     {
-        PaintRule[] everywhere = [new(new SolidMaterial(Sand), [])];
+        var plain = ColumnRect.FromSize(0, 0, 20, 9).Cells().ToDictionary(cell => cell, _ => 20);
+        var cells = ColumnRect.FromSize(1, 1, 4, 4).Cells().Where(cell => cell != (2, 2)).Append((10, 5)).Append((11, 6)).ToHashSet();
+        var rule = Rule(new DepthMask(2), new CellsMask(cells));
 
-        await Assert.That(First(Column(20, 0, covered: true), everywhere)).IsNull();
-        var blocks = Laid(Column(20, 0), everywhere[0]);
-        await Assert.That(blocks[^1]).IsEqualTo(Blocks.Bedrock);
+        await Assert.That(Laid(plain, rule).Count).IsEqualTo(34);
+        var laid = Laid(plain, rule with { PatchFloor = 15 });
+        await Assert.That(laid.Count).IsEqualTo(30);
+        await Assert.That(laid.All(block => block.X < 5 && (block.X, block.Z) != (2, 2))).IsTrue();
+        await Assert.That(Laid(plain, rule with { PatchFloor = 16 })).IsEmpty();
+    }
+
+    [Test]
+    public async Task Covered_ground_takes_no_rule()
+    {
+        await Assert.That(Laid(Ground(3, _ => 10), Rule(new DepthMask(1)), open: cell => cell.X == 1).All(block => block.X == 1)).IsTrue();
     }
 
     [Test]
     public async Task Noise_lays_patches_and_reads_the_same_at_the_same_sample()
     {
-        var patchy = new PaintRule(new SolidMaterial(Sand), [new NoiseMask(6, 0.5, 3)]);
-        var laid = 0;
-        for (var x = 0; x < 40; x++)
-            for (var z = 0; z < 40; z++)
-                if (PaintRule.First([patchy], (x, z), Column(20, 0), (x, z)) is not null) laid++;
+        var plain = ColumnRect.FromSize(0, 0, 40, 40).Cells().ToDictionary(cell => cell, _ => 20);
 
-        await Assert.That(laid).IsGreaterThan(200).And.IsLessThan(1400).Because("about half the ground, in patches");
-        await Assert.That(PaintRule.First([patchy], (5, 5), Column(20, 0), (30, 30)) is null)
-            .IsEqualTo(PaintRule.First([patchy], (30, 30), Column(20, 0), (30, 30)) is null)
-            .Because("the noise is read at the sample, so a mirrored cell meets the rule its image does");
+        var laid = Laid(plain, Rule(new DepthMask(1), new NoiseMask(6, 0.5, 3)), sampleOf: (x, z) => (Math.Min(x, 39 - x), z))
+            .Select(block => new Column(block.X, block.Z)).ToHashSet();
+
+        await Assert.That(laid.Count).IsGreaterThan(200).And.IsLessThan(1400).Because("about half the ground, in patches");
+        await Assert.That(laid.All(cell => laid.Contains((39 - cell.X, cell.Z)))).IsTrue();
+    }
+
+    [Test]
+    public async Task What_is_left_of_a_rule_is_what_no_later_one_lies_over()
+    {
+        var (whole, half) = (Columns.Of(ColumnRect.FromSize(0, 0, 4, 1)), Columns.Of(ColumnRect.FromSize(2, 0, 2, 1)));
+
+        var claims = PaintRuleClaims.Of([("under", half), ("wide", whole), ("", half), ("wet", null)]);
+
+        await Assert.That(claims.Select(claim => (claim.Rule, claim.Columns, claim.Shadowed, claim.Judged))).IsEquivalentTo(
+            new[] { ("under", 0, 2, true), ("wide", 2, 2, true), ("wet", 0, 0, false) }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(claims[1].Runs).IsEquivalentTo([0, 0, 1]);
     }
 }

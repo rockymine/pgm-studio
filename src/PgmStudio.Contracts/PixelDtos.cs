@@ -27,13 +27,13 @@ public sealed record BlockPixelsDto(
 
 /// <summary>The sketch's terrain paint seen from above, and the ground each paint rule takes on it.</summary>
 /// <param name="Pixels">The block every footprint cell shows from above.</param>
-/// <param name="Rules">One entry per paint rule, in the order a column meets them.</param>
+/// <param name="Rules">One entry per paint rule, a later one over an earlier one.</param>
 public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRuleClaimDto> Rules);
 
 /// <summary>One paint rule's ground, seen from above.</summary>
 /// <param name="Rule">Which rule.</param>
 /// <param name="Columns">How many columns it takes.</param>
-/// <param name="Shadowed">How many it loses to earlier rules.</param>
+/// <param name="Shadowed">How many a later rule lies over.</param>
 /// <param name="Runs">The taken columns as <c>[z, firstX, lastX, …]</c>.</param>
 /// <param name="Judged">False where the rule waits for water.</param>
 public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);

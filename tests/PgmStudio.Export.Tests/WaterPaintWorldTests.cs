@@ -16,7 +16,7 @@ public sealed class WaterPaintWorldTests
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;
 
-    private const int Grass = 2, Dirt = 3, Cobble = 4, Water = 9;
+    private const int Grass = 2, Dirt = 3, Cobble = 4, Sand = 12, Ladder = 65, Clay = 82, Water = 9;
 
     [Test]
     [Arguments(0)]
@@ -100,7 +100,7 @@ public sealed class WaterPaintWorldTests
         """;
 
     [Test]
-    public async Task A_dug_bed_takes_the_first_rule_held_to_its_water_and_no_dry_rule()
+    public async Task A_dug_bed_takes_the_last_rule_held_to_its_water()
     {
         var built = BuiltWorlds.Of(Channel, new MapIntent(), pastRefusals: true);
         var ground = built.Surface!;
@@ -109,7 +109,7 @@ public sealed class WaterPaintWorldTests
         var dug = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell] - 2, cell.Z).Id == Water).ToList();
 
         await Assert.That(dug).IsNotEmpty();
-        await Assert.That(dug.Select(Bed).Distinct()).IsEquivalentTo([Cobble]);
+        await Assert.That(dug.Select(Bed).Distinct()).IsEquivalentTo([Clay]);
     }
 
     private const string River =
@@ -150,6 +150,77 @@ public sealed class WaterPaintWorldTests
             .Select(y => built.World.GetBlock(cell.X, y, cell.Z).Id).First(id => id != Water && id != 0));
 
         await Assert.That(dug).IsNotEmpty();
-        await Assert.That(beds.Distinct()).IsEquivalentTo([Cobble]);
+        await Assert.That(beds.Distinct()).IsEquivalentTo([Clay]);
+    }
+
+    [Test]
+    public async Task A_rule_lays_on_the_floor_of_a_shaft_and_nothing_in_its_air()
+    {
+        const string plain = """
+            {"modifiers":[{"id":"hill","op":"level","top":30,"inner":1,"outer":1,"mask":{"areas":[{"type":"polygon","vertices":[[-10,-20],[10,-20],[10,20],[-10,20]]}],"mirror":false}},
+                          {"id":"cut","op":"shaft","floor":4,"dress":false,"mask":{"areas":[{"type":"ellipse","center_x":0.5,"center_z":0.5,"radius":4}],"mirror":false}}],
+             "paint":[],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],"groups":[]}}]}
+            """;
+        var bare = BuiltWorlds.Of(plain, new MapIntent(), pastRefusals: true);
+        var built = BuiltWorlds.Of(plain.Replace("\"paint\":[]", "\"paint\":[{\"id\":\"sand\",\"material\":{\"kind\":\"solid\",\"id\":12}}]"), new MapIntent(), pastRefusals: true);
+        static int Rungs(BuiltWorld map) => map.Surface!.Keys.Sum(cell => Enumerable.Range(0, 31).Count(y => map.World.GetBlock(cell.X, y, cell.Z).Id == Ladder));
+        int Id(Column cell, int y) => built.World.GetBlock(cell.X, y, cell.Z).Id;
+
+        int Top(Column cell) => Enumerable.Range(0, 31).Last(y => Id(cell, y) is not (0 or Ladder));
+
+        await Assert.That(built.Surface!.Keys.Count(cell => Top(cell) < built.Surface![cell] - 1)).IsGreaterThan(20).Because("the shaft is open to the sky");
+        await Assert.That(Rungs(built)).IsEqualTo(Rungs(bare)).And.IsGreaterThan(10);
+        await Assert.That(built.Surface!.Keys.Where(cell => Id(cell, Top(cell)) != Sand)).IsEmpty();
+        await Assert.That(built.Surface!.Keys.Sum(cell => Enumerable.Range(0, 31).Count(y => Id(cell, y) == Sand))).IsEqualTo(built.Surface!.Count);
+    }
+
+    [Test]
+    public async Task A_rule_leaves_a_shape_of_its_own_material_alone()
+    {
+        const string slab = """
+            {"paint":[{"id":"sand","material":{"kind":"solid","id":12}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":8},
+               {"id":"yard","type":"rectangle","operation":"add","min_x":-5,"min_z":-5,"max_x":5,"max_z":5,"height":8,"material":{"kind":"solid","id":4}}],"groups":[]}}]}
+            """;
+        var built = BuiltWorlds.Of(slab, new MapIntent(), pastRefusals: true);
+
+        await Assert.That(built.World.GetBlock(0, 7, 0).Id).IsEqualTo(Cobble);
+        await Assert.That(built.World.GetBlock(10, 7, 10).Id).IsEqualTo(Sand);
+    }
+
+    [Test]
+    public async Task A_deep_rule_stops_at_the_gap_under_a_deck_and_at_a_shape_of_its_own_material()
+    {
+        const string decked = """
+            {"paint":[{"id":"sand","material":{"kind":"solid","id":12},"depth":4}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":20},
+               {"id":"yard","type":"rectangle","operation":"add","height_mode":"drape","min_x":10,"min_z":10,"max_x":18,"max_z":18,"height":2,"material":{"kind":"solid","id":4}}],"groups":[]}},
+              {"id":"deck","base_y":21,"layout":{"shapes":[
+               {"id":"d","type":"rectangle","operation":"add","min_x":-5,"min_z":-5,"max_x":5,"max_z":5,"height":1}],"groups":[]}}]}
+            """;
+        var built = BuiltWorlds.Of(decked, new MapIntent(), pastRefusals: true);
+        List<int> Sandy(int x, int z) => [.. Enumerable.Range(0, 40).Where(y => built.World.GetBlock(x, y, z).Id == Sand)];
+
+        await Assert.That(Sandy(0, 0)).IsEquivalentTo([21]);
+        await Assert.That(Sandy(14, 14)).IsEmpty();
+        await Assert.That(Sandy(-14, 14)).IsEquivalentTo([16, 17, 18, 19]);
+    }
+
+    [Test]
+    public async Task A_later_rule_takes_the_place_of_a_slab_an_earlier_one_laid()
+    {
+        const string slabs = """
+            {"paint":[{"id":"slab","material":{"kind":"solid","id":44}},{"id":"sand","material":{"kind":"solid","id":12}}],
+             "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+               {"id":"plate","type":"rectangle","operation":"add","min_x":-20,"min_z":-20,"max_x":20,"max_z":20,"height":20}],"groups":[]}}]}
+            """;
+        var built = BuiltWorlds.Of(slabs, new MapIntent(), pastRefusals: true);
+
+        await Assert.That(built.World.GetBlock(0, 19, 0).Id).IsEqualTo(Sand);
+        await Assert.That(built.World.GetBlock(0, 18, 0).Id).IsNotEqualTo(Sand);
     }
 }

@@ -1,5 +1,11 @@
+using PgmStudio.Build.Change;
+using PgmStudio.Build.Lay;
 using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
+using PgmStudio.Minecraft.Anvil;
+using PgmStudio.Minecraft.Palette;
+using PgmStudio.Vocabulary;
 using PgmStudio.World;
 
 namespace PgmStudio.Build.Paint;
@@ -13,12 +19,29 @@ public static class PaintOperations
     public static void Themes(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var paint = (MapPaint)pieces[0].Settings!;
-        if (paint.Wetted is { } wetted) paint = wetted(Wet(site));
-        site.WaterRules = paint.Held;
         TerrainPainter.Paint(site.World, site.Log, OverRooms(site), paint.At,
             TeamTerritory.DamageAt(site.Terrain.SurfaceTop.Keys, site.Map.Intent, site.Ground.PieceLayers, site.Ground.PieceImages),
             site.Around.SampleOf, site.Terrain.FloorByLayer, site.Ground.PieceLayers, site.Ground.WholeMoves(),
             [.. pieces.DistinctBy(piece => piece.Id.Image).OrderBy(piece => piece.Id.Image).Select(piece => piece.Placement.Frame)]);
+    }
+
+    /// <summary>Lays the paint rules one after the other, a later one over an earlier one.</summary>
+    /// <param name="site">The site, its caves opened and its water standing.</param>
+    /// <param name="pieces">The paint of each rule on each image.</param>
+    public static void Rules(BuildSite site, IReadOnlyList<Piece> pieces)
+    {
+        var rules = ((PaintRules)pieces[0].Settings!).Rules;
+        var depth = rules.Max(rule => rule.Depth);
+        var ground = RuledGround.Of(site, depth);
+        foreach (var stated in rules)
+        {
+            var rule = stated.Water is { } water ? stated with { Masks = [.. stated.Masks, new CellsMask(Wet(site, water.Id, water.Reach))] } : stated;
+            var laid = ground.Laid(rule);
+            foreach (var image in laid)
+                Commit.Write(site.World, site.Log, BuildOperations.Paint, new PieceId(PieceKinds.Paint, TerrainThemeScope.RuleName(rule.Id), image.Key), [],
+                    [(null, [.. image.Select(block => Lies(site.World, block))])]);
+            if (laid.Any(image => image.Any(block => block.Id == Blocks.Air || Blocks.Is(block.Id, BlockTag.Liquid)))) ground = RuledGround.Of(site, depth);
+        }
     }
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
@@ -30,19 +53,17 @@ public static class PaintOperations
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
     }
 
-    private static Func<string, double, IReadOnlySet<Column>> Wet(BuildSite site)
+    private static LaidBlock Lies(VoxelWorld world, LaidBlock block) =>
+        Blocks.Is(block.Id, block.Data, BlockTag.Surfacing) && Cover.BlockOver(world, block.X, block.Y, block.Z).Is(BlockTag.Liquid)
+            ? SoilOperations.Covered(world, block.X, block.Y, block.Z, byFluid: true) : block;
+
+    private static HashSet<Column> Wet(BuildSite site, string water, double reach)
     {
-        var context = DressingContext.Of(site);
-        return (water, width) =>
-        {
-            var columns = site.Map.Pieces.Where(piece => piece.Settings is FluidProp fluid && fluid.Id == water)
-                .SelectMany(piece => FluidSite.Wet(site, context, piece, (FluidProp)piece.Settings!))
-                .Concat(context.StackWater?.Columns.Where(column => column.Value.Body == water).Select(column => column.Key) ?? [])
-                .SelectMany(at => at.Within((int)width).CellsAlongZ().Where(near => at.DistanceTo(near) <= width))
-                .ToHashSet();
-            site.Watered.UnionWith(columns);
-            return columns;
-        };
+        var stack = site.Map.Options.StackWater?.Columns;
+        return site.Log.Every.Where(entry => entry.Held.Piece.Kind == PieceKinds.Fluid && StampParts.Within(entry.Held.Part, StampParts.Fluid)
+                && (entry.Held.Piece.Unit == water || entry.Held.Piece == FluidOperations.StackWaterPiece && stack?.GetValueOrDefault(entry.Cell).Body == water))
+            .SelectMany(entry => entry.Cell.Within((int)reach).CellsAlongZ().Where(near => entry.Cell.DistanceTo(near) <= reach))
+            .ToHashSet();
     }
 
     private static Dictionary<string, IReadOnlyDictionary<Column, int>> OverRooms(BuildSite site)

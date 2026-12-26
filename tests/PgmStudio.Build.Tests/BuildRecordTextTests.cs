@@ -57,14 +57,14 @@ public sealed class BuildRecordTextTests
     public async Task A_paint_step_reads_as_its_theme_and_band_and_a_route_as_its_ends_line_and_owned_courses()
     {
         var provenance = new WorldProvenance();
-        provenance.Paint([(0, 0)], 7, 7, "meadow", "surface rule scree");
+        provenance.Paint([(0, 0)], 7, 7, "meadow", "surface");
         var lane = new PieceId(PieceKinds.Stroke, "lane", 0);
         provenance.Stroke(lane, [(0, 0), (1, 0), (2, 0)]);
         provenance.Lay([(0, 0), (1, 0)], 7, 7, lane, StampParts.Paving);
 
         var text = BuildRecordText.Of("board", provenance, new DressingPlacement());
 
-        await Assert.That(text.Split('\n').Single(line => line.Contains("meadow"))).Contains("paint:meadow#0 surface rule scree");
+        await Assert.That(text.Split('\n').Single(line => line.Contains("meadow"))).Contains("paint:meadow#0 surface");
         await Assert.That(text).Contains("=== routes: 1 ===");
         var row = text.Split('\n').Last(line => line.Contains("lane"));
         await Assert.That(row).Contains("(0, 0)");

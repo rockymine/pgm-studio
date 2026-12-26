@@ -667,11 +667,12 @@ public sealed class TerrainThemeScopeTests
               "modifiers": [ { "id": "river", "op": "river", "mask": { "areas": [ { "type": "polyline", "vertices": [[0, 0], [8, 0]], "radius": 2 } ] } } ],
               {{DocumentedPaint}} }
             """);
-        var rules = TerrainThemeScope.RulesOf(layout)!;
+        var rules = TerrainThemeScope.RulesOf(layout);
 
         await Assert.That(rules.Count).IsEqualTo(3);
         await Assert.That(rules[0].Masks).IsEquivalentTo(new Mask[] { new DepthMask(1), new SlopeMask(Above: 40), new HeightMask(From: 70) });
-        await Assert.That((rules[1].Depth, rules[1].Held)).IsEqualTo((2, true));
+        await Assert.That(rules[1].Depth).IsEqualTo(2);
+        await Assert.That(rules[1].Masks.OfType<CellsMask>().Count()).IsEqualTo(1);
         await Assert.That(rules[2].Masks).Contains(new NoiseMask(8, 0.6, 2));
     }
 
@@ -692,7 +693,7 @@ public sealed class TerrainThemeScopeTests
     [Test]
     public async Task A_rule_held_to_a_place_lays_inside_its_area()
     {
-        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Reading.PlaceAreas.Of(HeldPlaces))![0]
+        var cells = TerrainThemeScope.RulesOf(SketchLayout.Parse(HeldLayout), PgmStudio.Build.Reading.PlaceAreas.Of(HeldPlaces))[0]
             .Masks.OfType<CellsMask>().Single().Cells;
 
         await Assert.That(cells.Contains((4, 4))).IsTrue();

@@ -1,11 +1,7 @@
 @namespace PgmStudio.Client.Features.Sketch
 @using System.Text.Json.Nodes
 
-@* The layout's paint rules as a list in the order a column meets them — the same row Terraform's modifiers are:
-   a name, then the order and the switch, shown on hover or when picked. Picking one opens it in the inspector;
-   the list itself edits only the order and the switch. *@
-
-<Section Title="Paint rules" Help="A column takes the first rule, top to bottom, whose mask its ground meets. A column no rule meets keeps its theme.">
+<Section Title="Paint rules" Help="Each rule lays its material where its mask holds, a lower one in the list over a higher one. Ground no rule meets keeps its theme.">
   <Actions>
     <Button Variant="icon" Icon="plus" Writes Title="Add a rule" OnClick="Add" />
   </Actions>
@@ -16,7 +12,7 @@
     }
     else
     {
-      <div class="region-tree" role="listbox" aria-label="Paint rules, in the order a column meets them">
+      <div class="region-tree" role="listbox" aria-label="Paint rules, a lower one over a higher one">
         @for (var index = 0; index < Rules.Count; index++)
         {
           var rule = Rules[index];
