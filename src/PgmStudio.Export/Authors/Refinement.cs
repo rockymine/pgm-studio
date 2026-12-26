@@ -68,7 +68,7 @@ public sealed record Refinement
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; init; }
 
     /// <summary>The paint rules, as <c>SketchLayout.paint</c> takes them, a later one over an earlier one.</summary>
-    [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? PaintRules { get; init; }
+    [JsonPropertyName("paint")] public List<PaintRuleJson>? PaintRules { get; init; }
 
     /// <summary>The map's chest loadouts by role, each a list of stacks or a library name.</summary>
     [JsonPropertyName("loadouts")] public JsonElement? Loadouts { get; init; }

@@ -41,11 +41,11 @@ public static class StylePaintFields
     }
 
     /// <summary>Whether a rule reads nothing outside its own house.</summary>
-    internal static bool OnItsHouse(SketchPaintRuleJson rule) =>
+    internal static bool OnItsHouse(PaintRuleJson rule) =>
         (rule.Masks ?? []).All(mask => mask is { Of: null, Side: null or MaskSides.At, Kind: not (MaskKinds.Slope or MaskKinds.Depth) });
 
     /// <summary>What a style's rule paints, in words.</summary>
-    public static string PaintsOf(SketchPaintRuleJson rule)
+    public static string PaintsOf(PaintRuleJson rule)
     {
         var masks = (rule.Masks ?? []).OfType<PaintMaskJson>().ToList();
         var parts = masks.Where(mask => !mask.Not).SelectMany(mask => mask.Parts ?? []).ToList();
@@ -57,14 +57,14 @@ public static class StylePaintFields
         return said;
     }
 
-    private static SketchLayout OnAHouse(IReadOnlyList<SketchPaintRuleJson> paint)
+    private static SketchLayout OnAHouse(IReadOnlyList<PaintRuleJson> paint)
     {
         var layout = SketchLayout.Parse($$$"""{"dressing":{"props":[{"id":"{{{House}}}","kind":"{{{PieceKinds.House}}}"}]}}""")!;
-        layout.Paint = [.. paint.Select(rule => Named(JsonSerializer.Deserialize<SketchPaintRuleJson>(JsonSerializer.Serialize(rule, Copying), Copying)!))];
+        layout.Paint = [.. paint.Select(rule => Named(JsonSerializer.Deserialize<PaintRuleJson>(JsonSerializer.Serialize(rule, Copying), Copying)!))];
         return layout;
     }
 
-    private static SketchPaintRuleJson Named(SketchPaintRuleJson rule)
+    private static PaintRuleJson Named(PaintRuleJson rule)
     {
         (rule.Outline, rule.Label, rule.KeepClear, rule.PatchFloor) = (null, null, false, null);
         foreach (var mask in (rule.Masks ?? []).OfType<PaintMaskJson>())
@@ -78,7 +78,7 @@ public static class StylePaintFields
             style => (style.Paint ?? []).SelectMany((rule, at) => (rule.Masks ?? []).Select((mask, index) => new FieldPlace<string?>(
                 $"paint[{at}].masks[{index}].{field.Split('.')[^1]}", mask is null ? null : read(mask), $"a mask of paint rule '{rule.Id}'"))));
 
-    private static FieldRow<HouseStyle> RefusedRule(string field, string noun, string wanted, Func<SketchPaintRuleJson, string?> read) =>
+    private static FieldRow<HouseStyle> RefusedRule(string field, string noun, string wanted, Func<PaintRuleJson, string?> read) =>
         new FieldRow<HouseStyle, string?>(Document, field, noun, RequestRules.Unreadable, Severity.Refusal, new TextThat(wanted, _ => false),
             style => (style.Paint ?? []).Select((rule, at) =>
                 new FieldPlace<string?>($"paint[{at}].{field.Split('.')[^1]}", read(rule), $"paint rule '{rule.Id}'")));

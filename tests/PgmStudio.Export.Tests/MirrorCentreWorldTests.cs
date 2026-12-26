@@ -186,7 +186,7 @@ public sealed class MirrorCentreWorldTests
             {
                 layout.Themes = new() { ["hay"] = JsonSerializer.Deserialize<JsonElement>(HayFloor) };
                 layout.MapTheme = "hay";
-                layout.Paint = [.. new[] { PumpkinShore, QuartzRoad }.Select(rule => JsonSerializer.Deserialize<SketchPaintRuleJson>(rule, SketchLayout.Json)!)];
+                layout.Paint = [.. new[] { PumpkinShore, QuartzRoad }.Select(rule => JsonSerializer.Deserialize<PaintRuleJson>(rule, SketchLayout.Json)!)];
                 var dressing = JsonNode.Parse(layout.Dressing!.Value.GetRawText())!;
                 foreach (var prop in new[] { Furniture, PumpkinPond }) dressing["props"]!.AsArray().Add(JsonNode.Parse(prop));
                 dressing["styles"]!["furniture"] = JsonNode.Parse(FurnitureStyle);

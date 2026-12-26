@@ -47,7 +47,7 @@ public static class PaintRuleReader
 
     /// <summary>The rules a house style states that are switched on, in order.</summary>
     /// <param name="paint">The style's rules, or null.</param>
-    public static IReadOnlyList<PaintRule> OfStyle(IReadOnlyList<SketchPaintRuleJson>? paint)
+    public static IReadOnlyList<PaintRule> OfStyle(IReadOnlyList<PaintRuleJson>? paint)
     {
         var rules = new List<PaintRule>();
         foreach (var rule in paint ?? [])

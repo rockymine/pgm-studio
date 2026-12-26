@@ -262,7 +262,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
     };
 
     /// <summary>The rules of a paint list, or null for none or an unreadable one.</summary>
-    public static IReadOnlyList<SketchPaintRuleJson>? PaintOf(string? json)
+    public static IReadOnlyList<PaintRuleJson>? PaintOf(string? json)
     {
         if (json is null) return null;
         try { return HouseStyleJson.Deserialize($$"""{"paint":{{json}}}""").Paint is { Count: > 0 } rules ? rules : null; }

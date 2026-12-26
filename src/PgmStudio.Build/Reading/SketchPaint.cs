@@ -5,7 +5,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Reading;
 
 /// <summary>A material laid over the top courses of the ground wherever every condition holds, except on a shape stating its own.</summary>
-public sealed class SketchPaintRuleJson
+public sealed class PaintRuleJson
 {
     /// <summary>What the list names the rule by, unique in the document.</summary>
     [JsonPropertyName("id")] public string Id { get; set; } = "";

@@ -604,7 +604,7 @@ public sealed record HouseStyle
 
     /// <summary>Paint rules on this house; a <c>height</c> mask counts courses up from its floor.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<SketchPaintRuleJson>? Paint { get; init; }
+    public IReadOnlyList<PaintRuleJson>? Paint { get; init; }
 
     /// <summary>The logs that run out past the corners where two storeys meet, or none.</summary>
     public BeamStyle Beams { get; init; } = new();
@@ -643,7 +643,7 @@ public sealed record HouseStyle
         return hash.ToHashCode();
     }
 
-    private static string? Stated(IReadOnlyList<SketchPaintRuleJson>? paint) => paint is null ? null : JsonSerializer.Serialize(paint);
+    private static string? Stated(IReadOnlyList<PaintRuleJson>? paint) => paint is null ? null : JsonSerializer.Serialize(paint);
 
     /// <summary>The shipped wool structure: a flat bedrock shell, a wool band at the fourth course, a light
     /// slit at the sixth, and a stained-glass-pane door. No posts and no footing — a shell's corners are wall
