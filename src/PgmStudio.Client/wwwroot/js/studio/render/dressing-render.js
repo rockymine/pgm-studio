@@ -137,10 +137,6 @@ function footprints(prop, image, mirrorPoint, styles) {
     const [ax, az] = mirror(...propAnchor(prop));
     return [disc(ax, az, propReach(prop, styles))];
   }
-  if (isRoute(prop) && !prop.outline) {
-    const ring = strokeRing(prop);
-    return [ring.length ? ring.slice(0, -1).map(([x, z]) => mirror(x, z)) : []];
-  }
   // A rectangle is stored as two opposite corners, so each wing is opened into four before being mirrored —
   // turning the corners is what makes a quarter-turn image swap a wing's width and depth, exactly as the
   // export does when it fans the same two points.

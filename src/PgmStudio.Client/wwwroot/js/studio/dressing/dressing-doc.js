@@ -22,7 +22,7 @@ export function defaultProp(kind, seed) {
     case "paint":
       return { kind, id: "", label: "path", radius: 2.5, material: { kind: "solid", id: 13, data: 0 } };
     case "fluid":
-      return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8 };
+      return { ...base, fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8 };
     case "flora":
       return { ...base, spec: { coverage: 0.45, scale: 12, octaves: 3, fernShare: 0.25, flowerShare: 0.18, flowerScale: 18, tallShare: 0, deadBushShare: 0, cactusShare: 0, lilyShare: 0, mushroomShare: 0, cropShare: 0, ripeness: 1 } };
     case "chest":
@@ -61,8 +61,7 @@ export const pieceOf = (prop, styles = {}) =>
 /** Whether a piece or a kind is drawn along a line: a painted line or a channel. */
 export const isRoute = (propOrKind) => {
   const prop = typeof propOrKind === "string" ? { kind: propOrKind } : propOrKind;
-  if (prop?.kind === "paint") return !prop.outline || prop.outline.type === "polyline";
-  return prop?.kind === "fluid" && prop.shape !== "pool" && prop.shape !== "basin";
+  return (prop?.kind === "paint" || prop?.kind === "fluid") && (!prop.outline || prop.outline.type === "polyline");
 };
 
 /** The open ring round the ground a prop's `outline` covers, empty where it draws none. */
@@ -80,15 +79,11 @@ export function outlineRing(prop) {
 /** The points of a line, or the vertices of a point or polygon; null for every other prop. */
 export function drawnPoints(prop) {
   if (!prop || isMarker(prop) || isRect(prop)) return null;
-  if (isRoute(prop) && prop.kind !== "paint") return prop.points ?? null;
   return ["point", "polygon", "polyline"].includes(prop.outline?.type) ? prop.outline.vertices ?? null : null;
 }
 
 /** The patch that gives a prop `points`, `was` the index each had before, or -1. */
-export function withDrawnPoints(prop, points, was = (at) => at) {
-  if (isRoute(prop) && prop.kind !== "paint") return { points };
-  return { outline: withVertices(prop.outline, points, was) };
-}
+export const withDrawnPoints = (prop, points, was = (at) => at) => ({ outline: withVertices(prop.outline, points, was) });
 
 /** Whether a prop rests on the storey `layer` names. A prop naming no layer rests on the top surface and a
  *  board with no active layer is flat, so either reads as on every storey. */
@@ -243,8 +238,7 @@ export function translateProp(prop, dx, dz) {
       return corners ? withCorners(wing, corners.map(shift)) : wing;
     }) };
   }
-  if (prop.outline || !isRoute(prop)) return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
-  return { ...prop, points: (prop.points ?? []).map(shift) };
+  return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
 }
 
 const asPiece = (rule) => ({ ...rule, kind: "paint" });

@@ -282,7 +282,7 @@ public sealed class FluidFormCardsEndpoint : EndpointWithoutRequest<List<PropOpt
 
     public override Task HandleAsync(CancellationToken ct)
         => Send.OkAsync([.. DressingPreview.FluidFormCards(
-            new FluidProp { Radius = 3, Depth = 2, Seed = 5 }, SeedFolder.Meadow)], ct);
+            new FluidProp { Depth = 2, Seed = 5 }, SeedFolder.Meadow)], ct);
 }
 
 /// <summary>GET /api/terrain/boulder-forms — the four rock shapes, each an actual rock.</summary>

@@ -65,6 +65,20 @@ public sealed class SketchPropEndpointsTests
         await Assert.That(ids).IsEquivalentTo(new[] { "tree-1", "boulder-1", "tree-2" });
     }
 
+    [Test]
+    public async Task A_channel_states_how_wide_it_is_and_a_pool_need_not_state_its_shallows()
+    {
+        using var client = await BoardAsync();
+        double[][] line = [[0, 0], [9, 0]], ring = [[0, 0], [9, 0], [9, 9]];
+
+        var narrow = await client.PostAsJsonAsync(Props, new { kind = "fluid", seed = 1, outline = new { type = "polyline", vertices = line } });
+        await Assert.That(narrow.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(await narrow.Content.ReadAsStringAsync()).Contains("outline.radius");
+
+        await AddAsync(client, new { kind = "fluid", seed = 1, outline = new { type = "polyline", vertices = line, radius = 3, ends = "round" } });
+        await AddAsync(client, new { kind = "fluid", seed = 1, shape = "pool", outline = new { type = "polygon", vertices = ring } });
+    }
+
     /// <summary>An edit keeps the placement's position in the pass's order, and a removal takes only the one
     /// addressed.</summary>
     [Test]

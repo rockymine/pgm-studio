@@ -379,6 +379,16 @@ public partial class SketchDressingInspector
         return RefreshPreview();
     }
 
+    private double LineRadius => (prop?[PropFields.Outline]?[PropFields.Radius] ?? prop?[PropFields.Radius])?.GetValue<double>() ?? 3;
+
+    private Task DraftLineRadius(double radius)
+    {
+        if (prop?[PropFields.Outline] is not JsonObject line) return Draft(PropFields.Radius, JsonValue.Create(radius));
+        line[PropFields.Radius] = radius;
+        drafted.Add(PropFields.Outline);
+        return RefreshPreview();
+    }
+
     /// <summary><see cref="Draft"/> for a field of the flora spec.</summary>
     private Task DraftSpec(string field, JsonNode? value)
     {
@@ -555,6 +565,12 @@ public static class BoulderFields
 public static class PropFields
 {
     public const string Radius = "radius";
+    public const string Outline = "outline";
+    /// <summary>What a fluid is: a channel, a pool or a basin.</summary>
+    public const string Shape = "shape";
+    public const string Channel = "channel";
+    public const string Pool = "pool";
+    public const string Shallows = "shallows";
     /// <summary>Which wall a building's door is cut through — <c>null</c> lets it pick a long side.</summary>
     public const string Front = "front";
     /// <summary>The recipe a placement names.</summary>

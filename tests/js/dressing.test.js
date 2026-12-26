@@ -48,12 +48,12 @@ test("markers are points and the rest are areas", () => {
   assert.ok(isMarker("tree") && isMarker({ kind: "boulder" }));
   assert.ok(!isMarker("paint") && !isMarker({ kind: "flora" }));
   assert.deepEqual(propAnchor({ kind: "tree", x: 4, z: 9 }), [4, 9]);
-  assert.deepEqual(propAnchor({ kind: "fluid", points: [[0, 0], [10, 20]] }), [5, 10]);
+  assert.deepEqual(propAnchor({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 0], [10, 20]], radius: 3 } }), [5, 10]);
 });
 
 test("moving an area moves every point, so a drag keeps its shape", () => {
-  const moved = translateProp({ kind: "fluid", points: [[0, 0], [10, 4]] }, 3, -2);
-  assert.deepEqual(moved.points, [[3, -2], [13, 2]]);
+  const moved = translateProp({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 0], [10, 4]], radius: 3 } }, 3, -2);
+  assert.deepEqual(moved.outline, { type: "polyline", vertices: [[3, -2], [13, 2]], radius: 3 });
   assert.deepEqual(translateProp({ kind: "tree", x: 1, z: 1 }, 2, 2), { kind: "tree", x: 3, z: 3 });
 });
 
@@ -121,9 +121,11 @@ test("a fluid channel is dragged as an open line, the same way a path is", () =>
   drag(tools, "dress:fluid", [[0, 0], [6, 3], [12, 2], [20, 6]]);
   assert.equal(doc.props.length, 1);
   assert.equal(doc.props[0].kind, "fluid");
-  assert.ok(doc.props[0].points.length >= 2);
-  assert.deepEqual(doc.props[0].points[0], [0, 0]);
-  assert.deepEqual(doc.props[0].points.at(-1), [20, 6]);
+  const { type, vertices, radius } = doc.props[0].outline;
+  assert.deepEqual([type, radius, doc.props[0].radius], ["polyline", 3, undefined]);
+  assert.ok(vertices.length >= 2);
+  assert.deepEqual(vertices[0], [0, 0]);
+  assert.deepEqual(vertices.at(-1), [20, 6]);
 });
 
 test("a route keeps its direction; an area is simplified as an outline", () => {
@@ -160,10 +162,11 @@ test("editing the selection carries into the next one placed", () => {
   // The whole point of the tool having settings: widen one channel and the next is already that wide.
   const { doc, tools } = controller();
   drag(tools, "dress:fluid", [[0, 0], [10, 0], [20, 0]]);
-  tools.updateSelected({ radius: 6, depth: 4 });
+  tools.updateSelected({ outline: { ...doc.props[0].outline, radius: 6 }, depth: 4 });
 
   drag(tools, "dress:fluid", [[0, 40], [10, 40], [20, 40]]);
-  assert.equal(doc.props[1].radius, 6);
+  assert.equal(doc.props[1].outline.radius, 6);
+  assert.deepEqual(doc.props[1].outline.vertices[0], [0, 40]);
   assert.equal(doc.props[1].depth, 4);
 });
 
