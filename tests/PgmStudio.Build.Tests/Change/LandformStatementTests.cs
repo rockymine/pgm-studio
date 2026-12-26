@@ -18,7 +18,6 @@ public sealed class LandformStatementTests
     private static double Apart(ReliefField one, ReliefField other) =>
         one.Heights.Zip(other.Heights, (mine, theirs) => Math.Abs(mine - theirs)).Max();
 
-    // A range of buttes on a mound: each a flat top, a short cliff and a talus, its edge roughened.
     private static (ReliefField Words, ReliefField Written) Range(double apron)
     {
         var (words, written) = (Ground(6), Ground(6));
