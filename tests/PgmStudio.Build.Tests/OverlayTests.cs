@@ -76,7 +76,7 @@ public sealed class OverlayTests
     public async Task The_first_entry_whose_masks_hold_is_laid_and_none_after_it()
     {
         var world = Ground(Blocks.Sand);
-        var grass = new CoverEntry([new BlockMask([(Blocks.Grass, null)], Below: true)], _ => [Blocks.LilyPad]);
+        var grass = new CoverEntry([new BlockMask([(Blocks.Grass, null)], Side: MaskSides.Below)], _ => [Blocks.LilyPad]);
         Lay(world, Writes.Yield, grass, Stack(1) with { Carried = [new BlockMask([(Blocks.Stone, null)])] }, Stack(1));
 
         await Assert.That(At(world, Top)).IsEqualTo(Blocks.Air).Because("the second entry is the one laid and its course finds no stone");

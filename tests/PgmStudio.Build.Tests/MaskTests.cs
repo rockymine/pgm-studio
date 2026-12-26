@@ -46,9 +46,10 @@ public sealed class MaskTests
     public async Task A_block_mask_reads_the_block_it_is_told_to_and_its_data_where_stated()
     {
         await Assert.That(new BlockMask([(Blocks.Stone, 0)]).Holds(At())).IsTrue();
-        await Assert.That(new BlockMask([(Blocks.Stone, 0)], Below: true).Holds(At())).IsFalse();
-        await Assert.That(new BlockMask([(Blocks.Dirt, 2)], Below: true).Holds(At(below: Blocks.Dirt, data: 1))).IsFalse();
-        await Assert.That(new BlockMask([(Blocks.Dirt, null)], Below: true).Holds(At(below: Blocks.Dirt, data: 1))).IsTrue();
+        await Assert.That(new BlockMask([(Blocks.Stone, 0)], Side: MaskSides.Below).Holds(At())).IsFalse();
+        await Assert.That(new BlockMask([(Blocks.Dirt, 2)], Side: MaskSides.Below).Holds(At(below: Blocks.Dirt, data: 1))).IsFalse();
+        await Assert.That(new BlockMask([(Blocks.Dirt, null)], Side: MaskSides.Below).Holds(At(below: Blocks.Dirt, data: 1))).IsTrue();
+        await Assert.That(new BlockMask([(Blocks.StationaryWater, 0)], Side: MaskSides.Below).Holds(At(below: Blocks.StationaryWater, data: 3))).IsFalse();
     }
 
     [Test]
@@ -118,7 +119,7 @@ public sealed class MaskTests
         var world = new VoxelWorld();
         world.SetBlock(10, 10, 10, Blocks.Obsidian);
         bool Finds(string side, double within, int x, int y, int z) =>
-            new NearMask([(Blocks.Obsidian, null)], Side: side, Within: within).Holds(In(world, x, y, z));
+            new BlockMask([(Blocks.Obsidian, null)], Side: side, Within: within).Holds(In(world, x, y, z));
 
         await Assert.That(Finds(MaskSides.At, 1, 10, 10, 10)).IsTrue();
         await Assert.That(new[] { 10, 9, 8, 7, 11 }.Select(y => Finds(MaskSides.Above, 2, 10, y, 10))).IsEquivalentTo([false, true, true, false, false], CollectionOrdering.Matching);
@@ -130,7 +131,7 @@ public sealed class MaskTests
         await Assert.That(Finds(MaskSides.Around, 2, 12, 10, 12)).IsFalse();
         await Assert.That(Finds(MaskSides.Around, 2, 11, 11, 11)).IsTrue();
         await Assert.That(Finds(MaskSides.Around, 3, 11, 12, 12)).IsTrue();
-        await Assert.That(new NearMask([(Blocks.Obsidian, null)], Side: MaskSides.Around, Within: 2, Not: true).Holds(In(world, 12, 10, 12))).IsTrue();
+        await Assert.That(new BlockMask([(Blocks.Obsidian, null)], Side: MaskSides.Around, Within: 2, Not: true).Holds(In(world, 12, 10, 12))).IsTrue();
     }
 
     [Test]
@@ -144,7 +145,7 @@ public sealed class MaskTests
                 else world.SetBlock(x, y, 0, Blocks.Stone);
         List<(int X, int Y)> Found(string side) =>
             [.. from x in Enumerable.Range(0, 9) from y in Enumerable.Range(1, 12)
-                where BlockRead.Of(world, x, y, 0).Id == Blocks.Stone && new NearMask([], "adit", side).Holds(In(world, x, y, 0, cave))
+                where BlockRead.Of(world, x, y, 0).Id == Blocks.Stone && new BlockMask([], "adit", side).Holds(In(world, x, y, 0, cave))
                 select (x, y)];
 
         await Assert.That(Found(MaskSides.Above)).IsEquivalentTo([(3, 4), (4, 4), (5, 4)]);
@@ -158,7 +159,7 @@ public sealed class MaskTests
     {
         var world = new VoxelWorld();
         world.SetBlock(0, 5, 0, Blocks.Gravel);
-        var beside = new NearMask([(Blocks.Gravel, null)], Side: MaskSides.Beside);
+        var beside = new BlockMask([(Blocks.Gravel, null)], Side: MaskSides.Beside);
         var read = beside.Read(In(world, 0, 5, 0).Around!);
         await Assert.That(read.Holds(In(world, 1, 5, 0))).IsTrue();
         await Assert.That(read.Holds(In(world, 2, 5, 0))).IsFalse();

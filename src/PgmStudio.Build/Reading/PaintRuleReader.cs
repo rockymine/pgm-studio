@@ -58,7 +58,7 @@ public static class PaintRuleReader
             case MaskKinds.Height: return new HeightMask(from, to);
             case MaskKinds.Slope: return new SlopeMask(from, to);
             case MaskKinds.Blocks:
-                return new NearMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
+                return new BlockMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
                     mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not);
             case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? 100, mask.Warp ?? 0, rise).At, mask.From, mask.To);
             case MaskKinds.Voronoi: return new FieldMask(new VoronoiField(seed, cellSize, rise).At, mask.From, mask.To);

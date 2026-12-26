@@ -5,6 +5,7 @@ using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using Palette = PgmStudio.Minecraft.Palette.Blocks;
 
 namespace PgmStudio.Build.Paint;
 
@@ -100,43 +101,40 @@ public sealed record CellsMask(IReadOnlySet<Column> Cells) : Mask
     public override bool Holds(in MaskPosition position) => Cells.Contains(position.Cell);
 }
 
-/// <summary>The blocks standing at a position or under it.</summary>
-/// <param name="Blocks">The blocks that pass; one without data passes in every variant.</param>
-/// <param name="Below">Whether the block under the position is asked.</param>
-/// <param name="Not">Whether every other block passes instead.</param>
-public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, bool Below = false, bool Not = false) : Mask
-{
-    /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position)
-    {
-        var (id, data) = Below ? position.Below : position.There;
-        for (var index = 0; index < Blocks.Count; index++)
-            if (Blocks[index].Id == id && (Blocks[index].Data ?? data) == data) return !Not;
-        return Not;
-    }
-}
-
 /// <summary>Blocks by what stands at them or near them.</summary>
 /// <param name="Blocks">The blocks that are looked for, none for any.</param>
 /// <param name="Of">The id whose blocks alone are looked for, or null.</param>
 /// <param name="Side">Where the block stands, seen from the position.</param>
 /// <param name="Within">The farthest it stands, measured between middles.</param>
 /// <param name="Not">Whether the positions without such a block pass instead.</param>
-public sealed record NearMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, string Side = MaskSides.At, double Within = 1, bool Not = false) : Mask
+public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, string Side = MaskSides.At, double Within = 1, bool Not = false) : Mask
 {
     /// <inheritdoc/>
-    public override bool Holds(in MaskPosition position) => Read(position.Around!).Holds(in position);
+    public override bool Holds(in MaskPosition position) => this switch
+    {
+        { Of: null, Side: MaskSides.At } => IsWanted(position.There.Id, position.There.Data) != Not,
+        { Of: null, Side: MaskSides.Below, Within: 1 } => IsWanted(position.Below.Id, position.Below.Data) != Not,
+        _ => Read(position.Around!).Holds(in position),
+    };
 
     /// <inheritdoc/>
     public override Mask Read(MaskSurroundings around)
     {
+        if (this is { Of: null, Side: MaskSides.At } or { Of: null, Side: MaskSides.Below, Within: 1 }) return this;
         var places = Of is { } id ? around.PlacesOf?.Invoke(id) ?? new Dictionary<Column, CourseSet>() : null;
         bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
-            && (Blocks.Count == 0 && Of is not null || Blocks.Any(wanted => wanted.Id == block.Id && (wanted.Data is null || wanted.Data == Minecraft.Palette.Blocks.KindOf(block.Id, block.Data))));
+            && (Blocks.Count == 0 && Of is not null || IsWanted(block.Id, block.Data));
         return new Looked(this, Found, places, []);
     }
 
-    private sealed record Looked(NearMask Stated, Func<BlockRead, bool> Found, IReadOnlyDictionary<Column, CourseSet>? Places, Dictionary<Column, (CourseSet Found, CourseSet? Near)> Seen) : Mask
+    private bool IsWanted(int id, int data)
+    {
+        for (var index = 0; index < Blocks.Count; index++)
+            if (Blocks[index].Id == id && (Blocks[index].Data is not { } kind || kind == (Palette.HasKinds(id) ? Palette.KindOf(id, data) : data))) return true;
+        return false;
+    }
+
+    private sealed record Looked(BlockMask Stated, Func<BlockRead, bool> Found, IReadOnlyDictionary<Column, CourseSet>? Places, Dictionary<Column, (CourseSet Found, CourseSet? Near)> Seen) : Mask
     {
         public override bool Holds(in MaskPosition position)
         {

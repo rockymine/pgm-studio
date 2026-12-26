@@ -12,13 +12,13 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     public bool Outlined { get; init; }
 
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
-    public bool Beside => Masks.Any(mask => mask is NearMask { Not: false, Side: not MaskSides.At }) && !Masks.Any(mask => mask is DepthMask);
+    public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not MaskSides.At }) && !Masks.Any(mask => mask is DepthMask);
 
     /// <summary>How many courses under the top it may reach.</summary>
     public int Depth => Beside ? int.MaxValue : Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(1).Min();
 
     /// <summary>Whether a mask looks for blocks the map has only once its caves and its water stand.</summary>
-    public bool LooksRound => Masks.Any(mask => mask is NearMask);
+    public bool LooksRound => Masks.Any(mask => mask is BlockMask);
 
     /// <summary>The fewest connected columns the rule lays on; a smaller patch of it stays unpainted.</summary>
     public int PatchFloor { get; init; }
