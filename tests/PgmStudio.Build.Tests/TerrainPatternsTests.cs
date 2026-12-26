@@ -57,7 +57,7 @@ public sealed class TerrainPatternsTests
     public async Task Noise_resolves_to_one_of_its_stops_and_is_deterministic()
     {
         var stops = new TerrainMaterial[] { new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3) };
-        var noise = new NoiseMaterial(42u, 8, 4, stops);
+        var noise = new PlainStops(42u, 8, 4, stops);
         var ids = new HashSet<int>();
         for (var x = 0; x < 40; x++)
         for (var z = 0; z < 40; z++)
@@ -73,7 +73,7 @@ public sealed class TerrainPatternsTests
     [Test]
     public async Task Single_stop_noise_is_that_stop_everywhere()
     {
-        var noise = new NoiseMaterial(1u, 8, 1, [new SolidMaterial(7)]);
+        var noise = new PlainStops(1u, 8, 1, [new SolidMaterial(7)]);
         await Assert.That(noise.Resolve(At(3, 9))).IsEqualTo((7, 0));
         await Assert.That(noise.Resolve(At(31, 4))).IsEqualTo((7, 0));
     }
@@ -86,7 +86,7 @@ public sealed class TerrainPatternsTests
         // The band that sits on the boundary IS the pattern's structure: cells are read off the line between
         // them, so a line that comes apart into fragments is not a grid, it is speckle. A single-threshold
         // rim does exactly that at a one-block width.
-        var vor = new VoronoiMaterial(7u, 10, [Band(50, 1), Band(1, 1)]);
+        var vor = new VoronoiBands(7u, 10, [Band(50, 1), Band(1, 1)]);
         const int size = 80;
         var grid = new bool[size, size];
         for (var x = 0; x < size; x++)
@@ -105,7 +105,7 @@ public sealed class TerrainPatternsTests
     {
         // The ramp claim: bands are concentric, so only neighbours share a boundary. If the grid line ever
         // touched the middle the pattern would not be a ramp at all, it would be patches with an outline.
-        var vor = new VoronoiMaterial(11u, 12, [Band(50, 1), Band(51, 2), Band(52, 1)]);
+        var vor = new VoronoiBands(11u, 12, [Band(50, 1), Band(51, 2), Band(52, 1)]);
         const int size = 96;
         var id = new int[size, size];
         for (var x = 0; x < size; x++)
@@ -132,7 +132,7 @@ public sealed class TerrainPatternsTests
         // so the claim is measured as a share, which is what the difference actually looks like.
         static double MiddleShare(int cellSize)
         {
-            var vor = new VoronoiMaterial(5u, cellSize, [Band(50, 1), Band(51, 2), Band(52, 1)]);
+            var vor = new VoronoiBands(5u, cellSize, [Band(50, 1), Band(51, 2), Band(52, 1)]);
             int middle = 0, total = 0;
             for (var x = 0; x < 120; x++)
             for (var z = 0; z < 120; z++)
@@ -152,8 +152,8 @@ public sealed class TerrainPatternsTests
     [Test]
     public async Task A_one_band_voronoi_is_a_flat_fill_and_the_ramp_is_deterministic()
     {
-        var flat = new VoronoiMaterial(2u, 7, [Band(9, 1)]);
-        var ramp = new VoronoiMaterial(2u, 7, [Band(50, 1), Band(9, 1)]);
+        var flat = new VoronoiBands(2u, 7, [Band(9, 1)]);
+        var ramp = new VoronoiBands(2u, 7, [Band(50, 1), Band(9, 1)]);
         for (var x = 0; x < 30; x++)
         for (var z = 0; z < 30; z++)
         {
@@ -169,7 +169,7 @@ public sealed class TerrainPatternsTests
     {
         // The fabric read, and the thing that separates it from a voronoi: no band ordering, so every material
         // can border every other. Deterministic, like everything else here.
-        var cell = new CellMaterial(3u, 8, Jitter: 50, Warp: 3,
+        var cell = new CellPalette(3u, 8, Jitter: 50, Warp: 3,
             [new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3)]);
         var seen = new HashSet<Column>();
         var ids = new HashSet<int>();
@@ -190,8 +190,8 @@ public sealed class TerrainPatternsTests
     public async Task Cell_warp_is_what_bends_the_boundaries_off_the_voronoi_diagram()
     {
         // Warp 0 is the plain diagram; any warp displaces the lookup, so the same seed paints a different map.
-        var straight = new CellMaterial(3u, 8, Jitter: 50, Warp: 0, [new SolidMaterial(1), new SolidMaterial(2)]);
-        var wobbly = new CellMaterial(3u, 8, Jitter: 50, Warp: 4, [new SolidMaterial(1), new SolidMaterial(2)]);
+        var straight = new CellPalette(3u, 8, Jitter: 50, Warp: 0, [new SolidMaterial(1), new SolidMaterial(2)]);
+        var wobbly = new CellPalette(3u, 8, Jitter: 50, Warp: 4, [new SolidMaterial(1), new SolidMaterial(2)]);
         var moved = 0;
         for (var x = 0; x < 60; x++)
         for (var z = 0; z < 60; z++)
@@ -204,7 +204,7 @@ public sealed class TerrainPatternsTests
     {
         // The knob's far end, which is what says it is a knob: with no jitter every site sits in the middle of
         // its grid square, so the regions are the squares and every block of one takes the same material.
-        var cell = new CellMaterial(4u, 8, Jitter: 0, Warp: 0,
+        var cell = new CellPalette(4u, 8, Jitter: 0, Warp: 0,
             [new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3)]);
         for (var gx = 0; gx < 4; gx++)
         for (var gz = 0; gz < 4; gz++)
@@ -228,7 +228,7 @@ public sealed class TerrainPatternsTests
                                    new SolidMaterial(4), new SolidMaterial(5)];
         foreach (var octaves in new[] { 1, 3, 5 })
         {
-            var field = new NoiseMaterial(1u, 16, octaves, stops);
+            var field = new PlainStops(1u, 16, octaves, stops);
             var counts = new int[6];
             for (var x = 0; x < 120; x++)
             for (var z = 0; z < 120; z++)
@@ -250,7 +250,7 @@ public sealed class TerrainPatternsTests
         // ramp was not banding anything.
         TerrainMaterial[] stops = [new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3), new SolidMaterial(4)];
         foreach (TerrainMaterial pattern in new TerrainMaterial[]
-                 { new NoiseMaterial(2u, 14, 3, stops), new TurbulenceMaterial(2u, 14, 3, stops), new ElectricMaterial(2u, 14, 3, stops) })
+                 { new PlainStops(2u, 14, 3, stops), new TurbulenceStops(2u, 14, 3, stops), new ElectricStops(2u, 14, 3, stops) })
         {
             int adjacent = 0, skipped = 0;
             for (var x = 0; x < 100; x++)
@@ -275,9 +275,9 @@ public sealed class TerrainPatternsTests
         // Same seed, same scale, same stops — three different pictures, which is the only reason they are three
         // kinds. And a turbulence never equals an electric that happens to carry identical numbers.
         TerrainMaterial[] stops = [new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3)];
-        var plain = new NoiseMaterial(9u, 12, 3, stops);
-        var billow = new TurbulenceMaterial(9u, 12, 3, stops);
-        var ridge = new ElectricMaterial(9u, 12, 3, stops);
+        var plain = new PlainStops(9u, 12, 3, stops);
+        var billow = new TurbulenceStops(9u, 12, 3, stops);
+        var ridge = new ElectricStops(9u, 12, 3, stops);
         int fromPlain = 0, fromBillow = 0;
         for (var x = 0; x < 80; x++)
         for (var z = 0; z < 80; z++)
@@ -299,11 +299,11 @@ public sealed class TerrainPatternsTests
     public async Task A_flat_pattern_answers_a_whole_column_at_once_and_a_risen_one_does_not()
     {
         TerrainMaterial[] palette = [new SolidMaterial(1), new SolidMaterial(2), new SolidMaterial(3)];
-        var flatCell = new CellMaterial(4u, 8, 60, 3, palette);
+        var flatCell = new CellPalette(4u, 8, 60, 3, palette);
         var risenCell = flatCell with { Rise = 4 };
-        var flatField = new NoiseMaterial(4u, 12, 3, palette);
+        var flatField = new PlainStops(4u, 12, 3, palette);
         var risenField = flatField with { Rise = 4 };
-        var flatVoronoi = new VoronoiMaterial(4u, 8, [Band(155, 1), Band(3, 2), Band(1, 1)]);
+        var flatVoronoi = new VoronoiBands(4u, 8, [Band(155, 1), Band(3, 2), Band(1, 1)]);
         var risenVoronoi = flatVoronoi with { Rise = 4 };
 
         // How many of a column's twenty courses differ from its top one.
@@ -338,7 +338,7 @@ public sealed class TerrainPatternsTests
         foreach (var octaves in (int[])[1, 5])
         {
             var counts = new int[4];
-            var field = new NoiseMaterial(7u, 16, octaves, stops, Rise: 5);
+            var field = new PlainStops(7u, 16, octaves, stops, Rise: 5);
             for (var x = 0; x < 60; x++)
             for (var y = 0; y < 20; y++)
             for (var z = 0; z < 60; z++)
@@ -355,7 +355,7 @@ public sealed class TerrainPatternsTests
     public async Task A_risen_voronoi_still_draws_a_grid_on_the_slice_it_is_cut_at()
     {
         const int size = 90;
-        var voronoi = new VoronoiMaterial(3u, 12, [Band(155, 1), Band(1, 1)], Rise: 6);
+        var voronoi = new VoronoiBands(3u, 12, [Band(155, 1), Band(1, 1)], Rise: 6);
         foreach (var y in (int[])[0, 7])
         {
             var grid = new bool[size, size];
@@ -375,10 +375,10 @@ public sealed class TerrainPatternsTests
     {
         // The rise changes what a theme paints, so it has to change what a theme *is* — otherwise a cached
         // preview or a deduplicated style would answer for the wrong one.
-        var flat = new VoronoiMaterial(1u, 8, [Band(1, 1), Band(2, 1)]);
+        var flat = new VoronoiBands(1u, 8, [Band(1, 1), Band(2, 1)]);
         await Assert.That(flat.Equals(flat with { Rise = 4 })).IsFalse();
-        await Assert.That(new NoiseMaterial(1u, 8, 2, [new SolidMaterial(1)])
-            .Equals(new NoiseMaterial(1u, 8, 2, [new SolidMaterial(1)], Rise: 3))).IsFalse();
+        await Assert.That(new PlainStops(1u, 8, 2, [new SolidMaterial(1)])
+            .Equals(new PlainStops(1u, 8, 2, [new SolidMaterial(1)], Rise: 3))).IsFalse();
     }
 
     /// <summary>A block at a real height, which is what every writer passes and what a risen pattern reads.</summary>
@@ -465,8 +465,8 @@ public sealed class TerrainPatternsTests
         // The theme JSON is a hand-editable leaf, so a pattern whose entry list is simply absent is a thing an
         // author can write — and a preview or an export that reads one must answer, not fall over.
         var context = new BucketContext(3, 4, 5, TerrainBucket.Surface, DepthFromTop: 0);
-        await Assert.That(new VoronoiMaterial(1, 8, null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
-        await Assert.That(new NoiseMaterial(1, 16, 3, null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
+        await Assert.That(new VoronoiBands(1, 8, null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
+        await Assert.That(new PlainStops(1, 16, 3, null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
         await Assert.That(new WallRunMaterial(null!).Resolve(in context)).IsEqualTo((Blocks.Stone, 0));
     }
 
@@ -829,7 +829,7 @@ public sealed class TerrainPatternsTests
     {
         Surface = TerrainTheme.Default.Surface with
         {
-            Material = new CellMaterial(7, 3, 40, 2, [
+            Material = new CellPalette(7, 3, 40, 2, [
                 new SolidMaterial(Blocks.Wool, 0), new SolidMaterial(Blocks.Wool, 4),
                 new SolidMaterial(Blocks.Wool, 5), new SolidMaterial(Blocks.Wool, 14)]),
         },

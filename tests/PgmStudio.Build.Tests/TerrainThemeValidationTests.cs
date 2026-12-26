@@ -16,7 +16,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_band_carrying_no_material_is_named_where_it_sits()
     {
-        var voronoi = new VoronoiMaterial(1, 7,
+        var voronoi = new VoronoiBands(1, 7,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1), default], Rise: 3);
 
         var findings = TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = voronoi });
@@ -40,7 +40,7 @@ public sealed class TerrainThemeValidationTests
 
         // Nested: the checker's odd side is a voronoi whose second band is empty.
         var nested = new CheckerMaterial(4, new SolidMaterial(Blocks.Stone),
-            new VoronoiMaterial(1, 7, [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1), default], Rise: 3));
+            new VoronoiBands(1, 7, [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1), default], Rise: 3));
         await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = nested })
             .Single().Field).IsEqualTo("fill.odd.bands[1]");
     }
@@ -50,7 +50,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_pattern_that_carries_every_material_is_silent()
     {
-        var voronoi = new VoronoiMaterial(1, 7,
+        var voronoi = new VoronoiBands(1, 7,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
              new VoronoiBand(new SolidMaterial(Blocks.Cobblestone), 2)], Rise: 3);
         await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = voronoi })).IsEmpty();
@@ -70,8 +70,8 @@ public sealed class TerrainThemeValidationTests
 
         foreach (var period in (int[])[TerrainThemeRules.BrushFloor, 6, 19])
         {
-            await Assert.That(Brushed(new CellMaterial(1, period, 40, 2, stops, Rise: 3))).IsEmpty();
-            await Assert.That(Brushed(new NoiseMaterial(1, period, 3, stops, Rise: 3))).IsEmpty();
+            await Assert.That(Brushed(new CellPalette(1, period, 40, 2, stops, Rise: 3))).IsEmpty();
+            await Assert.That(Brushed(new PlainStops(1, period, 3, stops, Rise: 3))).IsEmpty();
         }
     }
 
@@ -84,11 +84,11 @@ public sealed class TerrainThemeValidationTests
         TerrainMaterial[] stops = [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)];
         (TerrainMaterial Material, string Field)[] cases =
         [
-            (new CellMaterial(1, 1, 40, 2, stops, Rise: 3), "cellSize"),
-            (new VoronoiMaterial(1, 1, [new VoronoiBand(stops[0], 1), new VoronoiBand(stops[1], 2)], Rise: 3), "cellSize"),
-            (new NoiseMaterial(1, 1, 3, stops, Rise: 3), "scale"),
-            (new TurbulenceMaterial(1, 1, 3, stops, Rise: 3), "scale"),
-            (new ElectricMaterial(1, 1, 3, stops, Rise: 3), "scale"),
+            (new CellPalette(1, 1, 40, 2, stops, Rise: 3), "cellSize"),
+            (new VoronoiBands(1, 1, [new VoronoiBand(stops[0], 1), new VoronoiBand(stops[1], 2)], Rise: 3), "cellSize"),
+            (new PlainStops(1, 1, 3, stops, Rise: 3), "scale"),
+            (new TurbulenceStops(1, 1, 3, stops, Rise: 3), "scale"),
+            (new ElectricStops(1, 1, 3, stops, Rise: 3), "scale"),
         ];
 
         foreach (var (material, field) in cases)
@@ -105,9 +105,9 @@ public sealed class TerrainThemeValidationTests
     public async Task A_fine_field_nested_under_a_coarse_pattern_is_still_named()
     {
         TerrainMaterial[] stops = [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)];
-        var nested = new VoronoiMaterial(1, 8,
+        var nested = new VoronoiBands(1, 8,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
-             new VoronoiBand(new NoiseMaterial(2, 1, 3, stops, Rise: 3), 2)], Rise: 3);
+             new VoronoiBand(new PlainStops(2, 1, 3, stops, Rise: 3), 2)], Rise: 3);
 
         var finding = Brushed(nested).Single();
         await Assert.That(finding.Rule).IsEqualTo(TerrainThemeRules.BrushTooFine);
@@ -146,7 +146,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_flat_field_in_the_wall_is_named()
     {
-        var flat = new NoiseMaterial(1, 8, 2,
+        var flat = new PlainStops(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
         var finding = TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = flat }).Single();
 
@@ -158,7 +158,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_field_carrying_a_rise_is_silent()
     {
-        var risen = new NoiseMaterial(1, 8, 2,
+        var risen = new PlainStops(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)], Rise: 8);
         await Assert.That(TerrainThemeValidation.Check(TerrainTheme.Default with { Wall = risen })).IsEmpty();
     }
@@ -169,7 +169,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_disabled_wall_is_not_asked()
     {
-        var flat = new NoiseMaterial(1, 8, 2,
+        var flat = new PlainStops(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
         await Assert.That(TerrainThemeValidation
             .Check(TerrainTheme.Default with { Wall = flat, WallEnabled = false })).IsEmpty();
@@ -180,7 +180,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_flat_field_in_the_fill_is_named()
     {
-        var flat = new VoronoiMaterial(1, 9,
+        var flat = new VoronoiBands(1, 9,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
              new VoronoiBand(new SolidMaterial(Blocks.Cobblestone), 4)]);
         var finding = TerrainThemeValidation.Check(TerrainTheme.Default with { Fill = flat }).Single();
@@ -194,7 +194,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_flat_field_on_a_made_thing_is_named()
     {
-        var flat = new VoronoiMaterial(1, 9,
+        var flat = new VoronoiBands(1, 9,
             [new VoronoiBand(new SolidMaterial(Blocks.Stone), 1),
              new VoronoiBand(new SolidMaterial(Blocks.Cobblestone), 4)]);
         var made = TerrainTheme.OfMaterial(flat, TerrainTheme.Default);
@@ -210,9 +210,9 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task Every_band_of_a_stack_is_asked_whatever_its_thickness()
     {
-        var turf = new CellMaterial(1, 4, 50, 4,
+        var turf = new CellPalette(1, 4, 50, 4,
             [new SolidMaterial(Blocks.Grass), new SolidMaterial(Blocks.Dirt)]);
-        var body = new NoiseMaterial(2, 8, 2,
+        var body = new PlainStops(2, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
 
         var stack = new BandedMaterial(new BandStack([new Band(turf, 1), new Band(body, 6)]));
@@ -257,7 +257,7 @@ public sealed class TerrainThemeValidationTests
     [Test]
     public async Task A_band_read_across_the_shape_is_asked_whatever_its_thickness()
     {
-        var flat = new NoiseMaterial(1, 8, 2,
+        var flat = new PlainStops(1, 8, 2,
             [new SolidMaterial(Blocks.Stone), new SolidMaterial(Blocks.Cobblestone)]);
         var across = new BandedMaterial(new BandStack([new Band(flat, 1)]), BandAxis.Slope);
 

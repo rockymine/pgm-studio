@@ -180,7 +180,7 @@ public sealed class RoomStyleJsonTests
                 "palette":[{"kind":"solid","id":1,"data":0}]},"height":1}],"extent":5}}
             """);
 
-        var pattern = (VoronoiMaterial)style.Wall.At(0).Material;
+        var pattern = (VoronoiBands)style.Wall.At(0).Material;
         await Assert.That(pattern.Bands.Count).IsEqualTo(2);
         await Assert.That(pattern.Bands[0].Depth).IsEqualTo(2);
     }

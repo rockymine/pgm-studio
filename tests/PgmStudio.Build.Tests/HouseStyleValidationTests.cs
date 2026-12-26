@@ -334,7 +334,7 @@ public sealed class HouseStyleValidationTests
     [Test]
     public async Task A_patterned_roof_or_verge_is_refused()
     {
-        var voronoi = new VoronoiMaterial(1, 5,
+        var voronoi = new VoronoiBands(1, 5,
             [new VoronoiBand(new SolidMaterial(98), 1), new VoronoiBand(new SolidMaterial(Blocks.Planks, 1), 1)]);
         var body = HouseStyleValidation.Check(Roofed(SeededHouses.Desert, voronoi));
         await Assert.That(body.Any(f => f.Rule == HouseStyleRules.RoofMaterial && f.Field == "roof.body")).IsTrue();

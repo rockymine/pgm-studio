@@ -175,7 +175,7 @@ public sealed class BandStackTests
     [Test]
     public async Task A_held_band_reads_one_field_rather_than_starting_a_second()
     {
-        var pattern = new VoronoiMaterial(7, 8, [new VoronoiBand(First, 1), new VoronoiBand(Second, 1)]);
+        var pattern = new VoronoiBands(7, 8, [new VoronoiBand(First, 1), new VoronoiBand(Second, 1)]);
         var stack = new BandedMaterial(new BandStack([new Band(pattern, 1)]));
 
         // Two columns of the same stack, four courses deep: the answer at a cell is the pattern's answer at

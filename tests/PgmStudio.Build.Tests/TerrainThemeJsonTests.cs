@@ -31,9 +31,9 @@ public sealed class TerrainThemeJsonTests
                 new WallStripe(new TeamTintedMaterial(Blocks.StainedClay, new SolidMaterial(Blocks.StainedClay, 8)), 5),
             ]),
             // a fractal-noise surface ramp
-            Surface = TerrainTheme.Default.Surface with { Material = new NoiseMaterial(42u, 12, 4, [new SolidMaterial(Blocks.Grass), new SolidMaterial(Blocks.Dirt)]) },
+            Surface = TerrainTheme.Default.Surface with { Material = new PlainStops(42u, 12, 4, [new SolidMaterial(Blocks.Grass), new SolidMaterial(Blocks.Dirt)]) },
             // a banded voronoi rim — a grid line over a fill, so the band depths round-trip too
-            Rim = TerrainTheme.Default.Rim with { Material = new VoronoiMaterial(7u, 6,
+            Rim = TerrainTheme.Default.Rim with { Material = new VoronoiBands(7u, 6,
             [
                 new VoronoiBand(new SolidMaterial(Blocks.StainedClay, 15), 2),
                 new VoronoiBand(new SolidMaterial(Blocks.QuartzBlock), 1),
@@ -89,9 +89,9 @@ public sealed class TerrainThemeJsonTests
         // keep painting the columns it painted — an absent rise is 0, the plane, and not a repaint.
         var flat = TerrainThemeJson.DeserializeMaterial(
             "{\"kind\":\"voronoi\",\"seed\":1,\"cellSize\":8,\"bands\":[{\"material\":{\"kind\":\"solid\",\"id\":1},\"depth\":1}]}");
-        await Assert.That(((VoronoiMaterial)flat).Rise).IsEqualTo(0);
+        await Assert.That(((VoronoiBands)flat).Rise).IsEqualTo(0);
 
-        var risen = new NoiseMaterial(1u, 12, 2, [new SolidMaterial(1), new SolidMaterial(2)], Rise: 6);
+        var risen = new PlainStops(1u, 12, 2, [new SolidMaterial(1), new SolidMaterial(2)], Rise: 6);
         var json = TerrainThemeJson.Serialize(risen);
         await Assert.That(json).Contains("\"rise\":6");
         await Assert.That(TerrainThemeJson.DeserializeMaterial(json)).IsEqualTo((TerrainMaterial)risen);

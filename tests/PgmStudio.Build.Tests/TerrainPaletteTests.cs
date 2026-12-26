@@ -213,11 +213,11 @@ public sealed class TerrainPaletteTests
         // a tint places its block in all sixteen shades, so the family has to be offered whole
         TeamTintedMaterial tint => Enumerable.Range(0, 16).Select(data => (tint.BlockId, data)).Concat(BlocksOf(tint.Neutral)),
         BandedMaterial banded => banded.Stack.Bands.SelectMany(layer => BlocksOf(layer.Material)),
-        VoronoiMaterial voronoi => voronoi.Bands.SelectMany(band => BlocksOf(band.Material)),
-        CellMaterial cell => cell.Palette.SelectMany(BlocksOf),
-        NoiseMaterial noise => noise.Stops.SelectMany(BlocksOf),
-        TurbulenceMaterial turbulence => turbulence.Stops.SelectMany(BlocksOf),
-        ElectricMaterial electric => electric.Stops.SelectMany(BlocksOf),
+        VoronoiBands voronoi => voronoi.Bands.SelectMany(band => BlocksOf(band.Material)),
+        CellPalette cell => cell.Palette.SelectMany(BlocksOf),
+        PlainStops noise => noise.Stops.SelectMany(BlocksOf),
+        TurbulenceStops turbulence => turbulence.Stops.SelectMany(BlocksOf),
+        ElectricStops electric => electric.Stops.SelectMany(BlocksOf),
         WallRunMaterial run => run.Runs.SelectMany(stripe => BlocksOf(stripe.Material)),
         _ => [],
     };
