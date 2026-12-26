@@ -1,3 +1,5 @@
+using System.Text.Json;
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Contracts;
 using PgmStudio.Data.Schema;
@@ -232,6 +234,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         PorchRailBlock = Math.Max(0, req.Porch?.RailBlock ?? Blocks.OakFence),
         RoofStyleId = req.RoofStyleId,
         PorchStyleId = req.PorchStyleId,
+        Paint = req.Paint is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } paint ? paint.GetRawText() : null,
 
         WindowHostBlock = req.Windows?.HostBlock ?? -1,
         WindowHostData = Math.Clamp(req.Windows?.HostData ?? 0, 0, 15),
@@ -243,7 +246,6 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         RoofSlab = req.RoofSlab,
         RoofSlabData = Math.Clamp(req.RoofSlabData, 0, 15),
         RoofStair = req.RoofStair,
-        RoofWear = Math.Clamp(req.RoofWear, 0, 1),
 
         GableWindowForm = WindowForms.Canonical(req.GableWindows?.Form),
         GableWindowBlock = Math.Max(0, req.GableWindows?.Block ?? Blocks.GlassPane),
@@ -258,6 +260,29 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
         DoorHeadFillBlock = Math.Max(0, req.DoorHead?.FillBlock ?? Blocks.WoodenSlab),
         DoorHeadFillData = Math.Clamp(req.DoorHead?.FillData ?? 0, 0, 15),
     };
+
+    /// <summary>The rules a stored or posted list states, or null where it states none or cannot be read.</summary>
+    public static IReadOnlyList<SketchPaintRuleJson>? PaintOf(string? json)
+    {
+        if (json is null) return null;
+        try { return HouseStyleJson.Deserialize($$"""{"paint":{{json}}}""").Paint is { Count: > 0 } rules ? rules : null; }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>What a posted list cannot be read as, and every field of it no rule takes.</summary>
+    /// <param name="paint">The list as posted.</param>
+    /// <param name="unread">The fields that are dropped.</param>
+    public static Findings PaintFaults(JsonElement? paint, out IReadOnlyList<string> unread)
+    {
+        unread = [];
+        if (paint is not { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } stated) return Findings.None;
+        try
+        {
+            HouseStyleJson.Deserialize($$"""{"paint":{{stated.GetRawText()}}}""", out unread);
+            return Findings.None;
+        }
+        catch (JsonException fault) { return new List<Finding> { JsonFaults.Said(RequestRules.Unreadable, fault, "paint") }; }
+    }
 
     public static IEnumerable<RoomStyleBandRow> BandRowsOf(RoomStyleSaveRequest req)
         => PartBands.Accepted(req.Bands).Select(band => new RoomStyleBandRow
@@ -303,7 +328,6 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
                 Slab = row.RoofSlab,
                 SlabData = row.RoofSlabData,
                 Stair = row.RoofStair,
-                Wear = row.RoofWear,
                 GableWindows = GableWindowOf(row),
             },
             // A house's three: unbound they stay what a shell is — corners that are wall like the rest of it,
@@ -328,6 +352,7 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
             },
             Windows = WindowOf(row),
             Storeys = StoreysOf(row),
+            Paint = PaintOf(row.Paint),
             Porch = PorchOf(row) is { } porch ? porch with { Canopy = stack.Bound(RoomParts.Canopy) } : null,
             Front = EdgeOf(row.Front),
             Doorway = new Doorway

@@ -1,4 +1,5 @@
 
+using System.Text.Json;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Contracts;
@@ -251,9 +252,9 @@ public sealed record RoofStyleDetail(
     long Id, string Name, string Form,
     int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
     IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1,
-    double RoofWear = 0, bool Seeded = false)
+    bool Seeded = false)
     : RoofStyleSaveRequest(
-        Name, Form, Pitch, Overhang, RoofHole, RidgeCap, Bands, RoofSlab, RoofSlabData, RoofStair, RoofWear);
+        Name, Form, Pitch, Overhang, RoofHole, RidgeCap, Bands, RoofSlab, RoofSlabData, RoofStair);
 
 /// <summary>Create or replace a roof style. <paramref name="RoofSlab"/> is the block a half-course rise steps
 /// on every odd course, or -1 for a roof laid in whole blocks — the roof's own, since a roof style owns
@@ -277,13 +278,10 @@ public sealed record RoofStyleDetail(
 /// fills is the stamper's and is not stated here.</param>
 /// <param name="RoofStair">The stair a roof laid in whole courses steps in, climbing toward its ridge and hung
 /// upside down under its rake, or -1 for a roof laid in cubes. Never with <paramref name="RoofSlab"/>.</param>
-/// <param name="RoofWear">0–1; how weathered the roof is: this share of a stair roof's slope laid as whole
-/// blocks and of its rim as slabs, and of the courses hung under any roof's edge left out.</param>
 public record RoofStyleSaveRequest(
     string Name, [property: WordSet(typeof(RoofForms))] string Form,
     int Pitch, int Overhang, bool RoofHole, bool RidgeCap,
-    IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1,
-    double RoofWear = 0);
+    IReadOnlyList<RoomBandDto> Bands, int RoofSlab = -1, int RoofSlabData = 0, int RoofStair = -1);
 
 /// <summary>One row in the storey library, with the room it stamps. <paramref name="Clear"/> rides along
 /// because a house binding a stack of these has to say how tall the stack comes out, and asking the server
@@ -455,13 +453,14 @@ public sealed record RoomStyleDetail(
     IReadOnlyList<RoomBandDto> Bands,
     RoomBeamDto? Beams = null, int RoofSlab = -1, int RoofSlabData = 0,
     RoomWindowDto? GableWindows = null, RoomDoorHeadDto? DoorHead = null, int? DoorWidth = null,
-    int RoofStair = -1, double RoofWear = 0, string Front = PorchEdges.Front,
-    string Footprint = HouseFootprints.Default, bool Seeded = false)
+    int RoofStair = -1, string Front = PorchEdges.Front,
+    string Footprint = HouseFootprints.Default, bool Seeded = false,
+    JsonElement? Paint = null, IReadOnlyList<string>? Paints = null)
     : RoomStyleSaveRequest(
         Name, FloorDepth, WallHeight, RoofForm, Pitch, Overhang, RoofHole, RidgeCap, BorderWidth, InlayInset,
         StoreyCount, StoreyClear, Windows, Porch, Door, DoorHeight, RoofStyleId, PorchStyleId, Storeys,
-        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, RoofWear, Front,
-        Footprint)
+        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, Front,
+        Footprint, Paint)
 {
     /// <summary>The style as the request that would store it unchanged — every field, including the ones an
     /// editor draws no control for. An editor loading a row into a draft takes this rather than restating the
@@ -470,8 +469,8 @@ public sealed record RoomStyleDetail(
     public RoomStyleSaveRequest AsSaveRequest() => new(
         Name, FloorDepth, WallHeight, RoofForm, Pitch, Overhang, RoofHole, RidgeCap, BorderWidth, InlayInset,
         StoreyCount, StoreyClear, Windows, Porch, Door, DoorHeight, RoofStyleId, PorchStyleId, Storeys,
-        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, RoofWear, Front,
-        Footprint);
+        Bands, Beams, RoofSlab, RoofSlabData, GableWindows, DoorHead, DoorWidth, RoofStair, Front,
+        Footprint, Paint);
 }
 
 /// <summary>Create or replace a room style (POST /api/room-styles, PUT /api/room-styles/{id}) — a whole
@@ -526,11 +525,11 @@ public sealed record RoomStyleDetail(
 /// narrowed by one where it cannot centre. An opening one block wide holds a wooden door.</param>
 /// <param name="RoofStair">The stair a roof laid in whole courses steps in, or -1 for one laid in cubes.
 /// Never with <paramref name="RoofSlab"/>.</param>
-/// <param name="RoofWear">0–1; how weathered the roof is.</param>
 /// <param name="Front">The wall the doorway is cut through, from <see cref="PorchEdges"/>: <c>front</c> leaves the
 /// building's own, read off its footprint.</param>
 /// <param name="Footprint">The sample shell the house is drawn on, from <see cref="HouseFootprints"/> — its card
 /// and the editor's pictures alike. The library's, and never part of the building a map stamps.</param>
+/// <param name="Paint">Paint rules on the house; <c>height</c> counts courses up from its floor.</param>
 public record RoomStyleSaveRequest(
     string Name,
     int FloorDepth, int WallHeight,
@@ -545,9 +544,10 @@ public record RoomStyleSaveRequest(
     // building has none" — which is what every stored style already was.
     RoomBeamDto? Beams = null, int RoofSlab = -1, int RoofSlabData = 0,
     RoomWindowDto? GableWindows = null, RoomDoorHeadDto? DoorHead = null, int? DoorWidth = null,
-    int RoofStair = -1, double RoofWear = 0,
+    int RoofStair = -1,
     [property: WordSet(typeof(PorchEdges))] string Front = PorchEdges.Front,
-    [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default);
+    [property: WordSet(typeof(HouseFootprints))] string Footprint = HouseFootprints.Default,
+    JsonElement? Paint = null);
 
 /// <summary>What an editor draws a room style from: three flat pictures — from above, projected onto its
 /// front, and one plane at the scale of the pieces in it — and the building itself, as the columns a 3-D view

@@ -89,8 +89,10 @@ internal static class RoomStyleMapping
                 ? null
                 : new RoomDoorHeadDto(row.DoorHeadForm, row.DoorHeadBlock, row.DoorHeadFill,
                     row.DoorHeadFillBlock, row.DoorHeadFillData),
-            row.DoorWidth, row.RoofStair, row.RoofWear, PorchEdges.Canonical(row.Front),
-            HouseFootprints.Canonical(row.Footprint), row.SeedKey is not null);
+            row.DoorWidth, row.RoofStair, PorchEdges.Canonical(row.Front),
+            HouseFootprints.Canonical(row.Footprint), row.SeedKey is not null,
+            row.Paint is { } paint ? JsonSerializer.Deserialize<JsonElement>(paint) : null,
+            RoomStyleLibrary.PaintOf(row.Paint) is { } rules ? [.. rules.Select(StylePaintFields.PaintsOf)] : null);
 
     /// <summary>What a saved request comes back as — read off the <em>row</em> it composes to rather than off
     /// the request, so the clamps the row applies are the numbers the editor is handed back.</summary>
@@ -197,8 +199,10 @@ public sealed class RoomStyleCreateEndpoint(RoomStyleStore store, RoomStyleLibra
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
             (await store.ListAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var findings = LibraryGate.Bands(req.Bands)
+            .And(RoomStyleLibrary.PaintFaults(req.Paint, out var unread))
             .And(HouseStyleValidation.Check(await library.ComposeDraftAsync(req, ct)))
             .And(FieldCheck.Of(HouseStyleFields.Name, req.Name ?? ""));
+        Complaints.Unread(HttpContext, unread);
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = await store.CreateAsync(
             RoomStyleLibrary.RowOf(req), RoomStyleLibrary.BandRowsOf(req),
@@ -222,8 +226,10 @@ public sealed class RoomStyleUpdateEndpoint(RoomStyleStore store, RoomStyleLibra
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
             (await store.ListAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
         var findings = LibraryGate.Bands(req.Bands)
+            .And(RoomStyleLibrary.PaintFaults(req.Paint, out var unread))
             .And(HouseStyleValidation.Check(await library.ComposeDraftAsync(req, ct)))
             .And(FieldCheck.Of(HouseStyleFields.Name, req.Name ?? ""));
+        Complaints.Unread(HttpContext, unread);
         if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         var id = Route<long>("id");
         var updated = await store.UpdateAsync(

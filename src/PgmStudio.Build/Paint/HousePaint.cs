@@ -44,6 +44,41 @@ public static class HousePaint
         return (x, z) => teamAt(layer, x, z);
     }
 
+    /// <summary>Lays the rules of a house's style over its own blocks, in the house's frame.</summary>
+    /// <param name="house">The house being stamped.</param>
+    /// <param name="blocks">What its builders laid.</param>
+    internal static void Lay(HouseDesign house, HouseBlocks blocks)
+    {
+        foreach (var rule in PaintRuleReader.OfStyle(house.Style.Paint))
+            blocks.Repaint(set =>
+            {
+                var (at, over) = (new Column(set.Block.X, set.Block.Z), set.Block.Y - house.FloorY);
+                var there = (set.Block.Id, set.Block.Data);
+                var position = new MaskPosition(at, at, over, There: there, Part: set.Part);
+                return Over(rule, rule.Masks, in position, there, Context(house.Ground, house.Front, at, at, over, over, house.Color), default) is { } block
+                    ? new LaidBlock(at.X, set.Block.Y, at.Z, block.Id, block.Data) : null;
+            });
+    }
+
+    private static BucketContext Context(BuildingPlan plan, Side front, Column local, Column sample, int y, int over, int team)
+    {
+        var place = plan.PlaceOf(local);
+        return new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team, plan.HandedArc(place.Arc, front), over, place.Turn, place.Run)
+            { Sample = sample };
+    }
+
+    private static (int Id, int Data)? Over(PaintRule rule, IReadOnlyList<Mask> masks, in MaskPosition position, (int Id, int Data) there,
+        BucketContext context, Turn turn)
+    {
+        if (there.Id == Blocks.Air || !Mask.AllHold(masks, in position)) return null;
+        var (id, data) = rule.Material.Resolve(context);
+        data = BlockGeometry.Turned(id, data, turn);
+        if (id == Blocks.Air || Blocks.Is(there.Id, there.Data, BlockTag.Full)) return (id, data);
+        if (Blocks.Is(there.Id, there.Data, BlockTag.Stair) && Blocks.StairOf(id, data) is { } stair) return (stair, there.Data);
+        if (Blocks.Is(there.Id, there.Data, BlockTag.Slab) && Blocks.SlabOf(id, data) is { } slab) return (slab.Id, slab.Data | (there.Data & 8));
+        return null;
+    }
+
     private static IEnumerable<LaidBlock> Painted(BuildSite site, PaintRule rule, Piece copy, int floorY, IReadOnlyList<Mask> masks,
         IReadOnlyDictionary<Column, CourseSet> own, Func<int, int, int> teamAt)
     {
@@ -54,22 +89,13 @@ public static class HousePaint
         var back = carry.Inverse();
         foreach (var (cell, courses) in own)
         {
-            var (sample, local) = (site.Around.SampleOf(cell.X, cell.Z), back.ToMap(cell));
-            var (place, team) = (authored.PlaceOf(local), teamAt(cell.X, cell.Z));
+            var (sample, local, team) = (site.Around.SampleOf(cell.X, cell.Z), back.ToMap(cell), teamAt(cell.X, cell.Z));
             foreach (var y in courses.Courses())
             {
-                var there = BlockRead.Of(site.World, cell.X, y, cell.Z);
-                if (there.IsAir || !Mask.AllHold(masks, new MaskPosition(cell, sample, courses.Highest, Around: site.Around).At(y))) continue;
-                var (id, data) = rule.Material.Resolve(new BucketContext(local.X, y, local.Z, TerrainBucket.Fill, 0, team,
-                    authored.HandedArc(place.Arc, front), y - floorY, place.Turn, place.Run) { Sample = sample });
-                data = BlockGeometry.Turned(id, data, carry.Turn);
-                if (id != Blocks.Air && !there.Is(BlockTag.Full))
-                {
-                    if (there.Is(BlockTag.Stair) && Blocks.StairOf(id, data) is { } stair) (id, data) = (stair, there.Block.Data);
-                    else if (there.Is(BlockTag.Slab) && Blocks.SlabOf(id, data) is { } slab) (id, data) = (slab.Id, slab.Data | (there.Block.Data & 8));
-                    else continue;
-                }
-                yield return new LaidBlock(cell.X, y, cell.Z, id, data);
+                var there = BlockRead.Of(site.World, cell.X, y, cell.Z).Block;
+                var position = new MaskPosition(cell, sample, courses.Highest, Around: site.Around).At(y);
+                if (Over(rule, masks, in position, there, Context(authored, front, local, sample, y, y - floorY, team), carry.Turn) is { } block)
+                    yield return new LaidBlock(cell.X, y, cell.Z, block.Id, block.Data);
             }
         }
     }

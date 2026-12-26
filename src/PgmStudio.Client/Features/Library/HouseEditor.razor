@@ -239,9 +239,6 @@
               <BlockPicker Blocks="blocks" Id="draft.RoofStair" Data="0" OnPick="PickRoofStair" />
             </Field>
           }
-          <Field Label="Wear" Help="How weathered the roof is, as the share of its stairs laid as whole blocks and of its edge laid as slabs."><LabelEnd><strong>@($"{draft.RoofWear * 100:0}%")</strong></LabelEnd>
-            <ChildContent><RangeField Min="0" Max="100" Value="@((int)(draft.RoofWear * 100))"
-                   OnCommit="SetRoofWear" /></ChildContent></Field>
           @* The gable is the triangle above the wall's own top, so what is cut into it is its own opening. *@
           <Field Label="Gable windows">
             <div class="chip-row">
@@ -342,6 +339,16 @@
           </Field>
         }
       </Section>
+
+      @if (paints is { Count: > 0 })
+      {
+        <Section Title="Paint" Description="The house's own paint rules, in the order they lie. They are changed through the API.">
+          @foreach (var line in paints)
+          {
+            <p class="section-desc">@line</p>
+          }
+        </Section>
+      }
 
       <Section Title="Door head" Term="door head">
         <Field Label="Over the door">

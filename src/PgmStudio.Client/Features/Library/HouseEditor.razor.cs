@@ -45,6 +45,7 @@ public partial class HouseEditor
     private long? editingId;
     /// <summary>Whether the seed folder states the open row, which the studio refuses to change or delete.</summary>
     private bool seeded;
+    private IReadOnlyList<string>? paints;
     private string draftName = "";
     private string selected = ComposedPart;
     private string? note;
@@ -193,6 +194,7 @@ public partial class HouseEditor
     {
         editingId = null;
         seeded = false;
+        paints = null;
         draftName = "";
         draft = EmptyDraft(draftName);
     }
@@ -207,6 +209,7 @@ public partial class HouseEditor
         }
         editingId = detail.Id;
         seeded = detail.Seeded;
+        paints = detail.Paints;
         draftName = detail.Name;
         // Every field the row states, not the ones the editor happens to draw a control for: a house loaded
         // through a shorter list and saved back writes the rest away, so a beam, a door head or a slab roof
@@ -425,9 +428,6 @@ public partial class HouseEditor
     private Task StepInStairs() => Knob(d => d with { RoofSlab = -1, RoofSlabData = 0, RoofStair = BlockNames.IdOf("Oak Stairs") });
 
     private Task PickRoofStair(PaintBlockDto block) => Knob(d => d with { RoofStair = block.Id });
-
-    private Task SetRoofWear(double value)
-        => Knob(d => d with { RoofWear = Math.Clamp((int)value, 0, 100) / 100.0 });
 
     private Task PickRoofSlab(PaintBlockDto block)
         => Knob(d => d with { RoofSlab = block.Id, RoofSlabData = block.Data });

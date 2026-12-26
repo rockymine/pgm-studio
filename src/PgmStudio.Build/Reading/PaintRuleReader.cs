@@ -45,6 +45,31 @@ public static class PaintRuleReader
         return rules;
     }
 
+    /// <summary>The rules a house style states that are switched on, in order.</summary>
+    /// <param name="paint">The style's rules, or null.</param>
+    public static IReadOnlyList<PaintRule> OfStyle(IReadOnlyList<SketchPaintRuleJson>? paint)
+    {
+        var rules = new List<PaintRule>();
+        foreach (var rule in paint ?? [])
+        {
+            if (rule.Off || rule.Material is not { } json || !StylePaintFields.OnItsHouse(rule)) continue;
+            TerrainMaterial material;
+            try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
+            catch (System.Text.Json.JsonException) { continue; }
+            rules.Add(new PaintRule(material, [.. (rule.Masks ?? []).Select(StyleMaskOf).OfType<Mask>()], rule.Id));
+        }
+        return rules;
+    }
+
+    private static Mask? StyleMaskOf(PaintMaskJson mask)
+    {
+        if (mask is not { Kind: MaskKinds.Blocks, Parts: { Count: > 0 } parts }) return MaskOf(mask);
+        var types = (mask.Blocks?.Count ?? 0) + (mask.Groups?.Count ?? 0) > 0
+            ? (BlockMask?)MaskOf(new PaintMaskJson { Kind = MaskKinds.Blocks, Blocks = mask.Blocks, Groups = mask.Groups })
+            : null;
+        return new PartMask(parts, types, mask.Not);
+    }
+
     /// <summary>The blocks a name stands for, both still and flowing for water and lava.</summary>
     /// <returns>Empty where no block has the name.</returns>
     public static IReadOnlyList<(int Id, int? Data)> BlocksNamed(string? name) =>

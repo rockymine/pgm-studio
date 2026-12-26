@@ -18,8 +18,9 @@ namespace PgmStudio.Build.Paint;
 /// <param name="There">The block standing at the position.</param>
 /// <param name="Below">The block under the position.</param>
 /// <param name="Around">What lies round it, or null where no mask looks there.</param>
+/// <param name="Part">The part of a house the block belongs to, or null.</param>
 public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, int Depth = 0,
-    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null)
+    int? Slope = null, (int Id, int Data) There = default, (int Id, int Data) Below = default, MaskSurroundings? Around = null, string? Part = null)
 {
     /// <summary>The course of the position.</summary>
     public int Y => Top - Depth;
@@ -176,6 +177,17 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
             return found;
         }
     }
+}
+
+/// <summary>The blocks of a house's own parts, inside its style.</summary>
+/// <param name="Parts">The parts that count.</param>
+/// <param name="Types">The blocks looked for, or null for any.</param>
+/// <param name="Not">Whether every other block passes instead.</param>
+public sealed record PartMask(IReadOnlyList<string> Parts, BlockMask? Types = null, bool Not = false) : Mask
+{
+    /// <inheritdoc/>
+    public override bool Holds(in MaskPosition position) =>
+        (Parts.Contains(position.Part) && (Types is null || Types.Holds(in position))) != Not;
 }
 
 /// <summary>Places whose value of a field lies in a span, both ends included.</summary>

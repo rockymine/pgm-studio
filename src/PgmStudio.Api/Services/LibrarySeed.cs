@@ -396,7 +396,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         return new RoofStyleSaveRequest(
             Name: "", Form: RoofForms.Canonical(NameOf(roof.Form)), Pitch: roof.Pitch, Overhang: roof.Overhang,
             RoofHole: roof.Hole, RidgeCap: roof.RidgeCap, Bands: bands,
-            RoofSlab: roof.Slab, RoofSlabData: roof.SlabData, RoofStair: roof.Stair, RoofWear: roof.Wear);
+            RoofSlab: roof.Slab, RoofSlabData: roof.SlabData, RoofStair: roof.Stair);
     }
 
     /// <summary>One storey as the request the library stores — the <em>resolved</em> storey, not the declared
@@ -545,8 +545,8 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
                 NameOf(style.Doorway.Head.Form), style.Doorway.Head.Block,
                 NameOf(style.Doorway.Head.Fill), style.Doorway.Head.FillBlock, style.Doorway.Head.FillData),
             RoofStair: style.Roof.Stair,
-            RoofWear: style.Roof.Wear,
-            Front: PorchEdges.Canonical(NameOf(style.Front)));
+            Front: PorchEdges.Canonical(NameOf(style.Front)),
+            Paint: style.Paint is { } rules ? JsonSerializer.SerializeToElement(rules, HouseStyleJson.Options) : null);
     }
 
     // ── the finishes ──────────────────────────────────────────────────────────────────────────────────
@@ -793,7 +793,6 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         Check("roofSlab", preset.Roof.Slab, back.Roof.Slab);
         Check("roofSlabData", preset.Roof.SlabData, back.Roof.SlabData);
         Check("roofStair", preset.Roof.Stair, back.Roof.Stair);
-        Check("roofWear", preset.Roof.Wear, back.Roof.Wear);
         Check("beams", preset.Beams, back.Beams);
         Check("windows", preset.Windows, back.Windows);
         Check("gableWindows", preset.Roof.GableWindows, back.Roof.GableWindows);
@@ -937,7 +936,6 @@ internal static class PartNames
             ("overhang", $"overhang-{roof.Overhang}"),
             ("ridge", roof.RidgeCap ? "ridge-capped" : "open-ridge"),
             ("hole", roof.RoofHole ? "holed" : "whole"),
-            ("wear", $"worn-{Math.Round(roof.RoofWear * 100)}"),
         ]);
 
     public static PartName Storey(StoreyStyleSaveRequest storey, IReadOnlyDictionary<long, TerrainMaterial> patterns) => new(

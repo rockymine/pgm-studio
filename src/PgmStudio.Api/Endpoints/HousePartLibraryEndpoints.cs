@@ -17,7 +17,7 @@ internal static class HousePartMapping
     public static RoofStyleDetail ToDetail(RoofStyleRow row, IReadOnlyList<RoofStyleBandRow> bands) =>
         new(row.Id, row.Name, row.Form, row.Pitch, row.Overhang, row.RoofHole, row.RidgeCap,
             [.. bands.Select(c => new RoomBandDto(c.Part, c.Ordinal, c.StyleId ?? 0, Slots.BlockOf(c.BlockId, c.BlockData, c.BlockLaid), c.Thickness))],
-            row.RoofSlab, row.RoofSlabData, row.RoofStair, row.RoofWear, row.SeedKey is not null);
+            row.RoofSlab, row.RoofSlabData, row.RoofStair, row.SeedKey is not null);
 
     /// <summary>What a saved roof comes back as — read off the <em>row</em> it composes to rather than off the
     /// request, so the clamps the row applies are the numbers the editor is handed back.</summary>

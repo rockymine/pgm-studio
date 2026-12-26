@@ -116,7 +116,6 @@ public sealed class RoomStyleStore(PgmDb db)
                 .Set(r => r.RoofSlab, room.RoofSlab)
                 .Set(r => r.RoofSlabData, room.RoofSlabData)
                 .Set(r => r.RoofStair, room.RoofStair)
-                .Set(r => r.RoofWear, room.RoofWear)
                 .Set(r => r.GableWindowForm, room.GableWindowForm)
                 .Set(r => r.GableWindowBlock, room.GableWindowBlock)
                 .Set(r => r.GableWindowData, room.GableWindowData)
@@ -132,6 +131,7 @@ public sealed class RoomStyleStore(PgmDb db)
                 .Set(r => r.WindowHostData, room.WindowHostData)
                 .Set(r => r.RoofStyleId, room.RoofStyleId)
                 .Set(r => r.PorchStyleId, room.PorchStyleId)
+                .Set(r => r.Paint, room.Paint)
                 .UpdateAsync(ct);
             // Nothing was written, so there is nothing for the boundary to hold — an unknown id commits
             // an empty write rather than rolling one back.

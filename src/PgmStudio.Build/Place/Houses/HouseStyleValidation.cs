@@ -52,6 +52,7 @@ public static class HouseStyleValidation
         CheckStiltFloor(style, findings);
         CheckCheckerAgainstPosts(style, findings);
         CheckFloorChecker(style, findings);
+        findings.AddRange(StylePaintFields.Check(style));
         return findings;
     }
 
