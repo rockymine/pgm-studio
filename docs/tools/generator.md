@@ -152,7 +152,7 @@ attack crosses twelve blocks in front of the room. The intent carries two spawns
 named *Composed p12 t2 #2* for twelve players a team.
 
 It also shows what a composed board invariably lacks. **Every shape stands at the global 9**, so a generated
-board is flat and every height on it arrives later, in the Sketch tool's Terraform phase. **No iron, no destroyable
+board is flat and every height on it arrives later, in the Sketch tool's Terraform phase. **No iron, no monument
 and no core**: the composer makes CTW boards and places wools and one spawn, nothing else. There is exactly **one
 build zone**, the mid band — no water lanes and no centre island.
 
@@ -427,7 +427,7 @@ can never carry any of the seven, however many seeds are walked — which is why
 disabled rather than simply never matching. `shapes.md` badges each of them, and is where to look for what a
 knob does and why it stops.
 
-**A generated board is flat, unpainted and CTW.** No elevation, no theme, no dressing, no destroy goal,
+**A generated board is flat, unpainted and CTW.** No elevation, no theme, no decoration, no destroy goal,
 no water lane and no iron — every one of those is a later tool's or an unbuilt pass.
 
 **A wall goes where a seam allows, not where a defence would choose.** About one wool in six hundred has no
@@ -459,7 +459,7 @@ belong to the modifier stack downstream.
 about ground that has been drawn, and the sketch is where ground is drawn — so `layers[]` has no counterpart
 here and a compiled board emits exactly one, id `ground`, at `base_y` 0.
 
-It states no paint and no dressing. Themes, styles, trees, paths, ponds, rocks and houses are all the Sketch
+It states no paint and no decoration. Themes, styles, trees, paths, ponds, rocks and houses are all the Sketch
 tool's; a board carrying theme keys has them dropped on parse.
 
 It does not place the observer spawn. The compiled intent puts the observer at `x=0, z=0` at `observerY`, and

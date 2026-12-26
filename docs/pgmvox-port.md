@@ -98,7 +98,7 @@ ground is handed to the engine, even for a while.
 ## The record and the claims
 
 **One block has one owner, and the record keeps heights per step.** A grass block belongs to the vegetation step
-or to the dressing step, never to both, and the record says which after the build. Because every entry keeps its
+or to the decoration step, never to both, and the record says which after the build. Because every entry keeps its
 column spans with a floor and a top, a loft over a road, a cave under a flat and a tree on a ledge stay
 distinguishable in one column, and "which step placed this block" has an answer for every block.
 
@@ -113,10 +113,10 @@ ran and the courses it paved (`WE183`).
 top course or the course on it, and else where its claim stands over that ground; a path owns no block and keeps its ground clear by
 its outline, and flora and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
 names the two exceptions: a house takes the paving it stands on, and flora grows on the water of a fluid.
-`GroundClaims` is the dressing's view of that record, read at each layer's own ground, so two props on one ground meet
+`GroundClaims` is the decoration's view of that record, read at each layer's own ground, so two props on one ground meet
 whatever layer name each states.
 
-**What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
+**What the decoration keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
 a column a drawn piece owns is `KeepOut.Piece`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
 spacing for rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
 fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its blocks.
@@ -324,7 +324,7 @@ and `M0086` carried every stored relief into modifiers (D20). Because every modi
 addressing work of `B264`, `WE28` and `TS64` retired unbuilt with that migration.
 
 **The rest of D17–D23 settles a document the sketch does not have yet, and no step of this programme builds it.**
-A schematic stands on a board as a recipe in the dressing document's registry, which a placement names by key. Placements of presets, schematics as documents of their own, a shape's
+A schematic stands on a board as a recipe in the decoration document's registry, which a placement names by key. Placements of presets, schematics as documents of their own, a shape's
 `on`, recipes (D22) and a mask's warp, rough, fray and lobes (D23) are not built.
 
 ## Two boards measured against pgmvox

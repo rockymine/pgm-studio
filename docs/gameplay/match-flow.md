@@ -912,7 +912,7 @@ five-wide run is a firing line with two ends.
 ### 10.4 Cover is placed, and it comes in two sizes
 
 **[author] A shape makes better cover than a scattered boulder.** Cover on a capture board is built:
-boxes, blocks, pillars, walls — things with faces, placed where a sightline needs breaking. Natural dressing
+boxes, blocks, pillars, walls — things with faces, placed where a sightline needs breaking. Natural decoration
 strewn across open ground looks like cover and works like decoration, because nothing decided where it went.
 
 It comes in two sizes and they do different jobs.

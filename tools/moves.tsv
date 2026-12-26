@@ -11,7 +11,6 @@ CodeComments.Read(string)	-	PgmStudio.CodeCheck	the checker project takes over t
 CodeComments.ShingleOwners(IReadOnlyDictionary<string,List<CodeComment>>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComments.Shingles(string)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 CodeComments.Text(XmlElementSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
-EdgeRun.Runs(IEnumerable<((intAt,intInward)Line,intAt)>)	PgmStudio.Render	PgmStudio.Geom	joining block edges into straight lines is geometry, and the painter only strokes them
 Geometry.NamesGeom(string,HashSet<string>)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Geometry.Signature(MethodDeclarationSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
 Geometry.Squared(ExpressionSyntax)	-	PgmStudio.CodeCheck	the checker project takes over tools/code-check.cs whole
@@ -104,11 +103,6 @@ src/PgmStudio.Render/Debug/DebugPainter.cs	PgmStudio.Geom	PgmStudio.Render	the c
 src/PgmStudio.Render/Debug/DebugSvg.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
 src/PgmStudio.Render/Debug/DebugView.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
 src/PgmStudio.Data/Compose/LayoutPicture.cs	PgmStudio.Build	PgmStudio.Data	it draws with Render, which Build may not reference, and the board library stores its pictures
-ZoneGaps.Of(ZoneFront.Grid,Func<(intX,intZ),bool>)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.IsBay(Hole?)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.Width(Columns,(intX,intZ),int[])	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.Grid.Index((intX,intZ))	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.Grid.HoleOf(Columns)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
 Images.Form(int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Images.Designed(WorldProvenance,(intX,intZ),int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Editability.SayFor(Verdict,bool)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan
@@ -200,3 +194,4 @@ FeatureExtractors.SegmentExclude(int)	PgmStudio.Build	PgmStudio.Minecraft	the ex
 FeatureExtractors.IsSolid(int,int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 FeatureExtractors.IsFloorMark(int)	PgmStudio.Build	PgmStudio.Minecraft	the extractors, the island scan and Export ask what lies on the world floor
 OutlineControl	PgmStudio.Build	PgmStudio.Vocabulary	a place, a flora patch and a modifier state curved edges with the handles the ground states; was SketchControl
+ZoneFront.Mean(IReadOnlyList<(doubleX,doubleZ)>)	PgmStudio.Geom	PgmStudio.Measures	the front knows teams, coasts and build zones, so it is a reading and no geometry

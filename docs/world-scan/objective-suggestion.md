@@ -1,8 +1,8 @@
-# Goal suggestion — proposing monuments, cores and destroyables from a world scan
+# Goal suggestion — proposing monuments and cores from a world scan
 
 An imported world arrives with no `map.xml`; the configure tool's job is to help an author produce one. This
 document covers the three goals it proposes. A wool monument is found by the label that points at it. The
-other two are detectable, though not the same way. A core has a signature nothing else produces and is proposed outright. A destroyable has no signature *in itself* — it is
+other two are detectable, though not the same way. A core has a signature nothing else produces and is proposed outright. A monument has no signature *in itself* — it is
 ordinary blocks in ordinary shapes — and is identified by its **neighbourhood**: what surrounds it, and how
 far it sits above the ground around it.
 
@@ -118,12 +118,12 @@ geometry rather than defaulted, which is what lets a suggestion arrive as a core
 `<region>` a confirmed core needs is the authoring side's exact structure box (OB8) — a human's slack is an
 artifact the studio does not reproduce.
 
-## 4. Destroyables — what the neighbourhood shows
+## 4. Monuments — what the neighbourhood shows
 
 Two earlier passes got this wrong in opposite directions, and both errors came from measuring too little of
 the world. The first pooled all four materials into one flood fill, so a gold block touching obsidian terrain
 became one cluster and everything incidental entered the candidate set; it concluded, wrongly, that a
-destroyable is undetectable. The second measured only the structure and its immediate faces, which is not
+monument is undetectable. The second measured only the structure and its immediate faces, which is not
 enough to tell a goal from a decoration that happens to look like one.
 
 The measurement that settles it dumps **every declared destroyable together with its neighbourhood** — ten
@@ -137,7 +137,7 @@ declared destroyable. Any size cap throws away truth, and the earlier 128-block 
 tenth. Fill is likewise uninformative — median 100%, but so is the median false cluster's, because a single
 block fills its own bounding box perfectly.
 
-**Support is bimodal, which retires "destroyables stand in the air" as a rule.** Reading every footprint column down to
+**Support is bimodal, which retires "monuments stand in the air" as a rule.** Reading every footprint column down to
 `y=0`: **353 of 614 rest fully on something**, 163 hover with nothing beneath any column, and 98 are partly
 supported. The median air gap directly beneath is 0. DT3's "3–5 blocks over the ground" describes the generator's
 default, not the corpus.
@@ -153,7 +153,7 @@ while a goal is placed once. This is the property that dissolves the pathologica
 ender-stone clusters are surrounded by each other.
 
 **Elevation.** Measured against the terrain height in the ring around it, a declared structure sits a median
-of **+5 blocks above local ground**, and 544 of 610 sit at or above it. False clusters sit at −2. A destroyable
+of **+5 blocks above local ground**, and 544 of 610 sit at or above it. False clusters sit at −2. A monument
 does not have to float, but it is put somewhere prominent; decoration is level with what it decorates.
 
 ### Where that lands
@@ -259,7 +259,7 @@ which stores *evidence* for a scoring pass to weigh later: a core's signature is
 gather pass already knows the structure, so the row is the suggestion rather than an input to one. A re-scan
 is delete-then-insert per map, and deleting a map cascades its candidates away.
 
-A destroyable's proposals land in **`destroyable_candidate`** (`M0034`, `DestroyableCandidateStore`), the
+A monument's proposals land in **`destroyable_candidate`** (`M0034`, `DestroyableCandidateStore`), the
 same shape with one difference: the row carries the two readings as well as the box. A core's proposal is
 self-evident — a sealed lava container is a core — while a mass of ender stone is a goal only relative to
 what surrounds it, so the surface that asks a person to confirm one has to say *why*, and that sentence is
@@ -267,7 +267,7 @@ only writable if the readings outlive the world. They also order the list: least
 isolation is what separates a goal from decoration.
 
 The counts surface on all three ingest responses beside `monument_candidates`, so an import says how many
-cores and destroyables it found without a second call. `GET /map/{slug}/destroyable-suggestions` serves them
+cores and monuments it found without a second call. `GET /map/{slug}/destroyable-suggestions` serves them
 back, optionally filtered to a `box`, beside the generator's defaults and the two vocabularies a picker
 offers.
 
@@ -305,7 +305,7 @@ says how far the lava must fall, because it is an attribute on the `<core>` elem
 casing belongs to the sketch's picked-piece inspector, where the structure and the terrain under it are
 authored together.
 
-The phase itself is additive. A PGM map may carry wools, destroyables and cores at once, so Cores is its own
+The phase itself is additive. A PGM map may carry wools, monuments and cores at once, so Cores is its own
 phase beside Wools rather than a branch that replaces it, and the goal phases share one completeness
 gate — the map needs a goal, not one of each (`../pgm/new-map-authoring.md` §12).
 

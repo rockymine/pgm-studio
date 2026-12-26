@@ -61,8 +61,8 @@ public sealed class WoolDeleteEndpoint(MapRepository repo, MapReader reader, Map
     }
 }
 
-/// <summary>POST /api/map/{slug}/wools/{woolId}/monuments — add a monument to a wool.</summary>
-[Operation(Area.Configure, "Add a monument to a wool")]
+/// <summary>POST /api/map/{slug}/wools/{woolId}/monuments: add a wool monument.</summary>
+[Operation(Area.Configure, "Add a wool monument to a wool")]
 public sealed class MonumentCreateEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -79,8 +79,8 @@ public sealed class MonumentCreateEndpoint(MapRepository repo, MapReader reader,
     }
 }
 
-/// <summary>PATCH /api/map/{slug}/wools/{woolId}/monuments/{monId} — update a monument.</summary>
-[Operation(Area.Configure, "Update a monument")]
+/// <summary>PATCH /api/map/{slug}/wools/{woolId}/monuments/{monId}: update a wool monument.</summary>
+[Operation(Area.Configure, "Update a wool monument")]
 public sealed class MonumentUpdateEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()
@@ -97,8 +97,8 @@ public sealed class MonumentUpdateEndpoint(MapRepository repo, MapReader reader,
     }
 }
 
-/// <summary>DELETE /api/map/{slug}/wools/{woolId}/monuments/{monId} — remove a monument.</summary>
-[Operation(Area.Configure, "Delete a monument")]
+/// <summary>DELETE /api/map/{slug}/wools/{woolId}/monuments/{monId}: remove a wool monument.</summary>
+[Operation(Area.Configure, "Delete a wool monument")]
 public sealed class MonumentDeleteEndpoint(MapRepository repo, MapReader reader, MapWriter writer) : EndpointWithoutRequest
 {
     public override void Configure()

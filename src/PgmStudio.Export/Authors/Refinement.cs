@@ -9,14 +9,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Authors;
 
-/// <summary>
-/// Everything a board states that its plan cannot: the paint on the compiled shapes, the storeys and shapes
-/// drawn over the compiled ground, the outlines reshaped a point at a time and bent into coasts, the modifier stack,
-/// the theme registry, the biome, the room styles, the dressing, and the parts of the intent a plan has no words for.
-/// A material it states more than once is named once, in <see cref="Materials"/>, and used by name.
-/// It is applied onto the layout and intent a plan compiles to, or onto a drawn pair, by <see cref="Apply"/>;
-/// each statement is the one a Sketch route makes, so a board stated here and one edited by hand end the same.
-/// </summary>
+/// <summary>What a board states that its plan cannot, applied onto a layout and intent.</summary>
 public sealed record Refinement
 {
     /// <summary>The materials the refinement states once, by name. A <c>{"use": name}</c> wherever a material is
@@ -71,7 +64,7 @@ public sealed record Refinement
     /// <summary>The two room styles the map binds.</summary>
     [JsonPropertyName("roomStyles")] public SketchRoomStyles? RoomStyles { get; init; }
 
-    /// <summary>The dressing document: the recipes and every placed prop.</summary>
+    /// <summary>The decoration document: the recipes and every placed prop.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; init; }
 
     /// <summary>The paint rules, as <c>SketchLayout.paint</c> takes them, a later one over an earlier one.</summary>
@@ -624,18 +617,11 @@ public sealed record AddedLayer(
     [property: JsonPropertyName("shapes")] List<SketchShape>? Shapes = null,
     [property: JsonPropertyName("groups")] List<SketchGroup>? Groups = null);
 
-/// <summary>A name standing where a refinement states a material, a theme, a room style, a prop style or a
-/// biome, instead of the thing itself: <c>{"use": name}</c> for a material the refinement's own
-/// <c>materials</c> states, <c>{"library": name or id}</c> for a row of the studio's library. The fields stated
-/// beside it are laid over the copy, member by member. Besides the registry entries the schema names it at, it
-/// may stand for a material wherever one is stated, for a recipe in <c>dressing.styles</c> and for a room
-/// style in <c>roomStyles</c>.</summary>
-/// <param name="Use">A material the refinement's own <c>materials</c> states, by its name there.</param>
-/// <param name="Library">A row of the studio's library, by its name or its id. A name two rows share is
-/// refused, and the id names one.</param>
-/// <param name="Row">The row the name resolved to when the source was applied, written by the studio into the
-/// refinement the map keeps and read to say whether the row has moved on since.</param>
-/// <param name="Hash">A hash of what that apply copied, written beside <paramref name="Row"/>.</param>
+/// <summary>A name for a material, theme, style or biome, with overrides.</summary>
+/// <param name="Use">A material the refinement's own `materials` states, by name.</param>
+/// <param name="Library">A library row by name or id; shared names need ids.</param>
+/// <param name="Row">The row the name resolved to, written by the studio.</param>
+/// <param name="Hash">A hash of what was copied, for <paramref name="Row"/>.</param>
 public sealed record StatedName(
     [property: JsonPropertyName(StatedName.UseKey)] string? Use = null,
     [property: JsonPropertyName(StatedName.LibraryKey)] JsonElement? Library = null,

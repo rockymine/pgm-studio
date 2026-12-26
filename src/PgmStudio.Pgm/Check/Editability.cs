@@ -65,9 +65,6 @@ public static class Editability
         /// <summary>Every column without a block at y=0 that no player may edit.</summary>
         public Columns SealedVoid() => Columns.Where(Over, column => Over.IndexOf(column) is var i && IsVoid[i] && ZoneAt(i) == EditZone.Sealed);
 
-        /// <summary>The grid as the reading of the middle build zone takes it.</summary>
-        public ZoneFront.Grid Front => new(MinX, MinZ, Width, Height, IsVoid, Bridges);
-
         /// <summary>The zone word of the column at an index.</summary>
         public string ZoneAt(int i) => EditZone.All[Zone[i]];
     }

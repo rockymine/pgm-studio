@@ -20,29 +20,13 @@ public static class DocumentNames
     public const string Request = "request";
 }
 
-/// <summary>
-/// One mechanical change to one of the four documents at one path: a change a gate states as a finding's fix,
-/// or one that landed between two of a map's changes.
-///
-/// <para><b>Document</b> names which of the four the path is into (<see cref="DocumentNames"/>), or the request
-/// itself (<see cref="DocumentNames.Request"/>) where the change is a parameter to send it again with. <b>Path</b> is
-/// the field the change lands on, spelled the way an unread field is (<c>modifiers[hill].mask</c>,
-/// <c>dressing.props[erratic-broken]</c>): members joined by dots, an array element by its <c>id</c> in brackets
-/// where the element carries one and by its index otherwise. <b>Op</b> is one of four: <c>add</c> appends
-/// <see cref="Value"/> to the array at the path; <c>set</c> replaces the value at the path with it; <c>move</c>
-/// sets the <c>x</c> and <c>z</c> the value carries on the object at the path; <c>remove</c> takes away what the
-/// path names, and its value is <c>null</c>. <b>Before</b> is what the path held, carried by an edit that
-/// landed and absent from one a gate proposes. <b>Says</b> is the change in the author's terms, one
-/// sentence: a landed edit in the past tense, a proposed one opening with its own verb and stating its
-/// value.</para>
-/// </summary>
-/// <param name="Document">Which document: <c>refinement</c>, <c>places</c>, <c>layout</c> or <c>intent</c>, or
-/// <c>request</c>.</param>
-/// <param name="Path">Where in it the change lands.</param>
-/// <param name="Op"><c>add</c>, <c>set</c>, <c>move</c> or <c>remove</c>.</param>
-/// <param name="Value">What is added, set or moved to, as the document would carry it.</param>
-/// <param name="Says">The change in words.</param>
-/// <param name="Before">What the path held before the change, where it held anything.</param>
+/// <summary>One change to a document at one path, as a finding proposes it or as it landed.</summary>
+/// <param name="Document">`refinement`, `places`, `layout`, `intent`, or `request` for a parameter.</param>
+/// <param name="Path">Dots between members, ids or indexes in brackets: `modifiers[hill].mask`.</param>
+/// <param name="Op">`add` appends, `set` replaces, `move` sets x and z, `remove` deletes.</param>
+/// <param name="Value">What is added, set or moved to; null on a remove.</param>
+/// <param name="Says">The change in one sentence.</param>
+/// <param name="Before">What the path held; absent on a proposed change.</param>
 public sealed record DocumentEdit(
     string Document, string Path, string Op, JsonElement Value, string Says,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonElement? Before = null)

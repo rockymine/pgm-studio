@@ -38,7 +38,7 @@ public sealed class SketchPropListEndpoint(MapRepository repo, MapArtifactStore 
         try { doc = SketchDressingWrite.Read(layoutJson); }
         catch (Exception fault) when (fault is JsonException or DressingParseException)
         {
-            await Refusals.UnreadableAsync(HttpContext, "unreadable dressing", fault, ct);
+            await Refusals.UnreadableAsync(HttpContext, "unreadable decoration", fault, ct);
             return;
         }
         if (await artifacts.RevisionAsync(map.Id, ArtifactKind.SketchLayoutJson, ct) is { } revision)

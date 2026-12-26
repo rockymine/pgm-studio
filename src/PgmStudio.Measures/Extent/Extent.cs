@@ -72,11 +72,6 @@ public static class Extent
             record.StackAt(cell.X, cell.Z).Select(held => (PieceId?)record.WholePieceOf(held.Piece)).LastOrDefault(piece => piece is { } held && other.Names(record, held));
     }
 
-    /// <summary>How far a build zone reaches across the front between two teams' spawns and goals, or null where nothing reads.</summary>
-    public static ZoneFront.Reading? Front(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone,
-        IReadOnlyList<(double X, double Z)> first, IReadOnlyList<(double X, double Z)> second, int floor = 0) =>
-        ZoneFront.Read(GridOf(world, record, zone, floor), first, second);
-
     /// <summary>The courses of a column the record holds a block in, of the pieces <paramref name="counted"/> takes or of all.</summary>
     public static CourseSet Held(WorldProvenance record, int x, int z, Func<ColumnPiece, bool>? counted = null)
     {
@@ -107,11 +102,10 @@ public static class Extent
     public static Columns Ground(Space space) => space.Once(nameof(Ground), () => Ground(space.World!, space.Record, space.Zones.Floor));
 
     /// <summary>Every column of <paramref name="world"/> that is no void from <paramref name="floor"/> up.</summary>
-    public static Columns Ground(VoxelWorld world, WorldProvenance record, int floor)
-    {
-        var grid = GridOf(world, record, new HashSet<Column>(), floor);
-        return Matching(grid, index => !grid.Void[index]);
-    }
+    public static Columns Ground(VoxelWorld world, WorldProvenance record, int floor) =>
+        world.ChunkBounds is { } chunks
+            ? Columns.Where(ColumnRect.FromLast(chunks.MinX, chunks.MinZ, chunks.MaxX, chunks.MaxZ), column => !Void(world, record, column.X, column.Z, floor))
+            : Columns.Empty;
 
     /// <summary>Whether a column of a built map is land with void on one of its four sides.</summary>
     public static bool Rim(Space space, Column column) => !Void(space, column) && column.Beside().Any(beside => Void(space, beside));
@@ -137,39 +131,13 @@ public static class Extent
         }),
     ];
 
-    /// <summary>The columns of <paramref name="world"/> and <paramref name="zone"/> as the front reads them.</summary>
-    public static ZoneFront.Grid GridOf(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0)
-    {
-        var frame = (world.ChunkBounds is { } chunks ? ColumnRect.FromLast(chunks.MinX, chunks.MinZ, chunks.MaxX, chunks.MaxZ) : default)
-            .Around(zone.Count == 0 ? default : ColumnRect.Around(zone));
-        if (frame.IsEmpty) return new ZoneFront.Grid(0, 0, 0, 0, [], []);
-        var isVoid = new bool[frame.Area];
-        var inZone = new bool[frame.Area];
-        foreach (var column in frame.Cells())
-        {
-            var index = frame.IndexOf(column);
-            isVoid[index] = Void(world, record, column.X, column.Z, floor);
-            inZone[index] = zone.Contains(column);
-        }
-        return new ZoneFront.Grid(frame.MinX, frame.MinZ, frame.Width, frame.Depth, isVoid, inZone);
-    }
-
     /// <summary>The columns a player may cross: ground, the build zone, and every void they enclose.</summary>
-    public static Columns Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0)
-    {
-        var grid = GridOf(world, record, zone, floor);
-        return Matching(grid, index => !grid.Void[index] || grid.Zone[index]).Filled();
-    }
+    public static Columns Land(VoxelWorld world, WorldProvenance record, IReadOnlySet<Column> zone, int floor = 0) =>
+        Ground(world, record, floor).Union(Columns.Of(zone)).Filled();
 
     /// <summary>Each piece of floor void that ground closes in on every side and that rings no ground.</summary>
     public static IReadOnlyList<Columns> Pits(VoxelWorld world, WorldProvenance record, int floor = 0) =>
         [.. Ground(world, record, floor).Holes().Where(pit => pit.Holes().Count == 0)];
-
-    private static Columns Matching(ZoneFront.Grid grid, Func<int, bool> counts)
-    {
-        var frame = ColumnRect.FromSize(grid.MinX, grid.MinZ, grid.Width, grid.Height);
-        return Columns.Where(frame, column => counts(frame.IndexOf(column)));
-    }
 
     /// <summary>How many blocks of the box the <c>;</c> separated match <paramref name="materials"/> selects.</summary>
     public static int Selected(VoxelWorld world, BlockCuboid box, string materials)

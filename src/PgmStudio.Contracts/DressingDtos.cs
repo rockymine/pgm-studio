@@ -17,15 +17,9 @@ public sealed record DressingCountsDto(int Plants, int Boulders, int Trees, int 
 /// too small to see at card size.</param>
 public sealed record DressingPreviewDto(string Plan, string Section, DressingCountsDto Counts);
 
-/// <summary>A prop previewed against a theme (POST /api/terrain/prop-preview): the prop's own JSON, and the
-/// terrain finish it stands on — what the paint leaves on top is exactly what decides whether flora grows at
-/// all and what a path may repaint, so a preview that ignored the theme would promise a meadow on a plaza.
-/// <para>The prop arrives at whatever position it was placed at; the preview re-centres it on the sample, so a
-/// card shows the prop rather than the empty corner of the map it happens to sit in.</para></summary>
-/// <param name="PropJson">The prop's own JSON — one entry of a dressing document, at whatever position it was
-/// placed at.</param>
-/// <param name="ThemeJson">The painter's theme JSON the prop stands on. Absent previews it on the built-in
-/// finish, which is a different question from how it will look on the map.</param>
+/// <summary>A prop previewed against a theme (POST /api/terrain/prop-preview), re-centred on a sample.</summary>
+/// <param name="PropJson">The prop's JSON, one entry of a decoration document.</param>
+/// <param name="ThemeJson">The theme JSON it stands on; absent takes the built-in finish.</param>
 public sealed record PropPreviewRequest(string PropJson, string? ThemeJson);
 
 /// <summary>One option a prop's picker offers, as a card.</summary>
