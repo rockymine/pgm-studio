@@ -88,6 +88,28 @@ public sealed class HandoverTests
     }
 
     [Test]
+    [Arguments("lane", "\"points\":[[0,0],[9,0]]", "points")]
+    [Arguments("fern", "\"outline\":{\"type\":\"polygon\",\"vertices\":[[0,0],[9,0],[9,9]]}", "outline.vertices")]
+    public async Task A_prop_drawn_by_hand_loses_the_bend_and_the_point_edits_made_to_it(string id, string drawn, string field)
+    {
+        var before = Edited(Layout, root => root["dressing"]!["props"]!.AsArray()
+            .Add(JsonNode.Parse($$"""{"kind":"stroke","id":"{{id}}","seed":1,{{drawn}}}""")));
+        IReadOnlyList<DocumentEdit> Handed(Action<JsonNode> edit)
+        {
+            var after = Edited(before, root => edit(root["dressing"]!["props"]![1]!));
+            return Handover.Of(DocumentDiff.Between(DocumentNames.Layout, before, after),
+                $$$"""{"bend":{"{{{id}}}":{"wander":3}},"editShapes":{"{{{id}}}":[{"remove":1}]}}""", (before, Intent), (after, Intent), applied: false);
+        }
+
+        var redrawn = Handed(prop => (field == "points" ? prop["points"] : prop["outline"]!["vertices"])![1]![0] = 12);
+        var reseeded = Handed(prop => prop["seed"] = 2);
+
+        await Assert.That(redrawn.Where(edit => edit.Op == DocumentEdit.Remove).Select(edit => edit.Path)).IsEquivalentTo([$"bend.{id}", $"editShapes.{id}"]);
+        await Assert.That(redrawn.Any(edit => edit.Path.StartsWith($"dressing.props[{id}].{field}", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(reseeded.Single().Path).IsEqualTo($"dressing.props[{id}].seed");
+    }
+
+    [Test]
     public async Task A_prop_moved_by_hand_is_the_same_move_in_the_refinements_dressing()
     {
         var handed = HandedOver(Edited(Layout, root =>

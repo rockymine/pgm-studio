@@ -532,4 +532,15 @@ public sealed class RefinementTests
         await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(refined.IntentJson), JsonNode.Parse(Intent))).IsTrue();
         await Assert.That(refined.Findings).IsEmpty();
     }
+
+    [Test]
+    public async Task A_line_takes_no_pulls()
+    {
+        const string line = """
+            {"layers":[{"id":"ground","layout":{"shapes":[{"id":"ridge","type":"polyline","operation":"add","radius":3,"vertices":[[0,20],[40,20]]}],"groups":[]}}]}
+            """;
+        var pulled = SketchGeometryEdit.PullShape(line, "ridge", new Dictionary<int, IReadOnlyList<PgmStudio.Geom.RingPull.Pull>> { [0] = [new(0.5, 2)] });
+
+        await Assert.That(pulled.Refusal?.Field).IsEqualTo("pulls");
+    }
 }

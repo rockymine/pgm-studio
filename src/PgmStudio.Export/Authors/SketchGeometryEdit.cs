@@ -264,6 +264,9 @@ public static class SketchGeometryEdit
     {
         var root = Root(layoutJson);
         if (Outline(Layers(root), shapeId, out var shape, out var vertices) is { } refused) return refused;
+        if (IsLine(shape))
+            return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
+                $"the edit of the line '{shapeId}' states `pulls`, which only a closed outline has", Field: "pulls", Subjects: [shapeId]));
         foreach (var (edge, along) in pulls)
         {
             if (Range(shapeId, edge, vertices.Count) is { } outOfRange) return outOfRange;
