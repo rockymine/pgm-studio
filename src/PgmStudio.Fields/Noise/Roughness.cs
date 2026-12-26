@@ -7,9 +7,6 @@ namespace PgmStudio.Fields.Noise;
 public readonly record struct Roughness(double Share, double Cell, int Octaves = 1)
 {
     /// <summary>How far the edge moves at a place, between minus and plus <see cref="Share"/>.</summary>
-    /// <param name="x">The place, or the blocks along a line.</param>
-    /// <param name="z">The place, or the row of a line's side.</param>
-    /// <param name="seed">What the noise is drawn from.</param>
     public double At(double x, double z, int seed) => Share * ValueNoise.Fractal(x, z, Cell, Octaves, seed);
 
     /// <summary>A distance from the middle as the moved edge reads it.</summary>

@@ -79,13 +79,7 @@ internal static class Landforms
         return change;
     }
 
-
-    /// <summary>A cross-section set by distance from a line. Out to the first step the floor is the ground, or
-    /// <c>floor</c> where it is stated; each step then eases from the level before it to <c>rise</c> blocks over
-    /// the floor between its start and its end, and holds there beyond, so a floor and two steps are a lower
-    /// cliff, a bench, an upper cliff and a plateau. The first cliff rises out of the floor and never cuts it.
-    /// <c>talus</c> lifts the floor over that many blocks before the first step by <c>apron</c> of its rise;
-    /// <c>side</c> keeps one hand of the line.</summary>
+    /// <summary>Sets a floor beside the line, then cliffs and benches step by step outward.</summary>
     public static double[] Profile(ModifierSpec spec, AreaView view, Ground ground)
     {
         var change = None(view);

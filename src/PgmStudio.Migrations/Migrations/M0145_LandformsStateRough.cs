@@ -60,7 +60,6 @@ public sealed class M0145_LandformsStateRough : Migration
         }
     }
 
-    // A wandering foot was only drawn in, by up to the wander: the line it wandered about lies half of that inside the outline.
     private static void DrawnIn(JsonObject area, double wander, int seed)
     {
         var half = Text(area["type"]) switch

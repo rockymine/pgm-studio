@@ -12,15 +12,11 @@ namespace PgmStudio.Build.Change;
 internal static class Scatter
 {
     private const double LumpTurn = 25;
-    /// <summary>How many times its size a lump reaches with the roughest edge, one drawn in to half its distance.</summary>
     private const double RoughReach = 2;
     private const double Jitter = 0.8;
     private static readonly Rectangle Unit = new(0, 0, 1, 1);
 
-    /// <summary>Up to <c>count</c> lumps whose middles fall inside the mask, each a hill on an ellipse
-    /// <c>across</c> blocks long, its short axis a share <c>stretch</c> of that, turned at random or within 25
-    /// degrees of <c>angle</c>, its edge as <c>rough</c> as stated, <c>heights</c> blocks high and falling as
-    /// <c>1 − e^power</c>. Where two lumps overlap their heights add. Only lifts.</summary>
+    /// <summary>Lumps whose middles fall inside the mask, each a hill on an ellipse; where two overlap their heights add.</summary>
     public static double[] Lumps(ModifierSpec spec, AreaView view)
     {
         var change = new double[view.E.Length];
