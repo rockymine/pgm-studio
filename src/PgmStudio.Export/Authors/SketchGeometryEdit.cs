@@ -256,13 +256,7 @@ public static class SketchGeometryEdit
         return new(root.ToJsonString(), id);
     }
 
-    /// <summary>The outline at <paramref name="shapeId"/> with points pulled across its edges
-    /// (<see cref="RingPull"/>): each edge named by its index on the outline as it stands, each point a fraction
-    /// of the way along its edge — above 0 and below 1 — moved its number of blocks into the ring, or out of it
-    /// where the number is negative. An outline the board's symmetry carries onto itself takes every pull at each
-    /// image of its edge too, a fraction along a reflected edge counted from its other end, unless
-    /// <paramref name="fan"/> is false. Refused, as a point edit is, on a shape with no outline of its own, at an
-    /// edge the outline does not have, and where the pulled outline would fold across itself.</summary>
+    /// <summary>The outline at <paramref name="shapeId"/> with points pulled across its edges by <see cref="RingPull"/>.</summary>
     public static GeometryEdit PullShape(
         string? layoutJson, string shapeId, IReadOnlyDictionary<int, IReadOnlyList<RingPull.Pull>> pulls, bool fan = true)
     {
