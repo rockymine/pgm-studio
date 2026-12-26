@@ -19,7 +19,7 @@ public static class DebugMosaic
     private const int CaptionMinHeight = 34;
     private const int CaptionLineHeight = 16;
     private const int NumberDigitWidth = 18;
-    private const double CaptionSize = 13;
+    private const double CaptionSize = 13, FootnoteSize = 12;
     private const int LegendColumnExtra = 44;
     private const string Paper = "#e6e9ef";
 
@@ -33,13 +33,14 @@ public static class DebugMosaic
     }
 
     /// <summary>The mosaic as a PNG, no side longer than <see cref="DebugBoardPng.LongestSide"/>.</summary>
-    public static byte[] Png(IReadOnlyList<DebugTile> tiles, int columns = 4, int tileWidth = 380, string title = "", string footnote = "")
+    public static byte[] Png(IReadOnlyList<DebugTile> tiles, int columns = 4, int tileWidth = 380, string title = "", string footnote = "",
+        int footnoteMost = int.MaxValue, string overflow = "")
     {
-        var layout = new Layout(tiles, columns, tileWidth, title, footnote, DebugPixels.WidthAt);
+        var layout = new Layout(tiles, columns, tileWidth, title, footnote, DebugPixels.WidthAt, footnoteMost, overflow);
         for (var longest = Longest(layout); longest > DebugBoardPng.LongestSide && tileWidth > NarrowestTile; longest = Longest(layout))
         {
             tileWidth = Math.Max(NarrowestTile, (int)(tileWidth * (double)DebugBoardPng.LongestSide / longest) - 1);
-            layout = new Layout(tiles, columns, tileWidth, title, footnote, DebugPixels.WidthAt);
+            layout = new Layout(tiles, columns, tileWidth, title, footnote, DebugPixels.WidthAt, footnoteMost, overflow);
         }
         var canvas = new DebugPixels(layout.Frame, Paper);
         layout.Paint(canvas);
@@ -75,14 +76,16 @@ public static class DebugMosaic
         private readonly IReadOnlyList<DebugTile> tiles;
         private readonly List<Drawing> drawings;
         private readonly int columns, tileWidth, legendTop, captionLeft, legendRows, legendColumnWidth;
-        private readonly string title, footnote;
+        private readonly string title;
+        private readonly List<string> footnoteLines;
         private readonly List<List<string>> captions;
         private readonly List<(int Top, int Height, int CaptionHeight)> rows = [];
         private readonly List<DebugKey> legend;
 
-        public Layout(IReadOnlyList<DebugTile> tiles, int columns, int tileWidth, string title, string footnote, Func<double, double> characterWidth)
+        public Layout(IReadOnlyList<DebugTile> tiles, int columns, int tileWidth, string title, string footnote, Func<double, double> characterWidth,
+            int footnoteMost = int.MaxValue, string overflow = "")
         {
-            (this.tiles, this.tileWidth, this.title, this.footnote) = (tiles, tileWidth, title, footnote);
+            (this.tiles, this.tileWidth, this.title) = (tiles, tileWidth, title);
             this.columns = columns = Math.Clamp(columns, 1, 12);
             drawings = [.. tiles.Select(tile => Drawing.Of(tile, tileWidth))];
 
@@ -102,17 +105,18 @@ public static class DebugMosaic
             legend = [.. drawings.SelectMany(drawing => drawing.Legend).GroupBy(entry => entry.Text).Select(group => group.First())];
             legendTop = top + 4;
             var sheetWidth = Gutter + columns * (tileWidth + Gutter);
+            var footnoteChars = Math.Max(8, (int)((sheetWidth - 2 * Gutter) / characterWidth(FootnoteSize)));
+            footnoteLines = footnote.Length == 0 ? [] : [.. footnote.Split('\n').SelectMany(line => WrapCaption(line, footnoteChars))];
+            if (footnoteLines.Count > footnoteMost) footnoteLines = [.. footnoteLines.Take(footnoteMost - 1), overflow];
             var longestText = legend.Count == 0 ? 0 : legend.Max(entry => entry.Text.Length);
             legendColumnWidth = (int)Math.Ceiling(longestText * characterWidth(DebugPainter.LegendTextSize)) + LegendColumnExtra;
             var legendColumns = Math.Max(1, (sheetWidth - Gutter) / legendColumnWidth);
             legendRows = (legend.Count + legendColumns - 1) / legendColumns;
             Frame = new DebugFrame(0, 0, sheetWidth,
-                legendTop + legendRows * DebugPainter.LegendRowHeight + (footnote.Length > 0 ? 8 + FootnoteLines.Length * 16 : 0) + 8);
+                legendTop + legendRows * DebugPainter.LegendRowHeight + (footnoteLines.Count > 0 ? 8 + footnoteLines.Count * 16 : 0) + 8);
         }
 
         public DebugFrame Frame { get; }
-
-        private string[] FootnoteLines => footnote.Split('\n');
 
         private int HeightOf(Drawing drawing) => (int)Math.Ceiling(drawing.Frame.Height * (double)tileWidth / drawing.Frame.Width);
 
@@ -131,10 +135,9 @@ public static class DebugMosaic
             }
             foreach (var (index, column) in legend.Chunk(Math.Max(1, legendRows)).Index())
                 DebugPainter.DrawLegend(canvas, column, Gutter + index * legendColumnWidth, legendTop + 17);
-            if (footnote.Length > 0)
-                foreach (var (line, text) in FootnoteLines.Index())
-                    canvas.Text(Gutter, legendTop + legendRows * DebugPainter.LegendRowHeight + 22 + line * 16, text,
-                        new DebugInk("#333", 12, Bold: false));
+            foreach (var (line, text) in footnoteLines.Index())
+                canvas.Text(Gutter, legendTop + legendRows * DebugPainter.LegendRowHeight + 22 + line * 16, text,
+                    new DebugInk("#333", FootnoteSize, Bold: false));
         }
     }
 

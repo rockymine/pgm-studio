@@ -6,8 +6,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
-/// <summary>What a prop preview answered: the pictures, or the refusal the author has to read.</summary>
-
 /// <summary>
 /// The one place the client knows the terrain-paint HTTP surface: the block palette, the two preview endpoints,
 /// and the style/theme library's CRUD. Three surfaces author terrain paint — the library page, the sketch's

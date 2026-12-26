@@ -27,11 +27,13 @@ namespace PgmStudio.Api.Endpoints;
 [Operation(Area.World, "Draw a sketch from every side without storing a map")]
 internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWithoutRequest
 {
-    private const int Tile = 380, Columns = 3, FootnoteLines = 4, FootnoteWidth = 115;
+    private const int Tile = 380, Columns = 3, FootnoteLines = 4;
+
+    private sealed record Laid((string Layout, ColumnRect? Grass) Of);
 
     private const string Picture = "picture", Isometric = "isometric";
 
-    private static readonly string[] EyeWords = ["yaw", "pitch", "look", "from", "eye"];
+    private static readonly string[] EyeWords = ["yaw", "pitch", "look", "from", "eye", "y", "fov", "width", "height", "flat", "cut"];
 
     public override void Configure()
     {
@@ -39,20 +41,38 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         Description(b => b.Accepts<SketchLayout>("application/json").Png().AlsoText().Refuses(400, 422).Reads(
             new QueryWord(Picture, "`isometric` draws the same corners as isometric pictures, which is also what "
                 + "is drawn where the studio has no block textures.", [Isometric]),
-            new QueryWord("yaw", "With `pitch`, `look`, `from` or `eye`: one large picture in the words of `render/eye`. "
-                + "Without `look` it holds everything that stands."),
+            new QueryWord("yaw", "Any word of `render/eye` draws one large picture instead. "
+                + "Without `look`, `from` or `eye` it holds everything that stands."),
             new QueryWord("pitch", "Degrees below the horizon, as in `render/eye`."),
             new QueryWord("look", "As in `render/eye`."),
             new QueryWord("from", "As in `render/eye`."),
             new QueryWord("eye", "As in `render/eye`."),
+            new QueryWord("y", "As in `render/eye`."),
+            new QueryWord("fov", "As in `render/eye`."),
+            new QueryWord("width", "As in `render/eye`."),
+            new QueryWord("height", "As in `render/eye`."),
+            new QueryWord("flat", "As in `render/eye`.", ["0", "1"]),
             new QueryWord("cut", "As in `render/eye`.", ["0", "1"])));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
         var posted = await RawBody.ReadAsync(HttpContext, ct);
-        var layoutJson = await PostedLayout.BuildAsync(HttpContext, () => PreviewSketch.Of(posted), ct);
-        if (layoutJson is null || !await PostedLayout.CheckAsync(HttpContext, layoutJson, ct)) return;
+        var sketch = await PostedLayout.BuildAsync(HttpContext, () => new Laid(PreviewSketch.Of(posted)), ct);
+        if (sketch is null) return;
+        var (layoutJson, grass) = sketch.Of;
+        if (grass is { } laid && Math.Max(laid.Width, laid.Depth) > PreviewSketch.Widest)
+        {
+            await Refusals.WriteAsync(HttpContext, 422, "stand too far apart for one preview", [new Finding(SketchRules.BoardTooLarge,
+                $"the props stand too far apart for one preview: {laid.Width} by {laid.Depth} blocks of ground, over {PreviewSketch.Widest}")], ct);
+            return;
+        }
+        if (MapExport.TooLarge(layoutJson) is { } oversized)
+        {
+            await Refusals.WriteAsync(HttpContext, oversized.Status, oversized.Error, oversized.Findings, ct);
+            return;
+        }
+        if (!await PostedLayout.CheckAsync(HttpContext, layoutJson, ct)) return;
         var intent = new MapIntent();
         var built = await PostedLayout.BuildAsync(HttpContext, () => BuiltWorlds.Of(layoutJson, intent), ct);
         if (built is null) return;
@@ -73,13 +93,12 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         }
 
         var space = MapWalk.Built(built, null, new MapDocuments(intent, layoutJson)).Space!;
-        var complaints = SketchLayoutCheck.Check(layoutJson).AsComplaints()
-            .Concat(built.Declines)
-            .Concat(CriteriaCatalogue.Judge(space)
+        var raised = built.Declines.Concat(CriteriaCatalogue.Judge(space)
                 .Where(one => !one.Met && one.Subject.Piece is { OfTheGround: false })
                 .Select(one => one.Raised() with { Severity = Severity.Complaint }))
             .ToList();
-        Complaints.Add(HttpContext, complaints);
+        Complaints.Add(HttpContext, raised);
+        List<Finding> complaints = [.. SketchLayoutCheck.Check(layoutJson).AsComplaints(), .. raised];
 
         var whole = BlockCuboid.FromLast(
             blocks.Keys.Min(at => at.X), blocks.Values.Min(courses => courses.Lowest), blocks.Keys.Min(at => at.Z),
@@ -109,7 +128,8 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
         var title = string.Create(CultureInfo.InvariantCulture,
             $"{whole.Width} wide, {whole.Height} high, {whole.Depth} deep");
         var tiles = set is null || Asked(Picture) == Isometric ? Isometrics(built, whole) : Eyes(built, set, blocks, whole);
-        await Send.BytesAsync(DebugMosaic.Png(tiles, Columns, Tile, title, footnote), contentType: "image/png", cancellation: ct);
+        await Send.BytesAsync(DebugMosaic.Png(tiles, Columns, Tile, title, footnote, FootnoteLines,
+            $"{complaints.Count} complaints, all of them with format=text"), contentType: "image/png", cancellation: ct);
     }
 
     private string? Asked(string word) => Query<string?>(word, isRequired: false) is { Length: > 0 } value ? value : null;
@@ -164,12 +184,7 @@ internal sealed class PreviewEndpoint(BlockTextureStore textures) : EndpointWith
             BoardIsometric.Isometric(built.World, quarter, scale, "")!, $"from the {BoardIsometric.Corners[quarter]}"))];
     }
 
-    private static string Footnote(IReadOnlyList<Finding> complaints)
-    {
-        var lines = complaints.SelectMany(one => DebugMosaic.WrapCaption(one.Message, FootnoteWidth)).ToList();
-        if (lines.Count > FootnoteLines) lines = [.. lines.Take(FootnoteLines - 1), $"{complaints.Count} complaints, all of them with format=text"];
-        return string.Join('\n', lines);
-    }
+    private static string Footnote(IReadOnlyList<Finding> complaints) => string.Join('\n', complaints.Select(one => one.Message));
 
     private static string TextOf(BuiltWorld built, IReadOnlyList<PieceId> props, BlockCuboid whole,
         IReadOnlyList<Finding> complaints)

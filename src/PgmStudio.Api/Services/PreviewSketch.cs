@@ -12,29 +12,35 @@ internal static class PreviewSketch
 {
     private const int Past = 8;
 
-    private const int Thick = 4;
+    private const int Thick = 4, DeepestGround = 64;
+
+    /// <summary>The most blocks the grass laid here may span in either direction.</summary>
+    public const int Widest = 256;
 
     /// <summary>Whether the posted body states layers of its own.</summary>
     public static bool StatesLayers(string posted) => JsonNode.Parse(posted) is JsonObject root && root["layers"] is not null;
 
     /// <summary>The layout to build: without layers it gets ground, and its props lose <c>height</c> and <c>layer</c>.</summary>
-    public static string Of(string posted)
+    public static (string Layout, ColumnRect? Grass) Of(string posted)
     {
         var root = JsonNode.Parse(posted) as JsonObject ?? throw new JsonException("the body is not an object");
-        if (root["layers"] is null) Grounded(root);
-        return root.ToJsonString();
+        ColumnRect? grass = root["layers"] is null ? Grounded(root) : null;
+        return (root.ToJsonString(), grass);
     }
 
-    private static void Grounded(JsonObject root)
+    private static ColumnRect Grounded(JsonObject root)
     {
         var dressing = root["dressing"];
         var props = dressing is null ? [] : DressingJson.Deserialize(dressing.ToJsonString()).Props;
         var reach = ColumnRect.Around(props.SelectMany(Corners).DefaultIfEmpty(new Column(0, 0))).Grown(Past);
         foreach (var prop in (dressing?["props"] as JsonArray ?? []).OfType<JsonObject>())
         {
-            prop.Remove("height");
+            if (prop["kind"]?.GetValue<string>() != PieceKinds.Cloud) prop.Remove("height");
             prop.Remove("layer");
         }
+
+        var deepest = props.OfType<FluidProp>().Select(fluid => (int)Math.Ceiling(fluid.Depth) + 1).DefaultIfEmpty(Thick).Max();
+        var thick = Math.Clamp(deepest, Thick, DeepestGround);
 
         root["layers"] = new JsonArray(new JsonObject
         {
@@ -43,7 +49,7 @@ internal static class PreviewSketch
             {
                 ["shapes"] = new JsonArray(new JsonObject
                 {
-                    ["id"] = "ground", ["type"] = "rectangle", ["height"] = Thick,
+                    ["id"] = "ground", ["type"] = "rectangle", ["height"] = thick,
                     ["min_x"] = reach.MinX, ["min_z"] = reach.MinZ, ["max_x"] = reach.MaxX, ["max_z"] = reach.MaxZ,
                 }),
             },
@@ -56,6 +62,7 @@ internal static class PreviewSketch
             };
             root["mapTheme"] = "grass";
         }
+        return reach;
     }
 
     private static IEnumerable<Column> Corners(PlacedProp prop)

@@ -166,4 +166,92 @@ public sealed class PreviewEndpointTests
         await Assert.That(mosaic.Width).IsGreaterThan(1100);
         await Assert.That(mosaic.Height).IsGreaterThan(760);
     }
+
+    [Test]
+    public async Task A_cloud_keeps_its_height_and_stands()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var text = await TextAsync(client, """{"dressing":{"props":[{"kind":"cloud","id":"c","x":0,"z":0,"height":{"at":30},"seed":1}]}}""");
+
+        await Assert.That(text).Contains("cloud:c");
+    }
+
+    [Test]
+    [Arguments(600, "stand too far apart")]
+    [Arguments(6000, "stand too far apart")]
+    public async Task Props_too_far_apart_are_refused(int apart, string says)
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var body = $$$"""
+            {"dressing":{"styles":{"r":{"kind":"boulder","form":"round","size":3}},"props":[
+              {"kind":"boulder","id":"a","x":0,"z":0,"style":"r"},{"kind":"boulder","id":"b","x":{{{apart}}},"z":{{{apart}}},"style":"r"}]}}
+            """;
+
+        var answer = await PreviewAsync(client, body);
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(await answer.Content.ReadAsStringAsync()).Contains(says);
+    }
+
+    [Test]
+    public async Task A_layered_body_too_large_to_build_is_refused()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var answer = await PreviewAsync(client, """
+            {"layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
+              {"id":"a","type":"rectangle","operation":"add","min_x":0,"max_x":6000,"min_z":0,"max_z":6000,"height":4}]}}]}
+            """);
+
+        await Assert.That(answer.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(await answer.Content.ReadAsStringAsync()).Contains("SK2");
+    }
+
+    [Test]
+    public async Task Deep_water_is_as_deep_as_it_is_stated()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+
+        var text = await TextAsync(client, """
+            {"dressing":{"props":[{"kind":"fluid","id":"w","seed":7,"depth":8,
+              "outline":{"type":"polyline","radius":3,"vertices":[[0,0],[12,0]]}}]}}
+            """);
+
+        await Assert.That(text).Contains(" x 8 x ");
+    }
+
+    [Test]
+    public async Task The_header_counts_a_layout_complaint_once()
+    {
+        using var client = ApiTestFactory.Shared.CreateClient();
+        const string body = """
+            {"layers":[
+              {"id":"ground","base_y":0,"layout":{"shapes":[
+                {"id":"a","type":"rectangle","operation":"add","min_x":-8,"max_x":8,"min_z":-8,"max_z":8,"height":6}]}},
+              {"id":"deck","base_y":2,"layout":{"shapes":[
+                {"id":"b","type":"rectangle","operation":"add","min_x":-8,"max_x":8,"min_z":-8,"max_z":8,"height":6}]}}]}
+            """;
+
+        var answer = await PreviewAsync(client, body);
+        var text = await answer.Content.ReadAsStringAsync();
+
+        var header = int.Parse(answer.Headers.GetValues("Pgm-Warnings").Single().Split(' ')[0]);
+        await Assert.That(text).Contains($"complaints {header}\n");
+    }
+
+    [Test]
+    [Arguments("cut=1")]
+    [Arguments("fov=60")]
+    [Arguments("width=320")]
+    [Arguments("height=200")]
+    public async Task Any_word_of_the_eye_asks_for_the_one_picture(string query)
+    {
+        using var client = TexturedFactory.Shared.CreateClient();
+
+        var answer = await PreviewAsync(client, Stack(3), $"?{query}");
+        var png = PngReader.Decode(await answer.Content.ReadAsByteArrayAsync());
+
+        await Assert.That(png.Width).IsLessThanOrEqualTo(960);
+    }
 }
