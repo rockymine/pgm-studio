@@ -1,4 +1,4 @@
-# Approaches — what the ground around an objective does to a match
+# Approaches — what the ground around a goal does to a match
 
 Every other document in this repository can be settled by reading something. The corpus says what authors
 built, `PGM` says what a server does with an element, and the code says what the studio produces. **None of
@@ -45,17 +45,17 @@ scaffolding for the building.
 between pieces are not what is left over once the ground is drawn; they are the instrument.
 
 **[author]** A void works on a plain rectangle too. Even a large rectangular board becomes a designed one by
-cutting a hole in front of the objective — a gap far enough across that it cannot simply be jumped, roughly
+cutting a hole in front of the goal — a gap far enough across that it cannot simply be jumped, roughly
 twenty blocks, though that number is illustrative rather than a law. It need not be a straight edge: an
 organic polygon reads as terrain where a ruled line reads as a wall. What it does is force every attacker to
 pass **around** it, which is a decision, a delay, and a place a defender can watch.
 
 **[author]** On a destroy board that instrument is narrower than the paragraph above makes it sound, and the
 narrowing is law rather than preference. **Void belongs between the teams, not across an approach.** A hole
-cut in the middle of a team's own ground — between its objectives and the middle, where its defenders move —
+cut in the middle of a team's own ground — between its goals and the middle, where its defenders move —
 funnels play into whatever side channels are left and empties the ground the contest was supposed to happen
 on. `tallow-kilnrow` is the worked counter-example: an 88-block cut across 65% of the board's width sat
-between the objectives and the middle while the mid band, where the two sides actually meet, stayed solid
+between the goals and the middle while the mid band, where the two sides actually meet, stayed solid
 ground. The hole was where the join belongs and the join was where the hole belongs.
 
 **[author]** So on a `dtm` or `dtc` board, the middle-of-terrain hole is **withdrawn**, and what replaces it
@@ -77,26 +77,26 @@ forest *does* is. The elements differ in dimension and in timing, not in flavour
 
 A **void hole** in front of a goal makes players go around, and turns the two ways round it into two
 approaches a defender must split attention across. A **hill** is not merely height and sightline: attackers
-climb to its ledge and bridge from there toward the objective, arriving from **above**, so a defender on the
+climb to its ledge and bridge from there toward the goal, arriving from **above**, so a defender on the
 ground has to watch the sky as well as the approaches, and the bridge is a visible commitment that takes time
-to build. A **forest** gives cover to within a few blocks of the objective, which makes it most valuable
+to build. A **forest** gives cover to within a few blocks of the goal, which makes it most valuable
 **early**, when someone can move through unseen and be on the goal quickly; it also gives height a second way,
-since a tree can be climbed for the same advantage a hill gives. A **small depression** near the objective is
+since a tree can be climbed for the same advantage a hill gives. A **small depression** near the goal is
 an entrance from **below** — a player drops in, tunnels, and comes up under the goal where nobody is looking.
 A **river or a drop** forces a bridge, which is a chokepoint that must be built before it can be used. A
 **village** gives cover the whole way in and is fought through room by room. And **open ground** exposes,
-which is what an objective itself wants around it.
+which is what a goal itself wants around it.
 
 Read together those are approaches from **around**, **above**, **below** and **through** — not four flavours
-of the same walk. That difference is what separates a composed objective from a decorated one.
+of the same walk. That difference is what separates a composed goal from a decorated one.
 
-## An objective sits exposed, and the ground around it is composed
+## A goal sits exposed, and the ground around it is composed
 
 **[author]** A monument or a core in the open, a forest on one side, a hill on the other, a village behind.
 That is the method in one sentence: the approach is legible, the defender has somewhere to hold, the attacker
 has a way to arrive unseen and a price for using it. None of it survives being scattered.
 
-**[author]** The point of composing it that way is that the approaches **differ**. Ringing an objective with
+**[author]** The point of composing it that way is that the approaches **differ**. Ringing a goal with
 different ground is not scenery variety — it is how a goal comes to have several ways in that are not the same
 way twice, and that arrive from different directions in three dimensions. A defender must then choose what to
 watch and an attacker must choose what to pay, which is a decision on both sides rather than one lane
@@ -186,7 +186,7 @@ goal needs beneath it is terrain somewhere below, not terrain directly under its
 scattered** — a west and an east, or two forward with one back near the spawn, or two back with one forward.
 That arrangement is the board's shape, because each goal is a place a team has to hold and their spacing is
 what decides whether the defence is one line or three. Measured over the 127 corpus maps carrying a destroy
-objective, per team: one destroyable in 55% of them, two in 37%, three in 5%; cores are rarer and tighter,
+goal, per team: one destroyable in 55% of them, two in 37%, three in 5%; cores are rarer and tighter,
 one in 77%, two in 19%, three in a single map. The ordinary combined board is one destroyable and one core.
 **A large board with a single goal on it is not an underfilled board** — it is the most common destroy map
 there is.
@@ -273,7 +273,7 @@ answer it is neither number but what share of the ground stands under a leaf.
 
 ## A second storey is played on
 
-**[author]** A tunnel under the ground is not scenery beneath the board. It is a second way to an objective —
+**[author]** A tunnel under the ground is not scenery beneath the board. It is a second way to a goal —
 a flanking route with its own cover, its own sightlines and its own way of being defended — so the storeys of
 a stacked board and the ways between them are part of the map, and a read that cannot see them is describing
 half of it.

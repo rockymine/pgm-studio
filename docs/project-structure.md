@@ -38,7 +38,7 @@ Every arrow points at something the project is allowed to reach; read it bottom-
   Pure leaves (no project references):  Fields   Geom   Vocabulary
 ```
 
-**A shape both halves of the studio need sits in `Geom`.** `BlockCuboid`, the 3-D block volume every objective, scan
+**A shape both halves of the studio need sits in `Geom`.** `BlockCuboid`, the 3-D block volume every goal, scan
 region and stamped volume is, is read by the WASM client and by every project that lays or judges a block, and
 `Geom` is the one leaf all of them reach.
 
@@ -131,7 +131,7 @@ every pull request. `tools/census.sh --sizes` prints files, lines and what each 
 `Edit/` patches a parsed document and `Check/` says whether a map is one the studio reads. The layout generator
 is an author and stands in `Export/Authors/Composition/`.
 
-**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, so no map, team or objective can reach it. **`Anvil/`** reads and writes the world on disk and in
+**`Minecraft` holds what the game fixes and nothing the studio means.** It references `Geom` alone, so no map, team or goal can reach it. **`Anvil/`** reads and writes the world on disk and in
 memory (regions, chunks, `level.dat`, the voxel world, the solid runs of a column); **`Palette/`** is the
 block vocabulary (ids, colours, variants, materials, families, geometry, roles, biomes and tints, and the items
 a broken block drops that build nothing); **`Movement/`** is how a player moves through blocks (the step
@@ -189,7 +189,7 @@ The friction is that their names do not announce the order they come in.
 |---|---|---|---|
 | 1 | `BoardModel` | `Pgm/Plan` | the coarse cell grid, the composer's working document; never stored |
 | 2 | `SketchLayout` (`sketch_layout_json`) | `Build/Reading` | the real geometry at block resolution — the **sketch** tool's document |
-| 3 | `MapIntent` (`map_intent_json`) | `Intent/Match` | what the author *wants*: teams, spawns, objectives, regions — the **configure** tool's input |
+| 3 | `MapIntent` (`map_intent_json`) | `Intent/Match` | what the author *wants*: teams, spawns, goals, regions — the **configure** tool's input |
 | 4 | `MapXml` + entities | `Pgm/Read/MapModel.cs` | what a finished map *is*, parsed and typed |
 | 5 | the `Dict` doc (`xml_data.json`) | `Pgm/Read/JsonTree.cs` | the loose `Dictionary<string, object?>` tree — the round-trip currency the **edit** tool patches |
 | 6 | `*Row` POCOs (40 tables) | `Data/Schema/Entities.cs` | the relational shape — the hybrid persistence model |
@@ -244,7 +244,7 @@ project's charter. Every file is a pure function over the three forms.
 | `JsonTree` | JSON string → tree, and structural tree comparison | `FromJson`/`FromJsonLenient`; `DeepEquals`/`Canonical`/`DiffKeys` | Dict utility |
 | `RegionBoundsDeriver` | recomputes derived `bounds_2d` for compound and transform regions after a DB rebuild | `Derive(registry)` | Dict-read helper |
 | `MapValidity` | the rules a map must satisfy to export | | over the domain |
-| `UnsupportedMapException` | the refusal `MapParser` raises — proto floor, modern world, unread objective module, unreadable shop | | — |
+| `UnsupportedMapException` | the refusal `MapParser` raises — proto floor, modern world, unread goal module, unreadable shop | | — |
 
 **Who drives it:** `Import` (parse and serialize at ingest, then `FromJson` → rows), `Import/MapReader`
 (`ToDict` plus `RegionBoundsDeriver` to rebuild the doc for the editor), `Import/MapWriter` (`FromDict` on

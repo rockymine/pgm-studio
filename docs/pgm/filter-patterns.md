@@ -596,7 +596,7 @@ Composers reference children by id; the children's types show the real shapes:
 | `all` (AND) | team · any · material · not · cause · void | "this team **and** this material/condition" (wool-room edit filter) |
 | `any` (OR) | **material 2095** · team · all | "**any of** these block types" (editable-material whitelist) |
 | `deny` (= NOT-allow) | any · material · all · participating · team · void | invert a condition (deny chests, deny void, deny physics) |
-| `not` (NOT) | any · team · void · all · time · objective | "all **other** teams", "**not** void", time-gated negation |
+| `not` (NOT) | any · team · void · all · time · goal | "all **other** teams", "**not** void", time-gated negation |
 
 ### A.4 On "nonsensical" filters & stackability
 

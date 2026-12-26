@@ -385,11 +385,11 @@ layout as the board that shows the over-warning is gone. They build on
   spacing and the sampling weight move. **Spread** over the 93 boards whose spawn→wool crossing has two ways: the
   long way is a median 1.40× the short, 22 exactly equal (`match-flow.md` §9). Counting the connected components
   of the minimum cut is **not** the ways-round test and answers opposite in both directions: it reported that
-  rotation between a team's objectives never splits on any ring board, where the homotopy test finds it splits on
+  rotation between a team's goals never splits on any ring board, where the homotopy test finds it splits on
   81 of 84 (`match-flow.md` §2).*
 
 - **G168 — A board is worth judging in two game states.** A two-wool map is two arrangements in sequence:
-  before the first capture both objectives are defended from the spawn, and after it one room is the attacking
+  before the first capture both goals are defended from the spawn, and after it one room is the attacking
   team's forward node and the way between the wools becomes the live one. The criteria read the opening only. Decide
   whether a criterion states which state it reads. The played account is `docs/gameplay/match-flow.md` §4.8.
 

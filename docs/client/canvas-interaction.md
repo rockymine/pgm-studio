@@ -46,7 +46,7 @@ for the map's x/z axes seen from above while this surface's second axis is eleva
 draws are raw context calls inside a `layer()` phase, which brackets them in save/restore.
 
 **Every colour a canvas draws in is a token, except the game's own.** The axis, a piece role, a box kind, a
-zone, an objective, a building, a dressing prop, a seam, rule evidence, a diff and a refused drop are each a
+zone, a goal, a building, a dressing prop, a seam, rule evidence, a diff and a refused drop are each a
 `--canvas-*` custom property in `css/studio/tokens.css`: the dark value in `:root`, and a light one under
 `:root[data-theme="light"]` wherever the dark one loses its contrast on the light viewport. A layer writes
 `var(--canvas-…)` with no fallback beside it, so the stylesheet is the one source. An svg attribute takes the
@@ -275,7 +275,7 @@ under it — `render/canvas-chrome.js`'s `renderDimensionPill`, in screen space 
 stays put at any zoom — and Configure's world canvas and the sketch both draw it by calling that, so a region
 and a shape answer the same question in the same words in the same place. What a picked region or play piece is
 rides with it: `renderSelectionMarks` writes its name small and left-aligned above the box and draws the pill
-under it, and both canvases call that for a picked region or piece. The objective colours are the same
+under it, and both canvases call that for a picked region or piece. The goal colours are the same
 story: `render/primitive-style.js`'s `OBJECTIVE_COLORS` is the one table, and `render/sketch-render.js` reads
 the sketch's destroyables, cores, spawns and wools out of it rather than naming colours of its own.
 

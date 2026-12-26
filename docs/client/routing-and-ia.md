@@ -79,7 +79,7 @@ the **Clear** beside the sidebar's *Filters* heading drops them all. The sidebar
 | **Gamemode** | `?gamemode=ctw\|dtm\|dtc\|none` (repeated) | maps played for any one of the ticked gamemodes, each shown by PGM's own full name for it (`Gamemode.java`: *Destroy the Monument*, *Control the Point*), `none` — *No gamemode* — for a map with none |
 | **Sort** | `?sort=name\|author\|progress` | the order; absent is last changed |
 
-**A map's gamemodes are read off its objectives, never off its `<gamemode>` label.** Its wools, shown
+**A map's gamemodes are read off its goals, never off its `<gamemode>` label.** Its wools, shown
 destroyables, cores, control points and kill-paying scores each name a mode. A sketch map's destroyables and
 cores have no block volume until its world is built, so the ones its intent states count as well, and a DTM or
 DTC board is listed as one from the moment it states its goals.

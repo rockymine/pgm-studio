@@ -105,7 +105,7 @@ ComposedBoard ──compile──► layout.json (SketchLayout) ──rasterize�
 |---|---|---|
 | **plan** | roles, interfaces, isolation, elevation transitions — the meaning | the composer |
 | **sketch** (`layout.json`) | realized geometry: polygons, béziers, per-anchor heights, layers | the rasterizer |
-| **intent** (`intent.json`) | concrete objectives: block coords, yaws, wool colours, monument wiring | the XML generator |
+| **intent** (`intent.json`) | concrete goals: block coords, yaws, wool colours, monument wiring | the XML generator |
 
 Sync is one-way: the composer's plan compiles once into a sketch and an intent, and from then on the plan
 is provenance and sketch and intent are the working artifacts. Nothing compiles a plan onto a stored map
@@ -120,7 +120,7 @@ classified back to the forms that built them: the moves compose in one direction
 A compose is given no geometry. It is given four decisions and a seed, and every rectangle on the
 finished board is a consequence of them. That is the strongest claim the generator makes, and this
 section is the chain that has to hold it up: from a player count to a land budget, from land to the
-board's extent, from extent to how many objectives a team gets and how wide its corridors run, and
+board's extent, from extent to how many goals a team gets and how wide its corridors run, and
 from there to the widths that decide what may be built where.
 
 ### 2.1 What a compose is given
@@ -189,7 +189,7 @@ than being tuned against each other.
 ### 2.3 The ladders, and the weights beside them
 
 Two things change with the band rather than with the land continuously: how wide the map's corridors
-run, and how many objectives a team gets.
+run, and how many goals a team gets.
 
 **The corridor width is stated in blocks**, which is what lets a grid scale move without moving the
 map. The corpus measures where a CTW map's ground actually sits — the modal local thickness runs
@@ -278,7 +278,7 @@ at realize — measured relative to the symmetry centre.
 Three categories exist, and the boundaries between them are the point.
 
 **Authored** is the irreducible part, everything a deriver could not work out: the piece rectangles;
-the role each piece carries, from the closed set below; the objective and spawn markers; the
+the role each piece carries, from the closed set below; the goal and spawn markers; the
 deliberate voids, where a `buffer` piece or a zone
 hole is an author asserting *I meant this emptiness*; per-piece height at full block resolution; and
 the override channel — `walls` — which exists to overrule what a deriver would otherwise
@@ -1073,7 +1073,7 @@ Failure is a ladder, not a cliff, and each rung is a different answer.
 A rich wool that finds no legal overhang demotes to the compact inline `I` — the always-seatable shape
 — and re-enters as a full mouth. A wool whose full mouth then finds no run demotes the same way. A wool
 that still cannot clear the separation gap is **dropped**, provided another wool has already seated:
-the unit keeps its objectives, one fewer, rather than failing entirely. The spawn and the frontline are
+the unit keeps its goals, one fewer, rather than failing entirely. The spawn and the frontline are
 not droppable, because a spawn or frontline that cannot seat is a genuine too-small signal.
 
 That signal propagates upward. The allocator retries the whole seating on the solid rectangle hub,
@@ -1303,7 +1303,7 @@ transition — a step, a ramp or a cliff — rides on either.
 
 An island on its own is just a shape. What gives it meaning is what stands on it, so each is tagged by
 its **anchor**, in a fixed order of precedence: an island holding a spawn is a **team** island; one
-holding a wool but no spawn is an **objective** island, the isolated-wool case; one holding neither but
+holding a wool but no spawn is an **goal** island, the isolated-wool case; one holding neither but
 touching a build region is **neutral**, a stepping stone in the crossing; and one holding neither and
 touching nothing is **decorative**, excluded from play analysis entirely.
 

@@ -2,7 +2,7 @@
 
 A **water lane** is a gap between islands that becomes bridgeable part-way through a match, adding a
 late way to reach the wool. It is a CTW idea in practice and a PGM one in mechanism, so nothing about
-it is specific to the objective a map happens to carry. Three separate authors name the mechanic in
+it is specific to the goal a map happens to carry. Three separate authors name the mechanic in
 their own boss-bar text, and "bridgeable" is the word they all reach for: piorun's *Middle lane will
 become bridgeable*, dominion's *Crescent Void gaps will be bridgeable in*, vesuvius's *Farlanes will
 become bridgeable*.
@@ -66,7 +66,7 @@ whose materials are `air` (or `air;water`) over a `y=0` region, plus a `<mode>` 
 at a match time. Ownership is vestigial: authors split one lane into per-team halves purely because
 `owner` is required, so piorun's `mid-blue` and `mid-red` share an edge and are one straight lane.
 This is a destroyable used to script the world rather than to state a goal — OB16's phantom, and the
-reason a lane looked like a DTM objective until the classifier landed. dominion carries a `<!-- TODO:
+reason a lane looked like a DTM goal until the classifier landed. dominion carries a `<!-- TODO:
 replace fake lanes destroyables with fill actions -->`: an author migrating away from it in place.
 
 **Fill — an inline fill action on a trigger.** No destroyable and no mode; an `<action>` containing a

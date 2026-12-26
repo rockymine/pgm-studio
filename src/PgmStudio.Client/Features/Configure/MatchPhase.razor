@@ -8,7 +8,7 @@
 
     <Section Title="Match end">
       <div class="section-body">
-        <Field Label="Score limit" Note="Auto: worked out from the objectives.">
+        <Field Label="Score limit" Note="Auto: worked out from the goals.">
           <NumberField Value="@scoreLimit" Min="0" Max="100000" placeholder="Auto"
                        ValueChanged="@(value => { scoreLimit = (int)value; Sync(); })"
                        OnCleared="@(() => { scoreLimit = null; Sync(); })" />

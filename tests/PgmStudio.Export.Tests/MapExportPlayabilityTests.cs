@@ -192,7 +192,7 @@ public sealed class MapExportPlayabilityTests
 
         var findings = MapFileCheck.Playable(Intent(spawns: 2, destroyables: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
-        await Assert.That(ladder.Message).Contains("has 2 destroy objectives and neither `modes` nor the include");
+        await Assert.That(ladder.Message).Contains("has 2 destroy goals and neither `modes` nor the include");
     }
 
     /// <summary>The include that speeds up the pickaxe ends a long match as the modes do.</summary>
@@ -220,7 +220,7 @@ public sealed class MapExportPlayabilityTests
 
         var findings = MapFileCheck.Playable(Intent(spawns: 2), doc);
         var ladder = findings.Single(finding => finding.Rule == ObjectiveRules.NoModeLadder);
-        await Assert.That(ladder.Message).Contains("2 of the map's 2 destroy objectives");
+        await Assert.That(ladder.Message).Contains("2 of the map's 2 destroy goals");
     }
 
     /// <summary>And a CTW map is never asked. A wool is carried rather than broken, so a mode has nothing to

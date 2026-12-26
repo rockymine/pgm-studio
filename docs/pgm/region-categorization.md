@@ -37,7 +37,7 @@ signals, never from the fact that a filter is applied to it.** Filter targeting 
 |---|---|---|
 | `spawn` | team spawn point + protected spawn area (subtype `point` \| `protection`) | `spawns[].regions[].region`; `enter=only-<team>` (with disambiguation) |
 | `observer_spawn` | observer / `<default>` spawn | `observer_spawn.regions[].region` |
-| `wool` | the objective, with subtype `room` \| `monument` \| `spawner` | `wool_room_region` / `enter=not-<team>` → `room`; `wool.monuments[].monument_region` → `monument`; wool-dispensing `spawner.spawn_region` → `spawner` |
+| `wool` | the goal, with subtype `room` \| `monument` \| `spawner` | `wool_room_region` / `enter=not-<team>` → `room`; `wool.monuments[].monument_region` → `monument`; wool-dispensing `spawner.spawn_region` → `spawner` |
 | `build` | buildable / traversable space (subtype `footprint` \| `traversal` — *designed, not yet emitted*) | void-structure (§5) |
 | `mechanic` | special mechanic (subtype `kit` \| `shop` \| `renewable` \| … — *designed, not yet emitted*) | **non-wool spawner** regions (golden-apple/arrow/…); renewable refs; `*spawner*` names |
 | `other` | genuine uncategorized | — |
@@ -48,13 +48,13 @@ regions are emitted with `subtype = null`. The `footprint`/`traversal` and `kit`
 subtypes below are the intended refinement (still best-effort by geometry/naming) and are documented
 for the design, not because they are produced yet.
 
-The objective is **one `wool` category split by subtype**, not three flat categories: `room`
+The goal is **one `wool` category split by subtype**, not three flat categories: `room`
 (the wool source/storage, defended — `enter=not-<team>`), `monument` (the delivery **goal** — gameplay-
 *opposite* to a room), `spawner` (regeneration). The three are still bound to one wool (a wool has a
 room, monument(s), and often a spawner), so they share a category, but the subtype keeps the
 room-vs-monument opposition the model depends on — they are never an indistinct bucket. (A wool-
 dispensing spawner's `player_region` is the wool **room** → subtype `room`; its `spawn_region` is the
-`spawner`.) The editor's Objective activity lists them as Wool Rooms / Monuments / Wool Spawners.
+`spawner`.) The editor's Goal activity lists them as Wool Rooms / Monuments / Wool Spawners.
 The flat `wool_room`/`monument`/`wool_spawner` split older tooling emitted is recoverable from the pair:
 the category says wool and the subtype says which.
 
@@ -185,8 +185,8 @@ Void detection follows the filter tree to a `void` leaf even when wrapped in `no
 some maps inline the filter so only its descriptor survives (`deny(void)`, `not-void`), matched
 by the `void` token in placement-rule context.
 
-The objective exclusion matters because the complement subtracts *every* editable region — wool
-rooms and spawns included — so name-recognisable objectives are dropped from the build subtree
+The goal exclusion matters because the complement subtracts *every* editable region — wool
+rooms and spawns included — so name-recognisable goals are dropped from the build subtree
 (they take their own category). This auto-captures `build-area`, `lanes`, `bridges`, and island
 footprints without enumerating their names. (Intended subtypes — island-like → `footprint`;
 bridge/lane/gap → `traversal` — are **not yet emitted**; build regions carry `subtype = null`.)

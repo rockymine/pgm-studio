@@ -32,7 +32,7 @@ and a fall counted but not charged, routing around voids — never the straight 
 ## Definitions
 
 - **Lane** — an elongated transit piece: length noticeably exceeds width, it carries flow between
-  a dead end / objective and a junction. Not the hub (the junction residual the lanes originate
+  a dead end / goal and a junction. Not the hub (the junction residual the lanes originate
   from), not a stepping stone (standalone).
 - **Connection (a `land` interface) [expert]** — two pieces connect wherever they share **any
   positive-length straight border** — that shared terrain is walkable. A border **narrower than the
@@ -636,7 +636,7 @@ the stat corpus.
   team's wools. Applies with two or more goals owned by one team.
 
 - **GO3 [expert]** **Opposing destroy goals stand 85–150 blocks apart, by walk.** This is what the contest
-  spans: under the band the two objectives are close enough that a rush reaches one before the other team has
+  spans: under the band the two goals are close enough that a rush reaches one before the other team has
   formed, and over it the attacker crosses a board's width into a set defence and the match settles into a
   stalemate. The measure is `GO2`'s walk read across the axis rather than within a team, so one traversal
   answers both. Applies where both teams carry a destroy goal.
@@ -745,10 +745,10 @@ disagree with the one that runs.
   from the plate's square: the 5×5 is fixed and the goal did not choose it, so on a goal near a lip it
   overhangs ground that is not the goal's, and a plate taking the tallest column of its own square buries
   itself under something else — on `opus5-tiefkreuz` a sheet of bedrock fifteen blocks *over* the monument it
-  was meant to sit under, with no plate beneath the monument at all. One surface read per objective, used by
+  was meant to sit under, with no plate beneath the monument at all. One surface read per goal, used by
   both the box and the plate. It stops the goal being undermined from below and the ground under it being
   mined out from under it. **A core takes no plate**: a core is won by digging under it until its lava
-  leaks, so bedrock at a fixed depth is a floor laid across the objective's own rules, and a
+  leaks, so bedrock at a fixed depth is a floor laid across the goal's own rules, and a
   `float`/`leak` pair asking to dig deeper than the plate would be one the terrain silently refuses.
   The **defence chest stands on the ground** at the footprint's centre column under both goals, beside
   the monument, not in the space the plate opens under the terrain: the plate is what goes into the
@@ -988,7 +988,7 @@ between its two exits rather than at one of them.
 
     The rule is now: the cap is **twenty blocks over the highest block the map builds that a player meets** —
     the terrain, and the buildings standing on it. A **made thing is out**, because it is scenery the author
-    hung in the air and a cap tracking it follows an altitude rather than a landform. An **objective is out**
+    hung in the air and a cap tracking it follows an altitude rather than a landform. An **goal is out**
     too, because a goal floats over the ground by design and a cap derived from one could never be beneath
     it, which would make `OB23` — the complaint that a goal stands out of a player's reach — unable to fire.
     Amendment 14's worry is answered by what is excluded rather than by measuring the terrain alone: a shell
@@ -1295,7 +1295,7 @@ same commit.
 
     The rule is now: the cap is **twenty blocks over the mean top of the built terrain columns**. The measure
     is the ground the match is played on, taken whole; nothing resting on it is in it — not a house, not a
-    tree, not a spawn hall or a wool cage, not a made thing, not an objective. A goal is still out for
+    tree, not a spawn hall or a wool cage, not a made thing, not a goal. A goal is still out for
     amendment 25's reason: a cap derived from one could never be beneath it and `OB23` could never fire.
 
     The measurement moves with the rule and moves earlier. It is `BuildCeiling.Surface` over

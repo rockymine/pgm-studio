@@ -58,7 +58,7 @@ destination is the spawn region, so the scorer lands where the team spawns.
 
 A box belongs to the team it scores for, so under a symmetry it fans by team the way a core does: each other
 team gains its image of the box, with its own way home, and a team already holding a box keeps its own. The
-board states `<gamemode>scorebox</gamemode>`, which PGM would not derive, and its objective reads "Reach your
+board states `<gamemode>scorebox</gamemode>`, which PGM would not derive, and its goal reads "Reach your
 score box!". A map scored by its boxes alone ends after 7 entries where the author states no `ScoreLimit`, and one
 whose kills pay too ends on the clock (`match.md` §7). A box board plays for control, so nothing is built
 on it unless the author says otherwise (`new-map-authoring.md` §5c).

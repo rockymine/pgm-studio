@@ -8,7 +8,7 @@ geometry — a plan states rectangles on a coarse grid, and everything finer tha
 
 It is also one of the two tools a map can be started in. Opened empty it is a drawing surface and nothing
 more: a sketch alone produces geometry and states no intent, so a map begun here has no teams, no spawns and
-no objective until Configure gives it one. Opened on a map stored from a compiled plan, it receives the compiled
+no goal until Configure gives it one. Opened on a map stored from a compiled plan, it receives the compiled
 layout — the plan's abutting same-height pieces already fused into single polygons — and refines it.
 
 The route is `/maps/{slug}/sketch`. Six phases sit on the rail in the order the work is done: **Identity**,
@@ -70,7 +70,7 @@ are `GET /map/{slug}/findings`**, read on opening and again a moment after a sav
 moved or deleted, so a board whose sides no walk joins says so while it is being drawn. The export refuses on the
 same reading (every refusal is in `GET /api/rules`), so a refusal among them already reads *Download blocked* before
 Download is pressed. A refused download opens the list. Where the export refused, each of its rules but the
-play rules carries **Open Configure**, which is where a hand-drawn board's teams, spawns and objectives are
+play rules carries **Open Configure**, which is where a hand-drawn board's teams, spawns and goals are
 stated; a play rule is answered on the drawing. In the 3-D preview the declines are a *N left out* button in the overlay bar, opening
 the same list on that kind. Building the export costs the server a world, so **Download** needs an account on
 the whitelist and is greyed for anyone else (`docs/access.md`). The phases run in order, Draw's *Next* going on
@@ -1118,7 +1118,7 @@ already holds *stone*, and the gap between a gallery and the deck over it is air
 band resolver — which runs bedrock at the bottom and surface at the top of a column — would fill the layer
 out of existence.
 
-**A placement names the layer it rests on.** An objective, a spawn, a room, a prop and a structure — an approach
+**A placement names the layer it rests on.** A goal, a spawn, a room, a prop and a structure — an approach
 wall, an iron cube, a defence chest, an entrance line — each carry an optional `layer`; naming none takes the
 board's ground, the tops of everything that is not a thing. A prop naming a layer the board has no ground on
 is declined rather than seated on the top (`DR-LAYER`), and any other placement naming one takes the board's
@@ -1545,7 +1545,7 @@ The corner readout is for what is being drawn or measured right now; what the se
 selection.
 
 **The map's destroyables and cores show as markers**, in the colours the plan places them in. The sketch draws
-the ground and owns no objective, so they arrive from the map's intent as positions and nothing else — no
+the ground and owns no goal, so they arrive from the map's intent as positions and nothing else — no
 name, no handle, nothing to select. An author refining the ground can see what it has to carry; Configure is
 where one is edited.
 
@@ -2882,7 +2882,7 @@ off the built board (`WorldViews`): the whole board from above the middle of its
 from its front, and the view from it — the spawn as the map's `<spawn>` states it, the eye at its point a
 player's height up, facing its `yaw` and level, since the studio writes no `pitch` and PGM's is then 0; every
 wool room, destroyable, core and control point; the first four buildings
-the dressing placed; and the first two boulders. Spawns and objectives are shown for every team, since each is
+the dressing placed; and the first two boulders. Spawns and goals are shown for every team, since each is
 a different team's first sight of the board; a prop is shown once, at the first image of its orbit.
 
 **A building is framed from its footprint rather than by the eye.** The eye finds its own place for a small
@@ -2945,7 +2945,7 @@ the full build from straight above, one pixel a column in the colour of the bloc
 houses and the fluids are in it — shaded the way the game's own map item shades, each column against its
 northern neighbour, with a light height term over that. It is drawn from the same columns the 3-D preview
 meshes (`sketch/columns`), asked for once when the step opens. The shapes, the blocks, the mirror, the chunk
-grid, the work bounds, the axis, the group outlines and the objective labels are all left off whatever their
+grid, the work bounds, the axis, the group outlines and the goal labels are all left off whatever their
 chips say, and so is the symmetry centre's cross; the cameras and the one in hand are what the canvas adds. No chip is offered over it: the shading already reads the lie of the ground, and a
 contour traced over the built columns would run round every tree and house as readily as round a hill. Cameras
 is 2-D only; the 2-D / 3-D switch is not offered.
@@ -3376,7 +3376,7 @@ Each request below is posted by a test and served as its route's example in the 
 ## Limits
 
 Sketch draws the ground and everything on it, and it does not know what any of it is *for*. It has no teams,
-no spawns, no objectives, no build regions and no protection: a map begun here reaches Configure with geometry
+no spawns, no goals, no build regions and no protection: a map begun here reaches Configure with geometry
 and nothing else, and a map that came from a plan carries the plan's intent unchanged through this tool.
 
 **An enclosure is stated over the API.** The canvas draws an enclosing shape's outline as the ground it is and
@@ -3515,7 +3515,7 @@ columns, and SVG for the finish previews.
 **The pictures that do exist are now built to be read.** They used to imitate what a map looks like — grass
 green, leaves green, stone grey — and a green tree on green ground was invisible in a picture meant for
 reasoning; the top-down world read-backs and their per-layer isolations (ground, structures, foliage,
-objectives) now paint deliberate false colour instead, one high-contrast hue per category, and the plan render
+goals) now paint deliberate false colour instead, one high-contrast hue per category, and the plan render
 carries a key naming each ink and draws a build zone as a dashed outline, so a build zone is never read as water
 (`B90`'s pictures, `B98`/`B95`'s legibility and key). The rule to work by is unchanged either way: **a render answers "did what was authored come out", not
 "what is this"**: it is a check against the document, never a source of meaning on its own.

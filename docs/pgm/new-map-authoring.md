@@ -139,7 +139,7 @@ it is a whole number and as a point when it is the block's middle, which comes t
 mirrored across the grid line `x = 0`, a box over blocks −60..−56 lands on 55..59, the columns the terrain puts
 there.
 
-**A capture point orbits by position, because it belongs to nobody.** Every other objective is fanned by
+**A capture point orbits by position, because it belongs to nobody.** Every other goal is fanned by
 *team* — the image takes the next team in list order and the position follows — but a hill is neutral, so the
 image is a position and the orbit's own order decides how many there are. One consequence makes the author's
 rule authorable and is worth stating plainly: a point standing on the centre of symmetry is **its own image**
@@ -150,7 +150,7 @@ pair, a four-team board a middle and a ring of four (`control-points.md` §6). A
 authored point already occupies is likewise not added twice.
 
 The rule that keeps this coherent is that **coverage is a property of the entity, not of the tier**. Every
-objective orbits in all three, or the answer to "is this map fair?" changes depending on which tool the author
+goal orbits in all three, or the answer to "is this map fair?" changes depending on which tool the author
 happened to use. That rule was broken once and cost a whole class of map: `Expand` rebuilt the intent by
 naming its fields, so the four slices added after it was written — destroyables, cores, island teams and the
 plan's stamped structures — were deleted on any intent carrying a symmetry, silently. It now expands with
@@ -222,7 +222,7 @@ incidental overlap: the region-categorized corpus survey found **16 of 233 build
 inner complement, which is why the shape has to be expressible and preserved rather than re-decomposed.
 
 Two consequences follow, and both are load-bearing elsewhere. The y=0 footprint is what `/editability` reads, and on a drawn
-map what `/traversability` walks. And **build must precede the objectives**, because
+map what `/traversability` walks. And **build must precede the goals**, because
 on a drawn map traversability is computed over the build and bridge geometry: a wool's reachability is undefined until the
 bridges exist, so a failed gate sends the author back to Build rather than to the wool.
 
@@ -239,7 +239,7 @@ fields the flat row cannot hold.
 
 **The region and filter registries are id-keyed.** Both are a flat dictionary from id to definition, with
 synthetic ids minted for anonymous elements at parse time, so every later reference — a wiring, a compound
-member, an objective's region — is a lookup rather than a search. A synthetic id is the studio's and never
+member, a goal's region — is a lookup rather than a search. A synthetic id is the studio's and never
 PGM's: an anonymous element is written back where it was read, its own anonymous children written inside it,
 so no exported map names a synthetic id (`XmlWriter.RegionElemInline`).
 
@@ -297,7 +297,7 @@ the dressing stage leaves there.
 
 ## 5c. A board played for control is not built on
 
-**A map played to complete an objective is built on, and a map played for control is not** (the author's
+**A map played to complete a goal is built on, and a map played for control is not** (the author's
 ruling). A wool, a destroyable and a core are reached by building — bridges, towers, a way in — while a hill, a
 flag and a deathmatch are held by fighting over ground as it stands; where such a board hands out blocks at all
 they are a few kit materials for cover. 39 of the 45 corpus King of the Flag maps write `block="never"`.
@@ -374,7 +374,7 @@ generator unions what a template needs and applies the filter to the union or co
 shaping steps show no region tree: there is no author-managed structure to show.
 
 **Partial intent is tolerated.** Null and empty slices are skipped rather than refused, so a half-authored map
-still generates what it has — a roomless wool still produces its objective and its monuments, losing only the
+still generates what it has — a roomless wool still produces its goal and its monuments, losing only the
 room region and its wiring. Completeness is a question the tool asks at its own gates, not one the generator
 enforces.
 

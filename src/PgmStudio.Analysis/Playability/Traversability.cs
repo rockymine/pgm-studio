@@ -55,7 +55,7 @@ public static class Traversability
         bool HaveLayers, List<Landing> Points, List<IsolatedPoint> Isolated)
     {
         /// <summary>The verdict in a sentence: the finding's, or that everything is connected.</summary>
-        public string Message => Findings.FirstOrDefault()?.Message ?? "every spawn and objective stands on one walkable ground";
+        public string Message => Findings.FirstOrDefault()?.Message ?? "every spawn and goal stands on one walkable ground";
     }
 
     /// <summary>Whether every spawn and goal stands on one walkable ground.</summary>
@@ -110,7 +110,7 @@ public static class Traversability
                 ? $"{Wording.Count(isolated.Count, "objective")} cannot be walked to by a team over the ground its enter "
                   + "rule leaves it"
                 : comps.Count == 0
-                    ? "no spawn or objective stands on walkable ground"
+                    ? "no spawn or goal stands on walkable ground"
                     : $"{Wording.Count(isolated.Count, "spawn or objective", "spawns or objectives")} cannot be walked to "
                       + $"from the rest: {string.Join(", ", isolated.Select(point => $"{point.Kind} {point.Name}"))}";
         var findings = connected ? Findings.None : Findings.Of(new Finding(ExportRules.NotTraversable, message,

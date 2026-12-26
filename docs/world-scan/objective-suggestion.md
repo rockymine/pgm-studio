@@ -1,20 +1,20 @@
-# Objective suggestion — proposing monuments, cores and destroyables from a world scan
+# Goal suggestion — proposing monuments, cores and destroyables from a world scan
 
 An imported world arrives with no `map.xml`; the configure tool's job is to help an author produce one. This
-document covers the three objectives it proposes. A wool monument is found by the label that points at it. The
+document covers the three goals it proposes. A wool monument is found by the label that points at it. The
 other two are detectable, though not the same way. A core has a signature nothing else produces and is proposed outright. A destroyable has no signature *in itself* — it is
 ordinary blocks in ordinary shapes — and is identified by its **neighbourhood**: what surrounds it, and how
 far it sits above the ground around it.
 
 Both halves were measured before either was built, against ground truth the corpus gives away for free — a map
-that declares an objective says exactly where it is, so the world can be scanned and the proposals scored
+that declares a goal says exactly where it is, so the world can be scanned and the proposals scored
 without hand-labelling anything.
 
 ## 1. Ground truth is the map's own XML
 
-A declared objective resolves to a region, and the region is **not** the structure: OB12 makes it a loose human
+A declared goal resolves to a region, and the region is **not** the structure: OB12 makes it a loose human
 box that routinely encloses decoration, terrain and air. The truth is the blocks *inside* that region matching
-the objective's declared material — `RegionBoxes.Of` for the geometry, `Blocks.Matching` for the material,
+the goal's declared material — `RegionBoxes.Of` for the geometry, `Blocks.Matching` for the material,
 the intersection for the structure.
 
 Getting this wrong is not a detail. Labelling by the region box instead reported 1,107 "true" clusters against
@@ -29,12 +29,12 @@ in one union under a single owner. Neither is a structure a player breaks. Count
 detector for missing something that is not there — and pairing one against a real monument is how `ulcinj`,
 whose obsidian monuments stand **218 blocks apart**, can be made to look like a map with a 17-block pair. The
 rule: **skip `show="false"`, and take one structure per `<destroyable>`** rather than one per cuboid, since a
-region that is a union is one objective. The same floor markers are left out of the terrain the walk stands on
+region that is a union is one goal. The same floor markers are left out of the terrain the walk stands on
 (`docs/tools/configure.md`, the segment scan).
 
 ## 2. Wool monuments — the cell a label points at
 
-**A wool monument is an air cell, and a label points at it.** PGM marks a wool placed when an objective wool
+**A wool monument is an air cell, and a label points at it.** PGM marks a wool placed when a goal wool
 block appears in its placement region, so 98.7% of corpus monument cells (1,701 of 1,723) are air. About two
 thirds carry a wall sign, which sits beside the cell one course below it (on the pedestal) or one course above
 it (on the cap) and faces it. `MonumentSuggester` therefore inverts the sign's facing, `monument = sign −
@@ -107,7 +107,7 @@ worth four points of recall.
 Volume bounds the rest: a casing is small (3×3×3 = 27 lava is the corpus mode, a 7×7×7 casing holds 125), so
 an enclosed volume past `MaxLavaBlocks` is a reservoir, not a goal.
 
-**Measured over 302 corpus maps carrying a declared objective: 267 candidates, 219 of them a declared core —
+**Measured over 302 corpus maps carrying a declared goal: 267 candidates, 219 of them a declared core —
 82% precision at 77% recall** against 284 declared cores. That is comparable to `MonumentSuggester`
 (96.6% / 57.8%) and better where it matters for a confirm-in-UI flow, which tolerates a wrong proposal far
 better than a missing one.
@@ -205,8 +205,8 @@ every mode it finds with a centre. So a candidate can be asked whether another c
 sends it. Against the same 70.4% / 81.0% baseline, keeping only candidates with a mirror partner scores
 **70.7% precision at 73.8% recall** — 0.3 points of precision for 7 of recall — and asking only the
 *strongest* mode is worse still (70.0% / 59.5%), because a map's islands can read as `mirror_x` while its
-objectives are laid out under the `rot_180` about the same centre. Requiring an exact partner rather than one
-within a block collapses recall to 11.9%: a detected centre is not an objective centre to the half block.
+goals are laid out under the `rot_180` about the same centre. Requiring an exact partner rather than one
+within a block collapses recall to 11.9%: a detected centre is not a goal centre to the half block.
 
 The reason it fails is worth stating, because it is the reason every layout rule fails here. On
 `alpine_mining` the detected modes are `[mirror_x, mirror_z, rot_180]` about `(0.5, 72.5)`. The real Monument
@@ -306,8 +306,8 @@ casing belongs to the sketch's picked-piece inspector, where the structure and t
 authored together.
 
 The phase itself is additive. A PGM map may carry wools, destroyables and cores at once, so Cores is its own
-phase beside Wools rather than a branch that replaces it, and the objective phases share one completeness
-gate — the map needs an objective, not one of each (`../pgm/new-map-authoring.md` §12).
+phase beside Wools rather than a branch that replaces it, and the goal phases share one completeness
+gate — the map needs a goal, not one of each (`../pgm/new-map-authoring.md` §12).
 
 Validation runs from both ends. The corpus gives external truth at scale but only for maps someone else
 authored; **a composed plan gives truth by construction** — a plan states a core at an anchor with a chosen

@@ -1,4 +1,4 @@
-# Control points — the CP, KotH and payload objective
+# Control points — the CP, KotH and payload goal
 
 A control point is a place on the map that a team owns by standing on it. Nothing is broken and nothing is
 carried: a player walks into a region, a timer runs while their team is the only one — or the largest one —
@@ -21,7 +21,7 @@ both corpora.
 
 `ControlPointModule` parses three root elements and builds the same `ControlPointDefinition` from each.
 `ControlPointParser.Type` — `HILL`, `POINT`, `PAYLOAD` — is the only thing that differs, and all it changes
-is a handful of **defaults** and which map tag the module contributes. There is one objective here wearing
+is a handful of **defaults** and which map tag the module contributes. There is one goal here wearing
 three names, which is why this document is named for the module rather than for the gamemode.
 
 | element | type | tag | gamemode |
@@ -395,7 +395,7 @@ round trip unchanged.
 
 **And the reads count one as a goal.** `NavPoints` resolves a point out of a document's `control_points`
 and `DeclaredGoals` out of an intent's, so `traversability`, `coverage`, `reach` and the export gate quantify
-over every objective family, the control point among them. A point carries no owner — a hill belongs to whoever
+over every goal family, the control point among them. A point carries no owner — a hill belongs to whoever
 stands on it — which is its difference from a wool, a destroyable and a core: every team is required to reach it, and
 none of them gets the weaker "walk up to your own goal" question a defended wool room earns. *Measured on
 `opus5-sparholt`, a three-hill board: coverage went from 3 journeys and **72.1%** of the ground dead to 15
@@ -459,7 +459,7 @@ its `TouchPoint`: a player of any team but the holder's takes it the moment they
 until another team does. The generator writes it as a capture time of `0.1s` — the shortest there is — under
 `capture-rule="lead"`, with no neutral state, nothing incremental and no progress pie, and a `player-filter` of
 `not(objective)` on the point's own id, so the holders standing on it count for nothing and one step by anyone
-else is enough. It is one point with a different capture, not another kind of objective.
+else is enough. It is one point with a different capture, not another kind of goal.
 
 **`shape` is the pad's, `square` or `disc`** (`ControlPointShapes`). A square is the default, as the author ruled
 (`docs/gameplay/approaches.md`); a disc is laid round, its diameter the point's `size`, over the columns whose
@@ -476,7 +476,7 @@ the capture time in whole seconds and the points (`PlayPieceSettings`), so a poi
 the same intent an agent's array does (`docs/tools/sketch.md`, *Draw*).
 
 **The pad is cut into the ground rather than raised over it**, and that is the one way the stamper differs
-from every other objective's. A destroyable and a core float — the gap is what a raid climbs and what a core's
+from every other goal's. A destroyable and a core float — the gap is what a raid climbs and what a core's
 lava falls through — but a hill is ground: `GoalRecipes.ControlPoint` replaces the terrain's top course over its
 square or round footprint with white stained clay, and the capture volume is the three blocks of air starting at that
 course. A pad that floated would be a hill nobody could stand on.

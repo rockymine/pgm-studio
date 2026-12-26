@@ -306,7 +306,7 @@ the plate after it was laid is heard there, and so is a goal whose ground is too
 none is laid there.
 
 **A core takes no plate** (the author's ruling). A core is won by digging under it until its lava leaks, so
-bedrock at a fixed depth would be a floor laid across the objective's own rules: the dig a `height`/`leak`
+bedrock at a fixed depth would be a floor laid across the goal's own rules: the dig a `height`/`leak`
 pair asks for is bounded by the terrain the board has, not by a slab the stamper put there. The chest below
 is a core's all the same.
 

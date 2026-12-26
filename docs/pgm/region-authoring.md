@@ -86,7 +86,7 @@ overhanging tree can be cleared to make a crossing while the void floor itself s
 `docs/pgm/template.xml`'s `block-break-void-filter` is the canonical form; `annealing_iv` adds `tnt` to the
 allowlist. The template carries the allowlist so no author hand-writes the nested `any`/`all`/`void`.
 
-### Objectives
+### Goals
 
 Three primitives per wool: the wool **spawn location**, the **monument** (always a `block` — where a team
 delivers), and the **wool-room** region the wool sits in.
@@ -129,7 +129,7 @@ Two things follow that any composition surface has to support.
 
 **Regions are a shared pool, and a structure may reference across activities.** `spawns` is a Spawns-step
 structure that references Objectives-step monuments, and the referenced region keeps its home step: the
-monument still belongs to Objectives and merely appears as a carve-out here. A per-step primitive list stays
+monument still belongs to Goals and merely appears as a carve-out here. A per-step primitive list stays
 step-scoped; a reference search has to span everything.
 
 Because "spawn minus the monuments inside it" is mechanical and recurring, the spawn-protection and build

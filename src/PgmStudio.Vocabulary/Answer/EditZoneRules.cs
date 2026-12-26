@@ -30,7 +30,7 @@ public static class EditZoneRules
     /// <summary>A spawn, a wool or a wool monument has no ground under it on a map built over the void.</summary>
     /// <remarks>Either move it onto ground, or add a build region to <c>build.areas</c> under it.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Terrain, RuleConcern.Spawn, RuleConcern.Objective,
-        Name = "objective over the void", Group = CriteriaGroups.Goals)]
+        Name = "goal over the void", Group = CriteriaGroups.Goals)]
     public const string OverTheVoid = "EZ5";
 
     /// <summary>A column with bedrock at y 0 has no ground over it.</summary>

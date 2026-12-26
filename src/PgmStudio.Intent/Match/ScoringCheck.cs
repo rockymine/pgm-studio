@@ -60,7 +60,7 @@ public static class ScoringCheck
         var end = MatchEnd.Of(played, hills);
         if (MatchEnd.Scores(played) && !end.Ends)
             yield return new Finding(ObjectiveRules.NothingEndsTheMatch,
-                "teams score on the map, and it has no score limit, no time limit and no objective that ends the match");
+                "teams score on the map, and it has no score limit, no time limit and no goal that ends the match");
         var rate = MatchEnd.PaidPerSecond(hills);
         if (rate > 0 && end.ScoreLimit is { } limit && limit / rate < ObjectiveDefaults.ShortestControlPointHoldSeconds)
             yield return new Finding(ObjectiveRules.HeldTooSoon,

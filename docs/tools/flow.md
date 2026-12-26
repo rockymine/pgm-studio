@@ -12,9 +12,9 @@ compiles into the first two, and no map holds it.
 
 | Level | Is | Document | Authored in |
 |---|---|---|---|
-| **The board** | rectangles on a coarse cell grid, what each is for, and where the objectives sit | `ComposedBoard`, in memory only | by the composer; compiled once |
+| **The board** | rectangles on a coarse cell grid, what each is for, and where the goals sit | `ComposedBoard`, in memory only | by the composer; compiled once |
 | **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
-| **The play** | teams, spawns, protections, build regions, objectives and how they are captured | `MapIntent` | Configure |
+| **The play** | teams, spawns, protections, build regions, goals and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
 
 **These are grains, not stages of completeness.** A plan is not a rough draft of a layout: it states things a
@@ -256,7 +256,7 @@ refined board as a body for a preview route has it without a store.
 
 **Each document binds onto its record before anything is made of it.** A reader that cannot read one field gives
 up on the whole document, so an intent stating `"modes": ["dtm"]` — `modes` takes objects — would otherwise be
-stored as an intent with no teams, spawns or objectives, and the export gate would open on it. It is `400
+stored as an intent with no teams, spawns or goals, and the export gate would open on it. It is `400
 unreadable document`, one `RQ1` per document naming the field its binder stopped at under the member it was
 stated as (`intent.modes[0]`), and nothing is stored.
 
@@ -477,7 +477,7 @@ a spawn's `kit` field on the entity routes, naming which kit it grants — nothi
 | Document | Read it for |
 |---|---|
 | `sketch.md` | the ground: shapes, groups, modifiers, themes, dressing — the largest tool |
-| `configure.md` | the play: the intent, the import path, the objective phases, the export gate |
+| `configure.md` | the play: the intent, the import path, the goal phases, the export gate |
 | `generator.md` | composed boards: the request, what a compose produces, the library and the browse feed |
 | `shapes.md` | the vocabulary the generator fills boxes with, and how far each shape actually gets |
 | `library.md` | materials, themes, house parts and room styles — the fourteen material kinds |
@@ -488,7 +488,7 @@ document at all — `/api/openapi/v1.json` names every route with its body and i
 `GET /api/rules` names every refusal with its fix, `GET /api/glossary` defines every word those use, and
 `GET /api/map/{slug}/state` names the moves one map has open.
 
-`docs/gameplay/approaches.md` answers the question neither of those can: what the ground around an objective
+`docs/gameplay/approaches.md` answers the question neither of those can: what the ground around a goal
 does to a match, and therefore what a board should be composed *for*. It is kept separate because every claim
 in it is the author's rather than the repository's — no corpus reading and no line of code settles what plays
 well — and each one is marked with whether the author has confirmed it. Every claim it currently carries is

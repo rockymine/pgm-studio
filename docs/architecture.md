@@ -285,7 +285,7 @@ skipped reads as *nothing is wrong*. `GET /map/{slug}/state` answers the other h
 done to it from here, each move with its route. A driver's loop is *act, then ask*.
 
 **A map ends on `DELETE /map/{slug}`.** It answers 204 and removes the `map` row, and every table keyed on a
-map cascades from that row, so the map's teams, regions, objectives, scans and stored documents go with it in
+map cascades from that row, so the map's teams, regions, goals, scans and stored documents go with it in
 one statement; a slug naming nothing is `RQ4` at 404. A world folder under a maps root is the source a map was
 scanned from rather than part of the map, and is left on disk.
 
@@ -320,7 +320,7 @@ So the prefix is close to a **subject** axis already, because for most families 
 the document at fault. What was missing beside it is the category, and the two together are what let a caller
 read `SK3` as *unknown, in the layout* and `ED1` as *unknown, in the map document* without knowing either id.
 The prefix stays a prefix, though: it names one token, and a rule concerns a combination — `WX6` is a plan, a
-structure and an objective at once — which is why `concerns` is a list and why the escalation
+structure and a goal at once — which is why `concerns` is a list and why the escalation
 `refusals.md` § *One question, asked at every grain* states in prose is now a query,
 `?concerns=objective&concerns=board`.
 
@@ -466,7 +466,7 @@ answer already and stopped one step short of the form that makes it machine-read
 | a fault category beside the fault id | a closed category set carried beside the rule, as gRPC, Stripe and RFC 9457 all do | five ids for one category of fault, and every caller that had to learn 77 ids to branch once — **shipped**, as `category` and `concerns` on `/api/rules` |
 | a refusal envelope that is a standard | RFC 9457 Problem Details — `type` as a URI that dereferences to the rule, `title`, `status`, `detail`, findings as an extension | nothing here: **declined**, because the interoperability it buys needs a caller outside this deployment and there is none, while the dereference is already reachable from the `rule` a finding carries (`docs/design-decisions.md`) |
 | a lifecycle a caller can read | the progress, the artifacts and the moves they allow, on the map's own read — a marker rather than a lock, since nothing reading back up is not the same as nothing going back | **shipped** on `GET /map/{slug}/state`, which is where a runtime question is answered |
-| a pre-flight for a late gate | run each gate at the earliest stage that has the facts, and report it as a complaint there | the build an agent paid to hear a refusal — **shipped**, for the two objective gates at their own steps and for every readable gate at once on `GET /map/{slug}/findings` |
+| a pre-flight for a late gate | run each gate at the earliest stage that has the facts, and report it as a complaint there | the build an agent paid to hear a refusal — **shipped**, for the two goal gates at their own steps and for every readable gate at once on `GET /map/{slug}/findings` |
 
 **They depend on each other in one order, and the first of them is in place.** The surface is described, so
 a declared request shape and a generated client now have something to hang off. The application layer comes

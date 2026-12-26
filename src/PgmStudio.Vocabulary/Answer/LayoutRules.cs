@@ -87,9 +87,9 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, Measured = true)]
     public const string TeamSteppingStones = "CT13";
 
-    /// <summary>The attackers' route covers more than 87.5 percent of the defenders' route to an objective,
-    /// averaged over all objectives.</summary>
-    /// <remarks>Add a piece to <c>pieces</c> that gives the attackers a way to the objective off the defenders'
+    /// <summary>The attackers' route covers more than 87.5 percent of the defenders' route to a goal,
+    /// averaged over all goals.</summary>
+    /// <remarks>Add a piece to <c>pieces</c> that gives the attackers a way to the goal off the defenders'
     /// route.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, Measured = true)]
     public const string SharedAttackRoute = "CT14";

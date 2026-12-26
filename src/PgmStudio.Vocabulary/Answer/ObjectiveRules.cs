@@ -1,20 +1,13 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>
-/// The rule ids an objective, a gamemode or a prop beside a goal is refused by, catalogued in <c>docs/pgm/destroyables-and-cores.md</c>.
-///
-/// <para>These are the <b>objective's own</b> rules rather than the board's, which is why they live here and
-/// not beside a check that happens to ask them: the same rule is asked of the intent, of a board's pieces at
-/// the composer's gate and of the ground the rasterizer produced at the export gate, and a rule that changed
-/// its name between them would be two rules. Stable forever, and kept apart from any task-tracking id.</para>
-/// </summary>
+/// <summary>The rule ids of goals, gamemodes and the props beside a goal, stable and catalogued.</summary>
 public static class ObjectiveRules
 {
-    /// <summary>A map has no objective, and its kills pay nothing.</summary>
-    /// <remarks>Either add an objective to <c>wools</c>, <c>destroyables</c>, <c>cores</c>, <c>controlPoints</c>,
+    /// <summary>A map has no goal, and its kills pay nothing.</summary>
+    /// <remarks>Either add a goal to <c>wools</c>, <c>destroyables</c>, <c>cores</c>, <c>controlPoints</c>,
     /// <c>flags</c> or <c>scoreBoxes</c> of the game settings, or set their <c>killPoints</c> to at least 1.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective,
-        Name = "no objective", Group = CriteriaGroups.Goals)]
+        Name = "no goal", Group = CriteriaGroups.Goals)]
     public const string NoObjective = "PL3";
 
     /// <summary>A monument's form is not one of the six monument presets.</summary>
@@ -106,10 +99,10 @@ public static class ObjectiveRules
         KeptInMinimal = true)]
     public const string WoolMonumentOverVoid = "OB31";
 
-    /// <summary>A tree, boulder or building stands within 4 blocks of an objective's structure, or less than 10
+    /// <summary>A tree, boulder or building stands within 4 blocks of a goal's structure, or less than 10
     /// blocks from its marker.</summary>
-    /// <remarks>Either move the tree, boulder or building in <c>dressing.props</c> farther from the objective, or
-    /// move the objective's marker farther from it.</remarks>
+    /// <remarks>Either move the tree, boulder or building in <c>dressing.props</c> farther from the goal, or
+    /// move the goal's marker farther from it.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Objective, RuleConcern.Feature)]
     public const string PropInClearance = "OB19";
 
@@ -164,7 +157,7 @@ public static class ObjectiveRules
         Name = "point scores into nothing", Group = CriteriaGroups.Goals)]
     public const string PointScoresIntoNothing = "OB28";
 
-    /// <summary>A capture point's capture pad or objective marker has no block that takes the colour of the team
+    /// <summary>A capture point's capture pad or goal marker has no block that takes the colour of the team
     /// holding the point.</summary>
     /// <remarks>Delete the road or thing that covers the capture pad from <c>dressing.props</c> or
     /// <c>layers</c>.</remarks>
@@ -242,7 +235,7 @@ public static class ObjectiveRules
         Name = "bedrock core on the face", Group = CriteriaGroups.Goals, RefusesAt = [RuleMoments.List])]
     public const string CoreFillsTheGoal = "OB49";
 
-    /// <summary>A map has teams that score, and no score limit, time limit or objective that ends the match.</summary>
+    /// <summary>A map has teams that score, and no score limit, time limit or goal that ends the match.</summary>
     /// <remarks>Either set the <c>scoreLimit</c> of the game settings to at least 1, or set the <c>duration</c> of its
     /// <c>timeLimit</c>.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Intent, RuleConcern.Objective, Stops = RuleStop.Finish,

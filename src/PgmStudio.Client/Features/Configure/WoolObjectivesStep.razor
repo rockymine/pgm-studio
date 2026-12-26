@@ -10,17 +10,17 @@
 <Workspace>
 
   <Sidebar>
-      <Section Title="Objective wools" Description="Found in the world. Signs at each wool monument name its wool and capturing team. Unnamed wool is decoration.">
-        <Actions><Badge Class="@(Included > 0 ? "badge--success" : "badge--dim")">@Included objective@(Included == 1 ? "" : "s")</Badge></Actions>
+      <Section Title="Goal wools" Description="Found in the world. Signs at each wool monument name its wool and capturing team. Unnamed wool is decoration.">
+        <Actions><Badge Class="@(Included > 0 ? "badge--success" : "badge--dim")">@Included goal@(Included == 1 ? "" : "s")</Badge></Actions>
         <ChildContent>
         @if (disagreements.Count > 0)
         {
           <div class="callout">
             <span class="callout-icon"><i data-lucide="triangle-alert"></i></span>
             <div>
-              <p>The objectives no longer match the islands' teams:</p>
+              <p>The goals no longer match the islands' teams:</p>
               <ul>@foreach (var line in disagreements) { <li>@line</li> }</ul>
-              <Button Writes Variant="primary" Icon="refresh-cw" OnClick="ReassignFromIslands">Reassign the objectives</Button>
+              <Button Writes Variant="primary" Icon="refresh-cw" OnClick="ReassignFromIslands">Reassign the goals</Button>
             </div>
           </div>
         }
@@ -73,7 +73,7 @@
       {
         <Section @key="sel.Color">
           <DetailHeader Icon='@(sel.Signed ? "sparkles" : "square")' IconTint="@W.Hex(sel.Color)" Label="@($"{W.Name(sel.Color)} wool")">
-            <Badge Class="@(sel.Included ? "badge--success" : "badge--dim")">@(sel.Included ? "Objective" : "Excluded")</Badge>
+            <Badge Class="@(sel.Included ? "badge--success" : "badge--dim")">@(sel.Included ? "Goal" : "Excluded")</Badge>
           </DetailHeader>
           <div class="section-body">
             <Field Label="Colour">

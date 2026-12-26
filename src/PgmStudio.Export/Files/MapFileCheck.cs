@@ -156,7 +156,7 @@ public static class MapFileCheck
         if (Entries(doc, "modes").Count == 0)
         {
             yield return new Finding(ObjectiveRules.NoModeLadder,
-                $"the map has {goals.Count} destroy objective{(goals.Count == 1 ? "" : "s")} and neither `modes` nor the include `{LongMatchEndings.EfficiencyVariables}`",
+                $"the map has {goals.Count} destroy goal{(goals.Count == 1 ? "" : "s")} and neither `modes` nor the include `{LongMatchEndings.EfficiencyVariables}`",
                 Severity.Complaint, Field: "modes");
             yield break;
         }
@@ -166,7 +166,7 @@ public static class MapFileCheck
                                     && d.GetValueOrDefault("modes") is null);
         if (deaf > 0)
             yield return new Finding(ObjectiveRules.NoModeLadder,
-                $"{deaf} of the map's {goals.Count} destroy objective{(goals.Count == 1 ? "" : "s")} "
+                $"{deaf} of the map's {goals.Count} destroy goal{(goals.Count == 1 ? "" : "s")} "
                 + $"{(deaf == 1 ? "has" : "have")} no `mode_changes` and no `modes`",
                 Severity.Complaint, Field: "modes");
     }

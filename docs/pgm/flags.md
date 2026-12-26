@@ -1,4 +1,4 @@
-# Flags — the CTF and King of the Flag objective
+# Flags — the CTF and King of the Flag goal
 
 A flag is a banner players carry. It stands at a **post** until someone picks it up; while carried it is worn
 as the carrier's helmet and can pay its team a rate every tick; dropped, it lies where it fell until it is
@@ -126,7 +126,7 @@ every codec for this.
 A board whose flags pay states a `<score>` limit of 200 where the author states none — the corpus's commonest,
 on 5 of the 10 King of the Flag maps that state one — through `ScoreGenerator`, which writes the one `<score>`
 a capture point and a flag both pay into. Its `<gamemode>` is `kotf`, since PGM would call it CTF, and its
-objective reads "Hold the flag!". It carries no wool, destroyable or core, so it is not built on
+goal reads "Hold the flag!". It carries no wool, destroyable or core, so it is not built on
 (`new-map-authoring.md` §5c).
 
 PGM loads none of it until a banner stands at each flag's first post, so the world build stands one at every
@@ -159,7 +159,7 @@ gains none. The net is the flag's `Net` box, or a box reaching two blocks either
 first post stands in and three blocks up — 66 of the 116 corpus nets a sweep could place sit at the capturing
 team's own post, none at the captured flag's, and a cylinder of radius 2 or 3 or a 5×3×5 box is the common
 size. A capture pays 1 (122 of 140 nets) to the carrier's team, and the board ends at 3 where the author states
-no score limit, the commonest of the 30 CTF limits. Its `<gamemode>` is `ctf` and its objective reads "Capture
+no score limit, the commonest of the 30 CTF limits. Its `<gamemode>` is `ctf` and its goal reads "Capture
 the enemy's flag!".
 
 **When a team may capture is the author's choice.** `Capture` on a team's flag is one of `FlagCaptures`:

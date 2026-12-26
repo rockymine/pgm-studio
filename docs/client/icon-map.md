@@ -47,7 +47,7 @@ pressed on the canvas is `pin` in Places, `crosshair` in Notes and `dot` in Conf
 
 **Actions, statuses and plain geometry stay Lucide.** Close, add, delete, move, the eye as a switch, undo, the
 shape tools and the region types are the vocabulary every tool shares, and a general icon set draws them well.
-What moves is the studio's own things: pieces, objectives, zones, props, library kinds, phases, the island, the
+What moves is the studio's own things: pieces, goals, zones, props, library kinds, phases, the island, the
 group, the paint rule, the theme's parts and the glyphs the world canvas draws as text.
 
 **The order is collisions first.** The first priority is every thing in the two tables above, each given one glyph

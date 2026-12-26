@@ -22,7 +22,7 @@ public static class StageAnswers
     public static IEnumerable<Finding> CapturePointsShowColour(VoxelWorld world, Standing standing)
     {
         foreach (var point in standing.Intent.ControlPoints ?? [])
-            foreach (var (region, box) in new[] { ("capture pad", standing.PadOf(point)), ("objective marker", standing.MarkerOf(point)) })
+            foreach (var (region, box) in new[] { ("capture pad", standing.PadOf(point)), ("goal marker", standing.MarkerOf(point)) })
             {
                 if (box is not { } display || display.Blocks().Any(at => BlockRead.Of(world, at.X, at.Y, at.Z).Is(BlockTag.Recoloured))) continue;
                 yield return new Finding(ObjectiveRules.PointNeverChangesColour,

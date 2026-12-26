@@ -19,7 +19,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   its orbit, turned, so it is identical per team by construction. A prop whose
   orbit images overlap — a boulder sitting on or within a radius of the mirror line — is stamped twice into the
   same cells, and the two copies fuse into one shape that is neither's: it reads as a lump, and on a `rot_180` map
-  it is exactly where the centre objective usually sits. Three answers: refuse a representative whose prop bounds
+  it is exactly where the centre goal usually sits. Three answers: refuse a representative whose prop bounds
   cross the axis, place one prop *on* the axis built symmetric in its own frame, or merge the images and accept the
   fused mass as intended. Cheap to detect (the prop's own bounds against the axis) and to test, since the fairness
   check that counts unmirrored cover cells exists.

@@ -186,7 +186,7 @@ The plan compiles one-way into two downstream artifacts (§2.1), each with one c
 | Type | What it means |
 |---|---|
 | `SketchLayout` | The **sketch** (`layout.json`): the realized geometry — polygons, béziers, per-anchor heights, layers — read by the rasterizer into a world. |
-| `MapIntent` | The **intent** (`intent.json`): the concrete objectives — block coordinates, yaws, wool colours, monument wiring — read by the XML generator into `map.xml`. |
+| `MapIntent` | The **intent** (`intent.json`): the concrete goals — block coordinates, yaws, wool colours, monument wiring — read by the XML generator into `map.xml`. |
 | `BoardCompiler` | Writes the **intent** of a composed board: teams, rooms, build zones, redstone lines and walls, at every team's image. |
 | `Refinement` | **Everything a board states that its plan cannot** — the paint, the storeys and shapes drawn over the compiled ground, the outlines reshaped a point at a time and bent into coasts, the modifier stack, the theme registry, the biome, the room styles and the dressing, and the intent's date, credits, capture points, generators and shops. `Refinement.Apply` lays it onto the pair the compiler emits, in the order a hand works, and each statement is the one a Sketch route makes, so a board refined here and one edited by hand end the same. A statement reaching nothing is a complaint and one that does not say what it means refuses the source (`SourceRules`, `SR*`). |
 | `BoardVoids` | The compiler's first step: **declares the board's negative space**, adding a `buffer` piece over every enclosed void a compound encircles and no piece covers, so a ring's hole survives as void instead of taking the fill its union outline implies. |

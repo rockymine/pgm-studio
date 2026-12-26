@@ -162,7 +162,7 @@ divergence found on review becomes a row here and an assertion there in the same
 | a failure | *Couldn't save the theme.* | *this theme*, *that theme* |
 | a load failed | *Couldn't load the maps. Reload the page to try again.* | *Try again.* after a load |
 | the studio is unreachable | *Couldn't reach the studio. Check your connection and try again.* | any other wording |
-| what an empty or locked value means | placeholder *Auto*, note *Auto: the median ground plus 12.*, *Auto: one for each kind of objective the map carries.* | *Left empty, …*, *Set automatically.*, *works it out* |
+| what an empty or locked value means | placeholder *Auto*, note *Auto: the median ground plus 12.*, *Auto: one for each kind of goal the map carries.* | *Left empty, …*, *Set automatically.*, *works it out* |
 | a placeholder | a name, *Auto*, *Any*, *Choose a …*, *Search …* | a number, an example, an ellipsis |
 | an option | one note for one option label, on every screen | a second note for the same option |
 | drawing a rectangle | *Drag a rectangle …* | *Draw a box …* |
@@ -218,7 +218,7 @@ a colon instead of a dash; two sentences are almost always clearer than one join
 two numbers takes an en dash (*2–4 blocks*), and a separator in a compact readout a middle dot
 (*12 blocks · 3 islands*).
 
-**Use the Oxford comma.** *Pieces, zones, and objectives.*
+**Use the Oxford comma.** *Pieces, zones, and goals.*
 
 **No metaphor, no personification, no wit.** *"A refusal is an answer, not an error — it is the emitter's own
 words"* asks the reader to decode a figure of speech before they learn anything. Say what happens: *"If the
@@ -244,7 +244,7 @@ These come from a reviewer reading the studio for the first time.
 | Saved. Every theme binding it now paints this. | Saved. Themes and buildings that use this pattern are updated. |
 | Emitted through BoxFiller, so the profile check and the docking gate run exactly as they do in composition. A refusal is an answer, not an error — it is the emitter's own words. | Generated with the same checks the generator uses. If the shape can't be built at this size, the reason is shown here. |
 | Six libraries, in the order they compose | Libraries |
-| Author a coarse cell-grid seed — pieces, zones, symmetry and objectives — and compile it straight into a sketch draft. | Block out a map on a grid: its areas, symmetry, and objectives. Then build it into a sketch. |
+| Author a coarse cell-grid seed — pieces, zones, symmetry and goals — and compile it straight into a sketch draft. | Block out a map on a grid: its areas, symmetry, and goals. Then build it into a sketch. |
 | Rise (blocks) `?` *blocks the crest stands above the ground* | Rise (blocks) |
 | Height `?` *the world y it holds; empty takes the median of the ground* | Top (world y), placeholder *Auto*, note *Auto: the median height of the ground in its area.* |
 

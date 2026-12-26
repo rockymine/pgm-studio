@@ -29,10 +29,10 @@ public static class DressingRules
         Name = "road cut by a building", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string RouteCrossed = "DR-CROSS";
 
-    /// <summary>An end of a road lays less than half its width beside an objective, spawn, building, cave mouth, other
+    /// <summary>An end of a road lays less than half its width beside a goal, spawn, building, cave mouth, other
     /// road, door part of a stated recipe or edge of the ground beside a build region.</summary>
     /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until half its width touches what the
-    /// message names, or another objective, spawn, building, cave mouth, road or edge of the ground, at each end.</remarks>
+    /// message names, or another goal, spawn, building, cave mouth, road or edge of the ground, at each end.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]
     public const string RoadEnd = "DR-END";
 
@@ -107,7 +107,7 @@ public static class DressingRules
         Name = "prop cut off", Group = CriteriaGroups.Pieces, Verdict = Verdicts.Decline)]
     public const string PropCut = "DR-CUT";
 
-    /// <summary>A cloud or an objective marker has a block at or under the map's build ceiling.</summary>
+    /// <summary>A cloud or a goal marker has a block at or under the map's build ceiling.</summary>
     /// <remarks>Set the <c>y</c> of the cloud in <c>dressing.props</c> to more than the build ceiling.</remarks>
     [Rule(RuleCategory.Conflict, RuleConcern.Feature, RuleConcern.World)]
     public const string UnderCeiling = "DR-SKY";
