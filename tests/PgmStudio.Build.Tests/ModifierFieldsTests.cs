@@ -32,7 +32,7 @@ public sealed class ModifierFieldsTests
     public async Task An_operation_reads_the_fields_it_is_said_to_read_and_no_other(string op)
     {
         var plain = Made(op, null, null);
-        string[] later = op == ModifierOps.Shaft ? [.. ReadLater, "seed"] : ReadLater;
+        string[] later = op is ModifierOps.Shaft or ModifierOps.Chamber ? [.. ReadLater, "seed"] : ReadLater;
         var read = ModifierFields.Own.Keys.Except(later)
             .Where(field => Trials(field).Any(value => Made(op, field, value) != plain));
 
@@ -86,7 +86,10 @@ public sealed class ModifierFieldsTests
     [Test]
     [Arguments("butte", "ellipse", null)]
     [Arguments("spire", "ellipse", null)]
-    [Arguments("butte", "polyline", "rough")]
+    [Arguments("ridge", "polyline", null)]
+    [Arguments("profile", "polyline", null)]
+    [Arguments("chamber", "ellipse", null)]
+    [Arguments("lumps", "ellipse", "rough")]
     [Arguments("mound", "ellipse", "rough")]
     [Arguments("noise", "ellipse", "rough")]
     [Arguments("tunnel", "polyline", "rough")]
@@ -115,6 +118,8 @@ public sealed class ModifierFieldsTests
     [Test]
     [Arguments(ModifierOps.Butte)]
     [Arguments(ModifierOps.Spire)]
+    [Arguments(ModifierOps.Ridge)]
+    [Arguments(ModifierOps.Chamber)]
     public async Task A_rough_edge_moves_the_ground_by_its_share_its_cell_and_its_seed(string op)
     {
         string Rough(string rough) => Made(op, "mask",
@@ -124,6 +129,18 @@ public sealed class ModifierFieldsTests
         await Assert.That(Rough("""{"cell":8,"share":0,"seed":3}""")).IsEqualTo(straight);
         await Assert.That(new[] { straight, Rough("""{"cell":8,"share":0.3,"seed":3}"""), Rough("""{"cell":8,"share":0.3,"seed":4}"""),
             Rough("""{"cell":4,"share":0.3,"seed":3}"""), Rough("""{"cell":8,"share":0.15,"seed":3}""") }.Distinct().Count()).IsEqualTo(5);
+    }
+
+    [Test]
+    [Arguments("""{"cell":1,"share":0.2}""", "modifiers[0].rough.cell")]
+    [Arguments("""{"cell":4,"share":0.51}""", "modifiers[0].rough.share")]
+    [Arguments("""{"cell":4}""", "modifiers[0].rough.share")]
+    public async Task The_rough_edge_of_lumps_out_of_range_is_refused_by_its_field(string rough, string field)
+    {
+        var layout = """{"layers":[],"modifiers":[{"id":"it","op":"lumps","mask":{"areas":[]},"rough":""" + rough + "}]}";
+        var finding = SketchLayoutCheck.Check(layout, LayoutReading.Document).Single(found => found.Severity == Severity.Refusal);
+
+        await Assert.That(finding.Field).IsEqualTo(field);
     }
 
     [Test]
@@ -144,6 +161,7 @@ public sealed class ModifierFieldsTests
         "level_mouths" => ["true"],
         "count" => ["3"],
         "seed" => ["5"],
+        "rough" => ["""{"cell":4,"share":0.4,"seed":2}"""],
         "side" => ["-1", "1"],
         "sizes" => ["""[{"cell":5,"octaves":1,"rise":4}]"""],
         "steps" => ["""[{"start":1,"end":3,"rise":9}]"""],

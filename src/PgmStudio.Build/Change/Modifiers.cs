@@ -44,7 +44,7 @@ public static class Modifiers
             {
                 ModifierOp.Mound or ModifierOp.Level or ModifierOp.Ridge or ModifierOp.Butte or ModifierOp.Scarp
                     or ModifierOp.Canyon => LandformWords.Of(spec, view, ground) is { } land
-                        ? LandformLay.Lay(land, view, ground, spec.Seed)
+                        ? LandformLay.Lay(land, view, ground)
                         : new double[count],
                 ModifierOp.Crater => CraterChange(spec, area.Scale, view.E, heights),
                 ModifierOp.Noise => NoiseChange(spec, view),
@@ -79,9 +79,9 @@ public static class Modifiers
     }
 
     /// <summary>Lays one landform over one outline, over the heights in place.</summary>
-    public static void Lay(Landform land, MaskArea area, double[] heights, double[] xs, double[] zs, int seed = 1)
+    public static void Lay(Landform land, MaskArea area, double[] heights, double[] xs, double[] zs)
     {
-        var change = LandformLay.Lay(land, new AreaView(area, xs, zs), new Ground(heights, xs, zs), seed);
+        var change = LandformLay.Lay(land, new AreaView(area, xs, zs), new Ground(heights, xs, zs));
         for (var i = 0; i < change.Length; i++) heights[i] += change[i];
     }
 

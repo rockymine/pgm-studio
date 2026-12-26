@@ -78,9 +78,6 @@ public sealed record CarveSpec
     /// <summary>How much a tunnel's width breathes along its run, as a share of it.</summary>
     public double? Wander { get; init; }
 
-    /// <summary>How rough a chamber's wall is, as a share of its radius.</summary>
-    public double? Jag { get; init; }
-
     /// <summary>Whether a shaft carries a ladder up one wall.</summary>
     public bool Ladder { get; init; } = true;
 
@@ -114,12 +111,6 @@ public static class CarveDefaults
 
     /// <summary>How high a chamber's dome stands.</summary>
     public const double ChamberHeight = 6;
-
-    /// <summary>How rough a chamber's wall is, as a share.</summary>
-    public const double ChamberJag = 0.15;
-
-    /// <summary>The width of the widest feature of a chamber's wall.</summary>
-    public const double ChamberCell = 5;
 
     /// <summary>The wavelength of a tunnel's undulation, in blocks.</summary>
     public const double UndulationWave = 17;

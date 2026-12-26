@@ -15,7 +15,7 @@ public static class ModifierFields
         [ModifierOps.Crater] = [.. Ground, "floor", "flat", "slope", "melt", "join"],
         [ModifierOps.Level] = [.. Ground, "top", "inner", "outer"],
         [ModifierOps.Noise] = [.. Ground, "sizes"],
-        [ModifierOps.Ridge] = [.. Ground, "rise", "wander"],
+        [ModifierOps.Ridge] = [.. Ground, "rise"],
         [ModifierOps.Butte] = [.. Ground, "top", "cliff", "talus", "apron"],
         [ModifierOps.Spire] = [.. Ground, "top", "taper"],
         [ModifierOps.Scarp] = [.. Ground, "height", "side", "cliff", "talus", "apron"],
@@ -24,12 +24,12 @@ public static class ModifierFields
         [ModifierOps.Road] = [.. Ground, "grade", "shoulder"],
         [ModifierOps.Gullies] = [.. Ground, "count", "depth", "wander", "sharpness"],
         [ModifierOps.Warp] = [.. Ground, "amount", "cell"],
-        [ModifierOps.Profile] = [.. Ground, "floor", "side", "steps", "jag", "talus", "apron"],
+        [ModifierOps.Profile] = [.. Ground, "floor", "side", "steps", "talus", "apron"],
         [ModifierOps.Coast] = [.. Ground, "level", "shelf", "depth", "slope"],
-        [ModifierOps.Lumps] = [.. Ground, "count", "across", "heights", "stretch", "angle", "jag", "power"],
+        [ModifierOps.Lumps] = [.. Ground, "count", "across", "heights", "stretch", "angle", "rough", "power"],
         [ModifierOps.Shatter] = [.. Ground, "cell", "amount", "tilt", "gap", "depth", "wander"],
         [ModifierOps.Tunnel] = ["cover", "mouth", "sag", "wander", "undulation", "max_climb", "level_mouths", "brush", "dress"],
-        [ModifierOps.Chamber] = ["floor", "height", "cover", "jag", "dress"],
+        [ModifierOps.Chamber] = ["floor", "height", "cover", "dress"],
         [ModifierOps.Shaft] = ["floor", "ladder", "dress"],
     };
 
@@ -54,11 +54,14 @@ public static class ModifierFields
     [
         .. OutlineFields.Rows<SketchLayout>(
             new OutlineUse("layout", Areas, OutlineKinds.Masks, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint, [OutlineKinds.Polygon],
-                Rough: [OutlineKinds.Rectangle, OutlineKinds.Polygon, OutlineKinds.Ellipse], Loosens: false),
+                Rough: [OutlineKinds.Rectangle, OutlineKinds.Polygon, OutlineKinds.Ellipse, OutlineKinds.Polyline], Loosens: false),
             layout => AreasOf(layout).Select(area => area.At)),
         new FieldRow<SketchLayout, string?>("layout", $"{Areas}.rough", "`rough` on a", SketchRules.NamesNothing, Severity.Refusal, new WordOf(ModifierOps.Rough),
             layout => AreasOf(layout).Where(area => area.At.Outline.Rough is not null && ModifierOps.All.Contains(area.Op))
                 .Select(area => new FieldPlace<string?>($"{area.At.Where}.rough", area.Op, area.At.Named, area.At.Subjects))),
+        .. OutlineFields.Rough<SketchLayout>("layout", "modifiers[].rough", SketchRules.NamesNothing, layout => (layout.Modifiers ?? [])
+            .Select((modifier, at) => (modifier, at)).Where(entry => entry.modifier is { Op: ModifierOps.Lumps, Rough: not null })
+            .Select(entry => new FieldPlace<StatedRough>($"modifiers[{entry.at}].rough", entry.modifier.Rough!, $"modifier '{entry.modifier.Id}'", [entry.modifier.Id]))),
     ];
 
     private static IEnumerable<(string Op, OutlineAt At)> AreasOf(SketchLayout layout) =>

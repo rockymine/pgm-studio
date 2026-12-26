@@ -1,4 +1,3 @@
-using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Change;
@@ -48,9 +47,6 @@ public sealed record Landform
     /// <summary>The points, in order outward.</summary>
     public required IReadOnlyList<SectionPoint> Section { get; init; }
 
-    /// <summary>How the edge wanders; null keeps it as drawn.</summary>
-    public Roughness? Rough { get; init; }
-
     /// <summary>Which way the ground may move.</summary>
     public ModifierMode Mode { get; init; }
 
@@ -67,22 +63,17 @@ public sealed record Landform
 /// <summary>Lays a <see cref="Landform"/> over one outline.</summary>
 internal static class LandformLay
 {
-    public static double[] Lay(Landform land, AreaView view, Ground ground, int seed)
+    public static double[] Lay(Landform land, AreaView view, Ground ground)
     {
         var change = new double[view.E.Length];
         Shape? line = null;
-        if (land.From == LandFrom.Along && (line = ground.Under(view.Area.Line!)) is null) return change;
+        if (land.From == LandFrom.Along && (line = ground.Under(view.Area)) is null) return change;
         var rim = view.Along is null ? view.Area.Scale : 0;
         for (var i = 0; i < change.Length; i++)
         {
             var distance = view.Blocks(i);
             if (distance > land.Reach) continue;
             if (land.Hand is { } hand && view.Side![i] != hand) distance = -Math.Max(distance, double.Epsilon);
-            else if (land.Rough is { } rough)
-            {
-                var (x, z, _) = view.Drawn(i);
-                distance = rough.Moved(distance, x, z, seed);
-            }
             else distance *= view.Rough(i);
             var share = ShareAt(land.Section, distance - rim);
             var height = ground.Heights[i];
@@ -126,8 +117,6 @@ internal static class LandformLay
 /// <summary>The operations that are a <see cref="Landform"/>: each only says which one its fields state.</summary>
 internal static class LandformWords
 {
-    private const double RidgeCell = 10;
-
     /// <summary>The landform one outline states, or null where the operation reads no such outline.</summary>
     public static Landform? Of(ModifierSpec spec, AreaView view, Ground ground)
     {
@@ -146,7 +135,6 @@ internal static class LandformWords
                 {
                     From = LandFrom.Each, Height = spec.Rise ?? ModifierDefaults.RidgeRise,
                     Section = [new(-rim, 1, SectionCurve.Power, 2), new(scale - rim, 0)],
-                    Rough = new((spec.Wander ?? ModifierDefaults.RidgeWander) / scale, RidgeCell, 2, Inward: true),
                 };
             case ModifierOp.Level:
             {

@@ -12,14 +12,11 @@ namespace PgmStudio.Build.Change;
 internal static class Scatter
 {
     private const double LumpTurn = 25;
-    private const double LumpCell = 4;
+    private const double RoughReach = 2;
     private const double Jitter = 0.8;
     private static readonly Rectangle Unit = new(0, 0, 1, 1);
 
-    /// <summary>Up to <c>count</c> lumps whose middles fall inside the mask, each a hill on an ellipse
-    /// <c>across</c> blocks long, its short axis a share <c>stretch</c> of that, turned at random or within 25
-    /// degrees of <c>angle</c>, its foot roughened by <c>jag</c>, <c>heights</c> blocks high and falling as
-    /// <c>1 − e^power</c>. Where two lumps overlap their heights add. Only lifts.</summary>
+    /// <summary>Lumps whose middles fall inside the mask, each a hill on an ellipse; where two overlap their heights add.</summary>
     public static double[] Lumps(ModifierSpec spec, AreaView view)
     {
         var change = new double[view.E.Length];
@@ -29,10 +26,9 @@ internal static class Scatter
         var across = spec.Across ?? ModifierDefaults.LumpsAcross;
         var heights = spec.Heights ?? ModifierDefaults.LumpsHeights;
         var stretch = spec.Stretch ?? ModifierDefaults.LumpsStretch;
-        var rough = new Roughness(spec.Jag ?? ModifierDefaults.LumpsJag, LumpCell, 2);
         var power = spec.Power ?? ModifierDefaults.LumpsPower;
 
-        var lumps = new List<(MaskArea Outline, Rectangle Reach, double Rise, int Seed)>();
+        var lumps = new List<(MaskArea Outline, Rectangle Reach, double Rise)>();
         for (var k = 0; k < count; k++)
         {
             double Draw(int row) => ValueNoise.Hash(k, row, spec.Seed);
@@ -41,7 +37,7 @@ internal static class Scatter
             var radius = Math.Max(0.5, Between(across, Draw(2)) / 2);
             var turn = spec.Angle is { } heading ? heading + LumpTurn * (2 * Draw(4) - 1) : 180 * Draw(4);
             var outline = MaskArea.Of(Shape.Ellipse(x, z, radius, Math.Max(0.5, radius * Between(stretch, Draw(3))), turn));
-            lumps.Add((outline, new Rectangle(x, z, x, z).Grown(radius * (1 + Math.Abs(rough.Share))), Between(heights, Draw(5)), unchecked(spec.Seed + k)));
+            lumps.Add((outline, new Rectangle(x, z, x, z).Grown(radius * (spec.Rough is null ? 1 : RoughReach)), Between(heights, Draw(5))));
         }
         if (lumps.Count == 0) return change;
 
@@ -51,7 +47,7 @@ internal static class Scatter
             foreach (var lump in lumps)
             {
                 if (!lump.Reach.Contains(x, z)) continue;
-                var e = lump.Outline.E(x, z) + rough.At(x, z, lump.Seed);
+                var e = lump.Outline.E(x, z) * (spec.Rough?.Invoke(x, z) ?? 1);
                 if (e < 1) change[i] += lump.Rise * (1 - Math.Pow(Math.Max(e, 0), power));
             }
         }

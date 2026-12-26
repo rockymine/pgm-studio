@@ -1,5 +1,6 @@
 using PgmStudio.Build.Reading;
 using PgmStudio.Build.Brushes;
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 
 namespace PgmStudio.Build.Tests.Brushes;
@@ -72,12 +73,27 @@ public sealed class CarvesTests
     [Test]
     public async Task A_chamber_is_a_dome_its_height_over_its_floor_and_its_cover_under_the_ground()
     {
-        var chamber = new CarveSpec { Op = CarveOp.Chamber, Areas = [new CarveArea(MaskArea.Of(Shape.Ellipse(20.5, 20.5, 6, 6)), [0])], Jag = 0 };
+        var chamber = new CarveSpec { Op = CarveOp.Chamber, Areas = [new CarveArea(MaskArea.Of(Shape.Ellipse(20.5, 20.5, 6, 6)), [0])] };
         var air = Cut(chamber, (x, z) => 30);
 
         await Assert.That(air.Where(cell => (cell.X, cell.Z) == (20, 20)).Select(cell => cell.Y).Order())
             .IsEquivalentTo(new[] { 21, 22, 23, 24, 25, 26 }).Because("a floor at 30 less six and three of cover");
         await Assert.That(air.Where(cell => (cell.X, cell.Z) == (25, 20)).Count()).IsLessThan(6).Because("the dome falls toward its rim");
+    }
+
+    [Test]
+    public async Task A_rough_chamber_is_cut_past_its_drawn_outline_and_inside_it()
+    {
+        HashSet<BlockPlace> Hall(double share) => Cut(new CarveSpec
+        {
+            Op = CarveOp.Chamber, Floor = 10,
+            Areas = [new CarveArea(MaskArea.Of(Shape.Ellipse(20.5, 20.5, 9, 9), (x, z) => new Roughness(share, 5, 3).Moved(1, x, z, 3)), [0])],
+        }, (x, z) => 30);
+        var (straight, rough) = (Hall(0), Hall(0.4));
+
+        await Assert.That(rough.Except(straight).Count(cell => Math.Sqrt(Math.Pow(cell.X - 20, 2) + Math.Pow(cell.Z - 20, 2)) > 9)).IsGreaterThan(5);
+        await Assert.That(straight.Except(rough).Count()).IsGreaterThan(5);
+        await Assert.That(rough.Max(cell => cell.Y)).IsLessThan(27).Because("three of cover stay under the ground");
     }
 
     [Test]
