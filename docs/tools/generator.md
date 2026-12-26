@@ -102,8 +102,8 @@ attempts, because most of its units miss the land budget, and a larger one takes
 passes an `IComposeRejectSink` is told where each dropped attempt ended and what the gate read.
 
 **The gate is eight criteria and the play checks.** `BoardGate.Asked` lists them, and one that a board fails drops it: the
-spawn (`spawn from crossing`) and every wool (`wool off crossing`) far enough from the crossing, every wool far enough from
-its spawn (`wool off spawn`), a void a build area bridges within its limit (`void hop`), no build area too narrow
+spawn (`spawn from crossing`) and every wool (`wool off crossing`) far enough from the crossing, every wool 30 to 175
+blocks of walk from its own spawn (`wool from spawn`), a void a build area bridges within its limit (`void hop`), no build area too narrow
 (`corridor width`), no land that meets at a corner alone (`land meets by edge`), the middle zone clear of the wool rooms
 (`middle zone off wool rooms`) and no wool room on the edge of its spawn's room (`wool room apart from spawn`). On a drawn map the
 same criteria are complaints.

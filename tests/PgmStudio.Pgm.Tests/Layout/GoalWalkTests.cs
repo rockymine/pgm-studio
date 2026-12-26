@@ -76,7 +76,8 @@ public sealed class GoalWalkTests
     [Test]
     public async Task A_goal_no_walk_reaches_is_not_measured_through_the_air()
     {
-        var space = BoardTestSupport.DrawnSpace(Lane(fromZ: 20).Land(30, 20, 40, 30, 9).Monument(Pillar(25, 35)));
+        var space = BoardTestSupport.DrawnSpace(Lane(fromZ: 20).Land(30, 20, 40, 30, 9).Monument(Pillar(25, 35))
+            .Wool(new Rectangle(30, 20, 40, 30), new Pt(35, 9, 25)));
         await Assert.That(SketchMeasures.Failed(space, SpacingCriteria.Walks).Select(judgement => judgement.Measured).OfType<double>()).IsEmpty();
     }
 

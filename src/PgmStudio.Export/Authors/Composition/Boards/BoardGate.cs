@@ -11,7 +11,7 @@ public static class BoardGate
     /// <summary>The criteria that drop a board, a complaint on a drawn one.</summary>
     public static readonly IReadOnlyList<Criterion> Asked =
     [
-        LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolOffCrossing, LayoutCriteria.WoolOffSpawn, LayoutCriteria.VoidHop,
+        LayoutCriteria.SpawnFromCrossing, LayoutCriteria.WoolOffCrossing, SpacingCriteria.WoolFromSpawn, LayoutCriteria.VoidHop,
         LayoutCriteria.CorridorWidth, LayoutCriteria.LandMeetsByEdge, LayoutCriteria.MiddleZoneOffWoolRooms, WoolRoomCriteria.WoolRoomApartFromSpawn,
     ];
 
