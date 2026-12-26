@@ -122,6 +122,7 @@ public static class TerrainThemeScope
     {
         if (layout?.Paint is not { Count: > 0 } stated) return null;
         var rules = new List<PaintRule>();
+        SketchImages? sketch = null;
         foreach (var rule in stated)
         {
             if (rule.Off || rule.Material is not { } json) continue;
@@ -139,6 +140,8 @@ public static class TerrainThemeScope
             else if (rule.Near is { } near
                 && CellsNear(layout, near, places ?? new Dictionary<string, MaskArea>()) is { } cells)
                 masks.Add(new CellsMask(cells));
+            if (rule.Outline is { } outline) masks.Add(new CellsMask((sketch ??= new SketchImages(layout)).Of(outline).ToHashSet()));
+            if (rule.Replaces is { } blocks) masks.Add(new BlockMask([.. blocks.Where(block => block?.Id is not null).Select(block => (block.Id!.Value, block.Data))]));
             if (rule.Noise is { } noise) masks.Add(new NoiseMask(Math.Max(1, noise.Cell), noise.Above, noise.Seed));
             rules.Add(new PaintRule(material, masks, rule.Id) { Water = WaterOf(rule.Near) });
         }

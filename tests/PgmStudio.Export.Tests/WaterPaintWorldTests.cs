@@ -53,6 +53,26 @@ public sealed class WaterPaintWorldTests
     }
 
     [Test]
+    public async Task A_shore_lies_over_the_blocks_it_may_replace_and_leaves_the_rest()
+    {
+        var layout = Layout.Replace("\"width\":WIDTH}", "\"width\":2},\"replaces\":[{\"id\":2}],\"depth\":2")
+            .Replace("\"surface\":{", "\"fill\":{\"kind\":\"solid\",\"id\":3},\"surface\":{")
+            .Replace("\"paint\":[", "\"paint\":[{\"id\":\"quay\",\"material\":{\"kind\":\"solid\",\"id\":5},\"outline\":{\"type\":\"rectangle\",\"min_x\":-40,\"min_z\":-20,\"max_x\":-10,\"max_z\":20}},");
+        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
+        var ground = built.Surface!;
+        int At(Column cell, int under) => built.World.GetBlock(cell.X, ground[cell] - 1 - under, cell.Z).Id;
+
+        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToList();
+        var shore = ground.Keys.Where(cell => cell.X >= -10 && wet.Any(at => at.DistanceTo(cell) <= 2)).ToList();
+
+        await Assert.That(shore).IsNotEmpty();
+        await Assert.That(shore.Select(cell => At(cell, 0)).Distinct()).IsEquivalentTo([Cobble]);
+        await Assert.That(shore.Select(cell => At(cell, 1))).DoesNotContain(Cobble).Because("the dirt under the grass is not in the list");
+        await Assert.That(ground.Keys.Where(cell => cell.X < -10).Select(cell => At(cell, 0)).Distinct()).IsEquivalentTo([5])
+            .Because("the first rule of the list lays there");
+    }
+
+    [Test]
     public async Task A_stated_bank_lies_on_the_bed_of_a_basin_in_grass()
     {
         var layout = Layout.Replace("\"shore\":0,", "\"shore\":0,\"bank\":{\"kind\":\"solid\",\"id\":4},")

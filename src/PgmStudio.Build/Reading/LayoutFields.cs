@@ -46,6 +46,16 @@ public static class LayoutFields
         new FieldRow<SketchLayout, string?>(Layout, "mapTheme", "palette", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => [new("mapTheme", layout.MapTheme, "the layout's `mapTheme`")], Ids: Palettes),
         .. ModifierFields.Masks,
+        .. OutlineFields.Rows<SketchLayout>(
+            new OutlineUse(Layout, "paint[].outline", OutlineKinds.Painted, SketchRules.NamesNothing, SketchRules.DrawsNothing, Severity.Complaint, [OutlineKinds.Polygon]),
+            layout => Rules(layout).Where(entry => entry.Rule.Outline is not null)
+                .Select(entry => new OutlineAt(entry.Rule.Outline!, $"paint[{entry.At}].outline", $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]))),
+        new FieldRow<SketchLayout, double?>(Layout, "paint[].replaces", "blocks", SketchRules.DrawsNothing, Severity.Complaint,
+            new NumberIn("blocks", Least: 1), layout => Rules(layout).Where(entry => entry.Rule.Replaces is not null)
+                .Select(entry => new FieldPlace<double?>($"paint[{entry.At}].replaces", entry.Rule.Replaces!.Count, $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]))),
+        new FieldRow<SketchLayout, double?>(Layout, "paint[].replaces[].id", "block", SketchRules.NamesNothing, Severity.Refusal,
+            new NumberIn("", Least: 1, Most: 255), layout => Rules(layout).SelectMany(entry => (entry.Rule.Replaces ?? []).Select((block, at) =>
+                new FieldPlace<double?>($"paint[{entry.At}].replaces[{at}].id", block?.Id, $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id]))), MustState: true),
     ];
 
     /// <summary>What a finished layout has to state at least one of.</summary>
@@ -107,6 +117,9 @@ public static class LayoutFields
     private static IEnumerable<FieldPlace<TValue>> Held<TValue>(PlacedPaint paint, string field, Func<PaintNearJson, TValue> read) =>
         (paint.Layout.Paint ?? []).Select((rule, at) => (rule, at)).Where(entry => entry.rule.Near is not null)
             .Select(entry => new FieldPlace<TValue>($"paint[{entry.at}].near{field}", read(entry.rule.Near!), $"paint rule '{entry.rule.Id}'", [entry.rule.Id]));
+
+    private static IEnumerable<(SketchPaintRuleJson Rule, int At)> Rules(SketchLayout layout) =>
+        (layout.Paint ?? []).Select((rule, at) => (rule, at)).Where(entry => entry.rule is not null);
 
     private static IEnumerable<JsonElement> Props(SketchLayout layout) =>
         layout.Dressing is { ValueKind: JsonValueKind.Object } dressing && dressing.TryGetProperty("props", out var props)

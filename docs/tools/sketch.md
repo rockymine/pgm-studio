@@ -2237,6 +2237,19 @@ takes all the masked ground, and below it lays in patches a *Patch size* wide ov
 undo step and the Blocks overlay repaints. A rule naming a modifier is how a
 river's bank becomes sand.
 
+**Over the API a rule states an outline of its own.** `outline` is a `rectangle`, a `polygon`, an `ellipse` or a
+`polyline` in the fields of a ground shape (*Shapes*), and stands on every image of the map's symmetry. The rule lays inside
+it where its other conditions hold too. A plaza round a monument, one block deep and ending where the ground gets steep:
+
+```json SketchPaintRuleJson
+{"id": "plaza", "depth": 1, "slope": [null, 30], "material": {"kind": "solid", "id": 98},
+ "outline": {"type": "ellipse", "center_x": 40, "center_z": 0, "radius": 9}}
+```
+
+**`replaces` lists the blocks a rule may lay over.** `[{"id": 2}, {"id": 3}]` is grass and dirt, and `data` names one variant.
+It asks for the block the column's theme lays. A column whose top block is not in the list takes the next rule. Below
+the top the rule lays down to the first block that is not in the list.
+
 **Over the API a rule's `near` may name a water instead.** `{"fluid":"mere","width":0}` takes the columns the water
 of `mere` fills on every copy of it, and a `width` of 2 also the columns within 2 blocks of one. The id is a fluid
 prop's, or a `river` or `coast` modifier's. No bed or bank of a fluid is laid on a column such a rule holds.

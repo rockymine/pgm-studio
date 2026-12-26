@@ -135,11 +135,12 @@ public sealed class FluidSite
         {
             var (bed, sample) = (column.Bed!.Value, site.Around.SampleOf(at.X, at.Z));
             var slope = TerrainProfile.LedgeSlope((dx, dz) => (dug.TryGetValue(at.Shifted(dx, dz), out var beside) ? beside.Bed!.Value : bed) + 1);
-            var position = new MaskPosition(at, sample, bed, Slope: slope);
+            var position = new MaskPosition(at, sample, bed, Slope: slope, There: BlockRead.Of(site.World, at.X, bed, at.Z).Block);
             if (rules.FirstOrDefault(rule => Mask.AllHold(rule.Masks, position)) is not { } rule) continue;
             var body = toBody(column.At);
             for (var depth = 0; depth < rule.Depth && bed - depth > 0 && !BlockRead.Of(site.World, at.X, bed - depth, at.Z).IsAir; depth++)
             {
+                if (!rule.Replaces(BlockRead.Of(site.World, at.X, bed - depth, at.Z).Block)) break;
                 var (id, data) = rule.Material.Resolve(new BucketContext(at.X, bed - depth, at.Z, TerrainBucket.Surface, depth, SlopeDegrees: slope) { Sample = sample });
                 yield return new LaidBlock(body.X, bed - depth, body.Z, id, data);
             }

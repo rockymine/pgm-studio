@@ -35,7 +35,7 @@ public static class PaintRuleClaims
             if (winner.Id.Length > 0 && laid.TryGetValue(winner.Id, out var cells)) cells.Add(cell);
             var won = IndexOf(rules, winner);
             for (var later = won + 1; won >= 0 && later < rules.Count; later++)
-                if (rules[later].Id.Length > 0 && rules[later].Meets(cell, decision.Column, decision.Sample))
+                if (rules[later].Id.Length > 0 && rules[later].Meets(cell, decision.Column, decision.Sample, decision.Themed))
                     shadowed[rules[later].Id] = shadowed.GetValueOrDefault(rules[later].Id) + 1;
         }
         return [.. listed.Select(id => new PaintRuleClaim(id, laid[id].Count, shadowed.GetValueOrDefault(id), Runs(laid[id])))];

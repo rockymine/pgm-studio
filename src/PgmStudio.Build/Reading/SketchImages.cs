@@ -87,6 +87,15 @@ public sealed class SketchImages(SketchLayout? layout)
     /// <summary>A place on every image.</summary>
     public IReadOnlyList<MaskArea> Of(MaskArea place) => MaskArea.Fanned([place], Fold);
 
+    /// <summary>The columns <paramref name="outline"/> covers on every image, a polyline curved as a drawn line is; none where it draws nothing.</summary>
+    public Columns Of(StatedOutline outline)
+    {
+        if (OutlineReader.ShapeOf(outline) is not { } shape) return Columns.Empty;
+        var drawn = shape.Kind == ShapeKind.Line ? Shape.Line(Centreline.Of(shape.Points), outline.Radius!.Value) : shape;
+        var cells = drawn.Cells().ToList();
+        return Columns.Of([.. cells, .. frames.SelectMany(image => cells.Select(cell => (Column)image.ToMap(cell)))]);
+    }
+
     /// <summary>The areas of <paramref name="mask"/> as they are drawn, each with the images it is set on.</summary>
     public IReadOnlyList<CarveArea> CarvedBy(ModifierMaskJson? mask) =>
         [.. AreasOf(mask).Select(area => new CarveArea(area, mask?.Mirror == true ? area.OwnImages(Fold) : [0]))];

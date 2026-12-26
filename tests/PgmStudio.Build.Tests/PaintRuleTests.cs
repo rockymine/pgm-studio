@@ -1,4 +1,6 @@
 using PgmStudio.Geom;
+using PgmStudio.World;
+using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Build.Paint;
 
@@ -87,5 +89,34 @@ public sealed class PaintRuleTests
         await Assert.That(PaintRule.First([patchy], (5, 5), Column(20, 0), (30, 30)) is null)
             .IsEqualTo(PaintRule.First([patchy], (30, 30), Column(20, 0), (30, 30)) is null)
             .Because("the noise is read at the sample, so a mirrored cell meets the rule its image does");
+    }
+
+    [Test]
+    [Arguments(new[] { Blocks.Grass }, 1)]
+    [Arguments(new[] { Blocks.Grass, Blocks.Dirt }, 4)]
+    [Arguments(new[] { Blocks.Dirt }, 0)]
+    public async Task A_rule_lays_from_the_top_down_to_the_first_block_it_may_not_replace(int[] replaces, int laid)
+    {
+        var rule = new PaintRule(new SolidMaterial(Sand), [new DepthMask(4), new BlockMask([.. replaces.Select(id => (id, (int?)null))])]);
+        var tops = Enumerable.Range(0, 5).SelectMany(x => Enumerable.Range(0, 5).Select(z => (Cell: new Column(x, z), Top: 20))).ToDictionary(at => at.Cell, at => at.Top);
+        var world = new VoxelWorld();
+        foreach (var (cell, top) in tops)
+            for (var y = 0; y < top; y++) world.SetBlock(cell.X, y, cell.Z, Blocks.Stone, 0);
+
+        TerrainPainter.Paint(world, new WorldProvenance(), tops, (_, _) => new CellPaint(Theme with { WallEnabled = false }, Rules: [rule]));
+
+        var courses = Enumerable.Range(1, 19).Reverse().Select(y => world.GetBlock(2, y, 2).Id).ToList();
+        await Assert.That(courses.TakeWhile(id => id == Sand).Count()).IsEqualTo(laid);
+        await Assert.That(courses.Count(id => id == Sand)).IsEqualTo(laid);
+        await Assert.That(courses[0]).IsEqualTo(laid == 0 ? Blocks.Grass : Sand);
+    }
+
+    [Test]
+    public async Task A_column_whose_top_a_rule_may_not_replace_takes_the_next_rule()
+    {
+        PaintRule[] rules = [new(new SolidMaterial(Rock), [new BlockMask([(Blocks.Dirt, null)])]), new(new SolidMaterial(Sand), [new BlockMask([(Blocks.Grass, 0)])])];
+
+        await Assert.That(PaintRule.First(rules, (0, 0), Column(20, 0), (0, 0), (Blocks.Grass, 0))!.Material).IsEqualTo(new SolidMaterial(Sand));
+        await Assert.That(PaintRule.First(rules, (0, 0), Column(20, 0), (0, 0), (Blocks.Grass, 1))).IsNull().Because("only the stated variant is replaced");
     }
 }

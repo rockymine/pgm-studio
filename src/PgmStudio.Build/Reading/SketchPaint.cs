@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
 
@@ -42,9 +43,28 @@ public sealed class SketchPaintRuleJson
     [JsonPropertyName("noise"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PaintNoiseJson? Noise { get; set; }
 
+    /// <summary>The ground it lays on, on every image: a rectangle, polygon, ellipse or polyline; absent, all of it.</summary>
+    [JsonPropertyName("outline"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StatedOutline? Outline { get; set; }
+
+    /// <summary>The blocks of the theme it lays over, from the top down to the first other one; absent, any block.</summary>
+    [JsonPropertyName("replaces"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<PaintBlockJson>? Replaces { get; set; }
+
     /// <summary>Only near one modifier or one place: the ground within a width of its shape.</summary>
     [JsonPropertyName("near"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PaintNearJson? Near { get; set; }
+}
+
+/// <summary>A block a paint rule may lay over.</summary>
+public sealed class PaintBlockJson
+{
+    /// <summary>The block's number.</summary>
+    [JsonPropertyName("id")] public int? Id { get; set; }
+
+    /// <summary>The block's variant; absent, every variant.</summary>
+    [JsonPropertyName("data"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Data { get; set; }
 }
 
 /// <summary>Where a paint rule lays by noise.</summary>

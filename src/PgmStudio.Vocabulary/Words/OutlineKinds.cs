@@ -27,6 +27,9 @@ public static class OutlineKinds
     /// <summary>The kinds a mask of a modifier takes.</summary>
     public static readonly string[] Masks = [Rectangle, Polygon, Ellipse, Polyline, Board];
 
+    /// <summary>The kinds a paint rule takes.</summary>
+    public static readonly string[] Painted = [Rectangle, Polygon, Ellipse, Polyline];
+
     /// <summary>Every kind.</summary>
     public static readonly string[] All = [.. Drawn, Board];
 }
