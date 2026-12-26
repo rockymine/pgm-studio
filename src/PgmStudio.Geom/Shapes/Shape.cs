@@ -201,8 +201,7 @@ public sealed class Shape
     };
 
     /// <summary>A line's columns whose centre is within its half-width, past neither square end, in order along it.</summary>
-    /// <param name="halfWidthAt">The half-width at a column, at most twice <see cref="HalfWidth"/>.</param>
-    public IEnumerable<(int X, int Z, PolylineHit Hit)> Hits(Func<int, int, PolylineHit, double>? halfWidthAt = null)
+    public IEnumerable<(int X, int Z, PolylineHit Hit)> Hits()
     {
         if (Kind != ShapeKind.Line) throw new InvalidOperationException("Only a line has hits.");
         if (Points.Count < 2 || HalfWidth <= 0 || Polyline.Length(Points) <= 0) return [];
@@ -213,7 +212,7 @@ public sealed class Shape
         for (var x = (int)Math.Floor(minX - reach); x <= (int)Math.Ceiling(maxX + reach); x++)
         {
             var centre = new Column(x, z).Centre;
-            if (OnLine(centre[0], centre[1], halfWidthAt is null ? null : hit => halfWidthAt(x, z, hit)) is { } hit)
+            if (OnLine(centre[0], centre[1]) is { } hit)
                 found.Add((x, z, hit));
         }
         return found.OrderBy(cell => cell.Hit.Arc).ThenBy(cell => cell.X).ThenBy(cell => cell.Z);
@@ -326,13 +325,15 @@ public sealed class Shape
     // A centre on the band's edge is on the band, as PGM holds a point on a region's edge (RegionSpan).
     private const double EdgeTolerance = 1e-9;
 
-    private PolylineHit? OnLine(double x, double z, Func<PolylineHit, double>? halfWidthAt)
+    /// <summary>How far a line reaches at a place, to the side its nearest spot <paramref name="hit"/> lies on.</summary>
+    public double HalfWidthAt(PolylineHit hit, double x, double z) =>
+        HalfWidth * (_widths?.ShareAt(hit.Along * (Points.Count - 1), Points.Count, hit.Side, x, z) ?? 1);
+
+    private PolylineHit? OnLine(double x, double z)
     {
         var hit = Polyline.Locate(Points, x, z, out var pastEnd);
         if (pastEnd && _ends != LineEnds.Round) return null;
-        var here = halfWidthAt?.Invoke(hit)
-                   ?? HalfWidth * (_widths?.ShareAt(hit.Along * (Points.Count - 1), Points.Count, hit.Side, x, z) ?? 1);
-        return hit.Distance <= here + EdgeTolerance ? hit : null;
+        return hit.Distance <= HalfWidthAt(hit, x, z) + EdgeTolerance ? hit : null;
     }
 
     /// <summary>Whether the point is on a line's band, inside an area's outline, or is the point itself.</summary>
@@ -341,7 +342,7 @@ public sealed class Shape
         ShapeKind.Point => Math.Floor(x) == Math.Floor(Points[0][0]) && Math.Floor(z) == Math.Floor(Points[0][1]),
         ShapeKind.Loft => Tops.ContainsKey(Column.Holding(x, z)),
         ShapeKind.Mesh => Triangles.Any(corners => PgmStudio.Geom.Polygon.Contains([Points[corners.A], Points[corners.B], Points[corners.C]], x, z)),
-        ShapeKind.Line => Points.Count >= 2 && HalfWidth > 0 && Polyline.Length(Points) > 0 && OnLine(x, z, null) is not null,
+        ShapeKind.Line => Points.Count >= 2 && HalfWidth > 0 && Polyline.Length(Points) > 0 && OnLine(x, z) is not null,
         _ => Outline.Count >= 3 && PgmStudio.Geom.Polygon.Contains(Outline, x, z),
     };
 

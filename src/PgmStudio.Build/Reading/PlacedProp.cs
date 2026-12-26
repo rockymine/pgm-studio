@@ -34,10 +34,6 @@ public abstract record PlacedProp
     /// which storey it meant.</summary>
     public string? Layer { get; init; }
 
-    /// <summary>The seed every field this prop rolls is keyed on. Two props of the same kind and knobs at
-    /// different seeds differ; the same prop always re-exports identically.</summary>
-    public uint Seed { get; init; }
-
     /// <summary>How many blocks this kind of prop keeps from a road.</summary>
     public virtual int RouteStandoff => 0;
 
@@ -104,13 +100,11 @@ public sealed record FluidProp : PlacedProp
     /// <summary>The points a channel runs through; empty for a pool or a basin.</summary>
     [JsonIgnore] public IReadOnlyList<double[]> Line => Shape == FluidShape.Channel ? Outline?.Vertices ?? [] : [];
 
-    /// <summary>The ring of the ground a pool or a basin lies in, empty where its <see cref="Outline"/> draws none.</summary>
-    [JsonIgnore] public IReadOnlyList<double[]> Ring => Shape == FluidShape.Channel ? [] : Drawn?.Outline ?? [];
-
     private Shape? Drawn => Outline is null ? null : OutlineReader.ShapeOf(Outline);
 
-    /// <summary>How far in from the shore the bed of a pool reaches its full depth, in blocks.</summary>
-    public double Shallows { get; init; } = 3;
+    /// <summary>How far in from the shore a pool reaches its full depth, in blocks; 3 where it does not say.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Shallows { get; init; }
 
     /// <summary>How deep the bed is cut below the line on the centerline, in blocks. The bed rises to a
     /// single block at the shore, so the fill sits in a bowl rather than a walled trench.</summary>
@@ -128,11 +122,6 @@ public sealed record FluidProp : PlacedProp
     /// line and cuts nothing, so its rim is the ground; a basin states its level, having no other.</para></summary>
     public double? Level { get; init; }
 
-    public ChannelForm Form { get; init; } = ChannelForm.Canal;
-
-    /// <summary>How far a <see cref="ChannelForm.Natural"/> or <see cref="ChannelForm.Stream"/> edge wobbles its
-    /// width off the nominal, in blocks — the roughness of the bank. A canal ignores it.</summary>
-    public double Edge { get; init; } = 0.8;
 
     /// <summary>What fills the bed: water, or lava, which a walk reads as ground nobody stands on.</summary>
     public Fluid Fluid { get; init; } = Fluid.Water;
@@ -156,6 +145,9 @@ public enum Fluid
 /// <summary>One tree at its placement, built from the <see cref="TreeStyle"/> its key names in the document's registry.</summary>
 public sealed record TreeProp : PlacedProp, IPointPlacement
 {
+    /// <summary>The roll of the crown and the trunk: another number is another tree of the same style.</summary>
+    public uint Seed { get; init; }
+
     /// <inheritdoc/>
     public int X { get; init; }
 
@@ -186,6 +178,9 @@ public sealed record TreeProp : PlacedProp, IPointPlacement
 /// <summary>One placement of a recipe the document states: on the ground, over it, sunk into it or at a course.</summary>
 public sealed record RecipeProp : PlacedProp, IPointPlacement
 {
+    /// <summary>Stored for a stated recipe and read by nothing.</summary>
+    public uint Seed { get; init; }
+
     /// <inheritdoc/>
     public int X { get; init; }
 
@@ -223,6 +218,9 @@ public sealed record RecipeProp : PlacedProp, IPointPlacement
 /// <summary>One chest and what is in it, its front looking north before its turn, fanned like every prop.</summary>
 public sealed record ChestProp : PlacedProp, IPointPlacement
 {
+    /// <summary>Stored for a chest and read by nothing.</summary>
+    public uint Seed { get; init; }
+
     /// <inheritdoc/>
     public int X { get; init; }
 
@@ -280,6 +278,9 @@ public sealed record ChestEnchantment
 
 public sealed record BoulderProp : PlacedProp, IPointPlacement
 {
+    /// <summary>The roll of the rock: another number is another rock of the same style.</summary>
+    public uint Seed { get; init; }
+
     /// <inheritdoc/>
     public int X { get; init; }
 
@@ -306,6 +307,9 @@ public sealed record BoulderProp : PlacedProp, IPointPlacement
 /// <summary>One cumulus cloud in glass, its flat base at its height: a <see cref="CloudForm"/>'s lobes at <see cref="Size"/>.</summary>
 public sealed record CloudProp : PlacedProp, IPointPlacement
 {
+    /// <summary>The roll of the cloud: another number is another cloud of the same size.</summary>
+    public uint Seed { get; init; }
+
     /// <inheritdoc/>
     public int X { get; init; }
 
@@ -337,6 +341,9 @@ public sealed record CloudProp : PlacedProp, IPointPlacement
 
 public sealed record FloraProp : PlacedProp
 {
+    /// <summary>The roll of where each plant stands.</summary>
+    public uint Seed { get; init; }
+
     /// <summary>The ground the cover grows on: a point, rectangle, polygon or ellipse.</summary>
     public StatedOutline? Outline { get; init; }
 
@@ -346,6 +353,9 @@ public sealed record FloraProp : PlacedProp
 /// <summary>A house on the terrain: touching rectangles, each at least <see cref="RoomFrames.LeastWing"/> blocks across.</summary>
 public sealed record HouseProp : PlacedProp
 {
+    /// <summary>Stored for a house and read by nothing.</summary>
+    public uint Seed { get; init; }
+
     /// <summary>The rectangles the building stands on, which meet along a whole edge and never overlap.</summary>
     public IReadOnlyList<AuthoredWing> Wings { get; init => field = value ?? []; } = [];
 

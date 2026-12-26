@@ -76,9 +76,9 @@ public sealed class SketchUndersideTests
     }
 
     [Test]
-    public async Task A_mirrored_rough_underside_hangs_the_same_on_both_images()
+    public async Task A_mirrored_undulating_underside_hangs_the_same_on_both_images()
     {
-        var columns = Build("rot_180", Layer("island", 40, Slab("a", 5, 5, 30, 30, 1), @"{""rough"":2.5,""seed"":3}"));
+        var columns = Build("rot_180", Layer("island", 40, Slab("a", 5, 5, 30, 30, 1), @"{""undulation"":2.5,""seed"":3}"));
 
         var mismatched = 0;
         foreach (var segment in columns)

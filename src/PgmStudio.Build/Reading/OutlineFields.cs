@@ -113,7 +113,7 @@ internal static class OutlineFields
     }
 
     private static (double Cell, double Least)? LeastCell(StatedOutline outline) =>
-        outline is { Radius: { } half, Rough: { Cell: { } cell, Share: { } share } } ? (cell, share * half / RoughSwingMost) : null;
+        outline is { Rough: { Cell: { } cell, Share: { } share } } && OutlineReader.HalfWidthOf(outline) is { } half ? (cell, share * half / RoughSwingMost) : null;
 
     private static string? Endless(StatedOutline outline) => new (string Field, IEnumerable<double?> Numbers)[]
     {

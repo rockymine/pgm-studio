@@ -44,7 +44,6 @@ public partial class SketchDressingInspector
     private bool previewing;
     /// <summary>The fields a slider has moved and not yet pushed; its release pushes them as one patch.</summary>
     private readonly HashSet<string> drafted = [];
-    private IReadOnlyList<PropOptionDto> fluidForms = [];
     private IReadOnlyList<PropOptionDto> boulderForms = [];
     private IReadOnlyList<PropOptionDto> species = [];
     private IReadOnlyList<PaintBlockDto> blocks = [];
@@ -136,7 +135,6 @@ public partial class SketchDressingInspector
         if (blocks.Count == 0 && kind is PieceKinds.Boulder) blocks = await Library.BlocksAsync();
         if (styles.Count == 0 && kind is PieceKinds.Boulder) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         if (!editingSelection && prop is null) await LoadToolSettings();
-        if (kind == PieceKinds.Fluid && fluidForms.Count == 0) fluidForms = await Library.FluidFormsAsync();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
         if (kind == PieceKinds.House && shells.Count == 0) shells = await Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
         if (kind == PieceKinds.Tree && trees.Count == 0) trees = await Library.ListAsync<TreeStyleSummary>(LibraryKinds.Trees);
@@ -283,7 +281,7 @@ public partial class SketchDressingInspector
 
     private JsonObject? MaterialOf(SlotFill fill) => fill.ToMaterial(styles);
 
-    private bool SeedMatters => kind is PieceKinds.Fluid or PieceKinds.Flora or PieceKinds.Boulder
+    private bool SeedMatters => kind is PieceKinds.Flora or PieceKinds.Boulder
         || (kind == PieceKinds.Tree && IsGeneratedTree);
 
     /// <summary>The four sides a building's door or a chest's front may face, in the wire words <c>Side</c>
@@ -358,6 +356,19 @@ public partial class SketchDressingInspector
         if (prop is not null) prop[field] = value;
         else if (editingSelection || kind.Length == 0) return;
         await Push(new JsonObject { [field] = value?.DeepClone() });
+    }
+
+    private JsonObject? RoughHolder => prop?[PropFields.Outline] as JsonObject ?? prop;
+
+    private StatedRough? Rough => RoughHolder?[PropFields.Rough]?.Deserialize<StatedRough>();
+
+    private Task SetRough(StatedRough? rough)
+    {
+        var stated = rough is null ? null : JsonSerializer.SerializeToNode(rough);
+        if (RoughHolder is not { } holder || holder == prop) return Set(PropFields.Rough, stated);
+        var outline = (JsonObject)holder.DeepClone();
+        outline.SetOrRemove(PropFields.Rough, stated);
+        return Set(PropFields.Outline, outline);
     }
 
     /// <summary>Hand a patch to the canvas — the selection's, or the tool's starting values — and redraw.</summary>
@@ -507,19 +518,6 @@ public partial class SketchDressingInspector
     // A slider stores 0–100 and the model stores 0–1, so every share crosses here rather than at each caller.
     private static double Share(double percent) => Math.Clamp(percent / 100, 0, 1);
 
-    private async Task Pick(string field, PropOptionDto option)
-    {
-        await Set(field, JsonValue.Create(option.Key));
-        if (string.IsNullOrWhiteSpace(option.Defaults) || prop is null || Handle is null) return;
-
-        JsonNode? implied;
-        try { implied = JsonNode.Parse(option.Defaults); } catch (JsonException) { return; }
-        if (implied is not JsonObject patch) return;
-
-        foreach (var entry in patch) prop[entry.Key] = entry.Value?.DeepClone();
-        await Push(patch);
-    }
-
     private PropKindNames.Names Info => PropKindNames.Of(kind);
 
     /// <summary>What a house picked from the library becomes, said wherever one is picked.</summary>
@@ -576,7 +574,8 @@ public static class PropFields
     /// <summary>The recipe a placement names.</summary>
     public const string Style = "style";
     public const string Depth = "depth";
-    public const string Edge = "edge";
+    /// <summary>How the edge of an outline wanders.</summary>
+    public const string Rough = "rough";
     /// <summary>How far a point prop is turned, in degrees clockwise.</summary>
     public const string Turn = "turn";
     /// <summary>A chest's stacks.</summary>
@@ -587,7 +586,7 @@ public static class PropFields
     public const string LavaFluid = "lava";
     public const string Species = "species";
     public const string Height = "height";
-    /// <summary>A boulder's rock family, or a fluid's form.</summary>
+    /// <summary>A boulder's rock family.</summary>
     public const string Form = "form";
     public const string Size = "size";
     /// <summary>What a boulder is cut from — a full terrain material, resolved in the rock's own frame.</summary>
@@ -600,7 +599,6 @@ public static class PropFields
     /// <summary>The values a fresh prop starts at, for the reads that need a fallback.</summary>
     public const string RoundForm = "round";
     public const string OakSpecies = "oak";
-    public const string CanalForm = "canal";
 }
 
 /// <summary>A chest stack's fields.</summary>

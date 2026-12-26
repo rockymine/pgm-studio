@@ -39,11 +39,11 @@ public static class Underside
             var index = grid.IndexOf(cell);
             var plain = Math.Max(0, spec.Edge) + Math.Max(0, spec.Taper) * (fromOpen[index] - 1);
             var thickness = Math.Min(plain, SheerEdge + SheerTaper * (fromSheer[index] - 1));
-            if (spec.Rough > 0)
+            if (spec.Undulation > 0)
             {
                 var centre = cell.Centre;
                 var (noiseX, noiseZ) = fold.Canonical(centre[0], centre[1]);
-                thickness += spec.Rough * ValueNoise.Fractal(noiseX, noiseZ, NoiseCell, NoiseOctaves, spec.Seed);
+                thickness += spec.Undulation * ValueNoise.Fractal(noiseX, noiseZ, NoiseCell, NoiseOctaves, spec.Seed);
             }
             var hang = Math.Max(1, (int)Math.Round(thickness, MidpointRounding.AwayFromZero));
             floors[cell] = Math.Max(1, top - hang);
