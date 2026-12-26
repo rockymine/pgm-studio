@@ -41,6 +41,7 @@ public static class LayoutFields
         new FieldRow<SketchLayout, string?>(Layout, "mapTheme", "theme", SketchRules.NamesNothing, Severity.Complaint,
             new StatedId(), layout => [new("mapTheme", layout.MapTheme, "the layout's `mapTheme`")], Ids: Palettes),
         .. ModifierFields.Masks,
+        .. ModifierFields.Listings,
         .. PaintRuleFields.Rows,
     ];
 

@@ -31,7 +31,7 @@ public partial class SketchModifierInspector
         Talus = "talus", Apron = "apron", Jag = "jag", Taper = "taper", Height = "height", Side = "side",
         Depth = "depth", Bed = "bed", Wall = "wall", Ledges = "ledges", Water = "water", Bank = "bank",
         Level = "level", Grade = "grade", Shoulder = "shoulder", Count = "count",
-        Sharpness = "sharpness", Amount = "amount", Radius = "radius", Leaving = "leaves", Shelf = "shelf",
+        Sharpness = "sharpness", Amount = "amount", Radius = "radius", Listed = "masks", Shelf = "shelf",
         Across = "across", Heights = "heights", Stretch = "stretch", Angle = "angle", Tilt = "tilt", Gap = "gap",
         StepsField = "steps", Start = "start", End = "end", Cover = "cover",
         Mouth = "mouth", Sag = "sag", LadderField = "ladder", DressField = "dress";
@@ -65,13 +65,23 @@ public partial class SketchModifierInspector
     private List<JsonObject> Steps => Modifier[StepsField] is JsonArray steps ? [.. steps.OfType<JsonObject>()] : [];
     private bool HasLine => Areas.Any(SketchModifierState.IsLine);
 
-    /// <summary>The ids of the shapes the area leaves out.</summary>
-    private HashSet<string> Leaves => Mask[Leaving] is JsonArray leaves
-        ? [.. leaves.Select(leaf => leaf?.GetValue<string>()).OfType<string>()]
-        : [];
+    private List<JsonObject> Masks => Modifier[Listed] is JsonArray masks ? [.. masks.OfType<JsonObject>()] : [];
+
+    private static bool OnFloor(JsonObject mask) => mask["parts"] is JsonArray parts && parts.Count > 0;
+
+    private static string? Of(JsonObject mask) => mask["of"]?.GetValue<string>();
+
+    private HashSet<string> Leaves =>
+        [.. Masks.Where(mask => !OnFloor(mask) && mask["not"]?.GetValue<bool>() == true).Select(Of).OfType<string>()];
+
+    private HashSet<string> Floors =>
+        [.. Masks.Where(mask => OnFloor(mask) && mask["not"]?.GetValue<bool>() != true).Select(Of).OfType<string>()];
 
     /// <summary>The shapes that are ground, which are the ones a modifier has columns of to leave out.</summary>
     private IReadOnlyList<SketchShapeRow> Leavable => [.. Shapes.Where(shape => shape.Operation != "subtract")];
+
+    private IReadOnlyList<SketchShapeRow> Halls => Op is ModifierOps.River or ModifierOps.Coast or ModifierOps.Tunnel or ModifierOps.Chamber or ModifierOps.Shaft
+        ? [] : [.. Shapes.Where(shape => shape.Operation == ShapeOperations.Enclose)];
 
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 
@@ -159,18 +169,19 @@ public partial class SketchModifierInspector
     private Task SetLineWidth(int index, double width) =>
         PatchMask(mask => mask["areas"]![index]![Radius] = width / 2);
 
-    /// <summary>Ticks or clears one shape in the area's <c>leaves</c>. The key is dropped when none is left, and
-    /// a shape that has since been deleted is dropped with it.</summary>
-    private Task SetLeaves(string shapeId, bool leave)
+    private Task SetMask(string shapeId, bool ticked, bool floor)
     {
         var present = Shapes.Select(shape => shape.Id).ToHashSet();
-        var kept = Leaves.Where(present.Contains).ToHashSet();
-        if (leave) kept.Add(shapeId); else kept.Remove(shapeId);
-        return PatchMask(mask =>
+        var kept = Masks.Where(mask => Of(mask) is { } id && present.Contains(id) && !(id == shapeId && OnFloor(mask) == floor))
+            .Select(mask => (JsonNode)mask.DeepClone()).ToList();
+        if (ticked)
         {
-            if (kept.Count == 0) mask.Remove(Leaving);
-            else mask[Leaving] = new JsonArray([.. Shapes.Where(shape => kept.Contains(shape.Id)).Select(shape => (JsonNode)shape.Id)]);
-        });
+            var mask = new JsonObject { ["kind"] = MaskKinds.Blocks, ["of"] = shapeId };
+            if (floor) mask["parts"] = new JsonArray(MaskParts.Floor);
+            else mask["not"] = true;
+            kept.Add(mask);
+        }
+        return Patch(new JsonObject { [Listed] = kept.Count == 0 ? null : new JsonArray([.. kept]) });
     }
 
     private Task PatchMask(Action<JsonObject> edit)
