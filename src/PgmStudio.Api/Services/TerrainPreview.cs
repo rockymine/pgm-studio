@@ -81,8 +81,8 @@ public static class TerrainPreview
         var laid = new List<(string Rule, Columns? Columns)>();
         foreach (var rule in paint.Rules)
         {
-            if (rule.LooksRound) { laid.Add((rule.Id, null)); continue; }
-            var blocks = ruled.Laid(rule).SelectMany(image => image).ToList();
+            if (rule.OnDryGround is not { } dry) { laid.Add((rule.Id, null)); continue; }
+            var blocks = ruled.Laid(dry).SelectMany(image => image).ToList();
             foreach (var block in blocks) painted[(block.X, block.Z)] = (block.Id, block.Data);
             laid.Add((rule.Id, Columns.Of(blocks.Select(block => new Column(block.X, block.Z)))));
         }

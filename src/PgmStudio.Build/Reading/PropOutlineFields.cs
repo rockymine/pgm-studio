@@ -1,3 +1,4 @@
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Reading;
@@ -36,6 +37,8 @@ public static class PropOutlineFields
             return Said("outline", "is stated, and a channel is drawn along its `points`");
         if (prop is FluidProp { Shape: not FluidShape.Channel, Points.Count: > 0 } area)
             return Said("points", $"are stated, and a {area.Shape.ToString().ToLowerInvariant()} lies in its `outline`");
+        if (prop is FluidProp { Ends: LineEnds.Tapered })
+            return Said("ends", "is `tapered`, and a channel ends `square` or `round`");
         return FieldCheck.Of(Rows, new StatedProp(prop, named)).FirstOrDefault();
     }
 

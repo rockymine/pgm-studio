@@ -253,7 +253,7 @@ public sealed class SketchColumnsEndpoint(MapRepository repo, MapArtifactStore a
 public sealed class SketchDressingEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<DressingRunDto>
 {
-    /// <summary>How many of a prop's columns are named. A stroke over a long board covers thousands and a
+    /// <summary>How many of a prop's columns are named. A path over a long board covers thousands and a
     /// keep-out is measured near its ends and its bends; a caller needing every cell can read the provenance
     /// sidecar off a build.</summary>
     private const int NamedCells = 100;

@@ -20,8 +20,9 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     /// <summary>How many courses under the top it may reach.</summary>
     public int Depth => Beside ? int.MaxValue : Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(1).Min();
 
-    /// <summary>Whether a mask looks for blocks the map has only once its caves and its water stand.</summary>
-    public bool LooksRound => Masks.Any(mask => mask is BlockMask);
+    /// <summary>The rule for ground without its caves and water, or null where a mask looks for their blocks; one with <c>not</c> holds.</summary>
+    public PaintRule? OnDryGround => Masks.Any(mask => mask is BlockMask { Not: false }) ? null
+        : this with { Masks = [.. Masks.Where(mask => mask is not BlockMask)] };
 
     /// <summary>The fewest connected columns the rule lays on; a smaller patch of it stays unpainted.</summary>
     public int PatchFloor { get; init; }

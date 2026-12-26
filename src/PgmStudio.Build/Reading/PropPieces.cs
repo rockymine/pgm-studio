@@ -57,8 +57,15 @@ public static class PropPieces
 
     private static string? Named(string key) => key.Length > 0 ? key : null;
 
-    /// <summary>The columns the props and drawn pieces of some kinds cover, copies included.</summary>
-    public static Columns Covered(string layoutJson, Fold fold, IReadOnlyList<string> kinds) => CoveredByProps(layoutJson, fold, kinds).Union(CoveredByDrawn(layoutJson, kinds));
+    /// <summary>The columns the props, paths and drawn pieces of some kinds cover, copies included.</summary>
+    public static Columns Covered(string layoutJson, Fold fold, IReadOnlyList<string> kinds) => CoveredByProps(layoutJson, fold, kinds).Union(CoveredByDrawn(layoutJson, kinds)).Union(CoveredByPaths(layoutJson, fold, kinds));
+
+    private static Columns CoveredByPaths(string layoutJson, Fold fold, IReadOnlyList<string> kinds)
+    {
+        if (!kinds.Contains(PieceKinds.Path)) return Columns.Empty;
+        var drawn = PaintRuleReader.Of(SketchLayout.Stated(layoutJson)).Where(rule => rule.Label == PaintLabels.Path).SelectMany(rule => rule.Covered).ToList();
+        return Columns.Of(drawn.Concat(fold.Copies.SelectMany(image => drawn.Select(cell => (Column)image.ToMap(cell)))));
+    }
 
     private static Columns CoveredByDrawn(string layoutJson, IReadOnlyList<string> kinds)
     {

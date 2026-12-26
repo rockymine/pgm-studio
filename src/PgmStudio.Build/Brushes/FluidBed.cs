@@ -4,8 +4,8 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Brushes;
 
-/// <summary>How a channel is banked and how its bed is cut. Every form is the same swept-disc band the path
-/// stroke fills, with a different width and depth law — which is the argument for one type rather than three
+/// <summary>How a channel is banked and how its bed is cut. Every form is the same swept-disc band a painted
+/// line fills, with a different width and depth law — which is the argument for one type rather than three
 /// carve passes.</summary>
 public enum ChannelForm
 {

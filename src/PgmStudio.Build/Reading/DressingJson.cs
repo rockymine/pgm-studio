@@ -396,12 +396,6 @@ public static class DressingJson
     /// <para><b>A boulder's <c>blockId</c>/<c>blockData</c> → <c>rock</c>.</b> A rock was one block and is now a
     /// material, so the stored pair becomes the solid it always was.</para>
     ///
-    /// <para><b>A path's <c>blocks</c> → <c>pave</c>.</b> Same move, with one wrinkle: the retired
-    /// <c>cobble</c> style tiled a path's several blocks over a jittered grid, which is exactly what the
-    /// <c>cell</c> pattern does. A stored cobbled path therefore becomes a cell material over the same grid it
-    /// was already tiled by, and its style falls back to <c>solid</c> — the band it always paved. Any other
-    /// style spent only the first block, so that is the solid it becomes.</para>
-    ///
     /// <para><b>A house's <c>points</c> → <c>wings</c>.</b> A placed building is a list of one or more touching
     /// rectangles (wings); a stored one carries two corners, so they become the single wing's own two
     /// corners, wrapped in a list of one entry.</para>
