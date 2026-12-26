@@ -120,7 +120,7 @@ public sealed class WalkTests
         var cost = Walk.Between(At(walkable, (0, 0)), At(walkable, (2, 0)), walkable)!.Cost;
         await Assert.That(cost.Blocks).IsEqualTo(0);
         await Assert.That(cost.Falls).IsEqualTo(1);
-        await Assert.That(cost.WorstFall).IsEqualTo(7);
+        await Assert.That(cost.GreatestFall).IsEqualTo(7);
     }
 
     [Test]
@@ -134,7 +134,7 @@ public sealed class WalkTests
 
         var path = Walk.Between(At(walkable, (0, 1)), At(walkable, (1, 1)), walkable)!;
 
-        await Assert.That(path.Cost.WorstFall).IsLessThanOrEqualTo(Step.MaxSafeFall + 1)
+        await Assert.That(path.Cost.GreatestFall).IsLessThanOrEqualTo(Step.MaxSafeFall + 1)
             .Because("the 13-block fall beside the start is charged 20 blocks of walking, and the stair is 5 or 6");
         await Assert.That(path.Cost.Distance).IsLessThan(10);
     }
@@ -532,8 +532,8 @@ public sealed class WalkTests
         var bare = Walk.Between(new WalkPlace(1, 0, 11), new WalkPlace(0, 0, 1), Wall(null))!;
         var laddered = Walk.Between(new WalkPlace(1, 0, 11), new WalkPlace(0, 0, 1), Wall(WalkLift.Climbed(1, 10)))!;
 
-        await Assert.That((bare.Cost.Falls, bare.Cost.WorstFall)).IsEqualTo((1, 10));
-        await Assert.That((laddered.Cost.Falls, laddered.Cost.WorstFall)).IsEqualTo((0, 0));
+        await Assert.That((bare.Cost.Falls, bare.Cost.GreatestFall)).IsEqualTo((1, 10));
+        await Assert.That((laddered.Cost.Falls, laddered.Cost.GreatestFall)).IsEqualTo((0, 0));
     }
 
     [Test]

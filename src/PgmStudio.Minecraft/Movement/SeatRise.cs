@@ -32,7 +32,7 @@ public sealed record SeatRise(int Rise, double FallenShare, double VoidShare, in
                 .DefaultIfEmpty(seat.Y).Max();
             var drop = Math.Max(0, seat.Y - under);
             drops.Add(drop);
-            if (drop > Step.OneBlock) fallen++;
+            if (drop > Step.OneBlockClimb) fallen++;
         }
         drops.Sort();
         return new SeatRise(drops.Count == 0 ? 0 : drops[drops.Count / 2], columns == 0 ? 0 : (double)fallen / columns,

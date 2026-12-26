@@ -54,6 +54,24 @@ public sealed class WalkProfileTests
     }
 
     [Test]
+    public async Task A_stair_of_one_block_counts_every_step_and_names_no_event()
+    {
+        var profile = WalkProfile.Of(Path((0, 0, 10), (1, 0, 11), (2, 0, 12), (3, 0, 13), (4, 0, 14)), new WorldProvenance(), 1);
+
+        await Assert.That(profile.Events).IsEmpty();
+        await Assert.That((profile.Up, profile.Down, profile.GreatestDifference)).IsEqualTo((4, 0, 1));
+    }
+
+    [Test]
+    public async Task A_step_two_or_three_down_is_a_drop()
+    {
+        var events = WalkProfile.Events(Path((0, 0, 10), (1, 0, 8), (2, 0, 5)), new WorldProvenance());
+
+        await Assert.That(events.Select(step => (step.Word, step.Difference)).ToList())
+            .IsEquivalentTo(new[] { ("drop", -2), ("drop", -3) });
+    }
+
+    [Test]
     public async Task Beside_finds_a_claim_within_the_radius_and_leaves_out_an_excluded_kind()
     {
         var path = Path((0, 0, 10), (1, 0, 10), (2, 0, 10));

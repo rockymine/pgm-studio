@@ -85,9 +85,9 @@ public sealed record StrokeReadDto(
 /// <summary>One step of a walked route that leaves a walk, or crosses a stated wall.</summary>
 /// <param name="X">The cell the step lands on, east to west.</param>
 /// <param name="Z">The same, north to south.</param>
-/// <param name="Rise">The signed height difference from the place before.</param>
+/// <param name="Difference">The signed height from the place before.</param>
 /// <param name="Word"><c>climb</c>, <c>drop</c>, <c>fall</c>, or <c>wall</c> on a stated wall.</param>
-public sealed record WalkStepDto(int X, int Z, int Rise, string Word);
+public sealed record WalkStepDto(int X, int Z, int Difference, string Word);
 
 /// <summary>One thing standing within a stated distance of a route: the provenance record's own claim, the
 /// first cell it was met at, and how far that cell is from the nearest cell the route passes through.</summary>
@@ -106,7 +106,7 @@ public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X
 /// <param name="Distance">How far it is in blocks, as walked.</param>
 /// <param name="Blocks">Blocks placed to climb and bridge the void.</param>
 /// <param name="Falls">Falls over the free height on the way.</param>
-/// <param name="WorstFall">The deepest of them, in blocks.</param>
+/// <param name="GreatestFall">The deepest of them, in blocks.</param>
 /// <param name="Aim">The question asked: <c>travel</c> or <c>reach</c>.</param>
 /// <param name="Cells">The route, as <c>[x, z]</c> pairs.</param>
 /// <param name="Places">The route as <c>[x, y, z]</c> at the feet.</param>
@@ -116,7 +116,7 @@ public sealed record WalkNeighbourDto(string Kind, string Unit, int Image, int X
 /// <param name="GreatestDifference">The largest difference off any stated wall, in blocks.</param>
 /// <param name="Beside">What the record names within <c>?beside=N</c>.</param>
 /// <param name="Climb">The steepest climb over a stretch, or null.</param>
-public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int Falls, int WorstFall,
+public sealed record WalkReadDto(bool Reachable, int Distance, int Blocks, int Falls, int GreatestFall,
     string Aim, IReadOnlyList<int[]> Cells, IReadOnlyList<int[]> Places, IReadOnlyList<WalkStepDto> Steps,
     int Up, int Down, int GreatestDifference, IReadOnlyList<WalkNeighbourDto> Beside, WalkClimbDto? Climb);
 

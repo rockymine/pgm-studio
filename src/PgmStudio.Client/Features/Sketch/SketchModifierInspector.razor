@@ -174,7 +174,7 @@
 
   @if (Op == ModifierOps.Profile)
   {
-    <Section Title="Steps" Description="Each step is a face that starts and ends at a distance out from the line and rises over the floor.">
+    <Section Title="Steps" Description="Each step is a cliff that starts and ends at a distance out from the line and rises over the floor.">
       @for (var index = 0; index < Steps.Count; index++)
       {
         var at = index;
@@ -255,7 +255,7 @@
 @code {
     private const string ShoulderHelp = "Above 1 it keeps its full height further out before it falls.";
     private const string JoinHelp = "How two overlapping areas combine. At 0 the stronger one wins, and above 0 they blend.";
-    private const string TalusHelp = "The loose slope banked at the foot of its face.";
+    private const string TalusHelp = "The loose slope banked at the foot of its cliff.";
     private const string ApronHelp = "The share of the cliff's height the talus climbs.";
     private const string CoverHelp = "The least ground it keeps over itself.";
     private const string WaterLevelNote = "Auto: one below the height nine tenths of its edge stands above.";

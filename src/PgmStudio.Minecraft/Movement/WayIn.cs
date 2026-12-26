@@ -15,10 +15,10 @@ public sealed record WayIn(int Width, WalkPlace Middle, bool Bridged)
     public static IReadOnlyList<WayIn> Into(BlockCuboid box, WalkPlace seat, WalkGround ground)
     {
         var round = box.Footprint.Grown(SeatRise.Margin);
-        var outside = Walk.Reached(seat, ground with { Jumps = false }, Step.OneBlock, int.MaxValue, place => round.Contains(place.Cell))
+        var outside = Walk.Reached(seat, ground with { Jumps = false }, Step.OneBlockClimb, int.MaxValue, place => round.Contains(place.Cell))
             .SelectMany(place => place.Cell.Beside().Where(cell => !round.Contains(cell))
                 .SelectMany(cell => ground.Stacks.GetValueOrDefault(cell) ?? [])
-                .Where(next => next.Y - place.Y <= Step.OneBlock && ground.Steps(place, next) && ground.Climbs(place.Y, next.Y, next.Cell)))
+                .Where(next => next.Y - place.Y <= Step.OneBlockClimb && ground.Steps(place, next) && ground.Climbs(place.Y, next.Y, next.Cell)))
             .ToHashSet();
         return
         [
@@ -37,7 +37,7 @@ public sealed record WayIn(int Width, WalkPlace Middle, bool Bridged)
             var run = new List<WalkPlace> { start };
             for (var at = 0; at < run.Count; at++)
                 run.AddRange(run[at].Cell.Beside(Neighbours.Eight).SelectMany(cell => standing[cell])
-                    .Where(next => Math.Abs(next.Y - run[at].Y) <= Step.OneBlock && places.Remove(next)).ToList());
+                    .Where(next => Math.Abs(next.Y - run[at].Y) <= Step.OneBlockClimb && places.Remove(next)).ToList());
             yield return run;
         }
     }

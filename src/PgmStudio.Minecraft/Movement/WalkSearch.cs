@@ -96,13 +96,13 @@ internal sealed class WalkSearch
     };
 
     private WalkCost Cost(Node node) =>
-        new((int)Math.Round(node.Walked.Hundredths * searches.BlocksPerCell / 100.0), node.Blocks, node.Walked.Falls, node.Walked.Worst);
+        new((int)Math.Round(node.Walked.Hundredths * searches.BlocksPerCell / 100.0), node.Blocks, node.Walked.Falls, node.Walked.Greatest);
 
     private record struct Node(int Came, int Distance, int Blocks, int Deficit, Walked Walked, bool Met, bool Settled);
 
-    private readonly record struct Walked(int Hundredths, int Falls, int Worst)
+    private readonly record struct Walked(int Hundredths, int Falls, int Greatest)
     {
         public Walked Then(WalkEdge edge) => edge.Fall > Step.MaxSafeFall
-            ? new(Hundredths + edge.Hundredths, Falls + 1, Math.Max(Worst, edge.Fall)) : this with { Hundredths = Hundredths + edge.Hundredths };
+            ? new(Hundredths + edge.Hundredths, Falls + 1, Math.Max(Greatest, edge.Fall)) : this with { Hundredths = Hundredths + edge.Hundredths };
     }
 }

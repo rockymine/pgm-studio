@@ -8,7 +8,7 @@ namespace PgmStudio.Measures;
 public static class GroundJoins
 {
     /// <summary>The least drop a lip is measured over: one more than a climb.</summary>
-    public const int LipDrop = Step.OneBlock + 1;
+    public const int LipDrop = Step.OneBlockClimb + 1;
 
     /// <summary>How far past the inclines on both sides a drop reaches to be a lip.</summary>
     public const int LipExcess = 3;

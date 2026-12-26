@@ -62,6 +62,21 @@ public sealed class TransectTests
     }
 
     [Test]
+    [Arguments(2)]
+    [Arguments(3)]
+    public async Task A_step_of_two_or_three_down_yields_a_drop(int height)
+    {
+        var surface = FlatSurface(0, 4, 0, 5);
+        foreach (var x in Enumerable.Range(5, 5)) surface[(x, 0)] = 5 - height;
+
+        var walked = Transect.Walk(new VoxelWorld(), new WorldProvenance(), surface, columns: null,
+            [(0, 0), (9, 0)], every: 1, beside: 0);
+
+        await Assert.That(walked.Drops).IsEqualTo(1);
+        await Assert.That(walked.Events).IsEquivalentTo([$"drop -{height} at (5, 0)"]);
+    }
+
+    [Test]
     public async Task Every_two_halves_the_stations()
     {
         var surface = FlatSurface(0, 9, 0, 5);

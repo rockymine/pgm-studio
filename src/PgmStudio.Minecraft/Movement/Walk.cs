@@ -320,8 +320,8 @@ public sealed record WalkGround(
 /// <param name="Distance">The walked length in blocks, diagonals at 1.41.</param>
 /// <param name="Blocks">Blocks placed: climbs past a walk and void bridged.</param>
 /// <param name="Falls">Falls past the free height, each a delay.</param>
-/// <param name="WorstFall">The deepest of them, in blocks, or zero.</param>
-public readonly record struct WalkCost(int Distance, int Blocks, int Falls, int WorstFall);
+/// <param name="GreatestFall">The deepest of them, in blocks, or zero.</param>
+public readonly record struct WalkCost(int Distance, int Blocks, int Falls, int GreatestFall);
 
 /// <summary>One journey: the cells it passes through, and what it cost.</summary>
 public sealed record WalkPath(IReadOnlyList<WalkPlace> Places, WalkCost Cost)
@@ -772,7 +772,7 @@ public static class Walk
         return tally.Cost(ground);
     }
 
-    private readonly record struct Tally(int Hundredths, int Blocks, int Falls, int WorstFall)
+    private readonly record struct Tally(int Hundredths, int Blocks, int Falls, int GreatestFall)
     {
         public static Tally Start(WalkPlace place, WalkGround ground) => new(0, StandingBlocks(place, ground), 0, 0);
 
@@ -781,14 +781,14 @@ public static class Walk
         {
             var step = StepBetween(from, to, ground);
             var (falls, worst) = step.Fall > Step.MaxSafeFall
-                ? (Falls + 1, Math.Max(WorstFall, step.Fall))
-                : (Falls, WorstFall);
+                ? (Falls + 1, Math.Max(GreatestFall, step.Fall))
+                : (Falls, GreatestFall);
             return new Tally(Hundredths + step.Hundredths, Blocks + StandingBlocks(to, ground) + step.Blocks,
                 falls, worst);
         }
 
         public WalkCost Cost(WalkGround ground)
-            => new((int)Math.Round(Hundredths * ground.BlocksPerCell / 100.0), Blocks, Falls, WorstFall);
+            => new((int)Math.Round(Hundredths * ground.BlocksPerCell / 100.0), Blocks, Falls, GreatestFall);
     }
 
     private static WalkStep StepBetween(WalkPlace from, WalkPlace to, WalkGround ground)

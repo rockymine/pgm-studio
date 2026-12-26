@@ -988,9 +988,9 @@ internal sealed class WalkReadEndpoint(MapRepository repo, MapReader reader, Map
         }
 
         await Send.OkAsync(new WalkReadDto(true, path.Cost.Distance, path.Cost.Blocks, path.Cost.Falls,
-            path.Cost.WorstFall, name, [.. path.Cells.Select(cell => new[] { cell.X, cell.Z })],
+            path.Cost.GreatestFall, name, [.. path.Cells.Select(cell => new[] { cell.X, cell.Z })],
             [.. path.Places.Select(WalkReads.Spot)],
-            [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Rise, step.Word))],
+            [.. profile.Events.Select(step => new WalkStepDto(step.X, step.Z, step.Difference, step.Word))],
             profile.Up, profile.Down, profile.GreatestDifference,
             [.. beside.Select(near => new WalkNeighbourDto(near.Owner.Kind, near.Owner.Unit, near.Owner.Image,
                 near.X, near.Z, near.Distance))], WalkReads.Climb(profile.Climb)), ct);

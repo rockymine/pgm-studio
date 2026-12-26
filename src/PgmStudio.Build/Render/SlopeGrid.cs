@@ -88,12 +88,12 @@ public static class SlopeGrid
     public static string Render(Result grid, WorldProvenance provenance)
     {
         var text = new System.Text.StringBuilder();
-        text.Append($"SLOPES  1 char = {grid.Every}x{grid.Every} blocks, the worst height difference to a neighbour inside it  ")
+        text.Append($"SLOPES  1 char = {grid.Every}x{grid.Every} blocks, the greatest height difference to a neighbour inside it  ")
             .Append(grid.Sampled.Extent);
 
         text.Append($"KEY  . walk (rise 0-{Step.MaxWalk})  ")
-            .Append($": climb 1 block (rise {Step.OneBlock})  ")
-            .Append($"# climb 2 blocks or more (rise {Step.OneBlock + 1}+)  H house or hall  ~ water or lava  space void\n");
+            .Append($": climb 1 block (rise {Step.OneBlockClimb})  ")
+            .Append($"# climb 2 blocks or more (rise {Step.OneBlockClimb + 1}+)  H house or hall  ~ water or lava  space void\n");
 
         var standing = SampledCells.Standing(provenance);
         grid.Sampled.Write(text, [.. grid.Sampled.Cells.Cells().Select(cell => standing(grid.Sampled.Block(cell))

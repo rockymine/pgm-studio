@@ -26,7 +26,7 @@ public static class Step
     public const int MaxWalk = 1;
 
     /// <summary>The greatest rise one placed block crosses.</summary>
-    public const int OneBlock = 2;
+    public const int OneBlockClimb = 2;
 
     /// <summary>The longest fall that does no damage, in blocks; four is where fall damage starts.</summary>
     public const int MaxSafeFall = 3;
