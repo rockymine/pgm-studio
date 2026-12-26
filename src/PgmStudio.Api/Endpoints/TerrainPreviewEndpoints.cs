@@ -208,55 +208,6 @@ public sealed class ThemePreviewEndpoint(BlockTextureStore textures) : EndpointW
     }
 }
 
-/// <summary>POST /api/terrain/prop-preview — one placed prop and the terrain finish it stands on; returns a
-/// sample patch the pass actually dressed, from above and cut open. The theme is part of the request because
-/// what the paint leaves on top is what decides whether flora grows at all and what a path may repaint.</summary>
-[Operation(Area.Library, "Preview a prop on the ground it stands on")]
-public sealed class PropPreviewEndpoint : Endpoint<PropPreviewRequest, DressingPreviewDto>
-{
-    public override void Configure()
-    {
-        Post("/terrain/prop-preview");
-        Description(b => b.AlsoPng(DressingPreview.PngViews));
-    }
-
-    public override async Task HandleAsync(PropPreviewRequest req, CancellationToken ct)
-    {
-        PlacedProp prop;
-        try { prop = DressingJson.DeserializeProp(req.PropJson); }
-        // The reader's own finding, which names the rule and the field — the same one the sketch preview and
-        // the export answer for a prop document, so the three cannot disagree about what a malformed one is.
-        catch (DressingParseException fault)
-        {
-            await Refusals.WriteAsync(HttpContext, 400, "prop document invalid", [fault.Finding], ct);
-            return;
-        }
-
-        TerrainTheme theme;
-        try { theme = PropOptionEndpoints.ThemeOf(req.ThemeJson); }
-        catch (JsonException fault)
-        {
-            await Refusals.UnreadableAsync(HttpContext, "malformed theme JSON", fault, ct, member: "themeJson");
-            return;
-        }
-
-        if (prop is HouseProp house)
-        {
-            var faults = house.Check();
-            if (faults.Refuses)
-            {
-                await Refusals.WriteAsync(HttpContext, 400, "prop is no building", faults.Refusals, ct);
-                return;
-            }
-            Complaints.Add(HttpContext, faults);
-        }
-
-        if (await PngAnswer.AnsweredAsync(HttpContext, DressingPreview.PngViews,
-                (view, scale) => DressingPreview.Png(prop, theme, view, scale), ct)) return;
-        await Send.OkAsync(DressingPreview.Views(prop, theme), ct);
-    }
-}
-
 /// <summary>The options of a fluid, a boulder and a tree, each drawn by the pass that builds it.</summary>
 internal static class PropOptionEndpoints
 {

@@ -3,8 +3,7 @@
  *
  *   1. API round-trip — a sketch layout carrying placed props (a path, an area, a tree, a boulder) survives
  *      PUT → GET through the real sketch endpoint, each read back as the kind it was written as.
- *   2. Pickers + preview — the option cards are drawn by the pass itself, and the preview's counts move with
- *      the knobs, which is the only thing that makes "the picture is the real pass" worth claiming.
+ *   2. Pickers — the option cards are drawn by the pass itself and differ in shape.
  *   3. UI — the phase renders its placing tools, and dragging on the canvas actually places a prop.
  */
 
@@ -43,7 +42,7 @@ checks.add("a path kept its line, width and label",
   JSON.stringify(back.paint ?? null));
 checks.add("a marker kept its cell", props[1]?.x === 10 && props[1]?.z === 12, JSON.stringify(props[1] ?? null));
 
-// ── 2. the pickers are drawn, and the preview places ──────────────────────────────────────────────────
+// ── 2. the pickers are drawn ──────────────────────────────────────────────────────────────────────────
 checks.section("every option is drawn by the pass");
 
 const forms = await api("/terrain/boulder-forms");
@@ -61,28 +60,6 @@ const blocks = (svg) => (svg.match(/<rect/g) ?? []).length;
 checks.add("the species differ in shape, not just in wood",
   new Set(species.map(s => blocks(s.svg))).size >= 5,
   species.map(s => `${s.key}:${blocks(s.svg)}`).join(" "));
-
-checks.section("the preview places what the prop says");
-
-const grassTheme = JSON.stringify({ surface: { material: { kind: "solid", id: 2 }, depth: 1, enabled: true } });
-const preview = (prop) => api("/terrain/prop-preview", {
-  method: "POST", body: { propJson: JSON.stringify(prop), themeJson: grassTheme },
-});
-
-const sparse = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.2 }, seed: 7 });
-const lush = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.9 }, seed: 7 });
-const tree = await preview({ kind: "tree", x: 0, z: 0, species: "spruce", height: 24, seed: 5 });
-const shallow = await preview({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 20], [40, 20]], radius: 4 }, depth: 1, seed: 5 });
-const deep = await preview({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 20], [40, 20]], radius: 4 }, depth: 5, seed: 5 });
-
-checks.add("coverage moves the plant count", lush.counts.plants > sparse.counts.plants,
-  `${sparse.counts.plants} → ${lush.counts.plants}`);
-checks.add("a channel carves and fills, and a deeper one is drawn no shorter", deep.counts.fluidCells > 0
-  && shallow.counts.fluidCells > 0 && (deep.section?.length ?? 0) > 100,
-  `shallow ${shallow.counts.fluidCells} · deep ${deep.counts.fluidCells} · section ${deep.section?.length}`);
-checks.add("one tree is one tree", tree.counts.trees === 1, JSON.stringify(tree.counts));
-checks.add("both views are drawn", (tree.plan?.length ?? 0) > 100 && (tree.section?.length ?? 0) > 100,
-  `plan ${tree.plan?.length} · section ${tree.section?.length}`);
 
 // ── 3. the phase places on the canvas ─────────────────────────────────────────────────────────────────
 checks.section("the sketch Dressing phase places things");

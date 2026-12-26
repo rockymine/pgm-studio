@@ -306,18 +306,22 @@ public sealed class EyeScene
         foreach (var down in pitch is { } tipped ? [tipped] : BoxPitches)
             foreach (var facing in yaw is { } turned ? [turned] : BoxYaws)
             {
-                var camera = new EyeCamera(0, 0, 0, facing, down, fov);
-                var back = Lens.Of(camera, pixelsWide, pixelsHigh).DistanceToHold(half.Length) * BoxFill;
-                var eye = middle - Heading.Direction(facing, down) * back;
+                var camera = Holding(box, facing, down, fov, pixelsWide, pixelsHigh);
+                var eye = new Vec3(camera.X, camera.Y, camera.Z) - Offset;
                 var seen = sights.Count(sight => !Blocked(eye, sight, half.Length));
-                if (seen <= (best?.Seen ?? -1)) continue;
-                var (x, y, z) = eye + Offset;
-                best = (seen, camera with { X = x, Y = y, Z = z });
+                if (seen > (best?.Seen ?? -1)) best = (seen, camera);
             }
         return best!.Value.Camera;
     }
 
-    private const double BoxFill = 0.85;
+    /// <summary>The camera turned as asked that holds all of a box, with a little air.</summary>
+    public static EyeCamera Holding(BlockCuboid box, double yaw, double pitch, double fov, int pixelsWide, int pixelsHigh)
+    {
+        var camera = new EyeCamera(0, 0, 0, yaw, pitch, fov);
+        var back = Lens.Of(camera, pixelsWide, pixelsHigh).DistanceToHold(box);
+        var (x, y, z) = box.Middle() - Heading.Direction(yaw, pitch) * back;
+        return camera with { X = x, Y = y, Z = z };
+    }
 
     private static readonly double[] BoxPitches = [38, 52, 66], BoxYaws = [135, -135, -45, 45];
 
@@ -583,7 +587,7 @@ public sealed class EyeScene
     }
 
     /// <summary>A camera for one picture size: its three axes and half the width it sees at distance 1.</summary>
-    internal readonly record struct Lens(Vec3 Forward, Vec3 Right, Vec3 Up, double Half, int Wide, int High)
+    public readonly record struct Lens(Vec3 Forward, Vec3 Right, Vec3 Up, double Half, int Wide, int High)
     {
         public static Lens Of(EyeCamera camera, int pixelsWide, int pixelsHigh)
         {
@@ -594,12 +598,25 @@ public sealed class EyeScene
             return new Lens(forward, right, up, Math.Tan(camera.Fov * Math.PI / 360), pixelsWide, pixelsHigh);
         }
 
-        /// <summary>How far back a ball fits the frame from top to bottom.</summary>
-        public double DistanceToHold(double radius)
+        /// <summary>The distance from a box's middle at which its corners lie in the frame, with air.</summary>
+        public double DistanceToHold(BlockCuboid box)
         {
-            var slope = Half * High / Wide;
-            return radius * new Vec3(1, slope, 0).Length / slope;
+            var half = new Vec3(box.Width, box.Height, box.Depth) * 0.5;
+            var back = 0.0;
+            foreach (var toward in Corners)
+            {
+                var corner = half.Scaled(toward);
+                var across = Math.Abs(corner.Dot(Right)) / Half;
+                var up = Math.Abs(corner.Dot(Up)) / (Half * High / Wide);
+                back = Math.Max(back, Math.Max(across, up) - corner.Dot(Forward));
+            }
+            return back * Air;
         }
+
+        private const double Air = 1.04;
+
+        private static readonly Vec3[] Corners =
+            [.. from x in new[] { -1, 1 } from y in new[] { -1, 1 } from z in new[] { -1, 1 } select new Vec3(x, y, z)];
 
         /// <summary>The unit ray through a point counted in pixels from the picture's top-left corner.</summary>
         public Vec3 Ray((double Across, double Down) pixel)

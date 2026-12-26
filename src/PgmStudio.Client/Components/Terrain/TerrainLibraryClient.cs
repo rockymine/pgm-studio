@@ -6,9 +6,6 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Client.Components;
 
-/// <summary>What a prop preview answered: the pictures, or the refusal the author has to read.</summary>
-public sealed record PropPreview(DressingPreviewDto? Pictures, RefusalDto? Refusal);
-
 /// <summary>
 /// The one place the client knows the terrain-paint HTTP surface: the block palette, the two preview endpoints,
 /// and the style/theme library's CRUD. Three surfaces author terrain paint — the library page, the sketch's
@@ -58,20 +55,16 @@ public sealed class TerrainLibraryClient(HttpClient http)
     private static string Card(string route, string field, string? json)
         => string.IsNullOrEmpty(json) ? route : $"{route}?{field}={Uri.EscapeDataString(json)}";
 
-    /// <summary>A sample patch the pass actually dressed with one prop, from above and cut open. The theme is
-    /// passed because what the paint leaves on top is what decides whether flora grows and what a path may
-    /// repaint — previewing against unthemed stone would promise ground the map's own finish would refuse.</summary>
-    public async Task<PropPreview> PropPreviewAsync(string propJson, string? themeJson)
+    /// <summary>What the build refuses of a sketch holding one prop, or null where it stands or the call fails.</summary>
+    public async Task<RefusalDto?> PreviewRefusalAsync(string sketchJson)
     {
         try
         {
-            var response = await http.PostAsJsonAsync(
-                "api/terrain/prop-preview", new PropPreviewRequest(propJson, themeJson));
-            if (response.IsSuccessStatusCode)
-                return new PropPreview(await response.Content.ReadFromJsonAsync<DressingPreviewDto>(), null);
-            return new PropPreview(null, await ServerRefusal.ReadAsync(response));
+            var response = await http.PostAsync("api/preview?format=text",
+                new StringContent(sketchJson, System.Text.Encoding.UTF8, "application/json"));
+            return response.IsSuccessStatusCode ? null : await ServerRefusal.ReadAsync(response);
         }
-        catch { return new PropPreview(null, null); }
+        catch { return null; }
     }
 
     // ── the six libraries ───────────────────────────────────────────────────────

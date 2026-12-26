@@ -280,6 +280,34 @@ public sealed class EyeSceneTests
     }
 
     [Test]
+    [Arguments(2, 40, 2, 380, 380)]
+    [Arguments(40, 2, 40, 380, 380)]
+    [Arguments(2, 40, 2, 640, 360)]
+    [Arguments(40, 2, 40, 640, 360)]
+    public async Task A_tall_and_a_flat_box_lie_whole_in_the_frame(int width, int height, int depth, int wide, int high)
+    {
+        var box = new BlockCuboid(0, 0, 0, width, height, depth);
+
+        var camera = EyeScene.Holding(box, yaw: 45, pitch: 25, fov: 50, wide, high);
+
+        var lens = EyeScene.Lens.Of(camera, wide, high);
+        var eye = new Vec3(camera.X, camera.Y, camera.Z);
+        var share = 0.0;
+        foreach (var x in new[] { 0, width })
+            foreach (var y in new[] { 0, height })
+                foreach (var z in new[] { 0, depth })
+                {
+                    var seen = new Vec3(x, y, z) - eye;
+                    var ahead = seen.Dot(lens.Forward);
+                    var across = Math.Abs(seen.Dot(lens.Right)) / (ahead * lens.Half);
+                    var up = Math.Abs(seen.Dot(lens.Up)) / (ahead * lens.Half * high / wide);
+                    share = Math.Max(share, Math.Max(across, up));
+                }
+
+        await Assert.That(share).IsBetween(0.85, 1.0);
+    }
+
+    [Test]
     public async Task A_box_behind_a_wall_is_looked_at_from_a_side_the_wall_leaves_open()
     {
         var box = new BlockCuboid(23, Floor + 1, 23, 26, Floor + 3, 26);

@@ -96,7 +96,7 @@ public static class Relations
 
     /// <summary>Whether a player gets into the house from a spawn, placing blocks where needed, or null with no room inside.</summary>
     public static Reading? EnteredFromASpawn(Space space, Subject subject) =>
-        Inside(space, subject) is { } inside
+        space.Reached.Count > 0 && Inside(space, subject) is { } inside
             ? new Reading(inside.Any(space.Reached.ContainsKey), Where: [.. inside.Select(place => new BlockPlace(place.X, place.Y - 1, place.Z))]) : null;
 
     /// <summary>Whether the house's floor shows no side, or null where nobody can stand in it.</summary>

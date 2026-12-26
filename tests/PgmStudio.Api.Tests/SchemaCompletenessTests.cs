@@ -488,10 +488,10 @@ public sealed class SchemaCompletenessTests
     /// is exactly why guessing at it from a path is not good enough.</summary>
     private static readonly (string Name, string Media)[] NotJson =
     [
-        // Six answer PNG on ?format=png beside their SVG-in-JSON default; the seventh only ever draws one.
+        // Some answer PNG on ?format=png beside their SVG-in-JSON default; some only ever draw one.
         ("POST /api/terrain/material-preview", "image/png"),
         ("POST /api/terrain/theme-preview", "image/png"),
-        ("POST /api/terrain/prop-preview", "image/png"),
+        ("POST /api/preview", "image/png"),
         ("POST /api/room-styles/preview", "image/png"),
         ("POST /api/room-styles/preview-snapshot", "image/png"),
         ("GET /api/map/{slug}/coverage", "image/png"),
@@ -614,8 +614,8 @@ public sealed class SchemaCompletenessTests
                     .Because($"{name} declares a view parameter over {views.Count} name(s)");
             }
 
-        await Assert.That(checked_).IsEqualTo(7)
-            .Because($"{checked_} route(s) answer a picture beside their JSON, and seven do");
+        await Assert.That(checked_).IsEqualTo(6)
+            .Because($"{checked_} route(s) answer a picture beside their JSON, and six do");
     }
 
     private static async Task<List<Operation>> OperationsAsync()
