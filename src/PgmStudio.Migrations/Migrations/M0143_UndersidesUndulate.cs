@@ -6,7 +6,7 @@ using FluentMigrator;
 
 namespace PgmStudio.Migrations.Migrations;
 
-/// <summary>The unevenness of a layer's underside is <c>undulation</c> and no longer <c>rough</c>; there is no way back.</summary>
+/// <summary>The unevenness of a layer's underside is called <c>undulation</c> in every stored map; there is no way back.</summary>
 [Migration(143, "Undersides undulate")]
 public sealed class M0143_UndersidesUndulate : Migration
 {
