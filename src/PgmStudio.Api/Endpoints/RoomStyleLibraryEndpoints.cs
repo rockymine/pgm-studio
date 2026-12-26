@@ -92,7 +92,7 @@ internal static class RoomStyleMapping
             row.DoorWidth, row.RoofStair, PorchEdges.Canonical(row.Front),
             HouseFootprints.Canonical(row.Footprint), row.SeedKey is not null,
             row.Paint is { } paint ? JsonSerializer.Deserialize<JsonElement>(paint) : null,
-            RoomStyleLibrary.PaintOf(row.Paint) is { } rules ? [.. rules.Select(StylePaintFields.PaintsOf)] : null);
+            RoomStyleLibrary.PaintOf(row.Paint) is { } rules ? [.. rules.OfType<PaintRuleJson>().Select(StylePaintFields.PaintsOf)] : null);
 
     /// <summary>What a saved request comes back as — read off the <em>row</em> it composes to rather than off
     /// the request, so the clamps the row applies are the numbers the editor is handed back.</summary>
@@ -255,6 +255,9 @@ public sealed class RoomStyleDraftPreviewEndpoint(RoomStyleLibrary library)
     public override async Task HandleAsync(RoomStyleSaveRequest req, CancellationToken ct)
     {
         var style = await library.ComposeDraftAsync(req, ct);
+        var findings = RoomStyleLibrary.PaintFaults(req.Paint, out var unread).And(StylePaintFields.Check(style));
+        Complaints.Unread(HttpContext, unread);
+        if (await Refusals.StopAsync(HttpContext, 400, "invalid house style", findings, ct)) return;
         if (await this.SendStylePngAsync(style, ct)) return;
         await Send.OkAsync(RoomStylePreview.Views(style, footprint: HttpContext.Footprint(), part: HttpContext.Part()), ct);
     }

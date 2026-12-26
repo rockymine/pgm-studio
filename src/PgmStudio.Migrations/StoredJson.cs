@@ -145,11 +145,17 @@ internal static class StoredJson
             using (var reader = sel.ExecuteReader())
                 while (reader.Read()) stored.Add((reader.GetInt64(0), reader.GetString(1)));
             foreach (var (id, text) in stored)
-                if (carry(Encoding.UTF8.GetBytes(text)) is { } updated)
+                if (Placed($"{table}.{column} of row {id}", () => carry(Encoding.UTF8.GetBytes(text))) is { } updated)
                     Run(conn, tx, $"UPDATE {table} SET {column} = @text WHERE id = @id",
                         ("@text", Encoding.UTF8.GetString(updated)), ("@id", id));
         }
-        RewriteMapsWhole(conn, tx, needle, _ => carry);
+        RewriteMapsWhole(conn, tx, needle, slug => document => Placed($"a document of map '{slug}'", () => carry(document)));
+    }
+
+    private static byte[]? Placed(string place, Func<byte[]?> carry)
+    {
+        try { return carry(); }
+        catch (InvalidOperationException fault) { throw new InvalidOperationException($"{place}: {fault.Message}", fault); }
     }
 
     /// <summary>Run the rule <paramref name="ruleOf"/> gives a composed board's layout over that board's intent.</summary>

@@ -31,9 +31,12 @@ public static class StylePaintFields
     public static Findings Check(HouseStyle style)
     {
         if (style.Paint is not { Count: > 0 } paint) return Findings.None;
+        List<Finding> missing = [.. paint.Index().Where(rule => rule.Item is null)
+            .Select(rule => new Finding(RequestRules.Unreadable, $"`paint[{rule.Index}]` is null, not a paint rule", Field: $"paint[{rule.Index}]"))];
+        if (missing.Count > 0) return missing;
         var findings = new List<Finding>(FieldCheck.Of(Left, style));
         for (var at = 0; at < paint.Count; at++)
-            if (paint[at]?.Material is { } material)
+            if (paint[at].Material is { } material)
                 try { TerrainThemeJson.DeserializeMaterial(material.GetRawText()); }
                 catch (JsonException fault) { findings.Add(JsonFaults.Said(RequestRules.Unreadable, fault, $"paint[{at}].material")); }
         findings.AddRange(FieldCheck.Of(PaintRuleFields.Rows, OnAHouse(paint)));

@@ -803,6 +803,7 @@ public sealed class LibrarySeed(ThemeStore styles, RoomStyleStore rooms, HousePa
         Check("doorHeight", preset.Doorway.Height, back.Doorway.Height);
         Check("porch", preset.Porch, back.Porch);
         Check("front", preset.Front, back.Front);
+        Check("paint", JsonSerializer.Serialize(preset.Paint, HouseStyleJson.Options), JsonSerializer.Serialize(back.Paint, HouseStyleJson.Options));
 
         // The stack storey by storey, not just how many there are: a building whose storeys differ from each
         // other must not come back as the same storey repeated.

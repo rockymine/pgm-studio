@@ -14,8 +14,12 @@ public sealed class HousesStatePaintMigrationTests
         await Assert.That(await Carried("sketch_layout_json", stored)).IsEqualTo(carried);
 
     [Test]
-    public async Task A_roof_that_wears_stops_the_migration() =>
-        await Assert.That(async () => await Carried("sketch_layout_json", """{"roof":{"wear":0.2}}""")).ThrowsException();
+    public async Task A_roof_that_wears_stops_the_migration_and_names_the_map()
+    {
+        var fault = await Assert.That(async () => await Carried("sketch_layout_json", """{"roof":{"wear":0.2}}""")).ThrowsException();
+
+        await Assert.That(fault!.ToString()).Contains("map 'board'");
+    }
 
     private static async Task<string> Carried(string kind, string stored)
     {

@@ -52,7 +52,7 @@ public static class PaintRuleReader
         var rules = new List<PaintRule>();
         foreach (var rule in paint ?? [])
         {
-            if (rule.Off || rule.Material is not { } json || !StylePaintFields.OnItsHouse(rule)) continue;
+            if (rule is null || rule.Off || rule.Material is not { } json || !StylePaintFields.OnItsHouse(rule)) continue;
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }

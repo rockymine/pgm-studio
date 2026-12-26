@@ -281,7 +281,11 @@ public sealed class RoomStyleLibrary(RoomStyleStore rooms, HousePartStore parts,
             HouseStyleJson.Deserialize($$"""{"paint":{{stated.GetRawText()}}}""", out unread);
             return Findings.None;
         }
-        catch (JsonException fault) { return new List<Finding> { JsonFaults.Said(RequestRules.Unreadable, fault, "paint") }; }
+        catch (JsonException fault)
+        {
+            var said = JsonFaults.Said(RequestRules.Unreadable, fault);
+            return new List<Finding> { said with { Field = said.Field ?? "paint" } };
+        }
     }
 
     public static IEnumerable<RoomStyleBandRow> BandRowsOf(RoomStyleSaveRequest req)

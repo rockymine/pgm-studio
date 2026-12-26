@@ -22,9 +22,12 @@ public sealed class M0147_HousesStatePaint : Migration
             foreach (var table in Tables)
             {
                 using var command = conn.CreateCommand();
-                (command.Transaction, command.CommandText) = (tx, $"SELECT COUNT(*) FROM {table} WHERE roof_wear <> 0");
-                if (Convert.ToInt64(command.ExecuteScalar()) > 0)
-                    throw new InvalidOperationException($"{table} holds a roof with wear, which no house can state any more");
+                (command.Transaction, command.CommandText) = (tx, $"SELECT id, name FROM {table} WHERE roof_wear <> 0 ORDER BY id");
+                var worn = new List<string>();
+                using (var reader = command.ExecuteReader())
+                    while (reader.Read()) worn.Add($"{reader.GetInt64(0)} '{reader.GetString(1)}'");
+                if (worn.Count > 0)
+                    throw new InvalidOperationException($"{table} holds roofs with wear, which no house can state any more: {string.Join(", ", worn)}");
             }
             StoredJson.RewriteWhole(conn, tx, "\"wear\"", Converted);
         });
