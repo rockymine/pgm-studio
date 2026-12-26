@@ -136,11 +136,9 @@ export function toRing(shape) {
   }
 }
 
-/** A path shape's band, in the field names a shape uses. The band itself is `path.js` — shared with the
- *  dressing prop, which spells the same three things `points`/`style`/`seed`. */
 function strokeRingOf(shape) {
   return strokeRing({ points: shape.vertices, radius: shape.radius,
-                    style: shape.stroke_edge, seed: shape.stroke_seed, ends: shape.stroke_ends });
+                    style: shape.ends === "tapered" ? "tapered" : shape.stroke_edge, seed: shape.stroke_seed, ends: shape.ends ?? shape.stroke_ends });
 }
 
 /**

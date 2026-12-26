@@ -39,12 +39,13 @@ public sealed record BuildOptions(
     /// <summary>Everything a layout states for the stages after its ground, with the places its paint rules name.</summary>
     public static BuildOptions OfSketch(string layoutJson, string? placesJson = null)
     {
+        var paint = TerrainThemeScope.PaintOf(layoutJson, placesJson);
         return new BuildOptions(
             RoomStyleScope.StylesOf(layoutJson),
-            TerrainThemeScope.PaintOf(layoutJson, placesJson),
+            paint,
             CarveReader.Of(layoutJson),
             DressingScope.PropsOf(layoutJson),
-            SketchRasterizer.KeepClearCells(layoutJson),
+            [.. SketchRasterizer.KeepClearCells(layoutJson), .. paint.Rules.Where(rule => rule.KeepClear).SelectMany(rule => rule.Covered)],
             DressingScope.StackWaterOf(layoutJson),
             BiomeScope.FieldOf(layoutJson),
             ChestLoadouts.OfSketch(layoutJson));

@@ -30,15 +30,13 @@ function drag(tools, tool, points) {
 
 // ── the document ──────────────────────────────────────────────────────────────
 test("a fresh prop of each kind starts at the same numbers the server does", () => {
-  assert.equal(defaultProp("stroke").radius, 3);
-  assert.equal(defaultProp("stroke").style, "solid");
+  assert.equal(defaultProp("paint").label, "path");
   // Water is drawn like a path but cuts a bed and fills it: a plain canal is what the other forms vary on.
   assert.equal(defaultProp("fluid").form, "canal");
   assert.equal(defaultProp("fluid").depth, 2);
   assert.equal(defaultProp("fluid").shoreWander, true);
   assert.equal(defaultProp("fluid").bank, undefined);
-  // So is a path's paving, which is what lets it take a pattern.
-  assert.equal(defaultProp("stroke").pave.kind, "solid");
+  assert.equal(defaultProp("paint").material.kind, "solid");
   // A tree and a boulder are put down with a click, so what is placed is a position and what stands there is
   // a recipe named from the library — empty until one is picked.
   assert.equal(defaultProp("tree").style, "");
@@ -50,13 +48,13 @@ test("a fresh prop of each kind starts at the same numbers the server does", () 
 
 test("markers are points and the rest are areas", () => {
   assert.ok(isMarker("tree") && isMarker({ kind: "boulder" }));
-  assert.ok(!isMarker("stroke") && !isMarker({ kind: "flora" }));
+  assert.ok(!isMarker("paint") && !isMarker({ kind: "flora" }));
   assert.deepEqual(propAnchor({ kind: "tree", x: 4, z: 9 }), [4, 9]);
-  assert.deepEqual(propAnchor({ kind: "stroke", points: [[0, 0], [10, 20]] }), [5, 10]);
+  assert.deepEqual(propAnchor({ kind: "fluid", points: [[0, 0], [10, 20]] }), [5, 10]);
 });
 
 test("moving an area moves every point, so a drag keeps its shape", () => {
-  const moved = translateProp({ kind: "stroke", points: [[0, 0], [10, 4]] }, 3, -2);
+  const moved = translateProp({ kind: "fluid", points: [[0, 0], [10, 4]] }, 3, -2);
   assert.deepEqual(moved.points, [[3, -2], [13, 2]]);
   assert.deepEqual(translateProp({ kind: "tree", x: 1, z: 1 }, 2, 2), { kind: "tree", x: 3, z: 3 });
 });
@@ -111,12 +109,12 @@ test("a marker cannot be dropped into the void — it must land on terrain", () 
 test("a drag places one route, and releasing is what ends it", () => {
   // The bug this replaced: a click-by-click path had no way to stop. Here the pointer-up *is* the end.
   const { doc, tools } = controller();
-  drag(tools, "dress:stroke", [[0, 0], [4, 2], [9, 6], [14, 4], [20, 8]]);
-  assert.equal(doc.props.length, 1);
-  assert.equal(doc.props[0].kind, "stroke");
-  assert.ok(doc.props[0].points.length >= 2);
-  assert.deepEqual(doc.props[0].points[0], [0, 0]);
-  assert.deepEqual(doc.props[0].points.at(-1), [20, 8]);
+  drag(tools, "dress:paint", [[0, 0], [4, 2], [9, 6], [14, 4], [20, 8]]);
+  assert.equal(doc.paint.length, 1);
+  assert.equal(doc.paint[0].outline.type, "polyline");
+  assert.ok(doc.paint[0].outline.vertices.length >= 2);
+  assert.deepEqual(doc.paint[0].outline.vertices[0], [0, 0]);
+  assert.deepEqual(doc.paint[0].outline.vertices.at(-1), [20, 8]);
 });
 
 test("a fluid channel is dragged as an open line, the same way a path is", () => {
@@ -132,23 +130,23 @@ test("a fluid channel is dragged as an open line, the same way a path is", () =>
 
 test("a route keeps its direction; an area is simplified as an outline", () => {
   const { doc, tools } = controller();
-  drag(tools, "dress:stroke", [[0, 0], [10, 0], [20, 0], [30, 0]]);
-  const route = doc.props[0].points;
+  drag(tools, "dress:paint", [[0, 0], [10, 0], [20, 0], [30, 0]]);
+  const route = doc.paint[0].outline.vertices;
   assert.deepEqual(route[0], [0, 0]);
   assert.deepEqual(route.at(-1), [30, 0]);
 
   drag(tools, "dress:flora", [[0, 0], [10, 0], [10, 10], [0, 10], [0, 5]]);
-  assert.equal(doc.props[1].kind, "flora");
-  assert.equal(doc.props[1].outline.type, "polygon");
-  assert.ok(doc.props[1].outline.vertices.length >= 3);
-  assert.equal(doc.props[1].points, undefined);
+  assert.equal(doc.props[0].kind, "flora");
+  assert.equal(doc.props[0].outline.type, "polygon");
+  assert.ok(doc.props[0].outline.vertices.length >= 3);
+  assert.equal(doc.props[0].points, undefined);
 });
 
 test("a drag too short to be anything places nothing", () => {
   const { doc, tools } = controller();
-  tools.onMouseDown(5, 5, "dress:stroke");
+  tools.onMouseDown(5, 5, "dress:paint");
   tools.onMouseUp();
-  assert.equal(doc.props.length, 0);
+  assert.equal(doc.pieces.length, 0);
 });
 
 test("two props of the same kind are two different props", () => {
@@ -161,14 +159,14 @@ test("two props of the same kind are two different props", () => {
 
 // ── editing ───────────────────────────────────────────────────────────────────
 test("editing the selection carries into the next one placed", () => {
-  // The whole point of the tool having settings: widen one path and the next is already that wide.
+  // The whole point of the tool having settings: widen one channel and the next is already that wide.
   const { doc, tools } = controller();
-  drag(tools, "dress:stroke", [[0, 0], [10, 0], [20, 0]]);
-  tools.updateSelected({ radius: 6, style: "rough" });
+  drag(tools, "dress:fluid", [[0, 0], [10, 0], [20, 0]]);
+  tools.updateSelected({ radius: 6, depth: 4 });
 
-  drag(tools, "dress:stroke", [[0, 40], [10, 40], [20, 40]]);
+  drag(tools, "dress:fluid", [[0, 40], [10, 40], [20, 40]]);
   assert.equal(doc.props[1].radius, 6);
-  assert.equal(doc.props[1].style, "rough");
+  assert.equal(doc.props[1].depth, 4);
 });
 
 test("a click picks the prop under it, and the smallest one wins an overlap", () => {
@@ -222,23 +220,23 @@ test("a placement ends its tool, so the next click picks the prop instead of dro
   const { tools } = controller({ onPlaced: () => placed++ });
   tools.onMouseDown(4, 4, "dress:tree");
   assert.equal(placed, 1);
-  drag(tools, "dress:stroke", [[0, 0], [10, 0], [20, 0]]);
+  drag(tools, "dress:paint", [[0, 0], [10, 0], [20, 0]]);
   assert.equal(placed, 2);
-  tools.updateSelected({ radius: 5 });        // a knob edit is not a placement
+  tools.updateSelected({ layer: "roof" });    // a knob edit is not a placement
   assert.equal(placed, 2);
 });
 
 test("a route's points are draggable one at a time — the band follows the line", () => {
   const { doc, tools } = controller();
-  drag(tools, "dress:stroke", [[0, 0], [10, 0], [20, 0]]);
+  drag(tools, "dress:paint", [[0, 0], [10, 0], [20, 0]]);
   const id = tools.selectedId;
-  const before = doc.byId(id).points.length;
+  const before = doc.byId(id).outline.vertices.length;
 
   assert.ok(tools.beginPointDrag(id, 1));
   tools.onHandleMove(10.4, 7.6);
   assert.ok(tools.onHandleUp());
-  assert.deepEqual(doc.byId(id).points[1], [10, 8]);   // block-snapped where the cursor was
-  assert.equal(doc.byId(id).points.length, before);    // dragging a point never adds or drops one
+  assert.deepEqual(doc.byId(id).outline.vertices[1], [10, 8]);   // block-snapped where the cursor was
+  assert.equal(doc.byId(id).outline.vertices.length, before);    // dragging a point never adds or drops one
   assert.ok(!tools.onHandleUp());                      // the drag is over — nothing left to release
 });
 

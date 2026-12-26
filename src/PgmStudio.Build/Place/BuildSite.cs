@@ -87,7 +87,7 @@ public sealed class BuildSite
     /// <summary>What the masks of a piece look at here.</summary>
     public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf);
 
-    /// <summary>Every block the ground, the caves and the water of an id filled or dug, on all images.</summary>
+    /// <summary>The blocks an id filled, dug or gave its material, on all images.</summary>
     /// <param name="id">The id of a shape, a modifier or a fluid.</param>
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id)
     {
@@ -96,6 +96,8 @@ public sealed class BuildSite
         foreach (var step in Log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
             foreach (var part in step.Laid.Concat(step.Removed).Where(part => !StampParts.IsShore(part.Name)))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
+        foreach (var step in Log.Steps.Where(step => step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
+            foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
         if (Map.Options.StackWater?.Columns is { } stack)
             foreach (var (cell, courses) in Log.PlacesOf(FluidOperations.StackWaterPiece, StampParts.Opened, StampParts.Fluid, StampParts.Fall))
                 if (stack.GetValueOrDefault(cell).Body == id) Add(cell, courses);

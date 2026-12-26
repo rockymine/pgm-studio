@@ -95,7 +95,7 @@ public sealed class PropCriteriaTests
     [Arguments(PieceKinds.Tree, -1, new[] { "prop off paving", "prop back from road" })]
     [Arguments(PieceKinds.Chest, -2, new string[0])]
     public async Task A_boulder_may_be_placed_on_a_road_and_no_other_prop_may(string kind, int row, string[] failing) =>
-        await Assert.That(Failed(Standing(kind, record => record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, row))], 9)))).IsEquivalentTo(failing);
+        await Assert.That(Failed(Standing(kind, record => record.Road(new PieceId(PieceKinds.Path, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, row))], 9)))).IsEquivalentTo(failing);
 
     [Test]
     public async Task A_prop_over_the_edge_of_the_ground_names_the_columns_without_any()
@@ -109,12 +109,12 @@ public sealed class PropCriteriaTests
     [Test]
     public async Task A_tree_by_a_road_states_what_was_measured_and_the_least_move_that_clears_it()
     {
-        var at = Standing(PieceKinds.Tree, record => record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, -3))], 9));
+        var at = Standing(PieceKinds.Tree, record => record.Road(new PieceId(PieceKinds.Path, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, -3))], 9));
         var fault = CriteriaCatalogue.AtPlacement(at.Space, at.Prop).Single(judgement => judgement.Criterion == PropCriteria.PropBackFromRoad);
 
         await Assert.That((fault.Measured, fault.Suggestions![0].Path)).IsEqualTo((2, "dressing.props[it]"));
         await Assert.That(fault.Suggestions[0].Says).Contains("1 block south to (0, 1)");
-        await Assert.That(fault.Raised().Message).Contains("Cause: the position of tree:it at (0, 0) and of stroke:lane at (0, -3). Suggested: move ");
+        await Assert.That(fault.Raised().Message).Contains("Cause: the position of tree:it at (0, 0) and of path:lane at (0, -3). Suggested: move ");
     }
 
     [Test]
@@ -122,7 +122,7 @@ public sealed class PropCriteriaTests
     {
         var at = Standing(PieceKinds.Tree, record =>
         {
-            record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, -3))], 9);
+            record.Road(new PieceId(PieceKinds.Path, "lane", 0), [.. Enumerable.Range(-20, 41).Select(x => (x, -3))], 9);
             record.Stage = BuildStages.GamePieces;
         });
         var fault = CriteriaCatalogue.AtPlacement(at.Space, at.Prop).Single(judgement => judgement.Criterion == PropCriteria.PropBackFromRoad);

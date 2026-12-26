@@ -49,15 +49,10 @@ public sealed class DressingRulesTests
             top[(x, z)] = 8;
         }
 
-        var tally = Decorator.Decorate(world, new DressingContext(top,
+        var tally = PaintedRoads.Decorate(world, new DressingContext(top,
         [
-            new StrokeProp
-            {
-                Id = "p", Points = [[4, 20], [35, 20]], Radius = 2, Seed = 5, ClaimsGround = true,
-                Pave = new Paint.SolidMaterial(Minecraft.Palette.Blocks.Gravel),
-            },
             new TreeProp { Id = "t", X = 20, Z = 23, Seed = 5, Style = new TreeStyle { Species = "oak", Height = 14 } },
-        ]));
+        ], (_, _) => null, Fold.None), [PaintedRoads.Road("p", [[4, 20], [35, 20]])]);
 
         var decline = tally.Declines.Single();
         await Assert.That(decline.Rule).IsEqualTo(DressingRules.RoadStandoff);

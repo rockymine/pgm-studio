@@ -29,7 +29,7 @@ public sealed partial class LibraryNames(
 
     /// <summary>The refinement's members a library name may stand in.</summary>
     private static readonly string[] Members =
-        ["materials", "themes", "roomStyles", "dressing", "biome", "loadouts", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
+        ["materials", "themes", "roomStyles", "dressing", "paint", "biome", "loadouts", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
 
 
     public async Task<LibraryResolved> ResolveAsync(string refinementJson, CancellationToken ct)

@@ -93,7 +93,7 @@ public sealed class HandoverTests
     public async Task A_prop_drawn_by_hand_loses_the_bend_and_the_point_edits_made_to_it(string id, string drawn, string field)
     {
         var before = Edited(Layout, root => root["dressing"]!["props"]!.AsArray()
-            .Add(JsonNode.Parse($$"""{"kind":"stroke","id":"{{id}}","seed":1,{{drawn}}}""")));
+            .Add(JsonNode.Parse($$"""{"kind":"fluid","id":"{{id}}","seed":1,{{drawn}}}""")));
         IReadOnlyList<DocumentEdit> Handed(Action<JsonNode> edit)
         {
             var after = Edited(before, root => edit(root["dressing"]!["props"]![1]!));
@@ -107,6 +107,28 @@ public sealed class HandoverTests
         await Assert.That(redrawn.Where(edit => edit.Op == DocumentEdit.Remove).Select(edit => edit.Path)).IsEquivalentTo([$"bend.{id}", $"editShapes.{id}"]);
         await Assert.That(redrawn.Any(edit => edit.Path.StartsWith($"dressing.props[{id}].{field}", StringComparison.Ordinal))).IsTrue();
         await Assert.That(reseeded.Single().Path).IsEqualTo($"dressing.props[{id}].seed");
+    }
+
+    [Test]
+    public async Task A_path_changed_by_hand_is_stated_with_all_rules_and_loses_its_bend()
+    {
+        const string bent = """
+            {"paint":[{"id":"trail","outline":{"type":"polyline","vertices":[[0,0],[9,2],[20,0]],"radius":2}},{"id":"crag-20"},{"id":"old"}],
+             "layers":[{"id":"ground","layout":{"shapes":[{"id":"crag-20","type":"polygon"}]}}]}
+            """;
+        const string refinement = """{"bend":{"trail":{"wander":3},"crag-20":{"wander":2},"old":{"wander":1}},"editShapes":{"trail":[{"remove":1}]}}""";
+        var after = Edited(bent, root =>
+        {
+            root["paint"]![0]!["outline"]!["radius"] = 3;
+            root["paint"]!.AsArray().RemoveAt(2);
+        });
+
+        var handed = Handover.Of(DocumentDiff.Between(DocumentNames.Layout, bent, after), refinement, (bent, Intent), (after, Intent), applied: false);
+
+        await Assert.That(handed.Select(edit => (edit.Document, edit.Path, edit.Op))).IsEquivalentTo([
+            (DocumentNames.Refinement, "paint", DocumentEdit.Set), (DocumentNames.Refinement, "bend.trail", DocumentEdit.Remove),
+            (DocumentNames.Refinement, "editShapes.trail", DocumentEdit.Remove), (DocumentNames.Refinement, "bend.old", DocumentEdit.Remove)]);
+        await Assert.That(At(handed, "paint").Value.GetArrayLength()).IsEqualTo(2);
     }
 
     [Test]

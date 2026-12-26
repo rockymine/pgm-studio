@@ -49,12 +49,7 @@ public sealed class TerrainLibraryClient(HttpClient http)
     // Every option a prop inspector offers is drawn by the pass itself rather than described, so a picker can
     // never promise a look the export does not produce. Empty on failure: a picker with no cards still edits
     // the value underneath.
-    /// <summary>The path-shape cards, drawn in <paramref name="paveJson"/> — the material the author already
-    /// chose — so the picker answers "what would <em>mine</em> look like shaped that way".</summary>
-    public async Task<IReadOnlyList<PropOptionDto>> StrokeStylesAsync(string? paveJson = null)
-        => await GetOrDefault<List<PropOptionDto>>(Card("api/terrain/stroke-styles", "pave", paveJson)) ?? [];
-
-    /// <summary>The rock-shape cards, drawn in the author's own rock material, for the same reason.</summary>
+    /// <summary>The rock-shape cards, drawn in the author's own rock material.</summary>
     public async Task<IReadOnlyList<PropOptionDto>> BoulderFormsAsync(string? rockJson = null)
         => await GetOrDefault<List<PropOptionDto>>(Card("api/terrain/boulder-forms", "rock", rockJson)) ?? [];
 

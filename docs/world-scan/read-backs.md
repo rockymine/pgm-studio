@@ -52,7 +52,7 @@ Every route is `GET /api/map/{slug}/…`. The two pictures drawn in the round, `
 | `record` | — | the build record as `text/plain`: every step of the build in order, with its stage (`ground`, `game pieces`, `paint`, `caves`, `fluids` or `populate`), what it does to the blocks (`lay`, `change`, `solve`, `paint`, `overlay` or `place`), its piece, how many blocks it laid, painted and removed, the lowest and highest course it touched and the x and z it reached; then every route the props stage laid, with its ends, the length of its line and the courses its stroke image still owns; then every block a clipped tree, object or chest did not land, with its prop and image, its position, the block wanted and the block that stood there. The renders draw the world after any stage, carve, cave decoration or move of the ground (`?stage=`); `GET …/stages` stands chosen stages side by side as a world to walk |
 | `column` | `--column` | one or more columns bedrock-to-sky, every block named, as `text/plain`. `?at=x,z`, repeated. Beside each block stands the piece and part owning it, off the build record, and for a painted block the theme, band and rule that coloured it last. The header also carries the terrain's inclination at the cell, so a slope band can be checked against the angle that chose it |
 | `transect` | — | a polyline walked block by block, as JSON: `{stations, up, down, greatestDifference, climbs, drops, falls, events, beside}`. `?points=x,z;x,z[;x,z…]`, `every` thins the stations, `beside` lists every claim within that many cells of the line; `?format=text` answers the same walk as a table. The line follows the player: it walks onto a deck or storey a jump reaches and passes under one out of reach. A station names the piece stood on and, with `under`, a piece hanging overhead |
-| `stroke` | — | a drawn stroke walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the greatest difference, the materials and every stretch the paving misses. `?id=` names the stroke, `image` which of the orbit's roads; `?format=text` answers the station table |
+| `path` | — | a painted path walked end to end down its own centreline: per block the ground, whether the paving reaches it, what it is made of and the step from the block before, then the greatest difference, the materials and every stretch the paving misses. `?id=` names its paint rule, `image` which of the orbit's roads; `?format=text` answers the station table |
 | `themes/census` | — | every ground cell counted by the theme that paints it: cells and share per theme, its distinct surface materials, which themes share a seam, and the board's whole palette count |
 | `render/eye` | — | the board seen from a player's eye, drawn with Minecraft's own block sprites. `look=x,z` names a thing and the eye finds a place to see it from, `from=x,z` stands the eye there (`yaw`, `pitch`, `y`), both together face the one from the other (`y` and `pitch` still apply), `look=x0,y0,z0,x1,y1,z1` holds a box in the frame and `look=x,y,z` the whole piece that laid that block, seen from the side `yaw` names, and `eye=x,y,z` stands it exactly, facing `yaw` and `pitch` — 90 is straight down; `fov`, `width`, `height`; `flat=1` draws the same frame in one colour a block. `?format=text` answers where the eye ended up and what fills the frame, by share. 503 (`RQ10`) on a studio with no textures. The Sketch tool's **Review** phase is a gallery of these, and `GET /map/{slug}/views` lists the views it draws (`docs/tools/sketch.md`) |
 | `render/picture` | — | the picture a PGM server shows the map by, in the game's own block sprites: the view the map keeps as its picture, else the whole board from above the middle of its long side. `width`/`height` size it (default 960x540). The picture a map card on the landing is headed with, and the one an export's `map.png` is drawn from. 422 where the board has no ground to frame, 503 (`RQ10`) on a studio with no textures |
@@ -390,7 +390,7 @@ every thing a player meets that the provenance record names within `N` cells of 
 through, with the first cell it is met at and its distance. Those are a `wall`, a wool room's `redstoneLine`,
 an `ironCube`, a `destroyable`, a `core`, a `controlPoint`, a `house` (a spawn and a wool room are houses), a `tree`, a
 `boulder`, a `chest` and a `fluid`, which is every kind a stamp lays but the ground cover (`flora`) and the paint
-(`stroke`). `?format=text` answers
+(`path`). `?format=text` answers
 the same reading as characters: the route's own numbers, a station at every place it stood with the word and
 the signed step where it left a walk, the totals, and what stands beside it.
 
@@ -417,25 +417,18 @@ standing on the storey, kept only where this storey shows the column's own top. 
 `section` and `column` take no `layer` word: they keep Y and show every storey already. Neither does `walk`,
 which runs over the ground and answers per storey without being asked.
 
-## A drawn stroke is read as the paving it is, not the way a walker would go
+## A path is walked along the line it was drawn as
 
-`walk` answers the journey a player finds between two points; a stroke marked `claimsGround: true` is the way
-the **author** drew, and until it was read back the only thing that ever looked at one was `DR-ROAD`, measuring
-every other prop's standoff to it. `stroke` walks the stroke itself: the route the decoration laid for that
-image, whose line is the stroke's own centreline taken through the same spline and the same orbit fan the pass
-laid it with, so a curve is followed rather than cut across and the mirrored image is the road that image
-actually stands on.
+`walk` answers the journey a player finds between two points, and `path` walks the line the author drew. The line is curved and
+mirrored as the build did it, so the read follows a curve, and each image reads the road that stands there.
 
-Three answers come off it that no column read gives. The **height difference** between neighbouring blocks, classed the
-way every step in the studio is — a road with a `climb +2, 1 block` in it is a road a player hops up, and one with
-a `climb` of many blocks is a road that stops being one. What it is **made of**, as the blocks under its paved stations,
-most of it first, with the number of unbroken runs beside them: one run is a road of a single block, and a
-count near its own length is paving speckled over a patterned ground. And where the paving **does not
-reach** — each stretch from its first block to its last, which is ground the map keeps clear, coverage the
-style left out, a building standing on it, or the line running off the board. Whether a block is paved is read
-off the courses the record says the stroke image owns, because the style, the coverage and the seed decide which cells of a band take
-surface and none of the three can be reasoned about from the document. An id the decoration laid no route for is
-422 naming the strokes it does hold.
+The **height difference** between neighbouring blocks has the words of every other step: a `climb +2, 1 block` is hopped up, and a
+`climb` of many blocks ends the road there. The **materials** under its paved stations come most first, with the number of
+unbroken runs. One run is a road of a single block, and a count near its length is paving speckled over a pattern.
+
+The **gaps** name each stretch the paving does not reach, from its first block to its last. The reason is a mask of the rule, a piece
+standing on the road, ground another layer owns, or a line that runs off the map. A block is paved where the path was the last to colour it.
+An id no path is painted along a line for is 422, naming the paths that have one.
 
 ## What a theme census counts
 
@@ -800,7 +793,7 @@ carries the ground, the storey a walker stands on, the line of any fluid and the
 from the one before it, classed the way `PgmStudio.Minecraft.Movement.Step.Word` classes every step in the studio —
 walk, drop, fall or climb.
 
-**`transect`, `stroke` and `walk` state where a player's feet are, one over the block `column` names.** A floor whose top
+**`transect`, `path` and `walk` state where a player's feet are, one over the block `column` names.** A floor whose top
 block `column` prints at 21 is a ground of 22 in all three. Ground a carve cut open is read where it is left.
 
 **`section`, `heightmap`, `slopes` and `transect` read the ground that is left at the end.** It is the

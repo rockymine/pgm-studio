@@ -24,35 +24,32 @@ const layout = await api(`/map/${seed.sketchSlug}/sketch`);
 const dressed = structuredClone(layout);
 dressed.dressing = {
   props: [
-    { kind: "stroke", id: "p1", points: [[0, 0], [24, 6], [40, 24]], radius: 3, style: "stones", seed: 5,
-      pave: { kind: "solid", id: 4, data: 0 } },
     { kind: "flora", id: "f1", outline: { type: "polygon", vertices: [[0, 0], [20, 0], [20, 20]] }, spec: { coverage: 0.8 }, seed: 7 },
     { kind: "tree", id: "t1", x: 10, z: 12, species: "birch", height: 22, seed: 9 },
     { kind: "boulder", id: "b1", x: -8, z: 4, form: "cairn", size: 4, seed: 11 },
   ],
 };
+dressed.paint = [{ id: "p1", label: "path", outline: { type: "polyline", vertices: [[0, 0], [24, 6], [40, 24]], radius: 3 },
+  material: { kind: "solid", id: 4, data: 0 } }];
 await api(`/map/${seed.sketchSlug}/sketch`, { method: "PUT", body: dressed });
 
 const back = await api(`/map/${seed.sketchSlug}/sketch`);
 const props = back.dressing?.props ?? [];
-checks.add("every prop persisted", props.length === 4, `${props.length} props`);
-checks.add("each kept its kind", props.map(p => p.kind).join(",") === "stroke,flora,tree,boulder",
+checks.add("every prop persisted", props.length === 3, `${props.length} props`);
+checks.add("each kept its kind", props.map(p => p.kind).join(",") === "flora,tree,boulder",
   props.map(p => p.kind).join(","));
-checks.add("a path kept its route, width and style",
-  props[0]?.points?.length === 3 && props[0]?.radius === 3 && props[0]?.style === "stones",
-  JSON.stringify(props[0] ?? null));
-checks.add("a marker kept its cell", props[2]?.x === 10 && props[2]?.z === 12, JSON.stringify(props[2] ?? null));
+checks.add("a path kept its line, width and label",
+  back.paint?.[0]?.outline?.vertices?.length === 3 && back.paint[0].outline.radius === 3 && back.paint[0].label === "path",
+  JSON.stringify(back.paint ?? null));
+checks.add("a marker kept its cell", props[1]?.x === 10 && props[1]?.z === 12, JSON.stringify(props[1] ?? null));
 
 // ── 2. the pickers are drawn, and the preview places ──────────────────────────────────────────────────
 checks.section("every option is drawn by the pass");
 
-const styles = await api("/terrain/stroke-styles");
 const fluidFormCards = await api("/terrain/fluid-forms");
 const forms = await api("/terrain/boulder-forms");
 const species = await api("/terrain/species");
 
-checks.add("five stroke styles, each drawn", styles.length === 5 && styles.every(s => s.svg?.includes("<rect")),
-  styles.map(s => s.key).join(" "));
 checks.add("three channel forms, each drawn", fluidFormCards.length === 3 && fluidFormCards.every(f => f.svg?.includes("<rect")),
   fluidFormCards.map(f => f.key).join(" "));
 checks.add("four boulder forms, each drawn", forms.length === 4 && forms.every(f => f.svg?.includes("<rect")),
@@ -77,16 +74,12 @@ const preview = (prop) => api("/terrain/prop-preview", {
 
 const sparse = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.2 }, seed: 7 });
 const lush = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.9 }, seed: 7 });
-const road = await preview({ kind: "stroke", points: [[0, 20], [40, 20]], radius: 3, seed: 5, pave: { kind: "solid", id: 13, data: 0 } });
-const trail = await preview({ kind: "stroke", points: [[0, 20], [40, 20]], radius: 3, style: "stones", seed: 5, pave: { kind: "solid", id: 13, data: 0 } });
 const tree = await preview({ kind: "tree", x: 0, z: 0, species: "spruce", height: 24, seed: 5 });
 const shallow = await preview({ kind: "fluid", points: [[0, 20], [40, 20]], radius: 4, depth: 1, seed: 5 });
 const deep = await preview({ kind: "fluid", points: [[0, 20], [40, 20]], radius: 4, depth: 5, seed: 5 });
 
 checks.add("coverage moves the plant count", lush.counts.plants > sparse.counts.plants,
   `${sparse.counts.plants} → ${lush.counts.plants}`);
-checks.add("stepping stones pave less than a road", trail.counts.pathCells < road.counts.pathCells && trail.counts.pathCells > 0,
-  `${road.counts.pathCells} → ${trail.counts.pathCells}`);
 checks.add("a channel carves and fills, and a deeper one is drawn no shorter", deep.counts.fluidCells > 0
   && shallow.counts.fluidCells > 0 && (deep.section?.length ?? 0) > 100,
   `shallow ${shallow.counts.fluidCells} · deep ${deep.counts.fluidCells} · section ${deep.section?.length}`);
@@ -99,7 +92,7 @@ checks.section("the sketch Dressing phase places things");
 
 // The placing tools this spec drives, named once: the dock check asserts they are offered and the drive
 // clicks them, so a renamed tool fails both together rather than passing one and timing out in the other.
-const DRIVEN = { stroke: "Stroke", fluid: "Fluid", tree: "Tree", boulder: "Boulder" };
+const DRIVEN = { path: "Painted path", fluid: "Fluid", tree: "Tree", boulder: "Boulder" };
 
 const browser = await openBrowser();
 const page = await newPage(browser, { width: 1600, height: 1000 });
@@ -244,7 +237,7 @@ try {
   await page.waitForTimeout(400);
 
   // Drag a route: press, trace, release — no separate way to finish, which is the bug the rework fixes.
-  await page.click(`button[aria-label^="${DRIVEN.stroke}"]`);
+  await page.click(`button[aria-label^="${DRIVEN.path}"]`);
   await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.65);
   await page.mouse.down();
   for (const step of [0.35, 0.45, 0.55, 0.65]) {
@@ -253,7 +246,9 @@ try {
   }
   await page.mouse.up();
   await page.waitForTimeout(1500);
-  checks.add("a drag places a path, and releasing ends it", await page.locator('text="Look"').count() > 0);
+  const paths = await until(async () => (await api(`/map/${seed.sketchSlug}/sketch`)).paint ?? [], rules => rules.length === 2);
+  checks.add("a drag places a path, and releasing ends it",
+    paths.length === 2 && paths[1].label === "path" && paths[1].outline?.type === "polyline", JSON.stringify(paths.at(-1) ?? null));
   await shot("dressing-path.png");
 
   // Drag a fluid channel: the same press-trace-release, but its inspector is the fluid one — a depth and a

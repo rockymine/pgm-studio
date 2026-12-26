@@ -63,8 +63,8 @@ public static class PieceKinds
     /// <summary>One chest, holding the items its author or its loadout states.</summary>
     public const string Chest = "chest";
 
-    /// <summary>A band of surface along a drawn line, repainting the top course of what it crosses.</summary>
-    public const string Stroke = "stroke";
+    /// <summary>A paint rule labelled as a path: ground it colours, which stays the ground's.</summary>
+    public const string Path = "path";
 
     /// <summary>A channel or pool of water or lava.</summary>
     public const string Fluid = "fluid";
@@ -140,13 +140,13 @@ public static class PieceKinds
         [Spawn, WoolRoom, Destroyable, Core, BuildArea, WaterLane, IronCube, ControlPoint, Wall, Chest, Observer, SpawnPoint, WoolSpawn];
 
     /// <summary>The kinds a dressing placement is, each its own record.</summary>
-    public static readonly string[] Props = [Fluid, Stroke, Flora, Tree, Boulder, House, Chest, Cloud, Object];
+    public static readonly string[] Props = [Fluid, Flora, Tree, Boulder, House, Chest, Cloud, Object];
 
     /// <summary>The props whose document states one point they stand at.</summary>
     public static readonly string[] AtAPoint = [Tree, Boulder, Chest, Cloud, Object];
 
     /// <summary>The props a player sees as placed on the ground, without water, flora, chests and clouds.</summary>
-    public static readonly string[] PlacedOnGround = [Stroke, Tree, Boulder, House, Object];
+    public static readonly string[] PlacedOnGround = [Path, Tree, Boulder, House, Object];
 
     /// <summary>The <see cref="PlacedOnGround"/> kinds that rise from the ground, without paths.</summary>
     public static readonly string[] StandingOnGround = [Tree, Boulder, House, Object];
@@ -155,15 +155,15 @@ public static class PieceKinds
     public static readonly string[] OfTheGround = [Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground];
 
     /// <summary>The kinds a road paves: the ground, the banks of a fluid but no water or lava, and other roads.</summary>
-    public static readonly string[] Paved = [.. OfTheGround, Fluid, Stroke];
+    public static readonly string[] Paved = [.. OfTheGround, Fluid, Path];
 
     /// <summary>The dressing kinds grown from their variables over the ground, whose blocks read by their material.</summary>
-    public static readonly string[] Grown = [Fluid, Stroke, Flora, Tree, Boulder, Cloud, Snow];
+    public static readonly string[] Grown = [Fluid, Path, Flora, Tree, Boulder, Cloud, Snow];
 
     /// <summary>Every kind.</summary>
     public static readonly string[] All =
         [Spawn, WoolRoom, Destroyable, Core, ControlPoint, FlagPost, Wall, RedstoneLine, IronCube, Spawner, Marker, Outline, ZoneWater,
-         Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Stroke, Fluid, Flora, Tree, Boulder,
+         Observer, WoolMonument, BuildArea, WaterLane, SpawnPoint, WoolSpawn, Chest, Path, Fluid, Flora, Tree, Boulder,
          House, Cloud, Object, Enclosure, Shape, Modifier, Fix, Carve, CaveDressing, Room, Ground,
          Paint, Snow, Soil, Biome, ScoreBox];
 }

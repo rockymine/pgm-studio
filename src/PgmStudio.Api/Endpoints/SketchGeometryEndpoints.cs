@@ -483,7 +483,7 @@ public sealed class SketchVertexDeleteEndpoint(MapRepository repo, MapArtifactSt
     }
 }
 
-/// <summary>Bends the outline or the line of a shape, stroke, fluid or ground cover between its drawn points.</summary>
+/// <summary>Bends the outline or the line of a shape, paint rule, fluid or ground cover between its drawn points.</summary>
 [Operation(Area.Sketch, "Bend an outline or a line")]
 public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BentDto>

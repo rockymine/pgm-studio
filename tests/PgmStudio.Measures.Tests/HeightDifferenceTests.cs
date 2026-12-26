@@ -52,7 +52,7 @@ public class HeightDifferenceTests
                 record.Lay(x, z, 0, 40 + Top(x, z));
         var line = Enumerable.Range(-1, 3).Select(step => new Column(step * dx, step * dz)).ToList();
 
-        var across = HeightDifference.Across(new Space(record, Surface: new Dictionary<Column, int>()), line, reach);
+        var across = HeightDifference.Across(new Space(record, Surface: new Dictionary<Column, int>()), new PieceId(PieceKinds.Path, "way", 0), line, reach);
 
         await Assert.That(across[1]).IsEqualTo(Top(-dz * reach, dx * reach) - Top(dz * reach, -dx * reach));
     }
@@ -90,8 +90,8 @@ public class HeightDifferenceTests
     [Test]
     public async Task A_step_along_a_road_counts_a_floor_another_piece_laid_into_the_ground()
     {
-        var road = new PieceId(PieceKinds.Stroke, "road", 0);
-        var crossing = new PieceId(PieceKinds.Stroke, "crossing", 0);
+        var road = new PieceId(PieceKinds.Path, "road", 0);
+        var crossing = new PieceId(PieceKinds.Path, "crossing", 0);
         var record = Field((road, 0, 9, 9), (crossing, 1, 9, 9));
         var surface = Enumerable.Range(0, 4).ToDictionary(x => new Column(x, 0), _ => 10);
         List<Column> line = [(0, 0), (1, 0), (2, 0)];
@@ -102,7 +102,7 @@ public class HeightDifferenceTests
     [Test]
     public async Task A_step_along_a_road_passes_under_ground_that_hangs_over_it_and_not_into_ground_that_closes_it()
     {
-        var road = new PieceId(PieceKinds.Stroke, "road", 0);
+        var road = new PieceId(PieceKinds.Path, "road", 0);
         var beam = new PieceId(PieceKinds.Shape, "beam", 0);
         var record = Field((road, 0, 9, 9), (beam, 1, 12, 12), (beam, 2, 11, 12));
         var surface = new Dictionary<Column, int> { [(0, 0)] = 10, [(1, 0)] = 13, [(2, 0)] = 13 };

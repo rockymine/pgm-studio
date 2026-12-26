@@ -36,6 +36,26 @@
       <Field Label="Lays on">
         <Select Slim="false" Options="GroundOptions(rule)" Value="@GroundOf(rule)" Placeholder="All ground" ValueChanged="SetGround" />
       </Field>
+      @if (rule[Outline] is JsonObject line && Text(line, SketchPaintRuleSet.Type) == OutlineKinds.Polyline)
+      {
+        <div class="field-grid">
+          <Field Label="Width" Unit="blocks" Half>
+            <NumberField Value="@((Number(line, Radius) ?? 0) * 2)" Min="1" ValueChanged="v => Edit(edited => edited[Outline]![Radius] = v / 2)" />
+          </Field>
+          <Field Label="Ends" Half>
+            <Select Options="EndOptions" Value="@(Text(line, Ends) ?? "square")" ValueChanged="SetEnds" />
+          </Field>
+        </div>
+      }
+      <Field Label="Used as">
+        <Select Slim="false" Options="LabelOptions" Value="@(Text(rule, SketchPaintRuleSet.Label) ?? "")" ValueChanged="label => Edit(edited => edited.SetOrRemove(SketchPaintRuleSet.Label, label.Length == 0 ? null : label))" />
+      </Field>
+      @if (rule[Outline] is not null)
+      {
+        <Field Label="Trees, plants and things">
+          <Select Slim="false" Options="ClearOptions" Value="@(rule[KeepClear]?.GetValue<bool>() == true ? KeepClear : "")" ValueChanged="clear => Edit(edited => edited.SetOrRemove(KeepClear, clear.Length == 0 ? null : true))" />
+        </Field>
+      }
       <Field Label="Smallest patch" Unit="cells">
         <NumberField Value="@(Number(rule, PatchFloor) ?? 1)" Min="1" ValueChanged="v => Edit(edited => edited.SetOrRemove(PatchFloor, (int)v <= 1 ? null : (int)v))" />
       </Field>
@@ -140,6 +160,14 @@
         [new(MaskSides.At, "At the place"), new(MaskSides.Above, "Above it"), new(MaskSides.Below, "Below it"), new(MaskSides.Beside, "Beside it"), new(MaskSides.Around, "Around it")];
 
     private static readonly IReadOnlyList<SelectOption> FindOptions = [new("", "Where found"), new(Not, "Where not found")];
+
+    private static readonly IReadOnlyList<SelectOption> EndOptions = [new("square", "Square"), new("round", "Round"), new("tapered", "Tapered")];
+
+    private static readonly IReadOnlyList<SelectOption> LabelOptions = [new("", "Paint only"), new(PaintLabels.Path, "A path")];
+
+    private static readonly IReadOnlyList<SelectOption> ClearOptions = [new("", "May stand here"), new(KeepClear, "Keep off")];
+
+    private Task SetEnds(string ends) => Edit(rule => ((JsonObject)rule[Outline]!).SetOrRemove(Ends, ends == "square" ? null : ends));
 
     private static double? Number(JsonNode? node, string field) =>
         node?[field] is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;

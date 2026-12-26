@@ -161,7 +161,7 @@ composer lays its boards out of them.
 **`Place/Houses/`** is the building family (the plan, the style, the settled design, one builder per
 part, windows, roofs, wing joints); **`Paint/`** is the terrain painter and its profile, theme, recipe and material-word
 family;
-**`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, stroke, tunnel) for every feature that lays or cuts one;
+**`Brushes/`** roughens a `Geom` shape with noise (boulder, blob, tunnel) for every feature that lays or cuts one;
 **`Library/`** is the data a fresh library is seeded with, read by `Place/SeedFolder`.
 
 `Reading/` also reads a built world back against what the studio laid: its columns by layer and the runs a walk

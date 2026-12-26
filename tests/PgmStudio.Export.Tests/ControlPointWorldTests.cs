@@ -103,19 +103,11 @@ public sealed class ControlPointWorldTests
     {
         var board = new TestBoard(name: "Road Probe").Land(-40, -40, 40, -5, 8).Spawn(new Rectangle(10, -30, 20, -20), new Pt(15, 8, -25), 0, Side.South)
             .Wool(new Rectangle(-20, -30, -10, -20), new Pt(-15, 8, -25), Side.South);
-        SketchLayout Drawn(params PgmStudio.Build.Reading.PlacedProp[] props)
-        {
-            var layout = board.Layout();
-            layout.Dressing = JsonSerializer.Deserialize<JsonElement>(PgmStudio.Build.Reading.DressingJson.Serialize(new PgmStudio.Build.Reading.DressingDoc { Props = [.. props] }));
-            return layout;
-        }
-        var road = new PgmStudio.Build.Reading.StrokeProp
-        {
-            Id = "road", Radius = 3, ClaimsGround = true, Points = [[-38, -25], [38, -25]], Pave = new PgmStudio.Build.Paint.SolidMaterial(Blocks.HardenedClay),
-        };
-        var (bare, paved) = (WorldBuilder.Build(Drawn().ToJson(), board.Intent()), WorldBuilder.Build(Drawn(road).ToJson(), board.Intent()));
+        var (layout, plain) = (board.Layout(), board.Layout());
+        layout.Paint = [PathFixtures.Road([-38, -25], [38, -25], radius: 3, Blocks.HardenedClay)];
+        var (bare, paved) = (WorldBuilder.Build(plain.ToJson(), board.Intent()), WorldBuilder.Build(layout.ToJson(), board.Intent()));
 
-        var kinds = Losses.Of(paved.Provenance).Where(loss => loss.By.Piece.Kind == PieceKinds.Stroke).Select(loss => loss.Piece.Kind).Distinct();
+        var kinds = Losses.Of(paved.Provenance).Where(loss => loss.By.Piece.Kind == PieceKinds.Path).Select(loss => loss.Piece.Kind).Distinct();
         await Assert.That(kinds.Except(PieceKinds.Paved)).IsEmpty();
         foreach (var use in PieceKinds.HouseUses)
         {
@@ -133,19 +125,7 @@ public sealed class ControlPointWorldTests
     private static BuiltWorld Paved(ControlPointIntent point, int acrossZ = 0)
     {
         var layout = Field();
-        layout.Dressing = JsonSerializer.Deserialize<JsonElement>(PgmStudio.Build.Reading.DressingJson.Serialize(
-            new PgmStudio.Build.Reading.DressingDoc
-            {
-                Props =
-                [
-                    new PgmStudio.Build.Reading.StrokeProp
-                    {
-                        Id = "road", Radius = 6, ClaimsGround = true,
-                        Points = [[-20, acrossZ], [20, acrossZ]],
-                        Pave = new PgmStudio.Build.Paint.SolidMaterial(Blocks.HardenedClay),
-                    },
-                ],
-            }));
+        layout.Paint = [PathFixtures.Road([-20, acrossZ], [20, acrossZ], radius: 6, Blocks.HardenedClay)];
         return WorldBuilder.Build(layout.ToJson(), Probe with { ControlPoints = [point] });
     }
 

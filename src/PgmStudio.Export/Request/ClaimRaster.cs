@@ -166,7 +166,7 @@ public static class ClaimRaster
 
     private static int Places(int claimedClass) => ReaderTable.PlaceOfProp(claimedClass switch
     {
-        Fluid => PieceKinds.Fluid, Route => PieceKinds.Stroke, Structure => PieceKinds.House,
+        Fluid => PieceKinds.Fluid, Route => PieceKinds.Path, Structure => PieceKinds.House,
         Tree => PieceKinds.Tree, Boulder => PieceKinds.Chest, Flora => PieceKinds.Flora, _ => "",
     }) ?? int.MinValue;
 
@@ -236,7 +236,7 @@ public static class ClaimRaster
             var claimedClass = claim.Piece.Kind switch
             {
                 PieceKinds.Fluid => Fluid,
-                PieceKinds.Stroke => Route,
+                PieceKinds.Path => Route,
                 PieceKinds.Tree => Tree,
                 PieceKinds.Boulder => Boulder,
                 PieceKinds.Flora => Flora,

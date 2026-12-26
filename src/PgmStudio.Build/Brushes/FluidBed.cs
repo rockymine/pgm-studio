@@ -4,9 +4,7 @@ using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Brushes;
 
-/// <summary>How a channel is banked and how its bed is cut. Every form is the same swept-disc band the path
-/// stroke fills, with a different width and depth law — which is the argument for one type rather than three
-/// carve passes.</summary>
+/// <summary>How a channel is banked and how its bed is cut, a band with its own width and depth.</summary>
 public enum ChannelForm
 {
     /// <summary>A clean, uniform width the whole way, deepest on the centerline — a dug canal.</summary>
@@ -23,17 +21,7 @@ public enum ChannelForm
 /// deepest on the centerline, one block at the shore.</summary>
 public readonly record struct BedCell(int X, int Z, int Depth);
 
-/// <summary>
-/// The bed a drawn channel cuts. A fluid cannot drape on a slope the way gravel can — water laid on the
-/// surface reads as blue paint — so a channel is not a finish over the ground but a shape taken <em>out</em> of it: a
-/// carved bed under a level fill. This is the pure side of that, the same distance field a
-/// <see cref="StrokeFill"/> is (a swept disc of a line), yielding a depth per cell rather than a paving block.
-///
-/// <para>The depth law is a parabolic U — deepest on the centerline, rising to a single block at the band's
-/// edge — so the fill sits in a bowl rather than a trench with vertical walls. The world-writing side (the
-/// dressing pass) turns a depth into a carve-and-fill against the surface it actually crosses; here there is
-/// no world, only the profile.</para>
-/// </summary>
+/// <summary>The bed a drawn channel cuts: a depth for each cell, deepest on the line and one block at the edge.</summary>
 public static class FluidBed
 {
     // The channel constants the bed and beach are cut to, stated once here because the width and shore laws

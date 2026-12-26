@@ -36,7 +36,7 @@ public static class DebugTones
 
     private static readonly Dictionary<string, (string Label, string Color)> Families = new()
     {
-        [PieceKinds.Stroke] = ("path", "#a8713f"),
+        [PieceKinds.Path] = ("path", "#a8713f"),
         [PieceKinds.Flora] = ("flora", "#5fbf4a"),
         [PieceKinds.Tree] = ("tree", "#1f6b35"),
         [PieceKinds.Boulder] = ("boulder", "#8d8f98"),

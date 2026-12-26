@@ -36,7 +36,7 @@ public static class Ways
     {
         var lines = space.Once($"{nameof(ToLine)} {part}", () => (IReadOnlyList<Column>)
         [
-            .. space.Record.PiecesLaying(part).SelectMany(laid => laid.Shape!.Centreline()).Select(cell => (Column)cell).Distinct(),
+            .. space.Record.PiecesLaying(part).SelectMany(laid => laid.Shape?.Centreline() ?? []).Select(cell => (Column)cell).Distinct(),
         ]);
         return lines.Count == 0 || Extent.Box(space.Record, piece) is not { } box ? null
             : lines.Min(cell => ShapeRelation.Of(ColumnRect.FromSize(cell.X, cell.Z, 1, 1), box.Footprint).Reach);

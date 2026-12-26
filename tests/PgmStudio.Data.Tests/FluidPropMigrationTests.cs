@@ -35,7 +35,7 @@ public sealed class FluidPropMigrationTests
                     new DataParameter("map", mapId), new DataParameter("data", Encoding.UTF8.GetBytes(layout)));
             }
 
-            SchemaMigrator.MigrateUp(TestDb.ConnectionString);
+            SchemaMigrator.MigrateUp(TestDb.ConnectionString, 50);
             var props = Props(mapId);
             await Assert.That(props.Select(Kind)).IsEquivalentTo(["fluid", "fluid", "stroke"]);
             await Assert.That(props[1]!["fluid"]!.GetValue<string>()).IsEqualTo("lava");

@@ -12,7 +12,7 @@ public static class PropKindNames
     /// <summary>Every kind, in the order the Placed list shows them.</summary>
     public static readonly IReadOnlyList<(string Kind, Names Names)> All =
     [
-        (PieceKinds.Stroke, new("spline", "Stroke", "Paths and paint", "Drag along the canvas to lay this.")),
+        (PieceKinds.Paint, new("spline", "Painted path", "Paths and paint", "Drag along the canvas to paint this.")),
         (PieceKinds.Fluid, new("waves", "Fluid", "Channels", "Drag along the canvas to dig this.")),
         (PieceKinds.House, new("home", "Building", "Buildings", "Drag a rectangle on the canvas for its footprint.")),
         (PieceKinds.Tree, new("trees", "Tree", "Trees", "The next click on the canvas places this.")),

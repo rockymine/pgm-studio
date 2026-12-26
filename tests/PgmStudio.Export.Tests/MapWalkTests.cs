@@ -128,8 +128,8 @@ public sealed class MapWalkTests
          "groups":[]} }],
          "dressing":{"props":[{"kind":"house","id":"h","wings":[{"corners":[[10,-30],[20,-20]]}]},
            {"kind":"boulder","id":"b","x":0,"z":31,"form":"round","size":5,"seed":3},
-           {"kind":"tree","id":"t","x":45,"z":20,"species":"oak","height":9,"seed":4},
-           {"kind":"stroke","id":"s","points":[[10,10],[30,10]],"radius":2}]}}
+           {"kind":"tree","id":"t","x":45,"z":20,"species":"oak","height":9,"seed":4}]},
+         "paint":[{"id":"s","label":"path","outline":{"type":"polyline","vertices":[[10,10],[30,10]],"radius":2},"material":{"kind":"solid","id":13}}]}
         """;
 
     [Test]

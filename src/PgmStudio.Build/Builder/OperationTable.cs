@@ -47,7 +47,7 @@ public static class OperationTable
         Copied<StackedWater>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         Copied<FluidProp>(PieceKinds.Fluid, BuildStages.Fluids, BuildOperations.Lay, FluidOperations.Fluid),
         new(PieceKinds.Paint, BuildStages.Fluids, BuildOperations.Paint, typeof(PaintRules), PaintOperations.Rules),
-        Covering<StrokeProp>(PieceKinds.Stroke, StrokeOverlay.Of),
+        new(PieceKinds.Path, BuildStages.Fluids, BuildOperations.Paint, typeof(PaintRules), PaintOperations.Rules),
         Together<HouseProp>(PieceKinds.House, BuildStages.Populate, BuildOperations.Place, HouseOperations.House),
         Seated<ChestProp>(PieceKinds.Chest),
         Seated<BoulderProp>(PieceKinds.Boulder),

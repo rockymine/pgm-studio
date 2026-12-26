@@ -38,8 +38,9 @@ public sealed class WireJsonTests
           "mapTheme":"heath",
           "biome":{"kind":"solid","id":4},
           "roomStyles":{"wool":{},"spawn":{}},
+          "paint":[{"id":"road","label":"path","material":{"kind":"solid","id":13},
+                    "outline":{"type":"polyline","vertices":[[-20,-20],[-10,-20]],"radius":1.5}}],
           "dressing":{"props":[
-            {"id":"road","kind":"stroke","seed":1,"points":[[-20,-20],[-10,-20]],"radius":1.5,"style":"rough"},
             {"id":"beck","kind":"fluid","seed":2,"shape":"channel","form":"natural","fluid":"water",
              "points":[[-25,10],[25,12]],"radius":2,"depth":1},
             {"id":"bothy","kind":"house","seed":3,"front":"east","style":"croft",

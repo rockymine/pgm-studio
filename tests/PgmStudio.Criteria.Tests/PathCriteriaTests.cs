@@ -10,8 +10,8 @@ namespace PgmStudio.Criteria.Tests;
 
 public sealed class PathCriteriaTests
 {
-    private static readonly PieceId Level = new(PieceKinds.Stroke, "level", 0);
-    private static readonly PieceId Hillside = new(PieceKinds.Stroke, "hillside", 0);
+    private static readonly PieceId Level = new(PieceKinds.Path, "level", 0);
+    private static readonly PieceId Hillside = new(PieceKinds.Path, "hillside", 0);
 
     [Test]
     public async Task A_path_along_a_hillside_tilts_and_one_stepping_down_a_ledge_is_not_walked()
@@ -19,7 +19,7 @@ public sealed class PathCriteriaTests
         var record = new WorldProvenance();
         for (var z = -6; z <= 6; z++) record.LayRect(0, z, 19, z, 0, 9 + Math.Max(0, z) * 2);
         record.LayRect(0, -6, 9, -6, 10, 11);
-        record.Stroke(Level, [(0, -6), (19, -6)]);
+        record.Path(Level, [(0, -6), (19, -6)]);
         record.Lay(Enumerable.Range(0, 10).Select(x => new Column(x, -6)), 12, 12, Level, StampParts.Paving);
         record.Lay(Enumerable.Range(10, 10).Select(x => new Column(x, -6)), 10, 10, Level, StampParts.Paving);
         record.Road(Hillside, [.. Enumerable.Range(0, 20).Select(x => (x, 0))], 10);
@@ -41,7 +41,7 @@ public sealed class PathCriteriaTests
         var record = new WorldProvenance();
         record.LayRect(0, 0, 4, 0, 0, 9);
         record.LayRect(5, 0, 5, 0, 0, 7);
-        record.Stroke(Level, [(0, 0), (5, 0)]);
+        record.Path(Level, [(0, 0), (5, 0)]);
         record.Lay(Enumerable.Range(0, 5).Select(x => new Column(x, 0)), 9, 9, Level, StampParts.Paving);
         var world = new VoxelWorld();
         if (walled) for (var y = 8; y < 14; y++) world.SetBlock(5, y, 0, 1);
@@ -59,7 +59,7 @@ public sealed class PathCriteriaTests
         record.LayRect(0, 0, 4, 0, 0, 9);
         record.LayRect(5, 0, 7, 0, 0, 12);
         record.LayRect(8, 0, 9, 0, 0, 15);
-        record.Stroke(Level, [(0, 0), (9, 0)]);
+        record.Path(Level, [(0, 0), (9, 0)]);
         record.Lay(Enumerable.Range(0, 5).Select(x => new Column(x, 0)), 9, 9, Level, StampParts.Paving);
         var surface = Enumerable.Range(0, 10).ToDictionary(x => new Column(x, 0), x => x < 5 ? 10 : x < 8 ? 13 : 16);
 
@@ -79,7 +79,7 @@ public sealed class PathCriteriaTests
         foreach (var block in stated) world.SetBlock(block.X, 9, block.Z, Blocks.Gravel);
         var bottom = first ? 9 : 10;
         if (first) record.LayRect(14, 8, 16, 7 + rows, bottom, 9 + high, piece);
-        record.Stroke(Level, [(0, 10), (29, 10)]);
+        record.Path(Level, [(0, 10), (29, 10)]);
         record.Lay(stated.Select(block => new Column(block.X, block.Z)).Where(cell => !first || cell.X is < 14 or > 16 || cell.Z > 7 + rows), 9, 9, Level, StampParts.Paving);
         if (!first) record.LayRect(14, 8, 16, 7 + rows, bottom, 9 + high, piece);
         for (var x = 14; x <= 16; x++)
@@ -117,7 +117,7 @@ public sealed class PathCriteriaTests
         var works = new PieceId(PieceKinds.Object, "works", 0);
         record.LayRect(0, 0, 29, 29, 0, 9);
         record.LayRect(0, 0, 29, 29, 9, 12, works);
-        record.Stroke(Level, [(0, 10), (29, 10)]);
+        record.Path(Level, [(0, 10), (29, 10)]);
         foreach (var cell in ColumnRect.FromLast(0, 0, 29, 29).Cells())
             for (var y = 9; y <= 12; y++) world.SetBlock(cell.X, y, cell.Z, 1);
         LaidBlock[] stated = [.. Enumerable.Range(0, 30).Select(x => new LaidBlock(x, 9, 10, Blocks.Gravel, 0))];
@@ -137,7 +137,7 @@ public sealed class PathCriteriaTests
         record.LayRect(0, 0, 29, 29, 0, 9);
         LaidBlock[] stated = [.. ColumnRect.FromLast(0, 8, 29, 12).Cells().Select(cell => new LaidBlock(cell.X, 9, cell.Z, Blocks.Gravel, 0))];
         foreach (var block in stated) world.SetBlock(block.X, 9, block.Z, Blocks.Gravel);
-        record.Stroke(Level, [(0, 10), (29, 10)]);
+        record.Path(Level, [(0, 10), (29, 10)]);
         record.Lay(stated.Select(block => new Column(block.X, block.Z)), 9, 9, Level, StampParts.Paving);
         var walls = ColumnRect.FromLast(from, 4, to, 16).Cells().Where(cell => (cell.X == from || cell.X == to || cell.Z is 4 or 16) && cell.Z != 10)
             .ToList();
@@ -154,10 +154,10 @@ public sealed class PathCriteriaTests
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task A_stroke_inside_a_house_fails_whichever_was_laid_first_and_one_at_its_edge_passes(bool houseFirst)
+    public async Task A_path_inside_a_house_fails_whichever_was_laid_first_and_one_at_its_edge_passes(bool houseFirst)
     {
-        var inside = new PieceId(PieceKinds.Stroke, "inside", 0);
-        var edge = new PieceId(PieceKinds.Stroke, "edge", 0);
+        var inside = new PieceId(PieceKinds.Path, "inside", 0);
+        var edge = new PieceId(PieceKinds.Path, "edge", 0);
         var house = new PieceId(PieceKinds.House, "mill", 0);
         var record = new WorldProvenance();
         record.LayRect(0, 0, 29, 29, 0, 9);
@@ -166,7 +166,7 @@ public sealed class PathCriteriaTests
         record.Lay([(9, 14), (10, 14), (11, 14), (15, 14)], 9, 9, edge, StampParts.Paving);
         if (!houseFirst) record.LayRect(10, 10, 14, 14, 10, 14, house);
 
-        var faults = Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings);
+        var faults = Failing.Of(new Space(record), PathCriteria.PathOutsideBuildings);
 
         await Assert.That(faults.Select(fault => (fault.Subject.ToString(), $"{fault.Against}"))).IsEquivalentTo([(inside.ToString(), house.ToString())]);
         await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (11, 9, 12), (12, 9, 12) });
@@ -179,7 +179,7 @@ public sealed class PathCriteriaTests
     [Arguments(29, true, 0)]
     public async Task Water_in_the_way_of_a_road_is_named_with_what_the_road_would_take_away_unless_a_bridge_stands_over_it(int reach, bool bridged, int kept)
     {
-        var (road, stream) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Fluid, "stream", 0));
+        var (road, stream) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Fluid, "stream", 0));
         var (record, world) = (new WorldProvenance(), new VoxelWorld());
         record.LayRect(0, 0, 29, 29, 0, 9);
         Column[] wet = [.. Columns.Of(ColumnRect.FromLast(10, 7, 16, 20))], banks = [.. Enumerable.Range(7, 14).SelectMany(z => new Column[] { (9, z), (17, z) })];
@@ -204,7 +204,7 @@ public sealed class PathCriteriaTests
     [Test]
     public async Task A_floor_that_keeps_blocks_of_a_road_is_reported_and_one_taken_later_is_not()
     {
-        var (road, room, later) = (new PieceId(PieceKinds.Stroke, "road", 0), new PieceId(PieceKinds.Spawn, "red", 0), new PieceId(PieceKinds.House, "mill", 0));
+        var (road, room, later) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Spawn, "red", 0), new PieceId(PieceKinds.House, "mill", 0));
         var (record, world) = (new WorldProvenance(), new VoxelWorld());
         record.LayRect(0, 0, 29, 29, 0, 9);
         record.LayRect(10, 8, 14, 12, 9, 9, room);
@@ -221,13 +221,13 @@ public sealed class PathCriteriaTests
     }
 
     [Test]
-    public async Task A_stroke_inside_a_spawn_room_is_not_inside_a_building()
+    public async Task A_path_inside_a_spawn_room_is_not_inside_a_building()
     {
         var record = new WorldProvenance();
         record.LayRect(0, 0, 29, 29, 0, 9);
         record.LayRect(10, 10, 14, 14, 10, 14, new PieceId(PieceKinds.Spawn, "red", 0));
-        record.Lay([(11, 12), (12, 12)], 9, 9, new PieceId(PieceKinds.Stroke, "inside", 0), StampParts.Paving);
+        record.Lay([(11, 12), (12, 12)], 9, 9, new PieceId(PieceKinds.Path, "inside", 0), StampParts.Paving);
 
-        await Assert.That(Failing.Of(new Space(record), PathCriteria.StrokeOutsideBuildings)).IsEmpty();
+        await Assert.That(Failing.Of(new Space(record), PathCriteria.PathOutsideBuildings)).IsEmpty();
     }
 }

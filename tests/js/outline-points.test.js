@@ -65,15 +65,15 @@ test("a modifier's outline: a still press picks a point, delete takes it out, an
 test("a dressing route: a point goes in at an edge's middle, is picked, and comes out while two stay", () => {
   const doc = new DressingDoc();
   const tools = new DressingController(doc, null, null, {});
-  doc.add({ kind: "stroke", points: [[0, 0], [20, 0]] });
-  const id = doc.props[0].id;
+  doc.add({ kind: "paint", outline: { type: "polyline", vertices: [[0, 0], [20, 0]], radius: 2 } });
+  const id = doc.paint[0].id;
   tools.select(id);
   assert.ok(tools.insertPoint(0));
   tools.onHandleUp();
-  assert.deepEqual(doc.byId(id).points, [[0, 0], [10, 0], [20, 0]]);
+  assert.deepEqual(doc.byId(id).outline.vertices, [[0, 0], [10, 0], [20, 0]]);
   assert.equal(tools.selectedPoint, 1, "the point a press adds is the one picked");
   assert.ok(tools.deleteSelectedPoint());
-  assert.deepEqual(doc.byId(id).points, [[0, 0], [20, 0]]);
+  assert.deepEqual(doc.byId(id).outline.vertices, [[0, 0], [20, 0]]);
   tools.beginPointDrag(id, 0);
   tools.onHandleUp();
   assert.equal(tools.selectedPoint, 0);
@@ -104,8 +104,8 @@ test("an approach wall: a corner goes in at a leg's middle, a still press picks 
   assert.equal(edited.length, 3);
 });
 
-test("a stroke and a channel are routes, and a ground cover, a pool and a basin are rings with an edge to close", () => {
-  assert.ok(isRoute("stroke") && isRoute({ kind: "fluid" }) && isRoute({ kind: "fluid", shape: "channel" }));
+test("a painted line and a channel are routes, and a ground cover, a pool and a basin are rings with an edge to close", () => {
+  assert.ok(isRoute("paint") && !isRoute({ kind: "paint", outline: { type: "polygon", vertices: [] } }) && isRoute({ kind: "fluid" }) && isRoute({ kind: "fluid", shape: "channel" }));
   assert.ok(!isRoute({ kind: "fluid", shape: "pool" }) && !isRoute({ kind: "fluid", shape: "basin" }) && !isRoute("flora"));
   const doc = new DressingDoc();
   const tools = new DressingController(doc, null, null, {});

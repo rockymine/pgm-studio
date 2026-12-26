@@ -59,11 +59,11 @@ public sealed class DressingSite
     public GroundClaims.LayerClaims Claims(PlacedProp prop) => claims.On(prop.Layer);
 
     /// <summary>Counts the columns an overlay covered, and keeps those of a road.</summary>
-    public void Cover(Piece piece, IReadOnlyList<Column> covered, string? part)
+    public void Cover(Piece piece, IReadOnlyList<Column> covered)
     {
         if (covered.Count > 0) Raise(piece, listed: false);
         Count(piece.Id.Kind, covered.Count);
-        if (part == StampParts.Paving && covered.Count > 0) Roads.Add((piece.Id.Unit, covered));
+        if (piece.Id.Kind == PieceKinds.Path && covered.Count > 0) Roads.Add((piece.Id.Unit, covered));
     }
 
     /// <summary>Notes that <paramref name="piece"/> stands, and lists it in the log where it is <paramref name="listed"/>.</summary>
@@ -78,7 +78,7 @@ public sealed class DressingSite
 
     /// <summary>What was placed and what was said of it.</summary>
     public DressingPlacement Placement => new(
-        Plants: Of(PieceKinds.Flora), Boulders: Of(PieceKinds.Boulder), Trees: Of(PieceKinds.Tree), PathCells: Of(PieceKinds.Stroke),
+        Plants: Of(PieceKinds.Flora), Boulders: Of(PieceKinds.Boulder), Trees: Of(PieceKinds.Tree), PathCells: Of(PieceKinds.Path),
         FluidCells: Of(PieceKinds.Fluid), Houses: Of(PieceKinds.House), Chests: Of(PieceKinds.Chest), Clouds: Of(PieceKinds.Cloud),
         Objects: Of(PieceKinds.Object),
         Owners: Held([.. owners.Distinct()]), Declined: Held(Answers), Builders: Held(TreeBuilders), Makers: Held(ObjectBuilders),

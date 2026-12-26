@@ -423,6 +423,10 @@ export class SketchCanvas extends CanvasBase {
     this.#paintWorld();
   }
   setDressing(stored) { this.#dressingDoc = DressingDoc.from(stored); this.#dressing?.setDoc(this.#dressingDoc); this.#paintWorld(); }
+  /** The paint rules, whose drawn outlines are picked and reshaped like a prop. */
+  setPaint(rules)     { this.#dressingDoc.setPaint(rules);
+    if (this.#dressing?.selectedId && !this.#dressingDoc.byId(this.#dressing.selectedId)) this.#dressing.select(null);
+    this.#dressing?.refreshHandles(); this.#paintWorld(); }
   get dressing()      { return this.#dressingDoc; }
   get dressingTools() { return this.#dressing; }
 
@@ -1153,8 +1157,8 @@ export class SketchCanvas extends CanvasBase {
   #paintDressing(painter) {
     if (!this.#dressingOn) return;
     const axes = orbitAxes(this.#mode);
-    const shown = this.#hiddenLayers.size === 0 ? this.#dressingDoc.props
-      : this.#dressingDoc.props.filter(prop => !this.#hiddenLayers.has(prop.layer));
+    const shown = this.#hiddenLayers.size === 0 ? this.#dressingDoc.pieces
+      : this.#dressingDoc.pieces.filter(prop => !this.#hiddenLayers.has(prop.layer));
     paintDressing(painter, shown, {
       selectedId: this.#dressing?.selectedId ?? null,
       selectedWing: this.#dressing?.selectedWing ?? 0,

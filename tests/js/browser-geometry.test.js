@@ -123,7 +123,6 @@ const answers = {
   },
   stroke: {
     strokeCenterline: ({ points }) => stroke.strokeCenterline(points),
-    strokePath: (ask) => stroke.strokePath(ask),
     strokeRing: (ask) => open(stroke.strokeRing(ask)),
     valueNoise: ({ at }) => at.map(([x, z, seed, scale]) => stroke.valueNoise(x, z, seed, scale)),
   },
@@ -173,7 +172,7 @@ const unasked = {
     ringCentroid: "C# takes no mean of corners", withVertices: "C# changes no outline's points",
   },
   slope: { surfacePlane: "the browser alone turns a slope into heights", surfaceHeights: "the browser alone turns a slope into heights" },
-  stroke: { SMOOTH_SAMPLES: "asked with strokeCenterline", DEFAULT_WANDER_LENGTH: "asked with strokePath", MAX_WANDER: "asked with strokePath" },
+  stroke: { SMOOTH_SAMPLES: "asked with strokeCenterline" },
   symmetry: { orbitAxes: "asked with applySymmetry" },
   turn: {
     radians: "held in turn.test.js", angleAbout: "held in turn.test.js", turnBetween: "held in turn.test.js",

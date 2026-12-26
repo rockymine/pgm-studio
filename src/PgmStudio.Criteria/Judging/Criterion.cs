@@ -76,7 +76,7 @@ public sealed record Judgement(
 {
     /// <summary>The unit of the prop judged where the criterion cites an older rule, or null.</summary>
     public string? Prop =>
-        Criterion.Alias is not null && Subject.Piece is { } piece && Array.IndexOf(PieceKinds.Props, Subject.Word) >= 0 ? piece.Unit : null;
+        Criterion.Alias is not null && Subject.Piece is { } piece && (Subject.Word == PieceKinds.Path || Array.IndexOf(PieceKinds.Props, Subject.Word) >= 0) ? piece.Unit : null;
 
     /// <summary>The id a finding of it names.</summary>
     public string Named => Prop ?? Subject.ToString();

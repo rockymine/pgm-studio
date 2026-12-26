@@ -114,8 +114,8 @@ its `addShapes` a `SketchShape` with a `ShapeJoin` beside it, a region's extent 
 `SchemaCompletenessTests` names each one and holds every other field to publishing a shape.
 
 **And what a route answers is what its schema says.** The document is generated with the options the
-endpoints write with (`WireJson`), so a closed set listed as words crosses as words: a stroke's `style` is
-`"solid"`, never `0`. A record publishes no `additionalProperties: false`, because the studio complains about
+endpoints write with (`WireJson`), so a closed set listed as words crosses as words: a fluid's `form` is
+`"stream"`, never `0`. A record publishes no `additionalProperties: false`, because the studio complains about
 a field it does not read rather than refusing it, an answer may carry `warnings` beside its record, and a
 polymorphic leaf is `allOf` its base and its own fields — under each of which a closed object refuses what the
 studio accepts. A list of words publishes them on its items, and a field a record computes rather than stores,

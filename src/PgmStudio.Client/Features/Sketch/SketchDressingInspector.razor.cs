@@ -10,20 +10,7 @@ using PgmStudio.Client.Features.Library;
 
 namespace PgmStudio.Client.Features.Sketch;
 
-/// <summary>
-/// The Dressing phase's inspector: the knobs of the thing under the cursor, and a picture of what they make.
-///
-/// <para>There is no separate step where dressing is defined. A tree is a decision about a spot on the map, so
-/// it is placed on the map and configured where it stands — the same way a spawn or an iron cube is placed in
-/// the plan. What this shows therefore follows the canvas: the selected prop's own knobs when one is selected,
-/// and the active tool's <em>starting</em> knobs when none is, so the next thing placed can be aimed before it
-/// is placed rather than corrected after.</para>
-///
-/// <para>Every picker is drawn by the pass itself (<c>/api/terrain/stroke-styles</c>, <c>/boulder-forms</c>,
-/// <c>/species</c>) rather than described in words or icons. A path's six styles differ in ways no label
-/// captures — where the gaps fall, how the edge wanders — and a picker that could offer a look the export does
-/// not produce is worse than no picker.</para>
-/// </summary>
+/// <summary>The settings of the picked prop, or of the next one the tool in hand places.</summary>
 public partial class SketchDressingInspector
 {
     [Parameter] public IJSObjectReference? Handle { get; set; }
@@ -57,7 +44,6 @@ public partial class SketchDressingInspector
     private bool previewing;
     /// <summary>The fields a slider has moved and not yet pushed; its release pushes them as one patch.</summary>
     private readonly HashSet<string> drafted = [];
-    private IReadOnlyList<PropOptionDto> strokeStyles = [];
     private IReadOnlyList<PropOptionDto> fluidForms = [];
     private IReadOnlyList<PropOptionDto> boulderForms = [];
     private IReadOnlyList<PropOptionDto> species = [];
@@ -147,10 +133,9 @@ public partial class SketchDressingInspector
     {
         // The block picker's offered list is the export's own palette, so a path and a rock cannot be paved
         // with something the painter has no colour for.
-        if (blocks.Count == 0 && kind is PieceKinds.Stroke or PieceKinds.Boulder or PieceKinds.Fluid) blocks = await Library.BlocksAsync();
-        if (styles.Count == 0 && kind is PieceKinds.Stroke or PieceKinds.Boulder or PieceKinds.Fluid) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
+        if (blocks.Count == 0 && kind is PieceKinds.Boulder or PieceKinds.Fluid) blocks = await Library.BlocksAsync();
+        if (styles.Count == 0 && kind is PieceKinds.Boulder or PieceKinds.Fluid) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         if (!editingSelection && prop is null) await LoadToolSettings();
-        if (kind == PieceKinds.Stroke && strokeStyles.Count == 0) strokeStyles = await Library.StrokeStylesAsync(Spec(PropFields.Pave));
         if (kind == PieceKinds.Fluid && fluidForms.Count == 0) fluidForms = await Library.FluidFormsAsync();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
         if (kind == PieceKinds.House && shells.Count == 0) shells = await Library.ListAsync<RoomStyleSummary>(LibraryKinds.Houses);
@@ -313,12 +298,11 @@ public partial class SketchDressingInspector
     {
         if (MaterialOf(fill) is not { } material) return;
         await Set(field, material);
-        if (field == PropFields.Pave) strokeStyles = await Library.StrokeStylesAsync(Spec(field));
     }
 
     private Task FillBank(SlotFill fill) => Set(PropFields.Bank, MaterialOf(fill));
 
-    private bool SeedMatters => kind is PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora or PieceKinds.Boulder
+    private bool SeedMatters => kind is PieceKinds.Fluid or PieceKinds.Flora or PieceKinds.Boulder
         || (kind == PieceKinds.Tree && IsGeneratedTree);
 
     /// <summary>The four sides a building's door or a chest's front may face, in the wire words <c>Side</c>
@@ -361,7 +345,7 @@ public partial class SketchDressingInspector
     /// that, so a change made while one is out is asked when it lands — only the newest, never every step.</summary>
     private async Task RefreshPreview()
     {
-        if (prop is null || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
+        if (prop is null || kind == PieceKinds.Paint || Undrawn) { refusal = null; refused = []; previewedFor = ""; return; }
         // The prop plus the recipes it names: the preview reads a registry of one off the prop itself, which
         // is how a placement is drawn without the document it belongs to.
         var asked = (JsonObject)prop.DeepClone();
@@ -604,22 +588,8 @@ public static class PropFields
     public const string Radius = "radius";
     /// <summary>Which wall a building's door is cut through — <c>null</c> lets it pick a long side.</summary>
     public const string Front = "front";
-    /// <summary>A path's band style, and a building's whole shell. One wire name, two prop kinds: the field is
-    /// named once here because it is one field name, whatever the prop it sits on means by it.</summary>
+    /// <summary>The recipe a placement names.</summary>
     public const string Style = "style";
-    public const string Coverage = "coverage";
-
-    /// <summary>How far a path strays either side of the line through its points, in blocks. Nought runs as
-    /// drawn.</summary>
-    public const string Wander = "wander";
-    /// <summary>How many blocks of path one bend of a wandering path takes.</summary>
-    public const string WanderLength = "wanderLength";
-
-    /// <summary>Whether a stroke is a way through rather than paint. It is what a tree's and a boulder's
-    /// standoff is measured to, and the style says nothing about it.</summary>
-    public const string ClaimsGround = "claimsGround";
-    /// <summary>What a path is paved with — a full terrain material, not a block list.</summary>
-    public const string Pave = "pave";
     public const string Depth = "depth";
     public const string Edge = "edge";
     public const string Shore = "shore";
@@ -646,10 +616,8 @@ public static class PropFields
     public const string Layer = "layer";
 
     /// <summary>The values a fresh prop starts at, for the reads that need a fallback.</summary>
-    public const string SolidStyle = "solid";
     public const string RoundForm = "round";
     public const string OakSpecies = "oak";
-    public const string WornStyle = "worn";
     public const string CanalForm = "canal";
 }
 
@@ -683,7 +651,7 @@ public static class SpecFields
 /// inspector and the controller all have to agree on them.</summary>
 public static class DressingTools
 {
-    public const string Stroke = "dress:stroke";
+    public const string Paint = "dress:paint";
     public const string Fluid = "dress:fluid";
     public const string Flora = "dress:flora";
     public const string House = "dress:house";
@@ -695,7 +663,7 @@ public static class DressingTools
     /// (<see cref="PropKindNames"/>), so the dock and the Placed list cannot name one kind two ways.</summary>
     public static readonly (string Tool, string Kind)[] All =
     [
-        (Stroke, PieceKinds.Stroke),
+        (Paint, PieceKinds.Paint),
         (Fluid, PieceKinds.Fluid),
         (Flora, PieceKinds.Flora),
         (House, PieceKinds.House),

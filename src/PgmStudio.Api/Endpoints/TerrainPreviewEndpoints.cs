@@ -257,11 +257,7 @@ public sealed class PropPreviewEndpoint : Endpoint<PropPreviewRequest, DressingP
     }
 }
 
-/// <summary>The three pickers a prop inspector offers, each drawn by the pass rather than described: GET
-/// /api/terrain/stroke-styles, /api/terrain/boulder-forms, /api/terrain/species. Every card is the real
-/// algorithm at card size, so a picker can never offer a look the export does not produce.
-/// <para>Each takes the theme as a query parameter for the same reason the preview takes it in its body — a
-/// gravel path on grass and the same path on sand are different pictures.</para></summary>
+/// <summary>The options of a fluid, a boulder and a tree, each drawn by the pass that builds it.</summary>
 internal static class PropOptionEndpoints
 {
     public static TerrainTheme ThemeOf(string? json)
@@ -275,27 +271,6 @@ internal static class PropOptionEndpoints
         if (string.IsNullOrWhiteSpace(json)) return fallback;
         try { return TerrainThemeJson.DeserializeMaterial(json); }
         catch (JsonException) { return fallback; }
-    }
-}
-
-/// <summary>GET /api/terrain/stroke-styles — the five ways a stroke paves the ground it crosses, each drawn.</summary>
-[Operation(Area.Library, "Draw the ways a stroke paves the ground")]
-public sealed class StrokeStyleCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
-{
-    public override void Configure()
-    {
-        Get("/terrain/stroke-styles");
-        Description(b => b.Reads(new QueryWord("pave", "The material the stroke paves with, as material JSON, so each "
-            + "card is drawn in the author's own. Absent, or one that will not read, draws gravel.")));
-    }
-
-    public override Task HandleAsync(CancellationToken ct)
-    {
-        var pave = PropOptionEndpoints.MaterialOf(
-            Query<string>("pave", isRequired: false), new SolidMaterial(Blocks.Gravel));
-        var template = new StrokeProp { Radius = 3, Seed = 5, Pave = pave };
-        // A seeded finish, not the bare stone default: a prop card needs legible ground to read the prop against.
-        return Send.OkAsync([.. DressingPreview.StrokeStyleCards(template, SeedFolder.Meadow)], ct);
     }
 }
 

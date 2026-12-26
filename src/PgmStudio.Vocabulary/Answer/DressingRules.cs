@@ -1,6 +1,6 @@
 namespace PgmStudio.Vocabulary;
 
-/// <summary>The rule ids a placed prop, a fluid and a stroke are held to.</summary>
+/// <summary>The rule ids a placed prop, a fluid and a path are held to.</summary>
 public static class DressingRules
 {
     /// <summary>A tree or an object stands less than 3 blocks from a road.</summary>

@@ -123,7 +123,7 @@ public sealed class WayCriteriaTests
     [Arguments(PieceKinds.Boulder, WayGround.UsedBeside)]
     [Arguments(PieceKinds.House, WayGround.UsedBeside)]
     [Arguments(PieceKinds.Object, WayGround.UsedBeside)]
-    [Arguments(PieceKinds.Stroke, 0)]
+    [Arguments(PieceKinds.Path, 0)]
     [Arguments(PieceKinds.Fluid, -1)]
     public async Task Ground_under_a_path_and_near_what_stands_is_not_off_every_way(string kind, int reach)
     {

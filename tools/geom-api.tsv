@@ -353,9 +353,10 @@ Lattice.Between((doubleX,doubleZ),(doubleX,doubleZ),double)	O13	The lattice from
 Lattice.Steps(Columns)	O13	The steps that stand in a held column, the one along as x and the one across as z.	
 Lattice.ToMap(int,int)	O13	The map column a step stands in.	
 Lattice.Toward((doubleX,doubleZ),(doubleX,doubleZ))	O13	The lattice whose steps along run in a direction and whose steps across run a quarter turn from it.	
-LineEnds	O9	How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.	
+LineEnds	O9	How a line stops at its first and last point: cut square, rounded by a half circle, or cut square and narrow.	
 LineEnds.Round	O9		geom-manifest
 LineEnds.Square	O9		geom-manifest
+LineEnds.Tapered	O9	Cut square, 0.35 as wide at both ends as in the middle.	
 LinePlace	A7	A place on or beside a line, with the unit way the line runs there.	
 LinePlace.Ahead(double)	A7	The place blocks further the way the line runs, negative back along it.	
 LinePlace.AheadTo(IReadOnlyList<double>)	A7	How far ahead of it point lies the way the line runs, negative behind it.	

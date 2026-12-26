@@ -38,7 +38,7 @@ public sealed record TransectDto(IReadOnlyList<TransectStationDto> Stations, int
     int GreatestDifference, int Climbs, int Drops, int Falls, IReadOnlyList<string> Events,
     IReadOnlyList<TransectNeighbourDto> Beside);
 
-/// <summary>One station of a drawn stroke's centreline (<c>GET /api/map/{slug}/stroke</c>).</summary>
+/// <summary>One station of a path's centreline (<c>GET /api/map/{slug}/path</c>).</summary>
 /// <param name="X">The cell's x.</param>
 /// <param name="Z">The cell's z.</param>
 /// <param name="Ground">Where a player's feet are, one over the block, null over void.</param>
@@ -46,28 +46,26 @@ public sealed record TransectDto(IReadOnlyList<TransectStationDto> Stations, int
 /// <param name="Material">The block stood on, as <c>id:data name</c>, null over void.</param>
 /// <param name="Difference">The signed height difference from the station before, or null.</param>
 /// <param name="Word">Its word, as a transect's station says it.</param>
-public sealed record StrokeStationDto(
+public sealed record PathStationDto(
     int X, int Z, int? Ground, bool Paved, string? Material, int? Difference, string Word);
 
 /// <summary>One surface block a road is paved with.</summary>
 /// <param name="Material">The block, as <c>id:data name</c>.</param>
 /// <param name="Cells">How many of its paved stations carry it.</param>
-public sealed record StrokeRunDto(string Material, int Cells);
+public sealed record PathRunDto(string Material, int Cells);
 
-/// <summary>A stretch of a road the paving does not reach — ground kept clear, coverage the style left out,
-/// or the line running off the board.</summary>
+/// <summary>A stretch of a road the paving does not reach.</summary>
 /// <param name="FromX">Where the gap starts.</param>
 /// <param name="FromZ">Where the gap starts.</param>
 /// <param name="ToX">Where it ends.</param>
 /// <param name="ToZ">Where it ends.</param>
 /// <param name="Cells">How many stations long it is.</param>
-public sealed record StrokeGapDto(int FromX, int FromZ, int ToX, int ToZ, int Cells);
+public sealed record PathGapDto(int FromX, int FromZ, int ToX, int ToZ, int Cells);
 
-/// <summary>A drawn stroke walked down its centreline (<c>GET /api/map/{slug}/stroke?id=</c>).</summary>
-/// <param name="Id">The stroke's own id.</param>
+/// <summary>A path walked down its centreline (<c>GET /api/map/{slug}/path?id=</c>).</summary>
+/// <param name="Id">The id of the paint rule.</param>
 /// <param name="Image">Which orbit image was walked.</param>
 /// <param name="Images">How many the orbit has.</param>
-/// <param name="ClaimsGround">Whether the stroke holds the ground it paves.</param>
 /// <param name="Stations">Every block of the centreline, in order.</param>
 /// <param name="Paved">How many of them the paving reaches.</param>
 /// <param name="Up">Stations higher than the one before.</param>
@@ -77,10 +75,10 @@ public sealed record StrokeGapDto(int FromX, int FromZ, int ToX, int ToZ, int Ce
 /// <param name="Materials">What the road is paved with, most first.</param>
 /// <param name="MaterialRuns">Unbroken runs of one material in the paving.</param>
 /// <param name="Gaps">Where the paving does not reach.</param>
-public sealed record StrokeReadDto(
-    string Id, int Image, int Images, bool ClaimsGround, IReadOnlyList<StrokeStationDto> Stations, int Paved,
+public sealed record PathReadDto(
+    string Id, int Image, int Images, IReadOnlyList<PathStationDto> Stations, int Paved,
     int Up, int Down, int GreatestDifference, IReadOnlyList<string> Events,
-    IReadOnlyList<StrokeRunDto> Materials, int MaterialRuns, IReadOnlyList<StrokeGapDto> Gaps);
+    IReadOnlyList<PathRunDto> Materials, int MaterialRuns, IReadOnlyList<PathGapDto> Gaps);
 
 /// <summary>One step of a walked route that leaves a walk, or crosses a stated wall.</summary>
 /// <param name="X">The cell the step lands on, east to west.</param>

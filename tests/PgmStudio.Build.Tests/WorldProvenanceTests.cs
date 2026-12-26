@@ -65,7 +65,7 @@ public sealed class WorldProvenanceTests
     public async Task A_block_laid_over_belongs_only_to_its_last_writer_and_the_steps_keep_both()
     {
         var record = new WorldProvenance();
-        var path = new PieceId(PieceKinds.Stroke, "road", 0);
+        var path = new PieceId(PieceKinds.Object, "deck", 0);
         record.Lay(5, 5, 0, 9);
         record.Lay(5, 5, 9, 9, path);
 
@@ -78,11 +78,29 @@ public sealed class WorldProvenanceTests
     }
 
     [Test]
+    public async Task A_path_owns_no_block_and_holds_those_it_coloured_until_another_piece_takes_them()
+    {
+        var record = new WorldProvenance();
+        var (road, later, house) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Path, "later", 0), new PieceId(PieceKinds.House, "mill", 0));
+        record.LayRect(0, 0, 3, 0, 0, 9);
+        record.LayRect(0, 0, 3, 0, 9, 9, road, StampParts.Paving);
+        record.Paint([(1, 0)], 9, 9, "moss");
+        record.Lay(2, 0, 9, 9, later, StampParts.Paving);
+        record.Lay(3, 0, 9, 12, house);
+
+        await Assert.That(record.BlockAt(0, 9, 0)?.Piece).IsEqualTo(RecordFixtures.Ground);
+        await Assert.That(record.BlockAt(1, 9, 0)?.Coloured?.Piece.Kind).IsEqualTo(PieceKinds.Paint);
+        await Assert.That(record.BlocksOf(road).Keys).IsEquivalentTo(new Column[] { (0, 0), (1, 0), (2, 0) });
+        await Assert.That(record.BlocksOf(later).Keys).IsEquivalentTo(new Column[] { (2, 0) });
+        await Assert.That(record.StackAndPathsAt(0, 0).Select(held => held.Piece)).IsEquivalentTo(new[] { RecordFixtures.Ground, road }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task A_piece_laid_over_entirely_leaves_the_column()
     {
         var record = new WorldProvenance();
-        var second = new PieceId(PieceKinds.Stroke, "b", 0);
-        record.Lay(1, 1, 4, 4, new PieceId(PieceKinds.Stroke, "a", 0));
+        var second = new PieceId(PieceKinds.Object, "b", 0);
+        record.Lay(1, 1, 4, 4, new PieceId(PieceKinds.Object, "a", 0));
         record.Lay(1, 1, 4, 4, second);
 
         await Assert.That(record.StackAt(1, 1).Select(held => held.Piece)).IsEquivalentTo(new[] { second });

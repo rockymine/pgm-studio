@@ -274,8 +274,8 @@ public sealed class SketchGeometryEditTests
 
     private const string Dressed = """
         {"layers":[{"id":"ground","layout":{"shapes":[],"groups":[]}}],
+         "paint":[{"id":"road","outline":{"type":"polyline","vertices":[[0,0],[10,0]],"radius":3},"material":{"kind":"solid","id":13}}],
          "dressing":{"props":[
-           {"id":"road","kind":"stroke","points":[[0,0],[10,0]],"radius":3},
            {"id":"meadow","kind":"flora","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}},
            {"id":"oak","kind":"tree","at":[4,4]},
            {"id":"mere","kind":"fluid","shape":"pool","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]}}]}}
@@ -335,10 +335,10 @@ public sealed class SketchGeometryEditTests
     }
 
     [Test]
-    public async Task A_moved_route_point_moves_alone_and_the_prop_keeps_its_other_fields()
+    public async Task A_moved_route_point_moves_alone_and_the_rule_keeps_its_other_fields()
     {
         var moved = SketchGeometryEdit.MoveVertex(Dressed, "road", index: 1, x: 12, z: 6);
-        var road = Root(moved.Layout!)["dressing"]!["props"]!.AsArray().OfType<JsonObject>().First();
+        var road = Root(moved.Layout!)["paint"]![0]!["outline"]!;
 
         await Assert.That(PointsOf(moved.Layout!, "road")[0]).IsEquivalentTo(new double[] { 0, 0 });
         await Assert.That(PointsOf(moved.Layout!, "road")[1]).IsEquivalentTo(new double[] { 12, 6 });

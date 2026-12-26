@@ -74,10 +74,10 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
     public static CourseSet Others(WorldProvenance record, Column cell, IReadOnlyDictionary<Column, CourseSet> own) =>
         Extent.Held(record, cell.X, cell.Z).Except(own.GetValueOrDefault(cell));
 
-    /// <summary>Every piece the record holds a block of, of <paramref name="kind"/> or use where given, in id order.</summary>
+    /// <summary>Every piece that holds a block or is a path, of <paramref name="kind"/> or use where given, in id order.</summary>
     public static IReadOnlyList<PieceId> Pieces(WorldProvenance record, string? kind = null) =>
     [
-        .. record.Every.Select(entry => entry.Held.Piece).Distinct().Select(record.WholePieceOf).Distinct()
+        .. record.Every.Concat(record.EveryPath).Select(entry => entry.Held.Piece).Distinct().Select(record.WholePieceOf).Distinct()
             .Where(piece => kind is null || record.Is(piece, kind)).OrderBy(piece => piece.ToString()),
     ];
 
@@ -86,7 +86,7 @@ public readonly record struct Subject(SubjectKind Kind, string? Word = null, str
 
     /// <summary>Every column holding a block of a piece of <paramref name="kind"/> or use, or of a part named <paramref name="part"/>.</summary>
     public static IReadOnlySet<Column> Columns(WorldProvenance record, string kind, string? part = null) =>
-        record.Every.Where(entry => record.Is(record.WholePieceOf(entry.Held.Piece), kind) || (part is not null && StampParts.Within(entry.Held.Part, part)))
+        record.Every.Concat(record.EveryPath).Where(entry => record.Is(record.WholePieceOf(entry.Held.Piece), kind) || (part is not null && StampParts.Within(entry.Held.Part, part)))
             .Select(entry => entry.Cell).ToHashSet();
 
     /// <summary>Every column holding a block of a piece of one of <paramref name="kinds"/>.</summary>

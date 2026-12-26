@@ -47,7 +47,7 @@ public sealed class SpacingCriteriaTests
                 new DestroyableIntent { Owner = "blue", Stamp = Blue },
             ],
         };
-        if (path is not null) record.Road(new PieceId(PieceKinds.Stroke, "lane", 0), path, 0);
+        if (path is not null) record.Road(new PieceId(PieceKinds.Path, "lane", 0), path, 0);
         return new Space(record, world, ground, Standing: Standing.Stated(intent));
     }
 

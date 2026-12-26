@@ -1139,21 +1139,18 @@ internal sealed class TransectReadEndpoint(MapRepository repo, MapReader reader,
     }
 }
 
-/// <summary>GET /api/map/{slug}/stroke — a drawn stroke walked end to end, down its own centreline. A stroke
-/// marked <c>route: true</c> makes every other prop keep its distance and nothing read the stroke itself:
-/// <c>walk</c> answers the way a player would choose between two points, which is not the way the author
-/// drew. <c>id</c> names the stroke, <c>image</c> which of the symmetry orbit's roads to walk.</summary>
+/// <summary>GET /api/map/{slug}/path: a painted path walked down its own centreline.</summary>
 [Queued]
-[Operation(Area.World, "Walk a drawn stroke along its centreline")]
+[Operation(Area.World, "Walk a painted path along its centreline")]
 internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, MapArtifactStore artifacts)
-    : EndpointWithoutRequest<StrokeReadDto>
+    : EndpointWithoutRequest<PathReadDto>
 {
     public override void Configure()
     {
-        Get("/map/{slug}/stroke");
-        Summary(s => s.Summary = WorldReadCatalog.Sentence("stroke"));
+        Get("/map/{slug}/path");
+        Summary(s => s.Summary = WorldReadCatalog.Sentence("path"));
         Description(b => b.AlsoText().Refuses(404, 422).Reads(
-            new QueryWord("id", "Which stroke of the decoration document to walk, by its own id."),
+            new QueryWord("id", "Which path to walk, by the id of its paint rule."),
             new QueryWord("image", "Which image of the symmetry orbit, 0 for the one the author drew. Absent "
                 + "walks that one, and out of range clamps.", Min: 0)));
     }
@@ -1171,31 +1168,31 @@ internal sealed class RouteReadEndpoint(MapRepository repo, MapReader reader, Ma
         }
 
         var id = Query<string?>("id", isRequired: false) ?? "";
-        var walked = StrokeRead.Of(read.Built, id, Query<int?>("image", isRequired: false) ?? 0);
+        var walked = PathRead.Of(read.Built, id, Query<int?>("image", isRequired: false) ?? 0);
         if (walked is null)
         {
-            var drawn = StrokeRead.Ids(read.Built);
-            await Refusals.WriteAsync(HttpContext, 422, "no such stroke",
+            var drawn = PathRead.Ids(read.Built);
+            await Refusals.WriteAsync(HttpContext, 422, "no such path",
                 [new Vocabulary.Finding(RequestRules.NoSuchSubject,
                     drawn.Count == 0
-                        ? $"the request names stroke '{id}', which the layout does not have"
-                        : $"the request names stroke '{id}', which is not one of {string.Join(", ", drawn)}",
+                        ? $"the request names path '{id}', and no path of the layout is painted along a line"
+                        : $"the request names path '{id}', which is not one of {string.Join(", ", drawn)}",
                     Field: "id")], ct);
             return;
         }
 
         if (TextAnswer.Wanted(HttpContext))
         {
-            await TextAnswer.WriteAsync(HttpContext, StrokeRead.Render(walked), ct);
+            await TextAnswer.WriteAsync(HttpContext, PathRead.Render(walked), ct);
             return;
         }
 
-        await Send.OkAsync(new StrokeReadDto(walked.Id, walked.Image, walked.Images, walked.ClaimsGround,
-            [.. walked.Stations.Select(station => new StrokeStationDto(station.X, station.Z, station.Ground,
+        await Send.OkAsync(new PathReadDto(walked.Id, walked.Image, walked.Images,
+            [.. walked.Stations.Select(station => new PathStationDto(station.X, station.Z, station.Ground,
                 station.Paved, station.Material, station.Difference, station.Word))],
             walked.Paved, walked.Up, walked.Down, walked.GreatestDifference, walked.Events,
-            [.. walked.Materials.Select(run => new StrokeRunDto(run.Material, run.Cells))], walked.MaterialRuns,
-            [.. walked.Gaps.Select(gap => new StrokeGapDto(gap.FromX, gap.FromZ, gap.ToX, gap.ToZ, gap.Cells))]), ct);
+            [.. walked.Materials.Select(run => new PathRunDto(run.Material, run.Cells))], walked.MaterialRuns,
+            [.. walked.Gaps.Select(gap => new PathGapDto(gap.FromX, gap.FromZ, gap.ToX, gap.ToZ, gap.Cells))]), ct);
     }
 }
 

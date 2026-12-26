@@ -9,17 +9,15 @@ using PgmStudio.World;
 
 namespace PgmStudio.Build.Overlay;
 
-/// <summary>Lays everything that covers the ground: flora, snow and strokes.</summary>
+/// <summary>Lays everything that covers the ground: flora and snow.</summary>
 public static class OverlayOperations
 {
     /// <summary>Lays a cover on the site and tells the props what it covered.</summary>
     public static void Lay(BuildSite site, GroundCover cover)
     {
         var piece = cover.Piece;
-        if (piece.Shape is { } line && line.Centreline().Count > 0) site.Log.List(piece);
-        if (cover.Part == StampParts.Paving) site.Dressing.Stamps.Add(new StatedPiece(piece.Id, [.. Stated(cover, site.Around)]));
         var covered = Lay(site.World, site.Log, cover, site.Around);
-        if (piece.Settings is PlacedProp) site.Dressing.Cover(piece, covered, cover.Part);
+        if (piece.Settings is PlacedProp) site.Dressing.Cover(piece, covered);
     }
 
     /// <summary>Lays a cover and answers the columns that took a block.</summary>
@@ -34,18 +32,6 @@ public static class OverlayOperations
         List<Column> covered = [.. cover.Cells.Where(cell => Covers(cover, around, laying, cell))];
         laying.Lay(log, BuildOperations.Overlay);
         return covered;
-    }
-
-    private static IEnumerable<LaidBlock> Stated(GroundCover cover, MaskSurroundings around)
-    {
-        foreach (var cell in cover.Cells.Distinct())
-        {
-            if (!cover.Ground.TryGetValue(cell, out var top) || top < 1) continue;
-            var position = new MaskPosition(cell, around.SampleOf(cell.X, cell.Z), top - 1, Around: around).At(top - 1);
-            if (!Mask.AllHold(cover.Masks, in position)) continue;
-            var block = cover.Entries[0].Material(position)[0];
-            yield return new LaidBlock(cell.X, position.Y, cell.Z, block.Id, block.Data);
-        }
     }
 
     private static bool Covers(GroundCover cover, MaskSurroundings around, Laying laying, Column cell)

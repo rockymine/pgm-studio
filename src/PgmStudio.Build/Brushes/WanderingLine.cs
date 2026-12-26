@@ -3,7 +3,7 @@ using PgmStudio.Fields.Noise;
 
 namespace PgmStudio.Build.Brushes;
 
-/// <summary>A drawn line that meanders between its points; <c>geometry/stroke.js</c> draws the same line.</summary>
+/// <summary>A drawn line that meanders between its points.</summary>
 public static class WanderingLine
 {
     /// <summary>The blocks of line in a bend that states no length.</summary>

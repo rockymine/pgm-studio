@@ -43,7 +43,7 @@ everything I posted survive*.
 | `measured` | the `value` read and the range it is held to, with the `measure` and the `unit` where a criterion states them |
 
 **A finding is written on one line in one way.** `Finding.Line` is the verdict, the name with the id after it, the
-sentence and the field: `decline prop back from road (DR-ROAD): fails tree:t1: 2 blocks from stroke:p … (dressing.props)`. The report, the
+sentence and the field: `decline prop back from road (DR-ROAD): fails tree:t1: 2 blocks from path:p … (dressing.props)`. The report, the
 criteria read, the claims read and the log of pre-flight all print it.
 
 **The sentence of a criterion is written from these fields, always in this order:** what fails and what was measured, the
@@ -60,7 +60,7 @@ log names no piece it says `No cause found.`, and where no change is known `No s
 | `inTheWay` | views and ways to open sky | the piece laid the blocks that hide the subject |
 | `ground` | climbs and raised goals | the piece laid the ground there |
 | `dugBeside` | what is seen, loose or uneven | the piece took away what stood beside, over or under the blocks |
-| `painted` | soil, colours and paint | the theme or stroke that gave the blocks their material |
+| `painted` | soil, colours and paint | the theme or paint rule that gave the blocks their material |
 | `took` | any block | the piece took the block away or stands in its place |
 | `laid` | any block | the piece laid it. Asked last |
 

@@ -46,7 +46,6 @@ public sealed class DressingJsonTests
         {
             Props =
             [
-                new StrokeProp { Id = "p", Seed = 1, Points = [[0, 0], [10, 10]], Pave = new SolidMaterial(Blocks.Gravel) },
                 new FluidProp { Id = "w", Seed = 2, Points = [[0, 0], [10, 10]] },
                 new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1 },
                 new BoulderProp { Id = "b", Seed = 4, X = 2, Z = 2 },
@@ -59,39 +58,19 @@ public sealed class DressingJsonTests
         await Assert.That(DressingJson.Serialize(back)).IsEqualTo(json);
     }
 
-    /// <summary>A path's wander is written only by a path that wanders, so every path already stored reads and
-    /// writes as it did; one that does carries both numbers through a round trip.</summary>
-    [Test]
-    public async Task A_paths_wander_is_written_only_when_it_wanders()
-    {
-        var still = DressingJson.Serialize(new DressingDoc { Props = [new StrokeProp { Id = "p", Points = [[0, 0], [10, 0]] }] });
-        await Assert.That(still).DoesNotContain("wander");
-
-        var json = DressingJson.Serialize(new DressingDoc
-        {
-            Props = [new StrokeProp { Id = "p", Points = [[0, 0], [10, 0]], Wander = 3, WanderLength = 12 }],
-        });
-        await Assert.That(json).Contains("\"wander\":3");
-        await Assert.That(json).Contains("\"wanderLength\":12");
-        var back = (StrokeProp)DressingJson.Deserialize(json).Props[0];
-        await Assert.That((back.Wander, back.WanderLength)).IsEqualTo((3.0, (int?)12));
-    }
-
     [Test]
     public async Task A_lines_ends_are_written_only_when_round()
     {
-        var square = DressingJson.Serialize(new DressingDoc { Props = [new StrokeProp { Id = "p", Points = [[0, 0], [10, 0]] }] });
+        var square = DressingJson.Serialize(new DressingDoc { Props = [new FluidProp { Id = "p", Points = [[0, 0], [10, 0]] }] });
         await Assert.That(square).DoesNotContain("ends");
 
         var json = DressingJson.Serialize(new DressingDoc
         {
-            Props = [new StrokeProp { Id = "p", Points = [[0, 0], [10, 0]], Ends = LineEnds.Round },
-                     new FluidProp { Id = "f", Points = [[0, 4], [10, 4]], Ends = LineEnds.Round }],
+            Props = [new FluidProp { Id = "f", Points = [[0, 4], [10, 4]], Ends = LineEnds.Round }],
         });
         await Assert.That(json).Contains("\"ends\":\"round\"");
         var back = DressingJson.Deserialize(json).Props;
-        await Assert.That(((StrokeProp)back[0]).Ends).IsEqualTo(LineEnds.Round);
-        await Assert.That(((FluidProp)back[1]).Ends).IsEqualTo(LineEnds.Round);
+        await Assert.That(((FluidProp)back[0]).Ends).IsEqualTo(LineEnds.Round);
     }
 
     // ── the first-key constraint ────────────────────────────────────────────────────────────────
@@ -179,8 +158,8 @@ public sealed class DressingJsonTests
     public async Task A_nested_materials_kind_also_reads_out_of_order()
     {
         var doc = DressingJson.Deserialize(
-            """{"props":[{"kind":"stroke","id":"p1","seed":1,"points":[[0,0],[1,1]],"pave":{"id":13,"data":0,"kind":"solid"}}]}""");
-        await Assert.That(((StrokeProp)doc.Props[0]).Pave).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
+            """{"props":[{"kind":"fluid","id":"p1","seed":1,"points":[[0,0],[1,1]],"bank":{"id":13,"data":0,"kind":"solid"}}]}""");
+        await Assert.That(((FluidProp)doc.Props[0]).Bank).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
     }
 
     // ── the house upgrade ───────────────────────────────────────────────────────────────────────
@@ -331,7 +310,7 @@ public sealed class DressingJsonTests
         await Assert.That(ex.Subject).Contains("d7");
         await Assert.That(ex.Field).IsEqualTo("kind");
         await Assert.That(ex.Message).Contains("tren");
-        await Assert.That(ex.Message).Contains("stroke");   // one of the six known prop kinds
+        await Assert.That(ex.Message).Contains("fluid");   // one of the known prop kinds
     }
 
     [Test]
@@ -406,7 +385,7 @@ public sealed class DressingJsonTests
     {
         var ex = Assert.Throws<DressingParseException>(() =>
             DressingJson.Deserialize(
-                """{"props":[{"kind":"stroke","id":"d9","seed":1,"points":[[0,0],[1,1]],"radius":"wide"}]}"""));
+                """{"props":[{"kind":"fluid","id":"d9","seed":1,"points":[[0,0],[1,1]],"radius":"wide"}]}"""));
 
         await Assert.That(ex.Subject).Contains("d9");
         await Assert.That(ex.Field).IsEqualTo("radius");
@@ -424,7 +403,7 @@ public sealed class DressingJsonTests
               {"kind":"tree","id":"t1","seed":1,"x":0,"z":0},
               {"kind":"tree","id":"t2","seed":2,"x":1,"z":1},
               {"kind":"boulder","id":"b1","seed":3,"x":2,"z":2},
-              {"kind":"stroke","id":"p1","seed":4,"points":[[0,0],[1,1]]},
+              {"kind":"fluid","id":"p1","seed":4,"points":[[0,0],[1,1]]},
               {"kind":"flora","id":"f1","seed":5,"outline":{"type":"polygon","vertices":[[0,0],[1,0],[1,1]]}},
               {"kind":"wtaer","id":"bad1","seed":6,"points":[[0,0],[1,1]]}
             ]}
@@ -455,7 +434,7 @@ public sealed class DressingJsonTests
     public async Task DeserializeProp_names_the_field_rather_than_returning_null()
     {
         var ex = Assert.Throws<DressingParseException>(() =>
-            DressingJson.DeserializeProp("""{"kind":"stroke","id":"p1","seed":1,"points":[[0,0],[1,1]],"radius":"wide"}"""));
+            DressingJson.DeserializeProp("""{"kind":"fluid","id":"p1","seed":1,"points":[[0,0],[1,1]],"radius":"wide"}"""));
         await Assert.That(ex.Field).IsEqualTo("radius");
     }
 
@@ -561,5 +540,16 @@ public sealed class PointPropTests
         var stored = DressingJson.SerializeProp(new ChestProp { Id = "c", Height = new Height.Local(0) });
 
         await Assert.That(() => DressingJson.DeserializeProp(stored)).Throws<DressingParseException>();
+    }
+
+    [Test]
+    [Arguments("tapered", false)]
+    [Arguments("round", true)]
+    public async Task A_channel_ends_square_or_round_and_never_tapered(string ends, bool read)
+    {
+        var json = $$"""{"props":[{"kind":"fluid","id":"beck","shape":"channel","points":[[0,0],[9,0]],"radius":2,"ends":"{{ends}}"}]}""";
+
+        if (read) await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
+        else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("`square` or `round`");
     }
 }

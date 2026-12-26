@@ -28,8 +28,13 @@ public static class PaintRuleReader
             catch (System.Text.Json.JsonException) { continue; }
             List<Mask> masks = [.. (rule.Masks ?? []).Select(MaskOf).OfType<Mask>()];
             if (rule.Outline is { Of: { Length: > 0 } id }) masks.Insert(0, new CellsMask(SketchTerraform.Near(AreasOf(layout!, sketch.Value, id, places), ground.Value, 0)));
-            else if (rule.Outline is { } outline) masks.Insert(0, new CellsMask(sketch.Value.Of(outline).ToHashSet()));
-            rules.Add(new PaintRule(material, masks, rule.Id) { PatchFloor = rule.PatchFloor ?? 0, Outlined = rule.Outline is not null });
+            IReadOnlyList<PaintedArea> areas = rule.Outline is { Of: null or "" } outline ? sketch.Value.Of(outline) : [];
+            if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
+            rules.Add(new PaintRule(material, masks, rule.Id)
+            {
+                PatchFloor = rule.PatchFloor ?? 0, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                Label = PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
+            });
         }
         return rules;
     }

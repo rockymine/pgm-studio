@@ -28,7 +28,7 @@ public sealed class GroundClaimsTests
     public async Task A_cell_is_held_by_the_newest_thing_on_its_ground_and_a_building_takes_paving()
     {
         var book = Book();
-        Lay(book, PieceKinds.Stroke, "road", Top - 1, Top - 1, StampParts.Paving, (5, 5));
+        Lay(book, PieceKinds.Path, "road", Top - 1, Top - 1, StampParts.Paving, (5, 5));
         await Assert.That(book.On(null).At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
 
         Lay(book, PieceKinds.House, "house", Top - 1, Top + 4, null, (5, 5));
@@ -39,9 +39,9 @@ public sealed class GroundClaimsTests
     public async Task A_road_under_a_crown_keeps_its_cell_and_paint_holds_nothing()
     {
         var book = Book();
-        Lay(book, PieceKinds.Stroke, "road", Top - 1, Top - 1, StampParts.Paving, (5, 5));
+        Lay(book, PieceKinds.Path, "road", Top - 1, Top - 1, StampParts.Paving, (5, 5));
         Lay(book, PieceKinds.Tree, "crown", Top + 4, Top + 6, null, (5, 5));
-        Lay(book, PieceKinds.Stroke, "paint", Top - 1, Top - 1, null, (6, 5));
+        book.Record.Paint([(6, 5)], Top - 1, Top - 1, "paint");
 
         await Assert.That(book.On(null).At(5, 5)).IsEqualTo(((ClaimKind, string)?)(ClaimKind.Paving, "road"));
         await Assert.That(book.On(null).At(6, 5)).IsNull();

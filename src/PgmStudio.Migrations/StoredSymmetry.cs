@@ -23,6 +23,34 @@ internal static class StoredSymmetry
         return boards;
     }
 
+    /// <summary>The layout of every map with the symmetry its intent states written in, by the map's slug.</summary>
+    public static Dictionary<string, JsonObject> DrawnMaps(IDbConnection conn, IDbTransaction tx)
+    {
+        var maps = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        using var select = StoredJson.Command(conn, tx, "SELECT m.slug, l.data, i.data FROM map_artifact l JOIN map m ON m.id = l.map_id "
+            + "LEFT JOIN map_artifact i ON i.map_id = l.map_id AND i.kind = 'map_intent_json' WHERE l.kind = 'sketch_layout_json'", []);
+        using var reader = select.ExecuteReader();
+        while (reader.Read())
+            if (Parsed((byte[])reader.GetValue(1)) is { } layout)
+                maps[reader.GetString(0)] = Stating(layout, reader.IsDBNull(2) ? null : Parsed((byte[])reader.GetValue(2))?["symmetry"]);
+        return maps;
+    }
+
+    /// <summary>A copy of <paramref name="layout"/> that states <paramref name="symmetry"/>, or the layout where that is null.</summary>
+    public static JsonObject Stating(JsonObject layout, JsonNode? symmetry)
+    {
+        if (symmetry is null) return layout;
+        var stated = layout.DeepClone().AsObject();
+        stated["symmetry"] = symmetry.DeepClone();
+        return stated;
+    }
+
+    private static JsonObject? Parsed(byte[] document)
+    {
+        try { return JsonNode.Parse(Encoding.UTF8.GetString(document)) as JsonObject; }
+        catch (JsonException) { return null; }
+    }
+
     /// <summary>The symmetry a stored sketch states; none for one that does not read.</summary>
     public static Fold OfLayout(string layout)
     {

@@ -33,8 +33,7 @@ public enum ClaimKind
 {
     /// <summary>A fluid's bed and beach — carved ground nothing else may take.</summary>
     Fluid,
-    /// <summary>The paved cells of a stroke that claims its ground. The one kind a building ignores, and the
-    /// one a standoff measures to.</summary>
+    /// <summary>The cells of a path.</summary>
     Paving,
     /// <summary>A raised building's stamped footprint.</summary>
     Structure,
@@ -73,7 +72,7 @@ public sealed class GroundClaims
     public static ClaimKind? KindOf(string kind, string? part) => kind switch
     {
         PieceKinds.Fluid => ClaimKind.Fluid,
-        PieceKinds.Stroke => part == StampParts.Paving ? ClaimKind.Paving : null,
+        PieceKinds.Path => ClaimKind.Paving,
         PieceKinds.House => ClaimKind.Structure,
         PieceKinds.Tree => ClaimKind.Tree,
         PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Object => ClaimKind.Scatter,
@@ -108,7 +107,7 @@ public sealed class GroundClaims
         public (ClaimKind Kind, string Owner)? HolderAt(int x, int z)
         {
             if (!Ground.TryGetValue((x, z), out var top)) return null;
-            var stack = Book.Record.StackAt(x, z);
+            var stack = Book.Record.StackAndPathsAt(x, z);
             (ClaimKind Kind, string Owner)? over = null;
             for (var index = stack.Count - 1; index >= 0; index--)
             {

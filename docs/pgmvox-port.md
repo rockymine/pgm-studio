@@ -110,8 +110,8 @@ files, per layer and column, the theme, band and rule that decided its surface, 
 ran and the courses it paved (`WE183`).
 
 **The record is also the permission.** A thing holds a layer's ground at a column where its claim owns the ground's
-top course or the course on it, and else where its claim stands over that ground; a stroke holds only as its part
-`paving`, and flora and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
+top course or the course on it, and else where its claim stands over that ground; a path owns no block and keeps its ground clear by
+its outline, and flora and clouds hold nothing. A piece placed later yields to what already holds its cell. `Overlaps.Share`
 names the two exceptions: a house takes the paving it stands on, and flora grows on the water of a fluid.
 `GroundClaims` is the decoration's view of that record, read at each layer's own ground, so two props on one ground meet
 whatever layer name each states.
@@ -157,7 +157,7 @@ the blocks it replaces and the record says so.
 | Pair | Rule | Owner of shared blocks | In the studio |
 |---|---|---|---|
 | Path and its destination: a cave mouth, a door, a monument platform, a spawn | allowed; the path runs onto it | the destination | half the width of the road touches it or the void at a build zone, `DR-END` (`WE209`), and covers no block of it |
-| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building takes the paving under it, `DR-CROSS` if it cuts a road; the criterion `stroke outside buildings` complains about paint inside a house |
+| Path and house | allowed at the edge, forbidden inside | the house; no path paint under a footprint | a building takes the paving under it, `DR-CROSS` if it cuts a road; the criterion `path outside buildings` complains about paint inside a house |
 | Path and boulder | allowed while two thirds of the path stay free | the boulder | landed; less is the complaint `road keeps its width` |
 | Path and tree trunk | forbidden; a crown over a path is allowed | none | `DR-ROAD` |
 | Path and water | forbidden without a bridge | none | forbidden |
@@ -296,7 +296,7 @@ and `map-hybrid-r5` is restated the same way, its underground section six polygo
 | Step | Built in the studio | Landed | Open | Deleted from Python |
 |---|---|---|---|---|
 | 1. The seam | `BuildOn`, `BuildGround`, `BuildOptions`; the world-folder writer in `Export` | `WE181`, `WE182` | — | nothing |
-| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, the criterion `stroke outside buildings` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
+| 2. One record | stage entries with courses per column in `provenance.json`; the overlap table as data in the claim book, claims per span | the stage list and the ground's history, stage views (`WE183`, `WE194`); a boulder's edge on a road (`WE184`); paint and route entries (`WE183`); path paint inside a house, the criterion `path outside buildings` (`WE184`); a road's end, and a carve held off the courses a stamp holds (`WE209`) | — | nothing |
 | 3. One check runner | one call that asks every check; every check answering `Findings`; the rules from code only | `MapExport.Ask` for the documents, the map file and the built map, called by the export and the pre-flight (`RP134`); `Findings` everywhere (`RP135`); `rules.md` frozen as history, families table generated (`RP136`); duplicates merged, the plan import retired (`RP137`); the ground checks asked per ground stage, `GS1` to `GS3` (`WE197`) | — | nothing |
 | 4. The walked faults as rules | the faults above, each a complaint | `OB34`, `EX9` and `ST6` on every export (`WE187`) | `WE185`, `WE188` | nothing |
 | 5. The lofted ground in the sketch | the lofted ground as sketch shapes (`D38` to `D44`): polylines and polygons for road, crest and flat, the loft and mesh shape types, the `enclose` operation; columns copied through `Fold.ImageCell`; boards as stored sketch maps | this document (`RP138`); places with a kind and a height (`TS239`); the one way in, the hand-over and the stepwise C# deleted (`WE211`) | the shapes, the operation and the ground checks (`WE224`, `WE199` to `WE227`) | `ground/stepwise`, `ground/arceon`, both half-turns, the second goals world, `build_marker`, the three box builders, the wall copy, the `studies/dtm-plot` scripts |

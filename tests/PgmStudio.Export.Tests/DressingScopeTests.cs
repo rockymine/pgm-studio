@@ -83,18 +83,15 @@ public sealed class DressingScopeTests
     {
         var props = DressingScope.PropsOf(Layout("""
             ,"dressing":{"props":[
-              {"kind":"stroke","id":"p","points":[[0,0],[20,10]],"radius":3,"style":"stones","seed":5,
-               "blocks":[{"id":4,"data":0}]},
               {"kind":"tree","id":"t","x":10,"z":12,"species":"birch","height":22,"seed":9},
               {"kind":"boulder","id":"b","x":-8,"z":4,"form":"cairn","size":4,"seed":11},
               {"kind":"flora","id":"f","outline":{"type":"polygon","vertices":[[0,0],[10,0],[10,10]]},"spec":{"coverage":0.8},"seed":13}]}
             """));
 
-        await Assert.That(props.Count).IsEqualTo(4);
-        await Assert.That(((StrokeProp)props[0]).Style).IsEqualTo(StrokeStyle.Stones);
-        await Assert.That(((TreeProp)props[1]).Style.Species).IsEqualTo("birch");
-        await Assert.That(((BoulderProp)props[2]).Style.Form).IsEqualTo(BoulderForm.Cairn);
-        await Assert.That(((FloraProp)props[3]).Spec.Coverage).IsEqualTo(0.8);
+        await Assert.That(props.Count).IsEqualTo(3);
+        await Assert.That(((TreeProp)props[0]).Style.Species).IsEqualTo("birch");
+        await Assert.That(((BoulderProp)props[1]).Style.Form).IsEqualTo(BoulderForm.Cairn);
+        await Assert.That(((FloraProp)props[2]).Spec.Coverage).IsEqualTo(0.8);
     }
 
     [Test]

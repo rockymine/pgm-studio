@@ -54,6 +54,12 @@ public static class PaintRuleFields
         new FieldRow<SketchLayout, string?>(Layout, "paint[].outline", "field", RequestRules.Unread, Severity.Complaint, new WordOf(["of"]),
             layout => Rules(layout).Where(entry => entry.Rule.Outline is { Of.Length: > 0 }).SelectMany(entry => Drawn(entry.Rule.Outline!)
                 .Select(field => new FieldPlace<string?>($"paint[{entry.At}].outline.{field}", field, $"the outline of paint rule '{entry.Rule.Id}'", [entry.Rule.Id])))),
+        Said("label", RequestRules.Unreadable, Severity.Refusal, new WordOf(PaintLabels.All), rule => rule.Label),
+        Said("outline.ends", RequestRules.Unreadable, Severity.Refusal, new WordOf([.. SketchImages.EndsNamed.Keys]), rule => rule.Outline?.Ends),
+        Said("outline.ends", RequestRules.Unread, Severity.Complaint, new TextThat("the ends of a `polyline`", _ => false),
+            rule => rule.Outline is { Type: not OutlineKinds.Polyline } outline ? outline.Ends : null),
+        Said("keepClear", RequestRules.Unread, Severity.Complaint, new TextThat("the ground of an `outline`", _ => false),
+            rule => rule is { KeepClear: true, Outline: null } ? "true" : null),
         Word("kind", "kind", MaskKinds.All, mask => mask.Kind, mustState: true),
         .. ByKind.GroupBy(kind => string.Join(' ', kind.Value), kind => kind.Key).Select(kinds => new FieldRow<SketchLayout, string?>(Layout, Masks, "field", RequestRules.Unread, Severity.Complaint,
             new WordOf(ByKind[kinds.First()]), layout => Of(layout).Where(entry => kinds.Contains(entry.Mask.Kind)).SelectMany(entry => Own.Where(field => field.Value.GetValue(entry.Mask) is not (null or false))
@@ -109,6 +115,10 @@ public static class PaintRuleFields
     private static IEnumerable<(PaintMaskJson Mask, string Where, string Named, IReadOnlyList<string> Subjects)> Of(SketchLayout layout) =>
         Rules(layout).SelectMany(entry => (entry.Rule.Masks ?? []).Select((mask, at) =>
             (mask, $"paint[{entry.At}].masks[{at}]", $"paint rule '{entry.Rule.Id}'", (IReadOnlyList<string>)[entry.Rule.Id])).Where(stated => stated.mask is not null));
+
+    private static FieldRow<SketchLayout> Said(string field, string rule, Severity verdict, FieldTakes<string?> takes, Func<SketchPaintRuleJson, string?> read) =>
+        new FieldRow<SketchLayout, string?>(Layout, $"paint[].{field}", field.Split('.')[^1], rule, verdict, takes,
+            layout => Rules(layout).Select(entry => new FieldPlace<string?>($"paint[{entry.At}].{field}", read(entry.Rule), $"paint rule '{entry.Rule.Id}'", [entry.Rule.Id])));
 
     private static FieldRow<SketchLayout> Word(string field, string noun, string[] words, Func<PaintMaskJson, string?> read, bool mustState = false) =>
         new FieldRow<SketchLayout, string?>(Layout, $"{Masks}.{field}", noun, RequestRules.Unreadable, Severity.Refusal, new WordOf(words),
