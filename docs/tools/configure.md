@@ -303,14 +303,11 @@ a map read from a world is not asked. The region of a wool's room counts there a
 the room is named too. A bridge is placed against a block, so the first column out from a coast has to take one. A strip of
 void between a coast and a zone that nobody may build across leaves the zone in sight and out of reach, and the zone grid
 shows nothing wrong, since the ground and the zone both read editable. The typical case is a coast reshaped away from the
-straight edge a zone still stands on. `ZoneGaps` reads the y=0 layer of the built world, along the four axes from every
-column with a block at y=0, up to ten columns out. It gathers the void it crosses on the way to a buildable column into
+straight edge a zone still stands on. `ZoneGap` reads the built world along the four axes from every column that is
+no void, up to ten columns out. It gathers the void it crosses on the way to a buildable column into
 4-connected patches.
 
-**Two kinds of patch are not a gap, and a patch is raised only when it is neither.** A patch whose every column
-holds a block above y=0 is standing ground with no floor under it, which `EZ1` names. A patch the island
-encloses, whose void never reaches the edge of the zone grid without crossing ground or a zone, is a bay when it
-reads as meant: a near-perfect rectangle (its hole fills 90 % of its box) at least 5 blocks on its short side,
+**A bay is not a gap.** A patch that ground and zones enclose on every side is a bay when it reads as meant: a near-perfect rectangle (its hole fills 90 % of its box) at least 5 blocks on its short side,
 or any hole at least 8.
 
 **A patch open to the outer void at the zone's end is a gap too.** A zone standing past the flank of the land,

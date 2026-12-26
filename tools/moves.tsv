@@ -104,11 +104,6 @@ src/PgmStudio.Render/Debug/DebugPainter.cs	PgmStudio.Geom	PgmStudio.Render	the c
 src/PgmStudio.Render/Debug/DebugSvg.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
 src/PgmStudio.Render/Debug/DebugView.cs	PgmStudio.Geom	PgmStudio.Render	the contract gives the debug board to Render
 src/PgmStudio.Data/Compose/LayoutPicture.cs	PgmStudio.Build	PgmStudio.Data	it draws with Render, which Build may not reference, and the board library stores its pictures
-ZoneGaps.Of(ZoneFront.Grid,Func<(intX,intZ),bool>)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.IsBay(Hole?)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.Width(Columns,(intX,intZ),int[])	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.Grid.Index((intX,intZ))	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
-ZoneGaps.Grid.HoleOf(Columns)	PgmStudio.Analysis	PgmStudio.Geom	the zone report and the measures find one gap with the same code
 Images.Form(int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Images.Designed(WorldProvenance,(intX,intZ),int)	PgmStudio.Criteria	PgmStudio.Measures	a measure answers what it found and whose it is, and the criterion only lists its rule
 Editability.SayFor(Verdict,bool)	PgmStudio.Analysis	PgmStudio.Pgm	who may edit a column is read from the map document alone, so the checks of the document ask it without a scan

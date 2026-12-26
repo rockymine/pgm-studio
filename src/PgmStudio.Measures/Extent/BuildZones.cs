@@ -44,11 +44,9 @@ public static class BuildZones
             Extent.Front(space.World!, space.Record, zones.Zone, zones.First, zones.Second, zones.Floor))).Front : null;
 
     /// <summary>Every strip of void nobody may build in, from a coast to a zone or a wool's room, largest first.</summary>
-    public static IReadOnlyList<ZoneGaps.Gap> Slits(Space space) =>
+    public static IReadOnlyList<ZoneGap> Slits(Space space) =>
         Judged(space) is not { } zones ? []
-        : ZoneGaps.Of(Extent.GridOf(space.World!, space.Record,
-                (space.Stated.Wools ?? []).SelectMany(wool => space.Standing!.RoomOf(wool)).Concat(zones.Zone).ToHashSet(), zones.Floor),
-            cell => !Extent.Void(space, cell));
+        : ZoneGap.Of(Extent.Ground(space), Columns.Of((space.Stated.Wools ?? []).SelectMany(wool => space.Standing!.RoomOf(wool)).Concat(zones.Zone)));
 
     /// <summary>Whether a piece holds ground nearer to either of two teams.</summary>
     public static bool Between(Space space, Columns piece)
