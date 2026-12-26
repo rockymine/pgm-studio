@@ -20,7 +20,7 @@ public sealed class M0146_TunnelsStateRough : Migration
     /// <inheritdoc/>
     public override void Down() { }
 
-    /// <summary>The document after <see cref="Convert"/>, or null for one it leaves alone.</summary>
+    /// <summary>A stored document with its tunnels rewritten, null where it has none.</summary>
     internal static byte[]? Converted(byte[] document)
     {
         JsonNode? root;
