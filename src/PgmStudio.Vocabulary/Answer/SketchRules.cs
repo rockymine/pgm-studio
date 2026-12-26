@@ -232,9 +232,9 @@ public static class SketchRules
 
     /// <summary>A modifier raises the floor of a hall until less than 3 blocks lie between the floor and the
     /// roof.</summary>
-    /// <remarks>Either set the <c>rise</c> or <c>top</c> of the modifier so that it lifts the floor by no more than
-    /// the <c>clearance</c> less 3, or set the <c>clearance</c> of the hall's shape to more.</remarks>
+    /// <remarks>Either set the <c>rise</c> or <c>top</c> of the modifier to lift the floor by at most the
+    /// <c>clearance</c> less 3, or set the <c>clearance</c> of the hall's shape to more.</remarks>
     [Rule(RuleCategory.Unsatisfiable, RuleConcern.Terrain, RuleConcern.World, Stops = RuleStop.Read,
-        Name = "floor too near the roof", Group = CriteriaGroups.Ground)]
+        Name = "floor too near the roof", Group = CriteriaGroups.Ground, RefusesAt = [RuleMoments.List])]
     public const string FloorNearsRoof = "SK40";
 }

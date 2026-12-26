@@ -20,10 +20,11 @@ internal static class SketchTerraform
     /// <param name="sketch">The layout.</param>
     /// <param name="floors">Per shape id, its floor's tops as y.</param>
     /// <param name="bottoms">Per shape id, the y its ground starts at.</param>
+    /// <param name="held">The columns that keep their stated top.</param>
     /// <param name="changed">Takes each modifier's changed columns, in list order.</param>
     public static Dictionary<Column, int> ShapeFloors(SketchImages sketch,
         IReadOnlyList<(string Id, IReadOnlyDictionary<Column, int> Tops)> floors,
-        IReadOnlyDictionary<string, int> bottoms, List<int>? changed = null)
+        IReadOnlyDictionary<string, int> bottoms, IReadOnlySet<Column> held, List<int>? changed = null)
     {
         var tops = new Dictionary<Column, int>();
         var bottom = new Dictionary<Column, int>();
@@ -44,7 +45,7 @@ internal static class SketchTerraform
         foreach (var step in steps)
         {
             if (sketch.Run(step.Modifier) is not { } spec) continue;
-            var left = columns.Select(cell => !step.Grounds.Passes(cell, cellsOf)
+            var left = columns.Select(cell => held.Contains(cell) || !step.Grounds.Passes(cell, cellsOf)
                 || !step.Grounds.Floors.All(id => floors.First(floor => floor.Id == id).Tops.ContainsKey(cell))).ToArray();
             var previous = (double[])heights.Clone();
             Apply(spec, heights, xs, zs, surfaces, owners, step.At, left);

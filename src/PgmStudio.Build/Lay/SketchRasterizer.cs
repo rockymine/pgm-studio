@@ -132,6 +132,8 @@ public static class SketchRasterizer
         return new BuiltColumns(segments, water, history, cuts, enclosures);
     }
 
+    private const int LevelBeforeMouth = 3;
+
     private static List<IReadOnlyList<Enclosure>> EnclosuresOf(SketchImages sketch, List<int>? changed = null)
     {
         var all = new List<IReadOnlyList<Enclosure>>();
@@ -150,10 +152,13 @@ public static class SketchRasterizer
                 .Select(shape => ((IReadOnlyCollection<Column>)RoomCells(shape), shape.Clearance!.Value)).ToList();
             var baseY = (int)Math.Round(layer.BaseY);
             var statedHigh = stated.ToDictionary(member => member.shape.Id, member => member.Item2.Values.Max(), StringComparer.Ordinal);
+            // The floor just inside a mouth keeps its stated height, so no passage, flight or plate outside moves.
+            var mouths = EnclosureReader.Of(layer.Id!, baseY, stated, rooms).SelectMany(hall => hall.Entries)
+                .SelectMany(entry => Geom.Columns.Of(entry.Frame.ToMap(new ColumnRect(0, -LevelBeforeMouth, entry.Width, 0)))).ToHashSet();
             var shaped = SketchTerraform.ShapeFloors(sketch,
                 [.. stated.Select(member => (member.shape.Id, (IReadOnlyDictionary<Column, int>)member.Item2.ToDictionary(cell => cell.Key, cell => cell.Value + baseY)))],
                 stated.ToDictionary(member => member.shape.Id, member => baseY + (int)Math.Round(Math.Max(0, member.shape.Floor ?? 0)), StringComparer.Ordinal),
-                changed);
+                mouths, changed);
             stated = [.. stated.Select(member => (member.shape,
                 (IReadOnlyDictionary<Column, int>)member.Item2.Keys.ToDictionary(cell => cell, cell => shaped[cell] - baseY)))];
             foreach (var enclosure in EnclosureReader.Of(layer.Id!, baseY, stated, rooms, statedHigh))

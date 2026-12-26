@@ -4,7 +4,7 @@ using PgmStudio.Vocabulary;
 namespace PgmStudio.Build.Reading;
 
 /// <summary>The ground the masks of a modifier leave it, by the ids of the shapes they name.</summary>
-/// <param name="Floors">The halls whose floor it shapes, not the land.</param>
+/// <param name="Floors">The halls whose floor alone it shapes.</param>
 /// <param name="Within">The shapes a column has to lie in.</param>
 /// <param name="Without">The shapes a column must not lie in.</param>
 internal sealed record ModifierGrounds(IReadOnlyList<string> Floors, IReadOnlyList<string> Within, IReadOnlyList<string> Without)

@@ -109,4 +109,14 @@ public sealed class EnclosureFloorModifierTests
 
         await Assert.That(findings.Any(finding => finding.Severity == Severity.Refusal && finding.Field?.EndsWith(field) == true)).IsTrue();
     }
+
+    [Test]
+    public async Task A_floor_dug_up_to_a_mouth_moves_nothing_outside_it()
+    {
+        var dug = Level(Floor - 4, OnFloor).Replace("\"min_z\": 70", "\"min_z\": 56");
+
+        await Assert.That(Tops(Board(dug))[(80, 55)]).IsEqualTo(Tops(Board(""))[(80, 55)]);
+        await Assert.That(Hall(Board(dug)).Floor[(80, 60)]).IsEqualTo(Floor);
+        await Assert.That(Hall(Board(dug)).Floor[(80, 66)]).IsEqualTo(Floor - 4);
+    }
 }
