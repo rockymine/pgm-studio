@@ -128,12 +128,6 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Spawn)]
     public const string SpawnFrontDistance = "SP10";
 
-    /// <summary>The walking distance from a spawn to its team's nearest wool is less than 20 blocks.</summary>
-    /// <remarks>Either move the <c>rect</c> of the wool's room piece in <c>pieces</c> farther from the spawn, or
-    /// lengthen the <c>rect</c> of a piece in <c>pieces</c> between them.</remarks>
-    [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
-    public const string WoolSpawnFloor = "WL2";
-
     /// <summary>The walking distance between a team's two nearest wools is not between 50 and 227 blocks.</summary>
     /// <remarks>Move the <c>rect</c> of one of the two wools' room pieces in <c>pieces</c> until the walking
     /// distance between them is between 50 and 227 blocks.</remarks>
@@ -171,10 +165,10 @@ public static class LayoutRules
     [Rule(RuleCategory.Unplayable, RuleConcern.Objective, RuleConcern.Terrain, Measured = true)]
     public const string WoolRoomOnGround = "WL23";
 
-    /// <summary>The walking distance from a spawn to its team's nearest wool is not between 29 and 176
+    /// <summary>The walking distance from a spawn to a wool of its team is not between 30 and 175
     /// blocks.</summary>
-    /// <remarks>Move the <c>rect</c> of the nearest wool's room piece in <c>pieces</c> until its walking distance
-    /// from the spawn is between 29 and 176 blocks.</remarks>
+    /// <remarks>Move the <c>rect</c> of that wool's room piece in <c>pieces</c> until its walking distance from
+    /// the spawn is between 30 and 175 blocks.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Board, RuleConcern.Objective, RuleConcern.Spawn, Measured = true)]
     public const string WoolSpawnDistance = "WL13";
 

@@ -8,7 +8,7 @@ namespace PgmStudio.Measures;
 public static class GroundJoins
 {
     /// <summary>The least drop a lip is measured over: one more than a climb.</summary>
-    public const int LipDrop = Step.MaxClimb + 1;
+    public const int LipDrop = Step.OneBlockClimb + 1;
 
     /// <summary>How far past the inclines on both sides a drop reaches to be a lip.</summary>
     public const int LipExcess = 3;
@@ -50,7 +50,7 @@ public static class GroundJoins
 
     /// <summary>Each rim column of a flat with ground <see cref="FaceRise"/> or more off beside it, with how far off.</summary>
     /// <param name="ground">The course each column of ground tops at.</param>
-    public static IReadOnlyDictionary<Column, int> FlatFaces(IReadOnlyDictionary<Column, int> ground)
+    public static IReadOnlyDictionary<Column, int> FlatJoins(IReadOnlyDictionary<Column, int> ground)
     {
         var faces = new Dictionary<Column, int>();
         var level = Columns.Of(ground.Where(column => column.Key.Beside(Neighbours.Eight)

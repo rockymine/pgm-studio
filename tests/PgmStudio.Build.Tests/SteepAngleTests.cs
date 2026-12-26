@@ -4,13 +4,13 @@ using PgmStudio.Build.Paint;
 namespace PgmStudio.Build.Tests;
 
 /// <summary>
-/// Where a board stops calling its ground a meadow (<see cref="Materials.CliffAngle"/>).
+/// Where a board stops calling its ground a meadow (<see cref="Materials.SteepAngle"/>).
 ///
 /// <para>A surface graded by slope states the boundary itself: the band that paints the steepest ground is its
 /// cliff, and where that band begins is the answer. Everything here is read off band thicknesses, which on the
 /// slope axis are spans of degrees.</para>
 /// </summary>
-public sealed class CliffAngleTests
+public sealed class SteepAngleTests
 {
     private const int Grass = Minecraft.Palette.Blocks.Grass;
     private const int Dirt = Minecraft.Palette.Blocks.Dirt;
@@ -30,7 +30,7 @@ public sealed class CliffAngleTests
             new Band(new SolidMaterial(Dirt), 14),
             new Band(new SolidMaterial(Stone), 60));
 
-        await Assert.That(Materials.CliffAngle(surface)).IsEqualTo(30);
+        await Assert.That(Materials.SteepAngle(surface)).IsEqualTo(30);
     }
 
     /// <summary>A slope stack that cycles has no steepest band to call the face, so it states no angle.</summary>
@@ -41,7 +41,7 @@ public sealed class CliffAngleTests
             new Band(new SolidMaterial(Grass), 16),
             new Band(new SolidMaterial(Stone), 14));
 
-        await Assert.That(Materials.CliffAngle(surface)).IsEqualTo(Materials.DefaultCliffAngle);
+        await Assert.That(Materials.SteepAngle(surface)).IsEqualTo(Materials.DefaultSteepAngle);
     }
 
     /// <summary>A stack that hands over rather than holding puts the face in whatever is under it, so the
@@ -53,7 +53,7 @@ public sealed class CliffAngleTests
             new Band(new SolidMaterial(Grass), 20),
             new Band(new SolidMaterial(Dirt), 15));
 
-        await Assert.That(Materials.CliffAngle(surface with { Beyond = new SolidMaterial(Stone) })).IsEqualTo(35);
+        await Assert.That(Materials.SteepAngle(surface with { Beyond = new SolidMaterial(Stone) })).IsEqualTo(35);
     }
 
     /// <summary>A handing-over stack whose own bands already reach the steepest ground never reaches its
@@ -68,17 +68,17 @@ public sealed class CliffAngleTests
 #pragma warning disable TUnitAssertions0005 // the constant is the subject: this pins a number the author stated
         await Assert.That(SurfaceGradient.Steepest).IsEqualTo(89);
 #pragma warning restore TUnitAssertions0005
-        await Assert.That(Materials.CliffAngle(surface)).IsEqualTo(25);
+        await Assert.That(Materials.SteepAngle(surface)).IsEqualTo(25);
     }
 
     /// <summary>Ground graded by nothing states no angle at all and is read at the corpus median.</summary>
     [Test]
     public async Task Ground_that_grades_by_nothing_takes_the_stated_angle()
     {
-        await Assert.That(Materials.CliffAngle(new SolidMaterial(Grass))).IsEqualTo(Materials.DefaultCliffAngle);
-        await Assert.That(Materials.CliffAngle(null)).IsEqualTo(Materials.DefaultCliffAngle);
+        await Assert.That(Materials.SteepAngle(new SolidMaterial(Grass))).IsEqualTo(Materials.DefaultSteepAngle);
+        await Assert.That(Materials.SteepAngle(null)).IsEqualTo(Materials.DefaultSteepAngle);
 #pragma warning disable TUnitAssertions0005 // the constant is the subject: this pins a number the author stated
-        await Assert.That(Materials.DefaultCliffAngle).IsEqualTo(30);
+        await Assert.That(Materials.DefaultSteepAngle).IsEqualTo(30);
 #pragma warning restore TUnitAssertions0005
     }
 
@@ -92,7 +92,7 @@ public sealed class CliffAngleTests
             new Band(new SolidMaterial(Stone), 72));
         var scattered = new CellPalette(1, 8, 40, 4, [graded, new SolidMaterial(Sand)]);
 
-        await Assert.That(Materials.CliffAngle(scattered)).IsEqualTo(18);
+        await Assert.That(Materials.SteepAngle(scattered)).IsEqualTo(18);
     }
 
     /// <summary>One region is no grading. A single band painting every angle alike says nothing about where a
@@ -105,7 +105,7 @@ public sealed class CliffAngleTests
     {
         var surface = Graded(BandEnding.Hold, new Band(new SolidMaterial(Stone), span));
 
-        await Assert.That(Materials.CliffAngle(surface)).IsEqualTo(Materials.DefaultCliffAngle);
+        await Assert.That(Materials.SteepAngle(surface)).IsEqualTo(Materials.DefaultSteepAngle);
     }
 
     /// <summary>One band that hands over is two regions and does grade: the band, then whatever is under the
@@ -115,6 +115,6 @@ public sealed class CliffAngleTests
     {
         var surface = Graded(BandEnding.HandOver, new Band(new SolidMaterial(Grass), 22));
 
-        await Assert.That(Materials.CliffAngle(surface with { Beyond = new SolidMaterial(Stone) })).IsEqualTo(22);
+        await Assert.That(Materials.SteepAngle(surface with { Beyond = new SolidMaterial(Stone) })).IsEqualTo(22);
     }
 }

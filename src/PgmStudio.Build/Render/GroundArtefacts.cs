@@ -48,7 +48,7 @@ public enum GroundArtefactKind
     Lip,
 
     /// <summary>The rim of a large flat where the ground close by stands far above or below it.</summary>
-    FlatFace,
+    FlatJoin,
 }
 
 /// <summary>One artefact: the cells it covers, the middle one, the surface's value there, the box they lie in and
@@ -119,7 +119,7 @@ public static class GroundArtefacts
         DiagonalEdges(grid, (cell, length) => Mark(GroundArtefactKind.StraightEdge, cell, length));
         EvenStairs(grid, (cell, tread) => Mark(GroundArtefactKind.EvenStairs, cell, tread));
         marks[GroundArtefactKind.Lip] = new(GroundJoins.Lips(ground));
-        marks[GroundArtefactKind.FlatFace] = new(GroundJoins.FlatFaces(ground));
+        marks[GroundArtefactKind.FlatJoin] = new(GroundJoins.FlatJoins(ground));
 
         foreach (var kind in Enum.GetValues<GroundArtefactKind>())
         {

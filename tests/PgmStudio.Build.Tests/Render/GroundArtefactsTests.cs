@@ -45,9 +45,9 @@ public sealed class GroundArtefactsTests
     public async Task Two_large_flats_six_apart_have_a_flat_face_on_each_rim_and_the_ramp_between_no_lip()
     {
         var found = GroundArtefacts.Find(Ground(24, 12, (x, _) => x < 12 ? 10 : 10 + Math.Min(6, 3 * (x - 11))));
-        var faces = Of(found, GroundArtefactKind.FlatFace);
-        await Assert.That(faces.Select(face => face.Cells.Select(cell => cell.X).Distinct().Single())).IsEquivalentTo([10, 14]);
-        await Assert.That(faces.All(face => face.Measure == 6)).IsTrue();
+        var joins = Of(found, GroundArtefactKind.FlatJoin);
+        await Assert.That(joins.Select(face => face.Cells.Select(cell => cell.X).Distinct().Single())).IsEquivalentTo([10, 14]);
+        await Assert.That(joins.All(face => face.Measure == 6)).IsTrue();
         await Assert.That(Of(found, GroundArtefactKind.Lip)).IsEmpty();
     }
 

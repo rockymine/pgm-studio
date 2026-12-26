@@ -14,19 +14,14 @@ public static class Transect
 {
     /// <summary>One station, its heights one course over a block: the drawn ground left and the storey stood on.</summary>
     public readonly record struct Station(int X, int Z, int? Ground, int? Surface, int? Fluid, int? Top,
-        string? Standing, int? Step, string Word);
+        string? Standing, int? Difference, string Word);
 
     /// <summary>One claim found within reach of the line — the first cell it was met at.</summary>
     public readonly record struct Neighbour(string Kind, string Unit, int Image, int X, int Z);
 
-    /// <summary>The walked line and its totals. <see cref="Rises"/> and <see cref="Falls"/> count every
-    /// station whose step climbed or fell, whatever word it earned; <see cref="Barriers"/>,
-    /// <see cref="Scrambles"/> and <see cref="Drops"/> count the words themselves, and <see cref="WorstStep"/>
-    /// is the largest rise or fall met, in blocks. <see cref="Events"/> is every non-walk step as a sentence,
-    /// in the order the line meets them. <see cref="Beside"/> is the claims found within reach — empty both
-    /// when none stood near the line and when nobody asked.</summary>
-    public sealed record Walked(IReadOnlyList<Station> Stations, int Rises, int Falls, int WorstStep,
-        int Barriers, int Scrambles, int Drops, IReadOnlyList<string> Events, IReadOnlyList<Neighbour> Beside);
+    /// <summary>The walked line, its height counts, its non-walk events and the claims beside it.</summary>
+    public sealed record Walked(IReadOnlyList<Station> Stations, int Up, int Down, int GreatestDifference,
+        int Climbs, int Drops, int Falls, IReadOnlyList<string> Events, IReadOnlyList<Neighbour> Beside);
 
     /// <summary>
     /// Walks <paramref name="points"/> block by block — Bresenham between each consecutive pair — thinned to
@@ -60,23 +55,22 @@ public static class Transect
                 standing = $"{standing}{(standing is null ? "" : " ")}under {Named(hung.Kind, hung.Unit, hung.Image)}";
 
             int? step = previousSurface is { } prior && stationSurface is { } here ? here - prior : null;
-            var word = ground is null ? "void" : step is { } delta ? PgmStudio.Minecraft.Movement.Step.Word(delta) : "walk";
+            var word = ground is null ? "void" : step is { } delta ? Step.Word(delta) : "walk";
 
             stations.Add(new Station(cell.X, cell.Z, ground, stationSurface, fluid, top, standing, step, word));
             previousSurface = stationSurface;
         }
 
-        var totals = LineHeights.Count(stations.Select(station => station.Step ?? 0));
-        var barriers = stations.Count(station => station.Word == "barrier");
-        var scrambles = stations.Count(station => station.Word == "scramble");
-        var drops = stations.Count(station => station.Word == "drop");
-        var events = stations.Where(station => station.Word is "barrier" or "scramble" or "drop")
-            .Select(station => $"{LineHeights.Event(station.Word, station.Step!.Value)} at ({station.X}, {station.Z})")
+        var totals = LineHeights.Count(stations.Select(station => station.Difference ?? 0));
+        int Counted(StepKind kind) => stations.Count(station => LineHeights.Kind(station.Word, station.Difference) == kind);
+        var events = stations.Where(station => LineHeights.Kind(station.Word, station.Difference) is not null)
+            .Select(station => $"{LineHeights.Event(station.Word, station.Difference!.Value)} at ({station.X}, {station.Z})")
             .ToList();
 
         var near = Beside(provenance, cells, beside);
 
-        return new Walked(stations, totals.Up, totals.Down, totals.Greatest, barriers, scrambles, drops, events, near);
+        return new Walked(stations, totals.Up, totals.Down, totals.Greatest, Counted(StepKind.Climb), Counted(StepKind.Drop),
+            Counted(StepKind.Fall), events, near);
 
         PieceId? Overhead(Column cell, int? top, int? stood) =>
             top is { } highest && stood is { } feet && highest - 1 >= feet + PgmStudio.Minecraft.Movement.Walk.Headroom
@@ -93,15 +87,15 @@ public static class Transect
         written.AppendLine($"TRANSECT {walked.Stations.Count} stations from ({points[0].X}, {points[0].Z}) to "
             + $"({points[^1].X}, {points[^1].Z}){via}, every {every}");
         written.AppendLine($"  {WorldReadCatalog.Heights}");
-        written.AppendLine("  station        ground  surface  fluid  top  standing            step");
+        written.AppendLine("  station        ground  surface  fluid  top  standing            difference");
 
         foreach (var station in walked.Stations)
             written.AppendLine($"  ({station.X,5}, {station.Z,5})  {Cell(station.Ground),6}  "
                 + $"{Cell(station.Surface),7}  {Cell(station.Fluid),5}  {Cell(station.Top),4}  "
-                + $"{station.Standing ?? "",-18}  {LineHeights.Cell(station.Word, station.Step)}");
+                + $"{station.Standing ?? "",-18}  {LineHeights.Cell(station.Word, station.Difference)}");
 
-        var summary = $"rises {walked.Rises}, falls {walked.Falls}, worst step {walked.WorstStep}: "
-            + $"{walked.Barriers} barrier, {walked.Scrambles} scramble, {walked.Drops} drop";
+        var summary = $"up {walked.Up}, down {walked.Down}, greatest difference {walked.GreatestDifference}: "
+            + $"{walked.Climbs} climb, {walked.Drops} drop, {walked.Falls} fall";
         if (walked.Events.Count > 0) summary += " — " + string.Join("; ", walked.Events);
         written.AppendLine(summary + " | walked end to end");
 

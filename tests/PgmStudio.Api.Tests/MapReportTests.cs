@@ -13,7 +13,7 @@ namespace PgmStudio.Api.Tests;
 ///
 /// <para>Driven over the two-wool seed stored from its source — two spawns and four roofed wool rooms, so the
 /// report walks routes, takes transects and draws the x-ray — with a knoll, a shelf and a foot stepped down
-/// the middle of it, so its ground counts as walked, scrambled and a barrier in three different numbers.</para>
+/// the middle of it, so its ground counts as walked, climbed with one block and climbed with more, in three different numbers.</para>
 /// </summary>
 [NotInParallel("api-db")]
 public sealed partial class MapReportTests
@@ -108,7 +108,7 @@ public sealed partial class MapReportTests
             .Single(read => read.GetProperty("name").GetString() == name).GetProperty("text").GetString()!;
 
         var slopes = await client.GetFromJsonAsync<JsonElement>($"/api/map/{slug}/slopes");
-        foreach (var count in (string[])["walked", "scrambled", "barrier"])
+        foreach (var count in (string[])["walked", "climbOne", "climbMore"])
             await Assert.That(headline.GetProperty(count).GetInt32()).IsEqualTo(slopes.GetProperty(count).GetInt32());
 
         var claimed = Claimed().Match(Reading("claims"));
@@ -118,13 +118,13 @@ public sealed partial class MapReportTests
         var steps = report.GetProperty("reads").EnumerateArray()
             .Where(read => read.GetProperty("name").GetString()!.StartsWith("route ", StringComparison.Ordinal))
             .Select(read => (Name: read.GetProperty("name").GetString()!,
-                             Step: int.Parse(WorstStep().Match(read.GetProperty("text").GetString()!).Groups[1].Value)))
+                             Step: int.Parse(Greatest().Match(read.GetProperty("text").GetString()!).Groups[1].Value)))
             .ToList();
         steps.RemoveAll(route => steps.Any(other => other.Name == route.Name + Fewest));
         var worst = steps.Max(route => route.Step);
-        await Assert.That(headline.GetProperty("worstStep").GetInt32()).IsEqualTo(worst);
+        await Assert.That(headline.GetProperty("greatestDifference").GetInt32()).IsEqualTo(worst);
         await Assert.That(steps.First(route => route.Step == worst).Name)
-            .IsEqualTo(headline.GetProperty("worstRoute").GetString());
+            .IsEqualTo(headline.GetProperty("greatestRoute").GetString());
     }
 
     [Test]
@@ -170,7 +170,7 @@ public sealed partial class MapReportTests
         await Assert.That(lines[0]).IsEqualTo($"REPORT  {slug}  change 1");
         await Assert.That(lines[2]).StartsWith("  ground   ");
         await Assert.That(lines[3]).StartsWith("  props    ");
-        await Assert.That(lines[4]).Matches(@"^  routes   worst step \d+ on the walk placing the fewest blocks, route ");
+        await Assert.That(lines[4]).Matches(@"^  routes   greatest difference \d+ on the walk placing the fewest blocks, route ");
         await Assert.That(lines).Contains("== slopes   (slopes?format=text)");
     }
 
@@ -216,6 +216,6 @@ public sealed partial class MapReportTests
     [GeneratedRegex(@"placed (\d+), declined (\d+)")]
     private static partial Regex Claimed();
 
-    [GeneratedRegex(@"worst step (\d+)")]
-    private static partial Regex WorstStep();
+    [GeneratedRegex(@"greatest difference (\d+)")]
+    private static partial Regex Greatest();
 }

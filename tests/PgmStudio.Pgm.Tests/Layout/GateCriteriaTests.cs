@@ -107,30 +107,23 @@ public sealed class GateCriteriaTests
         await Assert.That(CriteriaCatalogue.Judge(Banded(roomZ: 6), LayoutCriteria.MiddleZoneOffWoolRooms).Count).IsGreaterThan(0);
     }
 
-    // ── SpawnWoolFloor (WL2, surface distance) ──────────────────────────────────────────────────────────
+    // ── wool from spawn (WL13, surface distance) ────────────────────────────────────────────────────────
 
     [Test]
-    public async Task Spawn_wool_floor_fires_when_the_wool_hugs_the_spawn()
+    [Arguments(10, false)]
+    [Arguments(29, false)]
+    [Arguments(30, true)]
+    [Arguments(175, true)]
+    [Arguments(176, false)]
+    public async Task A_wool_walked_to_from_its_spawn_under_30_or_over_175_blocks_fails_wool_from_spawn(int z, bool met)
     {
-        // spawn and wool on one lane, ~10 blocks apart by surface path (cell 5) < WL2's 20-block floor.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 20, 9)
-            .Spawn(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new Rectangle(0, 0, 10, 20), new Pt(5, 9, 10)), cell: 5);
-        var score = Broken(ctx, LayoutCriteria.WoolOffSpawn);
-        await Assert.That(score).IsNotNull();
-        await Assert.That(score!.Rule).IsEqualTo("WL2");
+        var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 190, 9)
+            .Spawn(new Rectangle(0, 0, 10, 190), new Pt(5, 9, 0), 180, Side.North)
+            .Wool(new Rectangle(0, 0, 10, 190), new Pt(5, 9, z)), cell: 1);
+        var score = Broken(ctx, SpacingCriteria.WoolFromSpawn);
+        await Assert.That(score is null).IsEqualTo(met);
+        if (!met) await Assert.That(score!.Rule).IsEqualTo(LayoutRules.WoolSpawnDistance);
     }
-
-    [Test]
-    public async Task Spawn_wool_floor_is_clean_when_far_enough()
-    {
-        // 5 cells = 25 blocks by surface path ≥ the 20-block floor.
-        var ctx = Ctx(new TestBoard("none").Land(0, 0, 10, 35, 9)
-            .Spawn(new Rectangle(0, 0, 10, 35), new Pt(5, 9, 0), 180, Side.North)
-            .Wool(new Rectangle(0, 0, 10, 35), new Pt(5, 9, 25)), cell: 5);
-        await Assert.That(Broken(ctx, LayoutCriteria.WoolOffSpawn)).IsNull();
-    }
-
 
     // ── spawn from crossing (SP10) and wool off crossing (WL19) ───────────────
 

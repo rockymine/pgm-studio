@@ -316,18 +316,12 @@ public sealed record WalkGround(
 }
 
 
-/// <summary>What one journey costs. Four answers, each in its own unit, and none of them a score:
-/// routes are not weighed against each other, so a consumer reads the field its rule is stated in.</summary>
-/// <param name="Distance">How far it is, in <b>blocks</b> — the octile measure rounded, so a diagonal run
-/// costs the 1.41 a player actually walks rather than the 2 an axis-aligned staircase reports.</param>
-/// <param name="Blocks">How many blocks the player must <b>place</b> to make the journey: one per block of
-/// climb over the free rise, and one per cell of void bridged. This is the number a kit budget is compared
-/// against.</param>
-/// <param name="Drops">How many times the route falls further than <see cref="Step.MaxSafeFall"/>. A fall is
-/// not a wall — every kit carries a water bucket — so it costs no block and refuses no route; it is counted
-/// because stopping to place and drink one is a delay the distance does not show.</param>
-/// <param name="WorstDrop">The deepest of those falls, in blocks. Zero when there are none.</param>
-public readonly record struct WalkCost(int Distance, int Blocks, int Drops, int WorstDrop);
+/// <summary>What one journey costs, each number in its own unit.</summary>
+/// <param name="Distance">The walked length in blocks, diagonals at 1.41.</param>
+/// <param name="Blocks">Blocks placed: climbs past a walk and void bridged.</param>
+/// <param name="Falls">Falls past the free height, each a delay.</param>
+/// <param name="GreatestFall">The deepest of them, in blocks, or zero.</param>
+public readonly record struct WalkCost(int Distance, int Blocks, int Falls, int GreatestFall);
 
 /// <summary>One journey: the cells it passes through, and what it cost.</summary>
 public sealed record WalkPath(IReadOnlyList<WalkPlace> Places, WalkCost Cost)
@@ -411,9 +405,7 @@ public static class Walk
     /// <summary>A diagonal step, in hundredths of a block — √2 to two places.</summary>
     public const int Diagonal = 141;
 
-    /// <summary>How many blocks of walking a block fallen past <see cref="Step.MaxSafeFall"/> is worth when a route is
-    /// chosen, whatever the aim: a fall that hurts is taken only where it saves that much walking. It moves the
-    /// choice and never the answer, which reports the route's own distance and its drops.</summary>
+    /// <summary>Blocks of walking a block fallen past the free height is worth.</summary>
     public const int FallWeight = 2;
 
     /// <summary>How many blocks of walking a careful walk charges each block dropped past the first.</summary>
@@ -497,7 +489,7 @@ public static class Walk
     internal readonly record struct WalkStep(WalkPlace Next, bool Diagonal, int Hundredths, int Rise, int Fall)
     {
         /// <summary>The blocks a player places to make the step: every block of rise over the free one.</summary>
-        public int Blocks => Math.Max(0, Rise - Step.MaxWalk);
+        public int Blocks => Step.Blocks(Rise);
     }
 
     /// <summary>Adds every place one step from <paramref name="place"/> to a list the caller holds.</summary>
@@ -780,9 +772,7 @@ public static class Walk
         return tally.Cost(ground);
     }
 
-    /// <summary>A route's cost as it is walked: the distance still in hundredths of a cell, so it is rounded
-    /// once, at the end, however many steps it was summed over.</summary>
-    private readonly record struct Tally(int Hundredths, int Blocks, int Drops, int WorstDrop)
+    private readonly record struct Tally(int Hundredths, int Blocks, int Falls, int GreatestFall)
     {
         public static Tally Start(WalkPlace place, WalkGround ground) => new(0, StandingBlocks(place, ground), 0, 0);
 
@@ -790,15 +780,15 @@ public static class Walk
         public Tally Then(WalkPlace from, WalkPlace to, WalkGround ground)
         {
             var step = StepBetween(from, to, ground);
-            var (drops, worst) = step.Fall > Step.MaxSafeFall
-                ? (Drops + 1, Math.Max(WorstDrop, step.Fall))
-                : (Drops, WorstDrop);
+            var (falls, greatest) = step.Fall > Step.MaxSafeFall
+                ? (Falls + 1, Math.Max(GreatestFall, step.Fall))
+                : (Falls, GreatestFall);
             return new Tally(Hundredths + step.Hundredths, Blocks + StandingBlocks(to, ground) + step.Blocks,
-                drops, worst);
+                falls, greatest);
         }
 
         public WalkCost Cost(WalkGround ground)
-            => new((int)Math.Round(Hundredths * ground.BlocksPerCell / 100.0), Blocks, Drops, WorstDrop);
+            => new((int)Math.Round(Hundredths * ground.BlocksPerCell / 100.0), Blocks, Falls, GreatestFall);
     }
 
     private static WalkStep StepBetween(WalkPlace from, WalkPlace to, WalkGround ground)

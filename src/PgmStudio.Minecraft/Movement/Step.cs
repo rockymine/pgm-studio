@@ -2,33 +2,31 @@ using PgmStudio.Geom;
 
 namespace PgmStudio.Minecraft.Movement;
 
-/// <summary>What a step between two neighbouring standing places is, by its signed height in blocks: walked, climbed
-/// by placing one block, a wall, or a fall that hurts.</summary>
+/// <summary>What the move between two neighbouring standing places asks of a player, by its signed height in
+/// blocks.</summary>
 public enum StepKind
 {
-    /// <summary>At most <see cref="Step.MaxWalk"/> up or down, and no fall past <see cref="Step.MaxSafeFall"/>.</summary>
+    /// <summary>At most <see cref="Step.MaxWalk"/> up or down.</summary>
     Walk,
 
-    /// <summary>Up by more than <see cref="Step.MaxWalk"/> and at most <see cref="Step.MaxClimb"/>: one placed block
-    /// and a jump.</summary>
-    Climb,
-
-    /// <summary>Up by more than <see cref="Step.MaxClimb"/>.</summary>
-    Wall,
+    /// <summary>Down past a walk without damage.</summary>
+    Drop,
 
     /// <summary>Down by more than <see cref="Step.MaxSafeFall"/>, where fall damage starts.</summary>
-    Drop,
+    Fall,
+
+    /// <summary>Up by more than <see cref="Step.MaxWalk"/>: blocks placed, then a jump.</summary>
+    Climb,
 }
 
-/// <summary>The step a player takes across one block edge, and the one set of heights every measure of a step reads.</summary>
+/// <summary>A player's move across one block edge, and the one set of heights every measure of it reads.</summary>
 public static class Step
 {
-    /// <summary>The tallest step walked without a jump, up or down, in blocks. A walk charges every block of rise
-    /// over it as a block placed.</summary>
+    /// <summary>The tallest move walked without placing a block, in blocks.</summary>
     public const int MaxWalk = 1;
 
-    /// <summary>The tallest step crossed by placing one block and climbing it. Above it a step is a wall.</summary>
-    public const int MaxClimb = 2;
+    /// <summary>The greatest rise one placed block crosses.</summary>
+    public const int OneBlockClimb = 2;
 
     /// <summary>The longest fall that does no damage, in blocks; four is where fall damage starts.</summary>
     public const int MaxSafeFall = 3;
@@ -51,19 +49,22 @@ public static class Step
     /// <summary>Whether a step of <paramref name="height"/> blocks, up or down, is walked.</summary>
     public static bool IsWalked(int height) => Math.Abs(height) <= MaxWalk;
 
-    /// <summary>What a signed step of <paramref name="rise"/> blocks is: positive climbs, negative falls.</summary>
+    /// <summary>What a signed difference of <paramref name="rise"/> blocks asks: positive is up.</summary>
     public static StepKind KindOf(int rise) =>
-        rise > MaxClimb ? StepKind.Wall
-        : rise > MaxWalk ? StepKind.Climb
-        : rise < -MaxSafeFall ? StepKind.Drop
+        rise > MaxWalk ? StepKind.Climb
+        : rise < -MaxSafeFall ? StepKind.Fall
+        : rise < -MaxWalk ? StepKind.Drop
         : StepKind.Walk;
 
-    /// <summary>The word a read uses for a signed step: <c>walk</c>, <c>scramble</c>, <c>barrier</c> or
-    /// <c>drop</c>.</summary>
+    /// <summary>The blocks a player places to climb a rise of <paramref name="rise"/>; zero where none.</summary>
+    public static int Blocks(int rise) => Math.Max(0, rise - MaxWalk);
+
+    /// <summary>The word a read uses for a signed difference: <c>walk</c>, <c>drop</c>, <c>fall</c> or
+    /// <c>climb</c>.</summary>
     public static string Word(int rise) => KindOf(rise) switch
     {
-        StepKind.Wall => "barrier",
-        StepKind.Climb => "scramble",
+        StepKind.Climb => "climb",
+        StepKind.Fall => "fall",
         StepKind.Drop => "drop",
         _ => "walk",
     };

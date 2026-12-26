@@ -197,7 +197,7 @@ public static class HeightDifference
         var places = Walk.Standing([.. solid.Runs()], []).Select(place => place.Top).Where(top => ground is null || top > ground).ToList();
         if (ground is { } open && !solid.Contains(open) && !solid.Contains(open + 1)) places.Add(open);
         if (before is not { } from) return ground ?? (places.Count > 0 ? places.Max() : null);
-        var reached = places.Where(top => top - from <= Step.MaxClimb).OrderBy(top => Math.Abs(top - from)).ThenByDescending(top => top).ToList();
+        var reached = places.Where(top => top - from <= Step.OneBlockClimb).OrderBy(top => Math.Abs(top - from)).ThenByDescending(top => top).ToList();
         if (reached.Count > 0) return reached[0];
         return ground is null || places.Count == 0 ? ground : places.Min();
     }

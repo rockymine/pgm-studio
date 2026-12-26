@@ -34,7 +34,7 @@ public sealed class RockOnAFaceTests
     private static DressingContext Context(
         Dictionary<Column, int> top, IReadOnlyList<PlacedProp> props, int? cliff)
         => new(top, props, (_, _) => null, Fold.None,
-               CliffAngleAt: cliff is { } angle ? (_, _, _) => angle : null);
+               SteepAngleAt: cliff is { } angle ? (_, _, _) => angle : null);
 
     private static Finding? Steep(DressingPlacement placed) =>
         placed.Declined?.FirstOrDefault(finding => finding.Rule == DressingRules.BoulderOnAFace);
@@ -50,7 +50,7 @@ public sealed class RockOnAFaceTests
         var finding = Steep(placed);
         await Assert.That(finding).IsNotNull();
         await Assert.That(finding!.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Message).Contains("boulder off the cliff fails boulder site 0 of crag");
+        await Assert.That(finding.Message).Contains("boulder off the steep band fails boulder site 0 of crag");
         await Assert.That(finding.Message).Contains("the ground at (30, 30) is inclined 45 degrees, at most 29");
         await Assert.That(finding.SubjectIds).IsEquivalentTo(new[] { "crag" });
     }

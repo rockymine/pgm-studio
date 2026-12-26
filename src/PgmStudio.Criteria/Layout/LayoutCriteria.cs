@@ -100,10 +100,6 @@ public static class LayoutCriteria
     public static readonly Criterion WoolOffCrossing = Walk("wool off crossing", "The wool nearest to the crossing is at least 59 blocks of walk from it.",
         PieceKinds.WoolRoom, MeasureValue.Least, BoardRegions.Crossing, Limit.Least("wool to crossing", 59, MeasureUnit.Blocks), LayoutRules.WoolFrontFloor);
 
-    /// <summary>The nearest wool is at least 20 blocks of walk from its team's spawn.</summary>
-    public static readonly Criterion WoolOffSpawn = Walk("wool off spawn", "The wool nearest to its team's spawn is at least 20 blocks of walk from it.",
-        PieceKinds.WoolRoom, MeasureValue.Least, OwnSpawn, Limit.Least("wool to own spawn", 20, MeasureUnit.Blocks), LayoutRules.WoolSpawnFloor);
-
     /// <summary>The middle zone keeps 10 blocks to every wool's room.</summary>
     public static readonly Criterion MiddleZoneOffWoolRooms = Complaint("middle zone off wool rooms", "The middle zone comes no nearer than 10 blocks to a wool's room.",
         new MeasureAsked(MeasureName.Distance, MeasureWay.Gap, MeasureValue.Least, MeasuredPlaces.Room), Limit.Least("middle zone to wool room", WoolClearance, MeasureUnit.Blocks),
@@ -159,7 +155,7 @@ public static class LayoutCriteria
         LandMeetsByEdge, CrossingCount, SharedSteppingStones, TeamSteppingStones, TeamSideCuts, HoleCount, FrontLineCount,
         FrontLineWidth, LaneWidth, LaneLength, MiddleZoneWidth, MiddleZoneLength,
         FrontLineNarrow, FrontLineShare, HoleWidth, TeamGapWidth, VoidHop, CorridorWidth, ApproachWallMouth,
-        SpawnFromCrossing, WoolOffCrossing, WoolOffSpawn, MiddleZoneOffWoolRooms, WoolRoomFrontGap, WoolRoomHomeGap, SpawnFrontGap, SpawnHomeGap, FarthestWoolFromCrossing, WoolCrossingRatio,
+        SpawnFromCrossing, WoolOffCrossing, MiddleZoneOffWoolRooms, WoolRoomFrontGap, WoolRoomHomeGap, SpawnFrontGap, SpawnHomeGap, FarthestWoolFromCrossing, WoolCrossingRatio,
         WoolSpawnRatio, WoolSpawnSpread, WoolFrontBalance, GroundOffWays, SharedAttackWay,
     ];
 

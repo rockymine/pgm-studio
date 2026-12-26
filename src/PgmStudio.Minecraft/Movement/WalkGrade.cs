@@ -17,12 +17,7 @@ public readonly record struct WalkClimb(int Degrees, WalkPlace From, WalkPlace T
 /// <param name="To">Where it ends.</param>
 public readonly record struct WalkNarrow(int Breadth, WalkPlace From, WalkPlace To);
 
-/// <summary>
-/// A route read stretch by stretch rather than column by column. Every step a walk takes may be a walk on its
-/// own, one block up at a time, and still add up to a cliff a player scrambles up; the grade over a stretch is
-/// what says so. A stretch is <see cref="Span"/> blocks of the route's own run (<see cref="Walk.Run"/>), and its
-/// climb is the rise from its first place to its last, as an angle (<see cref="SurfaceGradient.Angle"/>).
-/// </summary>
+/// <summary>A route's climb read over stretches, where one-block steps add up to a cliff.</summary>
 public static class WalkGrade
 {
     /// <summary>How long a stretch of route is, in blocks of run.</summary>

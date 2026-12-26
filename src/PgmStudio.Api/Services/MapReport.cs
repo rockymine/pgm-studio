@@ -154,13 +154,13 @@ internal sealed class MapReport(
         reads.Add(Answered("voids", "render/xray?format=text",
             () => blocks == 0 ? null : BoardIsometric.VoidText(cavities, blocks), NoGround));
 
-        var (worstRoute, worstStep) = routes.Where(route => route.WorstStep is not null)
-            .OrderByDescending(route => route.WorstStep)
-            .Select(route => ((string?)route.Read.Name, route.WorstStep)).FirstOrDefault();
-        var (walked, scrambled, barrier) = (slopes?.Walked ?? 0, slopes?.Scrambled ?? 0, slopes?.Barrier ?? 0);
+        var (greatestRoute, greatestDifference) = routes.Where(route => route.GreatestDifference is not null)
+            .OrderByDescending(route => route.GreatestDifference)
+            .Select(route => ((string?)route.Read.Name, route.GreatestDifference)).FirstOrDefault();
+        var (walked, climbOne, climbMore) = (slopes?.Walked ?? 0, slopes?.ClimbOne ?? 0, slopes?.ClimbMore ?? 0);
         var (placed, declined) = (built.Dressing.Placements.Count, built.Dressing.Declines.Count(finding => finding.Declines));
-        var headline = new MapReportHeadlineDto(walked, scrambled, barrier, placed, declined, worstStep, worstRoute,
-            [.. Says(walked, scrambled, barrier, placed, declined, worstStep, worstRoute)]);
+        var headline = new MapReportHeadlineDto(walked, climbOne, climbMore, placed, declined, greatestDifference, greatestRoute,
+            [.. Says(walked, climbOne, climbMore, placed, declined, greatestDifference, greatestRoute)]);
 
         var named = Pictures(read, layoutJson, extent,
                              cavities.Any(cavity => cavity.Underground && cavity.Cells >= RoomWorthAnXRay), coverage,
@@ -190,19 +190,18 @@ internal sealed class MapReport(
         return text.ToString();
     }
 
-    /// <summary>The three numbers as the three lines a reader takes first.</summary>
-    private static IEnumerable<string> Says(int walked, int scrambled, int barrier, int placed, int declined,
-                                            int? worstStep, string? worstRoute)
+    private static IEnumerable<string> Says(int walked, int climbOne, int climbMore, int placed, int declined,
+                                            int? greatestDifference, string? greatestRoute)
     {
-        var cells = walked + scrambled + barrier;
+        var cells = walked + climbOne + climbMore;
         yield return cells == 0
             ? "ground   none to step on"
             : string.Create(CultureInfo.InvariantCulture,
-                $"ground   {walked} walked, {scrambled} scrambled, {barrier} barrier — "
-                + $"{100.0 * (scrambled + barrier) / cells:0.0}% steps further than a player walks");
+                $"ground   {walked} walk, {climbOne} climb 1 block, {climbMore} climb 2 or more: "
+                + $"{100.0 * (climbOne + climbMore) / cells:0.0}% more than a player walks");
         yield return string.Create(CultureInfo.InvariantCulture, $"props    {placed} placed, {declined} declined");
-        yield return worstStep is { } step
-            ? string.Create(CultureInfo.InvariantCulture, $"routes   worst step {step} on the walk placing the fewest blocks, {worstRoute}")
+        yield return greatestDifference is { } step
+            ? string.Create(CultureInfo.InvariantCulture, $"routes   greatest difference {step} on the walk placing the fewest blocks, {greatestRoute}")
             : "routes   no route walked between a spawn and a goal";
     }
 
@@ -321,7 +320,7 @@ internal sealed class MapReport(
 
     private static ColumnRect Around(Pt point, int reach) => ColumnRect.Around([Column.Holding(point.X, point.Z)]).Grown(reach);
 
-    private static IEnumerable<(MapReportReadDto Read, int? WorstStep)> Routes(BuiltRead read, string layoutJson)
+    private static IEnumerable<(MapReportReadDto Read, int? GreatestDifference)> Routes(BuiltRead read, string layoutJson)
     {
         var (intent, standing) = (read.Built.Intent, read.Built.Standing);
         var floors = LayoutText.Floors(layoutJson);
@@ -368,12 +367,12 @@ internal sealed class MapReport(
                 if (fewest is not null)
                     yield return Walked($"{name}, fewest blocks", $"walk?from={start}&to={at}&aim=reach&beside={Beside}&format=text", "reach", fewest);
 
-                (MapReportReadDto Read, int? WorstStep) Walked(string named, string asked, string aim, WalkPath path)
+                (MapReportReadDto Read, int? GreatestDifference) Walked(string named, string asked, string aim, WalkPath path)
                 {
                     var profile = WalkProfile.Of(path, read.Built.Provenance, ground.BlocksPerCell);
                     var beside = WalkProfile.Beside(path, read.Built.Provenance, Beside);
                     return (new MapReportReadDto(named, asked,
-                        WalkProfile.Render(from, to, aim, path, profile, beside, read.Built.Provenance), null), profile.WorstStep);
+                        WalkProfile.Render(from, to, aim, path, profile, beside, read.Built.Provenance), null), profile.GreatestDifference);
                 }
             }
         }

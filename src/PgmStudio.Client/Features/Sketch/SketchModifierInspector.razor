@@ -53,7 +53,7 @@
       break;
     case ModifierOps.Butte:
       @NumberRow("Top", Top, null, unit: "world y", note: "Auto: the median ground plus 12.")
-      @NumberRow("Face width", Cliff, 1.5, unit: "blocks", min: 0, step: "0.5")
+      @NumberRow("Cliff width", Cliff, 1.5, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Talus", Talus, 6, unit: "blocks", help: TalusHelp, min: 0)
       @NumberRow("Apron", Apron, 0.3, help: ApronHelp, min: 0, max: 1, step: "0.05")
       @NumberRow("Raggedness", Jag, 0.12, min: 0, step: "0.01")
@@ -71,7 +71,7 @@
                   ValueChanged="SetSide" />
         </ChildContent>
       </Field>
-      @NumberRow("Face width", Cliff, 2, unit: "blocks", min: 0, step: "0.5")
+      @NumberRow("Cliff width", Cliff, 2, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Talus", Talus, 5, unit: "blocks", help: TalusHelp, min: 0)
       break;
     case ModifierOps.Canyon:
@@ -174,7 +174,7 @@
 
   @if (Op == ModifierOps.Profile)
   {
-    <Section Title="Steps" Description="Each step is a face that starts and ends at a distance out from the line and rises over the floor.">
+    <Section Title="Steps" Description="Each step is a cliff that starts and ends at a distance out from the line and rises over the floor.">
       @for (var index = 0; index < Steps.Count; index++)
       {
         var at = index;
@@ -255,8 +255,8 @@
 @code {
     private const string ShoulderHelp = "Above 1 it keeps its full height further out before it falls.";
     private const string JoinHelp = "How two overlapping areas combine. At 0 the stronger one wins, and above 0 they blend.";
-    private const string TalusHelp = "The loose slope banked at the foot of its face.";
-    private const string ApronHelp = "The share of the face's height the talus climbs.";
+    private const string TalusHelp = "The loose slope banked at the foot of its cliff.";
+    private const string ApronHelp = "The share of the cliff's height the talus climbs.";
     private const string CoverHelp = "The least ground it keeps over itself.";
     private const string WaterLevelNote = "Auto: one below the height nine tenths of its edge stands above.";
     private const string SideNote = "Right and left walking along the line the way it was traced.";

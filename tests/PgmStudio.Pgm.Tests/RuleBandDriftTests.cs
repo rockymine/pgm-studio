@@ -36,7 +36,6 @@ public sealed class RuleBandDriftTests
         ("void hop", "G5", "between"),
         ("corridor width", "G2", "least"),
         ("approach wall mouth", "ST8", "between"),
-        ("wool off spawn", "WL2", "least"),
         ("middle zone off wool rooms", "BZ6", "least"),
         ("wool room front gap", "WL12", "least"),
         ("wool room home gap", "WL20", "least"),
