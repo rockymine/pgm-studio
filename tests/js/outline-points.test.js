@@ -105,8 +105,8 @@ test("an approach wall: a corner goes in at a leg's middle, a still press picks 
 });
 
 test("a painted line and a channel are routes, and a ground cover, a pool and a basin are rings with an edge to close", () => {
-  assert.ok(isRoute("paint") && !isRoute({ kind: "paint", outline: { type: "polygon", vertices: [] } }) && isRoute({ kind: "fluid" }) && isRoute({ kind: "fluid", shape: "channel" }));
-  assert.ok(!isRoute({ kind: "fluid", shape: "pool" }) && !isRoute({ kind: "fluid", shape: "basin" }) && !isRoute("flora"));
+  assert.ok(isRoute("paint") && !isRoute({ kind: "paint", outline: { type: "polygon", vertices: [] } }) && isRoute({ kind: "fluid" }) && isRoute({ kind: "fluid", outline: { type: "polyline", vertices: [] } }));
+  assert.ok(!isRoute({ kind: "fluid", outline: { type: "ellipse" } }) && !isRoute({ kind: "fluid", outline: { type: "polygon", vertices: [] } }) && !isRoute("flora"));
   const doc = new DressingDoc();
   const tools = new DressingController(doc, null, null, {});
   doc.add({ kind: "fluid", shape: "pool", outline: { type: "polygon", vertices: [[0, 0], [10, 0], [10, 10]] } });

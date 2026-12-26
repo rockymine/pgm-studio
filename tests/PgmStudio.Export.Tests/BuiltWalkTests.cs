@@ -32,7 +32,7 @@ public sealed class BuiltWalkTests
           {"id":"a","type":"rectangle","operation":"add","min_x":-60,"min_z":-20,"max_x":60,"max_z":20,"height":8}],
          "groups":[]} }],
          "dressing":{"styles":{},"props":[
-          {"kind":"fluid","id":"moat","fluid":"lava","points":[[0,-30],[0,30]],"radius":3,"depth":2}]}}
+          {"kind":"fluid","id":"moat","fluid":"lava","outline":{"type":"polyline","vertices":[[0,-30],[0,30]],"radius":3},"depth":2}]}}
         """;
 
     /// <summary>The same plate with water on it: a pool over x and z −10..10, and a hollow dug to a floor at y4
@@ -45,7 +45,7 @@ public sealed class BuiltWalkTests
           {"id":"floor","type":"rectangle","operation":"add","override":true,"min_x":26,"min_z":-6,"max_x":40,"max_z":6,"height":4}],
          "groups":[{"id":"g","name":"Plate","mirrors":false,"shapeIds":["a","dig","floor"]}]} }],
          "dressing":{"styles":{},"props":[
-          {"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"polygon","vertices":[[-10,-10],[10,-10],[10,10],[-10,10]]},"radius":3,"depth":2},
+          {"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"polygon","vertices":[[-10,-10],[10,-10],[10,10],[-10,10]]},"shallows":3,"depth":2},
           {"kind":"fluid","id":"wash","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[20,-10],[46,-10],[46,10],[20,10]]}}]}}
         """;
 

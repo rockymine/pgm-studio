@@ -235,8 +235,8 @@ export class DressingController {
     if (updated) {
       // The storey is where this one prop rests, not a starting value: the next prop placed takes the storey
       // being drawn on.
-      const { layer, ...carried } = patch ?? {};
-      this.setSettings(pieceOf(updated, this.#doc.styles), carried);
+      const { layer, outline, ...carried } = patch ?? {};
+      this.setSettings(pieceOf(updated, this.#doc.styles), isRoute(updated) && outline?.radius ? { ...carried, radius: outline.radius } : carried);
       this.refreshHandles();      // a wider path or a re-traced area moves its own grips
       this.#callbacks.onChanged?.();
     }
@@ -543,10 +543,9 @@ export class DressingController {
     const enough = openLine ? 2 : 3;
     if (simplified.length < enough) { this.#callbacks.onPreviewChanged?.(); return; }
 
-    const { radius, ...paint } = this.#settings.paint;
-    const drawn = kind === "paint" ? { outline: { type: "polyline", vertices: simplified, radius } } : openLine ? { points: simplified } : { outline: { type: "polygon", vertices: simplified } };
-    const placed = this.#doc.add(kind === "paint" ? { ...paint, ...drawn }
-      : { ...this.#settings[kind], ...drawn, seed: this.#nextSeed(kind) });
+    const { radius, ...settings } = this.#settings[kind];
+    const outline = openLine ? { type: "polyline", vertices: simplified, radius } : { type: "polygon", vertices: simplified };
+    const placed = this.#doc.add({ ...settings, outline, ...(kind === "paint" ? {} : { seed: this.#nextSeed(kind) }) });
     this.select(placed.id);
     this.#callbacks.onChanged?.();
     this.#callbacks.onPlaced?.();
@@ -593,5 +592,5 @@ function areaReach(prop) {
     : isRoute(prop) ? (drawnPoints(prop) ?? []) : outlineRing(prop);
   if (!points.length) return 0;
   const [ax, az] = propAnchor(prop);
-  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (prop.radius ?? (isRoute(prop) ? prop.outline?.radius : 0) ?? 0);
+  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (isRoute(prop) ? prop.outline?.radius ?? 0 : 0);
 }

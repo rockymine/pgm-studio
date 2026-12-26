@@ -13,6 +13,9 @@ public static class OutlineReader
     internal static readonly IReadOnlyDictionary<string, LineEnds> LineEndsNamed =
         Enum.GetValues<LineEnds>().ToDictionary(ends => ends.ToString().ToLowerInvariant());
 
+    /// <summary>How the polyline of an outline stops; square where it does not say.</summary>
+    internal static LineEnds EndsOf(StatedOutline? outline) => LineEndsNamed.GetValueOrDefault(outline?.Ends ?? "");
+
     /// <summary>The shape <paramref name="outline"/> draws, a polyline along straight legs; null where a field it reads is missing.</summary>
     public static Shape? ShapeOf(StatedOutline outline) => outline.Type switch
     {
@@ -33,7 +36,7 @@ public static class OutlineReader
     /// <param name="points">The points it was drawn through.</param>
     internal static Shape BandOf(StatedOutline outline, IReadOnlyList<double[]> points)
     {
-        var stop = LineEndsNamed.GetValueOrDefault(outline.Ends ?? "");
+        var stop = EndsOf(outline);
         var widths = outline.Rough is not { Share: > 0 and var share, Cell: { } cell } rough ? null
             : LineWidths.ByPlace(WidthOf(new Roughness(share, cell, RoughOctaves), unchecked((int)(rough.Seed ?? 0))), stop == LineEnds.Tapered);
         return Shape.Line(Centreline.Of(points), outline.Radius ?? 0, stop, widths);

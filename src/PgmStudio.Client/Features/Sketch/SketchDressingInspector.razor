@@ -67,9 +67,18 @@
                   OnClick="() => Set(PropFields.Fluid, JsonValue.Create(PropFields.LavaFluid))">Lava</Chip>
           </div></ChildContent>
         </Field>
-        <Field Label="Width" Unit="blocks"><LabelEnd><strong>@($"{Num(PropFields.Radius, 3) * 2:0}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="2" Max="24" Step="2" Value="@(Num(PropFields.Radius, 3) * 2)"
-                 ValueChanged="value => Draft(PropFields.Radius, JsonValue.Create(Math.Max(1, value / 2)))" OnCommit="Commit" /></ChildContent></Field>
+        @if (Text(PropFields.Shape, PropFields.Channel) == PropFields.Channel)
+        {
+          <Field Label="Width" Unit="blocks"><LabelEnd><strong>@($"{LineRadius * 2:0}")</strong></LabelEnd>
+            <ChildContent><RangeField Min="2" Max="24" Step="2" Value="@(LineRadius * 2)"
+                   ValueChanged="value => DraftLineRadius(Math.Max(1, value / 2))" OnCommit="Commit" /></ChildContent></Field>
+        }
+        else if (Text(PropFields.Shape) == PropFields.Pool)
+        {
+          <Field Label="Shallows" Unit="blocks"><LabelEnd><strong>@($"{Num(PropFields.Shallows, 3):0}")</strong></LabelEnd>
+            <ChildContent><RangeField Min="1" Max="24" Value="@Num(PropFields.Shallows, 3)"
+                   ValueChanged="value => Draft(PropFields.Shallows, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
+        }
         <Field Label="Depth" Unit="blocks">
           <LabelEnd><strong>@($"{Num(PropFields.Depth, 2):0}")</strong></LabelEnd>
           <ChildContent><RangeField Min="1" Max="8" Value="@((int)Num(PropFields.Depth, 2))"

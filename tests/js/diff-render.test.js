@@ -54,12 +54,12 @@ test("a prop that moved is drawn from where it stood to where it stands", () => 
   assert.deepEqual(moved.to, [6, 8]);
 });
 
-test("a prop drawn along points stands at the middle of them", () => {
-  const road = { kind: "stroke", id: "r1", points: [[0, 0], [10, 0]], radius: 2 };
+test("a prop drawn along a line stands at the middle of them", () => {
+  const road = { kind: "fluid", id: "r1", outline: { type: "polyline", vertices: [[0, 0], [2, 0], [10, 0]], radius: 2 } };
   const [placed] = diffOverlay(layout([]), layout([], [road]), null).props;
 
   assert.equal(placed.state, "placed");
-  assert.deepEqual(placed.to, [5, 0]);
+  assert.deepEqual(placed.to, [4, 0]);
 });
 
 test("each run of changed columns is one box over the blocks it covers", () => {
