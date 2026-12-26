@@ -343,9 +343,9 @@
       @if (paints is { Count: > 0 })
       {
         <Section Title="Paint" Description="The house's own paint rules, in the order they lie. They are changed through the API.">
-          @foreach (var line in paints)
+          @for (var at = 0; at < paints.Count; at++)
           {
-            <p class="section-desc">@line</p>
+            <Field Label="@($"Rule {at + 1}")" Note="@paints[at]" />
           }
         </Section>
       }
