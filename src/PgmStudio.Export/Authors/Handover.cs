@@ -70,7 +70,7 @@ public static class Handover
         private readonly HashSet<string> storeys = Ids(refinement["addLayers"]);
         private readonly JsonObject reshapings = new()
         {
-            ["editShapes"] = refinement["editShapes"]?.DeepClone(), ["bendShapes"] = refinement["bendShapes"]?.DeepClone(),
+            ["editShapes"] = refinement["editShapes"]?.DeepClone(), ["bend"] = refinement["bend"]?.DeepClone(),
         };
 
         public IEnumerable<DocumentEdit> Layout(DocumentEdit edit)
@@ -153,7 +153,7 @@ public static class Handover
             // An outline drawn by hand is the outline: the point edits and the bend the refinement makes to that
             // shape would be made again on top of it.
             if (OutlineFields.Contains(name))
-                foreach (var reshaping in (string[])["editShapes", "bendShapes"])
+                foreach (var reshaping in (string[])["editShapes", "bend"])
                     if (reshapings[reshaping] is JsonObject by && by.ContainsKey(shape))
                         handed.Add(new DocumentEdit(DocumentNames.Refinement, $"{reshaping}.{shape}", DocumentEdit.Remove,
                             Element(null), $"{shape} is drawn by hand, so its {reshaping} statement goes",

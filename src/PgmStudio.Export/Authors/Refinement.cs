@@ -48,8 +48,8 @@ public sealed record Refinement
     /// vertices, a stroke's, fluid's or flora's points.</summary>
     [JsonPropertyName("editShapes")] public Dictionary<string, List<VertexEdit>>? EditShapes { get; init; }
 
-    /// <summary>Outlines drawn as coasts, by shape id, after every point edit.</summary>
-    [JsonPropertyName("bendShapes")] public Dictionary<string, ShapeBend>? BendShapes { get; init; }
+    /// <summary>Outlines and lines drawn with bends, by shape or prop id, after every point edit.</summary>
+    [JsonPropertyName("bend")] public Dictionary<string, ShapeBend>? Bend { get; init; }
 
     /// <summary>Outlines stated by their shape, by the id of what they outline: a shape's vertices, a stroke's,
     /// fluid's or flora's points. Written once everything is drawn and before
@@ -444,15 +444,15 @@ public sealed record Refinement
                     layoutJson = Applied(edit, layoutJson, field, shapeId, findings);
                 }
 
-        if (refinement["bendShapes"] is JsonObject bends)
+        if (refinement["bend"] is JsonObject bends)
             foreach (var (shapeId, stated) in bends)
             {
                 var bend = stated?.Deserialize<ShapeBend>(Json) ?? new ShapeBend(0, 0, 0);
                 var edit = bend.ApplyTo(layoutJson, shapeId, out var held);
-                layoutJson = Applied(edit, layoutJson, $"bendShapes.{shapeId}", shapeId, findings);
+                layoutJson = Applied(edit, layoutJson, $"bend.{shapeId}", shapeId, findings);
                 if (held > 0)
                     findings.Add(new Finding(SketchRules.BendHeldBack,
-                        $"bend of shape '{shapeId}' has {held} point{(held == 1 ? "" : "s")} with no room on the "
+                        $"bend of '{shapeId}' has {held} point{(held == 1 ? "" : "s")} with no room on the "
                         + "side it asks for", Severity.Complaint, Subjects: [shapeId]));
             }
         return layoutJson;

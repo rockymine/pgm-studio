@@ -35,7 +35,7 @@ public sealed class HandoverTests
         """;
 
     private const string Refinement = """
-        {"bendShapes":{"crag-20":{"wander":1.5,"step":5,"seed":3}},
+        {"bend":{"crag-20":{"wander":1.5,"step":5,"seed":3}},
          "addShapes":[{"id":"tor","type":"ellipse","operation":"add","center_x":20,"center_z":20,"radius":4}],
          "addLayers":[{"id":"deck","base_y":30,"shapes":[],"groups":[]}]}
         """;
@@ -81,7 +81,7 @@ public sealed class HandoverTests
         var outline = At(handed, "shapePropsById.crag-20.vertices");
         await Assert.That(outline.Document).IsEqualTo(DocumentNames.Refinement);
         await Assert.That(outline.Value.GetRawText()).IsEqualTo("[[40,0],[62,0],[60,20],[40,20]]");
-        var bend = At(handed, "bendShapes.crag-20");
+        var bend = At(handed, "bend.crag-20");
         await Assert.That(bend.Op).IsEqualTo(DocumentEdit.Remove)
             .Because("the refinement would bend the outline drawn by hand a second time");
         await Assert.That(handed.Count).IsEqualTo(2);

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.Build.Brushes;
 using PgmStudio.Build.Reading;
 
 namespace PgmStudio.Export.Authors;
@@ -181,58 +182,74 @@ public static class SketchGeometryEdit
         return new(root.ToJsonString(), shapeId);
     }
 
-    /// <summary>The shape with its long edges redrawn as a coast.</summary>
-    public static GeometryEdit BendShape(
-        string? layoutJson, string shapeId, double wander, double step, uint seed, double tension,
-        BendSide side, out int held, IReadOnlyList<int>? edges = null, bool fan = true)
+    /// <summary>An outline redrawn as a coast, or a line redrawn with bends between its two ends.</summary>
+    public static GeometryEdit Bend(string? layoutJson, string id, ShapeBend bend, out int held)
     {
         held = 0;
         var root = Root(layoutJson);
-        var layers = Layers(root);
-        if (ShapeAt(layers, shapeId) is not { } shape) return GeometryEdit.Missing;
+        if (PointsAt(root, id, out var outline) is { } refused) return refused;
+        return outline.Closed ? BendRing(root, id, outline, bend, out held) : BendLine(root, id, outline, bend);
+    }
 
-        if (shape["role"].Word() is { Length: > 0 } role)
-            return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"shape '{shapeId}' has the `role` '{role}', which a bend does not take",
-                Field: "role", Subjects: [shapeId]));
+    private static GeometryEdit BendLine(JsonObject root, string id, EditedOutline outline, ShapeBend bend)
+    {
+        GeometryEdit Refused(string message, string field) =>
+            GeometryEdit.Refused(new Finding(RequestRules.Unreadable, message, Field: field, Subjects: [id]));
 
-        if (shape["vertices"] is not JsonArray stated || stated.Count < 3)
-            return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"shape '{shapeId}' states fewer than 3 points in `vertices`",
-                Field: "vertices", Subjects: [shapeId]));
+        var ofARing = new (string Field, bool Stated)[]
+        {
+            ("side", bend.Side is not null), ("edges", bend.Edges is not null), ("tension", bend.Tension is not null), ("fan", bend.Fan is not null),
+        }.Where(field => field.Stated).Select(field => field.Field).FirstOrDefault();
+        if (ofARing is not null) return Refused($"the bend of the line '{id}' states `{ofARing}`, which only a closed outline has", ofARing);
+        if (bend.Wander > WanderingLine.MaxWander)
+            return Refused($"the bend of the line '{id}' has a `wander` of {bend.Wander} blocks, more than {WanderingLine.MaxWander}", "wander");
+        if (bend.Step is < WanderingLine.MinLength or > WanderingLine.MaxLength)
+            return Refused($"the bend of the line '{id}' has a `step` of {bend.Step} blocks, not between {WanderingLine.MinLength} and {WanderingLine.MaxLength}", "step");
 
-        var ring = stated.Select(point => new[] { Number(point?[0]), Number(point?[1]) }).ToList();
-        if (edges?.Where(edge => edge < 0 || edge >= ring.Count).Select(edge => (int?)edge).FirstOrDefault()
+        var before = Ring(outline.Points);
+        var drawn = WanderingLine.Of(before, bend.Wander, (int)Math.Round(bend.Step), bend.Seed);
+        outline.Points.Clear();
+        foreach (var point in drawn) outline.Points.Add(Point(Math.Round(point[0], LineDigits), Math.Round(point[1], LineDigits)));
+        Reheight(outline.Owner, before, Ring(outline.Points));
+        return new(root.ToJsonString(), id);
+    }
+
+    private static GeometryEdit BendRing(JsonObject root, string id, EditedOutline outline, ShapeBend bend, out int held)
+    {
+        held = 0;
+        var ring = Ring(outline.Points);
+        if (bend.Edges?.Where(edge => edge < 0 || edge >= ring.Count).Select(edge => (int?)edge).FirstOrDefault()
             is { } outside)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"the bend of shape '{shapeId}' names edge {outside}, not between 0 and {ring.Count - 1}",
-                Field: "edges", Subjects: [shapeId]));
-        var named = edges?.ToHashSet();
+                $"the bend of {outline.Noun} '{id}' names edge {outside}, not between 0 and {ring.Count - 1}",
+                Field: "edges", Subjects: [id]));
+        var named = bend.Edges?.ToHashSet();
         Func<double, double, (double X, double Z)>? sampleAt = null;
         var fold = LayoutText.Symmetry(root);
-        if (fan && fold.SelfImage(ring) is { } images)
+        if (bend.Fan != false && fold.SelfImage(ring) is { } images)
         {
             sampleAt = fold.Canonical;
             foreach (var lands in images)
-                foreach (var edge in edges ?? []) named!.Add(Fold.ImageEdge(lands, edge));
+                foreach (var edge in bend.Edges ?? []) named!.Add(Fold.ImageEdge(lands, edge));
         }
-        if (RingBend.Draw(ring, wander, step, seed, tension, side: side, edges: named, sampleAt: sampleAt) is not { } coast)
+        if (RingBend.Draw(ring, bend.Wander, bend.Step, bend.Seed, bend.Tension ?? ShapeBend.DefaultTension,
+                side: bend.Side ?? BendSide.Out, edges: named, sampleAt: sampleAt) is not { } coast)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"the bend of shape '{shapeId}' with a `wander` of {wander} blocks and a `step` of {step} blocks "
+                $"the bend of {outline.Noun} '{id}' with a `wander` of {bend.Wander} blocks and a `step` of {bend.Step} blocks "
                 + "folds its outline across itself",
-                Field: "wander", Subjects: [shapeId]));
+                Field: "wander", Subjects: [id]));
 
         held = coast.Held;
-        Reheight(shape, ring, coast.Ring);
-        shape["vertices"] = new JsonArray([.. coast.Ring.Select(point =>
-            (JsonNode)new JsonArray(JsonValue.Create(point[0]), JsonValue.Create(point[1])))]);
-        shape["controls"] = new JsonObject(coast.Controls.Select(handle =>
+        Reheight(outline.Owner, ring, coast.Ring);
+        outline.Points.Clear();
+        foreach (var point in coast.Ring) outline.Points.Add(Point(point[0], point[1]));
+        outline.Owner["controls"] = new JsonObject(coast.Controls.Select(handle =>
             KeyValuePair.Create(handle.Key.ToString(CultureInfo.InvariantCulture), (JsonNode?)new JsonObject
             {
                 ["in"] = new JsonArray(JsonValue.Create(handle.Value.In[0]), JsonValue.Create(handle.Value.In[1])),
                 ["out"] = new JsonArray(JsonValue.Create(handle.Value.Out[0]), JsonValue.Create(handle.Value.Out[1])),
             })));
-        return new(root.ToJsonString(), shapeId);
+        return new(root.ToJsonString(), id);
     }
 
     /// <summary>The shape at <paramref name="shapeId"/> with points pulled across its edges
@@ -390,7 +407,7 @@ public static class SketchGeometryEdit
         if (ShapeAt(layers, id) is not null)
         {
             if (Outline(layers, id, out var shape, out var vertices) is { } refused) return refused;
-            outline = new(shape, vertices, Closed: true, IsShape: true);
+            outline = new(shape, vertices, Closed: !IsLine(shape), IsShape: true);
             return null;
         }
 
@@ -401,7 +418,7 @@ public static class SketchGeometryEdit
         var kind = prop["kind"].Word();
         if (kind is not (PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora))
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"prop '{id}' is a {kind ?? "prop"}, which has no outline a point edit takes",
+                $"prop '{id}' is a {kind ?? "prop"}, which has no outline to edit",
                 Field: "kind", Subjects: [id]));
 
         var closed = LiesInOutline(prop);
@@ -442,17 +459,20 @@ public static class SketchGeometryEdit
 
         if (found["role"].Word() is { Length: > 0 } role)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"shape '{shapeId}' has the `role` '{role}', which a point edit does not take",
+                $"shape '{shapeId}' has the `role` '{role}', which no edit of its outline takes",
                 Field: "role", Subjects: [shapeId]));
 
-        if (found["vertices"] is not JsonArray stated || stated.Count < 3)
+        var least = IsLine(found) ? 2 : 3;
+        if (found["vertices"] is not JsonArray stated || stated.Count < least)
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"shape '{shapeId}' states fewer than 3 points in `vertices`",
+                $"shape '{shapeId}' states fewer than {least} points in `vertices`",
                 Field: "vertices", Subjects: [shapeId]));
 
         vertices = stated;
         return null;
     }
+
+    private static bool IsLine(JsonObject shape) => shape["type"].Word() == ShapeKinds.Polyline;
 
     private static GeometryEdit? Range(string shapeId, int index, int count) =>
         index >= 0 && index < count ? null
@@ -472,6 +492,7 @@ public static class SketchGeometryEdit
         new JsonArray(JsonValue.Create(x), JsonValue.Create(z));
 
     private const int ExactDigits = 9;
+    private const int LineDigits = 2;
 
     /// <summary>
     /// The shape's stated heights carried from the outline <paramref name="before"/> an edit onto the one
@@ -484,7 +505,7 @@ public static class SketchGeometryEdit
     {
         if (shape["anchor_heights"] is not JsonArray stated || stated.Count != before.Count) return;
         var heights = stated.Select(Number).ToArray();
-        var closed = shape["type"].Word() != "polyline";
+        var closed = !IsLine(shape);
         var corners = before.Zip(heights, (point, height) => new[] { point[0], point[1], height }).ToList();
         var outline = Shape.Line(closed ? [.. corners, corners[0]] : corners, 0);
         var unclaimed = Enumerable.Range(0, before.Count).ToList();

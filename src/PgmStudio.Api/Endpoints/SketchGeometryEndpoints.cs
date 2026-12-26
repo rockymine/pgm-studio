@@ -483,23 +483,8 @@ public sealed class SketchVertexDeleteEndpoint(MapRepository repo, MapArtifactSt
     }
 }
 
-/// <summary>POST /api/map/{slug}/sketch/shapes/{shapeId}/bend — redraw one outline as a coast.
-///
-/// <para>The compiler emits a staircase of the plan's rectangles, which is the board's shape and not its
-/// coast. Redrawing the ring by hand states the coast twice — once in the plan and once in the sketch, free
-/// to disagree — so the bend is taken over whatever the compile produced instead.</para>
-///
-/// <para><b>The outline's own vertices never move</b>, so a corner stays where the plan put it and the neck a
-/// spur hangs off keeps its width. Which way the cut points move is <c>side</c>'s: <c>out</c> bloats the
-/// outline slightly and is what makes a compiled rectangle read as land, <c>in</c> keeps the plan's footprint
-/// where shapes abut on a measured strait, and <c>both</c> wanders across the line the plan drew. Moving one
-/// named point instead is the vertex routes' job.</para>
-///
-/// <para>Refused where the shape carries a <c>role</c> — a room's rectangle is what a stamper seats a
-/// building on — where it states no <c>vertices</c> to resample, and where the wander would fold the outline
-/// across its own far side. A point with no room on the side asked for stays where it was cut and is counted
-/// in <c>held</c>, which rides back as <c>SK21</c>.</para></summary>
-[Operation(Area.Sketch, "Redraw an outline as a coast")]
+/// <summary>Bends the outline or the line of a shape, stroke, fluid or ground cover between its drawn points.</summary>
+[Operation(Area.Sketch, "Bend an outline or a line")]
 public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore artifacts)
     : EndpointWithoutRequest<BentDto>
 {
@@ -520,16 +505,15 @@ public sealed class SketchShapeBendEndpoint(MapRepository repo, MapArtifactStore
             {
                 var asked = stated.Deserialize<ShapeBend>(MapArtifactStore.Json) ?? new ShapeBend(0, 0, 0);
                 var edit = asked.ApplyTo(layoutJson, id, out held);
-                if (edit.Layout is { } drawn)
-                    vertices = LayoutText.Shape(drawn, id)?.Vertices?.Length ?? 0;
+                vertices = SketchVertexMoveEndpoint.Count(edit, id);
                 return edit;
             }, needsBody: true);
 
         if (outcome.IsAnswered) return;
-        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape", ct, id); return; }
+        if (outcome.IsMissing) { await Refusals.NotFoundAsync(HttpContext, "shape or prop", ct, id); return; }
         if (held > 0)
             Complaints.Add(HttpContext, [new Finding(SketchRules.BendHeldBack,
-                $"shape '{id}' has {held} cut {(held == 1 ? "point" : "points")} with no room on the side the bend "
+                $"'{id}' has {held} cut {(held == 1 ? "point" : "points")} with no room on the side the bend "
                 + "asks for",
                 Severity.Complaint, Subjects: [id])]);
         await Send.OkAsync(new BentDto(outcome.Id, vertices, held), ct);

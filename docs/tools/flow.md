@@ -134,7 +134,7 @@ given, which is why every point edit comes before it.
 | `things` | `[{id, kind, name}, …]`, the things the layers draw, replacing the list the base held (`docs/tools/sketch.md`, *A thing*) | `PUT /map/{slug}/sketch` |
 | `addShapes` | shapes, each carrying the `layer` and `group` it joins beside its own fields. One naming neither joins the compiled ground and its first group | `POST …/sketch/layers/{layerId}/shapes?group=` |
 | `editShapes` | `{id: [edit, …]}`, in order, by the id of a shape or of a stroke, fluid or flora prop, each stating exactly one of `after` (insert a point on that edge, at `x`/`z` or its midpoint), `index` (move that point to `x`/`z`), `remove` (drop that point) and `pulls` (`{edge: [[fraction, blocks], …]}` — points a fraction of the way along each named edge, moved that many blocks into the ring, or out of it where negative), which reaches a shape alone; on a shape the board's symmetry carries onto itself the edit is made at every image unless it states `fan: false` | `POST …/vertices`, `PATCH·DELETE …/vertices/{index}` on the shape, once per image; a pull has none |
-| `bendShapes` | `{shapeId: {wander, step, seed, tension, side, edges, fan}}` — `edges` names the edges drawn as coast, each by the vertex it leaves, and every other edge stays as drawn; on a shape the board's symmetry carries onto itself the coast is its own image too unless `fan` is false | `POST …/sketch/shapes/{shapeId}/bend` |
+| `bend` | `{id: {wander, step, seed, tension, side, edges, fan}}`, of a shape or a prop; a line takes the first three. `edges` names the edges drawn as coast, each by the vertex it leaves, and every other edge stays as drawn; on a shape the board's symmetry carries onto itself the coast is its own image too unless `fan` is false | `POST …/sketch/shapes/{shapeId}/bend` |
 | `outlines` | `{id: {at, radius, radiusZ, points, lobes, wobble, phase, turn}}` — an ellipse pulled in and out by lobes, written as the points of whatever carries that id: a shape's vertices (a rectangle or a circle becoming a polygon), the `points` of a stroke or a channel, and the polygon a ground cover, a pool or a basin states as its `outline` | the points stated on the thing itself |
 | `modifiers` | `[modifier, …]` — the terraform operations run in list order over the built ground, replacing the stack the base held (`docs/tools/sketch.md`, *The modifier stack*) | `PUT /map/{slug}/sketch` |
 | `themes` · `mapTheme` | the theme registry, and the map's default theme — the registry's first where none is stated | `PUT …/sketch/themes/{themeId}`, `PUT …/sketch/map-theme` |
@@ -313,7 +313,7 @@ A drawing, what it is played for, its refinement, and where all three came from,
     "modifiers": [{"id": "knoll", "op": "mound", "rise": 6,
                    "mask": {"areas": [{"type": "ellipse", "center_x": 20, "center_z": 32, "radius": 9}], "mirror": true}}],
     "editShapes": {"dale": [{"pulls": {"0": [[0.5, 2]]}}]},
-    "bendShapes": {"dale": {"wander": 1.5, "step": 5, "seed": 3, "side": "in", "edges": [2, 4]}},
+    "bend": {"dale": {"wander": 1.5, "step": 5, "seed": 3, "side": "in", "edges": [2, 4]}},
     "outlines": {"tor": {"at": [20, 32], "radius": 5, "radiusZ": 7, "lobes": 3, "wobble": 0.12, "turn": 10}},
     "created": "2026-09-30",
     "authors": ["Opus 5"]
