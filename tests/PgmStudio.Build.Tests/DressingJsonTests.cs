@@ -262,8 +262,62 @@ public sealed class DressingJsonTests
         // (PascalCase) rather than the documented camelCase wire form. The converter tolerates either, so
         // this is not a fault the parser has to refuse — only the documentation had to settle on one case.
         var doc = DressingJson.Deserialize(
-            """{"props":[{"kind":"fluid","id":"w1","seed":1,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2},"form":"Natural"}]}""");
-        await Assert.That(((FluidProp)doc.Props[0]).Form).IsEqualTo(ChannelForm.Natural);
+            """{"props":[{"kind":"fluid","id":"w1","seed":1,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2},"fluid":"Lava"}]}""");
+        await Assert.That(((FluidProp)doc.Props[0]).Fluid).IsEqualTo(Fluid.Lava);
+    }
+
+    // ── the rough edge of a fluid ──────────────────────────────────────────────
+
+    private const string Bow = """ "type":"polyline","vertices":[[0,0],[30,9]],"radius":3 """, Pond = """ "type":"ellipse","center_x":0,"center_z":0,"radius":9 """;
+
+    private static string Drawn(string kind, string outline) => "{\"props\":[{\"kind\":" + kind + ",\"id\":\"beck\",\"outline\":{" + outline + "}}]}";
+
+    [Test]
+    [Arguments("\"fluid\"", Bow)]
+    [Arguments("\"fluid\",\"shape\":\"pool\"", Pond)]
+    [Arguments("\"fluid\",\"shape\":\"basin\",\"level\":8", Pond)]
+    public async Task Every_fluid_states_its_rough_edge_in_its_outline(string kind, string outline)
+    {
+        FluidProp Read(string rough) => (FluidProp)DressingJson.Deserialize(Drawn(kind, outline + rough)).Props[0];
+
+        await Assert.That(Read(""","rough":{"cell":2.5,"share":0.3,"seed":4}""").Outline!.Rough!.Cell).IsEqualTo(2.5);
+        await Assert.That(Read(""","rough":null""").Outline!.Rough).IsNull();
+        foreach (var (rough, field) in new[] { ("\"cell\":1.5,\"share\":0.3", "cell"), ("\"cell\":2,\"share\":0.6", "share"), ("\"cell\":5", "share"), ("\"share\":0.2", "cell") })
+        {
+            var refused = Assert.Throws<DressingParseException>(() => Read(",\"rough\":{" + rough + "}"));
+            await Assert.That(refused.Field).IsEqualTo($"outline.rough.{field}");
+        }
+    }
+
+    [Test]
+    [Arguments("form", "\"stream\"")]
+    [Arguments("edge", "0.8")]
+    [Arguments("rough", "{\"cell\":5,\"share\":0.2}")]
+    public async Task A_fluid_has_no_words_for_its_edge_beside_its_outline(string field, string value)
+    {
+        DressingJson.Deserialize("{\"props\":[{\"kind\":\"fluid\",\"id\":\"beck\",\"" + field + "\":" + value + ",\"outline\":{" + Bow + "}}]}", out var unread);
+        await Assert.That(unread.Single()).EndsWith(field);
+    }
+
+    [Test]
+    [Arguments("pool", "-4", true)]
+    [Arguments("pool", "0", false)]
+    [Arguments("pool", "null", false)]
+    [Arguments("channel", "2", true)]
+    [Arguments("basin", "2", true)]
+    public async Task Only_a_pool_states_its_shallows_from_0_blocks(string shape, string shallows, bool refused)
+    {
+        var json = Drawn("\"fluid\",\"level\":8,\"shape\":\"" + shape + "\",\"shallows\":" + shallows, shape == "channel" ? Bow : Pond);
+
+        if (refused) await Assert.That(Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(json)).Field).IsEqualTo("shallows");
+        else await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Ground_cover_takes_no_rough_edge()
+    {
+        var refused = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize(Drawn("\"flora\"", Pond + ""","rough":{"cell":5,"share":0.2}""")));
+        await Assert.That(refused.Field).IsEqualTo("outline.rough");
     }
 
     // ── what still has to refuse ───────────────────────────────────────────────────────────────────────
@@ -550,13 +604,14 @@ public sealed class PointPropTests
     }
 
     [Test]
-    [Arguments("tapered", false)]
+    [Arguments("tapered", true)]
+    [Arguments("pointed", false)]
     [Arguments("round", true)]
-    public async Task A_channel_ends_square_or_round_and_never_tapered(string ends, bool read)
+    public async Task A_channel_ends_with_a_word_for_the_end_of_a_line(string ends, bool read)
     {
         var json = $$"""{"props":[{"kind":"fluid","id":"beck","shape":"channel","outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2,"ends":"{{ends}}"} }]}""";
 
         if (read) await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
-        else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("one of square, round");
+        else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("one of square, round, tapered");
     }
 }

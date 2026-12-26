@@ -1261,7 +1261,7 @@ public sealed class DecoratorTests
         var (world, top) = Ground(x => 12 + Math.Abs(2 * x + 1 - 60) / 8);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[2, 20], [58, 20]], Radius = 3 }, Depth = 2, Seed = 5, Edge = 0,
+            Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[2, 20], [58, 20]], Radius = 3 }, Depth = 2, Seed = 5,
         }], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 20));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
@@ -1613,7 +1613,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "lake", Shape = FluidShape.Pool, Seed = 5, Edge = 0,
+            Id = "lake", Shape = FluidShape.Pool, Seed = 5,
             Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [50, 10], [50, 50], [10, 50]] }, Shallows = 8, Depth = 5,
         }]));
 
@@ -1651,7 +1651,7 @@ public sealed class DecoratorTests
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "wash", Shape = FluidShape.Basin, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [30, 10], [30, 30], [10, 30]] },
-            Level = 6, Edge = 0, Seed = 5,
+            Level = 6,
         }]));
 
         foreach (var y in new[] { 4, 5, 6 })
@@ -1924,7 +1924,7 @@ public sealed class DecoratorTests
         foreach (var shape in new[] { FluidShape.Pool, FluidShape.Basin })
         {
             var (world, top) = Plateau();
-            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Shallows = 2, Depth = 2, Edge = 0 }]));
+            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Shallows = 2, Depth = 2 }]));
 
             var wet = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.StationaryWater).ToList();
             await Assert.That(wet.All(cell => cell.Centre is var at && Math.Sqrt((at[0] - 20) * (at[0] - 20) + (at[1] - 20) * (at[1] - 20)) <= 6.5)).IsTrue();

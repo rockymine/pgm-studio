@@ -76,7 +76,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   built world rather than to the top grid; the slope band (`BandAxis.Slope`) is the paint's reading of the same
   face, and `Materials.SteepAngle` already reads it back to keep a boulder off one (`DR-STEEP`).
 
-- **G169 — Water that looks like water, and the pond.** The channel, the pool and the basin ship, with `edge` wobbling a boundary. Open: **depth shading** warped off-centre so one bank runs deeper than the
+- **G169 — Water that looks like water, and the pond.** The channel, the pool and the basin ship, with `rough` moving a shore. Open: **depth shading** warped off-centre so one bank runs deeper than the
   other; a **shoreline** whose width wanders to zero in places; a **voronoi-patterned** bed and shore (sand, pale
   gravel, coarse dirt) showing through the shallows; **reeds** on the bank, the half of edge life the flora overlay
   does not grow (its lily pads float on open water, §3) — on a water fill only, since a lava bed grows none; and

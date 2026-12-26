@@ -48,17 +48,6 @@
       @* ── the knobs, by kind ──────────────────────────────────────────────────────────────────── *@
       @if (kind == PieceKinds.Fluid)
       {
-        <div class="section-header"><h2 class="section-title">Form</h2></div>
-        <div class="prop-cards">
-          @foreach (var option in fluidForms)
-          {
-            <button class="prop-card @(Text(PropFields.Form, PropFields.CanalForm) == option.Key ? "prop-card--active" : null)"
-                    @onclick="() => Pick(PropFields.Form, option)">
-              <span class="prop-card-art">@((MarkupString)option.Svg)</span>
-              <span class="prop-card-label">@option.Label</span>
-            </button>
-          }
-        </div>
         <Field Label="Fluid">
           <ChildContent><div class="chip-row">
             <Chip Active="Text(PropFields.Fluid, PropFields.WaterFluid) == PropFields.WaterFluid"
@@ -76,17 +65,14 @@
         else if (Text(PropFields.Shape) == PropFields.Pool)
         {
           <Field Label="Shallows" Unit="blocks"><LabelEnd><strong>@($"{Num(PropFields.Shallows, 3):0}")</strong></LabelEnd>
-            <ChildContent><RangeField Min="1" Max="24" Value="@Num(PropFields.Shallows, 3)"
+            <ChildContent><RangeField Min="0" Max="24" Value="@Num(PropFields.Shallows, 3)"
                    ValueChanged="value => Draft(PropFields.Shallows, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
         }
         <Field Label="Depth" Unit="blocks">
           <LabelEnd><strong>@($"{Num(PropFields.Depth, 2):0}")</strong></LabelEnd>
           <ChildContent><RangeField Min="1" Max="8" Value="@((int)Num(PropFields.Depth, 2))"
                  ValueChanged="value => Draft(PropFields.Depth, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
-        <Field Label="Bank raggedness" Note="A canal ignores it.">
-          <LabelEnd><strong>@($"{Num(PropFields.Edge, 0.8):0.0}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="0" Max="25" Value="@((int)(Num(PropFields.Edge, 0.8) * 10))"
-                 ValueChanged="value => Draft(PropFields.Edge, JsonValue.Create(value / 10.0))" OnCommit="Commit" /></ChildContent></Field>
+        <RoughFields Value="Rough" ValueChanged="SetRough" />
       }
       else if (kind == PieceKinds.Flora)
       {

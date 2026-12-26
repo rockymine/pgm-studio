@@ -31,9 +31,7 @@ function drag(tools, tool, points) {
 // ── the document ──────────────────────────────────────────────────────────────
 test("a fresh prop of each kind starts at the same numbers the server does", () => {
   assert.equal(defaultProp("paint").label, "path");
-  // Water is drawn like a path but cuts a bed and fills it: a plain canal is what the other forms vary on.
-  assert.equal(defaultProp("fluid").form, "canal");
-  assert.equal(defaultProp("fluid").depth, 2);
+  assert.deepEqual(defaultProp("fluid"), { kind: "fluid", id: "", fluid: "water", radius: 3, depth: 2 });
   assert.equal(defaultProp("paint").material.kind, "solid");
   // A tree and a boulder are put down with a click, so what is placed is a position and what stands there is
   // a recipe named from the library — empty until one is picked.
@@ -162,10 +160,12 @@ test("editing the selection carries into the next one placed", () => {
   // The whole point of the tool having settings: widen one channel and the next is already that wide.
   const { doc, tools } = controller();
   drag(tools, "dress:fluid", [[0, 0], [10, 0], [20, 0]]);
-  tools.updateSelected({ outline: { ...doc.props[0].outline, radius: 6 }, depth: 4 });
+  const rough = { cell: 5, share: 0.2, seed: 1 };
+  tools.updateSelected({ outline: { ...doc.props[0].outline, radius: 6, rough }, depth: 4, shallows: 2 });
 
   drag(tools, "dress:fluid", [[0, 40], [10, 40], [20, 40]]);
   assert.equal(doc.props[1].outline.radius, 6);
+  assert.deepEqual([doc.props[1].outline.rough, doc.props[1].rough, doc.props[1].shallows], [rough, undefined, undefined]);
   assert.deepEqual(doc.props[1].outline.vertices[0], [0, 40]);
   assert.equal(doc.props[1].depth, 4);
 });

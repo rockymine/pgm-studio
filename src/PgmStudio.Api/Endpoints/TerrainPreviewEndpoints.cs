@@ -274,17 +274,6 @@ internal static class PropOptionEndpoints
     }
 }
 
-/// <summary>GET /api/terrain/fluid-forms — the three channel forms, each an actual dug channel seen from above.</summary>
-[Operation(Area.Library, "Draw the channel forms")]
-public sealed class FluidFormCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
-{
-    public override void Configure() { Get("/terrain/fluid-forms"); }
-
-    public override Task HandleAsync(CancellationToken ct)
-        => Send.OkAsync([.. DressingPreview.FluidFormCards(
-            new FluidProp { Depth = 2, Seed = 5 }, SeedFolder.Meadow)], ct);
-}
-
 /// <summary>GET /api/terrain/boulder-forms — the four rock shapes, each an actual rock.</summary>
 [Operation(Area.Library, "Draw the boulder forms")]
 public sealed class BoulderFormCardsEndpoint : EndpointWithoutRequest<List<PropOptionDto>>
