@@ -47,7 +47,8 @@ case $VERDICT in
     exec "$ROOT/opt/pgm-studio/bin/deploy.sh" "$HEAD" ;;
   failed*)
     echo "main is ${HEAD:0:12}, and CI failed (${VERDICT#failed }); not deploying"
-    echo "$HEAD" > "$STATE/failed" ;;
+    echo "$HEAD" > "$STATE/failed"
+    echo "$(date -u +%Y-%m-%dT%H:%MZ) failed: ${HEAD:0:12}, CI failed (${VERDICT#failed })" > "$STATE/says" ;;
   *)
     echo "main is ${HEAD:0:12}; CI is still running (${VERDICT#waiting })" ;;
 esac

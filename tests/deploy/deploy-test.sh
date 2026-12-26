@@ -27,7 +27,8 @@ X
   cat > "$WORK/bin/curl" <<'X'
 #!/bin/sh
 case "$*" in
-  *check-runs*) echo '{"check_runs":[{"name":"checks","status":"completed","conclusion":"success"},{"name":"database-and-browser","status":"completed","conclusion":"success"}]}' ;;
+  *check-runs*) [ "$BREAK" = ci ] && c=failure || c=success
+    echo '{"check_runs":[{"name":"checks","status":"completed","conclusion":"'$c'"},{"name":"database-and-browser","status":"completed","conclusion":"success"}]}' ;;
   *health*) [ "$BREAK" != health ] ;;
 esac
 X
@@ -53,6 +54,9 @@ for broken in app migrator dump migration health; do
   holds "and leaves no half release or dump under its final name" '[[ $(whole) == yes && ( $broken != dump || $(ls $B/*.gz | wc -l) == 1 ) ]]'
   commit; tick; holds "and the next merge is deployed" '[[ $(cat $S/deployed) == $(head) && $(ls $L $B | grep -c part) == 0 ]]'
 done
+
+server; tick; before=$(running); commit; BREAK=ci tick
+holds "a commit CI refused is not deployed, and says so" '[[ $(running) == $before ]] && grep -q "failed: $(head | cut -c1-12), CI failed (checks)" $S/says'
 
 server; tick; before=$(running); commit; made=$(dumps); ROOM=500 tick
 holds "too little room writes nothing" '[[ $(running) == $before && $(dumps) == $made && ! -e $S/failed ]]'

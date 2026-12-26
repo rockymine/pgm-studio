@@ -100,7 +100,7 @@ of the commit that was built. `deploy` is the line in `/var/lib/pgm-studio-deplo
 `deployed: <commit>`, `failed: <commit>, <why>` or `waits: <free> MB free, a deploy needs 2048`. It is null
 where the file is missing, and anyone can read it, so no script writes a path into it.
 
-**The board library is composed on the server, after a deploy and behind everything else.** Step 7 starts
+**The board library is composed on the server, after a deploy and behind everything else.** The library step starts
 `PgmStudio.Import --compose-library` from the new release as the transient unit `pgm-studio-library`, as the
 `pgm-studio` user with the studio's environment, at `Nice=19`, a tenth of the default CPU weight and idle I/O,
 so it outlives the deploy and the live studio always has the cores first. It composes only what the running
@@ -109,7 +109,7 @@ running by the release before is stopped first. `journalctl -u pgm-studio-librar
 `docs/tools/generator.md` is what it writes.
 
 **A studio that does not come up is pointed back at the release before it.** The schema stays migrated, since
-a migration is not undone by pointing at older code; the dump from step 3 is what restores it. A lock in
+a migration is not undone by pointing at older code; the dump from the backup step is what restores it. A lock in
 `/var/lib/pgm-studio-deploy` keeps a deploy by hand and the timer's from running at once.
 
 **A failed deploy is not retried until something changes.** Its commit stands in
