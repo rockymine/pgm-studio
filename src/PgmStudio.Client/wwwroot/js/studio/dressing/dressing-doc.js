@@ -12,18 +12,15 @@ import { MIN_FOOTPRINT_SPAN } from "../shared/building.js";
 import { toRing, translateShape, withVertices } from "../geometry/shape.js";
 
 /** The things that can be placed, in the order their tools sit on the toolbar. */
-export const PROP_KINDS = ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest", "cloud", "recipe"];
+export const PROP_KINDS = ["fluid", "flora", "house", "tree", "boulder", "chest", "cloud", "recipe"];
 
 /** A fresh prop of each kind, before the author has touched a knob. The numbers mirror the C# record defaults,
  *  so a prop drawn on the canvas and one deserialized from an empty object are the same prop. */
 export function defaultProp(kind, seed) {
   const base = { kind, id: "", seed: seed ?? 0 };
   switch (kind) {
-    case "stroke":
-      // Gravel, three blocks to a side, clean-edged, and paint rather than a route: the plainest band, which
-      // every other style is a variation on. Route is declared, because it is what other props stand off.
-      return { ...base, points: [], radius: 3, style: "solid", coverage: 0.7, route: false,
-               pave: { kind: "solid", id: 13, data: 0 } };
+    case "paint":
+      return { kind, id: "", label: "path", radius: 2.5, material: { kind: "solid", id: 13, data: 0 } };
     case "fluid":
       return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8, shore: 2, shoreWander: true };
     case "flora":
@@ -61,10 +58,10 @@ export const isMarker = (propOrKind) => {
 export const pieceOf = (prop, styles = {}) =>
   prop?.kind === "recipe" ? styles?.[prop.style]?.label ?? "object" : prop?.kind;
 
-/** Whether a prop or a kind is drawn along a line: a stroke or a channel. */
+/** Whether a piece or a kind is drawn along a line: a painted line or a channel. */
 export const isRoute = (propOrKind) => {
   const prop = typeof propOrKind === "string" ? { kind: propOrKind } : propOrKind;
-  if (prop?.kind === "stroke") return true;
+  if (prop?.kind === "paint") return !prop.outline || prop.outline.type === "polyline";
   return prop?.kind === "fluid" && prop.shape !== "pool" && prop.shape !== "basin";
 };
 
@@ -83,13 +80,13 @@ export function outlineRing(prop) {
 /** The points of a line, or the vertices of a point or polygon; null for every other prop. */
 export function drawnPoints(prop) {
   if (!prop || isMarker(prop) || isRect(prop)) return null;
-  if (isRoute(prop)) return prop.points ?? null;
-  return ["point", "polygon"].includes(prop.outline?.type) ? prop.outline.vertices ?? null : null;
+  if (isRoute(prop) && prop.kind !== "paint") return prop.points ?? null;
+  return ["point", "polygon", "polyline"].includes(prop.outline?.type) ? prop.outline.vertices ?? null : null;
 }
 
 /** The patch that gives a prop `points`, `was` the index each had before, or -1. */
 export function withDrawnPoints(prop, points, was = (at) => at) {
-  if (isRoute(prop)) return { points };
+  if (isRoute(prop) && prop.kind !== "paint") return { points };
   return { outline: withVertices(prop.outline, points, was) };
 }
 
@@ -212,7 +209,7 @@ export function propAnchor(prop) {
   if (isMarker(prop)) return [prop.x, prop.z];
   const points = isRect(prop)
     ? (prop?.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
-    : isRoute(prop) ? (prop?.points ?? []) : outlineRing(prop);
+    : isRoute(prop) ? (drawnPoints(prop) ?? []) : outlineRing(prop);
   if (!points.length) return [0, 0];
   const xs = points.map(([x]) => x), zs = points.map(([, z]) => z);
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
@@ -246,9 +243,11 @@ export function translateProp(prop, dx, dz) {
       return corners ? withCorners(wing, corners.map(shift)) : wing;
     }) };
   }
-  if (!isRoute(prop)) return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
+  if (prop.outline || !isRoute(prop)) return prop.outline ? { ...prop, outline: translateShape(prop.outline, Math.round(dx), Math.round(dz)) } : prop;
   return { ...prop, points: (prop.points ?? []).map(shift) };
 }
+
+const asPiece = (rule) => ({ ...rule, kind: "paint" });
 
 /** What a recipe *is*, as one comparable string: the same fields in the same order however the object reached
  *  here, so a recipe fetched from the library and the same recipe read back out of a stored document compare
@@ -268,6 +267,10 @@ function canonicalBody(value) {
 export class DressingDoc {
   #props = [];
   #nextId = 1;
+
+  // The paint rules of the map, in the order they lie on each other. Those with a drawn outline are pieces of the
+  // canvas too: picked, reshaped, moved and deleted like a prop.
+  #paint = [];
 
   // The recipes the placements name, by key — what a tree, a boulder or a building is made of, stated once
   // however many placements wear it. A library row is pulled in here and the key is what a placement carries;
@@ -339,9 +342,16 @@ export class DressingDoc {
   }
 
   get props() { return this.#props; }
+
+  /** The paint rules, a later one over an earlier one. */
+  get paint() { return this.#paint; }
+  setPaint(rules) { this.#paint = rules ?? []; return this; }
+
+  /** Everything the canvas draws and picks: the painted outlines, and the props over them. */
+  get pieces() { return [...this.#paint.filter(rule => rule.outline?.type && !rule.off).map(asPiece), ...this.#props]; }
   get isEmpty() { return this.#props.length === 0; }
 
-  byId(id) { return this.#props.find(prop => prop.id === id) ?? null; }
+  byId(id) { return this.pieces.find(piece => piece.id === id) ?? null; }
 
   /** Which layer a prop placed from now on rests on. */
   setLayer(id) { this.#layer = id || ""; return this; }
@@ -351,6 +361,11 @@ export class DressingDoc {
   /** Place a prop. It takes the active layer unless it names one already — an edit that carries a layer
    *  keeps it, and a re-placed prop is not silently moved to whichever layer is being looked at. */
   add(prop) {
+    if (prop.kind === "paint") {
+      const { kind, id, ...rule } = prop;
+      this.#paint = [...this.#paint, { id: this.#freeRule(), ...rule }];
+      return this.byId(this.#paint.at(-1).id);
+    }
     const placed = this.#kindOfRecipe({ ...prop, id: prop.id || this.#mintId() });
     if (this.#layer && !placed.layer) placed.layer = this.#layer;
     this.#props.push(placed);
@@ -359,6 +374,10 @@ export class DressingDoc {
 
   update(id, patch) {
     const at = this.#props.findIndex(prop => prop.id === id);
+    if (at < 0 && this.byId(id)) {
+      this.#paint = this.#paint.map(rule => rule.id === id ? { ...rule, outline: patch.outline ?? rule.outline } : rule);
+      return this.byId(id);
+    }
     if (at < 0) return null;
     this.#props[at] = this.#kindOfRecipe({ ...this.#props[at], ...patch, id, kind: this.#props[at].kind });
     return this.#props[at];
@@ -370,7 +389,15 @@ export class DressingDoc {
     return either.includes(prop.kind) && either.includes(kind) ? { ...prop, kind } : prop;
   }
 
-  remove(id) { this.#props = this.#props.filter(prop => prop.id !== id); }
+  remove(id) {
+    if (this.#props.some(prop => prop.id === id)) this.#props = this.#props.filter(prop => prop.id !== id);
+    else this.#paint = this.#paint.filter(rule => rule.id !== id);
+  }
+
+  #freeRule() {
+    const taken = new Set([...this.#paint, ...this.#props].map(piece => piece.id));
+    for (let n = 1; ; n++) if (!taken.has(`path-${n}`)) return `path-${n}`;
+  }
 
   #mintId() { return `d${this.#nextId++}`; }
 }

@@ -91,7 +91,6 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // over HTTP, or none at all. The field itself is the snapshot; this only says which row to show as held.
   let biomeSource = 0;
   let things = [];        // the things the layers draw (`things`), held as read and written back
-  let paint = [];
   // Which library row each theme was copied from, theme id -> row id. A theme authored on the board
   // has no entry. It is what a copy-in matches by, so a rename on either side still finds the one theme.
   let themeSources = {};
@@ -1215,23 +1214,24 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     return JSON.stringify({
       themes, themeSources, mapTheme: mapTheme || "", shapeThemes, shapeCount,
       roomStyles, biome: { field: biome ?? null, source: biomeSource },
-      paint, modifierIds: modifiers.map(modifier => modifier.id),
+      paint: canvas.dressing.paint, modifierIds: modifiers.map(modifier => modifier.id),
     });
   }
-  const announceThemes = () => fire("OnThemes", themesState());
+  let announcedPaint = null;   // the paint rules as last announced, a new list wherever one was drawn or moved
+  function announceThemes() { announcedPaint = canvas.dressing.paint; fire("OnThemes", themesState()); }
   // A theme edit is a discrete action the author is waiting on the result of, so it repaints at once; only
   // the continuous geometry stream (drag, resize) is worth coalescing.
   function afterThemeChange() { syncActive(); markDirty(); announceThemes(); refreshPaint({ now: true }); }
 
   // ── dressing ────────────────────────────────────────────────
   // Placed props live on the canvas (it is where they are put, moved and picked); the bridge announces changes
-  // and carries them in and out of the stored document. Unlike a theme edit this does not repaint the Blocks
-  // overlay: that shows the painter's surface colours, and dressing adds blocks *above* the surface.
+  // and carries them in and out of the stored document. Only a painted line or area repaints the
+  // Blocks overlay: that shows the painter's surface colours, and the rest stands *above* the surface.
   function dressingState(note) {
     const tools = canvas.dressingTools;
     const selectedId = tools?.selectedId ?? null;
     return JSON.stringify({
-      props: canvas.dressing.props,
+      props: canvas.dressing.pieces,
       selectedId,
       // Which wing of a picked building the inspector edits.
       wing: tools?.selectedWing ?? 0,
@@ -1243,7 +1243,11 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     });
   }
 
-  function afterDressingChange(note) { markDirty(); fire("OnDressing", dressingState(note)); }
+  function afterDressingChange(note) {
+    markDirty();
+    fire("OnDressing", dressingState(note));
+    if (canvas.dressing.paint !== announcedPaint) afterThemeChange();
+  }
 
   // ── the painted Blocks overlay ─────────────────────────────────────────────
   // The Blocks toggle shows the blocks the export places, not an approximation of them: the live layout goes
@@ -1653,8 +1657,11 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
     setPaint(text) {
       let parsed; try { parsed = JSON.parse(text || "[]"); } catch (e) { return e?.message || "This isn't valid JSON."; }
       if (!Array.isArray(parsed)) return "Paint rules are a list.";
-      paint = parsed;
-      afterThemeChange(); return null;
+      canvas.setPaint(parsed);
+      const drawn = canvas.dressing.byId(canvas.dressingTools?.selectedId);
+      if (drawn?.kind === "paint" && drawn.outline.radius)
+        canvas.dressingTools.setSettings("paint", { label: drawn.label, material: drawn.material, radius: drawn.outline.radius });
+      afterThemeChange(); fire("OnDressing", dressingState()); return null;
     },
     defineTheme(name) {
       const id = uniqueScopeId(Object.keys(themes), name || "theme");
@@ -1862,8 +1869,8 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       };
       biome = (s.biome && typeof s.biome === "object") ? s.biome : undefined;
       biomeSource = (biome && Number.isFinite(s.biomeSource)) ? s.biomeSource : 0;
-      paint = Array.isArray(s.paint) ? structuredClone(s.paint) : [];
       canvas.setDressing(s.dressing && typeof s.dressing === "object" ? s.dressing : null);
+      canvas.setPaint(Array.isArray(s.paint) ? structuredClone(s.paint) : []);
       modifiers = Array.isArray(s.modifiers) ? structuredClone(s.modifiers) : [];
       // The things the layers draw are not drawn by the editor either, and go back as they came.
       things = Array.isArray(s.things) ? structuredClone(s.things) : [];
@@ -1936,7 +1943,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
         biome,
         biomeSource: biomeSource || undefined,
         // The paint rules, omitted when there are none.
-        paint: paint.length ? paint : undefined,
+        paint: canvas.dressing.paint.length ? canvas.dressing.paint : undefined,
         // Dressing rides the same way, and is likewise omitted when empty so an undressed sketch serialises
         // exactly as it did before the phase existed.
         dressing: canvas.dressing.isEmpty ? undefined : canvas.dressing.toJSON(),

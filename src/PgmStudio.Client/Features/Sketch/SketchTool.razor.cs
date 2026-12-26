@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PgmStudio.Contracts;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -918,7 +919,16 @@ public partial class SketchTool
     /// <summary>The placed dressing or its selection changed on the canvas — the props, the selected id, and
     /// the selected prop itself, which is what the inspector and the list both read.</summary>
     [JSInvokable]
-    public void OnDressing(string json) { dressingJson = json; StateHasChanged(); }
+    public void OnDressing(string json)
+    {
+        dressingJson = json;
+        var selected = JsonNode.Parse(json)?["selected"];
+        paintedId = selected?["kind"]?.GetValue<string>() == PieceKinds.Paint ? selected["id"]?.GetValue<string>() : null;
+        StateHasChanged();
+    }
+
+    /// <summary>The paint rule whose outline is picked in the Decoration phase, or null.</summary>
+    private string? paintedId;
 
     /// <summary>The ground each paint rule took in the last paint, as the bridge announces it, JSON array text.</summary>
     private string paintClaimsJson = "[]";

@@ -388,11 +388,6 @@ public static class DressingJson
         _ => "not an object",
     };
 
-    // The grid a cobbled path was tiled by, and the salt its sites were hashed with — kept so a stored one
-    // upgrades onto the same patches it already had rather than onto a different road of the same idea.
-    private const int CobbleGrid = 3;
-    private const uint CobbleSalt = 29;
-
     /// <summary>
     /// Carry stored dressing forward onto the current model, in place — the sibling of
     /// <see cref="TerrainThemeJson.Upgrade"/>, and it delegates to that one for the materials a prop now holds,
@@ -535,27 +530,6 @@ public static class DressingJson
             prop.Remove("blockData");
         }
 
-        if (kind == "stroke" && prop["pave"] is null && prop["blocks"] is JsonArray blocks && blocks.Count > 0)
-        {
-            var cobbled = prop["style"] is JsonValue style && style.TryGetValue<string>(out var s)
-                && string.Equals(s, "cobble", StringComparison.OrdinalIgnoreCase);
-            var palette = new JsonArray([.. blocks.OfType<JsonObject>()
-                .Select(block => (JsonNode)Solid(block["id"], block["data"]))]);
-            prop["pave"] = cobbled && palette.Count > 1
-                ? new JsonObject
-                {
-                    ["kind"] = "cell",
-                    ["seed"] = Seed(prop) + CobbleSalt,
-                    ["cellSize"] = CobbleGrid,
-                    ["jitter"] = 100,
-                    ["warp"] = 0,
-                    ["palette"] = palette,
-                }
-                : palette[0]!.DeepClone();
-            if (cobbled) prop["style"] = "solid";
-            prop.Remove("blocks");
-        }
-
         if (kind == "house" && prop["wings"] is null && prop["points"] is JsonArray points)
         {
             prop["wings"] = new JsonArray(points.DeepClone());
@@ -574,9 +548,6 @@ public static class DressingJson
         // forward by the same walk the standalone snapshot is.
         if (kind == "house") HouseStyleJson.Upgrade(prop["style"]);
     }
-
-    private static uint Seed(JsonObject prop)
-        => prop["seed"] is JsonValue seed && seed.TryGetValue<uint>(out var value) ? value : 0;
 
     private static JsonObject Solid(JsonNode? id, JsonNode? data) => new()
     {

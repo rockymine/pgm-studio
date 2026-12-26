@@ -95,7 +95,7 @@ public partial class SketchDressingList
             _ when Field(prop, "kind", "") == StatedRecipes.Kind => new Row(id, StatedLabel(prop, recipe), Cell(prop), "Position"),
             PieceKinds.Tree => new Row(id, TreeLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
-            PieceKinds.Stroke => new Row(id, StrokeLabel(prop), Length(prop), "Length along the line"),
+            PieceKinds.Paint => PaintRow(id, prop),
             PieceKinds.Fluid when prop.TryGetProperty("outline", out _) => new Row(id, Capital(Field(prop, "shape", "pool")), Extent(prop), "Width and depth"),
             PieceKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
             PieceKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
@@ -128,11 +128,12 @@ public partial class SketchDressingList
         return $"{form} boulder · {Whole(Number(recipe, BoulderFields.Size, 4))}";
     }
 
-    private static string StrokeLabel(JsonElement prop)
+    private static Row PaintRow(string id, JsonElement rule)
     {
-        var style = Capital(Field(prop, PropFields.Style, PropFields.SolidStyle));
-        var what = Bool(prop, PropFields.ClaimsGround) ? "path" : "paint";
-        return $"{style} {what} · {Whole(2 * Number(prop, PropFields.Radius, 3))} wide";
+        var name = Field(rule, SketchPaintRuleSet.Name, id);
+        return rule.TryGetProperty(SketchPaintRuleSet.Outline, out var outline) && Field(outline, "type", "") == OutlineKinds.Polyline
+            ? new Row(id, $"{name} · {Whole(2 * Number(outline, PropFields.Radius, 0))} wide", Length(rule), "Length along the line")
+            : new Row(id, name, Extent(rule), "Width and depth");
     }
 
     /// <summary>A building by the shell its style key names, which is the library row it was picked from.</summary>
@@ -180,7 +181,7 @@ public partial class SketchDressingList
     private static List<(double X, double Z)> Points(JsonElement prop)
     {
         var points = new List<(double X, double Z)>();
-        if (!prop.TryGetProperty("points", out var array) || array.ValueKind != JsonValueKind.Array) return points;
+        if (!(prop.TryGetProperty("outline", out var outline) ? outline.TryGetProperty("vertices", out var array) : prop.TryGetProperty("points", out array)) || array.ValueKind != JsonValueKind.Array) return points;
         foreach (var point in array.EnumerateArray())
             if (point.ValueKind == JsonValueKind.Array && point.GetArrayLength() >= 2)
                 points.Add((point[0].GetDouble(), point[1].GetDouble()));
@@ -209,9 +210,6 @@ public partial class SketchDressingList
         var footprint = ColumnRect.Around(spanned);
         return $"{footprint.Width} × {footprint.Depth}";
     }
-
-    private static bool Bool(JsonElement prop, string name)
-        => prop.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
     private static string Field(JsonElement element, string name, string fallback)
         => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value)

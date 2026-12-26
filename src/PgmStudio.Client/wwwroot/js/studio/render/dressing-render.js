@@ -16,16 +16,16 @@
  */
 
 import { BUILDING_COLORS, REFUSED_COLOR } from "./primitive-style.js";
-import { strokeRing, strokePath } from "../geometry/stroke.js";
+import { strokeRing, strokeCenterline } from "../geometry/stroke.js";
 import { ellipseRing } from "../geometry/turn.js";
-import { isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, outlineRing, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
+import { drawnPoints, isMarker, isRect, isRoute, MAX_FOOTPRINT, onLayer, outlineRing, pieceOf, propAnchor, propReach, rectFootprint, rectPlan, wingCorners }
   from "../dressing/dressing-doc.js";
 import polygonClipping from "../vendor/polygon-clipping.js";
 
 // One colour family per kind, so a glance separates a route from a stand of trees without reading a label. A
 // house takes the shared building ink, since a room's shell is drawn in it too.
 const KIND_STYLE = {
-  path:    { fill: "var(--canvas-prop-path-fill)", stroke: "var(--canvas-prop-path-stroke)" },
+  paint:   { fill: "var(--canvas-prop-path-fill)", stroke: "var(--canvas-prop-path-stroke)" },
   fluid:   { fill: "var(--canvas-prop-fluid-fill)", stroke: "var(--canvas-prop-fluid-stroke)" },
   flora:   { fill: "var(--canvas-prop-flora-fill)", stroke: "var(--canvas-prop-flora-stroke)" },
   house:   BUILDING_COLORS,
@@ -80,12 +80,12 @@ export function paintDressing(painter, props, {
     }
     // The line an author dragged, over the band it implies — a path and a fluid channel are edited as their
     // route, so the route has to stay visible inside its own band.
-    if (isRoute(prop) && (prop.points?.length ?? 0) >= 2) {
-      const curve = strokePath(prop);
+    if (isRoute(prop) && (drawnPoints(prop)?.length ?? 0) >= 2) {
+      const curve = strokeCenterline(drawnPoints(prop));
       const runs = [];
       for (let i = 1; i < curve.length; i++)
         runs.push({ x1: curve[i - 1][0], z1: curve[i - 1][1], x2: curve[i][0], z2: curve[i][1] });
-      painter.segments(runs, { stroke: (KIND_STYLE[prop.kind] ?? KIND_STYLE.path).stroke, width: 1, alpha: strength });
+      painter.segments(runs, { stroke: (KIND_STYLE[prop.kind] ?? KIND_STYLE.paint).stroke, width: 1, alpha: strength });
     }
   }
 }
@@ -137,7 +137,7 @@ function footprints(prop, image, mirrorPoint, styles) {
     const [ax, az] = mirror(...propAnchor(prop));
     return [disc(ax, az, propReach(prop, styles))];
   }
-  if (isRoute(prop)) {
+  if (isRoute(prop) && !prop.outline) {
     const ring = strokeRing(prop);
     return [ring.length ? ring.slice(0, -1).map(([x, z]) => mirror(x, z)) : []];
   }

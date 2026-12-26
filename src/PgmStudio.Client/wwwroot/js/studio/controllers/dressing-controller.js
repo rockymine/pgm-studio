@@ -37,7 +37,7 @@ import { resizedRect } from "./piece-resize-controller.js";
 
 /** Tool name → the kind of prop it places. The canvas passes tool names through, so this is also the test for
  *  "is a dressing tool active at all". */
-export const DRESSING_TOOLS = { "dress:stroke": "stroke", "dress:fluid": "fluid", "dress:flora": "flora", "dress:house": "house", "dress:tree": "tree", "dress:boulder": "boulder", "dress:chest": "chest" };
+export const DRESSING_TOOLS = { "dress:paint": "paint", "dress:fluid": "fluid", "dress:flora": "flora", "dress:house": "house", "dress:tree": "tree", "dress:boulder": "boulder", "dress:chest": "chest" };
 
 // A dragged trace is one point per block of pointer travel — unreadable to edit and pointless to store, so it
 // is simplified to the points at real bends on release. Same simplifier as the lasso, one step tighter than
@@ -99,7 +99,7 @@ export class DressingController {
     this.#callbacks = callbacks;
     this.#onTerrain = callbacks.onTerrain ?? (() => true);
     this.#editable = callbacks.isEditable ?? (() => true);
-    for (const kind of ["stroke", "fluid", "flora", "house", "tree", "boulder", "chest"]) this.#settings[kind] = defaultProp(kind, seedFor(kind));
+    for (const kind of ["paint", "fluid", "flora", "house", "tree", "boulder", "chest"]) this.#settings[kind] = defaultProp(kind, seedFor(kind));
   }
 
   setDoc(doc) { this.#doc = doc; this.#selectedId = null; this.refreshHandles(); }
@@ -350,7 +350,7 @@ export class DressingController {
     this.#edgeGhost.style.display = "";
   }
 
-  /** Release — the drag's last point is the stroke's last point, which is the whole interaction. */
+  /** Release — the drag's last point is the line's last point, which is the whole interaction. */
   onMouseUp() {
     if (this.#trace) {
       const { kind, points } = this.#trace;
@@ -493,7 +493,7 @@ export class DressingController {
     this.#callbacks.onPreviewChanged?.();
   }
 
-  /** Draw whatever is in flight — the traced stroke, or the ghost of a marker about to drop — and the ring round
+  /** Draw whatever is in flight — the traced line, or the ghost of a marker about to drop — and the ring round
    *  a prop hovered in the list. */
   paint(painter) {
     const hovered = this.#hoveredId ? this.#doc.byId(this.#hoveredId) : null;
@@ -545,8 +545,10 @@ export class DressingController {
     const enough = openLine ? 2 : 3;
     if (simplified.length < enough) { this.#callbacks.onPreviewChanged?.(); return; }
 
-    const drawn = openLine ? { points: simplified } : { outline: { type: "polygon", vertices: simplified } };
-    const placed = this.#doc.add({ ...this.#settings[kind], ...drawn, seed: this.#nextSeed(kind) });
+    const { radius, ...paint } = this.#settings.paint;
+    const drawn = kind === "paint" ? { outline: { type: "polyline", vertices: simplified, radius } } : openLine ? { points: simplified } : { outline: { type: "polygon", vertices: simplified } };
+    const placed = this.#doc.add(kind === "paint" ? { ...paint, ...drawn }
+      : { ...this.#settings[kind], ...drawn, seed: this.#nextSeed(kind) });
     this.select(placed.id);
     this.#callbacks.onChanged?.();
     this.#callbacks.onPlaced?.();
@@ -571,7 +573,7 @@ export class DressingController {
 
   #hitTest(bx, bz) {
     let best = null, bestReach = Infinity;
-    for (const prop of this.#doc.props) {
+    for (const prop of this.#doc.pieces) {
       // A prop on another storey is drawn dimmed as context and is not picked, the way another layer's shapes
       // ghost — a click over a stacked board reaches the floor being drawn on.
       if (!onLayer(prop, this.#doc.layer)) continue;
@@ -584,14 +586,14 @@ export class DressingController {
 }
 
 // A distinct starting seed per kind, so a map's first path and its first tree do not share a field.
-function seedFor(kind) { return { path: 5, fluid: 11, flora: 7, house: 13, tree: 23, boulder: 17, chest: 19 }[kind] ?? 1; }
+function seedFor(kind) { return { paint: 5, fluid: 11, flora: 7, house: 13, tree: 23, boulder: 17, chest: 19 }[kind] ?? 1; }
 
 // How far an area prop reaches from its own middle — its bounding radius, which is what a click is measured
 // against. Coarse on purpose: picking is about reaching the thing, not about its exact edge.
 function areaReach(prop) {
   const points = isRect(prop) ? (prop.wings ?? []).flatMap(wing => wingCorners(wing) ?? [])
-    : isRoute(prop) ? (prop.points ?? []) : outlineRing(prop);
+    : isRoute(prop) ? (drawnPoints(prop) ?? []) : outlineRing(prop);
   if (!points.length) return 0;
   const [ax, az] = propAnchor(prop);
-  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (prop.radius ?? 0);
+  return Math.max(...points.map(([x, z]) => distance(ax, az, x, z))) + (prop.radius ?? (isRoute(prop) ? prop.outline?.radius : 0) ?? 0);
 }

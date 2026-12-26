@@ -46,55 +46,7 @@
          card in use is what the inspector shows. *@
 
       @* ── the knobs, by kind ──────────────────────────────────────────────────────────────────── *@
-      @if (kind == PieceKinds.Stroke)
-      {
-        <Field Label="Type">
-          <div class="filter-group-options">
-            <Chip Active="@(!Flag(PropFields.ClaimsGround))"
-                  OnClick="() => Set(PropFields.ClaimsGround, JsonValue.Create(false))"
-                  Title="Anything can stand on it">Paint</Chip>
-            <Chip Active="@Flag(PropFields.ClaimsGround)"
-                  OnClick="() => Set(PropFields.ClaimsGround, JsonValue.Create(true))"
-                  Title="Trees and boulders avoid it">Path</Chip>
-          </div>
-        </Field>
-        <Field Label="Width" Unit="blocks"><LabelEnd><strong>@($"{Num(PropFields.Radius, 3) * 2:0}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="2" Max="16" Step="2" Value="@(Num(PropFields.Radius, 3) * 2)"
-                 ValueChanged="value => Draft(PropFields.Radius, JsonValue.Create(Math.Max(1, value / 2)))" OnCommit="Commit" /></ChildContent></Field>
-        <Field Label="Wander" Unit="blocks" Note="Its ends stay where they were drawn.">
-          <LabelEnd><strong>@($"{Num(PropFields.Wander, 0):0}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="0" Max="8" Value="@((int)Num(PropFields.Wander, 0))"
-                 ValueChanged="value => Draft(PropFields.Wander, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
-        @if (Num(PropFields.Wander, 0) > 0)
-        {
-          <Field Label="Bend length" Unit="blocks" Note="Short is twisty, and long is gentle.">
-            <LabelEnd><strong>@($"{Num(PropFields.WanderLength, 16):0}")</strong></LabelEnd>
-            <ChildContent><RangeField Min="4" Max="64" Step="2" Value="@((int)Num(PropFields.WanderLength, 16))"
-                   ValueChanged="value => Draft(PropFields.WanderLength, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
-        }
-        <div class="section-header section-header--ruled"><h2 class="section-title">Look</h2></div>
-        <div class="prop-cards">
-          @foreach (var option in strokeStyles)
-          {
-            <button class="prop-card @(Text(PropFields.Style, PropFields.SolidStyle) == option.Key ? "prop-card--active" : null)"
-                    @onclick="() => Pick(PropFields.Style, option)">
-              <span class="prop-card-art">@((MarkupString)option.Svg)</span>
-              <span class="prop-card-label">@option.Label</span>
-            </button>
-          }
-        </div>
-        @if (Text(PropFields.Style, PropFields.SolidStyle) == "worn")
-        {
-          <Field Label="Paved share"><LabelEnd><strong>@($"{Num(PropFields.Coverage, 0.7) * 100:0}%")</strong></LabelEnd>
-            <ChildContent><RangeField Min="10" Max="100" Value="@((int)(Num(PropFields.Coverage, 0.7) * 100))"
-                   ValueChanged="value => Draft(PropFields.Coverage, JsonValue.Create(Share(value)))" OnCommit="Commit" /></ChildContent></Field>
-        }
-        <Field Label="Material">
-          <SlotSelect Styles="styles" Blocks="blocks" Value="@SlotOf(PropFields.Pave).StyleId" Block="@SlotOf(PropFields.Pave).Block"
-                      Unbound="@UnboundLabel(PropFields.Pave)" ValueChanged="fill => Fill(PropFields.Pave, fill)" />
-        </Field>
-      }
-      else if (kind == PieceKinds.Fluid)
+      @if (kind == PieceKinds.Fluid)
       {
         <div class="section-header"><h2 class="section-title">Form</h2></div>
         <div class="prop-cards">

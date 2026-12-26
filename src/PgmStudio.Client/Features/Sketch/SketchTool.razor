@@ -355,6 +355,12 @@
           <div class="sidebar-handle"></div>
           <SketchChangeInspector History="history" Notes="notes" OnOpenNote="OpenNoteFromHistory" />
         }
+        else if (DressingActive && paintedId is not null)
+        {
+          <div class="sidebar-handle"></div>
+          <SketchPaintRuleInspector Handle="handle" PaintJson="@themes.PaintJson" RuleId="@paintedId"
+                                    ModifierIds="@(themes.ModifierIds ?? [])" OnClose="@(() => handle?.InvokeVoidAsync("selectProp", (string?)null).AsTask() ?? Task.CompletedTask)" />
+        }
         else if (DressingActive)
         {
           <div class="sidebar-handle"></div>
