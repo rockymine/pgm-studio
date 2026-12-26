@@ -139,7 +139,7 @@ public sealed class MaskArea
         return this;
     }
 
-    /// <summary>The area on a map repeated by <paramref name="fold"/>: where it is its own copy, one part stands for all in <see cref="ToDrawn"/>.</summary>
+    /// <summary>The area on a map repeated by <paramref name="fold"/>, one part of it standing for every copy it is of itself.</summary>
     public MaskArea On(Fold fold)
     {
         if (_turn != Turn.None) return this;
