@@ -175,11 +175,7 @@ public sealed record RoomFrame(
     public ColumnRect Interior => Footprint.Grown(-Wall);
 }
 
-/// <summary>
-/// The room-frame rules (WX1–WX7): how a wool-room or spawn piece, its
-/// marker, and its entry interfaces resolve into the shell the export stamps. Pure block geometry with no
-/// world access, so the plan validator refuses with the same rules the stampers build by.
-/// </summary>
+/// <summary>How a room piece, its marker and its entry seams resolve into the stamped shell.</summary>
 public static class RoomFrames
 {
     /// <summary>The pad a room is built around — where a player arrives, and what every other span is

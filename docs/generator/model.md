@@ -1061,7 +1061,7 @@ two classes: **land**, the connected mass of one team unit, whose pieces are fre
 because they are meant to be one island; and **isolated** pieces — mid stones, severed plateaus — that
 are reachable only by building and must never weld to anything. Any pair drawn from different symmetry
 images, and any pair at all involving an isolated piece, has to keep a fixed clearance on some axis. The
-reason is that a shared border joins terrain no matter how narrow it is: one cell of contact between a
+reason is that a seam joins terrain no matter how narrow it is: one cell of contact between a
 unit and its own mirror image turns two islands into one and quietly deletes the crossing the whole map
 is built around. The same measurement also supplies the length of a straight unbroken run, which is the
 unit of account for the rule against long flat frontiers.
@@ -1285,8 +1285,8 @@ Contact off the raw rectangles reads as one of five kinds:
 
 | Kind | Is |
 |---|---|
-| `Land` | a shared border at or above the corridor minimum — the pieces merge into one walkable mass |
-| `Narrow` | a shorter positive border — still walkable, a staircase or ledge seam |
+| `Land` | a seam at or above the corridor minimum — the pieces merge into one walkable mass |
+| `Narrow` | a shorter seam — still walkable, a staircase or ledge |
 | `Corner` | a bare point touch — **never connects** |
 | `Overlap` | area overlap — a same-surface overlap merges |
 | `None` | disjoint — a gap a build region must span |

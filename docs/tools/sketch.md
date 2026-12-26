@@ -3462,7 +3462,7 @@ the play piece's id — a region's shape id is its piece's, a wing's is that id 
 and a refusal puts the rectangle back where it stood and says why on the rail. That is the whole of what keeps the
 two from diverging, since the sketch draws these rectangles out of the intent in the first place. Moving the
 **region carries the room seated on it** — the marker players or a wool arrive at, the building raised on it,
-the iron beside it, the entry interfaces its doors are cut on — because the region *is* the ground rather
+the iron beside it, the entry seams its doors are cut on — because the region *is* the ground rather
 than a zone drawn beside it, and leaving any of them behind puts it off the ground it belongs to. Moving the
 **building** — any wing of it — moves the whole house alone, and one carried outside its region is refused
 under `WX12`. Moving a

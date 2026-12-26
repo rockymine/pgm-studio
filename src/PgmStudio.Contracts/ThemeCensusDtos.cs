@@ -1,6 +1,6 @@
 namespace PgmStudio.Contracts;
 
-/// <summary>What each theme of a board covers, is made of and borders.</summary>
+/// <summary>What each theme of a board covers, is made of and meets.</summary>
 /// <param name="Themes">How many distinct themes the board's ground carries.</param>
 /// <param name="Palette">The count of distinct <c>id:data</c> surface blocks over every theme.</param>
 /// <param name="ByTheme">One row per theme, largest first.</param>

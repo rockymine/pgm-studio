@@ -49,14 +49,14 @@ public static class ThemeCensus
             .OrderByDescending(row => row.Cells)
             .ToList();
 
-        var borders = new Dictionary<(string A, string B), int>();
+        var seams = new Dictionary<(string A, string B), int>();
         foreach (var seam in BlockEdge.Seams(themeAt.Keys, cell => themeAt.GetValueOrDefault(cell)))
         {
             var (here, there) = (themeAt[seam.Inside], themeAt[seam.Outside]);
             var pair = string.CompareOrdinal(here, there) <= 0 ? (here, there) : (there, here);
-            borders[pair] = borders.GetValueOrDefault(pair) + 1;
+            seams[pair] = seams.GetValueOrDefault(pair) + 1;
         }
-        var adjacency = borders
+        var adjacency = seams
             .OrderByDescending(entry => entry.Value)
             .Select(entry => new Seam(entry.Key.A, entry.Key.B, entry.Value))
             .ToList();
@@ -83,8 +83,7 @@ public static class ThemeCensus
             named, materials.Count);
     }
 
-    /// <summary>The census as characters: one line per theme with its share and its materials, then every
-    /// border between two themes and how many cells cross it.</summary>
+    /// <summary>The census as characters: a line per theme, then every seam and its cells.</summary>
     public static string Render(Result census)
     {
         var cells = census.ByTheme.Sum(row => row.Cells);
