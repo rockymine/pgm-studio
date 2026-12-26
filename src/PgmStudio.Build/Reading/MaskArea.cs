@@ -98,7 +98,6 @@ public sealed class MaskArea
         return _turn == Turn.None ? As(Shape.Line(CatmullRom.Spaced(line.Points, step), Scale), RunsBothWays) : Drawn.Smoothed(step).Image(_turn, _aboutX, _aboutZ);
     }
 
-    // This area with another outline, or running both ways, on the same map.
     private MaskArea As(Shape? shape, bool bothWays) =>
         new(shape, Scale) { RunsBothWays = bothWays, Rough = Rough, _own = _own, _aboutX = _aboutX, _aboutZ = _aboutZ };
 
