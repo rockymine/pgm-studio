@@ -186,15 +186,18 @@ public sealed record Space(WorldProvenance Record, VoxelWorld? World = null, Wal
     /// <param name="but">The piece left out with its images and its room, or null.</param>
     public Func<Column, (bool Holds, PieceId? Piece)> Holding(Other against, CourseSet seen, PieceId? but = null)
     {
-        if (Array.IndexOf(PlayRegions.All, against.Word) >= 0)
-            return Regions?.GetValueOrDefault(against.Word) is { } region ? column => (region.Contains(column), null) : _ => default;
+        var regions = against.Subjects.Where(subject => PlayRegions.All.Contains(subject.Word))
+            .Select(subject => Regions?.GetValueOrDefault(subject.Word!)).OfType<Columns>().ToList();
+        if (against.Subjects.All(subject => PlayRegions.All.Contains(subject.Word)))
+            return column => (regions.Any(region => region.Contains(column)), null);
         var before = Record.Before;
-        var staged = Array.IndexOf(BuildStages.All, against.Word) < 0 ? []
-            : before.Steps.Where(step => step.Stage == against.Word).Select(step => step.Piece).ToHashSet();
+        var stages = against.Subjects.Select(subject => subject.Word).Intersect(BuildStages.All).ToHashSet();
+        var staged = before.Steps.Where(step => stages.Contains(step.Stage)).Select(step => step.Piece).ToHashSet();
         var under = CourseSet.Span(0, seen.Highest);
         var own = but is { } left ? Record.WholePieceOf(left) : (PieceId?)null;
         return column =>
         {
+            if (regions.Any(region => region.Contains(column))) return (true, null);
             var stack = before.StackAndPathsAt(column.X, column.Z);
             foreach (var held in stack)
             {
