@@ -29,7 +29,7 @@ internal static class OutlineFields
     private static readonly string[] Centred = [OutlineKinds.Ellipse, ShapeKinds.Cylinder, ShapeKinds.Sphere];
     private static readonly string[] Wide = [.. Centred, OutlineKinds.Polyline];
     private const double RoughCellLeast = 2;
-    private const double RoughShareMost = 0.5;
+    internal const double RoughShareMost = 0.5;
     private const double RoughSwingMost = 0.3;
 
     private static readonly string[] Pointed = [OutlineKinds.Point, OutlineKinds.Polygon, OutlineKinds.Polyline];

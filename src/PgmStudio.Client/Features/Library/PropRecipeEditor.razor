@@ -74,6 +74,9 @@
       <Field Label="Height" Note="Against the shape's own. Lower makes a slab, higher a standing stone."><LabelEnd><strong>@($"{boulder.Height:0%}")</strong></LabelEnd>
         <ChildContent><RangeField Min="25" Max="300" Step="5" Value="@(Math.Round(boulder.Height * 100))"
                ValueChanged="value => Boulder(b => b with { Height = value / 100 })" /></ChildContent></Field>
+      <Field Label="Rough edge" Note="How far its corners move. Zero is a clean ball."><LabelEnd><strong>@($"{RoughShare(boulder):0%}")</strong></LabelEnd>
+        <ChildContent><RangeField Min="0" Max="50" Step="5" Value="@(Math.Round(RoughShare(boulder) * 100))"
+               ValueChanged="value => Boulder(b => b with { Rough = new StatedRough { Share = value / 100 } })" /></ChildContent></Field>
       <Section Title="Material" Term="material">
         <MaterialEditor Blocks="blocks" Styles="styles" Node="rock" OnChanged="RockChanged" />
       </Section>

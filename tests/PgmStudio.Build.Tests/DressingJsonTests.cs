@@ -625,4 +625,34 @@ public sealed class PointPropTests
         if (read) await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
         else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("one of square, round, tapered");
     }
+
+    [Test]
+    [Arguments("""{"share":0}""", 0.0)]
+    [Arguments("""{"share":0.5}""", 0.5)]
+    [Arguments("null", 0.25)]
+    public async Task A_boulder_states_how_rough_it_is(string rough, double share)
+    {
+        var rock = (BoulderProp)DressingJson.Deserialize(Boulder(rough)).Props[0];
+
+        await Assert.That(rock.Style.Share).IsEqualTo(share);
+        await Assert.That(((BoulderProp)DressingJson.Deserialize(DressingJson.Serialize(new DressingDoc { Props = [rock] })).Props[0]).Style.Share).IsEqualTo(share);
+    }
+
+    [Test]
+    [Arguments("""{"share":0.51}""", "rough.share")]
+    [Arguments("""{"share":-0.1}""", "rough.share")]
+    [Arguments("{}", "rough.share")]
+    [Arguments("""{"share":0.2,"cell":4}""", "rough.cell")]
+    [Arguments("""{"share":0.2,"seed":4}""", "rough.seed")]
+    [Arguments("""{"share":"much"}""", "rough.share")]
+    public async Task A_boulder_refuses_a_rough_edge_it_cannot_build(string rough, string field)
+    {
+        var refused = await Assert.That(() => DressingJson.Deserialize(Boulder(rough))).Throws<DressingParseException>();
+
+        await Assert.That(refused!.Field).EndsWith(field);
+        await Assert.That(refused.Message).Contains("recipe 'rock'");
+    }
+
+    private static string Boulder(string rough) =>
+        """{"props":[{"kind":"boulder","id":"b","x":1,"z":1,"seed":3,"style":"rock"}],"styles":{"rock":{"kind":"boulder","form":"round","size":4,"rough":ROUGH}}}""".Replace("ROUGH", rough);
 }

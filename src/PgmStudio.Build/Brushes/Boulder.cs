@@ -6,10 +6,10 @@ namespace PgmStudio.Build.Brushes;
 
 /// <summary>One ball of a boulder.</summary>
 /// <param name="Size">Blocks across.</param>
-/// <param name="Lumps">How rough it is: 0 a clean ball, 1 a lumpy rock.</param>
+/// <param name="Share">How far its corners move, as a share of its size: 0 a clean ball.</param>
 /// <param name="Stretch">Its width, height and length as shares of its size.</param>
 /// <param name="Offset">Where its centre stands from the rock's anchor.</param>
-public readonly record struct BoulderPart(double Size, double Lumps = 1, Vec3? Stretch = null, Vec3 Offset = default);
+public readonly record struct BoulderPart(double Size, double Share = 0.25, Vec3? Stretch = null, Vec3 Offset = default);
 
 /// <summary>The boulder brush: a ball roughened by a seed, turned, laid at the ground's angle and filled.</summary>
 public static class Boulder
@@ -34,21 +34,21 @@ public static class Boulder
         var turn = rng.NextDouble();
         var half = Math.Max(0.5, part.Size / 2);
         var stretch = part.Stretch ?? new Vec3(1, 1, 1);
-        var ball = Icosphere.Of(Smoothness, (point, split) => point.Scaled(split == 0 ? Corner(point, rng, part.Lumps) : Middle(rng, part.Lumps)))
+        var ball = Icosphere.Of(Smoothness, (point, split) => point.Scaled(split == 0 ? Corner(point, rng, part.Share) : Middle(rng, part.Share)))
             .Moved(point => BodyOnSlope.Laid(point.Scaled(stretch).Turned(turn) * half, rise, SteepestLie) + part.Offset);
         return BlockMass.Largest(ball.Blocks(part.Offset));
     }
 
-    private static Vec3 Corner(Vec3 corner, Rng rng, double lumps)
+    private static Vec3 Corner(Vec3 corner, Rng rng, double share)
     {
-        double Share(double part) => part == 0 ? 0 : 1 + lumps * (rng.NextDouble() - 0.5) / 2;
-        return new Vec3(Share(corner.X), Share(corner.Y), Share(corner.Z));
+        double Moved(double part) => part == 0 ? 0 : 1 + 4 * share * (rng.NextDouble() - 0.5) / 2;
+        return new Vec3(Moved(corner.X), Moved(corner.Y), Moved(corner.Z));
     }
 
-    private static Vec3 Middle(Rng rng, double lumps)
+    private static Vec3 Middle(Rng rng, double share)
     {
-        double Share() => 1 + lumps * rng.NextDouble() / (2.0 + Smoothness * Smoothness);
-        return new Vec3(Share(), Share(), Share());
+        double Moved() => 1 + 4 * share * rng.NextDouble() / (2.0 + Smoothness * Smoothness);
+        return new Vec3(Moved(), Moved(), Moved());
     }
 
     /// <summary>A boulder of one part, as <see cref="Laid(IReadOnlyList{BoulderPart}, uint, ValueTuple{double, double})"/> lays it.</summary>

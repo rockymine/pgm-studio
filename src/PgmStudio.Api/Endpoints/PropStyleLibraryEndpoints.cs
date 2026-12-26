@@ -186,6 +186,7 @@ public sealed class BoulderStyleCreateEndpoint(PropStyleStore store)
     {
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
             (await store.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
+        if (await Refusals.StopAsync(HttpContext, 400, "invalid boulder style", PropStyleLibrary.Check(req), ct)) return;
         var row = PropStyleLibrary.RowOf(req);
         row.Id = await store.CreateBoulderAsync(row, ct);
         await Send.OkAsync(PropStyleLibrary.ToDetail(row), ct);
@@ -204,6 +205,7 @@ public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
             return;
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
             (await store.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
+        if (await Refusals.StopAsync(HttpContext, 400, "invalid boulder style", PropStyleLibrary.Check(req), ct)) return;
         var id = Route<long>("id");
         var row = PropStyleLibrary.RowOf(req);
         if (!await store.UpdateBoulderAsync(id, row, ct))

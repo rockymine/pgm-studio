@@ -96,7 +96,7 @@ public sealed class BoulderTests
     [Test]
     public async Task No_lumps_draws_a_clean_ball()
     {
-        var ball = Boulder.Body(new BoulderPart(9, Lumps: 0), 1, (0, 0));
+        var ball = Boulder.Body(new BoulderPart(9, Share: 0), 1, (0, 0));
         var spans = new[] { Extent(ball.Select(c => c.X)), Extent(ball.Select(c => c.Y)), Extent(ball.Select(c => c.Z)) };
         await Assert.That(spans.Max() - spans.Min()).IsLessThanOrEqualTo(1);
         await Assert.That(spans.Min()).IsBetween(9, 12);
@@ -108,9 +108,9 @@ public sealed class BoulderTests
     [Test]
     public async Task A_stretch_makes_an_egg_and_a_disc()
     {
-        var ball = Boulder.Body(new BoulderPart(8, Lumps: 0), 1, (0, 0));
-        var egg = Boulder.Body(new BoulderPart(8, Lumps: 0, Stretch: new Vec3(1, 1.5, 1)), 1, (0, 0));
-        var disc = Boulder.Body(new BoulderPart(8, Lumps: 0, Stretch: new Vec3(1, 0.3, 1)), 1, (0, 0));
+        var ball = Boulder.Body(new BoulderPart(8, Share: 0), 1, (0, 0));
+        var egg = Boulder.Body(new BoulderPart(8, Share: 0, Stretch: new Vec3(1, 1.5, 1)), 1, (0, 0));
+        var disc = Boulder.Body(new BoulderPart(8, Share: 0, Stretch: new Vec3(1, 0.3, 1)), 1, (0, 0));
 
         await Assert.That(Extent(egg.Select(c => c.Y))).IsGreaterThanOrEqualTo(Extent(ball.Select(c => c.Y)) * 4 / 3);
         await Assert.That(Extent(egg.Select(c => c.X))).IsEqualTo(Extent(ball.Select(c => c.X)));
