@@ -91,19 +91,6 @@ public sealed class CarveWorldTests
     }
 
     [Test]
-    public async Task Level_mouths_alone_still_lays_both_ends_level()
-    {
-        var sloped = Tunnel.Replace("[-20.5, 0.5], [20.5, 0.5]", "[-20.5, 0.5, 1], [20.5, 0.5, 9]");
-        var level = BuiltWorlds.Of(Board(sloped.Replace("\"seed\": 3,", "\"seed\": 3, \"level_mouths\": true, \"brush\": \"tube\",")), Intent());
-
-        await Assert.That(FloorAt(level, -18)).IsEqualTo(1);
-        await Assert.That(FloorAt(level, 17)).IsEqualTo(9);
-    }
-
-    private static int FloorAt(BuiltWorld built, int x) =>
-        Enumerable.Range(0, 30).First(y => built.World.GetBlock(x, y, 0).Id == Blocks.Air);
-
-    [Test]
     public async Task A_tunnel_runs_under_a_monument_on_the_hill_which_holds_only_its_own_courses()
     {
         var intent = Intent() with

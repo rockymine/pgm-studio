@@ -6,7 +6,7 @@ using PgmStudio.Geom;
 namespace PgmStudio.Build.Tests.Brushes;
 
 /// <summary>
-/// What a carve guarantees of the ground it cuts: a Tunnel's floor runs level between mouths at the ground and
+/// What a carve guarantees of the ground it cuts: a Tunnel's floor runs straight between the floors its points state and
 /// keeps its cover overhead, a Chamber's dome stays its cover under the surface, and a Shaft reaches the sky with a
 /// ladder up it.
 /// </summary>
@@ -148,45 +148,16 @@ public sealed class CarvesTests
     private static int FloorAt(HashSet<BlockPlace> air, int x) => air.Where(cell => cell.X == x).Min(cell => cell.Y);
 
     [Test]
-    public async Task A_tunnel_floor_climbs_no_more_than_its_max_climb()
+    [Arguments(CarveBrush.Tube)]
+    [Arguments(CarveBrush.Boulder)]
+    public async Task The_points_of_a_line_lay_a_floor_with_a_level_mouth_and_a_dip(CarveBrush brush)
     {
-        var spec = Tunnel(Floored(4.0, 34.0)) with { Mouth = 0, MaxClimb = 0.45 };
-        var air = Cut(spec, (x, z) => 80);
+        var line = MaskArea.Of(Shape.Line([[0.5, 20.5, 12], [8.5, 20.5, 12], [20.5, 20.5, 6], [32.5, 20.5, 12], [40.5, 20.5, 12]], 2.5));
+        var air = Cut(Tunnel(line) with { Brush = brush }, (_, _) => 60);
 
-        for (var x = 0; x + 10 <= 40; x += 10)
-            await Assert.That(Math.Abs(FloorAt(air, x + 10) - FloorAt(air, x))).IsLessThanOrEqualTo(5)
-                .Because("ten blocks of run climb at most 4.5, and the rounding one more");
-    }
-
-    [Test]
-    public async Task Level_mouths_hold_each_end_at_its_own_floor()
-    {
-        var spec = Tunnel(Floored(4.0, 16.0)) with { Mouth = 6, LevelMouths = true };
-        var air = Cut(spec, (x, z) => 60);
-
-        for (var x = 0; x < 6; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 4));
-        for (var x = 35; x <= 40; x++) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 16));
-        await Assert.That(FloorAt(air, 20)).IsGreaterThan(4).And.IsLessThan(16);
-    }
-
-    [Test]
-    public async Task An_undulating_floor_rises_and_falls_between_level_ends()
-    {
-        var spec = Tunnel(Floored(10.0, 10.0)) with { Mouth = 0, Undulation = 1.5 };
-        var air = Cut(spec, (x, z) => 60);
-        var floors = Enumerable.Range(12, 17).Select(x => FloorAt(air, x)).ToList();
-
-        await Assert.That(FloorAt(air, 0)).IsEqualTo(10);
-        await Assert.That(floors.Max() - floors.Min()).IsGreaterThanOrEqualTo(1);
-    }
-
-    [Test]
-    public async Task A_tunnel_stating_none_of_the_new_fields_cuts_as_it_did()
-    {
-        var plain = Cut(Tunnel(Through), Hill);
-        var stated = Cut(Tunnel(Through) with { Undulation = 0, LevelMouths = false }, Hill);
-
-        await Assert.That(stated.SetEquals(plain)).IsTrue();
+        foreach (var x in (int[])[3, 6, 34, 37]) await Assert.That((x, FloorAt(air, x))).IsEqualTo((x, 12));
+        await Assert.That(FloorAt(air, 20)).IsEqualTo(6);
+        await Assert.That(FloorAt(air, 14)).IsBetween(8, 10);
     }
 
     [Test]

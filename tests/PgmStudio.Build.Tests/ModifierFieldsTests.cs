@@ -20,7 +20,7 @@ public sealed class ModifierFieldsTests
     {
         [ModifierOps.Scarp] = """{"talus":5}""",
         [ModifierOps.Profile] = """{"talus":3}""",
-        [ModifierOps.Tunnel] = """{"undulation":4,"cover":1,"brush":"tube"}""",
+        [ModifierOps.Tunnel] = """{"cover":1}""",
     };
 
     /// <summary>The fields read by the build of the piece and not by the ground or the space cut.</summary>
@@ -157,8 +157,7 @@ public sealed class ModifierFieldsTests
     private static string[] Trials(string field) => field switch
     {
         "mode" => ["\"lift\"", "\"cut\""],
-        "brush" => ["\"boulder\""],
-        "level_mouths" => ["true"],
+        "brush" => ["\"boulder\"", "\"tube\""],
         "count" => ["3"],
         "seed" => ["5"],
         "rough" => ["""{"cell":4,"share":0.4,"seed":2}"""],
