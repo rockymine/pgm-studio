@@ -1268,7 +1268,7 @@ only decides what is copied onto the symmetry orbit.
 |---|---|---|
 | `edge` | blocks, default 4 | the rock's thickness under a rim column, counted from the column's top |
 | `taper` | blocks per block, default 0.9 | the thickness added for each block inward, measured as the straight-line distance to the nearest cell the layer does not hold, so a corner narrows faster than a straight rim and a lake in the island has a rim of its own |
-| `rough` | blocks, default 0 | the amplitude of noise added to the thickness, in features about 12 blocks wide |
+| `undulation` | blocks, default 0 | how far noise lowers or lifts the floor of the rock, in features about 12 blocks wide |
 | `seed` | integer, default 0 | the noise row; the same seed hangs the same underside on every build |
 | `sheer` | shape ids, default none | shapes of the layer whose outline beside open air is a rift side |
 
@@ -1278,7 +1278,7 @@ shapes state and the underside, which makes an underside only ever add rock: a s
 under its rim keeps its own floor there and hangs only where the taper has gone deeper than the slab is thick.
 The floor never rises above the course under the top and never falls below course 1.
 
-**With `rough`, the noise is read at each cell's canonical member under the board's symmetry**
+**With `undulation`, the noise is read at each cell's canonical member under the board's symmetry**
 (`PgmStudio.Geom.Fold.Canonical`), so a mirrored layer hangs the same on every image and the two halves of a
 rot_180 board cannot be told apart from underneath.
 
@@ -1297,13 +1297,13 @@ not ground. Every reader sees the joined floor, because they all read `ColumnSeg
 bands (a column whose lowest stone is above course 1 is a floating one and takes a base), the export and
 `sketch/columns`.
 
-An island of one shape with a rough, sheer-edged underside, set 40 blocks over void:
+An island of one shape with an undulating, sheer-edged underside, set 40 blocks over void:
 
 ```json PUT /api/map/{slug}/sketch/layers/{layerId}
 {
   "name": "Island",
   "base_y": 40,
-  "underside": { "edge": 4, "taper": 0.9, "rough": 1.5, "seed": 1, "sheer": ["cliff"] },
+  "underside": { "edge": 4, "taper": 0.9, "undulation": 1.5, "seed": 1, "sheer": ["cliff"] },
   "layout": {
     "shapes": [
       { "id": "cliff", "type": "rectangle", "operation": "add",

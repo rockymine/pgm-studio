@@ -12,8 +12,8 @@ public sealed record UndersideSpec
     /// <summary>Blocks of extra depth per block inward from the rim.</summary>
     [JsonPropertyName("taper")] public double Taper { get; init; } = 0.9;
 
-    /// <summary>The amplitude, in blocks, of the noise added to the depth; 0 leaves the underside smooth.</summary>
-    [JsonPropertyName("rough")] public double Rough { get; init; }
+    /// <summary>How many blocks noise lowers or lifts the rock's floor; 0 leaves the underside smooth.</summary>
+    [JsonPropertyName("undulation")] public double Undulation { get; init; }
 
     /// <summary>The noise row, so the underside is the same on every build.</summary>
     [JsonPropertyName("seed")]  public int Seed { get; init; }

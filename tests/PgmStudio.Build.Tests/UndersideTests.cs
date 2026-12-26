@@ -79,17 +79,17 @@ public sealed class UndersideTests
     }
 
     [Test]
-    public async Task A_rough_underside_is_the_same_on_every_image_of_a_mirrored_layer()
+    public async Task An_undulating_underside_is_the_same_on_every_image_of_a_mirrored_layer()
     {
         var tops = Square(30, 100);
-        var spec = new UndersideSpec { Rough = 2, Seed = 5 };
+        var spec = new UndersideSpec { Undulation = 2, Seed = 5 };
         var floors = Underside.Floors(tops, NoSheer, spec, new Fold(FoldMode.Rot180, 15, 15));
 
         var differs = 0;
         foreach (var ((x, z), floor) in floors)
         {
             await Assert.That(floors[(29 - x, 29 - z)]).IsEqualTo(floor);
-            if (floor != Underside.Floors(tops, NoSheer, spec with { Rough = 0 }, new Fold(FoldMode.Rot180, 15, 15))[(x, z)]) differs++;
+            if (floor != Underside.Floors(tops, NoSheer, spec with { Undulation = 0 }, new Fold(FoldMode.Rot180, 15, 15))[(x, z)]) differs++;
         }
         await Assert.That(differs).IsGreaterThan(0);
     }
@@ -98,7 +98,7 @@ public sealed class UndersideTests
     public async Task The_noise_is_not_mirrored_where_the_layer_is_not()
     {
         var tops = Square(30, 100);
-        var floors = Underside.Floors(tops, NoSheer, new UndersideSpec { Rough = 3, Seed = 5 }, Fold.None);
+        var floors = Underside.Floors(tops, NoSheer, new UndersideSpec { Undulation = 3, Seed = 5 }, Fold.None);
 
         await Assert.That(floors.Any(entry => floors[(29 - entry.Key.X, 29 - entry.Key.Z)] != entry.Value)).IsTrue();
     }
