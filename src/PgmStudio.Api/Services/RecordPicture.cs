@@ -29,7 +29,8 @@ public static class RecordPicture
     /// <param name="caption">What was asked.</param>
     public static byte[]? Draw(IReadOnlyList<BuildStep> steps, PictureAsk ask, string caption)
     {
-        var (blocks, legend) = Coloured(steps, ask.Tone, ask.Copies);
+        var (blocks, legend, unseen) = Coloured(steps, ask.Tone, ask.Copies);
+        if (unseen > 0) caption = $"{caption} - {unseen.ToString(CultureInfo.InvariantCulture)} laid and taken away again are not drawn";
         return BoardIsometric.Cubes(blocks, legend, ask.Quarter, ask.Scale, ask.Upside, caption);
     }
 
@@ -37,12 +38,13 @@ public static class RecordPicture
     /// <param name="steps">The steps of the answer, in record order.</param>
     /// <param name="tone">What to colour by; null takes deed or kind.</param>
     /// <param name="copies">The copies that take a row of their own, or null.</param>
-    /// <returns>Each row counts its steps' blocks as the text does.</returns>
-    public static (IReadOnlyDictionary<BlockPlace, int> Blocks, IReadOnlyList<BoardIsometric.LegendRow> Legend) Coloured(
+    /// <returns>Rows count as the text does; <c>Unseen</c> blocks came and went.</returns>
+    public static (IReadOnlyDictionary<BlockPlace, int> Blocks, IReadOnlyList<BoardIsometric.LegendRow> Legend, int Unseen) Coloured(
         IReadOnlyList<BuildStep> steps, string? tone, IReadOnlyList<PieceWord>? copies = null)
     {
         tone ??= steps.Select(step => step.Piece.Kind).Distinct().Count() > 1 ? Kind : Did;
         var last = new Dictionary<BlockPlace, string>();
+        var (added, gone) = (new HashSet<BlockPlace>(), new HashSet<BlockPlace>());
         var counted = new Dictionary<string, (string Color, int Blocks)>(StringComparer.Ordinal);
         foreach (var step in steps)
             foreach (var (did, parts) in (ReadOnlySpan<(string, IReadOnlyList<StepPart>)>)
@@ -60,7 +62,14 @@ public static class RecordPicture
                     foreach (var (cell, courses) in part.Columns)
                     {
                         counted[label] = (color, counted.GetValueOrDefault(label).Blocks + courses.Count);
-                        foreach (var y in courses.Courses()) last[new BlockPlace(cell.X, y, cell.Z)] = label;
+                        foreach (var y in courses.Courses())
+                        {
+                            var place = new BlockPlace(cell.X, y, cell.Z);
+                            if (did == StepBlocks.Laid && !last.ContainsKey(place)) added.Add(place);
+                            if (did == StepBlocks.Removed) gone.Add(place);
+                            else gone.Remove(place);
+                            last[place] = label;
+                        }
                     }
             }
 
@@ -71,7 +80,9 @@ public static class RecordPicture
             colours[label] = Apart(label, row.Color, [.. legend.Select(above => above.Rgb)]);
             legend.Add(new BoardIsometric.LegendRow(label, colours[label], row.Blocks));
         }
-        return (last.ToDictionary(block => block.Key, block => colours[block.Value]), legend);
+        var drawn = last.Where(block => !(added.Contains(block.Key) && gone.Contains(block.Key)))
+            .ToDictionary(block => block.Key, block => colours[block.Value]);
+        return (drawn, legend, last.Count - drawn.Count);
     }
 
     /// <summary>How far apart two rows' colours stand at least, as a distance in red, green and blue.</summary>

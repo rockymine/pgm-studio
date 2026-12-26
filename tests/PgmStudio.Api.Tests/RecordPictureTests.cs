@@ -20,16 +20,16 @@ public sealed class RecordPictureTests
     [Test]
     public async Task The_last_step_that_touched_a_block_colours_it_and_the_legend_counts_what_is_drawn()
     {
-        IReadOnlyList<BuildStep> steps = [Step(PieceKinds.Shape, "a", laid: At(0, 0, 3)), Step(PieceKinds.Carve, "way", removed: At(0, 2, 3))];
+        IReadOnlyList<BuildStep> steps = [Step(PieceKinds.Shape, "a", laid: At(0, 0, 3)), Step(PieceKinds.Fix, "corners", laid: At(0, 2, 3))];
 
-        var (blocks, legend) = RecordPicture.Coloured(steps, null);
-        var carve = legend.Single(row => row.Label == "carve").Rgb;
+        var (blocks, legend, _) = RecordPicture.Coloured(steps, null);
+        var fix = legend.Single(row => row.Label == "fix").Rgb;
 
         await Assert.That(blocks.Count).IsEqualTo(4);
-        await Assert.That(blocks.Count(block => block.Value == carve)).IsEqualTo(2);
-        await Assert.That(Rows(steps)).IsEquivalentTo(["shape 4", "carve 2"]);
-        await Assert.That(Rows(steps, RecordPicture.Did)).IsEquivalentTo(["laid 4", "removed 2"]);
-        await Assert.That(Rows(steps, RecordPicture.Piece)).IsEquivalentTo(["shape:a 4", "carve:way 2"]);
+        await Assert.That(blocks.Count(block => block.Value == fix)).IsEqualTo(2);
+        await Assert.That(Rows(steps)).IsEquivalentTo(["shape 4", "fix 2"]);
+        await Assert.That(Rows(steps, RecordPicture.Did)).IsEquivalentTo(["laid 6"]);
+        await Assert.That(Rows(steps, RecordPicture.Piece)).IsEquivalentTo(["shape:a 4", "fix:corners 2"]);
         await Assert.That(Rows(steps, RecordPicture.Stage)).IsEquivalentTo([$"{BuildStages.Caves} 6"]);
     }
 
@@ -86,5 +86,19 @@ public sealed class RecordPictureTests
 
         await Assert.That(RecordPicture.Coloured(steps, null).Legend.Select(row => row.Label))
             .IsEquivalentTo([PieceKinds.IronCube, PieceKinds.SpawnPoint]);
+    }
+
+    [Test]
+    public async Task A_block_the_answer_lays_and_then_takes_away_is_not_drawn()
+    {
+        BuildStep lays = Step(PieceKinds.Shape, "a", laid: At(0, 0, 1)), takes = Step(PieceKinds.Carve, "way", removed: At(0, 1, 1));
+
+        var both = RecordPicture.Coloured([lays, takes], null);
+        var later = RecordPicture.Coloured([takes], null);
+
+        await Assert.That(both.Blocks.Count).IsEqualTo(1);
+        await Assert.That(both.Unseen).IsEqualTo(1);
+        await Assert.That(later.Blocks.Count).IsEqualTo(1);
+        await Assert.That(later.Unseen).IsEqualTo(0);
     }
 }

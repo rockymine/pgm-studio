@@ -34,8 +34,8 @@ internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, 
         new("from", "Leave out every step up to and with this one: a name `?stage=` takes, or a number from the first column."),
         new("to", "List the steps up to and with this one, named as `from` is."),
         new("box", "List only the blocks in a volume, as `x0,y0,z0,x1,y1,z1` with the far corner one past the last block."),
-        new("format", "`json` answers the steps in the shape of `provenance.json`, `png` their blocks as cubes with a legend; absent "
-            + "and `text` answer a table.", ["text", "json", "png"]),
+        new("format", "`json` answers the steps in the shape of `provenance.json`, `png` their blocks as cubes with a legend, "
+            + "leaving out one the answer's steps lay and then take away; absent and `text` answer a table.", ["text", "json", "png"]),
         new("tone", "With `png`, what gives a block its colour, the last step that touched it deciding. Absent colours by `did` where "
             + "the answer holds one kind of piece and by `kind` where it holds several.", [.. RecordPicture.Tones]),
         BoardIsometricEndpoint.Corner,
