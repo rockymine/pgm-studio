@@ -32,7 +32,7 @@ public sealed class RecordNarrowingTests
     [Test]
     public async Task A_removed_block_counts_only_where_one_stood()
     {
-        var steps = RecordNarrowing.Narrow(Record(), id => id.Kind == PieceKinds.Carve, Words(StepBlocks.Removed));
+        var steps = RecordNarrowing.Narrow(Record(), step => step.Piece.Kind == PieceKinds.Carve, Words(StepBlocks.Removed));
 
         // 2..6 cleared, of which 2..4 stood, in each of the two columns.
         await Assert.That(Removed(steps)).IsEqualTo(6);
@@ -42,8 +42,8 @@ public sealed class RecordNarrowingTests
     [Test]
     public async Task Copies_on_both_halves_are_one_piece_and_one_copy_is_one()
     {
-        var both = RecordNarrowing.Narrow(Record(), id => id.Unit == "adit", Words(StepBlocks.Removed));
-        var copy = RecordNarrowing.Narrow(Record(), id => id == AditCopy, Words(StepBlocks.Removed));
+        var both = RecordNarrowing.Narrow(Record(), step => step.Piece.Unit == "adit", Words(StepBlocks.Removed));
+        var copy = RecordNarrowing.Narrow(Record(), step => step.Piece == AditCopy, Words(StepBlocks.Removed));
 
         await Assert.That(Removed(both)).IsEqualTo(6);
         await Assert.That(Removed(copy)).IsEqualTo(3);
@@ -102,7 +102,7 @@ public sealed class RecordNarrowingTests
     [Test]
     public async Task Every_word_together_answers_the_one_block_they_share()
     {
-        var steps = RecordNarrowing.Narrow(Record(), id => id == Adit, Words(StepBlocks.Removed), new BlockCuboid(0, 4, 0, 1, 5, 1), 1, 4);
+        var steps = RecordNarrowing.Narrow(Record(), step => step.Piece == Adit, Words(StepBlocks.Removed), new BlockCuboid(0, 4, 0, 1, 5, 1), 1, 4);
 
         await Assert.That(steps.Single().Removed.Single().Columns[(0, 0)]).IsEqualTo(CourseSet.Span(4, 4));
     }

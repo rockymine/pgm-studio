@@ -1263,12 +1263,13 @@ internal sealed class RecordReadEndpoint(MapRepository repo, MapReader reader, M
                 StagedWorld.StagesOf(documents.LayoutJson), ct) is not { } query) return;
 
         var steps = query.Narrows
-            ? RecordNarrowing.Narrow(built.Provenance, query.Piece, query.Did, query.Box, query.After, query.Through)
+            ? RecordNarrowing.Narrow(built.Provenance, query.Keeps, query.Did, query.Box, query.After, query.Through)
             : built.Provenance.Steps;
         if (query.Json)
         {
             HttpContext.Response.ContentType = "application/json; charset=utf-8";
-            await HttpContext.Response.WriteAsync(WorldProvenanceFile.Json(built.Provenance, steps), ct);
+            await HttpContext.Response.WriteAsync(WorldProvenanceFile.Json(built.Provenance, steps,
+                query.Narrows ? step => stages.Value.RepeatOf(step) ?? step.Name : null), ct);
             return;
         }
 

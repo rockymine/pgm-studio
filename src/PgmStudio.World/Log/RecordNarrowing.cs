@@ -8,17 +8,16 @@ public static class RecordNarrowing
 {
     /// <summary>The steps of <paramref name="record"/> cut to what is asked, each keeping its place in the record.</summary>
     /// <param name="record">The build record.</param>
-    /// <param name="piece">Which pieces to keep, or null for all.</param>
+    /// <param name="keeps">Which steps to keep, or null for all.</param>
     /// <param name="did">The <see cref="StepBlocks"/> words to keep, or null.</param>
     /// <param name="box">The volume whose blocks are kept, or null.</param>
     /// <param name="after">How many steps are dropped at the start.</param>
     /// <param name="through">The last step's number, or null for the end.</param>
     /// <returns>The steps cut down, a removed block counted only where one stood.</returns>
-    public static IReadOnlyList<BuildStep> Narrow(WorldProvenance record, Func<PieceId, bool>? piece = null,
+    public static IReadOnlyList<BuildStep> Narrow(WorldProvenance record, Func<BuildStep, bool>? keeps = null,
         IReadOnlySet<string>? did = null, BlockCuboid? box = null, int after = 0, int? through = null)
     {
         var inside = box is { Height: > 0 } within ? CourseSet.Span(within.MinY, within.LastY) : default;
-        // Which of a column's courses count: every condition on a block is asked here.
         CourseSet Counts(Column cell, CourseSet courses) =>
             box is not { } volume ? courses : volume.Footprint.Contains(cell) ? courses.Intersect(inside) : default;
 
@@ -32,7 +31,7 @@ public static class RecordNarrowing
             foreach (var (cell, courses) in step.Laid.SelectMany(part => part.Columns))
                 stood[cell] = stood.GetValueOrDefault(cell).Union(courses);
 
-            if (step.Index < after || piece?.Invoke(step.Piece) == false) continue;
+            if (step.Index < after || keeps?.Invoke(step) == false) continue;
             var cut = step with
             {
                 Laid = Asked(did, StepBlocks.Laid) ? Cut(step.Laid, Counts) : [],

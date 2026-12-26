@@ -56,7 +56,9 @@ public static class WorldProvenanceFile
         [property: JsonPropertyName("piece")] int PieceSlot,
         [property: JsonPropertyName("laid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Laid = null,
         [property: JsonPropertyName("coloured"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Coloured = null,
-        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Removed = null);
+        [property: JsonPropertyName("removed"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] List<PartEntry>? Removed = null,
+        [property: JsonPropertyName("number"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Number = null,
+        [property: JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null);
 
     private sealed record Sidecar(
         [property: JsonPropertyName("pieces")] List<PieceEntry> Pieces,
@@ -72,12 +74,13 @@ public static class WorldProvenanceFile
     /// <summary>Some steps of a record in the sidecar's shape, with the pieces they name.</summary>
     /// <param name="provenance">The record the pieces are listed in.</param>
     /// <param name="steps">The steps written.</param>
-    public static string Json(WorldProvenance provenance, IReadOnlyList<BuildStep> steps)
+    /// <param name="called">Each step's name, written with its number, or null.</param>
+    public static string Json(WorldProvenance provenance, IReadOnlyList<BuildStep> steps, Func<BuildStep, string>? called = null)
     {
         var named = steps.Select(step => step.Piece).ToHashSet();
         foreach (var piece in provenance.Pieces.Where(piece => named.Contains(piece.Id)))
             if (piece.Parent is { } parent) named.Add(parent);
-        return JsonSerializer.Serialize(Encode(provenance.Pieces.Where(piece => named.Contains(piece.Id)).ToList(), steps));
+        return JsonSerializer.Serialize(Encode(provenance.Pieces.Where(piece => named.Contains(piece.Id)).ToList(), steps, called));
     }
 
     /// <summary>Read the record back, or null for a folder without one or with one of another shape.</summary>
@@ -115,7 +118,7 @@ public static class WorldProvenanceFile
 
     private static Sidecar Encode(WorldProvenance provenance) => Encode(provenance.Pieces, provenance.Steps);
 
-    private static Sidecar Encode(IReadOnlyList<Piece> listed, IReadOnlyList<BuildStep> built)
+    private static Sidecar Encode(IReadOnlyList<Piece> listed, IReadOnlyList<BuildStep> built, Func<BuildStep, string>? called = null)
     {
         var slots = new OrderedDictionary<PieceId, int>();
         int SlotOf(PieceId piece)
@@ -127,7 +130,8 @@ public static class WorldProvenanceFile
         foreach (var piece in listed) SlotOf(piece.Id);
         foreach (var piece in listed) if (piece.Parent is { } parent) SlotOf(parent);
         var steps = built.Select(step => new StepEntry(step.Stage, step.Operation, SlotOf(step.Piece),
-            Encode(step.Laid), Encode(step.Coloured), Encode(step.Removed))).ToList();
+            Encode(step.Laid), Encode(step.Coloured), Encode(step.Removed),
+            called is null ? null : step.Index + 1, called?.Invoke(step))).ToList();
         var placed = listed.ToDictionary(piece => piece.Id);
         var pieces = slots.Keys.Select(id =>
         {

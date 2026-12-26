@@ -10,13 +10,13 @@ namespace PgmStudio.Api.Endpoints;
 
 /// <summary>The words that narrow the read of a build record.</summary>
 /// <param name="Stated">The words as the request stated them, empty where it stated none.</param>
-/// <param name="Piece">Which pieces are asked about, or null for all.</param>
+/// <param name="Keeps">Which steps <c>piece=</c> asks about, or null.</param>
 /// <param name="Did">The <see cref="StepBlocks"/> words asked for, or null for all.</param>
 /// <param name="Box">The volume of <c>box=</c>, or null.</param>
 /// <param name="After">The position <c>from=</c> states.</param>
 /// <param name="Through">The position <c>to=</c> states, or null.</param>
 /// <param name="Json">Whether the answer is asked as JSON.</param>
-internal sealed record RecordQuery(string Stated, Func<PieceId, bool>? Piece, IReadOnlySet<string>? Did, BlockCuboid? Box,
+internal sealed record RecordQuery(string Stated, Func<BuildStep, bool>? Keeps, IReadOnlySet<string>? Did, BlockCuboid? Box,
     int After, int? Through, bool Json)
 {
     private const int ListedPieces = 40;
@@ -25,7 +25,7 @@ internal sealed record RecordQuery(string Stated, Func<PieceId, bool>? Piece, IR
     public static readonly QueryWord[] Words =
     [
         new("piece", "List only the steps of these pieces, several with a comma: a piece with its copies as `carve:adit`, one copy as "
-            + "`carve:adit#1`, a whole kind as `fix` or `house,tree`, or the use of a house as `spawn`."),
+            + "`carve:adit#1`, one run of a fix as `fix:corners #2`, a whole kind as `fix` or `house,tree`, or the use of a house as `spawn`."),
         new("did", "List only what a step did to blocks, several with a comma: " + string.Join(", ", StepBlocks.All.Select(word => $"`{word}`"))
             + ". A removed block counts only where one stood."),
         new("from", "Leave out every step up to and with this one: a name `?stage=` takes, or a number from the first column."),
@@ -35,7 +35,7 @@ internal sealed record RecordQuery(string Stated, Func<PieceId, bool>? Piece, IR
     ];
 
     /// <summary>Whether any word narrows the record.</summary>
-    public bool Narrows => Piece is not null || Did is not null || Box is not null || After > 0 || Through is not null;
+    public bool Narrows => Keeps is not null || Did is not null || Box is not null || After > 0 || Through is not null;
 
     /// <summary>The words of the request, or null where it was refused and answered.</summary>
     /// <param name="http">The request.</param>
@@ -53,27 +53,35 @@ internal sealed record RecordQuery(string Stated, Func<PieceId, bool>? Piece, IR
         if (format is not null && format != TextAnswer.Text && format != "json")
             return await Refuse("no such format", $"the format '{format}' is not one of text, json", "format");
 
-        Func<PieceId, bool>? asked = null;
+        Func<BuildStep, bool>? asked = null;
         if (piece is not null)
         {
             var wanted = new List<IReadOnlyList<PieceWord>>();
             var kinds = new List<string>();
+            var runs = new HashSet<string>(StringComparer.Ordinal);
+            if (!Listed(piece).Any())
+                return await Refuse("no piece named", $"`piece={piece}` names no piece. {Vocabulary(record)}", "piece");
             foreach (var word in Listed(piece))
             {
+                if (word.StartsWith(PieceKinds.Fix + ":", StringComparison.Ordinal) && word.Contains(" #", StringComparison.Ordinal)
+                    && stageNames.Contains(word)) { runs.Add(word); continue; }
                 if (PieceKinds.All.Contains(word)) { kinds.Add(word); continue; }
                 var names = PieceNames.Called(intent, [PieceWord.Of(word)]);
                 if (!Exists(names, record, stageNames) && names.Count == 1)
                     return await Refuse("no such piece", $"the map has no piece '{word}'. {Vocabulary(record)}", "piece");
                 wanted.Add(names);
             }
-            asked = id => kinds.Any(kind => record.Is(id, kind))
-                || wanted.Any(names => names.Any(PieceWord.Of(id.ToString()).Meets));
+            asked = step => kinds.Any(kind => record.Is(step.Piece, kind))
+                || wanted.Any(names => names.Any(PieceWord.Of(step.Piece.ToString()).Meets))
+                || (runs.Count > 0 && stages.Value.Named.TryGetValue(step.Index, out var run) && runs.Contains(run));
         }
 
         HashSet<string>? done = null;
         if (did is not null)
         {
             done = [.. Listed(did)];
+            if (done.Count == 0)
+                return await Refuse("no deed named", $"`did={did}` names none of {string.Join(", ", StepBlocks.All)}", "did");
             if (done.FirstOrDefault(word => !StepBlocks.All.Contains(word)) is { } other)
                 return await Refuse("no such deed", $"'{other}' is not one of {string.Join(", ", StepBlocks.All)}", "did");
         }
