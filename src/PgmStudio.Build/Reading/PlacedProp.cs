@@ -141,22 +141,7 @@ public sealed record FluidProp : PlacedProp
     /// width off the nominal, in blocks — the roughness of the bank. A canal ignores it.</summary>
     public double Edge { get; init; } = 0.8;
 
-    /// <summary>How wide a beach the fluid meets the land through, in blocks — the widest the shore band reaches
-    /// before a noise field wanders it, dropping it to nothing in places so the fluid meets the land directly in
-    /// some stretches and spreads into a flat in others. 0 gives no beach: the fluid meets the grass at its edge.</summary>
-    public double Shore { get; init; } = 2;
-
-    /// <summary>Whether the beach width opens and closes along the run (a smooth field wandered to nothing in
-    /// places), or holds one even width the whole way. Either way it hugs the fluid; this is only how ragged its
-    /// outer edge is.</summary>
-    public bool ShoreWander { get; init; } = true;
-
-    /// <summary>The material of the bed and the beach, if any.</summary>
-    public TerrainMaterial? Bank { get; init; }
-
-    /// <summary>What fills the bed: water, or lava. The carve, the line, the bowl and the beach are the same
-    /// either way; lava is written as stationary lava, and a walk reads it as ground nobody stands on rather
-    /// than as a swim.</summary>
+    /// <summary>What fills the bed: water, or lava, which a walk reads as ground nobody stands on.</summary>
     public Fluid Fluid { get; init; } = Fluid.Water;
 
     /// <summary>The frame of the fluid as drawn, its origin at the first point of its line or outline.</summary>

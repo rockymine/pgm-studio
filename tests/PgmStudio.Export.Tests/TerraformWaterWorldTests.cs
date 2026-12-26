@@ -15,12 +15,12 @@ namespace PgmStudio.Export.Tests;
 /// </summary>
 public sealed class TerraformWaterWorldTests
 {
-    private static string Board(string modifiers) =>
+    private static string Board(string modifiers, string paint = "") =>
         $$$"""
         {"layers": [{ "id": "ground", "base_y": 0, "layout":{"shapes":[
           {"id":"a","type":"rectangle","operation":"add","min_x":-40,"min_z":-40,"max_x":40,"max_z":40,"height":10}],
          "groups":[]} }],
-         "modifiers": [ {{{modifiers}}} ]}
+         "modifiers": [ {{{modifiers}}} ], "paint": [ {{{paint}}} ]}
         """;
 
     /// <summary>A river across the plate at z 25, four wide, its bed two under the ground with a block of water in it.</summary>
@@ -86,31 +86,34 @@ public sealed class TerraformWaterWorldTests
         await Assert.That(water.Contains((0, 5))).IsFalse();
     }
 
-    private const string ClayBed = "\"bed_material\": { \"kind\": \"solid\", \"id\": 82, \"data\": 0 },";
+    private static string Shore(string water, int block) => $$"""
+        {"id":"{{water}}-shore","material":{"kind":"solid","id":{{block}}},
+         "masks":[{"kind":"depth","to":1},{"kind":"blocks","blocks":["water"],"of":"{{water}}","side":"around","within":2}]}
+        """;
 
     [Test]
-    public async Task A_river_lies_on_the_bed_it_states_and_one_that_states_none_on_no_bank()
+    public async Task A_river_lies_on_its_ground_until_a_rule_lays_its_bed_and_shore()
     {
-        var stated = BuiltWorlds.Of(Board(River.Replace("\"op\": \"river\",", "\"op\": \"river\"," + ClayBed)), Intent());
+        var stated = BuiltWorlds.Of(Board(River, Shore("river", Blocks.Clay)), Intent());
         var plain = BuiltWorlds.Of(Board(River), Intent());
 
         foreach (var x in new[] { -20, 0, 20 })
         {
             await Assert.That(stated.World.GetBlock(x, 7, 25).Id).IsEqualTo(Blocks.Clay);
-            await Assert.That(new[] { Blocks.Clay, Blocks.Gravel, Blocks.Sand, Blocks.Grass }).DoesNotContain(plain.World.GetBlock(x, 7, 25).Id);
+            await Assert.That(plain.World.GetBlock(x, 7, 25).Id).IsEqualTo(Blocks.Stone);
         }
+        await Assert.That(TopSolid(stated, 0, 28)).IsEqualTo(Blocks.Clay);
     }
 
     [Test]
     public async Task Two_waters_each_lie_on_their_own_bed()
     {
-        const string sandSea =
+        const string sea =
             """
             { "id": "sea", "op": "coast", "level": 9, "depth": 3, "shelf": 3,
-              "bed_material": { "kind": "solid", "id": 12, "data": 0 },
               "mask": { "areas": [ { "type": "ellipse", "center_x": -20.5, "center_z": -20.5, "radius": 8 } ], "mirror": false } }
             """;
-        var built = BuiltWorlds.Of(Board(River.Replace("\"op\": \"river\",", "\"op\": \"river\"," + ClayBed) + "," + sandSea), Intent());
+        var built = BuiltWorlds.Of(Board(River + "," + sea, Shore("river", Blocks.Clay) + "," + Shore("sea", Blocks.Sand)), Intent());
 
         await Assert.That(built.World.GetBlock(0, 7, 25).Id).IsEqualTo(Blocks.Clay);
         await Assert.That(built.World.GetBlock(-21, 5, -21).Id).IsEqualTo(Blocks.Sand);
@@ -158,14 +161,10 @@ public sealed class TerraformWaterWorldTests
     [Test]
     public async Task A_paint_rule_near_a_river_lays_its_bank_and_leaves_the_rest_of_the_board_to_its_theme()
     {
-        var layout = Board(River).TrimEnd().TrimEnd('}') + """
-            , "paint": [ { "id": "bank", "material": { "kind": "solid", "id": 12 }, "masks": [ { "kind": "depth", "to": 1 }, { "kind": "blocks", "of": "river", "side": "around", "within": 6 } ] } ] }
-            """;
-        var built = BuiltWorlds.Of(layout, Intent());
+        var built = BuiltWorlds.Of(Board(River, Shore("river", Blocks.Sand).Replace("\"within\":2", "\"within\":6")), Intent());
         var plain = BuiltWorlds.Of(Board(River), Intent());
 
-        // The water's own beach is laid over the first blocks of the bank after the paint; past it the rule shows.
-        foreach (var z in new[] { 31, 32, 33 })
+        foreach (var z in new[] { 28, 31, 32 })
             await Assert.That((z, TopSolid(built, 0, z))).IsEqualTo((z, Blocks.Sand)).Because("the bank lies within six of the band");
         await Assert.That(TopSolid(built, 0, 36)).IsNotEqualTo(Blocks.Sand).Because("past the width the theme paints");
         await Assert.That(TopSolid(built, 0, 0)).IsEqualTo(TopSolid(plain, 0, 0)).Because("far from the river the theme paints");

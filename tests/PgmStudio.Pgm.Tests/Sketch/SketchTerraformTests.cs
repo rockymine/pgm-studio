@@ -770,15 +770,4 @@ public sealed class SketchTerraformTests
         await Assert.That(water.Count).IsGreaterThan(0);
         await Assert.That(water.Values.All(column => column.Body == "sea")).IsTrue();
     }
-
-    [Test]
-    public async Task A_bed_material_a_modifier_states_survives_a_read_and_a_write_of_the_layout()
-    {
-        var layout = Layout(River(extra: "\"bed_material\": { \"kind\": \"solid\", \"id\": 13, \"data\": 0 },"));
-
-        var again = SketchLayout.Parse(layout.ToJson())!;
-
-        await Assert.That(again.Modifiers![0].BedMaterial!.Value.GetProperty("id").GetInt32()).IsEqualTo(13);
-        await Assert.That(Layout(River()).Modifiers![0].BedMaterial).IsNull();
-    }
 }

@@ -24,7 +24,7 @@ public sealed class ModifierFieldsTests
     };
 
     /// <summary>The fields read by the build of the piece and not by the ground or the space cut.</summary>
-    private static readonly string[] ReadLater = ["dress", "ladder", "bed_material"];
+    private static readonly string[] ReadLater = ["dress", "ladder"];
 
     public static IEnumerable<string> Operations() => ModifierOps.All;
 

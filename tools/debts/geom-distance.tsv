@@ -1,6 +1,5 @@
 # geom-distance: A distance is asked of Geom, never summed from squares in place.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Analysis/Playability/Traversability.cs	Traversability.BarredNear	1
-src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Render/GroundArtefacts.cs	GroundArtefacts.Artefact	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1

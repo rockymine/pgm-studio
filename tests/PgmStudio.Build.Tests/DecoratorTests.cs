@@ -1204,15 +1204,14 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
         }]));
 
         await Assert.That(tally.FluidCells).IsGreaterThan(60);
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.StationaryWater);   // the old surface, now water
         await Assert.That(world.GetBlock(20, 6, 20).Id).IsEqualTo(Blocks.StationaryWater);   // cut deeper on the line
-        await Assert.That(world.GetBlock(20, 4, 20).Id).IsEqualTo(Blocks.Sand);              // a sand bed under it
-        await Assert.That(world.GetBlock(20, 7, 34).Id).IsEqualTo(Blocks.Grass);             // clear of the channel + its beach
+        await Assert.That(world.GetBlock(20, 4, 20).Id).IsEqualTo(Blocks.Stone);             // over the ground it was cut from
+        await Assert.That(world.GetBlock(20, 7, 34).Id).IsEqualTo(Blocks.Grass);             // clear of the channel
     }
 
     /// <summary>Ground of grass over stone, 60 by 40, its surface block at <paramref name="surface"/> of x.</summary>
@@ -1242,8 +1241,7 @@ public sealed class DecoratorTests
         var (world, top) = Ground(x => 20 - x / 4);
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "beck", Points = [[2, 20], [57, 20]], Radius = 3, Depth = 2, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "beck", Points = [[2, 20], [57, 20]], Radius = 3, Depth = 2, Seed = 5,
         }]));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
@@ -1263,8 +1261,7 @@ public sealed class DecoratorTests
         var (world, top) = Ground(x => 12 + Math.Abs(2 * x + 1 - 60) / 8);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "canal", Points = [[2, 20], [58, 20]], Radius = 3, Depth = 2, Seed = 5, Shore = 0, Edge = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "canal", Points = [[2, 20], [58, 20]], Radius = 3, Depth = 2, Seed = 5, Edge = 0,
         }], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 20));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
@@ -1299,8 +1296,7 @@ public sealed class DecoratorTests
         foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5,
         }]), record);
 
         var bank = Judge.Ask(new Space(record), HeightCriteria.BankNotTooHigh).Single();
@@ -1318,58 +1314,17 @@ public sealed class DecoratorTests
         foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5,
         }]), record);
 
         await Assert.That(Judge.Ask(new Space(record), HeightCriteria.BankNotTooHigh).Any(judgement => !judgement.Met)).IsFalse();
     }
 
-    [Test]
-    public async Task A_channels_bank_is_a_material_the_shallows_and_the_beach_share()
-    {
-        // The bed floor and the shore are one material, so the floor under the water and the beach beside it are
-        // drawn from the same palette.
-        var (world, top) = Plateau();
-        var bank = new HashSet<int> { Blocks.Sand };
-        Decorator.Decorate(world, Context(top, [new FluidProp
-        {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Shore = 4, Seed = 5,
-            Bank = new SolidMaterial(Blocks.Sand),
-        }]));
-
-        // The bed floor under the centreline is one of the bank's blocks.
-        await Assert.That(bank).Contains(world.GetBlock(20, 4, 20).Id);
-        // A beach was laid: some grass columns off the water became bank material on the surface, and the water
-        // itself is untouched grass nowhere near it.
-        var beach = top.Keys.Count(cell => bank.Contains(world.GetBlock(cell.X, 7, cell.Z).Id)
-            && world.GetBlock(cell.X, 7, cell.Z).Id != Blocks.StationaryWater);
-        await Assert.That(beach).IsGreaterThan(0);
-    }
-
-    [Test]
-    public async Task With_no_beach_the_water_meets_the_grass_at_its_edge()
-    {
-        // Shore 0 is a valid channel: a hard bank, no sand. Nothing but water and the bed is written, so the
-        // grass runs right up to the water.
-        var (world, top) = Plateau();
-        Decorator.Decorate(world, Context(top, [new FluidProp
-        {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 3, Depth = 3, Shore = 0, Seed = 5,
-            Bank = new SolidMaterial(Blocks.Sand),
-        }]));
-
-        // No sand on the surface anywhere — the bank only ever appears as the bed floor, below the water.
-        var surfaceSand = top.Keys.Count(cell => world.GetBlock(cell.X, 7, cell.Z).Id == Blocks.Sand);
-        await Assert.That(surfaceSand).IsEqualTo(0);
-    }
-
-    /// <summary>The channel the water tests below stand in: three courses of water, y 5–7, over a sand bed
-    /// at y 4, running x 4–35 along z = 20, with no beach.</summary>
+    /// <summary>The channel the water tests below stand in: three courses of water, y 5–7, over the stone
+    /// at y 4, running x 4–35 along z = 20.</summary>
     private static FluidProp Channel(Fluid fluid = Fluid.Water) => new()
     {
-        Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5, Shore = 0, Fluid = fluid,
-        Bank = new SolidMaterial(Blocks.Sand),
+        Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5, Fluid = fluid,
     };
 
     /// <summary>The columns whose top course is open still water, and the ones a lily pad floats over.</summary>
@@ -1517,7 +1472,7 @@ public sealed class DecoratorTests
 
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[20, 16], [20, 24]], Radius = 6, Depth = 2, Shore = 0, Level = 6, Seed = 5,
+            Id = "w", Points = [[20, 16], [20, 24]], Radius = 6, Depth = 2, Level = 6, Seed = 5,
         }]));
 
         // The basin holds water to the stated line and no further: y6 is water, y7 is the air above it.
@@ -1536,7 +1491,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[20, 16], [20, 24]], Radius = 3, Depth = 2, Shore = 0, Level = 9, Seed = 5,
+            Id = "w", Points = [[20, 16], [20, 24]], Radius = 3, Depth = 2, Level = 9, Seed = 5,
         }]));
 
         await Assert.That(world.GetBlock(20, 9, 20).Id).IsEqualTo(Blocks.StationaryWater);
@@ -1568,7 +1523,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "harbour", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[14, 14], [26, 14], [26, 26], [14, 26]] },
-            Radius = 3, Depth = 2, Shore = 0, Level = 6, Seed = 5,
+            Radius = 3, Depth = 2, Level = 6, Seed = 5,
         }], keptClear: hull));
 
         // The basin holds water to the line, the hull is untouched, and the course under it is water rather
@@ -1585,14 +1540,14 @@ public sealed class DecoratorTests
     /// cut, and with the line at the ground no water stands on them. They are not the channel's in the
     /// placement, so no read draws water there, and <c>DR-HELD</c> names them.</summary>
     /// <summary>A body stated as lava fills its bed with stationary lava and nothing else changes: the same
-    /// carve, the same line, the same bank.</summary>
+    /// carve and the same line.</summary>
     [Test]
     public async Task A_channel_of_lava_is_the_same_bed_filled_with_lava()
     {
         FluidProp Channel(Fluid fluid) => new()
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand), Fluid = fluid,
+            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
+            Fluid = fluid,
         };
         var (water, waterTop) = Plateau();
         var (lava, lavaTop) = Plateau();
@@ -1633,8 +1588,7 @@ public sealed class DecoratorTests
         KeepOut? approach(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Approach : null;
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "canal", Points = [[20, 4], [20, 35]], Radius = 5, Depth = 2, Seed = 5, Shore = 0,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "canal", Points = [[20, 4], [20, 35]], Radius = 5, Depth = 2, Seed = 5,
         }], keptClear: approach));
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.Grass);
@@ -1659,7 +1613,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(size: 60);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "lake", Shape = FluidShape.Pool, Seed = 5, Shore = 0, Edge = 0,
+            Id = "lake", Shape = FluidShape.Pool, Seed = 5, Edge = 0,
             Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [50, 10], [50, 50], [10, 50]] }, Radius = 8, Depth = 5,
         }]));
 
@@ -1697,39 +1651,19 @@ public sealed class DecoratorTests
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "wash", Shape = FluidShape.Basin, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [30, 10], [30, 30], [10, 30]] },
-            Level = 6, Shore = 0, Edge = 0, Seed = 5, Bank = new SolidMaterial(Blocks.Sand),
+            Level = 6, Edge = 0, Seed = 5,
         }]));
 
         foreach (var y in new[] { 4, 5, 6 })
             await Assert.That(world.GetBlock(16, y, 16).Id).IsEqualTo(Blocks.StationaryWater);
         await Assert.That(world.GetBlock(16, 7, 16).Id).IsEqualTo(Blocks.Air);
-        await Assert.That(world.GetBlock(16, 3, 16).Id).IsEqualTo(Blocks.Sand).Because("the floor the shallows show");
+        await Assert.That(world.GetBlock(16, 3, 16).Id).IsEqualTo(Blocks.Stone).Because("the floor stays as it was");
         foreach (var (x, z) in new[] { (12, 12), (28, 20), (20, 20) })
         {
             await Assert.That(world.GetBlock(x, 7, z).Id).IsEqualTo(Blocks.Grass)
                 .Because($"({x}, {z}) stands above the line inside the ring, and a basin cuts nothing");
             await Assert.That(world.GetBlock(x, 6, z).Id).IsEqualTo(Blocks.Stone);
         }
-    }
-
-    /// <summary>A basin's beach is measured from the water it holds, so it runs along the hollow's own edge
-    /// and not along the ring drawn loose round it.</summary>
-    [Test]
-    public async Task A_basins_beach_follows_the_water_rather_than_the_ring()
-    {
-        var (world, top) = Hollow();
-        Decorator.Decorate(world, Context(top, [new FluidProp
-        {
-            Id = "wash", Shape = FluidShape.Basin, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[8, 8], [32, 8], [32, 32], [8, 32]] },
-            Level = 6, Shore = 2, ShoreWander = false, Edge = 0, Seed = 5, Bank = new SolidMaterial(Blocks.Sand),
-        }]));
-
-        foreach (var x in new[] { 12, 13 })
-            await Assert.That(world.GetBlock(x, 7, 17).Id).IsEqualTo(Blocks.Sand)
-                .Because($"x {x} is within two blocks of the water's edge at x 14");
-        foreach (var x in new[] { 11, 7, 6 })
-            await Assert.That(world.GetBlock(x, 7, 17).Id).IsEqualTo(Blocks.Grass)
-                .Because($"x {x} is further than two blocks from any water, whatever the ring");
     }
 
     /// <summary>A trench dug along z 10, x 10..14, down to a floor at y4: the ground is air from y5 up.</summary>
@@ -1788,25 +1722,8 @@ public sealed class DecoratorTests
     }
 
     /// <summary>The water a stack made, from each cell's surface, all of one body.</summary>
-    private static StackedWater Stacked(IReadOnlyDictionary<Column, int> surfaces, string body = "river",
-                                        IReadOnlyDictionary<string, TerrainMaterial>? beds = null, int fallFloor = 0) =>
-        new(surfaces.ToDictionary(cell => cell.Key, cell => new WetColumn(cell.Value, body)), beds, fallFloor);
-
-    [Test]
-    public async Task Water_the_stack_made_lies_on_the_bed_its_body_states_and_every_other_on_the_ground()
-    {
-        var (world, top) = Trench();
-        var water = Enumerable.Range(10, 5).ToDictionary(x => new Column(x, 10), x => new WetColumn(7, x < 13 ? "stated" : "plain"));
-        var beds = new Dictionary<string, TerrainMaterial> { ["stated"] = new SolidMaterial(Blocks.Clay) };
-        var floor = world.GetBlock(13, 4, 10);
-        Decorator.Decorate(world, new DressingContext(top, [], (_, _) => null, Fold.None,
-                                                      StackWater: new StackedWater(water, beds)));
-
-        foreach (var x in new[] { 10, 11, 12 })
-            await Assert.That(world.GetBlock(x, 4, 10).Id).IsEqualTo(Blocks.Clay).Because("the body states a bed");
-        foreach (var x in new[] { 13, 14 })
-            await Assert.That(world.GetBlock(x, 4, 10)).IsEqualTo(floor);
-    }
+    private static StackedWater Stacked(IReadOnlyDictionary<Column, int> surfaces, string body = "river", int fallFloor = 0) =>
+        new(surfaces.ToDictionary(cell => cell.Key, cell => new WetColumn(cell.Value, body)), fallFloor);
 
     /// <summary>A plateau with a channel cut along z 10 from its west edge, x 0..4, down to a floor at y4.</summary>
     private static (VoxelWorld World, Dictionary<Column, int> SurfaceTop) EdgeChannel()
@@ -2007,7 +1924,7 @@ public sealed class DecoratorTests
         foreach (var shape in new[] { FluidShape.Pool, FluidShape.Basin })
         {
             var (world, top) = Plateau();
-            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Radius = 2, Depth = 2, Shore = 0, Edge = 0 }]));
+            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Radius = 2, Depth = 2, Edge = 0 }]));
 
             var wet = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.StationaryWater).ToList();
             await Assert.That(wet.All(cell => cell.Centre is var at && Math.Sqrt((at[0] - 20) * (at[0] - 20) + (at[1] - 20) * (at[1] - 20)) <= 6.5)).IsTrue();
@@ -2792,8 +2709,7 @@ public sealed class DecoratorTests
             },
             new FluidProp
             {
-                Id = "w", Points = [[4, 54], [50, 54]], Radius = 3, Depth = 2, Seed = 5, Shore = 0,
-                Bank = new SolidMaterial(Blocks.Sand),
+                Id = "w", Points = [[4, 54], [50, 54]], Radius = 3, Depth = 2, Seed = 5,
             },
         ]));
 

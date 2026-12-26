@@ -1971,8 +1971,7 @@ is one undo step.
 **The inspector carries every operation's numbers.** Each operation has the fields the table under *The modifier
 stack* gives it; Scarp adds a *Raised side* choice (the side of the run, walking along it as it was traced), Profile
 its *Steps* and Roughness its *Sizes* as sections of their own, and an area with lines has a *Line width* field for
-each line, twice its `radius`; River and Coast add a *Bed* row that picks the
-block or pattern under their water (`bed_material`). *Excluded shapes* lists the drawn shapes as checkboxes:
+each line, twice its `radius`. *Excluded shapes* lists the drawn shapes as checkboxes:
 each ticked shape's columns are left out of that one modifier (`mask.leaves`), which is how one Mound spares a
 plinth that the rest of the stack still shapes. *Changed N columns* under the operation's description is how many
 columns the modifier moved, read from `POST …/sketch/modifiers/changes` with the live layout after the same pause
@@ -2032,12 +2031,12 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `spire` | Spire | raises it to `base + (top − base) × (1 − e)^(1 / taper)`, `base` the ground at the mask's centroid, `e` roughened by `jag`; only lifts | `top` (absent: the median ground inside + 20), `taper` 1.6, `jag` 0.15 |
 | `scarp` | Scarp | on a `polyline`: lifts the ground on the `side` hand (1 right, −1 left, walking along the line) by `height`, rising over `cliff` blocks on the line, and eases the other hand up by `apron` of `height` falling to nothing over `talus` blocks; the lift ends at the mask's edge | `height` 6, `side` 1, `cliff` 2, `talus` 5, `apron` 0.3 |
 | `canyon` | Canyon | on a `polyline`: cuts a floor `bed` of the half width across, `depth` under the ground the line follows, its walls climbing to the rim as the distance across to the power `wall`, in steps of `ledges` blocks when it states any; only cuts | `depth` 12, `bed` 0.35, `wall` 2.5, `ledges` 0 |
-| `river` | River | on a `polyline`: cuts a bed `depth` under the lowest ground across its channel that never climbs, held level in reaches and stepping down in falls (two blocks or more, after ten of reach, and sooner wherever holding would stand its water above its banks), water an earlier modifier left being ground at its surface so a river leaving a lake leaves at its level; on a line the symmetry runs back onto itself the bed holds one level the whole way, a canal; banks climb from the water by the river's depth over `bank` blocks and on at a block a block to higher ground, so a river below its banks runs in a valley rather than a slot; **makes water** | `depth` 2, `water` 1, `bank` 4, `bed_material` (absent: none) |
+| `river` | River | on a `polyline`: cuts a bed `depth` under the lowest ground across its channel that never climbs, held level in reaches and stepping down in falls (two blocks or more, after ten of reach, and sooner wherever holding would stand its water above its banks), water an earlier modifier left being ground at its surface so a river leaving a lake leaves at its level; on a line the symmetry runs back onto itself the bed holds one level the whole way, a canal; banks climb from the water by the river's depth over `bank` blocks and on at a block a block to higher ground, so a river below its banks runs in a valley rather than a slot; **makes water** | `depth` 2, `water` 1, `bank` 4 |
 | `road` | Road | on a `polyline`: grades the ground along it to climb or fall no more than `grade` blocks a block, its ends holding the ground they stand on, level across the mask's width with shoulders easing into the ground over `shoulder` blocks | `grade` 0.25, `shoulder` 4 |
 | `gullies` | Gullies | in an area: cuts `count` grooves running outward from its centroid between a quarter of `scale` and `scale`, each up to `depth` deep, bent by `wander` and narrowed by `sharpness`; only cuts | `count` 8, `depth` 3, `wander` 0.9, `sharpness` 3 |
 | `warp` | Warp | resamples the ground inside at positions shifted by noise, up to `amount` blocks, in swirls `cell` blocks across | `amount` 6, `cell` 24 |
 | `profile` | Profile | on a `polyline`: sets the ground by its distance from the line. Out to the first step the floor is the ground, or `floor` where stated; each of `steps[]`, `{start, end, rise}` in blocks out, eases from the level before it to `rise` over the floor and holds there beyond, so the first cliff rises out of the floor and never cuts it. The nominal floor a `rise` counts from is `floor`, or the median ground along the line. `talus` lifts the floor over that many blocks before the first step by `apron` of its rise, `jag` moves each step's edges in and out by noise, and `side` (1 or −1) keeps one hand of the line. The last step's plateau holds to the band's edge and stops there, so a Profile wants ground at that height behind it — land drawn that high, or a Level, Butte or Mound under the band's far side — or a `cut` Profile carved into higher ground; drawn over low ground with nothing behind, each edge is a free-standing wall | `steps` (absent: two, from a quarter to two fifths and from three fifths to three quarters of the half width, rising 6 and 12), `jag` 1.5, `talus` 0, `apron` 0.3 |
-| `coast` | Coast | in an area, the sea: the floor falls from the shore `slope` blocks a block to `depth` under the surface; outside, the land within `shelf` blocks eases down to a beach one over the sea, low land beside it lifted to the beach; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below), `shelf` 10, `depth` 6, `slope` 0.35, `bed_material` (absent: none) |
+| `coast` | Coast | in an area, the sea: the floor falls from the shore `slope` blocks a block to `depth` under the surface; outside, the land within `shelf` blocks eases down to a beach one over the sea, low land beside it lifted to the beach; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below), `shelf` 10, `depth` 6, `slope` 0.35 |
 | `lumps` | Lumps | in an area: strews up to `count` lumps whose middles fall inside it, each a hill on an ellipse `across` blocks long, its short axis `stretch` of that, turned at random or within 25° of `angle`, its foot roughened by `jag`, `heights` blocks high and falling as `1 − e^power`; overlapping lumps add; only lifts | `count` 12, `across` [6, 16], `heights` [2, 5], `stretch` [0.5, 1], `jag` 0.25, `power` 1.8 |
 | `shatter` | Shatter | breaks the ground inside into pieces about `cell` blocks across, their seams bent up to `wander` blocks; each piece is lifted or dropped up to `amount` and tilted up to `tilt` blocks a block, and within `gap` blocks of a seam the ground is cut up to `depth` into a cleft | `cell` 10, `amount` 3, `tilt` 0.25, `gap` 1, `depth` 4, `wander` 3 |
 | `tunnel` | Tunnel | on a `polyline`: **carves** a passage twice the line's `radius` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle and breathing `wander` of its width. `weave` moves the line up to that many blocks to either side, summed from sine waves of the `weave_waves` lengths; `undulation` raises and lowers the floor that many blocks on a wave 17 long; both fade in between 3 and 11 blocks from each end. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each end level at its floor, over `mouth` blocks, or 4 where no mouth above 0 is stated. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `sag` 0, `wander` 0.2, `weave` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
@@ -2109,20 +2108,16 @@ or above, so the stack answers only the cells that hold water at its end (`Sketc
 cannot disagree. Each cell answers its surface and the id of the modifier whose water it is (`WetColumn`). The world
 build hands that map to the dressing pass, which fills it before any prop is placed and
 through the routine a `basin` fluid uses (*Decoration*): each wet column takes water from its ground top up to the
-block under its surface, writing only into air, and a beach follows the water's own edge. Water is therefore part of the world every read sees — `sketch/columns`, `column`,
+block under its surface, writing only into air. Water is therefore part of the world every read sees — `sketch/columns`, `column`,
 `transect`, the export and the walk's swim set — and a later River over the same columns replaces the water, and
 the ownership, of an earlier one. The cells carry the fan of the map's symmetry already, so nothing is mirrored a
 second time.
 
-**A water's own bed is the modifier's `bed_material`.** The floor under the water and the beach at its edge are laid
-with the material the modifier states, a terrain material in the form a theme's buckets take (`{"kind": "solid",
-"id": 13}`, a pattern, a band stack); the inspector's *Bed* row picks a block or one of the library's patterns. The
-word is not `bed`, which is a Canyon's flat floor share. A modifier that states none lays no bed. The dressing pass floods the cells one bed at a time, so a river and a
-coast of two beds each keep their own and their beaches are measured from their own water. A `bed_material` that
-does not read as a material is dropped and the water lays no bed; it is not refused.
+**Water only fills.** A river, a coast or a fluid lays no bed and no beach: the ground under and beside it keeps what
+its theme laid. A paint rule colours both, with a mask `blocks` that names the water by its `of` (*A paint rule is a
+material, an outline and masks*).
 
-**No grass lies under water, unless a fluid's own `bank` names it.** Where a fluid states no bed, the ground under it keeps what its theme laid. Grass,
-podzol, mycelium and farmland under a fluid take the first block below them that is none of these, and dirt where
+**No grass lies under water.** Grass, podzol, mycelium and farmland under a fluid take the first block below them that is none of these, and dirt where
 there is none. A block under a building turns to dirt instead, since a house has no theme to show. Lava counts as
 water does, and a paint rule that would lay grass under either lays that first block instead.
 
@@ -2279,7 +2274,7 @@ and `lava` stand for still and flowing. `of` takes the id of a ground shape, a m
 dug as well as what it laid. So `of` a cave finds its air, and `of` a river its whole valley.
 
 **Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
-is measured from. An id of a house, a tree or a thing is refused, and so is one that two things have.
+is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id of a house, a tree or a thing is refused, and so is one that two things have.
 
 **The `side` is where that block stands, seen from the painted one.** `at` is the place itself and the default. `above`
 finds the floor of a cave, `below` its roof, `beside` its walls and `around` the whole hull. `within` is the distance in
@@ -2402,7 +2397,7 @@ Seven things can be placed, in three placement geometries.
 | Tool | Kind | Placed by | Starts as |
 |---|---|---|---|
 | Painted path | a paint rule | tracing a line | gravel, 5 blocks wide, labelled `path` |
-| Fluid | `fluid` | tracing a line | water, a `canal` radius 3, cut 2 deep, no bank until `bank` states one; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
+| Fluid | `fluid` | tracing a line | water, a `canal` radius 3, cut 2 deep; `fluid: lava` fills the bed with lava, `shape: pool` fills the ground inside an `outline` instead, `shape: basin` fills only the ground in its `outline` lower than its `level` and cuts nothing, and `level` states the world Y the fluid stands at |
 | Ground cover | `flora` | tracing a ring | coverage 0.45 at scale 12, with fern and flower shares |
 | Building | `house` | dragging a rectangle | no style of its own until one is picked from the room-style library |
 | Tree | `tree` | a click | the built-in recipe, an oak 12 tall, until a tree is picked |
@@ -2463,8 +2458,7 @@ drawn. A `channel` runs along its `points` and takes its width from `radius`. A 
 and there `radius` is the shelf the bed takes to reach full depth. A `basin` lies in an `outline` too and cuts nothing: every column
 inside it whose ground stands lower than its `level` fills to that level and every other is left as it stood,
 so the ground draws the shore and a ring drawn loose round a dug hollow floods exactly the hollow. A basin
-states its `level`, and one that does not is refused `DR-DOC`; its beach follows the water rather than the
-ring. It fills round whatever stands in it and never cuts under it,
+states its `level`, and one that does not is refused `DR-DOC`. It fills round whatever stands in it and never cuts under it,
 so a ship moored in a harbour floats rather than sitting in a dry hole. Absent a `level` the line is
 derived — a pool's the lowest surface it crosses, a channel's the reaches a River's water holds
 (`Reaches.Floors`), flowing from its first point to its last, never climbing and never standing over the lowest
@@ -2479,9 +2473,7 @@ down to. The footprint bounds it either way — the pass never floods outward, s
 (a clean uniform width, deepest on the centreline), `natural` (the width wandered by noise) or `stream` (the
 width pinching and swelling on a beat down the arc, running shallower throughout, so it reads as riffles
 rather than one even channel). Around that: `radius` and `depth`, `edge` for how far a natural or stream bank
-wobbles, `ends` for whether a channel stops `square` (the default) or `round`, `shore` for how wide a beach the
-fluid meets the land through with `shoreWander` for whether that beach opens and closes along the run, and `bank` — again a full terrain material, which shows through the shallows and continues
-as the beach; absent, there is neither.
+wobbles, and `ends` for whether a channel stops `square` (the default) or `round`.
 
 **A tree and a boulder are recipes in the document, tuned in the sidebar.** What is placed is a point plus a
 `style` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
@@ -2674,13 +2666,11 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 ```json SketchLayout
 { "dressing": { "props": [
   { "id": "d2", "kind": "fluid", "seed": 2, "points": [[-30, -16], [-16, -12]],
-    "radius": 3, "depth": 2, "form": "stream", "edge": 0.8, "shore": 2, "shoreWander": true,
-    "bank": { "kind": "solid", "id": 12, "data": 0 } },
+    "radius": 3, "depth": 2, "form": "stream", "edge": 0.8 },
   { "id": "d2b", "kind": "fluid", "seed": 6, "shape": "pool", "layer": "ground", "level": 12,
-    "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "radius": 6, "depth": 3, "shore": 2,
-    "bank": { "kind": "solid", "id": 12, "data": 0 } },
+    "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "radius": 6, "depth": 3 },
   { "id": "d2c", "kind": "fluid", "seed": 7, "shape": "basin", "level": 9,
-    "outline": { "type": "ellipse", "center_x": 17, "center_z": 25, "radius": 13, "radius_z": 9 }, "shore": 2 },
+    "outline": { "type": "ellipse", "center_x": 17, "center_z": 25, "radius": 13, "radius_z": 9 } },
   { "id": "d3", "kind": "flora", "seed": 3,
     "outline": { "type": "rectangle", "min_x": -38, "min_z": 8, "max_x": -26, "max_z": 18 },
     "spec": { "coverage": 0.45, "scale": 12, "octaves": 3,
@@ -2704,8 +2694,7 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 
 The three geometries are visible in the shape of the entries: a marker carries `x`/`z`, a traced prop carries
 `points` for a channel's line or an `outline` for a pool, a basin or ground cover — and a building carries its
-wings, each the two opposite corners of a rectangle. `bank` is a full terrain material, so any of the fourteen kinds
-in `library.md` may stand there.
+wings, each the two opposite corners of a rectangle.
 
 **What a prop is *made of* is named once, beside the placements.** A tree, a boulder, a building and a stated recipe each carry
 a `style` key into the document's own `styles` registry, and the registry states each recipe once — a board

@@ -172,7 +172,7 @@ public sealed class PathCriteriaTests
         await Assert.That(faults[0].Where).IsEquivalentTo(new BlockPlace[] { (11, 9, 12), (12, 9, 12) });
     }
 
-    /// <summary>A road into a stream of 98 columns between two banks, seven of them wide, up to the column the road reaches.</summary>
+    /// <summary>A road into a stream of 98 columns, seven of them wide, up to the column the road reaches.</summary>
     [Test]
     [Arguments(29, false, 7)]
     [Arguments(12, false, 3)]
@@ -182,10 +182,9 @@ public sealed class PathCriteriaTests
         var (road, stream) = (new PieceId(PieceKinds.Path, "road", 0), new PieceId(PieceKinds.Fluid, "stream", 0));
         var (record, world) = (new WorldProvenance(), new VoxelWorld());
         record.LayRect(0, 0, 29, 29, 0, 9);
-        Column[] wet = [.. Columns.Of(ColumnRect.FromLast(10, 7, 16, 20))], banks = [.. Enumerable.Range(7, 14).SelectMany(z => new Column[] { (9, z), (17, z) })];
+        Column[] wet = [.. Columns.Of(ColumnRect.FromLast(10, 7, 16, 20))];
         record.Lay(wet, 8, 8, stream, StampParts.Bed);
         record.Lay(wet, 9, 9, stream, StampParts.Fluid);
-        record.Lay(banks, 9, 9, stream, StampParts.Bank);
         for (var x = 10; x <= 16; x++)
             for (var z = 7; z <= 20; z++) world.SetBlock(x, 9, z, Blocks.StationaryWater);
         if (bridged) record.LayRect(10, 10, 16, 10, 11, 11, new PieceId(PieceKinds.Object, "bridge", 0));

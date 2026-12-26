@@ -34,8 +34,6 @@ test("a fresh prop of each kind starts at the same numbers the server does", () 
   // Water is drawn like a path but cuts a bed and fills it: a plain canal is what the other forms vary on.
   assert.equal(defaultProp("fluid").form, "canal");
   assert.equal(defaultProp("fluid").depth, 2);
-  assert.equal(defaultProp("fluid").shoreWander, true);
-  assert.equal(defaultProp("fluid").bank, undefined);
   assert.equal(defaultProp("paint").material.kind, "solid");
   // A tree and a boulder are put down with a click, so what is placed is a position and what stands there is
   // a recipe named from the library — empty until one is picked.

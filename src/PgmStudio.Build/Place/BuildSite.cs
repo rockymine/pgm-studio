@@ -94,7 +94,7 @@ public sealed class BuildSite
         var places = new Dictionary<Column, CourseSet>();
         void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
         foreach (var step in Log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
-            foreach (var part in step.Laid.Concat(step.Removed).Where(part => !StampParts.IsShore(part.Name)))
+            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
         foreach (var step in Log.Steps.Where(step => step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
             foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);

@@ -45,8 +45,8 @@ public sealed class BuiltWalkTests
           {"id":"floor","type":"rectangle","operation":"add","override":true,"min_x":26,"min_z":-6,"max_x":40,"max_z":6,"height":4}],
          "groups":[{"id":"g","name":"Plate","mirrors":false,"shapeIds":["a","dig","floor"]}]} }],
          "dressing":{"styles":{},"props":[
-          {"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"polygon","vertices":[[-10,-10],[10,-10],[10,10],[-10,10]]},"radius":3,"depth":2,"shore":0},
-          {"kind":"fluid","id":"wash","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[20,-10],[46,-10],[46,10],[20,10]]},"shore":0}]}}
+          {"kind":"fluid","id":"mere","shape":"pool","outline":{"type":"polygon","vertices":[[-10,-10],[10,-10],[10,10],[-10,10]]},"radius":3,"depth":2},
+          {"kind":"fluid","id":"wash","shape":"basin","level":6,"outline":{"type":"polygon","vertices":[[20,-10],[46,-10],[46,10],[20,10]]}}]}}
         """;
 
     /// <summary>One plate, x −60..60 and z −20..20, and nothing on it.</summary>

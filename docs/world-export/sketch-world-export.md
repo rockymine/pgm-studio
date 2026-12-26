@@ -565,11 +565,10 @@ lands, one part after the other, so a later part sees the earlier ones. A carve 
 this way, and a ladder hangs only where the wall behind it stands. A part that `Colours` gives a standing block another
 material, and the block keeps its owner.
 
-**A fluid is a stamp of up to five parts.** `opened` is the ground it takes away, `bed` the floor it lies on, `fluid` the
-water or lava, `bank` the shore, and `fall` the water that runs off the edge of the ground. `FluidSite` reads the columns,
-the level and the shore off the ground, and `FluidRecipe` builds the parts. Every copy is a piece of its own, and no bank
-lies where another copy of the same fluid takes the ground. The water of the
-modifier stack is one piece over the whole map, and its bed and bank are their own mirror image.
+**A fluid is a stamp of up to four parts.** `opened` is the ground it takes away, `bed` the blocks under it that lose
+their grass, `fluid` the water or lava, and `fall` the water that runs off the edge of the ground. `FluidSite` reads the
+columns and the level off the ground, and `FluidRecipe` builds the parts. Every copy is a piece of its own. The water of the
+modifier stack is one piece over the whole map.
 
 **Flora and snow are covers.** A `GroundCover` states the piece, the columns it lies on and its entries, each a
 material with the masks that say where it lies. `OverlayOperations.Lay` takes the first entry whose masks all hold. A

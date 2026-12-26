@@ -144,10 +144,6 @@ public sealed class SketchModifierJson
     [JsonPropertyName("level"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Level { get; set; }
 
-    /// <summary>The material laid under a River's or Coast's water and on its beach.</summary>
-    [JsonPropertyName("bed_material"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public JsonElement? BedMaterial { get; set; }
-
     /// <summary>The steepest a Road climbs or falls, in blocks per block.</summary>
     [JsonPropertyName("grade"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Grade { get; set; }

@@ -74,24 +74,10 @@
           <LabelEnd><strong>@($"{Num(PropFields.Depth, 2):0}")</strong></LabelEnd>
           <ChildContent><RangeField Min="1" Max="8" Value="@((int)Num(PropFields.Depth, 2))"
                  ValueChanged="value => Draft(PropFields.Depth, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
-        <Field Label="Beach width" Unit="blocks">
-          <LabelEnd><strong>@($"{Num(PropFields.Shore, 2):0}")</strong></LabelEnd>
-          <ChildContent><RangeField Min="0" Max="8" Value="@((int)Num(PropFields.Shore, 2))"
-                 ValueChanged="value => Draft(PropFields.Shore, JsonValue.Create(value))" OnCommit="Commit" /></ChildContent></Field>
-        <Field Label="Beach edge">
-          <div class="chip-row">
-            <Chip Active="Flag(PropFields.ShoreWander, true)" OnClick="() => Set(PropFields.ShoreWander, JsonValue.Create(true))">Varied</Chip>
-            <Chip Active="!Flag(PropFields.ShoreWander, true)" OnClick="() => Set(PropFields.ShoreWander, JsonValue.Create(false))">Even</Chip>
-          </div>
-        </Field>
         <Field Label="Bank raggedness" Note="A canal ignores it.">
           <LabelEnd><strong>@($"{Num(PropFields.Edge, 0.8):0.0}")</strong></LabelEnd>
           <ChildContent><RangeField Min="0" Max="25" Value="@((int)(Num(PropFields.Edge, 0.8) * 10))"
                  ValueChanged="value => Draft(PropFields.Edge, JsonValue.Create(value / 10.0))" OnCommit="Commit" /></ChildContent></Field>
-        <Field Label="Bed" Note="The blocks under its water and along its beach.">
-          <ChildContent><SlotSelect Styles="styles" Blocks="blocks" Value="@SlotOf(PropFields.Bank).StyleId" Block="@SlotOf(PropFields.Bank).Block"
-                      Unbound="@(UnboundLabel(PropFields.Bank) ?? "No bed")" ValueChanged="FillBank" /></ChildContent>
-        </Field>
       }
       else if (kind == PieceKinds.Flora)
       {

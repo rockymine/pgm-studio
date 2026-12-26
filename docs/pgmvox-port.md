@@ -118,7 +118,7 @@ whatever layer name each states.
 
 **What the dressing keeps bare is read from the record too.** A column whose top a stamp step laid is `KeepOut.Built`,
 a column a drawn piece owns is `KeepOut.Piece`, and the two blocks round either are `KeepOut.Beside`. `Beside` is a
-spacing for rocks, houses and props; ground cover grows there, and a fluid carves, fills and shores there. A
+spacing for rocks, houses and props; ground cover grows there, and a fluid carves and fills there. A
 fluid also fills under and round a thing's own blocks, so a bridge keeps its river, and the thing keeps its blocks.
 
 **A column can be owned by several things at once.** The record keeps every course a piece owns there

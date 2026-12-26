@@ -24,12 +24,9 @@ public readonly record struct BedCell(int X, int Z, int Depth);
 /// <summary>The bed a drawn channel cuts: a depth for each cell, deepest on the line and one block at the edge.</summary>
 public static class FluidBed
 {
-    // The channel constants the bed and beach are cut to, stated once here because the width and shore laws
-    // below all read them.
     private const double StreamBeat = 0.42;    // radians of the width sine per block of arc — a pinch every ~π/beat ≈ 7.5 blocks
     private const double StreamDepth = 0.6;    // a stream runs this much of a canal's depth throughout
     private const int WidthNoiseScale = 5;     // blocks per wander of the natural/stream edge wobble
-    private const int ShoreScale = 6;          // blocks per wander of the shore's own width field
 
     /// <summary>The cells the channel through <paramref name="points"/> carves, each with the depth its bed is
     /// cut to below the line. <paramref name="radius"/> is the nominal half-width, <paramref name="depth"/>
@@ -60,26 +57,6 @@ public static class FluidBed
         }
     }
 
-    /// <summary>The beach cells just outside a channel's fluid, an even band, or one that opens and closes with
-    /// <paramref name="wander"/>.</summary>
-    public static IEnumerable<Column> ShoreCells(
-        IReadOnlyList<double[]> points, double radius, ChannelForm form, double shoreWidth, double edge, bool wander, uint seed,
-        LineEnds ends = LineEnds.Square)
-    {
-        if (shoreWidth <= 0) yield break;
-        var centreline = Centreline.Of(points);
-        if (centreline.Count < 2 || radius <= 0) yield break;
-
-        var scan = radius + Math.Max(0, edge) + shoreWidth + 1;
-        var reach = (int cx, int cz, PolylineHit hit) => WidthAt(form, radius, edge, cx, cz, hit, seed) + ShoreAt(shoreWidth, wander, hit, seed);
-        foreach (var (x, z, hit) in Shape.Line(centreline, scan, ends: ends).Hits(reach))
-        {
-            var halfWidth = WidthAt(form, radius, edge, x, z, hit, seed);
-            if (hit.Distance <= halfWidth) continue;   // inside the fluid — that is the bed's, not the beach's
-            if (hit.Distance <= halfWidth + ShoreAt(shoreWidth, wander, hit, seed)) yield return (x, z);
-        }
-    }
-
     /// <summary>The cells a pool fills inside <paramref name="ring"/>, each with the depth its bed is cut to
     /// below the line. The same bowl a channel cuts, measured inward from the shore instead of out from
     /// a centerline: one block deep at the ring and full <paramref name="depth"/> once
@@ -102,52 +79,6 @@ public static class FluidBed
     /// <summary>Every cell inside a basin's <paramref name="ring"/>, with a pool's natural edge: the most the basin can wet.</summary>
     public static IEnumerable<Column> BasinCells(IReadOnlyList<double[]> ring, double edge, uint seed) =>
         ring.Count < 3 ? [] : RingCells(ring, edge, seed).Select(cell => new Column(cell.X, cell.Z));
-
-    /// <summary>The beach of a basin: every dry cell within the wandering shore width of <paramref name="wet"/>, read where <paramref name="sampleOf"/> says.</summary>
-    public static IEnumerable<Column> BasinShoreCells(
-        IReadOnlySet<Column> wet, double shoreWidth, bool wander, uint seed, Func<int, int, Column> sampleOf)
-    {
-        if (wet.Count == 0 || shoreWidth <= 0) yield break;
-        var reach = (int)Math.Ceiling(shoreWidth + 0.5);
-        var near = new SortedSet<Column>();
-        foreach (var (x, z) in wet)
-            for (var dx = -reach; dx <= reach; dx++)
-            for (var dz = -reach; dz <= reach; dz++)
-                if (!wet.Contains((x + dx, z + dz))) near.Add((x + dx, z + dz));
-
-        foreach (var (x, z) in near)
-        {
-            var sample = sampleOf(x, z);
-            var width = wander
-                ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value(sample.X, sample.Z, seed + 91, ShoreScale) - 0.25))
-                : shoreWidth;
-            // From the cell's centre to the near face of the closest wet cell, so a neighbour is half a block off.
-            var closest = double.MaxValue;
-            for (var dx = -reach; dx <= reach; dx++)
-            for (var dz = -reach; dz <= reach; dz++)
-                if (wet.Contains((x + dx, z + dz))) closest = Math.Min(closest, Math.Sqrt(dx * dx + dz * dz));
-            if (closest - 0.5 <= width) yield return (x, z);
-        }
-    }
-
-    /// <summary>The beach cells just outside a pool's ring, empty for a pool that states no shore.</summary>
-    public static IEnumerable<Column> PoolShoreCells(
-        IReadOnlyList<double[]> ring, double shoreWidth, double edge, bool wander, uint seed)
-    {
-        if (ring.Count < 3 || shoreWidth <= 0) yield break;
-        var inside = new HashSet<Column>(RingCells(ring, edge, seed).Select(cell => new Column(cell.X, cell.Z)));
-        var scanned = new HashSet<Column>();
-
-        var closed = Closed(ring);
-        foreach (var (x, z) in Shape.Line(closed, shoreWidth + Math.Max(0, edge) + 1).Cells())
-        {
-            if (inside.Contains((x, z)) || !scanned.Add((x, z))) continue;
-            var width = wander
-                ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value(x, z, seed + 91, ShoreScale) - 0.25))
-                : shoreWidth;
-            if (Polyline.Nearest(closed, x + 0.5, z + 0.5).Distance <= width) yield return (x, z);
-        }
-    }
 
     // Every cell inside the ring with how far into it that cell stands, in blocks. A natural edge wobbles the
     // boundary in and out by `edge` blocks so a lake does not read as a ruled polygon; the wobble is a value
@@ -191,13 +122,4 @@ public static class FluidBed
             _                   => radius,
         };
     }
-
-    // How far the beach reaches past the fluid at a cell. Off: the full width, an even band. On: a smooth field
-    // read along the arc, dropping a shore to nothing in
-    // places, but sampled by arc position so both banks share one width and the beach stays wrapped to the fluid
-    // rather than a spatial field that opens on one bank and closes on the other around a bend.
-    private static double ShoreAt(double shoreWidth, bool wander, PolylineHit hit, uint seed)
-        => wander
-            ? Math.Max(0, shoreWidth * (1.9 * PatternNoise.Value((int)Math.Round(hit.Arc), 0, seed + 91, ShoreScale) - 0.25))
-            : shoreWidth;
 }

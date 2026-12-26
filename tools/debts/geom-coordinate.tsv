@@ -9,8 +9,6 @@ src/PgmStudio.Api/Endpoints/NoteEndpoints.cs	NoteWire.AnchorFault	2
 src/PgmStudio.Api/Endpoints/WorldReadEndpoints.cs	GridReads.Markers	2
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.OfAsync	4
 src/PgmStudio.Api/Services/MapReport.cs	MapReport.Pictures	2
-src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	12
-src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.PoolShoreCells	2
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.RingCells	10
 src/PgmStudio.Build/Paint/BedDip.cs	BedDip.LiftAt	2
 src/PgmStudio.Build/Paint/BiomeField.cs	NoiseBiome.At	1

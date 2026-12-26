@@ -25,7 +25,6 @@ public partial class SketchModifierInspector
     [Parameter] public int? Changed { get; set; }
 
     [Inject] public IJSRuntime JS { get; set; } = default!;
-    [Inject] public TerrainLibraryClient Library { get; set; } = default!;
 
     private const string Name = "name", Off = "off", Mode = "mode", Rise = "rise", Power = "power", Join = "join",
         Soft = "soft", Floor = "floor", Flat = "flat", Slope = "slope", Melt = "melt", Top = "top", Inner = "inner",
@@ -35,7 +34,7 @@ public partial class SketchModifierInspector
         Level = "level", Grade = "grade", Shoulder = "shoulder", Count = "count",
         Sharpness = "sharpness", Amount = "amount", Radius = "radius", Leaving = "leaves", Shelf = "shelf",
         Across = "across", Heights = "heights", Stretch = "stretch", Angle = "angle", Tilt = "tilt", Gap = "gap",
-        StepsField = "steps", Start = "start", End = "end", BedMaterial = "bed_material", Cover = "cover",
+        StepsField = "steps", Start = "start", End = "end", Cover = "cover",
         Mouth = "mouth", Sag = "sag", LadderField = "ladder", DressField = "dress";
 
     /// <summary>The width a line is traced with, which a line that states none is read at.</summary>
@@ -57,8 +56,6 @@ public partial class SketchModifierInspector
     ];
 
     private string? error;
-    private IReadOnlyList<PaintBlockDto> blocks = [];
-    private IReadOnlyList<StyleDto> styles = [];
 
     private string Id => SketchModifierState.Id(Modifier);
     private string Op => SketchModifierState.Op(Modifier);
@@ -76,23 +73,6 @@ public partial class SketchModifierInspector
 
     /// <summary>The shapes that are ground, which are the ones a modifier has columns of to leave out.</summary>
     private IReadOnlyList<SketchShapeRow> Leavable => [.. Shapes.Where(shape => shape.Operation != "subtract")];
-
-    private bool WetOp => Op is ModifierOps.River or ModifierOps.Coast;
-
-    private JsonObject? BedJson => Modifier[BedMaterial] as JsonObject;
-    private SlotFill BedSlot => SlotFill.Of(BedJson, styles);
-
-    private string BedUnbound => BedJson is not null && !BedSlot.Bound ? "Custom" : "No bed";
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (!WetOp) return;
-        blocks = await Library.BlocksAsync();
-        styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
-    }
-
-    private Task FillBed(SlotFill fill) =>
-        fill.ToMaterial(styles) is { } material ? Patch(new JsonObject { [BedMaterial] = material }) : Clear(BedMaterial);
 
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");
 

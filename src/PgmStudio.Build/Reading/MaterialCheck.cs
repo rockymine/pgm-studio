@@ -83,9 +83,6 @@ public static class MaterialCheck
             }
         for (var at = 0; at < (layout.Paint?.Count ?? 0); at++)
             if (Unreadable(layout.Paint![at].Material, $"paint[{at}].material") is { } fault) findings.Add(fault);
-        for (var at = 0; at < (layout.Modifiers?.Count ?? 0); at++)
-            if (Unreadable(layout.Modifiers![at].BedMaterial, $"modifiers[{at}].bed_material") is { } fault)
-                findings.Add(fault);
         return findings;
     }
 

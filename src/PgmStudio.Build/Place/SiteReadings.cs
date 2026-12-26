@@ -223,7 +223,7 @@ public static class SiteReadings
             (x, z) => frame.ToMap((x, z)) is var at ? site.Map.Fold.Canonical(at.X, at.Z) : default));
     }
 
-    /// <summary>The columns, level and bank of a fluid, or nothing where it finds no ground.</summary>
+    /// <summary>The columns and level of a fluid, or nothing where it finds no ground.</summary>
     public static SiteReading? Fluid(BuildSite site, Piece piece) =>
         (piece.Settings is StackedWater water ? FluidSite.Of(site, piece, water) : FluidSite.Of(site, piece, (FluidProp)piece.Settings!)) is { } fluid ? At(piece, 0, fluid) : null;
 

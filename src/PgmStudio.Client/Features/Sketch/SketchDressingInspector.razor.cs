@@ -133,8 +133,8 @@ public partial class SketchDressingInspector
     {
         // The block picker's offered list is the export's own palette, so a path and a rock cannot be paved
         // with something the painter has no colour for.
-        if (blocks.Count == 0 && kind is PieceKinds.Boulder or PieceKinds.Fluid) blocks = await Library.BlocksAsync();
-        if (styles.Count == 0 && kind is PieceKinds.Boulder or PieceKinds.Fluid) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
+        if (blocks.Count == 0 && kind is PieceKinds.Boulder) blocks = await Library.BlocksAsync();
+        if (styles.Count == 0 && kind is PieceKinds.Boulder) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         if (!editingSelection && prop is null) await LoadToolSettings();
         if (kind == PieceKinds.Fluid && fluidForms.Count == 0) fluidForms = await Library.FluidFormsAsync();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
@@ -299,8 +299,6 @@ public partial class SketchDressingInspector
         if (MaterialOf(fill) is not { } material) return;
         await Set(field, material);
     }
-
-    private Task FillBank(SlotFill fill) => Set(PropFields.Bank, MaterialOf(fill));
 
     private bool SeedMatters => kind is PieceKinds.Fluid or PieceKinds.Flora or PieceKinds.Boulder
         || (kind == PieceKinds.Tree && IsGeneratedTree);
@@ -592,17 +590,14 @@ public static class PropFields
     public const string Style = "style";
     public const string Depth = "depth";
     public const string Edge = "edge";
-    public const string Shore = "shore";
-    public const string ShoreWander = "shoreWander";
     /// <summary>How far a point prop is turned, in degrees clockwise.</summary>
     public const string Turn = "turn";
     /// <summary>A chest's stacks.</summary>
     public const string Items = "items";
-    /// <summary>What a fluid prop's bed is filled with, and its two words.</summary>
+    /// <summary>What a fluid fills its bed with, and its two words.</summary>
     public const string Fluid = "fluid";
     public const string WaterFluid = "water";
     public const string LavaFluid = "lava";
-    public const string Bank = "bank";
     public const string Species = "species";
     public const string Height = "height";
     /// <summary>A boulder's rock family, or a fluid's form.</summary>

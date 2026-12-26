@@ -156,7 +156,12 @@ public sealed class MirrorCentreWorldTests
 
     private const string PumpkinPond = """
         { "id": "pond", "kind": "fluid", "shape": "pool", "form": "canal", "outline":{"type":"polygon","vertices":[[56, 8], [62, 8], [62, 13], [56, 13]]},
-          "radius": 3, "depth": 2, "shore": 2, "edge": 1, "bank": { "kind": "solid", "id": 86, "data": 0 } }
+          "radius": 3, "depth": 2, "edge": 1 }
+        """;
+
+    private const string PumpkinShore = """
+        { "id": "shore", "material": { "kind": "solid", "id": 86, "data": 0 },
+          "masks": [{ "kind": "depth", "to": 1 }, { "kind": "blocks", "blocks": ["water"], "of": "pond", "side": "around", "within": 2 }] }
         """;
 
     [Test]
@@ -181,7 +186,7 @@ public sealed class MirrorCentreWorldTests
             {
                 layout.Themes = new() { ["hay"] = JsonSerializer.Deserialize<JsonElement>(HayFloor) };
                 layout.MapTheme = "hay";
-                layout.Paint = [JsonSerializer.Deserialize<SketchPaintRuleJson>(QuartzRoad, SketchLayout.Json)!];
+                layout.Paint = [.. new[] { PumpkinShore, QuartzRoad }.Select(rule => JsonSerializer.Deserialize<SketchPaintRuleJson>(rule, SketchLayout.Json)!)];
                 var dressing = JsonNode.Parse(layout.Dressing!.Value.GetRawText())!;
                 foreach (var prop in new[] { Furniture, PumpkinPond }) dressing["props"]!.AsArray().Add(JsonNode.Parse(prop));
                 dressing["styles"]!["furniture"] = JsonNode.Parse(FurnitureStyle);

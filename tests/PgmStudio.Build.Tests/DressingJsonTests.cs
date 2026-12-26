@@ -158,8 +158,8 @@ public sealed class DressingJsonTests
     public async Task A_nested_materials_kind_also_reads_out_of_order()
     {
         var doc = DressingJson.Deserialize(
-            """{"props":[{"kind":"fluid","id":"p1","seed":1,"points":[[0,0],[1,1]],"bank":{"id":13,"data":0,"kind":"solid"}}]}""");
-        await Assert.That(((FluidProp)doc.Props[0]).Bank).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
+            """{"props":[{"id":"p1","kind":"boulder","style":"rock"}],"styles":{"rock":{"rock":{"id":13,"data":0,"kind":"solid"},"kind":"boulder"}}}""");
+        await Assert.That(((BoulderProp)doc.Props[0]).Style.Rock).IsEqualTo((TerrainMaterial)new SolidMaterial(13));
     }
 
     // ── the house upgrade ───────────────────────────────────────────────────────────────────────

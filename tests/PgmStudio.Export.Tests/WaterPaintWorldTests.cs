@@ -11,7 +11,7 @@ public sealed class WaterPaintWorldTests
         {"mapTheme":"turf","themes":{"turf":{"rim":{"material":{"kind":"solid","id":2},"depth":1},"surface":{"material":{"kind":"solid","id":2},"depth":1}}},
          "modifiers":[{"id":"pit","op":"crater","floor":3,"mask":{"areas":[{"type":"ellipse","center_x":-10, "center_z":0,"radius":9}],"mirror":false}}],
          "paint":[{"id":"lay","material":{"kind":"solid","id":4},"masks":[MASKS]}],
-         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"shore":0,"outline":{"type":"polygon","vertices":[[-22,-12],[2,-12],[2,12],[-22,12]]}}]},
+         "dressing":{"props":[{"kind":"fluid","id":"mere","shape":"basin","level":5,"outline":{"type":"polygon","vertices":[[-22,-12],[2,-12],[2,12],[-22,12]]}}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;
@@ -56,20 +56,6 @@ public sealed class WaterPaintWorldTests
     }
 
     [Test]
-    public async Task A_stated_bank_lies_on_the_bed_of_a_basin_in_grass()
-    {
-        var layout = Layout.Replace("\"shore\":0,", "\"shore\":0,\"bank\":{\"kind\":\"solid\",\"id\":4},")
-            .Replace("MASKS", """{"kind":"blocks","blocks":["glass"],"side":"above"}""");
-        var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
-        var ground = built.Surface!;
-
-        var wet = ground.Keys.Where(cell => built.World.GetBlock(cell.X, ground[cell], cell.Z).Id == Water).ToList();
-
-        await Assert.That(wet).IsNotEmpty();
-        await Assert.That(wet.Select(cell => built.World.GetBlock(cell.X, ground[cell] - 1, cell.Z).Id).Distinct()).IsEquivalentTo([Cobble]);
-    }
-
-    [Test]
     [Arguments(FoldMode.Rot180, "rot_180")]
     [Arguments(FoldMode.MirrorX, "mirror_x")]
     public async Task No_grass_lies_under_any_copy_of_a_water(FoldMode fold, string mode)
@@ -97,7 +83,7 @@ public sealed class WaterPaintWorldTests
          "paint":[{"id":"dry","material":{"kind":"solid","id":12}},
                   {"id":"first","material":{"kind":"solid","id":4},"masks":[{"kind":"blocks","of":"run","side":"above"}]},
                   {"id":"second","material":{"kind":"solid","id":82},"masks":[{"kind":"blocks","of":"run","side":"above"}]}],
-         "dressing":{"props":[{"kind":"fluid","id":"run","points":[[-20,0],[20,0]],"radius":3,"depth":3,"shore":0}]},
+         "dressing":{"props":[{"kind":"fluid","id":"run","points":[[-20,0],[20,0]],"radius":3,"depth":3}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;
@@ -138,12 +124,11 @@ public sealed class WaterPaintWorldTests
     }
 
     [Test]
-    [Arguments("\"shore\":0,\"bank\":{\"kind\":\"solid\",\"id\":13}", 1)]
-    [Arguments("\"shore\":0", 7)]
-    public async Task A_rule_lies_over_a_stated_bank_and_over_thick_turf(string fluid, int turf)
+    [Arguments(1)]
+    [Arguments(7)]
+    public async Task A_rule_lies_over_thin_and_thick_turf(int turf)
     {
-        var layout = Channel.Replace("\"shore\":0", fluid)
-            .Replace("\"surface\":{\"material\":{\"kind\":\"solid\",\"id\":2},\"depth\":1}",
+        var layout = Channel.Replace("\"surface\":{\"material\":{\"kind\":\"solid\",\"id\":2},\"depth\":1}",
                      $"\"surface\":{{\"material\":{{\"kind\":\"solid\",\"id\":2}},\"depth\":{turf}}}");
         var built = BuiltWorlds.Of(layout, new MapIntent(), pastRefusals: true);
         var ground = built.Surface!;

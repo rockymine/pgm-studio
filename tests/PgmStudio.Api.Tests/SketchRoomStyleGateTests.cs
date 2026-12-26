@@ -243,16 +243,11 @@ public sealed class MaterialCheckTests
     }
 
     [Test]
-    public async Task A_paint_rule_and_a_waters_bed_are_held_to_the_same_reading()
+    public async Task A_paint_rule_is_held_to_the_same_reading()
     {
         var painted = MaterialCheck.Check(MaterialLayout("", paint: $"\"paint\":[{{\"material\":{Cell}}}],"),
             LayoutReading.Document).Refusals;
         await Assert.That(painted.Single().Field).IsEqualTo("paint[0].material.rise");
-
-        var bedded = MaterialCheck.Check(MaterialLayout("",
-            modifiers: $"\"modifiers\":[{{\"id\":\"r\",\"op\":\"river\",\"bed_material\":{Cell}}}],"),
-            LayoutReading.Document).Refusals;
-        await Assert.That(bedded.Single().Field).IsEqualTo("modifiers[0].bed_material.rise");
     }
 
     [Test]
