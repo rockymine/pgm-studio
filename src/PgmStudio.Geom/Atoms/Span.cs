@@ -39,6 +39,9 @@ public readonly record struct Span(int Min, int Max)
     /// <summary>The start nearest <paramref name="from"/> at which a stretch of <paramref name="length"/> lies inside; a longer one ends where the span ends.</summary>
     public int Nearest(int from, int length) => Math.Min(Math.Max(from, Min), Max - length);
 
+    /// <summary>The unbroken runs a set of blocks stands in, lowest first.</summary>
+    public static IReadOnlyList<Span> Runs(IEnumerable<int> blocks) => Merged(blocks.Select(block => new Span(block, block + 1)));
+
     /// <summary>The runs from the lowest up, those that abut or share a block as one.</summary>
     public static IReadOnlyList<Span> Merged(IEnumerable<Span> runs)
     {

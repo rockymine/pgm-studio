@@ -228,6 +228,7 @@ public sealed class ColumnsTests
         await Assert.That(set.WidthAt(new Column(2, 0))).IsEqualTo(2);
         await Assert.That(set.WidthAt(new Column(0, 2))).IsEqualTo(1);
         await Assert.That(set.WidthAt(new Column(0, 0))).IsEqualTo(3);
+        await Assert.That((set.RunAlong(new Column(2, 1), Side.North), set.RunAlong(new Column(2, 1), Side.East))).IsEqualTo((5, 2));
     }
 
     [Test]

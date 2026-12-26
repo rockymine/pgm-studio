@@ -179,6 +179,7 @@ Columns.Overlaps(Columns)	A4	Whether the two sets share at least one column.
 Columns.Reached(IEnumerable<Column>,Neighbours,Func<Column,Column,bool>?)	A4	The held columns a path of neighbours steps through the set joins to one of seeds; a seed the set does not hold starts nothing.	
 Columns.Rim(Neighbours)	A4	The columns of the set that have a neighbours step to a column outside it: its rim, round its outside and round every hole.	
 Columns.Rings(int,Neighbours)	A4	The set and the rings round it, out to count steps: entry k holds the columns whose fewest neighbours steps to the set number exactly k, so entry 0 is the set itself.	
+Columns.RunAlong(Column,Side)	A4	How many held columns stand in an unbroken row through a held column, itself counted.	
 Columns.RunsAlong(ColumnRect)	A4	How many unbroken runs of held columns lie along line, a rectangle one column wide or one column deep, read from its low end.	
 Columns.ShortestWay(Columns,Columns)	O4	The shortest walk through this set that joins two places and cuts no corner, or empty.	
 Columns.SharedWith(Turn,double,double)	A4	The area the set and its image both cover, as a share of what either covers, 0 when empty.	
@@ -190,7 +191,7 @@ Columns.StepsIn(Neighbours,ColumnRect?,int?)	A4	How many edge steps each held co
 Columns.Stretches(int)	A4	The set's connected parts of at least floor columns, largest first and then by middle, and how many were smaller.	
 Columns.Union(Columns)	A4	The columns either set holds.	
 Columns.Where(ColumnRect,Func<Column,bool>)	A4	The columns of frame for which holds answers true.	
-Columns.WidthAt(Column)	A4	How wide the set is across column: the shorter of the unbroken runs of held columns through it along x and along z, the column itself counted, so a one-column corridor is 1 wide.	
+Columns.WidthAt(Column)	A4	How wide the set is across column, the shorter of its runs along x and z.	
 ContourLine	O8	One traced contour: the height it follows, the points it passes through, and whether it closes on itself.	
 Contours	O8	Traces a height field into contour lines.	
 Contours.Of(HeightField,double)	O8	Traces every level of a field at the given spacing, from the lowest whole multiple above its floor to its ceiling.	
@@ -346,6 +347,11 @@ Icosphere.Blocks(Vec3)	A7	The blocks from every triangle in to centre, a block s
 Icosphere.MiddleCourse(double,double)	A7	The course the middle block of a ball stands at with its foot on floor.	
 Icosphere.Moved(Func<Vec3,Vec3>)	A7	The ball with every point moved.	
 Icosphere.Of(int,Func<Vec3,int,Vec3>)	A7	The ball with every triangle split in four splits times.	
+Lattice	O13	The map read in steps of one block along a direction and square to it.	
+Lattice.Between((doubleX,doubleZ),(doubleX,doubleZ),double)	O13	The lattice from one point toward another, along the nearer axis save on a diagonal.	
+Lattice.Steps(Columns)	O13	The steps that stand in a held column, the one along as x and the one across as z.	
+Lattice.ToMap(int,int)	O13	The map column a step stands in.	
+Lattice.Toward((doubleX,doubleZ),(doubleX,doubleZ))	O13	The lattice whose steps along run in a direction and whose steps across run a quarter turn from it.	
 LineEnds	O9	How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.	
 LineEnds.Round	O9		geom-manifest
 LineEnds.Square	O9		geom-manifest
@@ -410,7 +416,7 @@ Rectangle.Shifted(double,double)	A3	The bounds moved by dx and dz.
 Rectangle.Spanning(double,double,double,double)	A3	The bounds between two corners given in either order.	
 Rectangle.Width	A3	How far it reaches along x.	
 Rectangle.implicit(ColumnRect)	A3	The bounds of a rectangle of columns, the same numbers.	
-RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	geom-direction
+RectilinearUnion	O8	Exact union of axis-aligned integer rectangles into its boundary rings.	
 RectilinearUnion.Difference(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>)	O8	The same outlines for the region the rects cover and the minus rectangles do not — one ring per connected patch of the difference, so a subtraction that splits a patch in two yields a ring each and one that erases it yields none.	
 RectilinearUnion.EnclosedVoids(IReadOnlyList<ColumnRect>,IReadOnlyList<ColumnRect>?)	O8	The ground the union of rects encircles but no rectangle covers — the enclosed voids an Outlines ring states as solid — as disjoint rectangles, in reading order.	
 RectilinearUnion.Outlines(IReadOnlyList<ColumnRect>)	O8	Union the rects (each [minX, minZ, maxX, maxZ], integer, min < max) into its disjoint outer boundary rings — one per connected covered patch, each an open list of [x, z] corner vertices (no repeated close), wound CCW, ordered largest patch first.	
@@ -540,6 +546,7 @@ Span.Merged(IEnumerable<Span>)	A1	The runs in order, overlapping and touching on
 Span.Multiples(int)	A1	Every block it holds that is a multiple of step, lowest first.	
 Span.Nearest(int,int)	A1	The start nearest from at which a stretch of length lies inside.	
 Span.Offset(int)	A1	How many blocks at lies past the first.	
+Span.Runs(IEnumerable<int>)	A1	The unbroken runs a set of blocks stands in, lowest first.	
 Span.Shared(Span)	A1	The blocks the two runs share, negative by the gap between them where they share none.	
 Span.Shifted(int)	A1	The span moved along its axis.	
 StraightCut	O4	One straight line across a column set.	
@@ -603,21 +610,3 @@ Vec3.Turned(double)	A9	Turned about the vertical by a share of a full turn, x to
 Vec3.operator*(Vec3,double)	A9		geom-manifest
 Vec3.operator+(Vec3,Vec3)	A9		geom-manifest
 Vec3.operator-(Vec3,Vec3)	A9		geom-manifest
-ZoneFront	out	The middle build zone read against the front two teams' coasts offer, row by row across the line between the teams.	
-ZoneFront.Crossing	out	A run of rows where the coasts face each other and no zone spans half the void.	
-ZoneFront.CrossingGap	out	The widest gap, in blocks, across which two coasts still offer a crossing.	
-ZoneFront.EndSlack	out	How far, in blocks, a zone end may stand off the front's end or a mid island's edge.	
-ZoneFront.FacingSlack	out	The least slack, in blocks, a facing row's gap may exceed the zone's median gap by.	
-ZoneFront.Grid	out	The columns a front is read over, row by row from MinZ, x first.	
-ZoneFront.HalfSlack	out	How far, in blocks, a half's coast may stray from its coast under the zone and stay its front.	
-ZoneFront.IslandAcross	out	The narrowest stepping stone, across the axis, whose edges a zone end may align with.	
-ZoneFront.JoinedColumns	out	The narrowest joined run, in rows, that joins the halves.	
-ZoneFront.Read(Grid,IReadOnlyList<(doubleX,doubleZ)>,IReadOnlyList<(doubleX,doubleZ)>)	out	The middle zone against the front between two teams' things, or null.	
-ZoneFront.Reading	out	The middle zone against the front, in world blocks, every span half-open.	
-ZoneFront.Reading.At(int)	out	The world column at across on the centre line.	
-ZoneFront.Reading.Faces(Side)	out	Whether a coast on this side of its land looks across the front.	
-ZoneFront.Reading.Words(Span,string)	out	Where a span of rows lies, in words.	
-ZoneGaps	out	Finds the void a build zone stops short of a coast by.	
-ZoneGaps.Gap	out	One gap: its box in blocks, the columns it covers and its widest run across.	
-ZoneGaps.Of(ZoneFront.Grid,Func<Column,bool>)	out	Every gap between a coast and a build zone, largest first.	
-ZoneGaps.Reach	out	How far out from a coast a zone still counts as meant to reach it, in columns.	
