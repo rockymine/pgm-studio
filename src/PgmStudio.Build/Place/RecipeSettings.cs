@@ -200,19 +200,12 @@ public readonly record struct FluidColumn(Column At, int Ground, int Line, int? 
     public int Floor => Math.Min(Bed ?? Ground, Ground) + 1;
 }
 
-/// <summary>A stretch of fluid on one bed.</summary>
-/// <param name="Columns">The columns it fills.</param>
-/// <param name="Shore">The columns of its bank, each with the course it lies at.</param>
-/// <param name="Bank">What its bed and bank are laid with, if anything.</param>
-public sealed record FluidBody(IReadOnlyList<FluidColumn> Columns, IReadOnlyList<ColumnCourse> Shore, TerrainMaterial? Bank);
-
 /// <summary>What a fluid builds from, in its own frame.</summary>
-/// <param name="Bodies">Its bodies, laid first to last.</param>
+/// <param name="Columns">The columns it fills.</param>
 /// <param name="Fluid">The block it is filled with.</param>
-/// <param name="SampleOf">The column whose pattern a column shares.</param>
 /// <param name="Falls">Where its water falls past the edge of the ground.</param>
 /// <param name="Dry">The map columns of its bed that kept clear ground leaves dry.</param>
-public sealed record FluidSettings(IReadOnlyList<FluidBody> Bodies, BlockState Fluid, Func<int, int, Column> SampleOf, IReadOnlyList<BlockPlace> Falls, IReadOnlyList<Column> Dry)
+public sealed record FluidSettings(IReadOnlyList<FluidColumn> Columns, BlockState Fluid, IReadOnlyList<BlockPlace> Falls, IReadOnlyList<Column> Dry)
 {
     /// <summary>The blocks under the fluid that lose their grass.</summary>
     public IReadOnlyList<LaidBlock> Bared { get; init; } = [];

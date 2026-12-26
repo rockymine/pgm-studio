@@ -35,16 +35,14 @@ public static class DressingScope
         return dressing is null ? DressingDoc.Empty : DressingJson.Deserialize(dressing.Value.GetRawText());
     }
 
-    /// <summary>The water the layout's modifier stack made, with the bed each modifier states under its own water
-    /// and the lowest floor of the ground the board built, which falling water reaches. Null where the stack made
-    /// none.</summary>
+    /// <summary>The water the layout's modifier stack made, or null where it made none.</summary>
     public static StackedWater? StackWaterOf(string layoutJson)
     {
         var sketch = SketchImages.Parse(layoutJson);
         var water = SketchRasterizer.WaterOf(sketch);
         if (water.Count == 0) return null;
         var floor = SketchRasterizer.RasterizeColumns(sketch).Min(column => column.YFloor);
-        return new StackedWater(water, TerrainThemeScope.BedsOf(sketch), Math.Max(0, floor));
+        return new StackedWater(water, Math.Max(0, floor));
     }
 
     /// <summary>The map's symmetry, as the dressing pass reads it: the fold every prop is turned through.</summary>

@@ -1,5 +1,4 @@
 # geom-cell-centre: A point becomes a cell through Geom, never by rounding half a block.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
 src/PgmStudio.Api/Endpoints/EyePickEndpoint.cs	Mark.Inside	2
-src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Render/Isometric/BoardIsometric.cs	BoardIsometric.Spans	2

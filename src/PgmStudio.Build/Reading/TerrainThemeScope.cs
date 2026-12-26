@@ -212,23 +212,6 @@ public static class TerrainThemeScope
         catch (System.Text.Json.JsonException) { return null; }
     }
 
-    /// <summary>The bed material a River or Coast states, or null where none reads.</summary>
-    public static TerrainMaterial? BedOf(SketchModifierJson modifier)
-    {
-        if (modifier.BedMaterial is not { } json) return null;
-        try { return TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
-        catch (System.Text.Json.JsonException) { return null; }
-    }
-
-    /// <summary>Every bed a layout's modifiers state, by the id of the modifier that states it.</summary>
-    public static IReadOnlyDictionary<string, TerrainMaterial> BedsOf(SketchImages sketch)
-    {
-        var beds = new Dictionary<string, TerrainMaterial>(StringComparer.Ordinal);
-        foreach (var modifier in sketch.Modifiers)
-            if (BedOf(modifier) is { } bed) beds[modifier.Id] = bed;
-        return beds;
-    }
-
     /// <summary>Every readable theme a layout carries, by the id it is registered under.</summary>
     public static IEnumerable<(string Id, TerrainTheme Theme)> ThemesOf(string layoutJson)
     {

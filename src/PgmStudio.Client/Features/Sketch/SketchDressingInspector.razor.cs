@@ -133,8 +133,8 @@ public partial class SketchDressingInspector
     {
         // The block picker's offered list is the export's own palette, so a path and a rock cannot be paved
         // with something the painter has no colour for.
-        if (blocks.Count == 0 && kind is PieceKinds.Boulder or PieceKinds.Fluid) blocks = await Library.BlocksAsync();
-        if (styles.Count == 0 && kind is PieceKinds.Boulder or PieceKinds.Fluid) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
+        if (blocks.Count == 0 && kind is PieceKinds.Boulder) blocks = await Library.BlocksAsync();
+        if (styles.Count == 0 && kind is PieceKinds.Boulder) styles = await Library.ListAsync<StyleDto>(LibraryKinds.Styles);
         if (!editingSelection && prop is null) await LoadToolSettings();
         if (kind == PieceKinds.Fluid && fluidForms.Count == 0) fluidForms = await Library.FluidFormsAsync();
         if (kind == PieceKinds.Boulder && boulderForms.Count == 0) boulderForms = await Library.BoulderFormsAsync(RockSpec);
@@ -279,28 +279,9 @@ public partial class SketchDressingInspector
         boulderForms = await Library.BoulderFormsAsync(RockSpec);
     }
 
-    // ── a path's paving and a channel's shore ───────────────────────────────────
-    /// <summary>A material a prop carries, as the library slot it reads as: a block, a pattern whose content it
-    /// is, or nothing where it is neither — a material edited by hand before patterns were picked.</summary>
-    private SlotFill SlotOf(string field) => SlotOfMaterial(Material(field));
-
     private SlotFill SlotOfMaterial(JsonObject? material) => SlotFill.Of(material, styles);
 
-    /// <summary>The unbound row of a slot that is always filled: offered only where the material is one no
-    /// block or pattern names, which is then what it reads as.</summary>
-    private string? UnboundLabel(string field) => Material(field) is not null && !SlotOf(field).Bound ? "Custom" : null;
-
     private JsonObject? MaterialOf(SlotFill fill) => fill.ToMaterial(styles);
-
-    /// <summary>Copy the picked block or pattern onto the prop. The unbound row of an always-filled slot keeps
-    /// what is there.</summary>
-    private async Task Fill(string field, SlotFill fill)
-    {
-        if (MaterialOf(fill) is not { } material) return;
-        await Set(field, material);
-    }
-
-    private Task FillBank(SlotFill fill) => Set(PropFields.Bank, MaterialOf(fill));
 
     private bool SeedMatters => kind is PieceKinds.Fluid or PieceKinds.Flora or PieceKinds.Boulder
         || (kind == PieceKinds.Tree && IsGeneratedTree);
@@ -316,10 +297,6 @@ public partial class SketchDressingInspector
     private static readonly int[] Turns = [0, 90, 180, 270];
 
     private bool Turnable => kind is PieceKinds.Tree or PieceKinds.Object or PieceKinds.Boulder or PieceKinds.Chest or PieceKinds.Cloud;
-
-    /// <summary>One of the prop's materials as a query parameter, so a shape card is drawn in the material the
-    /// author actually chose rather than a stock one.</summary>
-    private string? Spec(string field) => Material(field)?.ToJsonString();
 
     // ── wings ──────────────────────────────────────────────────────────────────
     private async Task PickWing(int wing)
@@ -517,16 +494,8 @@ public partial class SketchDressingInspector
     private string Text(string field, string fallback = "")
         => prop?[field]?.GetValue<string>() ?? fallback;
 
-    private bool Flag(string field, bool fallback = false)
-        => prop?[field]?.GetValue<bool>() ?? fallback;
-
     // A slider stores 0–100 and the model stores 0–1, so every share crosses here rather than at each caller.
     private static double Share(double percent) => Math.Clamp(percent / 100, 0, 1);
-
-    /// <summary>One of this prop's material nodes — a path's paving, a boulder's rock, a channel's bank. Each
-    /// is a full terrain material edited by the same <c>MaterialEditor</c> the theme phase uses, and the editor
-    /// mutates the node in place, so persisting it is pushing the node back as a patch.</summary>
-    private JsonObject? Material(string field) => prop?[field] as JsonObject;
 
     private async Task Pick(string field, PropOptionDto option)
     {
@@ -592,17 +561,14 @@ public static class PropFields
     public const string Style = "style";
     public const string Depth = "depth";
     public const string Edge = "edge";
-    public const string Shore = "shore";
-    public const string ShoreWander = "shoreWander";
     /// <summary>How far a point prop is turned, in degrees clockwise.</summary>
     public const string Turn = "turn";
     /// <summary>A chest's stacks.</summary>
     public const string Items = "items";
-    /// <summary>What a fluid prop's bed is filled with, and its two words.</summary>
+    /// <summary>What a fluid fills its bed with, and its two words.</summary>
     public const string Fluid = "fluid";
     public const string WaterFluid = "water";
     public const string LavaFluid = "lava";
-    public const string Bank = "bank";
     public const string Species = "species";
     public const string Height = "height";
     /// <summary>A boulder's rock family, or a fluid's form.</summary>

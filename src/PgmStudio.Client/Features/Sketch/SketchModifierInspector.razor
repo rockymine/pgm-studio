@@ -84,7 +84,6 @@
       @NumberRow("Bed depth", Depth, 2, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Water depth", Water, 1, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Skirt", Bank, 4, unit: "blocks", term: "skirt", min: 0)
-      @BedRow
       break;
     case ModifierOps.Road:
       @NumberRow("Grade", Grade, 0.25, help: "The most it climbs for each block along its run.", min: 0, step: "0.05")
@@ -117,7 +116,6 @@
       @NumberRow("Skirt", Shelf, 10, unit: "blocks", term: "skirt", min: 1)
       @NumberRow("Depth", Depth, 6, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Floor grade", Slope, 0.35, help: "Blocks the sea floor falls for each block out from the shore.", min: 0, step: "0.05")
-      @BedRow
       break;
     case ModifierOps.Lumps:
       @NumberRow("Count", Count, 12, min: 1, max: 200)
@@ -268,16 +266,6 @@
                  @onchange="e => SetBool(DressField, e.Value is true)" />
           Gravel floors, stalactites and ore
         </label>
-    };
-
-    private RenderFragment BedRow => __builder =>
-    {
-        <Field Label="Bed" Note="The blocks under its water and along its beach.">
-          <ChildContent>
-            <SlotSelect Styles="styles" Blocks="blocks" Value="@BedSlot.StyleId" Block="@BedSlot.Block"
-                        Unbound="@BedUnbound" ValueChanged="FillBed" />
-          </ChildContent>
-        </Field>
     };
 
     /// <summary>A stated range of the operation, least then most.</summary>

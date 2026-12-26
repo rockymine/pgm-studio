@@ -95,7 +95,7 @@ is help, a note or a description in the wrong place.
 
 **A placeholder names the unset value and nothing else.** An input's placeholder is *Auto* where the system
 works the value out (and the note says how) and *Any* where an empty condition narrows nothing; a select's is
-the name of what it stands for while unset — *Plains*, *Bedrock box*, *Default bank* — or a prompt where
+the name of what it stands for while unset — *Plains*, *Bedrock box* — or a prompt where
 nothing works until one is chosen, *Choose a material*. Never an instruction, never an example, never
 `None (…)`: a placeholder disappears when typed into, is skipped by some screen readers and is read as a value
 (GOV.UK, NN/g).

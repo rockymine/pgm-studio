@@ -1,6 +1,5 @@
 # geom-trig: Sine, cosine, arc tangent, square root and pi are asked of Geom.
 # file	member	count: the hits this rule still owes; written by codecheck debts geometry, and a line may only fall
-src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.BasinShoreCells	1
 src/PgmStudio.Build/Brushes/FluidBed.cs	FluidBed.WidthAt	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/canvas-base.js	_setupBaseEvents	1
 src/PgmStudio.Client/wwwroot/js/studio/canvas/sketch-canvas.js	if	6

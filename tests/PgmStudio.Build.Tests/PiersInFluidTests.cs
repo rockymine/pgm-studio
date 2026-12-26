@@ -114,8 +114,7 @@ public class PiersInFluidTests
         record.LayRect(0, 0, Side - 1, Side - 1, 0, GroundTop, new PieceId(PieceKinds.Shape, "ground", 0));
         var channel = new FluidProp
         {
-            Id = "channel", Points = [[4, Middle], [Side - 5, Middle]], Radius = 4, Depth = 3, Seed = 5, Shore = 0, Fluid = fluid,
-            Bank = new SolidMaterial(Blocks.Sand),
+            Id = "channel", Points = [[4, Middle], [Side - 5, Middle]], Radius = 4, Depth = 3, Seed = 5, Fluid = fluid,
         };
         var context = new DressingContext(Surface(), [channel, .. props], (_, _) => null, new Fold(FoldMode.None, 0, 0));
         return (world, record, Decorator.Decorate(world, context, record, roads));

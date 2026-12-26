@@ -159,9 +159,6 @@ public static class StampParts
     /// <summary>The water or lava of a fluid.</summary>
     public const string Fluid = "fluid";
 
-    /// <summary>The ground a fluid is banked with along its edge.</summary>
-    public const string Bank = "bank";
-
     /// <summary>The water that falls past the edge of the ground.</summary>
     public const string Fall = "fall";
 
@@ -194,9 +191,6 @@ public static class StampParts
 
     /// <summary>The parts whose cleared cells take no block of another piece.</summary>
     public static readonly string[] KeptClear = [Inside, Door];
-
-    /// <summary>Whether a part of a fluid is its bank or its bed, which hold no water.</summary>
-    public static bool IsShore(string? part) => part is Bank or Bed;
 
     /// <summary>Whether <paramref name="part"/>, or the part it ends in, is one of <see cref="KeptClear"/>.</summary>
     public static bool KeepsClear(string? part) => part is not null && Array.IndexOf(KeptClear, part[(part.LastIndexOf('/') + 1)..]) >= 0;

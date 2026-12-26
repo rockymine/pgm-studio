@@ -22,7 +22,7 @@ export function defaultProp(kind, seed) {
     case "paint":
       return { kind, id: "", label: "path", radius: 2.5, material: { kind: "solid", id: 13, data: 0 } };
     case "fluid":
-      return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8, shore: 2, shoreWander: true };
+      return { ...base, points: [], fluid: "water", radius: 3, depth: 2, form: "canal", edge: 0.8 };
     case "flora":
       return { ...base, spec: { coverage: 0.45, scale: 12, octaves: 3, fernShare: 0.25, flowerShare: 0.18, flowerScale: 18, tallShare: 0, deadBushShare: 0, cactusShare: 0, lilyShare: 0, mushroomShare: 0, cropShare: 0, ripeness: 1 } };
     case "chest":
