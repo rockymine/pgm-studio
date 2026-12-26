@@ -35,7 +35,7 @@ public sealed class HandoverTests
         """;
 
     private const string Refinement = """
-        {"bendShapes":{"crag-20":{"wander":1.5,"step":5,"seed":3}},
+        {"bend":{"crag-20":{"wander":1.5,"step":5,"seed":3}},
          "addShapes":[{"id":"tor","type":"ellipse","operation":"add","center_x":20,"center_z":20,"radius":4}],
          "addLayers":[{"id":"deck","base_y":30,"shapes":[],"groups":[]}]}
         """;
@@ -81,10 +81,32 @@ public sealed class HandoverTests
         var outline = At(handed, "shapePropsById.crag-20.vertices");
         await Assert.That(outline.Document).IsEqualTo(DocumentNames.Refinement);
         await Assert.That(outline.Value.GetRawText()).IsEqualTo("[[40,0],[62,0],[60,20],[40,20]]");
-        var bend = At(handed, "bendShapes.crag-20");
+        var bend = At(handed, "bend.crag-20");
         await Assert.That(bend.Op).IsEqualTo(DocumentEdit.Remove)
             .Because("the refinement would bend the outline drawn by hand a second time");
         await Assert.That(handed.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    [Arguments("lane", "\"points\":[[0,0],[9,0]]", "points")]
+    [Arguments("fern", "\"outline\":{\"type\":\"polygon\",\"vertices\":[[0,0],[9,0],[9,9]]}", "outline.vertices")]
+    public async Task A_prop_drawn_by_hand_loses_the_bend_and_the_point_edits_made_to_it(string id, string drawn, string field)
+    {
+        var before = Edited(Layout, root => root["dressing"]!["props"]!.AsArray()
+            .Add(JsonNode.Parse($$"""{"kind":"stroke","id":"{{id}}","seed":1,{{drawn}}}""")));
+        IReadOnlyList<DocumentEdit> Handed(Action<JsonNode> edit)
+        {
+            var after = Edited(before, root => edit(root["dressing"]!["props"]![1]!));
+            return Handover.Of(DocumentDiff.Between(DocumentNames.Layout, before, after),
+                $$$"""{"bend":{"{{{id}}}":{"wander":3}},"editShapes":{"{{{id}}}":[{"remove":1}]}}""", (before, Intent), (after, Intent), applied: false);
+        }
+
+        var redrawn = Handed(prop => (field == "points" ? prop["points"] : prop["outline"]!["vertices"])![1]![0] = 12);
+        var reseeded = Handed(prop => prop["seed"] = 2);
+
+        await Assert.That(redrawn.Where(edit => edit.Op == DocumentEdit.Remove).Select(edit => edit.Path)).IsEquivalentTo([$"bend.{id}", $"editShapes.{id}"]);
+        await Assert.That(redrawn.Any(edit => edit.Path.StartsWith($"dressing.props[{id}].{field}", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(reseeded.Single().Path).IsEqualTo($"dressing.props[{id}].seed");
     }
 
     [Test]

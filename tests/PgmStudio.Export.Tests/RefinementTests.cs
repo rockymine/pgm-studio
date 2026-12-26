@@ -150,7 +150,7 @@ public sealed class RefinementTests
     {
         var refined = Apply("""
             {"editShapes":{"moor-12":[{"after":0},{"index":3,"x":44,"z":44},{"remove":1}]},
-             "bendShapes":{"crag-20":{"wander":1.5,"step":5,"seed":3}}}
+             "bend":{"crag-20":{"wander":1.5,"step":5,"seed":3}}}
             """);
 
         var moor = Shape(refined, "moor-12")["vertices"]!.AsArray().Select(point => point!.ToJsonString()).ToList();
@@ -165,7 +165,7 @@ public sealed class RefinementTests
     public async Task A_bend_named_to_one_edge_cuts_into_that_edge_and_no_other()
     {
         var refined = Apply("""
-            {"bendShapes":{"crag-20":{"wander":1.5,"step":5,"seed":3,"side":"in","edges":[1]}}}
+            {"bend":{"crag-20":{"wander":1.5,"step":5,"seed":3,"side":"in","edges":[1]}}}
             """);
 
         var crag = Shape(refined, "crag-20")["vertices"]!.AsArray()
@@ -183,15 +183,66 @@ public sealed class RefinementTests
     public async Task A_bend_naming_an_edge_the_outline_does_not_have_is_a_complaint_and_the_rest_lands()
     {
         var refined = Apply("""
-            {"themeById":{"moor-12":"heath"},"bendShapes":{"crag-20":{"wander":1.5,"step":5,"seed":3,"edges":[4]}}}
+            {"themeById":{"moor-12":"heath"},"bend":{"crag-20":{"wander":1.5,"step":5,"seed":3,"edges":[4]}}}
             """);
 
         var finding = refined.Findings.Single();
         await Assert.That(finding.Severity).IsEqualTo(Severity.Complaint);
-        await Assert.That(finding.Field).IsEqualTo("bendShapes.crag-20");
+        await Assert.That(finding.Field).IsEqualTo("bend.crag-20");
         await Assert.That(finding.Message).Contains("edge 4");
         await Assert.That(Shape(refined, "crag-20")["vertices"]!.AsArray().Count).IsEqualTo(4);
         await Assert.That(Shape(refined, "moor-12")["theme"]!.GetValue<string>()).IsEqualTo("heath");
+    }
+
+    [Test]
+    [Arguments("ridge")]
+    [Arguments("lane")]
+    public async Task A_bend_of_a_line_keeps_its_two_ends_and_strays_no_farther_than_its_wander(string id)
+    {
+        var refined = Apply("""
+            {"addShapes":[{"id":"ridge","type":"polyline","operation":"add","height":14,"radius":3,"vertices":[[0,20],[40,20]]}],
+             "dressing":{"props":[{"kind":"stroke","id":"lane","points":[[0,20],[40,20]]}]},
+             "bend":{"ID":{"wander":3,"step":10,"seed":5}}}
+            """.Replace("ID", id));
+
+        await Assert.That(refined.Findings.Count).IsEqualTo(0);
+        var drawn = id == "lane"
+            ? JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["points"]!.AsArray()
+            : Shape(refined, id)["vertices"]!.AsArray();
+        var line = drawn.Select(point => (X: point![0]!.GetValue<double>(), Z: point[1]!.GetValue<double>())).ToList();
+        await Assert.That(line[0]).IsEqualTo((0.0, 20.0));
+        await Assert.That(line[^1]).IsEqualTo((40.0, 20.0));
+        await Assert.That(line.Max(point => Math.Abs(point.Z - 20))).IsBetween(1, 3);
+    }
+
+    [Test]
+    public async Task A_bend_reaches_the_outline_of_a_prop()
+    {
+        var refined = Apply("""
+            {"dressing":{"props":[{"kind":"fluid","id":"mere","shape":"pool","seed":1,
+                "outline":{"type":"polygon","vertices":[[0,0],[40,0],[40,40],[0,40]]}}]},
+             "bend":{"mere":{"wander":1.5,"step":5,"seed":3}}}
+            """);
+
+        await Assert.That(refined.Findings.Count).IsEqualTo(0);
+        var outline = JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["outline"]!;
+        await Assert.That(outline["vertices"]!.AsArray().Count).IsGreaterThan(4);
+        await Assert.That(outline["controls"]!.AsObject().Count).IsGreaterThan(0);
+    }
+
+    [Test]
+    [Arguments("""{"wander":3,"step":10,"side":"in"}""", "side")]
+    [Arguments("""{"wander":3,"step":10,"edges":[0]}""", "edges")]
+    [Arguments("""{"wander":9,"step":10}""", "wander")]
+    [Arguments("""{"wander":3,"step":3}""", "step")]
+    public async Task A_bend_of_a_line_that_states_what_no_line_takes_is_a_complaint(string bend, string named)
+    {
+        var refined = Apply("""
+            {"dressing":{"props":[{"kind":"stroke","id":"lane","points":[[0,20],[40,20]]}]},"bend":{"lane":BEND}}
+            """.Replace("BEND", bend));
+
+        await Assert.That(refined.Findings.Single().Message).Contains($"`{named}`");
+        await Assert.That(JsonNode.Parse(refined.LayoutJson)!["dressing"]!["props"]![0]!["points"]!.AsArray().Count).IsEqualTo(2);
     }
 
     [Test]
@@ -367,7 +418,7 @@ public sealed class RefinementTests
     public async Task A_bend_on_a_shape_on_the_axis_draws_a_coast_that_is_its_own_image()
     {
         var refined = Refinement.Apply(
-            """{"bendShapes":{"isle":{"wander":2,"step":3,"seed":7,"side":"both"}}}""", Axis, Intent);
+            """{"bend":{"isle":{"wander":2,"step":3,"seed":7,"side":"both"}}}""", Axis, Intent);
 
         var ring = Shape(refined, "isle")["vertices"]!.AsArray()
             .Select(point => new[] { point![0]!.GetValue<double>(), point[1]!.GetValue<double>() }).ToList();
@@ -480,5 +531,16 @@ public sealed class RefinementTests
         await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(refined.LayoutJson), JsonNode.Parse(Layout))).IsTrue();
         await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(refined.IntentJson), JsonNode.Parse(Intent))).IsTrue();
         await Assert.That(refined.Findings).IsEmpty();
+    }
+
+    [Test]
+    public async Task A_line_takes_no_pulls()
+    {
+        const string line = """
+            {"layers":[{"id":"ground","layout":{"shapes":[{"id":"ridge","type":"polyline","operation":"add","radius":3,"vertices":[[0,20],[40,20]]}],"groups":[]}}]}
+            """;
+        var pulled = SketchGeometryEdit.PullShape(line, "ridge", new Dictionary<int, IReadOnlyList<PgmStudio.Geom.RingPull.Pull>> { [0] = [new(0.5, 2)] });
+
+        await Assert.That(pulled.Refusal?.Field).IsEqualTo("pulls");
     }
 }

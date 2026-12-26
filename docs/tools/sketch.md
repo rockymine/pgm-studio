@@ -3259,6 +3259,10 @@ is a field over the board and reads differently at a point and at its image. So 
 point's canonical image instead, a named edge's images are drawn with it, and both teams meet the same coast;
 `fan: false` draws the outline from its own coordinates.
 
+**A line bends between its two ends, which stay.** The same route takes a polyline shape, a stroke or a channel,
+and draws it anew with one point about every block. `wander` is at most 8 blocks, and `step` is the length of one bend, 4 to 64
+blocks. `side`, `edges`, `tension` and `fan` belong to a closed outline and are refused on a line.
+
 **Which of the two to reach for is not a preference.** A bend moves every cut point on the ring at once by a
 formula, so it is right where the whole edge should read rougher and wrong where one place should be
 different from the others. Pulling a bay, widening one flank, cutting a notch a lane runs through — those are

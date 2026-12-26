@@ -19,8 +19,7 @@ public static class Handover
     private static readonly string[] Registries = ["themes", "roomStyles"];
     private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things"];
 
-    /// <summary>The fields of a shape that draw its outline.</summary>
-    private static readonly string[] OutlineFields = ["vertices", "controls"];
+    private static readonly string[] OutlineFields = ["vertices", "controls", "points", "outline", "outline.vertices", "outline.controls"];
 
     /// <summary>
     /// <paramref name="edits"/>, one change's edits to the map's documents, as edits to its source.
@@ -70,14 +69,14 @@ public static class Handover
         private readonly HashSet<string> storeys = Ids(refinement["addLayers"]);
         private readonly JsonObject reshapings = new()
         {
-            ["editShapes"] = refinement["editShapes"]?.DeepClone(), ["bendShapes"] = refinement["bendShapes"]?.DeepClone(),
+            ["editShapes"] = refinement["editShapes"]?.DeepClone(), ["bend"] = refinement["bend"]?.DeepClone(),
         };
 
         public IEnumerable<DocumentEdit> Layout(DocumentEdit edit)
         {
             var head = Head(edit.Path);
             if (head == "layers") return Layers(edit);
-            if (head == "dressing") return [edit with { Document = DocumentNames.Refinement }];
+            if (head == "dressing") return Prop(edit);
             if (Registries.Contains(head))
             {
                 var entry = Entry(edit.Path);
@@ -100,6 +99,20 @@ public static class Handover
             }
             return [edit];
         }
+
+        private IEnumerable<DocumentEdit> Prop(DocumentEdit edit)
+        {
+            const string props = "dressing.props";
+            var stated = edit with { Document = DocumentNames.Refinement };
+            if (Key(edit.Path, props) is not { } prop) return [stated];
+            return [stated, .. DrawnByHand(prop, edit.Path[$"{props}[{prop}]".Length..].TrimStart('.'))];
+        }
+
+        private IEnumerable<DocumentEdit> DrawnByHand(string id, string field) =>
+            !OutlineFields.Any(drawing => field == drawing || field.StartsWith(drawing + "[", StringComparison.Ordinal)) ? []
+                : ((string[])["editShapes", "bend"]).Where(reshaping => (reshapings[reshaping] as JsonObject)?.ContainsKey(id) == true)
+                    .Select(reshaping => new DocumentEdit(DocumentNames.Refinement, $"{reshaping}.{id}", DocumentEdit.Remove,
+                        Element(null), $"{id} is drawn by hand, so its {reshaping} statement goes", Element(reshapings[reshaping]![id])));
 
         // A storey the refinement adds is restated under `addLayers`, and anything else on the layers is the
         // compiled ground: a shape drawn onto it is an `addShapes` entry, a field of a compiled shape is stated by
@@ -146,19 +159,7 @@ public static class Handover
             if (name == "theme" && edit.Op == DocumentEdit.Set)
                 return [edit with { Document = DocumentNames.Refinement, Path = $"themeById.{shape}" }];
             var stated = edit.Op == DocumentEdit.Remove ? edit with { Op = DocumentEdit.Set } : edit;
-            var handed = new List<DocumentEdit>
-            {
-                stated with { Document = DocumentNames.Refinement, Path = $"shapePropsById.{shape}{field}" },
-            };
-            // An outline drawn by hand is the outline: the point edits and the bend the refinement makes to that
-            // shape would be made again on top of it.
-            if (OutlineFields.Contains(name))
-                foreach (var reshaping in (string[])["editShapes", "bendShapes"])
-                    if (reshapings[reshaping] is JsonObject by && by.ContainsKey(shape))
-                        handed.Add(new DocumentEdit(DocumentNames.Refinement, $"{reshaping}.{shape}", DocumentEdit.Remove,
-                            Element(null), $"{shape} is drawn by hand, so its {reshaping} statement goes",
-                            Element(by[shape])));
-            return handed;
+            return [stated with { Document = DocumentNames.Refinement, Path = $"shapePropsById.{shape}{field}" }, .. DrawnByHand(shape, field.TrimStart('.'))];
         }
 
         private DocumentEdit Drawn(DocumentEdit edit, string layer)
