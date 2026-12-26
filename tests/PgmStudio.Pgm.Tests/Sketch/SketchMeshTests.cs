@@ -19,7 +19,7 @@ public sealed class SketchMeshTests
             "min_x": 60, "min_z": -40, "max_x": 64, "max_z": -36, "height": 6, "floor": 0 },
           { "id": "road", "type": "polyline", "operation": "add", "height_mode": "level", "radius": 1.5, "floor": 0,
             "vertices": [[10, -20], [24, -8], [34, 0], [44, -4], [58, 20]],
-            "anchor_heights": [9, 10, 11, 12, 12], "stroke_seed": 11,
+            "anchor_heights": [9, 10, 11, 12, 12], "seed": 11,
             "sides": { "left": { "setback": [4, 6], "rise": [2, 4] }, "right": { "setback": [3, 5], "rise": [1, 3] } } }
     """;
 

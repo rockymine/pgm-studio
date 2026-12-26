@@ -92,10 +92,9 @@ public sealed class SketchImages(SketchLayout? layout)
     public IReadOnlyList<PaintedArea> Of(PaintOutlineJson outline)
     {
         if (OutlineReader.ShapeOf(outline) is not { } shape) return [];
-        var line = shape.Kind == ShapeKind.Line ? Centreline.Of(shape.Points) : null;
-        var drawn = line is null ? shape : Shape.Line(line, outline.Radius!.Value, EndsNamed.GetValueOrDefault(outline.Ends ?? ""));
-        var cells = drawn.Cells().Select(cell => (Column)cell).ToList();
-        var middle = line?.Select(point => Column.Holding(point[0], point[1])).ToList();
+        var drawn = shape.Kind == ShapeKind.Line ? OutlineReader.BandOf(outline, shape.Points) : shape;
+        var cells = drawn.Cells().ToList();
+        var middle = drawn.Kind != ShapeKind.Line ? null : drawn.Points.Select(point => Column.Holding(point[0], point[1])).ToList();
         return
         [
             Area(cells, middle), .. frames.Select(image => Area([.. cells.Select(cell => (Column)image.ToMap(cell))], middle?.ConvertAll(cell => (Column)image.ToMap(cell)))),
@@ -103,10 +102,6 @@ public sealed class SketchImages(SketchLayout? layout)
 
         PaintedArea Area(List<Column> ground, List<Column>? along) => new(Columns.Of(ground), along is null ? null : Shape.Line([.. along], outline.Radius!.Value));
     }
-
-    /// <summary>The words for the ends of a line.</summary>
-    internal static readonly IReadOnlyDictionary<string, LineEnds> EndsNamed =
-        Enum.GetValues<LineEnds>().ToDictionary(ends => ends.ToString().ToLowerInvariant());
 
     /// <summary>The areas of <paramref name="mask"/> as they are drawn, each with the images it is set on.</summary>
     public IReadOnlyList<CarveArea> CarvedBy(ModifierMaskJson? mask) =>

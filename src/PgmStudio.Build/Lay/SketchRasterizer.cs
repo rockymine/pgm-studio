@@ -1294,7 +1294,7 @@ public static class SketchRasterizer
                                               HashSet<Column> claimed, HashSet<Column> band)
     {
         var centreline = Centreline.Of([.. shape.Vertices!.Select(vertex => new[] { vertex[0], vertex[1] })]);
-        var rng = new Rng(shape.StrokeSeed ?? 0);
+        var rng = new Rng(shape.Seed ?? 0);
         int? Top(Column cell) => cells.TryGetValue(cell, out var column) ? column.Top - 1 : null;
 
         var sides = new List<List<Shape>>();
@@ -1571,8 +1571,7 @@ public static class SketchRasterizer
     /// <summary>The plan shape a sketch shape is drawn as: its outline, its columns and a solid's body.</summary>
     public static Shape ShapeOf(SketchShape s) => s.Type switch
     {
-        ShapeKinds.Polyline => StrokeLine.Of(Centreline.Of(PointsOf(s)), s.Radius ?? 0, ParseStrokeEdge(s.StrokeEdge), s.StrokeSeed ?? 0,
-                                                     s.StrokeEnds == "round" ? LineEnds.Round : LineEnds.Square),
+        ShapeKinds.Polyline => OutlineReader.BandOf(s, PointsOf(s)),
         ShapeKinds.Box or ShapeKinds.Cylinder or ShapeKinds.Sphere => Shape.Of(SketchSolids.BodyOf(s)!),
         ShapeKinds.Polygon =>
             OutlineReader.ShapeOf(new StatedOutline { Type = s.Type, Vertices = PointsOf(s), Controls = s.Controls }) ?? Shape.Area([]),
@@ -1587,11 +1586,4 @@ public static class SketchRasterizer
             ? [.. vertices.Zip(heights, (vertex, height) => new[] { vertex[0], vertex[1], height })]
             : [.. vertices.Select(vertex => new[] { vertex[0], vertex[1] })];
     }
-
-    private static StrokeEdge ParseStrokeEdge(string? edge) => edge switch
-    {
-        "rough"   => StrokeEdge.Rough,
-        "tapered" => StrokeEdge.Tapered,
-        _         => StrokeEdge.Solid,
-    };
 }

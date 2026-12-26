@@ -10,6 +10,7 @@ using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Pgm;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Export.Tests;
 
@@ -104,9 +105,10 @@ public class BrowserGeometryTests
 
         // stroke.js
         ["strokeCenterline"] = ask => Line(Centreline.Of(Points(ask["points"]))),
-        ["strokeRing"] = ask => Line(StrokeLine.Of(Centreline.Of(Points(ask["points"])), Number(ask["radius"]), Edge((string?)ask["style"]), Seed(ask["seed"]), Ends((string?)ask["ends"])).Outline),
-        ["valueNoise"] = ask => new JsonArray([.. ask["at"]!.AsArray().Select(at =>
-            Rounded(PatternNoise.Value((int)at![0]!, (int)at[1]!, (uint)at[2]!, (int)at[3]!)))]),
+        ["strokeRing"] = ask => Line(SketchRasterizer.ShapeOf(new SketchShape
+        {
+            Type = "polyline", Vertices = Points(ask["points"]), Radius = Number(ask["radius"]), Ends = (string?)ask["ends"], Rough = ask["rough"].Deserialize<StatedRough>(),
+        }).Outline),
 
         // boolean.js
         ["computeGroups"] = ask => new JsonArray([.. Columns.Of(SketchRasterizer.Rasterize(Layout(ask["shapes"]!, null, null)))
@@ -185,8 +187,6 @@ public class BrowserGeometryTests
 
     private static double[][] Points(JsonNode? stated) => [.. stated!.AsArray().Select(Point)];
 
-    private static uint Seed(JsonNode? stated) => stated is null ? 0 : (uint)stated;
-
     private static Rectangle Box(JsonNode? stated) =>
         new(Number(stated!["min_x"]), Number(stated["min_z"]), Number(stated["max_x"]), Number(stated["max_z"]));
 
@@ -196,11 +196,6 @@ public class BrowserGeometryTests
 
     private static IEnumerable<Column> Inside(JsonObject ask) =>
         Shape.Inside(Points(ask["ring"])).Except((ask["holes"]?.AsArray() ?? []).SelectMany(hole => Shape.Inside(Points(hole))));
-
-    private static StrokeEdge Edge(string? word) =>
-        word switch { "rough" => StrokeEdge.Rough, "tapered" => StrokeEdge.Tapered, _ => StrokeEdge.Solid };
-
-    private static LineEnds Ends(string? word) => Enum.TryParse<LineEnds>(word, ignoreCase: true, out var ends) ? ends : LineEnds.Square;
 
     private static Dictionary<string, object?> Dict(JsonNode stated) => stated.AsObject().ToDictionary(field => field.Key, field => field.Value switch
     {
@@ -218,7 +213,7 @@ public class BrowserGeometryTests
         {
             "rectangle" => Shape.Rectangle(shape.MinX!.Value, shape.MinZ!.Value, shape.MaxX!.Value, shape.MaxZ!.Value),
             "ellipse" => OutlineReader.ShapeOf(shape)!,
-            "polyline" => StrokeLine.Of(Centreline.Of(shape.Vertices!), shape.Radius ?? 0, Edge(shape.StrokeEdge), shape.StrokeSeed ?? 0, Ends(shape.StrokeEnds)),
+            "polyline" => SketchRasterizer.ShapeOf(shape),
             "polygon" => Shape.Polygon(shape.Vertices!, shape.Controls is not { Count: > 0 } controls ? null
                 : at => controls.GetValueOrDefault(at.ToString()) is { } handles ? (handles.In, handles.Out) : (null, null)),
             _ => Shape.Of(SketchSolids.BodyOf(shape)!),

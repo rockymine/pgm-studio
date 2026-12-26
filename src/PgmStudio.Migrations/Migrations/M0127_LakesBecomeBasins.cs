@@ -177,6 +177,8 @@ public sealed class M0127_LakesBecomeBasins : Migration
 
     private static string InCurrentWords(JsonObject layout)
     {
+        layout = (JsonObject)layout.DeepClone();
+        M0139_LinesStateTheirEnds.Convert(layout);
         var text = layout.ToJsonString();
         text = StoredJson.Carry(text, M0128_GroundShapesAreOutlines.NameOutlines) ?? text;
         return StoredJson.Carry(text, M0131_MasksHoldOutlines.CarryMasks) ?? text;
