@@ -85,7 +85,7 @@ Validated against the ingwaz reference, whose numbers are quoted per step below:
    at).
 3. **Symmetry centre** — midpoint of the spawn clusters (the symmetry type itself is testable
    by comparing the occupancy field under rot_180 / mirror candidates).
-4. **Void / build regions** — the **fall-share** signal: per cell,
+4. **Void / build zones** — the **fall-share** signal: per cell,
    `fall / (fall + stand)` where `fall` counts sub-zero-y rows (mid-fall positions **and**
    deaths; deaths alone are too sparse — R 0.43) and cells are pooled with their symmetry
    image. Share ≥ 0.08 ⇒ recall 1.0 (precision 0.39); ≥ 0.12 ⇒ P 0.52 / R 0.86. All residual

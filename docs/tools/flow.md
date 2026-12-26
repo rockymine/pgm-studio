@@ -14,7 +14,7 @@ compiles into the first two, and no map holds it.
 |---|---|---|---|
 | **The board** | rectangles on a coarse cell grid, what each is for, and where the goals sit | `ComposedBoard`, in memory only | by the composer; compiled once |
 | **The ground** | the real geometry at block resolution: outlines, heights, modifiers, paint, props | `SketchLayout` — the sketch layout | Sketch |
-| **The play** | teams, spawns, protections, build regions, goals and how they are captured | `MapIntent` | Configure |
+| **The play** | teams, spawns, protections, build zones, goals and how they are captured | `MapIntent` | Configure |
 | **The map** | the voxel world and the `map.xml` a PGM server loads | `VoxelWorld` + `MapXml` | — (built) |
 
 **These are grains, not stages of completeness.** A plan is not a rough draft of a layout: it states things a

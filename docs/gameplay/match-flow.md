@@ -561,10 +561,10 @@ frontline and the mid band already produce (§3.2).
 ### 6.8 The voids a route forks around
 
 What a route forks around is an enclosed hole in the playable surface, and that is recoverable without any
-match data: rasterise the terrain footprint and the declared build regions, flood the complement inward
+match data: rasterise the terrain footprint and the declared build zones, flood the complement inward
 from the border, and whatever the flood cannot reach is enclosed. Labelled with `BoardDeriver`'s own classes
 — **middle** when anchored terrain of two teams rings it, **encased** when nothing built touches it,
-**frontline** when it touches a non-intra-team build region, **gap** when the only build touching it is
+**frontline** when it touches a non-intra-team build zone, **gap** when the only build touching it is
 intra-team — the detector reproduces an author's own count of four maps they built: kanto 5, outback 10,
 townside_mini 3, sanctum_wasser 8.
 
@@ -581,7 +581,7 @@ between them. The case that shows why sits inside one class: outback's corner ga
 The two maps whose design intent is known in detail answer the question in opposite ways, and together they
 give the rule the classes do not.
 
-`outback`'s central build region is one polygon and an H on the ground: two wide bands joined by a bridge
+`outback`'s central build zone is one polygon and an H on the ground: two wide bands joined by a bridge
 fourteen blocks across at the dead centre. That bridge is the map's only lateral connection and the attack
 never uses it — **none of 97 approaches that reached a wool crossed it**, three set foot on it, and it
 carries 0.57% of every position sample. Inside each band the traffic hugs the outside: **90.8%** of approach
@@ -590,14 +590,14 @@ travel on the outer half against 9.2% on the inner. The four intra-team zones at
 wide and lead straight to the goal, so moving inward costs distance and buys nothing.
 
 `sanctum_wasser` is the opposite case. Both of a team's goals sit 156 and 168 blocks from its spawn and
-fall five times apart in time, so distance explains nothing; which build regions the approaches cross
+fall five times apart in time, so distance explains nothing; which build zones the approaches cross
 explains it entirely. The wool falling at a median 5.5 to 6.4 minutes is reached over the large central zone
 plus one short hop. The wool holding for 28 to 46 minutes is reached over that zone plus a ten-by-forty-three
 corridor, and the corridor is not one span but gap, islet, gap — a 130-cell island sits inside it. Reaching
 the islet is not passing it. Those two crossings are the **largest two sky spans on the map**, 19.5% and
 18.4% of all ceiling traffic over empty space, and the corner islands never connect onward: the span from an
 inner corner island to the corridor islet beyond it carries 14 and 4 samples across every recorded match.
-Crossing forty-three blocks of narrow build region at height against defenders who reach the same height by
+Crossing forty-three blocks of narrow build zone at height against defenders who reach the same height by
 running up the staircase at their own spawn is what produced this map's three-and-a-half-hour match.
 
 The rule the two give jointly: **an alternative is used when taking it costs little, and refused when the
@@ -661,7 +661,7 @@ rotation point — carries **0.59%** of all position samples, which is the same 
 independently at 0.57% and crossed by none of the 97 approaches that reached a wool. `zone`, the build zone
 leading to a wool, carries **0.72%**. The big central `zone-2` carries **36.3%**. On `sanctum_wasser`,
 `piece-10` together with `zone-2` and `zone-3` maps to the world strip at `x −38…−26, z 170…210` — the same
-ten-by-forty-three corridor found from the build regions — and those three pieces carry **9.7% of all
+ten-by-forty-three corridor found from the build zones — and those three pieces carry **9.7% of all
 traffic on the map** inside a twelve-by-forty sliver. Its outward islands, `piece` and `piece-2`, carry 1.8%
 and 2.6%.
 

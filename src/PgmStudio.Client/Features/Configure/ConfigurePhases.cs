@@ -22,7 +22,7 @@ public static class ConfigurePhases
         new("info",   "book-open-text", "Identity",        [],                                                "N00"),
         new("world",  "settings-2",     "World",           ["Scan", "Islands", "Symmetry"],                   "N01"),
         new("teams",  "users",          "Teams",           ["Teams and islands", "Spawns", "Protection"],  "N02"),
-        new("build",  "pickaxe",        "Build",           ["Build ceiling", "Build regions"],                "N03"),
+        new("build",  "pickaxe",        "Build",           ["Build ceiling", "Build zones"],                "N03"),
         new("wools",  "goal",           "Wools",           ["Goals", "Spawn", "Wool monuments", "Wool room"],"N04"),
         new("dtm",    "gem",            "Monuments",       ["Goals"],                                    "N12"),
         new("cores",  "flame",          "Cores",           ["Goals", "Casing"],                          "N12"),

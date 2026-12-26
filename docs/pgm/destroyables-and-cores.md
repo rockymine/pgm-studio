@@ -111,9 +111,9 @@ The instance that matters for CTW is the **pre-game build floor**, and authors n
 | vesuvius | — | air; water | 0 | `20m → water` |
 | down_side_up | — | wool:10 | 0 | 12-step colour cycle, every 60s |
 
-A slab of stained glass sits at the **world floor** marking the bridge / build regions. It ships in the world
+A slab of stained glass sits at the **world floor** marking the bridge / build zones. It ships in the world
 file, so it is visible while the server cycles the map; at match start the mode replaces it with air and the
-real build region is defined by a void filter instead. abstract goes as far as giving both "owners" the
+real build zone is defined by a void filter instead. abstract goes as far as giving both "owners" the
 *identical* region — proof the ownership is vestigial. The swap target is not always air (water lanes, a wool
 disco floor), so the mechanism is **a timed block-swap**, of which "erase at `0s`" is merely the common case.
 
@@ -638,11 +638,11 @@ none of its declared material), so it catches real breakage.
 contains mostly air — a 3×3×3 region holding a 1×3×1 pillar is correct and common. Anything stricter would
 reject most of the corpus.
 
-**A goal over the void has to stand on marked columns or in a build region (`EZ3`, `EZ4`).** Under a void rule the column decides:
+**A goal over the void has to stand on marked columns or in a build zone (`EZ3`, `EZ4`).** Under a void rule the column decides:
 over a column with nothing at y=0 the break side lets only vegetation through, so obsidian cannot be broken, and
 the place side refuses the lava a breached core lets out, so it cannot leak. The read asks each goal's own
 material and each core's lava against the map's rules, as PGM does (`filter-region-wiring.md`, *How PGM decides
-one block change*); the fix is block 36 at y=0 under the goal or a build region over it. `EZ3`, *Unbreakable goal*, refuses
+one block change*); the fix is block 36 at y=0 under the goal or a build zone over it. `EZ3`, *Unbreakable goal*, refuses
 the export where no column of a core may be broken, or fewer of a monument than its completion asks, since the match
 cannot be finished. Where only some columns refuse, it complains. A seal standing on ground is broken as any block of
 the ground is, so it is not named.
@@ -666,9 +666,9 @@ still be wrong, and why the check needs the same footprint the stamper builds (`
 the plan layer and the stamper for exactly that reason).
 
 The export-time gate judges every goal over the ground the rasterizer actually produced, an absolutely placed
-goal included, and refuses a void placement outside every build region.
+goal included, and refuses a void placement outside every build zone.
 
-*Over void outside every build region* (`EZ3`). The build slice closes the void outside the build areas, and everywhere where none is
+*Over void outside every build zone* (`EZ3`). The build slice closes the void outside the build areas, and everywhere where none is
 stated, so blocks hanging off the land cannot be broken and the goal can never be completed. A one-block pillar at
 the very edge of an island is fine; the 4×4 cube centred on the same block is not. Inside a build area the rule is not
 applied, so a goal may stand over the void there.

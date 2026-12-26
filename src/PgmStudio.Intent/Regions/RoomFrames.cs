@@ -371,7 +371,7 @@ public static class RoomFrames
         if (cut.Count == 0 && !spawn)
         {
             findings.Add(new Finding(RoomFrameRules.RoomUnreachable,
-                "has no seam with another piece or a build region"));
+                "has no seam with another piece or a build zone"));
             raised = findings;
             return null;
         }

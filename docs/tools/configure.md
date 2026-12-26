@@ -249,12 +249,12 @@ orbits them onto the other teams as read-only copies that are listed so the unio
 `protection` stores each as a ring of its corners, `{ "points": [[x, z], …] }`, the way build areas, holes and zones are
 stored; a ring that is no rectangle is listed by the rectangle round it and kept until that rectangle is resized.
 
-### Build — Build ceiling · Build regions
+### Build — Build ceiling · Build zones
 
 **Build ceiling** is the world y above which nothing may be placed, set on a side-view of the terrain or typed,
 and left empty a map with its own world has none, while a drawn map takes twenty blocks over its mean ground.
 On a drawn map a stated ceiling under 20 or over 30 blocks above the mean ground raises the complaint `ceiling near ground`.
-**Build regions** draws the over-void bridges as `areas` and the no-build cutouts as `holes` with the
+**Build zones** draws the over-void bridges as `areas` and the no-build cutouts as `holes` with the
 rectangle tool. The islands' own terrain needs no rectangle — it is buildable through the void filter — so
 what is drawn here is the crossing: the places a player may bridge a gap. The generator unions the areas,
 subtracts the holes as a complement, and wires the void enforcement over the result (`not-build-area`,
@@ -296,7 +296,7 @@ a break rule could let anyone take, so outside every build zone it is `sealed` r
 **A goal's own block is asked, not the column's.** `EZ3` names a core or a monument whose material the block
 rule refuses to break in one of its columns, and `EZ4` a core whose lava no column under or beside it lets in —
 a floating goal over columns with nothing at y=0, under a void rule, is both. The fix is the columns marked at
-y=0 or a build region over them. A goal that cannot be completed that way refuses the export. How PGM reaches the answer is `../pgm/filter-region-wiring.md`.
+y=0 or a build zone over them. A goal that cannot be completed that way refuses the export. How PGM reaches the answer is `../pgm/filter-region-wiring.md`.
 
 **A coast has to reach the build zone beside it.** On a drawn map the criterion *no void slit* says where one does not;
 a map read from a world is not asked. The region of a wool's room counts there as a zone does, so land that stops short of
@@ -320,7 +320,7 @@ as the shorter of the run and the patch's thickness across it, so a one-row patc
 wide. The fix is a build zone over the gap, extended or added to overlap the island, or land that meets the
 zone's edge.
 
-**The mid build region has to close the front the two teams' coasts offer.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
+**The mid build zone has to close the front the two teams' coasts offer.** A straight coast facing another across the void reads as a place to build, so a player who finds no zone
 there falls. `ZoneFront` reads the zone grid in rows running across the line between the teams, whose sides are
 where their spawns, the wools they defend and the goals they own stand. Where the teams lie diagonally apart, the
 grid is sampled on a lattice turned to their line, one block a step, so the rows still run across it and the axis

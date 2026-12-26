@@ -172,10 +172,10 @@ emptier. It is also why destroy maps have room for scenery that capture maps do 
 
 **[author]** A destroyable and a core may stand almost anywhere ground exists — a field, a plateau, a
 frontline. Neither needs a room, a dead-end lane or a protection region; both are stamped directly into the
-world. The three places they may not stand are void outside every build region, a spawn and a wool room, which is `EZ3` and
+world. The three places they may not stand are void outside every build zone, a spawn and a wool room, which is `EZ3` and
 `OB30` and is enforced (`docs/pgm/destroyables-and-cores.md` §8).
 
-**[author]** Over void inside a build region, a goal is held by land on at least two sides, two sides at a corner
+**[author]** Over void inside a build zone, a goal is held by land on at least two sides, two sides at a corner
 included. The gap to that land is 1 to 5 blocks. Its height is judged against that land: level with it reads as
 buried, and more than 6 blocks over it is too high.
 
@@ -247,8 +247,8 @@ something else.
 the endgame should change shape rather than the opening. `docs/pgm/water-lanes.md` owns the mechanism.
 
 **[author]** Whether a hole can be **crossed** is a separate decision from cutting it, and it is made in the
-intent rather than in the geometry. A void gap with no build region over it is permanent: nobody bridges it,
-and the approach it forces is around. The same gap with a build region covering it is crossable from the first
+intent rather than in the geometry. A void gap with no build zone over it is permanent: nobody bridges it,
+and the approach it forces is around. The same gap with a build zone covering it is crossable from the first
 minute, at the price of the time and material a bridge costs and the visibility of building one. Both are
 legitimate and they play differently, so a channel cut without deciding which it is has had half of it decided
 by accident.
@@ -257,7 +257,7 @@ by accident.
 
 **[author]** Scenery is placed last in the pipeline and decided first in the design, and reversing those is
 what makes a board read as cluttered rather than as furnished. Placing props wherever the ground will take one
-produces trees and buildings standing in the routes, so reaching a build region means walking round a house
+produces trees and buildings standing in the routes, so reaching a build zone means walking round a house
 and then round a tree, neither of which anybody put there.
 
 The order that works states the **movement** first: where a player walks from spawn to goal, where the

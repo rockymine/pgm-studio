@@ -140,7 +140,7 @@ public sealed record SketchStructuralRow(
         PieceKinds.Destroyable => "Monument",
         PieceKinds.Core => "Core",
         PieceKinds.ControlPoint => "Control point",
-        PieceKinds.BuildArea => "Build region",
+        PieceKinds.BuildArea => "Build zone",
         PieceKinds.WaterLane => "Water lane",
         PieceKinds.IronCube => "Iron cube",
         PieceKinds.Wall => "Wall",

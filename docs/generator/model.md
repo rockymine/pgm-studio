@@ -89,7 +89,7 @@ a crash (§7). **Realize** compiles the accepted plan and exports it.
 One step in the model is absent from the loop. **Fragment** — converting land into build zones for
 isolation cuts and stepping stones, conserving footprint while spending land — is how the two
 currencies are meant to trade against each other (§2). It is not in the shipped composer: today the
-only build region on a generated map is the mid band.
+only build zone on a generated map is the mid band.
 
 ### 1.1 Realize — the compile chain
 
@@ -1289,7 +1289,7 @@ Contact off the raw rectangles reads as one of five kinds:
 | `Narrow` | a shorter seam — still walkable, a staircase or ledge |
 | `Corner` | a bare point touch — **never connects** |
 | `Overlap` | area overlap — a same-surface overlap merges |
-| `None` | disjoint — a gap a build region must span |
+| `None` | disjoint — a gap a build zone must span |
 
 `Land` and `Narrow` are the **land interfaces**, the two that connect, and taking the union over every
 one of them splits the board into **islands**. A piece with no land interface at all is isolated,
@@ -1298,22 +1298,22 @@ one island rather than two, so connectivity is decided separately from whether a
 to fight through, which is judged later on the assembled footprint.
 
 Above the raw kinds sits a coarser reading the plan itself uses: two pieces are either **land**, having
-merged, or separated by a **gap** a build region spans, which carries a span distance. An elevation
+merged, or separated by a **gap** a build zone spans, which carries a span distance. An elevation
 transition — a step, a ramp or a cliff — rides on either.
 
 An island on its own is just a shape. What gives it meaning is what stands on it, so each is tagged by
 its **anchor**, in a fixed order of precedence: an island holding a spawn is a **team** island; one
 holding a wool but no spawn is an **goal** island, the isolated-wool case; one holding neither but
-touching a build region is **neutral**, a stepping stone in the crossing; and one holding neither and
+touching a build zone is **neutral**, a stepping stone in the crossing; and one holding neither and
 touching nothing is **decorative**, excluded from play analysis entirely.
 
 A stone splits once more, by who reaches it. `StoneReach.OneTeam` is a stone where every build zone touching it
 touches that team alone, on the way from its spawn to its wool: it belongs to that team's own route.
 `StoneReach.Shared` is a stone anyone can reach. The distinction is read off the geometry and nobody states it.
 
-### 6.2 Build regions, and what they link
+### 6.2 Build zones, and what they link
 
-A build region is where a player may place blocks, and its meaning comes from **what it joins**. Once the
+A build zone is where a player may place blocks, and its meaning comes from **what it joins**. Once the
 islands and what stands on them are known, each connected zone is one of three (`ZoneJoin`):
 
 | Joins | Is |

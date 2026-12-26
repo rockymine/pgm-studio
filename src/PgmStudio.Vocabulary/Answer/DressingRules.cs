@@ -30,7 +30,7 @@ public static class DressingRules
     public const string RouteCrossed = "DR-CROSS";
 
     /// <summary>An end of a road lays less than half its width beside a goal, spawn, building, cave mouth, other
-    /// road, door part of a stated recipe or edge of the ground beside a build region.</summary>
+    /// road, door part of a stated recipe or edge of the ground beside a build zone.</summary>
     /// <remarks>Change the <c>points</c> of the road in <c>dressing.props</c> until half its width touches what the
     /// message names, or another goal, spawn, building, cave mouth, road or edge of the ground, at each end.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.Feature, RuleConcern.Objective, RuleConcern.Spawn)]

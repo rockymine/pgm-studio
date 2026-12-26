@@ -49,7 +49,7 @@ public static class PathCriteria
 
     /// <summary>A road ends where a player goes.</summary>
     public static readonly Criterion RoadEndsAtPlace = Criterion.Complaint("road ends at place", CriteriaGroups.Ground,
-        "A road meets a goal, a house, the ground of a room without a building, the door of a stated recipe, a cave mouth, another road or the void in a build region at both ends, with at least half its width.",
+        "A road meets a goal, a house, the ground of a room without a building, the door of a stated recipe, a cave mouth, another road or the void in a build zone at both ends, with at least half its width.",
         Subject.Each(PieceKinds.Stroke), new MeasureAsked(MeasureName.Distance, MeasureWay.FlatLine, MeasureValue.Greatest, MeasuredPlaces.Line),
         Limit.Most(nameof(ShortOfPlace), ShortOfPlace, MeasureUnit.Blocks)) with
     {

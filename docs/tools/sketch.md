@@ -1670,7 +1670,7 @@ opening the place reads what was new in it. The places are drawn in this step an
 a click here picks a place and nothing under it.
 
 **Layout's dock has three families.** *Pieces* places a *Spawn room* or a *Wool room*, *Zones* a
-*Build region* or a *Water lane* — each dragged out as a rectangle, the size it is drawn at — and *Markers* puts down
+*Build zone* or a *Water lane* — each dragged out as a rectangle, the size it is drawn at — and *Markers* puts down
 an *Iron cube*, a *Monument*, a *Core*, a *Control point* or a *Defence chest* with a click, centred on the block
 clicked, or drags out a wall along the line from the block the drag starts at to the one it ends at, two blocks
 thick at whatever angle that runs, which bends once corners are added to it (below). A chest placed beside a wall fronts away from it, and its rail turns it a quarter at a time. A
@@ -3376,7 +3376,7 @@ Each request below is posted by a test and served as its route's example in the 
 ## Limits
 
 Sketch draws the ground and everything on it, and it does not know what any of it is *for*. It has no teams,
-no spawns, no goals, no build regions and no protection: a map begun here reaches Configure with geometry
+no spawns, no goals, no build zones and no protection: a map begun here reaches Configure with geometry
 and nothing else, and a map that came from a plan carries the plan's intent unchanged through this tool.
 
 **An enclosure is stated over the API.** The canvas draws an enclosing shape's outline as the ground it is and

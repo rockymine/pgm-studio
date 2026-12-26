@@ -41,7 +41,7 @@ public partial class SketchTool
 
     private static readonly DockItem[] ZoneItems =
     [
-        new(PieceKinds.BuildArea, "Build region", SwatchClass: "canvas-dock-swatch--build"),
+        new(PieceKinds.BuildArea, "Build zone", SwatchClass: "canvas-dock-swatch--build"),
         new(PieceKinds.WaterLane, "Water lane", SwatchClass: "canvas-dock-swatch--water-lane"),
     ];
 

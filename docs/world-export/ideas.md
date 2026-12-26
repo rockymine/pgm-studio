@@ -30,7 +30,7 @@ why a prefix is retired without renaming the entries already carrying it. Every 
   own ground. Open: a **density cap per region kind** — a lane takes far less than a
   backfield — so restraint is a control rather than an afterthought; a corridor-width guard for the props that are
   not buildings, so no tree or boulder narrows a corridor below its minimum; and no gameplay-affecting prop inside
-  a build region. The terrain half of the same question is a ruling, not a measurement, and takes the shape of a
+  a build zone. The terrain half of the same question is a ruling, not a measurement, and takes the shape of a
   named rule on one measure rather than a single score: `slopes` and `walk` read the step tiers a threshold
   would be set against, and the measure not yet taken is the **detour factor between key places** — it
   reads ≈1 only on ground that is genuinely flat, and the walk prices a climb.

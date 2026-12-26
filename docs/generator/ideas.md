@@ -298,28 +298,28 @@ layout as the board that shows the over-warning is gone. They build on
   is always better, so a complaint prefers it. Read the thresholds from `Step.MaxWalk`/`Step.OneBlockClimb`
   rather than literals. `docs/generator/`.
 
-- **G301 — `CT12` measures a strait no build region spans.** `IslandGaps`
-  pairs two landmasses only where one build region touches both, so two team sides
-  whose build regions each stop short of the gap are no pair and the strait goes unmeasured — a 2-block gap on a
+- **G301 — `CT12` measures a strait no build zone spans.** `IslandGaps`
+  pairs two landmasses only where one build zone touches both, so two team sides
+  whose build zones each stop short of the gap are no pair and the strait goes unmeasured — a 2-block gap on a
   rot_180 board raised no `CT12` (only the walk refused it). Pair the two team sides of a two-team wool board whatever the
-  build regions do. Lands with `G285`'s one measure if that comes
+  build zones do. Lands with `G285`'s one measure if that comes
   first. `docs/generator/rules-history.md`.
 
 - **G287 — A corridor is its size band's width.** `G2` is two numbers today: the size band's text, 10 blocks in
   the sketch check (`LayoutCriteria.CorridorWidth`). It is the composer's band width, a
-  multiple of 4: 8, 12, 16, 20, for generated wool layouts. What `G2` asks of a build region is open too: `CorridorWidth`
+  multiple of 4: 8, 12, 16, 20, for generated wool layouts. What `G2` asks of a build zone is open too: `CorridorWidth`
   measures every entry in `zones` on its shorter side, while a region is cut against the front lines it lies
   between, so widening one moves it off them, and a mid region too thin says the front lines are too short
   (author). `MD7` already holds the mid region's width along the front lines per band, so settle which question
   `G2` asks of a region before it carries an edit. Read it beside *no void slit* (`Criteria/Zones/BuildZoneCriteria.cs`),
-  which asks the same relation of the built ground: a coast pulled back from its build region leaving void under
+  which asks the same relation of the built ground: a coast pulled back from its build zone leaving void under
   10 blocks. `docs/generator/`.
 
 - **G288 — A front line's width is its front edge.** `FR6` and `FR9` both count blocks, off different
   structures. The width is the edge that faces the enemy into the build zone, not every edge touching it: a 2 by
   20 piece poking into the zone is not a 42-block front. `docs/generator/`.
 
-- **G292 — A plan states a zone of rules.** A plan's `BoardZone` states build regions and water lanes; a third
+- **G292 — A plan states a zone of rules.** A plan's `BoardZone` states build zones and water lanes; a third
   kind, with `ZoneIntent`'s rules (`enter`, `place`, `break`, `harm`, `kit`), would compile into
   `MapIntent.Zones`, which a map's intent already states directly (`docs/pgm/zones.md` §3) — so this is the
   generator's compile carrying one. Blocked on the layout law: `BZ5` forbids every zone touching

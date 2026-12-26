@@ -45,7 +45,7 @@ set of rectangles, not a path**. Every corpus instance is a union of cuboids spa
 shapes vary (vesuvius unions an elongated `right` and `left` straight, newgen_classic four compact
 ~7×8 patches one per team) and a corner lane is expressed the same way, as more rectangles.
 
-The same `y=0` rule is why a stained-glass slab at the world floor reads as a build region, and why
+The same `y=0` rule is why a stained-glass slab at the world floor reads as a build zone, and why
 `wasBlock36` exists at all — the invisible marker declares "buildable" without placing a visible
 block.
 

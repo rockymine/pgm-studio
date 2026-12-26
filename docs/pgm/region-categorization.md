@@ -162,9 +162,9 @@ e.g. `spawns` would be tagged build merely because it carries an iron-only rule.
 
 ---
 
-## 5. Build regions: static and time-gated
+## 5. Build zones: static and time-gated
 
-Build regions are derived from **rule structure**, not naming (`build` is <2% of regions by
+Build zones are derived from **rule structure**, not naming (`build` is <2% of regions by
 name alone). PGM grants buildability to columns with a block at Y=0; authors carve buildable
 space out of the void and enforce the boundary with a filter.
 
@@ -189,9 +189,9 @@ The goal exclusion matters because the complement subtracts *every* editable reg
 rooms and spawns included — so name-recognisable goals are dropped from the build subtree
 (they take their own category). This auto-captures `build-area`, `lanes`, `bridges`, and island
 footprints without enumerating their names. (Intended subtypes — island-like → `footprint`;
-bridge/lane/gap → `traversal` — are **not yet emitted**; build regions carry `subtype = null`.)
+bridge/lane/gap → `traversal` — are **not yet emitted**; build zones carry `subtype = null`.)
 
-**Time-gated (dynamic).** A build region whose `block` rule is gated by an `after`/`time`/
+**Time-gated (dynamic).** A build zone whose `block` rule is gated by an `after`/`time`/
 `pulse` filter opens mid-match (anti-stalemate). Category is still `build`; add the
 **`time_gated`** role with the duration. Examples: `add-water-lane` (30s), `golden_drought_vi`
 `60m/80m/100m/120m`, `mame_…` `after-30m/60m/90m`.
@@ -213,7 +213,7 @@ region") **is** the build area, and its children are build. Vertex's global rule
 > where the void filter applies.)
 
 **Pure-geometry (Approach B).** A non-buildable region with `block-place=never` and no void
-filter is a `rule_container` (lockdown target), not a build region.
+filter is a `rule_container` (lockdown target), not a build zone.
 
 Caveat: a `lane` with **no** void parent and **no** rule (e.g. `ad_astra`'s `water-lanes`) is
 *not* build — it's likely a movement mechanic. The structural rule correctly excludes it;
@@ -316,7 +316,7 @@ Result: 34/35 named regions categorized; only `blocks-filter-region` is genuinel
 
 `water-lanes` and children → `category = build` (subtype `null` — `traversal` is not yet emitted),
 `roles = [time_gated=30s, block=water-lane-building]`. The full wiring round-trips; the model
-surfaces *that it is a build region* and *that it opens after 30s*.
+surfaces *that it is a build zone* and *that it opens after 30s*.
 
 ---
 
@@ -326,7 +326,7 @@ surfaces *that it is a build region* and *that it opens after 30s*.
   set of regions stay neutral-protected.
 - `mechanic` is a single bucket with **no `subtype` emitted yet** (kit/shop/renewable are
   low-prevalence; planned as free-text, not a rigid enum).
-- Build `subtype` (`footprint` vs `traversal`) is **not emitted yet** — build regions carry
+- Build `subtype` (`footprint` vs `traversal`) is **not emitted yet** — build zones carry
   `subtype = null`. When added it will be best-effort from geometry/naming.
 
 Verification is by synthetic-fixture unit tests in `tests/PgmStudio.Pgm.Tests/RegionCategorizerTests.cs`

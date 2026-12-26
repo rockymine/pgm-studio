@@ -8,7 +8,7 @@ namespace PgmStudio.Vocabulary;
 public static class ExportRules
 {
     /// <summary>A waypoint has no route to the rest of the waypoints.</summary>
-    /// <remarks>Either add a build region to <c>zones</c> between the waypoint and the rest, or move the
+    /// <remarks>Either add a build zone to <c>zones</c> between the waypoint and the rest, or move the
     /// waypoint the finding names onto ground the other waypoints reach.</remarks>
     [Rule(RuleCategory.Unplayable, RuleConcern.World, RuleConcern.Terrain, Stops = RuleStop.Finish,
         Name = "map not traversable", Group = CriteriaGroups.Goals,

@@ -34,12 +34,12 @@ drawn with because no specific one existed:
 | `eye` | the Review phase, the observer piece, show and hide, the View only tag |
 | `flag` | a control point, a flag and the Flags phase, imported wool monuments |
 | `dot` | a spawn, an observer spawn, a wool spawn, a wool monument, a flag post, the point tool, a point region |
-| `rectangle-horizontal` | the rectangle tool, a place box, a rectangle region, a wool room, spawn protection, a build region, a house wing |
+| `rectangle-horizontal` | the rectangle tool, a place box, a rectangle region, a wool room, spawn protection, a build zone, a house wing |
 | `goal` · `gem` · `pickaxe` · `brick-wall` | Wools and Score · monument and ore · iron cube and the Build phase · a wall piece and Storeys |
 
 **A thing drawn two ways reads as two things.** A wool is drawn six ways (`goal`, `dot`, `square`, `palette`,
 `crosshair`, `sparkles`) and a seventh, `◆`, on the world canvas; a spawn three (`dot`, `crosshair`, `★`); a wool
-monument four (`dot`, `flag`, `link`, `⊕`); a build region four (`rectangle-horizontal`, `hammer`, `pickaxe`,
+monument four (`dot`, `flag`, `link`, `⊕`); a build zone four (`rectangle-horizontal`, `hammer`, `pickaxe`,
 `square-dashed`); a house is `home` in one table and `house` in another, two Lucide names for one glyph; a point
 pressed on the canvas is `pin` in Places, `crosshair` in Notes and `dot` in Configure.
 
@@ -53,7 +53,7 @@ group, the paint rule, the theme's parts and the glyphs the world canvas draws a
 **The order is collisions first.** The first priority is every thing in the two tables above, each given one glyph
 of its own: `terrain-land` for the island, which exists and is unused; a group, an override and a paint rule; a
 glyph each for wool, wool spawn, wool monument, spawn, observer, score box, control point, flag post, monument,
-iron cube, build region, water lane, spawn room, wool room, protection, approach wall and chest; and boulder,
+iron cube, build zone, water lane, spawn room, wool room, protection, approach wall and chest; and boulder,
 theme, pattern, tree, house, stroke, roof, storey, biome, porch and doorway for the library. The second is the
 things whose Lucide picture works but is generic: core and casing, team, fluid and flora, course, window, the
 map.xml regions and filters, symmetry. The third is the things with no icon yet that a reader meets on the canvas

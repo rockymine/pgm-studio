@@ -193,7 +193,7 @@ public sealed class ThemeGetEndpoint(ThemeStore store) : EndpointWithoutRequest<
     {
         var id = Route<long>("id");
         var row = await store.GetThemeAsync(id, ct);
-        if (row is null) { await Refusals.NotFoundAsync(HttpContext, "palette", ct); return; }
+        if (row is null) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
         await Send.OkAsync(ThemeLibraryMapping.ToDetail(row, await store.GetBucketsAsync(id, ct)), ct);
     }
 }
@@ -248,7 +248,7 @@ public sealed class ThemeUpdateEndpoint(ThemeStore store) : Endpoint<ThemeSaveRe
         if (await Refusals.StopAsync(HttpContext, 400, "invalid theme", LibraryGate.Buckets(req.Buckets), ct)) return;
         var updated = await store.UpdateThemeAsync(
             id, ThemeCreateEndpoint.ThemeRowOf(req), ThemeCreateEndpoint.BucketRowsOf(req), ct);
-        if (!updated) { await Refusals.NotFoundAsync(HttpContext, "palette", ct); return; }
+        if (!updated) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
         await Send.OkAsync(new ThemeDetail(id, req.Name, req.BedrockRelative, req.BedrockValue,
             RimEdgeModes.Canonical(req.RimEdges), req.WallOnTerrainFaces, req.Buckets), ct);
     }
@@ -293,7 +293,7 @@ public sealed class ThemeJsonEndpoint(ThemeLibrary library) : EndpointWithoutReq
     public override async Task HandleAsync(CancellationToken ct)
     {
         var json = await library.ComposeJsonAsync(Route<long>("id"), ct);
-        if (json is null) { await Refusals.NotFoundAsync(HttpContext, "palette", ct); return; }
+        if (json is null) { await Refusals.NotFoundAsync(HttpContext, "theme", ct); return; }
         await Send.OkAsync(new ThemeJsonDto(json), ct);
     }
 }

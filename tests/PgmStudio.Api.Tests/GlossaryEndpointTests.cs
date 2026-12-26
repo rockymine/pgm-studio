@@ -33,10 +33,10 @@ public sealed class GlossaryEndpointTests
     [Test]
     public async Task Another_name_answers_its_term()
     {
-        var row = (await GlossaryAsync("?term=build%20zone")).Single();
+        var row = (await GlossaryAsync("?term=build%20region")).Single();
 
-        await Assert.That(row.Term).IsEqualTo("build region");
-        await Assert.That(row.AlsoCalled.Select(other => other.Name)).Contains("build zone");
+        await Assert.That(row.Term).IsEqualTo("build zone");
+        await Assert.That(row.AlsoCalled.Select(other => other.Name)).Contains("build region");
     }
 
     /// <summary>A name marked as a field is one the API's schema holds, so a removed field leaves its mark

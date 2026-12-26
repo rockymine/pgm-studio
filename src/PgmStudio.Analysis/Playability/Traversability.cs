@@ -107,7 +107,7 @@ public static class Traversability
         }
 
         var message = isolated.Any(p => p.For is not null)
-                ? $"{Wording.Count(isolated.Count, "objective")} cannot be walked to by a team over the ground its enter "
+                ? $"{Wording.Count(isolated.Count, "goal")} cannot be walked to by a team over the ground its enter "
                   + "rule leaves it"
                 : comps.Count == 0
                     ? "no spawn or goal stands on walkable ground"

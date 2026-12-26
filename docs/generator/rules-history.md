@@ -361,7 +361,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
   axis already plays that part. What the author shapes as "the middle" is the **interface between
   the two team territories**, and that interface always connects through bridge zones. Its
   physical forms, author-labeled across the corpus:
-  - **Clean** — one connected build region holding **0..n mid islands** (`isolated-spawn` 0 —
+  - **Clean** — one connected build zone holding **0..n mid islands** (`isolated-spawn` 0 —
     team islands only; `base-2island`/`base-2wool` 2; `base-4team` 4; `rotate-wide-frontline` 7;
     `mirror-big-board`, `odd-facing-three-wool`, and `mirror-tiny-map-cliff` too — the tiny one
     with a single **axis-spanning mid island** carrying its Δ6 cliff). Several authored zones may
@@ -376,7 +376,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
     parallel zones would leave passing the enemy spawn as the only lane-switch point, where its
     clean mid lets players bridge from any interface to any other. **Form choice controls
     rotation options.**
-  - **Hash `#`** — the build region is **fractured** (or holed at the centre) and the mid islands
+  - **Hash `#`** — the build zone is **fractured** (or holed at the centre) and the mid islands
     **interconnect**: every route is directed through them; there is no big region to move freely
     in. `four-team-towers-big` (the archetype: centre hole + four grid-aligned islands),
     `four-team-wool-two-sided`, `isolated-spawn-approaches` (hash with parallel traits: three
@@ -435,7 +435,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
   **authored land holes** (`[]` pockets in the terrain itself — the parallel-mid trace ×2,
   `rotate-wide-frontline` ×4, `four-team-wool-two-sided`, `mirror-big-board`); **land+zone
   enclosure** (the pocket closes only when build zones count — `odd-facing-three-wool`,
-  `four-team-towers-big`, `mirror-big-board`); **zone-touch enclosure** (mid build regions touching
+  `four-team-towers-big`, `mirror-big-board`); **zone-touch enclosure** (mid build zones touching
   team terrain seal the pocket — both `isolated-spawn` seeds). Not mandatory ("not every map has to
   have one, but most do" — author) but measured universal at closure level: the composer treats
   **≥1 closure hole per team side as the default** and holelessness as a sampled exception; a lint
@@ -491,7 +491,7 @@ mid and the team sides fragment **differently**: the mid is *carved*, the team s
   axis are one physical island, not a clearance breach; only **interior overlap** (a stone off *both*
   axes under rot_90) stays forbidden.
 - **CT12 [author]** **The CTW strait is 15–40 blocks.** On a two-team wool board, the **direct
-  crossing** between the two team islands — a build region carrying the pair with no third landmass
+  crossing** between the two team islands — a build zone carrying the pair with no third landmass
   in it — spans 15–40 blocks (the walk over the empty cells). Closer is two halves all but merged
   (the flush-fan fault produced literally one landmass); farther is a crossing nobody bridges.
   Chains over stepping stones are **not** straits — each hop is G5's — and a mid island between the
@@ -514,7 +514,7 @@ sketch `tools/seeds/build-interface-dos-and-donts.plan.json`. The sketch informs
 only** — its islands are scaffolding (its `piece-9` dead-end is disclaimed), and it is not part of
 the stat corpus.
 
-- **BZ6 [author]** **The mid build region never interfaces a wool piece — and never contains a
+- **BZ6 [author]** **The mid build zone never interfaces a wool piece — and never contains a
   wool position.** Otherwise players bridge freely through the mid straight into the point and
   there is no gameplay direction. A zone touching a wool room exists only as the *deliberate*
   WL8 two-approach variant (BZ5's wool note), never as mid-band spillover.
@@ -722,7 +722,7 @@ disagree with the one that runs.
   answers it and the compiler resolves it to a face per orbit image, a reflection swapping which face has the
   smaller coordinate. A full 27-slot half-stack loadout each: dark-oak + spruce planks and crafting tables to
   build with, end stone + a redstone block to reinforce, and two Efficiency II iron pickaxes.
-- **ST5 [author]** *Build-region outline*: the build region is marked in the world by an **unpowered
+- **ST5 [author]** *Build-region outline*: the build zone is marked in the world by an **unpowered
   redstone line at y=1**, one air block clear of the region — so two blocks out from its edge — and
   holding that same one-block clearance from terrain. Only the **void-facing** edges carry a line: an
   edge docked against terrain is already marked by the terrain, and terrain overhanging the region
@@ -830,7 +830,7 @@ between its two exits rather than at one of them.
    one central island (or a v-symmetric pair, the `ex-10` form). Abutting/coincident images at the axis
    are one island; only interior overlap stays a clearance breach. Shipped as the composer's centre
    crossing (G36), with the pair form biased shallow so two 10×10 squares are the common pair.
-7. **ST5 added (2026-07-31).** The build region is marked in the exported world, from the author's
+7. **ST5 added (2026-07-31).** The build zone is marked in the exported world, from the author's
    teaching seed `build-region-examples.plan.json` — five zones stating the offset, the void-facing
    edge test, the terrain clearance and the corner turn. New rule, no existing rule changed; ST1's
    entrance line is unaffected and stays powered, which is what distinguishes the two on sight.
@@ -1046,7 +1046,7 @@ re-validated against them.
 serves those (`docs/refusals.md`). Where one id here argues for several limits, each limit the code checks is
 its own constant: `CT4`'s one-team stones are `CT13`, `CT8`'s shared attack route `CT14`, `G8`'s ground off
 every route `LN5`, `WL2`'s band and its touch `WL13` and `WL14`, `WL9`'s ratio `WL15`, `WL10`'s balance,
-ratio, remoteness and floor `WL16` to `WL19`, `SP1`'s missing build region `SP11`, `ST8`'s standoff `ST11`,
+ratio, remoteness and floor `WL16` to `WL19`, `SP1`'s missing build zone `SP11`, `ST8`'s standoff `ST11`,
 and `MD7`'s length `MD8`. A rule that starts being raised gets a
 constant there; an amendment here that changes what a raised rule checks changes that constant's text in the
 same commit.

@@ -72,7 +72,7 @@ its centre (PGM `HalfspaceRegion`). 26 corpus map files use one, always as `inte
 room or a zone. The studio writes a slanted build area the same way.
 
 **The two halves of the wiring differ, and the asymmetry is the interesting part.** `block_place = not(void)`
-is a flat prohibition: you cannot build into the void, so gaps cannot be bridged outside a build region.
+is a flat prohibition: you cannot build into the void, so gaps cannot be bridged outside a build zone.
 `block_break` is *not* the mirror of it. Terrain and trees overhang the void, and a map that denied breaking
 there would leave an overhanging canopy permanently in the way — so the real filter allows a curated material
 set:

@@ -528,7 +528,7 @@ complaint names the fix: a smaller room, or the edge of the zone moved out.
 column of the structure there is at least its height of air before whatever stands below.
 It is asked of the finished world, so a tree, a house or a wall standing under a goal is seen. Too little air is a
 complaint of the criterion `goal raised as stated`. A goal the block rules keep from being broken, as over void outside every
-build region, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
+build zone, refuses the export (`EZ3`). The goal's own defence chest (§2c) stands in that
 air by design and is counted as part of it, and so are plants and snow layers. A vine, a sign or a ladder is not. A goal meant to rest lower switches its
 `floatCheck` off.
 
