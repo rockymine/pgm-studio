@@ -1,3 +1,4 @@
+using PgmStudio.Build.Reading;
 using PgmStudio.Geom;
 using PgmStudio.Intent;
 using PgmStudio.Build.Paint;
@@ -107,6 +108,10 @@ public sealed class HouseDesign
 
     /// <summary>The run of wall <paramref name="plan"/> has toward the front, nearest the middle of that side.</summary>
     public WallSegment? FrontWallOf(BuildingPlan plan) => plan.WallFacing(Front, HouseDoorways.TwiceMiddle(plan, Front) / 2);
+
+    /// <summary>The front of a placed house, from the door it states, its style or its walls.</summary>
+    public static Side FrontOf(HouseProp stated, BuildingPlan authored) =>
+        stated.Style.Porch?.Edge ?? stated.Front ?? stated.Style.Front ?? DefaultFront(authored.Bounds);
 
     /// <summary>The wall a house fronts on where nothing says: one of its longer sides.</summary>
     public static Side DefaultFront(ColumnRect walls) => walls.Depth <= walls.Width ? Side.North : Side.West;

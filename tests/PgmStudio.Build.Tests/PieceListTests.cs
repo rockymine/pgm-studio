@@ -173,7 +173,7 @@ public sealed class PieceListTests
     public async Task The_reader_lists_its_pieces_stage_by_stage()
     {
         var pieces = PieceReader.Read(Board(HalfTurn), Options(HalfTurn), Ground).Pieces;
-        var stages = pieces.Select(piece => Array.IndexOf(BuildStages.All, OperationTable.Of(piece).Stage)).ToList();
+        var stages = pieces.Select(piece => Array.IndexOf(BuildStages.All, OperationTable.StageOf(piece))).ToList();
         await Assert.That(stages.SequenceEqual(stages.Order())).IsTrue();
     }
 
@@ -313,7 +313,7 @@ public sealed class PieceListTests
     private static IEnumerable<TeamDef> Teams(params string[] ids) => ids.Select(id => new TeamDef { Id = id, Color = id });
 
     private static BuildOptions Options(Fold fold) => new(
-        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })], Rules = [new PaintRule(new SolidMaterial(13), [], "scree"), new PaintRule(new SolidMaterial(13), [], "road") { Label = PaintLabels.Path }] },
+        RoomShells.BuiltIn, MapPaint.Plain with { Images = [.. fold.Images(default)], Themes = [("snowy", TerrainTheme.Default with { Snow = new SnowFall() })], Rules = [new PaintRule(new SolidMaterial(13), [], "scree"), new PaintRule(new SolidMaterial(13), [], "road") { Label = PaintLabels.Path }, new PaintRule(new SolidMaterial(13), [], "moss") { Late = true }, new PaintRule(new SolidMaterial(13), [], "trail") { Late = true, Label = PaintLabels.Path }] },
         CarveReader.Of(new SketchLayout
         {
             Symmetry = fold,

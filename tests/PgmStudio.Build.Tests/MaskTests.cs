@@ -111,7 +111,7 @@ public sealed class MaskTests
     }
 
     private static MaskPosition In(VoxelWorld world, int x, int y, int z, IReadOnlyDictionary<Column, CourseSet>? cave = null) =>
-        new MaskPosition((x, z), (x, z), 30, Around: new MaskSurroundings(world, (atX, atZ) => (atX, atZ), PlacesOf: id => id == "adit" ? cave! : new Dictionary<Column, CourseSet>())).At(y);
+        new MaskPosition((x, z), (x, z), 30, Around: new MaskSurroundings(world, (atX, atZ) => (atX, atZ), PlacesOf: (id, _) => id == "adit" ? cave! : new Dictionary<Column, CourseSet>())).At(y);
 
     [Test]
     public async Task A_block_is_found_on_the_side_the_mask_names_and_no_further_than_it_says()

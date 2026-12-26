@@ -31,10 +31,15 @@ public static class PaintOperations
     public static void Rules(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var rules = ((PaintRules)pieces[0].Settings!).Rules;
-        var depth = rules.Max(rule => rule.Depth);
+        var depth = rules.Where(rule => rule.House is null).Select(rule => rule.Depth).DefaultIfEmpty(1).Max();
         var ground = RuledGround.Of(site, depth);
         foreach (var rule in rules)
         {
+            if (rule.House is { } house)
+            {
+                if (HousePaint.Lay(site, rule, house)) ground = RuledGround.Of(site, depth);
+                continue;
+            }
             var laid = ground.Laid(rule);
             if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
             foreach (var image in laid)

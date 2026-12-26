@@ -177,7 +177,7 @@ public partial class SketchModifierInspector
         if (ticked)
         {
             var mask = new JsonObject { ["kind"] = MaskKinds.Blocks, ["of"] = shapeId };
-            if (floor) mask["parts"] = new JsonArray(MaskParts.Floor);
+            if (floor) mask["parts"] = new JsonArray(StampParts.Floor);
             else mask["not"] = true;
             kept.Add(mask);
         }

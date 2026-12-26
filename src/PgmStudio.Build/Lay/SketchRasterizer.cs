@@ -183,8 +183,7 @@ public static class SketchRasterizer
                 var copies = sketch.Of(layer, enclosure);
                 all.Add(copies);
                 if (floorMoves is null) continue;
-                var images = sketch.Images(layer, enclosure.Id);
-                foreach (var (copy, image) in copies.Zip(images))
+                foreach (var (copy, image) in sketch.Carried(layer, enclosure))
                     floorMoves.AddRange(moved.Select(move => new FloorMove(move.Modifier, layer.Id!, image.ToMap(move.Cell), move.Before, move.After))
                         .Where(move => copy.Floor.ContainsKey(move.Cell)));
             }

@@ -74,7 +74,7 @@ public static class ModifierFields
         Mask("of", "id", SketchRules.NamesNothing, new StatedId(), mask => [mask.Mask.Of], layout => GroundShapes(layout).Select(shape => shape.Id), mustState: true),
         Mask("of", "id", SketchRules.NamesNothing, new StatedId("hall"), mask => mask.Mask.Parts is { Count: > 0 } ? [mask.Mask.Of] : [],
             layout => GroundShapes(layout).Where(shape => shape.Operation == ShapeOperations.Enclose).Select(shape => shape.Id)),
-        Mask("parts", "part", RequestRules.Unreadable, new TextThat("`floor`: a roof is no target, a hill on it alone would end at its edge as a cliff", part => part == MaskParts.Floor),
+        Mask("parts", "part", RequestRules.Unreadable, new TextThat("`floor`: a roof is no target, a hill on it alone would end at its edge as a cliff", part => part == StampParts.Floor),
             mask => mask.Mask.Parts?.Select(part => part ?? "null") ?? []),
         Mask("parts", "part", RequestRules.Unreadable, new TextThat("left out: water and carves shape no floor", _ => false),
             mask => Cutting.Contains(mask.Modifier.Op) ? mask.Mask.Parts ?? [] : []),

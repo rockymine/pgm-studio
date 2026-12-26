@@ -14,6 +14,12 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     /// <summary>Whether the rule states its ground, which it then paints where a shape states its own material too.</summary>
     public bool Outlined { get; init; }
 
+    /// <summary>The id of the house whose own blocks the rule paints, or null for a rule that paints the ground.</summary>
+    public string? House { get; init; }
+
+    /// <summary>Whether it is laid after the houses: it is, or comes after, a rule that names one.</summary>
+    public bool Late { get; init; }
+
     /// <summary>Whether it lays any course beside the block a mask looks for, and none counted from the top.</summary>
     public bool Beside => Masks.Any(mask => mask is BlockMask { Not: false, Side: not MaskSides.At }) && !Masks.Any(mask => mask is DepthMask);
 
@@ -61,4 +67,5 @@ public sealed record PaintedArea(Columns Ground, Shape? Line = null);
 
 /// <summary>The paint rules of a map, laid one after the other.</summary>
 /// <param name="Rules">The rules, a later one over an earlier one.</param>
-public sealed record PaintRules(IReadOnlyList<PaintRule> Rules);
+/// <param name="Stage">The stage they are laid in, a <see cref="BuildStages"/> word.</param>
+public sealed record PaintRules(IReadOnlyList<PaintRule> Rules, string Stage = BuildStages.Fluids);

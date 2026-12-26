@@ -38,9 +38,9 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
 /// <param name="SampleOf">The column whose noise a column shares.</param>
 /// <param name="Held">Whether a block stays as it is, or null for none.</param>
 /// <param name="Record">What each piece laid, or null where nobody owns a block.</param>
-/// <param name="PlacesOf">The blocks every piece of an id laid or cleared, or null.</param>
+/// <param name="PlacesOf">The blocks of an id, of the parts named or of all, or null.</param>
 public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null,
-    Func<string, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null);
+    Func<string, IReadOnlyList<string>?, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null);
 
 /// <summary>Says yes or no for a block position: whether anything is laid there.</summary>
 public abstract record Mask
@@ -107,7 +107,8 @@ public sealed record CellsMask(IReadOnlySet<Column> Cells) : Mask
 /// <param name="Side">Where the block stands, seen from the position.</param>
 /// <param name="Within">The farthest it stands, measured between middles.</param>
 /// <param name="Not">Whether the positions without such a block pass instead.</param>
-public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, string Side = MaskSides.At, double Within = 1, bool Not = false) : Mask
+/// <param name="Parts">The parts of <paramref name="Of"/> that count, or null for all of it.</param>
+public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string? Of = null, string Side = MaskSides.At, double Within = 1, bool Not = false, IReadOnlyList<string>? Parts = null) : Mask
 {
     /// <inheritdoc/>
     public override bool Holds(in MaskPosition position) => this switch
@@ -121,7 +122,7 @@ public sealed record BlockMask(IReadOnlyList<(int Id, int? Data)> Blocks, string
     public override Mask Read(MaskSurroundings around)
     {
         if (this is { Of: null, Side: MaskSides.At } or { Of: null, Side: MaskSides.Below, Within: 1 }) return this;
-        var places = Of is { } id ? around.PlacesOf?.Invoke(id) ?? new Dictionary<Column, CourseSet>() : null;
+        var places = Of is { } id ? around.PlacesOf?.Invoke(id, Parts) ?? new Dictionary<Column, CourseSet>() : null;
         bool Found(BlockRead block) => (places is null || places.TryGetValue((block.At.X, block.At.Z), out var courses) && courses.Contains(block.At.Y))
             && (Blocks.Count == 0 && Of is not null || IsWanted(block.Id, block.Data));
         return new Looked(this, Found, places, []);

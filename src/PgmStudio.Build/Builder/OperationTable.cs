@@ -65,6 +65,9 @@ public static class OperationTable
         new(PieceKinds.Biome, BuildStages.Populate, BuildOperations.Paint, typeof(BiomeField), PaintOperations.Biome),
     ];
 
+    /// <summary>The stage a piece is built in: the one its statement names, else its row's.</summary>
+    public static string StageOf(Piece piece) => piece.Settings is PaintRules rules ? rules.Stage : Of(piece).Stage;
+
     private static OperationRow OfGround(string word) => new(word, BuildStages.Ground, word switch
     {
         PieceKinds.Modifier => BuildOperations.Change,

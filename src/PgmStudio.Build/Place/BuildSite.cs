@@ -87,14 +87,21 @@ public sealed class BuildSite
     /// <summary>What the masks of a piece look at here.</summary>
     public MaskSurroundings Around => new(World, Map.Fold.Canonical, at => Protected.Contains(at.X, at.Z) || Held(at.X, at.Y, at.Z), Log, PlacesOf);
 
-    /// <summary>The blocks an id filled, dug or gave its material, on all images.</summary>
-    /// <param name="id">The id of a shape, a modifier or a fluid.</param>
-    public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id)
+    /// <summary>The blocks an id filled, dug or gave its material, on all images; of a house, the blocks it owns.</summary>
+    /// <param name="id">The id of a shape, a modifier, a fluid or a house.</param>
+    /// <param name="parts">The parts of a house or a hall that count, or null for all of it.</param>
+    public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null)
     {
         var places = new Dictionary<Column, CourseSet>();
+        if (Houses(id).ToList() is { Count: > 0 } houses)
+        {
+            foreach (var house in houses)
+                foreach (var (cell, courses) in OwnedBy(house.Id, parts)) places[cell] = places.GetValueOrDefault(cell).Union(courses);
+            return places;
+        }
         void Add(Column cell, CourseSet courses) => places[cell] = places.GetValueOrDefault(cell).Union(courses);
         foreach (var step in Log.Steps.Where(step => step.Piece.Unit == id && Array.IndexOf(Sought, step.Piece.Kind) >= 0))
-            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed))
+            foreach (var part in step.Laid.Concat(step.Removed).Where(part => part.Name != StampParts.Bed && (parts is null || parts.Contains(part.Name))))
                 foreach (var (cell, courses) in part.Columns) Add(cell, courses);
         foreach (var step in Log.Steps.Where(step => step.Piece.Kind == PieceKinds.Paint && step.Piece.Unit == TerrainThemeScope.MaterialName(id)))
             foreach (var (cell, courses) in step.Coloured.SelectMany(part => part.Columns)) Add(cell, courses);
@@ -102,6 +109,19 @@ public sealed class BuildSite
             foreach (var (cell, courses) in Log.PlacesOf(FluidOperations.StackWaterPiece, StampParts.Opened, StampParts.Fluid, StampParts.Fall))
                 if (stack.GetValueOrDefault(cell).Body == id) Add(cell, courses);
         return places;
+    }
+
+    /// <summary>The pieces of the house stated under <paramref name="id"/>, its copies included.</summary>
+    public IEnumerable<Piece> Houses(string id) => Map.Pieces.Where(piece => piece.Settings is HouseProp && piece.Id.Unit == id);
+
+    /// <summary>The blocks a house piece owns, of the parts named or of all of them.</summary>
+    public IReadOnlyDictionary<Column, CourseSet> OwnedBy(PieceId house, IReadOnlyList<string>? parts)
+    {
+        if (parts is null) return Log.BlocksOf(house);
+        var owned = new Dictionary<Column, CourseSet>();
+        foreach (var part in parts)
+            foreach (var (cell, courses) in Log.BlocksOf(house, $"{StampParts.House}/{part}")) owned[cell] = owned.GetValueOrDefault(cell).Union(courses);
+        return owned;
     }
 
     private static readonly string[] Sought = [PieceKinds.Shape, PieceKinds.Modifier, PieceKinds.Carve, PieceKinds.Fluid];
