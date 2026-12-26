@@ -98,7 +98,7 @@ public static class EnclosureReader
     public static List<Enclosure> Of(string layer, int baseY,
                                       IReadOnlyList<(SketchShape Shape, IReadOnlyDictionary<Column, int> Tops)> shapes,
                                       IReadOnlyList<(IReadOnlyCollection<Column> Cells, int Clearance)>? rooms = null,
-                                      IReadOnlyDictionary<string, int>? statedHigh = null)
+                                      IReadOnlyDictionary<SketchShape, int>? statedHigh = null)
     {
         var placed = new HashSet<int>();
         var enclosures = new List<Enclosure>();
@@ -143,7 +143,7 @@ public static class EnclosureReader
 
             static bool Lower(SketchShape shape) => shape.Clearance < EnclosureLimits.Clearance.Lowest;
             var shared = own.Where(member => !Lower(member.Shape)).ToList();
-            int OwnTop((SketchShape Shape, IReadOnlyDictionary<Column, int> Tops) member) => (statedHigh?[member.Shape.Id] ?? member.Tops.Values.Max()) + baseY;
+            int OwnTop((SketchShape Shape, IReadOnlyDictionary<Column, int> Tops) member) => (statedHigh?[member.Shape] ?? member.Tops.Values.Max()) + baseY;
             var roofY = shared.Count > 0
                 ? shared.Max(OwnTop) + shared.Max(member => member.Shape.Clearance ?? EnclosureLimits.Clearance.Lowest)
                 : own.Max(member => OwnTop(member) + member.Shape.Clearance!.Value);

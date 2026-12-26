@@ -757,7 +757,7 @@ the roof is laid under what it raised.
 
 **A modifier shapes the floor of a hall by a mask.** `masks` on the modifier holds
 `{"kind":"blocks","of":"<hall shape>","parts":["floor"]}`; it then moves that floor and no other ground. The 3 blocks
-inside each mouth keep their stated height, so nothing outside moves. The roof stays over the stated floor, so a raised
+inside each mouth and round a wool room keep their stated height, so nothing outside moves. The roof stays over the stated floor, so a raised
 lane loses headroom, and less than 3 blocks is `SK40`. A dip keeps one block of floor. A roof is no target.
 
 **The same list leaves ground out.** `of` a shape keeps the modifier to its columns and those of its images, and

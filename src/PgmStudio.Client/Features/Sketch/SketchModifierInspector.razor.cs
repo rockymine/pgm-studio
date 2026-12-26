@@ -80,7 +80,7 @@ public partial class SketchModifierInspector
     /// <summary>The shapes that are ground, which are the ones a modifier has columns of to leave out.</summary>
     private IReadOnlyList<SketchShapeRow> Leavable => [.. Shapes.Where(shape => shape.Operation != "subtract")];
 
-    private IReadOnlyList<SketchShapeRow> Halls => Op is ModifierOps.River or ModifierOps.Tunnel or ModifierOps.Chamber or ModifierOps.Shaft
+    private IReadOnlyList<SketchShapeRow> Halls => Op is ModifierOps.River or ModifierOps.Coast or ModifierOps.Tunnel or ModifierOps.Chamber or ModifierOps.Shaft
         ? [] : [.. Shapes.Where(shape => shape.Operation == ShapeOperations.Enclose)];
 
     protected override async Task OnAfterRenderAsync(bool firstRender) => await JS.InvokeVoidAsync("studio.icons");

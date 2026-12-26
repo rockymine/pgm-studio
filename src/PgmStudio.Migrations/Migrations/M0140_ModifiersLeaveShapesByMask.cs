@@ -14,10 +14,13 @@ public sealed class M0140_ModifiersLeaveShapesByMask : Migration
 
     internal static void Mask(JsonSpan root, JsonEdits edits)
     {
+        var drawn = root.Objects().SelectMany(holder => holder.Member("shapes")?.Value.Items ?? [])
+            .Select(shape => shape.Member("id")?.Value.Text).OfType<string>().ToHashSet(StringComparer.Ordinal);
         foreach (var modifier in Modifiers(root))
         {
             if (modifier.Member("mask")?.Value is not { IsObject: true } area || area.Member("leaves") is not { } leaves) continue;
-            var named = leaves.Value.Items.Select(item => item.Text).OfType<string>().ToList();
+            var named = leaves.Value.Items.Select(item => item.Text).OfType<string>()
+                .Where(id => drawn.Count == 0 || drawn.Contains(id)).ToList();
             edits.Remove(area, leaves);
             if (named.Count > 0)
                 edits.Insert(modifier.End - 1, $",\"masks\":[{string.Join(",", named.Select(id => $"{{\"kind\":\"blocks\",\"of\":{JsonSerializer.Serialize(id)},\"not\":true}}"))}]");

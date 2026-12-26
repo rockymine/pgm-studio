@@ -59,18 +59,24 @@ public static class ModifierFields
 
     private const string Listed = "modifiers[].masks[]";
 
-    private static readonly string[] Cutting = [ModifierOps.River, ModifierOps.Tunnel, ModifierOps.Chamber, ModifierOps.Shaft];
+    private static readonly string[] Cutting = [ModifierOps.River, ModifierOps.Coast, ModifierOps.Tunnel, ModifierOps.Chamber, ModifierOps.Shaft];
 
     /// <summary>The checked fields of the masks of a modifier, which names ground shapes and nothing else.</summary>
     internal static IReadOnlyList<FieldRow<SketchLayout>> Listings { get; } =
     [
+        new FieldRow<SketchLayout, string?>("layout", Listed, "mask", RequestRules.Unreadable, Severity.Refusal,
+            new TextThat("an object with a `kind` and an `of`", _ => false),
+            layout => (layout.Modifiers ?? []).SelectMany((modifier, at) => (modifier.Masks ?? [])
+                .Select((mask, index) => (mask, index)).Where(entry => entry.mask is null)
+                .Select(entry => new FieldPlace<string?>($"modifiers[{at}].masks[{entry.index}]", "null",
+                    $"a mask of modifier '{modifier.Id}'", [modifier.Id])))),
         Mask("kind", "kind", RequestRules.Unreadable, new WordOf([MaskKinds.Blocks]), mask => [mask.Mask.Kind], mustState: true),
         Mask("of", "id", SketchRules.NamesNothing, new StatedId(), mask => [mask.Mask.Of], layout => GroundShapes(layout).Select(shape => shape.Id), mustState: true),
         Mask("of", "id", SketchRules.NamesNothing, new StatedId("hall"), mask => mask.Mask.Parts is { Count: > 0 } ? [mask.Mask.Of] : [],
             layout => GroundShapes(layout).Where(shape => shape.Operation == ShapeOperations.Enclose).Select(shape => shape.Id)),
         Mask("parts", "part", RequestRules.Unreadable, new TextThat("`floor`: a roof is no target, a hill on it alone would end at its edge as a cliff", part => part == MaskParts.Floor),
-            mask => mask.Mask.Parts ?? []),
-        Mask("parts", "part", RequestRules.Unreadable, new TextThat("left out: a river, a tunnel, a chamber and a shaft shape no floor", _ => false),
+            mask => mask.Mask.Parts?.Select(part => part ?? "null") ?? []),
+        Mask("parts", "part", RequestRules.Unreadable, new TextThat("left out: water and carves shape no floor", _ => false),
             mask => Cutting.Contains(mask.Modifier.Op) ? mask.Mask.Parts ?? [] : []),
         Mask("", "field", RequestRules.Unreadable, new TextThat("left out: a modifier's mask reads `of`, `parts` and `not`", _ => false),
             mask => Others(mask.Mask)),

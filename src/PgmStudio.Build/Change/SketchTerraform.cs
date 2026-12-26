@@ -18,18 +18,18 @@ internal static class SketchTerraform
 
     /// <summary>The floors of halls as the modifiers that name them leave them, in list order.</summary>
     /// <param name="sketch">The layout.</param>
-    /// <param name="floors">Per shape id, its floor's tops as y.</param>
-    /// <param name="bottoms">Per shape id, the y its ground starts at.</param>
+    /// <param name="floors">Per hall shape, its id, tops as y and starting y.</param>
     /// <param name="held">The columns that keep their stated top.</param>
     /// <param name="changed">Takes each modifier's changed columns, in list order.</param>
+    /// <param name="raised">Takes each column a modifier raises, with its id.</param>
     public static Dictionary<Column, int> ShapeFloors(SketchImages sketch,
-        IReadOnlyList<(string Id, IReadOnlyDictionary<Column, int> Tops)> floors,
-        IReadOnlyDictionary<string, int> bottoms, IReadOnlySet<Column> held, List<int>? changed = null)
+        IReadOnlyList<(string Id, IReadOnlyDictionary<Column, int> Tops, int Bottom)> floors,
+        IReadOnlySet<Column> held, List<int>? changed = null, Action<Column, string>? raised = null)
     {
         var tops = new Dictionary<Column, int>();
         var bottom = new Dictionary<Column, int>();
-        foreach (var (id, cells) in floors)
-            foreach (var (cell, top) in cells) (tops[cell], bottom[cell]) = (top, bottoms[id]);
+        foreach (var (_, cells, from) in floors)
+            foreach (var (cell, top) in cells) (tops[cell], bottom[cell]) = (top, from);
         var steps = sketch.Modifiers.Select((modifier, at) => (At: at, Modifier: modifier, Grounds: ModifierGrounds.Of(modifier)))
             .Where(step => step.Grounds.OnFloors && step.Grounds.Floors.All(id => floors.Any(floor => floor.Id == id))).ToList();
         if (steps.Count == 0) return tops;
@@ -46,12 +46,15 @@ internal static class SketchTerraform
         {
             if (sketch.Run(step.Modifier) is not { } spec) continue;
             var left = columns.Select(cell => held.Contains(cell) || !step.Grounds.Passes(cell, cellsOf)
-                || !step.Grounds.Floors.All(id => floors.First(floor => floor.Id == id).Tops.ContainsKey(cell))).ToArray();
+                || !step.Grounds.Floors.All(id => floors.Any(floor => floor.Id == id && floor.Tops.ContainsKey(cell)))).ToArray();
             var previous = (double[])heights.Clone();
             Apply(spec, heights, xs, zs, surfaces, owners, step.At, left);
             for (var at = 0; at < heights.Length; at++)
                 heights[at] = double.IsFinite(heights[at]) ? Math.Max(bottom[columns[at]] + 1, heights[at]) : previous[at];
             if (changed is not null) changed[step.At] += Moved(previous, heights);
+            if (raised is null) continue;
+            for (var at = 0; at < heights.Length; at++)
+                if (Column.CourseNearest(heights[at]) > Column.CourseNearest(previous[at])) raised(columns[at], step.Modifier.Id);
         }
         for (var at = 0; at < columns.Length; at++) tops[columns[at]] = Column.CourseNearest(heights[at]);
         return tops;

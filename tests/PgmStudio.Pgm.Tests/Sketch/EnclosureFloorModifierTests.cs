@@ -119,4 +119,53 @@ public sealed class EnclosureFloorModifierTests
         await Assert.That(Hall(Board(dug)).Floor[(80, 60)]).IsEqualTo(Floor);
         await Assert.That(Hall(Board(dug)).Floor[(80, 66)]).IsEqualTo(Floor - 4);
     }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("\"id\": \"twin\",")]
+    public async Task Two_halls_without_ids_of_their_own_still_build(string id)
+    {
+        var second = $$"""{ {{id}} "type": "polygon", "operation": "enclose", "floor": 0, "height": 8, "clearance": 6, "vertices": [[100, 60], [110, 60], [110, 100], [100, 100]] },""";
+        var twice = Board("").Replace("\"id\": \"hall\",", id).Replace("\"shapes\": [", "\"shapes\": [" + second);
+
+        await Assert.That(SketchRasterizer.Enclosures(twice)).IsNotEmpty();
+    }
+
+    [Test]
+    public async Task A_floor_near_the_roof_is_named_with_the_modifier_that_raised_it()
+    {
+        var dip = Level(Floor - 3, OnFloor).Replace("\"lane\"", "\"dip\"");
+        var rise = Level(Floor + 5, OnFloor).Replace("\"min_z\": 70", "\"min_z\": 82").Replace("\"lane\"", "\"rise\"");
+
+        var near = SketchLayoutCheck.FloorsNearingRoofs(SketchLayout.Stated(Board($"{dip}, {rise}"))).Single();
+
+        await Assert.That((near.Modifier, near.Headroom)).IsEqualTo(("rise", 1));
+    }
+
+    [Test]
+    [Arguments("""[null]""")]
+    [Arguments("""[{ "kind": "blocks", "of": "hall", "parts": [null] }]""")]
+    public async Task A_mask_or_a_part_that_is_null_is_refused(string masks)
+    {
+        var findings = SketchLayoutCheck.Check(Board(Level(Floor, $$""", "masks": {{masks}}""")));
+
+        await Assert.That(findings.Any(finding => finding.Severity == Severity.Refusal && finding.Field?.Contains("masks[0]") == true)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_coast_shapes_no_floor()
+    {
+        var coast = Level(Floor, OnFloor).Replace("\"level\"", "\"coast\"");
+
+        await Assert.That(SketchLayoutCheck.Check(Board(coast)).Any(finding => finding.Severity == Severity.Refusal)).IsTrue();
+    }
+
+    [Test]
+    public async Task A_wool_room_on_a_hall_keeps_its_level_when_the_floor_rises()
+    {
+        const string room = """{ "id": "room", "type": "rectangle", "role": "woolRoom", "operation": "add", "floor": 0, "height": 8, "clearance": 5, "min_x": 90, "min_z": 76, "max_x": 96, "max_z": 84 },""";
+        var board = Board(Level(Floor + 3, OnFloor).Replace("\"max_x\": 86", "\"max_x\": 90")).Replace("\"shapes\": [", "\"shapes\": [" + room);
+
+        await Assert.That(Hall(board).Floor[(92, 80)]).IsEqualTo(Floor);
+    }
 }
