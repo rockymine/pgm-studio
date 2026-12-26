@@ -19,10 +19,10 @@ export const MODIFIER_OPS = [
   { op: "level", label: "Level", trace: "ring" },
   { op: "butte", label: "Butte", trace: "ring", rough: { cell: 8, share: 0.12 } },
   { op: "spire", label: "Spire", trace: "ring", rough: { cell: 4, share: 0.15 } },
-  { op: "ridge", label: "Ridge", trace: "line" },
+  { op: "ridge", label: "Ridge", trace: "line", rough: { cell: 10, share: 0.25 } },
   { op: "scarp", label: "Scarp", trace: "line" },
   { op: "canyon", label: "Canyon", trace: "line" },
-  { op: "profile", label: "Profile", trace: "line", width: 32 },
+  { op: "profile", label: "Profile", trace: "line", width: 32, rough: { cell: 6, share: 0.18 } },
   { op: "road", label: "Road", trace: "line" },
   { op: "river", label: "River", trace: "line" },
   { op: "coast", label: "Coast", trace: "ring" },
@@ -32,7 +32,7 @@ export const MODIFIER_OPS = [
   { op: "gullies", label: "Gullies", trace: "ring" },
   { op: "warp", label: "Warp", trace: "ring" },
   { op: "tunnel", label: "Tunnel", trace: "line", width: 5 },
-  { op: "chamber", label: "Chamber", trace: "ring" },
+  { op: "chamber", label: "Chamber", trace: "ring", rough: { cell: 5, share: 0.15 } },
   { op: "shaft", label: "Shaft", trace: "ring" },
 ];
 
@@ -41,7 +41,7 @@ const FRESH = {
   crater: { floor: 4, flat: 2, slope: 1, melt: 3 },
   level: { top: 12, inner: 1, outer: 1.5 },
   noise: { sizes: [{ cell: 12, octaves: 2, rise: 1 }] },
-  ridge: { rise: 8, wander: 2 },
+  ridge: { rise: 8 },
   butte: { cliff: 1.5, talus: 6, apron: 0.3 },
   spire: { taper: 1.6 },
   scarp: { height: 6, side: 1, cliff: 2, talus: 5 },
@@ -50,17 +50,17 @@ const FRESH = {
   road: { grade: 0.25, shoulder: 4 },
   gullies: { count: 8, depth: 3, wander: 0.9, sharpness: 3 },
   warp: { amount: 6, cell: 24 },
-  profile: { steps: [{ start: 4, end: 7, rise: 6 }, { start: 10, end: 13, rise: 12 }], jag: 1.5 },
+  profile: { steps: [{ start: 4, end: 7, rise: 6 }, { start: 10, end: 13, rise: 12 }] },
   coast: { shelf: 10, depth: 6, slope: 0.35 },
-  lumps: { count: 12, across: [6, 16], heights: [2, 5], jag: 0.25 },
+  lumps: { count: 12, across: [6, 16], heights: [2, 5], rough: { cell: 4, share: 0.25 } },
   shatter: { cell: 10, amount: 3, tilt: 0.25, gap: 1, depth: 4, wander: 3 },
   tunnel: { cover: 3, mouth: 0, sag: 0, wander: 0.2 },
-  chamber: { height: 6, cover: 3, jag: 0.15 },
+  chamber: { height: 6, cover: 3 },
   shaft: {},
 };
 
 /** The operations that read the modifier's own `seed`, as `ModifierOps.Seeded` lists them. */
-export const SEEDED = ["noise", "ridge", "gullies", "warp", "profile", "lumps", "shatter", "tunnel", "chamber", "shaft"];
+export const SEEDED = ["noise", "gullies", "warp", "lumps", "shatter", "tunnel", "chamber", "shaft"];
 
 const freshSeed = () => 1 + Math.floor(Math.random() * 98);
 
@@ -84,8 +84,8 @@ export function freshModifierId(modifiers, op) {
 export function traceArea(op, points) {
   const copy = points.map(([x, z]) => [x, z]);
   const { width = LINE_WIDTH, rough } = MODIFIER_OPS.find(entry => entry.op === op) ?? {};
-  if (isLineOp(op)) return { type: "polyline", vertices: copy, radius: width / 2 };
-  return { type: "polygon", vertices: copy, ...(rough && { rough: { ...rough, seed: freshSeed() } }) };
+  const drawn = isLineOp(op) ? { type: "polyline", vertices: copy, radius: width / 2 } : { type: "polygon", vertices: copy };
+  return rough ? { ...drawn, rough: { ...rough, seed: freshSeed() } } : drawn;
 }
 
 /** A new modifier of `op` whose mask is the traced `points`. */

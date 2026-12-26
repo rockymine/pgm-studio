@@ -49,7 +49,6 @@
       break;
     case ModifierOps.Ridge:
       @NumberRow("Rise", Rise, 8, unit: "blocks", step: "0.5")
-      @NumberRow("Foot wander", Wander, 2, unit: "blocks", min: 0, step: "0.5")
       break;
     case ModifierOps.Butte:
       @NumberRow("Top", Top, null, unit: "world y", note: "Auto: the median ground plus 12.")
@@ -105,7 +104,6 @@
                   ValueChanged="SetProfileSide" />
         </ChildContent>
       </Field>
-      @NumberRow("Edge wander", Jag, 1.5, unit: "blocks", min: 0, step: "0.5")
       @NumberRow("Talus", Talus, 0, unit: "blocks", help: TalusHelp, min: 0)
       @NumberRow("Apron", Apron, 0.3, help: ApronHelp, min: 0, max: 1, step: "0.05")
       break;
@@ -121,7 +119,7 @@
       @RangeRow("Height range", Heights, 2, 5, unit: "blocks", min: 0)
       @RangeRow("Width share range", Stretch, 0.5, 1, help: "Its short axis as a share of its long one.", min: 0.05, max: 1, step: "0.05")
       @NumberRow("Heading", Angle, null, unit: "°", note: "Auto: each is turned at random.")
-      @NumberRow("Raggedness", Jag, 0.25, min: 0, step: "0.05")
+      <RoughFields Value="@(Modifier[Rough]?.Deserialize<StatedRough>())" ValueChanged="SetRough" />
       @NumberRow("Shoulder", Power, 1.8, help: ShoulderHelp, min: 0.1, step: "0.1")
       break;
     case ModifierOps.Shatter:
@@ -143,7 +141,6 @@
       @NumberRow("Floor", Floor, null, unit: "world y", note: "Auto: its cover and height below the lowest ground.")
       @NumberRow("Height", Height, 6, unit: "blocks", min: 1)
       @NumberRow("Cover", Cover, 3, unit: "blocks", help: CoverHelp, min: 0)
-      @NumberRow("Raggedness", Jag, 0.15, min: 0, step: "0.05")
       @DecorateRow
       break;
     case ModifierOps.Shaft:

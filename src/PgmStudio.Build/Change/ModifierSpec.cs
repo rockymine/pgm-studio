@@ -139,8 +139,8 @@ public sealed record ModifierSpec
     /// <summary>The share of the way up its cliff a Butte's or a Scarp's talus starts at.</summary>
     public double? Apron { get; init; }
 
-    /// <summary>How far a Profile's edges wander, in blocks, or an edge of the Lumps, as a share of its size.</summary>
-    public double? Jag { get; init; }
+    /// <summary>The edge of each of the Lumps, as <see cref="MaskArea.Rough"/> states an area's; null for a straight one.</summary>
+    public Func<double, double, double>? Rough { get; init; }
 
     /// <summary>How a Spire's sides fall: above one they bulge out toward a dome, below one they hollow in to a needle.</summary>
     public double? Taper { get; init; }
@@ -236,7 +236,6 @@ public static class ModifierDefaults
     public static readonly NoiseSize Size = new(12, 2, 1);
 
     public const double RidgeRise = 8;
-    public const double RidgeWander = 2;
 
     /// <summary>How far over the median ground inside its mask a Butte with no top stated stands.</summary>
     public const double ButteHeight = 12;
@@ -288,8 +287,6 @@ public static class ModifierDefaults
     /// <summary>The two steps a Profile with none stated climbs, as shares of its half width and blocks of rise.</summary>
     public static readonly IReadOnlyList<ProfileStep> ProfileSteps = [new(0.25, 0.4, 6), new(0.6, 0.75, 12)];
 
-    /// <summary>How far a Profile's step edges wander in and out, in blocks.</summary>
-    public const double ProfileJag = 1.5;
     public const double ProfileTalus = 0;
 
     public const double CoastShelf = 10;
@@ -300,7 +297,6 @@ public static class ModifierDefaults
     public static readonly (double Least, double Most) LumpsAcross = (6, 16);
     public static readonly (double Least, double Most) LumpsHeights = (2, 5);
     public static readonly (double Least, double Most) LumpsStretch = (0.5, 1);
-    public const double LumpsJag = 0.25;
     public const double LumpsPower = 1.8;
 
     /// <summary>How far apart a Shatter's pieces are, in blocks.</summary>

@@ -137,8 +137,8 @@ test("an edit through the bridge is the layout's modifiers, and each is an undo 
 const RUN = [[0, 0], [20, 0], [20, 20]];
 
 test("a line operation's trace is a line of the standard width, and every other is a polygon", () => {
-  const ridge = newModifier([], "ridge", RUN);
-  assert.deepEqual(ridge.mask.areas, [{ type: "polyline", vertices: RUN, radius: LINE_WIDTH / 2 }]);
+  const road = newModifier([], "road", RUN);
+  assert.deepEqual(road.mask.areas, [{ type: "polyline", vertices: RUN, radius: LINE_WIDTH / 2 }]);
   assert.equal(LINE_WIDTH, 6);
   for (const op of ["scarp", "canyon", "road", "river", "profile", "tunnel"]) assert.ok(isLineOp(op), op);
   for (const op of ["mound", "crater", "level", "butte", "spire", "coast", "noise", "lumps", "shatter",
