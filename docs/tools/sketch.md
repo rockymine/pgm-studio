@@ -2695,7 +2695,7 @@ the canvas picks only props on the active layer, and the placed-props list still
 naming no layer, and every prop of a board with no active layer, draws at full strength.
 
 **Every word above is written in camelCase, and that is the canonical form** — what `POST .../sketch/finish`
-and the export always write back, and the form every example in this document is in. The reader is more
+and the export always write back, and the form every example in `docs/examples` is in. The reader is more
 forgiving than the writer: a prop's own enum fields (`style`, `form`) are matched case-insensitively, so
 `"Worn"` or `"WORN"` reads the same as `"worn"`, and `kind` — the discriminator that says which prop or which
 material an object is — no longer has to be an object's first key (`DR-DOC`). What `kind` cannot be is a word the

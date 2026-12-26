@@ -1,11 +1,11 @@
 {
-  "summary": "Paint round lumps of noise",
+  "summary": "Paint patches where lumpy noise is high",
   "shape": "PaintRuleJson",
   "body": {
     "id": "lumps",
     "material": { "kind": "solid", "id": 1, "data": 5 },
     "masks": [
-      { "kind": "turbulence", "scale": 12, "from": 0.4, "seed": 3 }
+      { "kind": "turbulence", "scale": 12, "from": 0.6, "seed": 3 }
     ]
   }
 }

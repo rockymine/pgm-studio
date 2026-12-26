@@ -681,7 +681,7 @@ a gap, so a map wanting different starting gear is finished outside the studio.
 
 **Water lanes cannot be authored here, and are invisible even when present.** The Buildable-layer step draws
 `build.areas` and `build.holes` and nothing else, so a lane compiled in from a plan does not render. It does
-survive, though, and that is worth knowing: measured on the example intent above, adding a `waterLanes` rect
+survive, though, and that is worth knowing: measured on the example [`full-intent`](../examples/configure/full-intent.json), adding a `waterLanes` rect
 reads back verbatim after a save and generates a `water-lanes` region beside the other named ones — the tree
 goes from eight to nine — while nothing anywhere in the tool shows it. No tool authors a lane: one arrives only in a compiled plan's intent.
 

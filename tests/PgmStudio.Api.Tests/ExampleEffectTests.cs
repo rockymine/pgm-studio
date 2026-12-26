@@ -13,6 +13,30 @@ namespace PgmStudio.Api.Tests;
 [NotInParallel("api-db")]
 public sealed class ExampleEffectTests
 {
+    [Test]
+    public async Task The_test_ground_is_flat_on_one_side_and_climbs_on_the_other()
+    {
+        await ApiTestFactory.ResetSchemaAsync();
+        using var client = ApiTestFactory.Shared.CreateClient();
+        var slug = await OriginateAsync(client);
+
+        using var built = JsonDocument.Parse(await BuiltAsync(client, slug, null));
+        var tops = Tops(built.RootElement.GetProperty("cols").EnumerateArray().Select(each => each.GetInt32()).ToList());
+
+        await Assert.That(tops.Where(top => top.Key.X is < -28 or > -24 && top.Key.X < 0).Select(top => top.Value).Distinct().Count())
+            .IsEqualTo(1);
+        await Assert.That(tops[(31, 0)] - tops[(0, 0)]).IsGreaterThan(10);
+    }
+
+    /// <summary>The highest course of every column of a column answer.</summary>
+    private static Dictionary<(int X, int Z), int> Tops(IReadOnlyList<int> cols)
+    {
+        var tops = new Dictionary<(int X, int Z), int>();
+        for (var at = 0; at < cols.Count; at += 3 + cols[at + 2] * 4)
+            tops[(cols[at], cols[at + 1])] = Enumerable.Range(0, cols[at + 2]).Max(run => cols[at + 3 + run * 4]);
+        return tops;
+    }
+
     private const string Ground = """
         { "layers": [ { "id": "ground", "base_y": 0, "layout": { "shapes": [
             { "id": "flat", "type": "polygon", "operation": "add", "vertices": [[-32, -20], [0, -20], [0, 20], [-32, 20]], "height": 4 },
@@ -94,6 +118,10 @@ public sealed class ExampleEffectTests
     private static async Task<string> OriginateAsync(HttpClient client)
     {
         var created = await client.PostAsync("/api/sketch", new StringContent("{\"name\":\"example\"}", Encoding.UTF8, "application/json"));
-        return (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
+        var slug = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString()!;
+        var stated = await client.PutAsync($"/api/map/{slug}/intent",
+            new StringContent("{\"symmetry\":{\"mode\":\"none\"}}", Encoding.UTF8, "application/json"));
+        if (!stated.IsSuccessStatusCode) throw new InvalidOperationException($"no intent stored: {await stated.Content.ReadAsStringAsync()}");
+        return slug;
     }
 }

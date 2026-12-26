@@ -5,7 +5,7 @@
     "id": "veins",
     "material": { "kind": "solid", "id": 49 },
     "masks": [
-      { "kind": "electric", "scale": 12, "from": 0.6, "seed": 3 }
+      { "kind": "electric", "scale": 12, "from": 0.8, "seed": 3 }
     ]
   }
 }
