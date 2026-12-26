@@ -79,10 +79,13 @@ internal sealed class Ground
         return _index.TryGetValue(cell, out var found) ? found : -1;
     }
 
-    /// <summary>The height of the column a point of an area falls in, the same column on every image; null over no ground.</summary>
+    /// <summary>The height of the column a point of an area falls in, the same on every image; null without ground.</summary>
     public double? HeightAt(MaskArea area, double x, double z)
     {
-        var at = IndexAt(area.ColumnAt(x, z));
+        var (drawnX, drawnZ, turn) = area.ToDrawn(x, z);
+        var middle = Column.Holding(Math.Round(drawnX, 6), Math.Round(drawnZ, 6)).Centre;
+        var (hereX, hereZ) = area.FromDrawn(middle[0], middle[1], turn);
+        var at = IndexAt(Column.Holding(hereX, hereZ));
         return at < 0 ? null : Heights[at];
     }
 
