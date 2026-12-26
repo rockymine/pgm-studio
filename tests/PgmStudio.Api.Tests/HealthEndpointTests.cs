@@ -35,6 +35,7 @@ public sealed class HealthEndpointTests
 
             await Assert.That(body.Deploy).IsEqualTo("2026-01-01T00:00Z failed: abc, the migration failed");
             await Assert.That(body.Commit).Matches("^[0-9a-f]{12}$");
+            await Assert.That(body.Committed).IsNotNull();
         }
         finally { File.Delete(file); }
     }
@@ -54,5 +55,5 @@ public sealed class HealthEndpointTests
         return (await client.GetFromJsonAsync<HealthDto>("/api/health"))!;
     }
 
-    private sealed record HealthDto(string Status, string Service, string? Commit, string? Deploy);
+    private sealed record HealthDto(string Status, string Service, string? Commit, DateTimeOffset? Committed, string? Deploy);
 }

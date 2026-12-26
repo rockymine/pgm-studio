@@ -48,6 +48,20 @@
     <ThreadPoolMinThreads>16</ThreadPoolMinThreads>
   </PropertyGroup>
 
+  <!-- The date of the commit that is built, which GET /api/health answers. Empty where git is not there. -->
+  <Target Name="StampCommitDate" BeforeTargets="GetAssemblyAttributes">
+    <Exec Command="git log -1 --format=%25cI" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="CommitDate" />
+    </Exec>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>CommitDate</_Parameter1>
+        <_Parameter2>$(CommitDate)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
   <!-- A hosted publish leaves wwwroot/index.html with its placeholders unfilled
        (`_framework/blazor.webassembly#[.{fingerprint}].js`, an empty import map): the SDK fills them only when the
        client itself is published, and Development never notices because it serves the build's filled copy from the
