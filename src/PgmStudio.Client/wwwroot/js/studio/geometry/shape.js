@@ -5,7 +5,7 @@
  *
  * A *shape* is `{ type, …params }`: rectangle `{min_x,min_z,max_x,max_z}`, ellipse
  * `{center_x,center_z,radius,radius_z?,turn?}` (one radius is a circle), polygon `{vertices:[[x,z],…], controls?}`, path
- * `{vertices:[[x,z],…], radius, stroke_edge?, stroke_seed?, stroke_ends?}`. Region/sketch metadata (category/color,
+ * `{vertices:[[x,z],…], radius, ends?, rough?}`. Region/sketch metadata (category/color,
  * operation/override) lives on top — not in the geometry.
  *
  * A solid (box, cylinder, sphere) stands in the block grid and is drawn as the footprint of the kind it reads —
@@ -137,8 +137,7 @@ export function toRing(shape) {
 }
 
 function strokeRingOf(shape) {
-  return strokeRing({ points: shape.vertices, radius: shape.radius,
-                    style: shape.ends === "tapered" ? "tapered" : shape.stroke_edge, seed: shape.stroke_seed, ends: shape.ends ?? shape.stroke_ends });
+  return strokeRing({ points: shape.vertices, radius: shape.radius, ends: shape.ends, rough: shape.rough });
 }
 
 /**

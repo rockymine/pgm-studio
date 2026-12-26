@@ -11,7 +11,7 @@ namespace PgmStudio.Client.Features.Sketch;
 public static class SketchPaintRuleSet
 {
     public const string Id = "id", Name = "name", Off = "off", Material = "material", Outline = "outline", Masks = "masks",
-        PatchFloor = "patchFloor", Label = "label", KeepClear = "keepClear", Radius = "radius", Ends = "ends", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Of = "of",
+        PatchFloor = "patchFloor", Label = "label", KeepClear = "keepClear", Radius = "radius", Ends = "ends", Rough = "rough", Type = "type", Kind = "kind", From = "from", To = "to", Blocks = "blocks", Groups = "groups", Of = "of",
         Side = "side", Within = "within", Not = "not", Seed = "seed", CellSize = "cellSize", Jitter = "jitter", Warp = "warp",
         Scale = "scale", Octaves = "octaves", Rise = "rise";
 

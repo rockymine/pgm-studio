@@ -304,6 +304,22 @@ public sealed class SketchLayoutCheckTests
         await Assert.That(findings.Select(finding => (finding.SubjectIds![0], finding.Severity))).IsEquivalentTo([("pond", (Severity?)Severity.Refusal)]);
     }
 
+    [Test]
+    [Arguments("""{"id":"wall","type":"polyline","vertices":[[0,0],[9,0]],"radius":2,"ends":"rough"}""", RequestRules.Unreadable, Severity.Refusal)]
+    [Arguments("""{"id":"wall","type":"rectangle","min_x":0,"min_z":0,"max_x":8,"max_z":8,"ends":"round"}""", RequestRules.Unread, Severity.Complaint)]
+    [Arguments("""{"id":"wall","type":"polyline","vertices":[[0,0],[9,0]],"radius":2,"seed":4}""", RequestRules.Unread, Severity.Complaint)]
+    public async Task The_ends_are_a_word_of_a_line_and_the_seed_belongs_to_its_sides(string shape, string rule, Severity severity) =>
+        await Assert.That(SketchLayoutCheck.Check(Layout(shape)).Where(finding => finding.Rule == rule).Select(finding => finding.Severity))
+            .IsEquivalentTo([(Severity?)severity]);
+
+    [Test]
+    [Arguments("square")]
+    [Arguments("round")]
+    [Arguments("tapered")]
+    public async Task A_line_states_any_of_the_three_ends(string ends) =>
+        await Assert.That(SketchLayoutCheck.Check(Layout($$"""{"id":"wall","type":"polyline","vertices":[[0,0],[9,0]],"radius":2,"ends":"{{ends}}"}"""))
+            .Count(finding => finding.Rule is RequestRules.Unread or RequestRules.Unreadable)).IsEqualTo(0);
+
     // ── the two readings ─────────────────────────────────────────────────────────────────────────────────
 
     /// <summary>The document reading answers everything a pass over the JSON can and none of the seven read

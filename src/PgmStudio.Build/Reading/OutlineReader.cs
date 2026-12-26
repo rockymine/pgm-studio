@@ -1,3 +1,4 @@
+using PgmStudio.Fields.Noise;
 using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
 
@@ -6,6 +7,12 @@ namespace PgmStudio.Build.Reading;
 /// <summary>Reads a stated outline as the shape it draws.</summary>
 public static class OutlineReader
 {
+    private const int RoughOctaves = 3;
+
+    /// <summary>The words for the ends of a line.</summary>
+    internal static readonly IReadOnlyDictionary<string, LineEnds> LineEndsNamed =
+        Enum.GetValues<LineEnds>().ToDictionary(ends => ends.ToString().ToLowerInvariant());
+
     /// <summary>The shape <paramref name="outline"/> draws, a polyline along straight legs; null where a field it reads is missing.</summary>
     public static Shape? ShapeOf(StatedOutline outline) => outline.Type switch
     {
@@ -20,6 +27,19 @@ public static class OutlineReader
             ? Shape.Line(line, radius) : null,
         _ => null,
     };
+
+    /// <summary>The band of a polyline <paramref name="outline"/>, its edge wandering where it states <c>rough</c>.</summary>
+    /// <param name="outline">The outline the band is of.</param>
+    /// <param name="points">The points it was drawn through.</param>
+    internal static Shape BandOf(StatedOutline outline, IReadOnlyList<double[]> points)
+    {
+        var stop = LineEndsNamed.GetValueOrDefault(outline.Ends ?? "");
+        var widths = outline.Rough is not { Share: > 0 and var share, Cell: { } cell } rough ? null
+            : LineWidths.ByPlace(WidthOf(new Roughness(share, cell, RoughOctaves), unchecked((int)(rough.Seed ?? 0))), stop == LineEnds.Tapered);
+        return Shape.Line(Centreline.Of(points), outline.Radius ?? 0, stop, widths);
+    }
+
+    private static Func<double, double, double> WidthOf(Roughness rough, int seed) => (x, z) => 1 / rough.Moved(1, x, z, seed);
 
     private static double[]? Finite(params double?[] stated) =>
         stated.All(number => number is { } value && double.IsFinite(value)) ? [.. stated.Select(number => number!.Value)] : null;

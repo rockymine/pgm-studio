@@ -812,7 +812,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       id: s.id, type: s.type, operation: s.operation, override: !!s.override, dim: dimLabel(s),
       height: clampHeight(s.height), floor: clampFloor(s.floor),
       heightMode: s.height_mode ?? "", skirt: s.skirt ?? 0, reliefScope: s.relief_scope ?? "",
-      radius: s.radius ?? 0, strokeEdge: s.stroke_edge ?? "", strokeSeed: s.stroke_seed ?? 0,
+      radius: s.radius ?? 0, ends: s.ends ?? "", rough: s.rough ?? null,
       turn: s.turn ?? 0, tilt: s.tilt ?? 0, sunk: s.sunk ?? 0,
     }));
     fire("OnLayout", JSON.stringify({ groups: uniqueGroups(groups), shapes }));
@@ -1547,14 +1547,14 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
       pushLayout(); iso.drop(); markDirty();
     },
 
-    // The band a path stands for: its half-width, how its edges are drawn, and the seed a rough edge wanders
-    // by. All three are stored on the shape and the ring is derived, so each lands as a reshape.
-    setStrokeBand(id, radius, edge, seed) {
+    setLineBand(id, radius, ends, rough) {
       const s = canvas.getShape(id);
       if (footprintOf(s) !== "polyline") return;
       if (radius !== null && radius !== undefined) s.radius = Math.max(1, Math.round(radius));
-      if (edge) s.stroke_edge = edge;
-      if (seed !== null && seed !== undefined) s.stroke_seed = Math.max(0, Math.round(seed));
+      if (ends && ends !== "square") s.ends = ends;
+      else delete s.ends;
+      if (rough) s.rough = rough;
+      else delete s.rough;
       canvas.updateShape(s);
       recompute(); pushLayout(); iso.drop(); markDirty();
     },
@@ -1982,7 +1982,7 @@ export async function mount(svgEl, wrapEl, coordsEl, zoomEl, dimEl, dotnetRef, s
   // document has no business being a step.
   const MUTATORS = [
     "setMode", "setCenter",
-    "setHeight", "setVertexHeight", "applySlope", "setStrokeBand", "setHeightMode", "setSkirt", "setReliefScope",
+    "setHeight", "setVertexHeight", "applySlope", "setLineBand", "setHeightMode", "setSkirt", "setReliefScope",
     "setStructuralHeight", "setSolid", "setSolidField",
     "rotateSelected", "deleteShape", "promoteShape", "toggleOp", "toggleOverride", "toggleMirrors",
     "renameGroup",
