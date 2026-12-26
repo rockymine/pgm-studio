@@ -127,7 +127,7 @@ public static class DressingPreview
         => PlanCards(theme, cell, [.. Enum.GetValues<ChannelForm>().Select(form => (
             Key: form.ToString().ToLowerInvariant(),
             Label: form.ToString(),
-            Prop: (PlacedProp)(template with { Form = form, Points = CardLine }),
+            Prop: (PlacedProp)(template with { Form = form, Outline = new() { Type = OutlineKinds.Polyline, Vertices = CardLine, Radius = 3 } }),
             Defaults: (string?)null))]);
 
     /// <summary>The boulder forms at card size, each an actual rock, under the names the library's seeded
@@ -237,19 +237,11 @@ public static class DressingPreview
         TreeProp tree => tree with { X = x, Z = z },
         BoulderProp boulder => boulder with { X = x, Z = z },
         RecipeProp stated => stated with { X = x, Z = z },
-        FluidProp { Shape: FluidShape.Channel } fluid => fluid with { Points = Recentre(fluid.Points, x, z) },
         FluidProp { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
         FloraProp { Outline: { } outline } area => area with { Outline = Recentre(outline, x, z) },
         HouseProp house => house with { Wings = RecentreWings(house.Wings, x, z) },
         _ => prop,
     }) with { Layer = null };
-
-    private static List<double[]> Recentre(IReadOnlyList<double[]> points, int x, int z)
-    {
-        if (points.Count == 0) return [];
-        var move = Centring(points, x, z);
-        return [.. points.Select(point => Moved(point, move))];
-    }
 
     private static StatedOutline Recentre(StatedOutline outline, int x, int z)
     {
@@ -260,7 +252,7 @@ public static class DressingPreview
         var (low, high, centre) = (At([outline.MinX, outline.MinZ]), At([outline.MaxX, outline.MaxZ]), At([outline.CenterX, outline.CenterZ]));
         return new StatedOutline
         {
-            Type = outline.Type, Radius = outline.Radius, RadiusZ = outline.RadiusZ, Turn = outline.Turn,
+            Type = outline.Type, Radius = outline.Radius, RadiusZ = outline.RadiusZ, Turn = outline.Turn, Ends = outline.Ends, Rough = outline.Rough,
             MinX = low?[0], MinZ = low?[1], MaxX = high?[0], MaxZ = high?[1], CenterX = centre?[0], CenterZ = centre?[1],
             Vertices = outline.Vertices is null ? null : [.. outline.Vertices.Select(point => Moved(point, move))],
             Controls = outline.Controls?.ToDictionary(handle => handle.Key, handle => new OutlineControl { In = Handle(handle.Value.In), Out = Handle(handle.Value.Out) }),

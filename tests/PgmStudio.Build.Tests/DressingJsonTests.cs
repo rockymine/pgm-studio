@@ -22,6 +22,10 @@ namespace PgmStudio.Build.Tests;
 public sealed class DressingJsonTests
 {
     // ── the shapes that still read as "nothing placed" ────────────────────────────────────────────────
+    private static StatedOutline Line(params double[][] points) => new() { Type = OutlineKinds.Polyline, Vertices = points, Radius = 3 };
+
+    private static StatedOutline Line(string ends, params double[][] points) => new() { Type = OutlineKinds.Polyline, Vertices = points, Radius = 3, Ends = ends };
+
     [Test]
     public async Task A_dressing_names_the_fields_it_does_not_have_and_none_of_a_height()
     {
@@ -46,7 +50,7 @@ public sealed class DressingJsonTests
         {
             Props =
             [
-                new FluidProp { Id = "w", Seed = 2, Points = [[0, 0], [10, 10]] },
+                new FluidProp { Id = "w", Seed = 2, Outline = Line([0, 0], [10, 10]) },
                 new TreeProp { Id = "t", Seed = 3, X = 1, Z = 1 },
                 new BoulderProp { Id = "b", Seed = 4, X = 2, Z = 2 },
                 new FloraProp { Id = "f", Seed = 5, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[0, 0], [10, 0], [10, 10]] } },
@@ -61,16 +65,16 @@ public sealed class DressingJsonTests
     [Test]
     public async Task A_lines_ends_are_written_only_when_round()
     {
-        var square = DressingJson.Serialize(new DressingDoc { Props = [new FluidProp { Id = "p", Points = [[0, 0], [10, 0]] }] });
+        var square = DressingJson.Serialize(new DressingDoc { Props = [new FluidProp { Id = "p", Outline = Line([0, 0], [10, 0]) }] });
         await Assert.That(square).DoesNotContain("ends");
 
         var json = DressingJson.Serialize(new DressingDoc
         {
-            Props = [new FluidProp { Id = "f", Points = [[0, 4], [10, 4]], Ends = LineEnds.Round }],
+            Props = [new FluidProp { Id = "f", Outline = Line("round", [0, 4], [10, 4]) }],
         });
         await Assert.That(json).Contains("\"ends\":\"round\"");
         var back = DressingJson.Deserialize(json).Props;
-        await Assert.That(((FluidProp)back[0]).Ends).IsEqualTo(LineEnds.Round);
+        await Assert.That(((FluidProp)back[0]).Outline!.Ends).IsEqualTo("round");
     }
 
     // ── the first-key constraint ────────────────────────────────────────────────────────────────
@@ -258,7 +262,7 @@ public sealed class DressingJsonTests
         // (PascalCase) rather than the documented camelCase wire form. The converter tolerates either, so
         // this is not a fault the parser has to refuse — only the documentation had to settle on one case.
         var doc = DressingJson.Deserialize(
-            """{"props":[{"kind":"fluid","id":"w1","seed":1,"points":[[0,0],[1,1]],"form":"Natural"}]}""");
+            """{"props":[{"kind":"fluid","id":"w1","seed":1,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2},"form":"Natural"}]}""");
         await Assert.That(((FluidProp)doc.Props[0]).Form).IsEqualTo(ChannelForm.Natural);
     }
 
@@ -357,9 +361,12 @@ public sealed class DressingJsonTests
     [Arguments("""{"kind":"flora","id":"d9","outline":{"type":"polygon","vertices":[[0,0],[9,0,4],[9,9]]}}""", "outline.vertices")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"ellipse","center_x":4,"center_z":4}}""", "outline.radius")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","outline":{"type":"point","vertices":[[4,4]]}}""", "outline.type")]
-    [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","points":[[0,0],[9,0],[9,9]]}""", "points")]
+    [Arguments("""{"kind":"fluid","id":"d9","shape":"pool","points":[[0,0],[9,0],[9,9]]}""", "outline")]
+    [Arguments("""{"kind":"fluid","id":"d9","points":[[0,0],[9,0]],"radius":3}""", "outline")]
+    [Arguments("""{"kind":"fluid","id":"d9","outline":{"type":"polyline","vertices":[[0,0],[9,0]]}}""", "outline.radius")]
+    [Arguments("""{"kind":"fluid","id":"d9","shape":"basin","level":9,"outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2}}""", "outline.type")]
     [Arguments("""{"kind":"fluid","id":"d9","shape":"basin","level":9}""", "outline")]
-    [Arguments("""{"kind":"fluid","id":"d9","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":9,"max_z":9}}""", "outline")]
+    [Arguments("""{"kind":"fluid","id":"d9","outline":{"type":"rectangle","min_x":0,"min_z":0,"max_x":9,"max_z":9}}""", "outline.type")]
     public async Task An_area_without_an_outline_it_can_be_drawn_with_is_refused_by_the_field(string prop, string field)
     {
         var ex = Assert.Throws<DressingParseException>(() => DressingJson.Deserialize($$"""{"props":[{{prop}}]}"""));
@@ -385,10 +392,10 @@ public sealed class DressingJsonTests
     {
         var ex = Assert.Throws<DressingParseException>(() =>
             DressingJson.Deserialize(
-                """{"props":[{"kind":"fluid","id":"d9","seed":1,"points":[[0,0],[1,1]],"radius":"wide"}]}"""));
+                """{"props":[{"kind":"fluid","id":"d9","seed":1,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2},"depth":"deep"}]}"""));
 
         await Assert.That(ex.Subject).Contains("d9");
-        await Assert.That(ex.Field).IsEqualTo("radius");
+        await Assert.That(ex.Field).IsEqualTo("depth");
         await Assert.That(ex.Message).DoesNotContain("System.Text.Json");   // no raw codec noise
     }
 
@@ -403,7 +410,7 @@ public sealed class DressingJsonTests
               {"kind":"tree","id":"t1","seed":1,"x":0,"z":0},
               {"kind":"tree","id":"t2","seed":2,"x":1,"z":1},
               {"kind":"boulder","id":"b1","seed":3,"x":2,"z":2},
-              {"kind":"fluid","id":"p1","seed":4,"points":[[0,0],[1,1]]},
+              {"kind":"fluid","id":"p1","seed":4,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2}},
               {"kind":"flora","id":"f1","seed":5,"outline":{"type":"polygon","vertices":[[0,0],[1,0],[1,1]]}},
               {"kind":"wtaer","id":"bad1","seed":6,"points":[[0,0],[1,1]]}
             ]}
@@ -434,8 +441,8 @@ public sealed class DressingJsonTests
     public async Task DeserializeProp_names_the_field_rather_than_returning_null()
     {
         var ex = Assert.Throws<DressingParseException>(() =>
-            DressingJson.DeserializeProp("""{"kind":"fluid","id":"p1","seed":1,"points":[[0,0],[1,1]],"radius":"wide"}"""));
-        await Assert.That(ex.Field).IsEqualTo("radius");
+            DressingJson.DeserializeProp("""{"kind":"fluid","id":"p1","seed":1,"outline":{"type":"polyline","vertices":[[0,0],[1,1]],"radius":2},"depth":"deep"}"""));
+        await Assert.That(ex.Field).IsEqualTo("depth");
     }
 
     [Test]
@@ -547,9 +554,9 @@ public sealed class PointPropTests
     [Arguments("round", true)]
     public async Task A_channel_ends_square_or_round_and_never_tapered(string ends, bool read)
     {
-        var json = $$"""{"props":[{"kind":"fluid","id":"beck","shape":"channel","points":[[0,0],[9,0]],"radius":2,"ends":"{{ends}}"}]}""";
+        var json = $$"""{"props":[{"kind":"fluid","id":"beck","shape":"channel","outline":{"type":"polyline","vertices":[[0,0],[9,0]],"radius":2,"ends":"{{ends}}"} }]}""";
 
         if (read) await Assert.That(DressingJson.Deserialize(json).Props.Count).IsEqualTo(1);
-        else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("`square` or `round`");
+        else await Assert.That(() => DressingJson.Deserialize(json)).Throws<DressingParseException>().WithMessageContaining("one of square, round");
     }
 }

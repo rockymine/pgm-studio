@@ -156,7 +156,7 @@ public sealed class MirrorCentreWorldTests
 
     private const string PumpkinPond = """
         { "id": "pond", "kind": "fluid", "shape": "pool", "form": "canal", "outline":{"type":"polygon","vertices":[[56, 8], [62, 8], [62, 13], [56, 13]]},
-          "radius": 3, "depth": 2, "edge": 1 }
+          "shallows": 3, "depth": 2, "edge": 1 }
         """;
 
     private const string PumpkinShore = """

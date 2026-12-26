@@ -315,7 +315,7 @@ public partial class SketchDressingInspector
     }
 
     private bool Undrawn => !editingSelection
-        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind == PieceKinds.Flora && prop?["outline"] is null);
+        && (kind == PieceKinds.House && prop?["wings"] is not JsonArray { Count: > 0 } || kind is PieceKinds.Flora or PieceKinds.Fluid && prop?["outline"] is null);
 
     /// <summary>Ask the pass whether it takes the prop as it now stands, one request at a time: the answer's refusal
     /// is what the inspector shows. The request runs the real pass and a dragged slider changes the prop faster than
@@ -376,6 +376,16 @@ public partial class SketchDressingInspector
         if (prop is null) return Task.CompletedTask;
         prop[field] = value;
         drafted.Add(field);
+        return RefreshPreview();
+    }
+
+    private double LineRadius => (prop?[PropFields.Outline]?[PropFields.Radius] ?? prop?[PropFields.Radius])?.GetValue<double>() ?? 3;
+
+    private Task DraftLineRadius(double radius)
+    {
+        if (prop?[PropFields.Outline] is not JsonObject line) return Draft(PropFields.Radius, JsonValue.Create(radius));
+        line[PropFields.Radius] = radius;
+        drafted.Add(PropFields.Outline);
         return RefreshPreview();
     }
 
@@ -555,6 +565,12 @@ public static class BoulderFields
 public static class PropFields
 {
     public const string Radius = "radius";
+    public const string Outline = "outline";
+    /// <summary>What a fluid is: a channel, a pool or a basin.</summary>
+    public const string Shape = "shape";
+    public const string Channel = "channel";
+    public const string Pool = "pool";
+    public const string Shallows = "shallows";
     /// <summary>Which wall a building's door is cut through — <c>null</c> lets it pick a long side.</summary>
     public const string Front = "front";
     /// <summary>The recipe a placement names.</summary>

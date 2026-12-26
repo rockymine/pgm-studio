@@ -96,7 +96,7 @@ public partial class SketchDressingList
             PieceKinds.Tree => new Row(id, TreeLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Boulder => new Row(id, BoulderLabel(recipe), Cell(prop), "Position"),
             PieceKinds.Paint => PaintRow(id, prop),
-            PieceKinds.Fluid when prop.TryGetProperty("outline", out _) => new Row(id, Capital(Field(prop, "shape", "pool")), Extent(prop), "Width and depth"),
+            PieceKinds.Fluid when Field(prop, PropFields.Shape, PropFields.Channel) != PropFields.Channel => new Row(id, Capital(Field(prop, PropFields.Shape, PropFields.Pool)), Extent(prop), "Width and depth"),
             PieceKinds.Fluid => new Row(id, $"{Capital(Field(prop, PropFields.Form, PropFields.CanalForm))} channel", Length(prop), "Length along the line"),
             PieceKinds.Flora => new Row(id, "Ground cover", Extent(prop), "Width and depth"),
             PieceKinds.House => new Row(id, HouseLabel(prop), Footprint(prop), "Footprint width and depth"),
@@ -181,7 +181,7 @@ public partial class SketchDressingList
     private static List<(double X, double Z)> Points(JsonElement prop)
     {
         var points = new List<(double X, double Z)>();
-        if (!(prop.TryGetProperty("outline", out var outline) ? outline.TryGetProperty("vertices", out var array) : prop.TryGetProperty("points", out array)) || array.ValueKind != JsonValueKind.Array) return points;
+        if (!prop.TryGetProperty("outline", out var outline) || !outline.TryGetProperty("vertices", out var array) || array.ValueKind != JsonValueKind.Array) return points;
         foreach (var point in array.EnumerateArray())
             if (point.ValueKind == JsonValueKind.Array && point.GetArrayLength() >= 2)
                 points.Add((point[0].GetDouble(), point[1].GetDouble()));

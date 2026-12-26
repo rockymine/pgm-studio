@@ -75,8 +75,8 @@ const preview = (prop) => api("/terrain/prop-preview", {
 const sparse = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.2 }, seed: 7 });
 const lush = await preview({ kind: "flora", outline: { type: "polygon", vertices: [[0, 0], [40, 0], [40, 40], [0, 40]] }, spec: { coverage: 0.9 }, seed: 7 });
 const tree = await preview({ kind: "tree", x: 0, z: 0, species: "spruce", height: 24, seed: 5 });
-const shallow = await preview({ kind: "fluid", points: [[0, 20], [40, 20]], radius: 4, depth: 1, seed: 5 });
-const deep = await preview({ kind: "fluid", points: [[0, 20], [40, 20]], radius: 4, depth: 5, seed: 5 });
+const shallow = await preview({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 20], [40, 20]], radius: 4 }, depth: 1, seed: 5 });
+const deep = await preview({ kind: "fluid", outline: { type: "polyline", vertices: [[0, 20], [40, 20]], radius: 4 }, depth: 5, seed: 5 });
 
 checks.add("coverage moves the plant count", lush.counts.plants > sparse.counts.plants,
   `${sparse.counts.plants} → ${lush.counts.plants}`);

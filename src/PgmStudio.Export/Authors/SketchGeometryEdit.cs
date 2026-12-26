@@ -426,9 +426,8 @@ public static class SketchGeometryEdit
                 $"prop '{id}' is a {kind ?? "prop"}, which has no outline to edit",
                 Field: "kind", Subjects: [id]));
 
-        var closed = LiesInOutline(prop);
-        var (owner, member, path) = closed ? (prop["outline"] as JsonObject, "vertices", "outline.vertices") : (prop, "points", "points");
-        return Pointed(id, "prop", owner, owner?[member] as JsonArray, closed, path, out outline);
+        var owner = prop["outline"] as JsonObject;
+        return Pointed(id, "prop", owner, owner?["vertices"] as JsonArray, owner?["type"].Word() != OutlineKinds.Polyline, "outline.vertices", out outline);
     }
 
     private static GeometryEdit? MaskAt(JsonObject root, string id, out EditedOutline outline)
@@ -473,17 +472,12 @@ public static class SketchGeometryEdit
     private static JsonArray? Pointed(JsonObject outline) =>
         outline["type"].Word() is OutlineKinds.Polygon or OutlineKinds.Polyline ? outline["vertices"] as JsonArray : null;
 
-    /// <summary>Whether a placement lies in an <c>outline</c>: a ground cover, a pool or a basin.</summary>
-    public static bool LiesInOutline(JsonObject prop) => prop["kind"].Word() == PieceKinds.Flora
-        || prop["kind"].Word() == PieceKinds.Fluid && Enum.TryParse<FluidShape>(prop["shape"].Word(), ignoreCase: true, out var form)
-           && form is FluidShape.Pool or FluidShape.Basin;
-
     /// <summary>The points of the placement, paint rule or modifier at <paramref name="id"/>, or null.</summary>
     public static JsonArray? PropPoints(string layoutJson, string id)
     {
         var root = JsonNode.Parse(layoutJson);
         return (root?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(prop => prop["id"].Word() == id) is { } prop
-            ? (LiesInOutline(prop) ? prop["outline"]?["vertices"] : prop["points"]) as JsonArray
+            ? prop["outline"]?["vertices"] as JsonArray
             : RuleOutline(root, id) is { } ruled ? Pointed(ruled)
             : MaskAreas(root, id) is [{ } area] ? Pointed(area) : null;
     }

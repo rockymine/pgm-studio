@@ -2434,10 +2434,10 @@ Seven things can be placed, in three placement geometries.
 | Boulder | `boulder` | a click | the built-in recipe, a round boulder of size 4, until it is tuned |
 | Chest | `chest` | a click | on the ground, unturned so it fronts north, holding nothing until its stacks are listed |
 
-**A ground cover, a pool and a basin state an `outline`, the words a shape is drawn with.** It is a `rectangle`, a
-`polygon`, whose edges may curve, or an `ellipse`, and for a ground cover also a `point`, its one column. One without an
-outline, or drawn as anything else, is refused `DR-DOC`. A channel states `points`, a line. Tracing a ring in the
-editor stores a polygon.
+**A ground cover and a fluid state an `outline`, the words a shape is drawn with.** A channel's is a `polyline`. A
+ground cover's, a pool's and a basin's is a `rectangle`, a `polygon`, whose edges may curve, or an `ellipse`, and for a
+ground cover also a `point`, its one column. One without an outline, or drawn as anything else, is refused `DR-DOC`.
+Tracing a ring in the editor stores a polygon.
 
 **A picked route or area is reshaped a point at a time, the way a mask is.** A painted outline, a fluid or a ground cover
 wears a grip on each of its points, and a grip drags that point alone, the handles of a curved edge with it. A
@@ -2484,8 +2484,8 @@ state a bridge over a river as an object, with its piers in the water if it has 
 
 **Fluid** is the one prop that changes the ground rather than the surface: it cuts a bed and fills it to a
 level line with water or lava, because water laid flat on a surface reads as blue paint. Its `shape` says how it is
-drawn. A `channel` runs along its `points` and takes its width from `radius`. A `pool` fills its `outline`,
-and there `radius` is the shelf the bed takes to reach full depth. A `basin` lies in an `outline` too and cuts nothing: every column
+drawn, and its `outline` where it lies. A `channel` runs along a `polyline`, whose `radius` is half its width. A `pool` fills the area
+of its outline, and `shallows` is how far in from the shore the bed reaches its full depth. A `basin` lies in an area too and cuts nothing: every column
 inside it whose ground stands lower than its `level` fills to that level and every other is left as it stood,
 so the ground draws the shore and a ring drawn loose round a dug hollow floods exactly the hollow. A basin
 states its `level`, and one that does not is refused `DR-DOC`. It fills round whatever stands in it and never cuts under it,
@@ -2502,8 +2502,8 @@ subtract leaves nothing to fill and a harbour is an override add laying a floor 
 down to. The footprint bounds it either way — the pass never floods outward, so the rim is the author's. Its `form` is `canal`
 (a clean uniform width, deepest on the centreline), `natural` (the width wandered by noise) or `stream` (the
 width pinching and swelling on a beat down the arc, running shallower throughout, so it reads as riffles
-rather than one even channel). Around that: `radius` and `depth`, `edge` for how far a natural or stream bank
-wobbles, and `ends` for whether a channel stops `square` (the default) or `round`.
+rather than one even channel). Around that: `depth`, and `edge` for how far a natural or stream bank
+wobbles. The outline of a channel may state its `ends`, `square` (the default) or `round`.
 
 **A tree and a boulder are recipes in the document, tuned in the sidebar.** What is placed is a point plus a
 `style` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
@@ -2695,10 +2695,10 @@ it the recipes a tree, a boulder or a building names by key. One of each:
 
 ```json SketchLayout
 { "dressing": { "props": [
-  { "id": "d2", "kind": "fluid", "seed": 2, "points": [[-30, -16], [-16, -12]],
-    "radius": 3, "depth": 2, "form": "stream", "edge": 0.8 },
+  { "id": "d2", "kind": "fluid", "seed": 2, "outline": { "type": "polyline", "vertices": [[-30, -16], [-16, -12]], "radius": 3 },
+    "depth": 2, "form": "stream", "edge": 0.8 },
   { "id": "d2b", "kind": "fluid", "seed": 6, "shape": "pool", "layer": "ground", "level": 12,
-    "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "radius": 6, "depth": 3 },
+    "outline": { "type": "polygon", "vertices": [[-30, 16], [-6, 16], [-6, 34], [-30, 34]] }, "shallows": 6, "depth": 3 },
   { "id": "d2c", "kind": "fluid", "seed": 7, "shape": "basin", "level": 9,
     "outline": { "type": "ellipse", "center_x": 17, "center_z": 25, "radius": 13, "radius_z": 9 } },
   { "id": "d3", "kind": "flora", "seed": 3,

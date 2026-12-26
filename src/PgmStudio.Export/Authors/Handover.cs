@@ -20,7 +20,7 @@ public static class Handover
     private static readonly string[] Registries = ["themes", "roomStyles"];
     private static readonly string[] Wholes = ["mapTheme", "biome", "modifiers", "things", "paint"];
 
-    private static readonly string[] OutlineFields = ["vertices", "controls", "points", "outline", "outline.vertices", "outline.controls"];
+    private static readonly string[] OutlineFields = ["vertices", "controls", "outline", "outline.vertices", "outline.controls"];
 
     /// <summary>
     /// <paramref name="edits"/>, one change's edits to the map's documents, as edits to its source.

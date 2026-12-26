@@ -83,7 +83,7 @@ public sealed class WaterPaintWorldTests
          "paint":[{"id":"dry","material":{"kind":"solid","id":12}},
                   {"id":"first","material":{"kind":"solid","id":4},"masks":[{"kind":"blocks","of":"run","side":"above"}]},
                   {"id":"second","material":{"kind":"solid","id":82},"masks":[{"kind":"blocks","of":"run","side":"above"}]}],
-         "dressing":{"props":[{"kind":"fluid","id":"run","points":[[-20,0],[20,0]],"radius":3,"depth":3}]},
+         "dressing":{"props":[{"kind":"fluid","id":"run","outline":{"type":"polyline","vertices":[[-20,0],[20,0]],"radius":3},"depth":3}]},
          "layers":[{"id":"ground","base_y":0,"layout":{"shapes":[
            {"id":"plate","type":"rectangle","operation":"add","min_x":-40,"min_z":-20,"max_x":40,"max_z":20,"height":8}],"groups":[]}}]}
         """;

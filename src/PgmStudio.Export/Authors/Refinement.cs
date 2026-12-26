@@ -366,9 +366,8 @@ public sealed record Refinement
             {
                 if (prop["kind"].Word() is var kind && kind is not (PieceKinds.Fluid or PieceKinds.Flora))
                 { unread.Add($"a {kind} prop"); continue; }
-                if (SketchGeometryEdit.LiesInOutline(prop))
-                    prop["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };
-                else prop["points"] = Points(ring);
+                if (prop["outline"] is JsonObject line && line["type"].Word() == OutlineKinds.Polyline) line["vertices"] = Points(ring);
+                else prop["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };
                 reached++;
             }
 

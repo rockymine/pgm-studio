@@ -1204,7 +1204,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         var tally = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Seed = 5,
         }]));
 
         await Assert.That(tally.FluidCells).IsGreaterThan(60);
@@ -1241,7 +1241,7 @@ public sealed class DecoratorTests
         var (world, top) = Ground(x => 20 - x / 4);
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "beck", Points = [[2, 20], [57, 20]], Radius = 3, Depth = 2, Seed = 5,
+            Id = "beck", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[2, 20], [57, 20]], Radius = 3 }, Depth = 2, Seed = 5,
         }]));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
@@ -1261,7 +1261,7 @@ public sealed class DecoratorTests
         var (world, top) = Ground(x => 12 + Math.Abs(2 * x + 1 - 60) / 8);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "canal", Points = [[2, 20], [58, 20]], Radius = 3, Depth = 2, Seed = 5, Edge = 0,
+            Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[2, 20], [58, 20]], Radius = 3 }, Depth = 2, Seed = 5, Edge = 0,
         }], symmetry: FoldMode.Rot180, centreX: 30, centreZ: 20));
 
         var lines = Enumerable.Range(4, 52).Select(x => WaterLine(world, x, 20)).ToList();
@@ -1296,7 +1296,7 @@ public sealed class DecoratorTests
         foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5,
+            Id = "mere", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[12, 20], [28, 20]], Radius = 4 }, Depth = 2, Seed = 5,
         }]), record);
 
         var bank = Judge.Ask(new Space(record), HeightCriteria.BankNotTooHigh).Single();
@@ -1314,7 +1314,7 @@ public sealed class DecoratorTests
         foreach (var column in top) record.Lay([column.Key], 0, column.Value - 1);
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "mere", Points = [[12, 20], [28, 20]], Radius = 4, Depth = 2, Seed = 5,
+            Id = "mere", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[12, 20], [28, 20]], Radius = 4 }, Depth = 2, Seed = 5,
         }]), record);
 
         await Assert.That(Judge.Ask(new Space(record), HeightCriteria.BankNotTooHigh).Any(judgement => !judgement.Met)).IsFalse();
@@ -1324,7 +1324,7 @@ public sealed class DecoratorTests
     /// at y 4, running x 4–35 along z = 20.</summary>
     private static FluidProp Channel(Fluid fluid = Fluid.Water) => new()
     {
-        Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5, Fluid = fluid,
+        Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Seed = 5, Fluid = fluid,
     };
 
     /// <summary>The columns whose top course is open still water, and the ones a lily pad floats over.</summary>
@@ -1450,7 +1450,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Seed = 5,
         }]));
 
         await Assert.That(Placed(world, top.Keys, 8, 40)).IsEmpty();   // nothing stands above the surface
@@ -1472,7 +1472,7 @@ public sealed class DecoratorTests
 
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[20, 16], [20, 24]], Radius = 6, Depth = 2, Level = 6, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 16], [20, 24]], Radius = 6 }, Depth = 2, Level = 6, Seed = 5,
         }]));
 
         // The basin holds water to the stated line and no further: y6 is water, y7 is the air above it.
@@ -1491,7 +1491,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau();
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[20, 16], [20, 24]], Radius = 3, Depth = 2, Level = 9, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 16], [20, 24]], Radius = 3 }, Depth = 2, Level = 9, Seed = 5,
         }]));
 
         await Assert.That(world.GetBlock(20, 9, 20).Id).IsEqualTo(Blocks.StationaryWater);
@@ -1523,7 +1523,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "harbour", Shape = FluidShape.Pool, Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[14, 14], [26, 14], [26, 26], [14, 26]] },
-            Radius = 3, Depth = 2, Level = 6, Seed = 5,
+            Shallows = 3, Depth = 2, Level = 6, Seed = 5,
         }], keptClear: hull));
 
         // The basin holds water to the line, the hull is untouched, and the course under it is water rather
@@ -1546,7 +1546,7 @@ public sealed class DecoratorTests
     {
         FluidProp Channel(Fluid fluid) => new()
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Seed = 5,
             Fluid = fluid,
         };
         var (water, waterTop) = Plateau();
@@ -1575,7 +1575,7 @@ public sealed class DecoratorTests
     [Test]
     public async Task A_fluid_prop_reads_its_fluid_and_defaults_to_water()
     {
-        var stated = DressingJson.Deserialize("""{"props":[{"kind":"fluid","id":"a","points":[[0,0],[4,0]],"fluid":"lava"},{"kind":"fluid","id":"b","points":[[0,0],[4,0]]}]}""");
+        var stated = DressingJson.Deserialize("""{"props":[{"kind":"fluid","id":"a","outline":{"type":"polyline","vertices":[[0,0],[4,0]],"radius":3},"fluid":"lava"},{"kind":"fluid","id":"b","outline":{"type":"polyline","vertices":[[0,0],[4,0]],"radius":3}}]}""");
         var props = stated.Props.OfType<FluidProp>().ToList();
         await Assert.That(props[0].Fluid).IsEqualTo(Fluid.Lava);
         await Assert.That(props[1].Fluid).IsEqualTo(Fluid.Water);
@@ -1588,7 +1588,7 @@ public sealed class DecoratorTests
         KeepOut? approach(int x, int z) => x is >= 18 and <= 21 ? KeepOut.Approach : null;
         var report = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "canal", Points = [[20, 4], [20, 35]], Radius = 5, Depth = 2, Seed = 5,
+            Id = "canal", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[20, 4], [20, 35]], Radius = 5 }, Depth = 2, Seed = 5,
         }], keptClear: approach));
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.Grass);
@@ -1614,7 +1614,7 @@ public sealed class DecoratorTests
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
             Id = "lake", Shape = FluidShape.Pool, Seed = 5, Edge = 0,
-            Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [50, 10], [50, 50], [10, 50]] }, Radius = 8, Depth = 5,
+            Outline = new() { Type = OutlineKinds.Polygon, Vertices = [[10, 10], [50, 10], [50, 50], [10, 50]] }, Shallows = 8, Depth = 5,
         }]));
 
         // Water across the whole ring, corners included — what a stroked channel cannot fill.
@@ -1817,7 +1817,7 @@ public sealed class DecoratorTests
         top.Remove((20, 20));
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Seed = 5,
         }]));
 
         for (var y = 0; y <= 20; y++)
@@ -1833,7 +1833,7 @@ public sealed class DecoratorTests
 
         Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[4, 20], [35, 20]], Radius = 4, Depth = 3, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 20], [35, 20]], Radius = 4 }, Depth = 3, Seed = 5,
         }]));
 
         await Assert.That(world.GetBlock(20, 7, 20).Id).IsEqualTo(Blocks.Wool);
@@ -1845,7 +1845,7 @@ public sealed class DecoratorTests
         var (world, top) = Plateau(80, from: -40);
         var tally = Decorator.Decorate(world, Context(top, [new FluidProp
         {
-            Id = "w", Points = [[6, 6], [20, 14], [30, 8]], Radius = 3, Depth = 3, Seed = 5,
+            Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[6, 6], [20, 14], [30, 8]], Radius = 3 }, Depth = 3, Seed = 5,
         }], symmetry: FoldMode.Rot180));
 
         await Assert.That(tally.FluidCells).IsGreaterThan(80);
@@ -1924,7 +1924,7 @@ public sealed class DecoratorTests
         foreach (var shape in new[] { FluidShape.Pool, FluidShape.Basin })
         {
             var (world, top) = Plateau();
-            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Radius = 2, Depth = 2, Edge = 0 }]));
+            Decorator.Decorate(world, Context(top, [new FluidProp { Id = "pond", Shape = shape, Outline = round, Level = 8, Shallows = 2, Depth = 2, Edge = 0 }]));
 
             var wet = top.Keys.Where(cell => world.GetBlock(cell.X, 8, cell.Z).Id == Blocks.StationaryWater).ToList();
             await Assert.That(wet.All(cell => cell.Centre is var at && Math.Sqrt((at[0] - 20) * (at[0] - 20) + (at[1] - 20) * (at[1] - 20)) <= 6.5)).IsTrue();
@@ -2709,7 +2709,7 @@ public sealed class DecoratorTests
             },
             new FluidProp
             {
-                Id = "w", Points = [[4, 54], [50, 54]], Radius = 3, Depth = 2, Seed = 5,
+                Id = "w", Outline = new() { Type = OutlineKinds.Polyline, Vertices = [[4, 54], [50, 54]], Radius = 3 }, Depth = 2, Seed = 5,
             },
         ]));
 
