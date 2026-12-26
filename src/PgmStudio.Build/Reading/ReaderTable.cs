@@ -68,8 +68,7 @@ public static class ReaderTable
         Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
         Prop(PieceKinds.Fluid),
-        Drawn("paint", true, [PieceKinds.Paint], PaintRules),
-        Prop(PieceKinds.Stroke),
+        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], PaintRules),
         Prop(PieceKinds.House),
         Prop(PieceKinds.Chest),
         Prop(PieceKinds.Boulder),
@@ -126,7 +125,8 @@ public static class ReaderTable
         var settings = new PaintRules(rules);
         return from rule in rules
                from image in images.Index()
-               select new Piece(new PieceId(PieceKinds.Paint, TerrainThemeScope.RuleName(rule.Id), image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: settings);
+               select new Piece(rule.PieceOn(image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: settings,
+                   Shape: rule.Areas.ElementAtOrDefault(image.Index)?.Line);
     }
 
     private static IEnumerable<Piece> Wools(ReadMap map) => (map.Intent.Wools ?? []).Select(wool => RoomPieces.Of(map, wool));

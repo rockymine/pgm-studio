@@ -3,7 +3,7 @@ namespace PgmStudio.Vocabulary;
 /// <summary>The part names a stamp lays its blocks under, which the builder writes and the criteria read back.</summary>
 public static class StampParts
 {
-    /// <summary>The course of a stroke that claims its ground, which makes it a road.</summary>
+    /// <summary>The blocks a path colours.</summary>
     public const string Paving = "paving";
 
     /// <summary>The lowest blocks of a tree, boulder, schematic or chest, which it stands on.</summary>

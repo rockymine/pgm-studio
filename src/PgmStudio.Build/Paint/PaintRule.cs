@@ -1,4 +1,7 @@
+using PgmStudio.Build.Reading;
+using PgmStudio.Geom;
 using PgmStudio.Vocabulary;
+using PgmStudio.World;
 
 namespace PgmStudio.Build.Paint;
 
@@ -23,7 +26,37 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     /// <summary>The fewest connected columns the rule lays on; a smaller patch of it stays unpainted.</summary>
     public int PatchFloor { get; init; }
 
+    /// <summary>What the ground it paints is used as, a word of <see cref="PaintLabels"/>, or null for a finish.</summary>
+    public string? Label { get; init; }
+
+    /// <summary>Whether no prop is placed on the ground its outline covers.</summary>
+    public bool KeepClear { get; init; }
+
+    /// <summary>The outline it states on each image, empty where it states none.</summary>
+    public IReadOnlyList<PaintedArea> Areas { get; init; } = [];
+
+    /// <summary>The columns its outline covers on every image, none where it states none.</summary>
+    public IEnumerable<Column> Covered => Masks.OfType<CellsMask>().SelectMany(mask => mask.Cells);
+
+    /// <summary>The id of what it paints on an image.</summary>
+    public PieceId PieceOn(int image) => Label is null ? new(PieceKinds.Paint, TerrainThemeScope.RuleName(Id), image) : new(Label, Id, image);
+
+    /// <summary>The part its blocks are painted as, or null for a finish.</summary>
+    public string? Part => Label == PaintLabels.Path ? StampParts.Paving : null;
+
+    /// <summary>The image of the outline a column lies in, or null where it states none.</summary>
+    public int? ImageOf(Column cell)
+    {
+        for (var image = 0; image < Areas.Count; image++)
+            if (Areas[image].Ground.Contains(cell)) return image;
+        return null;
+    }
 }
+
+/// <summary>The outline of a paint rule on one image.</summary>
+/// <param name="Ground">The columns it covers.</param>
+/// <param name="Line">Its centreline with its width, or null for any other outline.</param>
+public sealed record PaintedArea(Columns Ground, Shape? Line = null);
 
 /// <summary>The paint rules of a map, laid one after the other.</summary>
 /// <param name="Rules">The rules, a later one over an earlier one.</param>

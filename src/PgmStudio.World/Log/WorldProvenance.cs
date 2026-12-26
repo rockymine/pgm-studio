@@ -11,6 +11,7 @@ public sealed class WorldProvenance
         public readonly List<ColumnPiece> Held = [];
         public readonly List<int> LaidBy = [];
         public readonly List<(int Step, string? Part, CourseSet Courses)> Coloured = [];
+        public readonly List<ColumnPiece> Paths = [];
         public readonly List<(PieceId Piece, string Part, CourseSet Courses)> KeptClear = [];
 
         public void KeepClear(PieceId piece, string part, CourseSet courses)
@@ -24,6 +25,7 @@ public sealed class WorldProvenance
             copy.Held.AddRange(Held);
             copy.LaidBy.AddRange(LaidBy);
             copy.Coloured.AddRange(Coloured);
+            copy.Paths.AddRange(Paths);
             copy.KeptClear.AddRange(KeptClear);
             return copy;
         }
@@ -37,6 +39,11 @@ public sealed class WorldProvenance
                 if (!kept.IsEmpty) { Held[i] = Held[i] with { Courses = kept }; continue; }
                 Held.RemoveAt(i);
                 LaidBy.RemoveAt(i);
+            }
+            for (var i = Paths.Count - 1; i >= 0; i--)
+            {
+                Paths[i] = Paths[i] with { Courses = Paths[i].Courses.Except(courses) };
+                if (Paths[i].Courses.IsEmpty) Paths.RemoveAt(i);
             }
             Uncolour(courses);
         }
@@ -87,10 +94,10 @@ public sealed class WorldProvenance
     /// <summary>The pieces belonging to <paramref name="parent"/>, in the order they were laid.</summary>
     public IEnumerable<Piece> ChildrenOf(PieceId parent) => _pieces.Values.Where(piece => piece.Parent == parent);
 
-    /// <summary>The pieces a step of which laid <paramref name="part"/>, in the order they were listed.</summary>
+    /// <summary>The pieces a step of which laid or coloured <paramref name="part"/>, in the order they were listed.</summary>
     public IReadOnlyList<Piece> PiecesLaying(string part)
     {
-        var laying = Steps.Where(step => step.Laid.Any(laid => StampParts.Within(laid.Name, part))).Select(step => step.Piece).ToHashSet();
+        var laying = Steps.Where(step => step.Laid.Concat(step.Coloured).Any(laid => StampParts.Within(laid.Name, part))).Select(step => step.Piece).ToHashSet();
         return [.. Pieces.Where(piece => laying.Contains(piece.Id))];
     }
 
@@ -130,6 +137,7 @@ public sealed class WorldProvenance
                 var column = Changing(cell);
                 column.Uncolour(courses);
                 column.Coloured.Add((step.Index, part, courses));
+                if (step.Piece.Kind == PieceKinds.Path) column.Paths.Add(new ColumnPiece(step.Piece, courses, part));
             }
     }
 
@@ -186,6 +194,13 @@ public sealed class WorldProvenance
         }
     }
 
+    /// <summary>The paths over a column with the blocks of each that nothing took since, oldest first; another piece owns them.</summary>
+    public IReadOnlyList<ColumnPiece> PathsAt(int x, int z) => Reading((x, z))?.Paths ?? [];
+
+    /// <summary>What <see cref="PathsAt"/> answers, for every column.</summary>
+    public IEnumerable<(Column Cell, ColumnPiece Held)> EveryPath =>
+        Columns.SelectMany(column => column.Value.Paths.Select(path => (column.Key, path)));
+
     /// <summary>Whatever owns the highest course of a column, among those <paramref name="among"/> takes where given, or null.</summary>
     public ColumnPiece? TopAt(int x, int z, Func<ColumnPiece, bool>? among = null)
     {
@@ -195,18 +210,19 @@ public sealed class WorldProvenance
         return top;
     }
 
-    /// <summary>Every block <paramref name="piece"/> owns, or only those of <paramref name="part"/> where given, column by column.</summary>
+    /// <summary>Every block <paramref name="piece"/> owns, or a path coloured, or only those of <paramref name="part"/> where given, column by column.</summary>
     public IReadOnlyDictionary<Column, CourseSet> BlocksOf(PieceId piece, string? part = null)
     {
         var blocks = new Dictionary<Column, CourseSet>();
-        foreach (var laid in _steps.Where(step => step.Piece == piece).SelectMany(step => step.Laid))
+        var path = piece.Kind == PieceKinds.Path;
+        foreach (var laid in _steps.Where(step => step.Piece == piece).SelectMany(step => path ? step.Coloured : step.Laid))
         {
             if (part is not null && !StampParts.Within(laid.Name, part)) continue;
             foreach (var cell in laid.Columns.Keys)
             {
                 if (blocks.ContainsKey(cell)) continue;
                 var owned = default(CourseSet);
-                foreach (var held in StackAt(cell.X, cell.Z))
+                foreach (var held in path ? PathsAt(cell.X, cell.Z) : StackAt(cell.X, cell.Z))
                     if (held.Piece == piece && (part is null || StampParts.Within(held.Part, part))) owned = owned.Union(held.Courses);
                 if (!owned.IsEmpty) blocks[cell] = owned;
             }
@@ -259,11 +275,11 @@ public sealed class WorldProvenance
         : BlockCuboid.FromLast(blocks.Min(column => column.Key.X), blocks.Min(column => column.Value.Lowest), blocks.Min(column => column.Key.Z),
             blocks.Max(column => column.Key.X), blocks.Max(column => column.Value.Highest), blocks.Max(column => column.Key.Z));
 
-    /// <summary>Every column each of <paramref name="pieces"/> owns a block in, in their order, without those owning none.</summary>
+    /// <summary>Every column each of <paramref name="pieces"/> owns or paved a block in, in their order, without those owning none.</summary>
     public IReadOnlyList<(PieceId Piece, IReadOnlyList<Column> Cells)> ColumnsOf(IEnumerable<PieceId> pieces)
     {
         var asked = pieces.Distinct().ToDictionary(piece => piece, _ => new HashSet<Column>());
-        foreach (var (cell, held) in Every)
+        foreach (var (cell, held) in Every.Concat(EveryPath))
             if (asked.TryGetValue(held.Piece, out var cells)) cells.Add(cell);
         return [.. asked.Where(piece => piece.Value.Count > 0)
                         .Select(piece => (piece.Key, (IReadOnlyList<Column>)[.. piece.Value]))];

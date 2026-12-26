@@ -10,8 +10,8 @@ using PgmStudio.World;
 
 namespace PgmStudio.Export;
 
-/// <summary>A drawn stroke walked down its centreline, with the courses the record says its image owns, its steps, materials and gaps.</summary>
-public static class StrokeRead
+/// <summary>A path painted along a line, walked down its centreline, with the courses the record says its image owns, its steps, materials and gaps.</summary>
+public static class PathRead
 {
     /// <summary>One block of the centreline: where a player's feet are, whether it is paved and with what, and the height difference from the station before.</summary>
     public readonly record struct Station(
@@ -26,15 +26,14 @@ public static class StrokeRead
     /// <summary>The walk and what it adds up to. <see cref="Images"/> is how many the orbit has, so a caller
     /// reading one knows what else there is to read.</summary>
     public sealed record Walked(
-        string Id, int Image, int Images, bool ClaimsGround, IReadOnlyList<Station> Stations, int Paved,
+        string Id, int Image, int Images, IReadOnlyList<Station> Stations, int Paved,
         int Up, int Down, int GreatestDifference, IReadOnlyList<string> Events,
         IReadOnlyList<Run> Materials, int MaterialRuns, IReadOnlyList<Gap> Gaps);
 
-    /// <summary>The named stroke's <paramref name="image"/>-th road, walked. Null where the build record holds no
-    /// route of that id — the caller's cue to name the ones it does (<see cref="Ids"/>).</summary>
+    /// <summary>One image of a path, walked, or null where no path of the id has a line.</summary>
     public static Walked? Of(BuiltWorld built, string id, int image)
     {
-        var routes = built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke && piece.Id.Unit == id)
+        var routes = Lines(built).Where(piece => piece.Id.Unit == id)
             .OrderBy(piece => piece.Id.Image).ToList();
         if (routes.Count == 0) return null;
         var route = routes.FirstOrDefault(each => each.Id.Image == image)
@@ -61,15 +60,18 @@ public static class StrokeRead
 
         var totals = LineHeights.Count(stations.Select(station => station.Difference ?? 0));
 
-        return new Walked(id, image, routes.Count, built.Provenance.PiecesLaying(StampParts.Paving).Contains(route), stations,
+        return new Walked(id, image, routes.Count, stations,
             stations.Count(station => station.Paved),
             totals.Up, totals.Down, totals.Greatest,
             events, Materials(stations), Runs(stations), Gaps(stations));
     }
 
-    /// <summary>The stroke ids the build record holds routes for, each once, in the order they were laid.</summary>
+    /// <summary>The ids of the paths with a line, in the order they were painted.</summary>
     public static IReadOnlyList<string> Ids(BuiltWorld built) =>
-        [.. built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Stroke).Select(piece => piece.Id.Unit).Distinct()];
+        [.. Lines(built).Select(piece => piece.Id.Unit).Distinct()];
+
+    private static IEnumerable<Piece> Lines(BuiltWorld built) =>
+        built.Provenance.Pieces.Where(piece => piece.Id.Kind == PieceKinds.Path && piece.Shape is not null);
 
     private static string? Material(BuiltWorld built, Column cell, int ground) =>
         BlockRead.Top(built.World, cell.X, cell.Z, ground - 1) is { } top ? $"{top.Id}:{top.Data} {Blocks.Name(top.Id, top.Data)}" : null;
@@ -120,8 +122,7 @@ public static class StrokeRead
         var text = new StringBuilder();
         var first = walked.Stations.Count > 0 ? walked.Stations[0] : default;
         var last = walked.Stations.Count > 0 ? walked.Stations[^1] : default;
-        text.Append($"ROUTE '{walked.Id}' image {walked.Image} of {walked.Images}")
-            .Append(walked.ClaimsGround ? "" : " (paint, claiming no ground)")
+        text.Append($"PATH '{walked.Id}' image {walked.Image} of {walked.Images}")
             .Append($": {walked.Stations.Count} stations from ({first.X}, {first.Z}) to ({last.X}, {last.Z}), ")
             .Append($"{walked.Paved} paved\n");
 

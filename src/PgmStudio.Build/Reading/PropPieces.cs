@@ -22,19 +22,16 @@ public static class PropPieces
 
     private static IEnumerable<Piece> Copies(PlacedProp prop, PieceId id, Fold fold)
     {
-        var line = prop is StrokeProp { Points.Count: > 1 } stroke ? stroke.Line() : null;
         var height = (prop as IPointPlacement)?.Height ?? Height.OnGround;
-        var frame = FrameOf(prop, line);
+        var frame = FrameOf(prop);
         return (prop is RecipeProp { Mirrors: false } ? [frame] : fold.Images(frame)).Select((image, copy) => new Piece(id.At(copy),
-            new Placement(image, height, WritesOf(prop)), Recipe: RecipeOf(prop),
-            Shape: line is null ? null : Shape.Line([.. fold.ImageRing(line, copy).Select(ColumnOf)], ((StrokeProp)prop).Radius), Settings: prop));
+            new Placement(image, height, WritesOf(prop)), Recipe: RecipeOf(prop), Settings: prop));
     }
 
-    private static Frame FrameOf(PlacedProp prop, List<double[]>? line) => prop switch
+    private static Frame FrameOf(PlacedProp prop) => prop switch
     {
         IPointPlacement point => point.ToFrame(),
         HouseProp house when house.Plan() is { } plan => new Frame(plan.Bounds.Centre),
-        StrokeProp when line is not null => new Frame(ColumnOf(line[0])),
         FluidProp fluid => fluid.ToFrame(),
         FloraProp { Outline: { } outline } when OutlineReader.ShapeOf(outline) is { } drawn => new Frame(ColumnOf(drawn.Points[0])),
         _ => default,
@@ -84,7 +81,6 @@ public static class PropPieces
 
     private static IEnumerable<Column> CoveredBy(PlacedProp prop) => prop switch
     {
-        StrokeProp path => StrokeFill.Cells(path.Points, path.Radius, path.Style, path.Coverage, path.Seed, path.Wander, path.WanderLength, path.Ends).Select(cell => (Column)cell),
         HouseProp house => house.Plan()?.Cells.Select(cell => (Column)cell) ?? [],
         TreeProp or RecipeProp => Standing(prop, DressingScope.BuiltOf(prop)),
         BoulderProp boulder => Standing(prop, BoulderRecipe.Build(new BoulderSettings(boulder.Style, boulder.Seed, default))),

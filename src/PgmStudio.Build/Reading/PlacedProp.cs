@@ -22,7 +22,7 @@ namespace PgmStudio.Build.Reading;
 ///
 /// <para>The two kinds of geometry are the two ways a decision can be shaped. A <b>point</b> prop stands
 /// somewhere (<see cref="TreeProp"/>, <see cref="BoulderProp"/>); an <b>area</b> prop covers a stretch
-/// (<see cref="StrokeProp"/> along a line, <see cref="FloraProp"/> inside a ring). Within an area the placement
+/// (<see cref="FluidProp"/> along a line, <see cref="FloraProp"/> inside a ring). Within an area the placement
 /// is still a noise field, because nobody wants to place nine hundred blades of grass — but the area itself
 /// was drawn.</para>
 ///
@@ -30,7 +30,6 @@ namespace PgmStudio.Build.Reading;
 /// one, which is the same contract the layout itself has had all along.</para>
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
-[JsonDerivedType(typeof(StrokeProp), PieceKinds.Stroke)]
 [JsonDerivedType(typeof(FluidProp), PieceKinds.Fluid)]
 [JsonDerivedType(typeof(TreeProp), PieceKinds.Tree)]
 [JsonDerivedType(typeof(BoulderProp), PieceKinds.Boulder)]
@@ -107,64 +106,8 @@ public static class PointPlacements
     public static Frame ToFrame(this IPointPlacement point) => new((point.X, point.Z), Turns.Quarters(point.Turn / 90));
 }
 
-/// <summary>
-/// A stroke of surface along a drawn line: the centerline, how far either side of it is covered, and what
-/// with. A stroke replaces the surface it crosses rather than adding to it — it is a finish, not terrain —
-/// which is why it carries a material rather than a height.
-///
-/// <para><b>What a stroke <em>is</em> is <see cref="ClaimsGround"/>, and it is not the style.</b>
-/// <see cref="StrokeStyle"/> shapes the band — solid, worn, rough, stones, tapered — which is a brush, and a
-/// brush says nothing about whether the paving is a thing on the board or a finish on the ground. A gravel
-/// tongue over a crag and a road between two spawns can be the same brush at the same radius. Only a stroke
-/// that claims its cells holds them against what is placed after it, and that claim is what a tree's and a
-/// boulder's standoff is measured to, so paint is the default and the claim is declared: the standoff exists
-/// to stop a canopy closing over a road, and asking it of every painted patch leaves a board with nothing
-/// plantable on it.</para>
-/// </summary>
-public sealed record StrokeProp : PlacedProp
-{
-    /// <summary>The drawn centerline, as <c>[x, z]</c> pairs. Two points or more.</summary>
-    public IReadOnlyList<double[]> Points { get; init; } = [];
-
-    /// <summary>How far either side of the centerline is covered, in blocks — half the band.</summary>
-    public double Radius { get; init; } = 3;
-
-    /// <summary>The brush: what shape the band takes along the line. Independent of <see cref="ClaimsGround"/>,
-    /// since a road and a smear of dirt can be drawn with the same one.</summary>
-    public StrokeStyle Style { get; init; } = StrokeStyle.Solid;
-
-    /// <summary>How the band stops at the first and last point: square, the default, or round.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public LineEnds Ends { get; init; }
-
-    /// <summary>Whether the stroke holds the ground it paves against everything placed after it. A claiming
-    /// stroke keeps its cells, so a tree and a boulder stay their stated distance off and a building may end
-    /// one but not stand across it; paint claims nothing and is planted over freely. It is not a claim that
-    /// players walk here — a protected verge, a crop bed's margin and a road are the same declaration.</summary>
-    public bool ClaimsGround { get; init; }
-
-    /// <summary>0–1; what a <see cref="StrokeStyle.Worn"/> stroke keeps. Every other style covers its whole band.</summary>
-    public double Coverage { get; init; } = 0.7;
-
-    /// <summary>How far the path strays from its drawn line, in blocks, up to <see cref="WanderingLine.MaxWander"/>.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public double Wander { get; init; }
-
-    /// <summary>The blocks of path in one bend; <see cref="WanderingLine.DefaultLength"/> where null.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? WanderLength { get; init; }
-
-    /// <summary>The line the path is laid along.</summary>
-    public List<double[]> Line() => WanderingLine.Of(Points, Wander, WanderLength, Seed);
-
-    /// <summary>What the stroke lays down — a full terrain material, so a road is a solid, a cobbled fabric, a
-    /// noise ramp or any pattern the painter offers. The style shapes the <em>band</em>; this decides what
-    /// fills it, and the two are independent: a worn cobble and a solid cobble are both sayable.</summary>
-    public TerrainMaterial Pave { get; init; } = new SolidMaterial(Minecraft.Palette.Blocks.Gravel);
-}
-
 /// <summary>A channel or pool of water or lava: the line the author drew, and how wide and deep a bed is cut
-/// under it. Unlike a <see cref="StrokeProp"/>, which repaints the surface and adds no cell, a fluid is the one
+/// under it. A fluid is the one
 /// prop that changes the ground — it takes material <em>out</em> to a carved bed and fills that bed to a level
 /// line, because water laid flat on a surface reads as blue paint rather than water. It only ever cuts
 /// existing terrain: the carve stops at the surface it crosses and never fills what was already air.</summary>

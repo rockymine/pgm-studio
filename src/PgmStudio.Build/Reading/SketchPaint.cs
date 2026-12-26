@@ -29,6 +29,14 @@ public sealed class SketchPaintRuleJson
     [JsonPropertyName("masks"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<PaintMaskJson>? Masks { get; set; }
 
+    /// <summary>What the painted ground is used as, a word of <see cref="PaintLabels"/>; absent, it is a finish nothing asks about.</summary>
+    [WordSet(typeof(PaintLabels)), JsonPropertyName("label"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Label { get; set; }
+
+    /// <summary>Whether no prop is placed on the ground the outline covers.</summary>
+    [JsonPropertyName("keepClear"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepClear { get; set; }
+
     /// <summary>The fewest connected columns it lays on: a smaller patch of it stays unpainted; absent, it keeps every patch.</summary>
     [JsonPropertyName("patchFloor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? PatchFloor { get; set; }
@@ -40,6 +48,10 @@ public sealed class PaintOutlineJson : StatedOutline
     /// <summary>The id of the modifier or the place whose ground it takes, in place of a drawn outline.</summary>
     [JsonPropertyName("of"), JsonPropertyOrder(-2), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Of { get; set; }
+
+    /// <summary>How a <c>polyline</c> stops at its ends: <c>square</c>, <c>round</c> or <c>tapered</c>, narrow there and wide in the middle; absent, square.</summary>
+    [JsonPropertyName("ends"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Ends { get; set; }
 }
 
 /// <summary>One thing a paint rule asks of a block before it lays there.</summary>

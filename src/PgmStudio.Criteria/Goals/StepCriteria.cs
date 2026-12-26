@@ -49,7 +49,7 @@ public static class StepCriteria
     public static readonly Criterion FloorNotSunk = Criterion.Complaint("floor not sunk", CriteriaGroups.Pieces,
         "The ground is higher than a floor of an object at no more than the limit of the sides a player steps over, on every floor a team's way crosses.",
         Subject.Each(PieceKinds.Object), new MeasureAsked(MeasureName.HeightDifference, MeasureWay.Neighbours, MeasureValue.Ratio, MeasuredPlaces.Edge),
-        Limit.Most(nameof(SunkMost), SunkMost, MeasureUnit.Share)) with { Against = Other.AnyOf([.. PieceKinds.OfTheGround, PieceKinds.Stroke]) };
+        Limit.Most(nameof(SunkMost), SunkMost, MeasureUnit.Share)) with { Against = Other.AnyOf(PieceKinds.OfTheGround) };
 
     /// <summary>Every criterion of a single difference.</summary>
     public static readonly IReadOnlyList<Criterion> All =

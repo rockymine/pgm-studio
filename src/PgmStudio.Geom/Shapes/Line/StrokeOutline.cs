@@ -1,7 +1,7 @@
 namespace PgmStudio.Geom;
 
-/// <summary>How a line stops at its first and last point: cut square there, or rounded by a half circle of its half-width.</summary>
-public enum LineEnds { Square, Round }
+/// <summary>How a line stops at its first and last point: cut square, rounded by a half circle, or cut square and narrow.</summary>
+public enum LineEnds { Square, Round, Tapered }
 
 /// <summary>The closed outline of a line's band, its ends square or round.</summary>
 public static class StrokeOutline
@@ -19,7 +19,7 @@ public static class StrokeOutline
             : Ribbon.Varied(centreline,
                 [.. Enumerable.Range(0, count).Select(at => radius * widths.ShareAt(at, count, 1))],
                 [.. Enumerable.Range(0, count).Select(at => radius * widths.ShareAt(at, count, -1))]);
-        if (ends == LineEnds.Square || ring.Count != 2 * count || Polyline.IsClosed(centreline)) return ring;
+        if (ends != LineEnds.Round || ring.Count != 2 * count || Polyline.IsClosed(centreline)) return ring;
         ring.InsertRange(count, Cap(centreline[^1], ring[count - 1], ring[count]));
         ring.AddRange(Cap(centreline[0], ring[^1], ring[0]));
         return ring;

@@ -328,7 +328,7 @@ public static class SketchGeometryEdit
         return new(root.ToJsonString(), shapeId);
     }
 
-    /// <summary>The outline at <paramref name="shapeId"/> — a shape's, or a stroke's, fluid's or ground
+    /// <summary>The outline at <paramref name="shapeId"/> — a shape's, a paint rule's, or a fluid's or ground
     /// cover's (<see cref="PointsAt"/>) — with the one point at <paramref name="index"/> moved to <c>(x, z)</c>.
     /// Every other point stays exactly where it was drawn, which is the whole point of the call: a board's shapes
     /// abut, and an edit that drags a ring's other points opens ground between two that were flush.</summary>
@@ -410,46 +410,63 @@ public static class SketchGeometryEdit
         if (ShapeAt(layers, id) is not null)
         {
             if (Outline(layers, id, out var shape, out var vertices) is { } refused) return refused;
-            outline = new(shape, vertices, Closed: !IsLine(shape), IsShape: true);
+            outline = new(shape, vertices, Closed: !IsLine(shape), "shape");
             return null;
         }
 
         var prop = (root["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>()
             .FirstOrDefault(placed => placed["id"].Word() == id);
-        if (prop is null) return GeometryEdit.Missing;
+        if (prop is null)
+            return RuleOutline(root, id) is { } ruled && Pointed(ruled) is { } drawn
+                ? Pointed(id, "paint rule", ruled, drawn, ruled["type"].Word() != OutlineKinds.Polyline, "outline.vertices", out outline)
+                : GeometryEdit.Missing;
 
         var kind = prop["kind"].Word();
-        if (kind is not (PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora))
+        if (kind is not (PieceKinds.Fluid or PieceKinds.Flora))
             return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
                 $"prop '{id}' is a {kind ?? "prop"}, which has no outline to edit",
                 Field: "kind", Subjects: [id]));
 
         var closed = LiesInOutline(prop);
         var (owner, member, path) = closed ? (prop["outline"] as JsonObject, "vertices", "outline.vertices") : (prop, "points", "points");
-        var least = closed ? 3 : 2;
-        if (owner?[member] is not JsonArray points || points.Count < least)
-            return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
-                $"prop '{id}' states fewer than {least} points in `{path}`",
-                Field: path, Subjects: [id]));
+        return Pointed(id, "prop", owner, owner?[member] as JsonArray, closed, path, out outline);
+    }
 
-        outline = new(owner, points, closed, IsShape: false);
+    private static GeometryEdit? Pointed(string id, string noun, JsonObject? owner, JsonArray? points, bool closed, string path, out EditedOutline outline)
+    {
+        outline = default;
+        var least = closed ? 3 : 2;
+        if (owner is null || points is null || points.Count < least)
+            return GeometryEdit.Refused(new Finding(RequestRules.Unreadable,
+                $"{noun} '{id}' states fewer than {least} points in `{path}`",
+                Field: path, Subjects: [id]));
+        outline = new(owner, points, closed, noun);
         return null;
     }
+
+    private static JsonObject? RuleOutline(JsonNode? root, string id) =>
+        (root?["paint"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(rule => rule["id"].Word() == id)?["outline"] as JsonObject;
+
+    private static JsonArray? Pointed(JsonObject outline) =>
+        outline["type"].Word() is OutlineKinds.Polygon or OutlineKinds.Polyline ? outline["vertices"] as JsonArray : null;
 
     /// <summary>Whether a placement lies in an <c>outline</c>: a ground cover, a pool or a basin.</summary>
     public static bool LiesInOutline(JsonObject prop) => prop["kind"].Word() == PieceKinds.Flora
         || prop["kind"].Word() == PieceKinds.Fluid && Enum.TryParse<FluidShape>(prop["shape"].Word(), ignoreCase: true, out var form)
            && form is FluidShape.Pool or FluidShape.Basin;
 
-    /// <summary>The points of the placement at <paramref name="id"/>, or null.</summary>
-    public static JsonArray? PropPoints(string layoutJson, string id) =>
-        (JsonNode.Parse(layoutJson)?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(prop => prop["id"].Word() == id) is { } prop
-            ? (LiesInOutline(prop) ? prop["outline"]?["vertices"] : prop["points"]) as JsonArray : null;
+    /// <summary>The points of the placement or the paint rule at <paramref name="id"/>, or null.</summary>
+    public static JsonArray? PropPoints(string layoutJson, string id)
+    {
+        var root = JsonNode.Parse(layoutJson);
+        return (root?["dressing"]?["props"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(prop => prop["id"].Word() == id) is { } prop
+            ? (LiesInOutline(prop) ? prop["outline"]?["vertices"] : prop["points"]) as JsonArray
+            : RuleOutline(root, id) is { } ruled ? Pointed(ruled) : null;
+    }
 
-    private readonly record struct EditedOutline(JsonObject Owner, JsonArray Points, bool Closed, bool IsShape)
+    private readonly record struct EditedOutline(JsonObject Owner, JsonArray Points, bool Closed, string Noun)
     {
         public int Least => Closed ? 3 : 2;
-        public string Noun => IsShape ? "shape" : "prop";
     }
 
     private static GeometryEdit? Outline(

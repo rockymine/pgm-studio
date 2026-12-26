@@ -21,7 +21,7 @@ public static class FluidOperations
             dry.AddRange(((FluidSettings)ready.Settings!).Dry);
             if (ready.Stamp.Parts.Count == 0) continue;
             site.Place(ready, BuildOperations.Lay);
-            site.Dressing.Cover(piece, [.. site.Log.BlocksOf(piece.Id).Keys], part: null);
+            site.Dressing.Cover(piece, [.. site.Log.BlocksOf(piece.Id).Keys]);
         }
         if (dry.Count > 0) site.Dressing.Answers.Add(HeldDry(site.Dressing.Context, copies[0].Id.Unit, dry));
     }

@@ -27,7 +27,7 @@ public readonly record struct BedCell(int X, int Z, int Depth);
 /// The bed a drawn channel cuts. A fluid cannot drape on a slope the way gravel can — water laid on the
 /// surface reads as blue paint — so a channel is not a finish over the ground but a shape taken <em>out</em> of it: a
 /// carved bed under a level fill. This is the pure side of that, the same distance field a
-/// <see cref="StrokeFill"/> is (a swept disc of a line), yielding a depth per cell rather than a paving block.
+/// a line is (a swept disc), yielding a depth per cell rather than a paving block.
 ///
 /// <para>The depth law is a parabolic U — deepest on the centerline, rising to a single block at the band's
 /// edge — so the fill sits in a bowl rather than a trench with vertical walls. The world-writing side (the

@@ -138,15 +138,6 @@ public static class DressingPreview
             new DressingCountsDto(placed.Plants, placed.Boulders, placed.Trees, placed.PathCells, placed.FluidCells));
     }
 
-    /// <summary>The six path styles at card size, each drawn by paving the same stroke — a picker showing
-    /// hand-drawn icons could promise a look the pass does not produce.</summary>
-    public static IReadOnlyList<PropOptionDto> StrokeStyleCards(StrokeProp template, TerrainTheme theme, int cell = 3)
-        => PlanCards(theme, cell, [.. Enum.GetValues<StrokeStyle>().Select(style => (
-            Key: style.ToString().ToLowerInvariant(),
-            Label: StrokeStyleLabels[style],
-            Prop: (PlacedProp)(template with { Style = style, Points = CardStroke }),
-            Defaults: (string?)null))]);
-
     /// <summary>The three channel forms at card size, each an actual dug channel seen from above — where its
     /// banks run clean, wander or taper reads in the outline, which is what the picker is choosing between.</summary>
     public static IReadOnlyList<PropOptionDto> FluidFormCards(FluidProp template, TerrainTheme theme, int cell = 3)
@@ -182,12 +173,6 @@ public static class DressingPreview
     {
         [BoulderForm.Round] = "Erratic", [BoulderForm.Angular] = "Shattered",
         [BoulderForm.Outcrop] = "Outcrop", [BoulderForm.Cairn] = "Cairn",
-    };
-
-    private static readonly IReadOnlyDictionary<StrokeStyle, string> StrokeStyleLabels = new Dictionary<StrokeStyle, string>
-    {
-        [StrokeStyle.Solid] = "Solid", [StrokeStyle.Worn] = "Worn", [StrokeStyle.Rough] = "Rough edge",
-        [StrokeStyle.Stones] = "Stepping stones", [StrokeStyle.Tapered] = "Tapered",
     };
 
     // A bent stroke, so a card shows what a style does through a turn as well as along a straight. Centred on
@@ -274,7 +259,6 @@ public static class DressingPreview
         TreeProp tree => tree with { X = x, Z = z },
         BoulderProp boulder => boulder with { X = x, Z = z },
         RecipeProp stated => stated with { X = x, Z = z },
-        StrokeProp path => path with { Points = Recentre(path.Points, x, z) },
         FluidProp { Shape: FluidShape.Channel } fluid => fluid with { Points = Recentre(fluid.Points, x, z) },
         FluidProp { Outline: { } outline } fluid => fluid with { Outline = Recentre(outline, x, z) },
         FloraProp { Outline: { } outline } area => area with { Outline = Recentre(outline, x, z) },

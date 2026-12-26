@@ -32,7 +32,7 @@ public readonly record struct RuledColumn(int Top, bool Open, CourseSet Courses,
 /// <summary>The ground the paint rules of a map lay on, one rule after the other.</summary>
 public sealed class RuledGround
 {
-    private static readonly string[] Kinds = [.. PieceKinds.Paved.Except([PieceKinds.Stroke])];
+    private static readonly string[] Kinds = [.. PieceKinds.Paved.Except([PieceKinds.Path])];
 
     private readonly IReadOnlyDictionary<Column, RuledColumn> columns;
     private readonly MaskSurroundings around;
@@ -75,9 +75,7 @@ public sealed class RuledGround
             {
                 var position = new MaskPosition(cell, sample, column.Top, Slope: slope, Around: around).At(y);
                 if (!Mask.AllHold(masks, in position)) continue;
-                var (id, data) = rule.Material.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, column.Top - y, column.Team, SlopeDegrees: slope)
-                    { Sample = sample, Ground = smoothed, Turn = images[column.Image].Turn });
-                laid.Add((column.Image, new LaidBlock(cell.X, y, cell.Z, id, data)));
+                laid.Add((ImageOf(rule, cell), Block(rule, cell, y, column.Top)));
             }
         }
         if (rule.PatchFloor > 1)
@@ -87,6 +85,35 @@ public sealed class RuledGround
             laid.RemoveAll(entry => !kept.Contains((entry.Block.X, entry.Block.Z)));
         }
         return laid.ToLookup(entry => entry.Image, entry => entry.Block);
+    }
+
+    /// <summary>The blocks <paramref name="rule"/> asks for by the image of its outline: those it lays, and the top of the ground wherever something else kept them.</summary>
+    /// <param name="rule">A rule with an outline.</param>
+    /// <param name="laid">What <see cref="Laid"/> answered for it.</param>
+    /// <param name="surface">The first air over every column of the ground as it was laid.</param>
+    public ILookup<int, LaidBlock> Wanted(PaintRule rule, ILookup<int, LaidBlock> laid, IReadOnlyDictionary<Column, int> surface)
+    {
+        var wanted = laid.SelectMany(image => image.Select(block => (Image: image.Key, Block: block))).ToList();
+        if (!rule.Beside)
+        {
+            var held = wanted.Select(entry => new Column(entry.Block.X, entry.Block.Z)).ToHashSet();
+            List<Mask> masks = [.. rule.Masks.Where(mask => mask is not BlockMask)];
+            foreach (var cell in rule.Areas.SelectMany(area => area.Ground).Distinct().Where(cell => !held.Contains(cell)))
+                if (surface.TryGetValue(cell, out var over) && over > 1
+                    && Mask.AllHold(masks, new MaskPosition(cell, around.SampleOf(cell.X, cell.Z), over - 1, Slope: SlopeAt(cell, over - 1), Around: around).At(over - 1)))
+                    wanted.Add((ImageOf(rule, cell), Block(rule, cell, over - 1, over - 1)));
+        }
+        return wanted.ToLookup(entry => entry.Image, entry => entry.Block);
+    }
+
+    private int ImageOf(PaintRule rule, Column cell) => (rule.Label is null ? null : rule.ImageOf(cell)) ?? columns.GetValueOrDefault(cell).Image;
+
+    private LaidBlock Block(PaintRule rule, Column cell, int y, int top)
+    {
+        var column = columns.GetValueOrDefault(cell, new RuledColumn(top, true, default));
+        var (id, data) = rule.Material.Resolve(new BucketContext(cell.X, y, cell.Z, TerrainBucket.Surface, top - y, column.Team, SlopeDegrees: SlopeAt(cell, top))
+            { Sample = around.SampleOf(cell.X, cell.Z), Ground = smoothed, Turn = images[ImageOf(rule, cell)].Turn });
+        return new LaidBlock(cell.X, y, cell.Z, id, data);
     }
 
     private static RuledColumn? ColumnOf(BuildSite site, Column cell, int depth)

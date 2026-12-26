@@ -45,13 +45,13 @@ public sealed record Refinement
     [JsonPropertyName("addShapes")] public List<JsonElement>? AddShapes { get; init; }
 
     /// <summary>Outlines reshaped one point at a time, in order, by the id of what they outline: a shape's
-    /// vertices, a stroke's, fluid's or flora's points.</summary>
+    /// vertices, a paint rule's, fluid's or flora's points.</summary>
     [JsonPropertyName("editShapes")] public Dictionary<string, List<VertexEdit>>? EditShapes { get; init; }
 
-    /// <summary>Outlines and lines drawn with bends, by shape or prop id, after every point edit.</summary>
+    /// <summary>Outlines and lines drawn with bends, by the id of a shape, a paint rule or a prop, after every point edit.</summary>
     [JsonPropertyName("bend")] public Dictionary<string, ShapeBend>? Bend { get; init; }
 
-    /// <summary>Outlines stated by their shape, by the id of what they outline: a shape's vertices, a stroke's,
+    /// <summary>Outlines stated by their shape, by the id of what they outline: a shape's vertices, a paint rule's,
     /// fluid's or flora's points. Written once everything is drawn and before
     /// the point edits, so an outlined shape can still be edited and bent.</summary>
     [JsonPropertyName("outlines")] public Dictionary<string, Outline>? Outlines { get; init; }
@@ -76,6 +76,9 @@ public sealed record Refinement
 
     /// <summary>The dressing document: the recipes and every placed prop.</summary>
     [JsonPropertyName("dressing")] public JsonElement? Dressing { get; init; }
+
+    /// <summary>The paint rules, as <c>SketchLayout.paint</c> takes them, a later one over an earlier one.</summary>
+    [JsonPropertyName("paint")] public List<SketchPaintRuleJson>? PaintRules { get; init; }
 
     /// <summary>The map's chest loadouts by role, each a list of stacks or a library name.</summary>
     [JsonPropertyName("loadouts")] public JsonElement? Loadouts { get; init; }
@@ -180,7 +183,7 @@ public sealed record Refinement
     // The materials named once: every `use` in a statement that paints or builds is replaced by a copy of the
     // material the registry states under that name, with the fields stated beside it laid over.
     private static readonly string[] Using =
-        ["themes", "roomStyles", "dressing", "biome", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
+        ["themes", "roomStyles", "dressing", "paint", "biome", "addShapes", "addLayers", "shapePropsById", "shapePropsByHeight"];
 
     private static void Name(JsonObject refinement, List<Finding> findings)
     {
@@ -333,7 +336,7 @@ public sealed record Refinement
             layout["mapTheme"] = refinement["mapTheme"]?.DeepClone() ?? themes.FirstOrDefault().Key;
         }
         else if (refinement["mapTheme"] is { } mapTheme) layout["mapTheme"] = mapTheme.DeepClone();
-        foreach (var key in (string[])["biome", "roomStyles", "dressing", "loadouts"])
+        foreach (var key in (string[])["biome", "roomStyles", "dressing", "paint", "loadouts"])
             if (refinement.ContainsKey(key)) layout[key] = refinement[key]?.DeepClone();
     }
 
@@ -373,11 +376,17 @@ public sealed record Refinement
             }
             foreach (var prop in props.Where(prop => prop["id"].Word() == id))
             {
-                if (prop["kind"].Word() is var kind && kind is not (PieceKinds.Stroke or PieceKinds.Fluid or PieceKinds.Flora))
+                if (prop["kind"].Word() is var kind && kind is not (PieceKinds.Fluid or PieceKinds.Flora))
                 { unread.Add($"a {kind} prop"); continue; }
                 if (SketchGeometryEdit.LiesInOutline(prop))
                     prop["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };
                 else prop["points"] = Points(ring);
+                reached++;
+            }
+
+            foreach (var rule in (layout["paint"] as JsonArray ?? []).OfType<JsonObject>().Where(rule => rule["id"].Word() == id))
+            {
+                rule["outline"] = new JsonObject { ["type"] = OutlineKinds.Polygon, ["vertices"] = Points(ring) };
                 reached++;
             }
 

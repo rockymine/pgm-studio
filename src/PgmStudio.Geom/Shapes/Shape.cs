@@ -88,7 +88,7 @@ public sealed class Shape
     /// <summary>The band <paramref name="halfWidth"/> to each side of a centreline of straight legs; a closed one has no ends.</summary>
     public static Shape Line(IReadOnlyList<double[]> centreline, double halfWidth, LineEnds ends = LineEnds.Square,
                              LineWidths? widths = null)
-        => new(ShapeKind.Line, centreline, halfWidth: halfWidth, widths: widths, ends: ends);
+        => new(ShapeKind.Line, centreline, halfWidth: halfWidth, widths: widths ?? (ends == LineEnds.Tapered ? LineWidths.Tapered : null), ends: ends);
 
     /// <summary>The band <paramref name="halfWidth"/> to each side of the line through the centres of
     /// <paramref name="columns"/>.</summary>
@@ -343,7 +343,7 @@ public sealed class Shape
     private PolylineHit? OnLine(double x, double z, Func<PolylineHit, double>? halfWidthAt)
     {
         var hit = Polyline.Locate(Points, x, z, out var pastEnd);
-        if (pastEnd && _ends == LineEnds.Square) return null;
+        if (pastEnd && _ends != LineEnds.Round) return null;
         var here = halfWidthAt?.Invoke(hit)
                    ?? HalfWidth * (_widths?.ShareAt(hit.Along * (Points.Count - 1), Points.Count, hit.Side) ?? 1);
         return hit.Distance <= here + EdgeTolerance ? hit : null;

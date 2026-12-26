@@ -36,9 +36,10 @@ public static class PaintOperations
         foreach (var rule in rules)
         {
             var laid = ground.Laid(rule);
+            if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
             foreach (var image in laid)
-                Commit.Write(site.World, site.Log, BuildOperations.Paint, new PieceId(PieceKinds.Paint, TerrainThemeScope.RuleName(rule.Id), image.Key), [],
-                    [(null, [.. image.Select(block => Lies(site.World, block))])]);
+                Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(image.Key), [],
+                    [(rule.Part, [.. image.Select(block => Lies(site.World, block))])]);
             if (laid.Any(image => image.Any(block => block.Id == Blocks.Air || Blocks.Is(block.Id, BlockTag.Liquid)))) ground = RuledGround.Of(site, depth);
         }
     }
@@ -50,6 +51,17 @@ public static class PaintOperations
     {
         var (field, sampleOf) = ((BiomeField)pieces[0].Settings!, site.Around.SampleOf);
         Commit.Tint(site.World, site.Log, pieces[0].Id, site.World.Columns, column => field.At(sampleOf(column.X, column.Z)));
+    }
+
+    private static void Label(BuildSite site, PaintRule rule, IReadOnlyList<Piece> pieces, RuledGround ground, ILookup<int, LaidBlock> laid)
+    {
+        var wanted = ground.Wanted(rule, laid, site.Terrain.Ground);
+        foreach (var piece in pieces.Where(piece => piece.Id == rule.PieceOn(piece.Id.Image)))
+        {
+            if (piece.Shape is not null) site.Log.List(piece);
+            site.Dressing.Stamps.Add(new StatedPiece(piece.Id, [.. wanted[piece.Id.Image]]));
+            site.Dressing.Cover(piece, [.. laid[piece.Id.Image].Select(block => new Column(block.X, block.Z)).Distinct()]);
+        }
     }
 
     private static LaidBlock Lies(VoxelWorld world, LaidBlock block) =>

@@ -86,6 +86,6 @@ public static class PropChecks
 
     private static List<BuildStep> Kept(BuildSite site, IEnumerable<PropSite> seats) =>
         [.. seats.SelectMany(seat => seat.Wanted.Zip(seat.Stood(site.World))).Where(at => !at.Second.IsAir).Select(at => at.First.Block).Distinct()
-            .GroupBy(block => site.Log.BlockAt(block.X, block.Y, block.Z)?.Piece is { } owner && owner.Kind != PieceKinds.Stroke ? owner : GroundPieces.Rest)
+            .GroupBy(block => site.Log.BlockAt(block.X, block.Y, block.Z)?.Piece ?? GroundPieces.Rest)
             .Select(owner => Commit.Step(site.Log, BuildOperations.Place, owner.Key, [(null, [.. owner])]))];
 }
