@@ -244,5 +244,5 @@ dimmed page and a pick close it. Nothing scrolls sideways at any width.
 
 A finished sketch does not leave its tool to be handed over: **Download** — an icon in the editor bar's command
 group, beside Undo and Redo — builds the world and saves the export where the author is (`docs/tools/sketch.md`).
-Configure is reached from the map's row, from the progress switcher, or from the Problems popover when the export is
+Configure is reached from the map's row, from the progress switcher, or from the checks popover when the export is
 refused for something only Configure states.

@@ -593,7 +593,7 @@ with *Generating XML…*, and the download reads *Exporting…* with the control
 stops a second click starting a second build.
 
 **Override and export downloads the map though its checks refuse it.** While the gate is shut the step offers it
-beside the reason, and the Sketch tool's problem list offers it beside the refusals of a download that was
+beside the reason, and the Sketch tool's check list offers it beside the refusals of a download that was
 refused. Both ask `GET /export?override=true`, which builds and writes the world and its `map.xml` as far as
 anything can be written. Every refusal rides on the answer as a complaint under its own rule, and `EX10`
 leads them, naming the rules that would have stopped it.

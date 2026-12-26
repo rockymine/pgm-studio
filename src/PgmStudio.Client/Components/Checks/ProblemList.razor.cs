@@ -143,7 +143,7 @@ public partial class ProblemList
 
     private static string Group(ProblemKind kind) => kind switch
     {
-        ProblemKind.Problem => "Problems",
+        ProblemKind.Problem => "Refusals",
         ProblemKind.OutOfRange => "Out of range",
         ProblemKind.LeftOut => "Left out",
         ProblemKind.Report => "Reports",
@@ -152,7 +152,7 @@ public partial class ProblemList
 
     private static string One(ProblemKind kind) => kind switch
     {
-        ProblemKind.Problem => "Problem",
+        ProblemKind.Problem => "Refusal",
         ProblemKind.OutOfRange => "Out of range",
         ProblemKind.LeftOut => "Left out",
         ProblemKind.Report => "Report",

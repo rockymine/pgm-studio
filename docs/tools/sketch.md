@@ -48,7 +48,7 @@ progress switcher, whose menu opens the map's Configure where it holds one. **Th
 open phase takes the accent and its steps hang under it on a thread, one dot each, the current one filled; a
 step is opened from there, and Back and Next walk them. The round control on the rail's edge folds it to its
 glyphs and the open phase's dots, with each name on hover; it opens unfolded, and the fold is remembered in the
-browser. At the right the bar carries the save state, the *View only* tag and the Problems button, then one group of icon buttons
+browser. At the right the bar carries the save state, the *View only* tag and the checks button, then one group of icon buttons
 — **Undo**, **Redo**, **Download** — a divider, and Back and Next, which is the only filled button and names where
 it goes: the step after this one, or the phase after the last step (*Next: Ground*, *Next: Terraform*); on
 Review's last step it is the finish, *Build & open Configure*, and History draws neither Back nor Next. A visitor
@@ -58,7 +58,7 @@ not drawn and the foot's middle is a button naming the phase and step, which ope
 groups on the board is not in the bar: the sidebar's *Shapes* list, each group with its shapes under it, is that count. The tool saves
 continuously — every change schedules a debounced write 800 ms later, and Ctrl+S flushes it at
 once. The save state reads *Saving…* while an edit waits for that write and *Saved* once every edit has landed;
-in Identity it is the identity's own save, and a refused save leaves it to the Problems button's *Save blocked*. The finished map leaves by **Download** (an icon-only button titled *Download map*, which pulses while it builds) on every phase: it flushes the layout, builds
+in Identity it is the identity's own save, and a refused save leaves it to the checks button's *Save blocked*. The finished map leaves by **Download** (an icon-only button titled *Download map*, which pulses while it builds) on every phase: it flushes the layout, builds
 the world the first time (the finish, `POST …/sketch/finish`, which rasterizes the layout and moves the
 map to `progress=configure`), and saves the export — the world ZIP with its `map.xml`. A board built from a plan
 carries the plan's game settings, so its export needs nothing from Configure. What stops the map, and what the
@@ -79,7 +79,7 @@ sees every phase read-only: the canvas pans, selects and measures and changes no
 are greyed, and nothing is saved or discarded (`docs/client/ui-conventions.md`). The bridge enforces it below the
 greying: every handle verb that edits the document is refused while the page is read-only (`docs/client/canvas-interaction.md` §6).
 
-**Override and export downloads the map though its rules refuse it.** Where a download was refused, the problem
+**Override and export downloads the map though its rules refuse it.** Where a download was refused, the check
 list offers it beside *Open Configure*, and it asks `GET …/export?override=true`. That writes the world and its
 `map.xml` as far as anything can be written, each refusal riding on the export as a complaint behind one `EX10`
 naming the rules that refused. A board too large to build (`SK2`), a dressing document that does not parse and an
@@ -100,7 +100,7 @@ old islands unless the author confirmed it. The connectivity reads walk the buil
 **A tab writes only what was drawn in it, and only over the board it read.** It holds the `ETag` the layout
 was read at and states it as `If-Match` on every save, so where the stored board has moved on since — an agent
 driving the API, a second tab — the save is refused `RQ13` at 409 rather than writing the older board back over
-the newer (the held revision, the serialised saves and the refusal's sentence are `DocumentSave`). The Problems button then says so, no further save is sent until the page is reloaded, and **Download**
+the newer (the held revision, the serialised saves and the refusal's sentence are `DocumentSave`). The checks button then says so, no further save is sent until the page is reloaded, and **Download**
 stops rather than build a board that is not the one on screen. A flush with no edit behind it — entering Review,
 leaving the tool — sends nothing at all. What a layer states and the canvas has no control for, its `thing` and `seat`, is
 held as it was read and written back with the layer, and the sketch's `things` with it, so a thing an API caller
@@ -2859,7 +2859,7 @@ flushes the layout, builds the world where the map has none — the same `POST �
 first time — and opens the map in Configure, which the progress switcher offers only once the map holds a world.
 Until then the switcher's Configure entry is disabled and titled with what makes it. The button reads
 *Building…* while the build runs, needs an account on the whitelist as Download does, and a refused build stays
-on Notes and opens the Problems list with the build's refusal.
+on Notes and opens the check list with the build's refusal.
 
 **Entering it saves the board's unsaved edits first**, because every picture is of the board as stored. A board that has
 changed builds a new world, and every picture is drawn again the first time it is asked for; a board that has
