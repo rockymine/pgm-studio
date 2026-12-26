@@ -28,14 +28,20 @@ public sealed class M0141_ChannelsAreOutlines : Migration
         try { root = JsonNode.Parse(Encoding.UTF8.GetString(document)); }
         catch (JsonException) { return null; }
         var props = ((root as JsonObject)?["dressing"] as JsonObject)?["props"] as JsonArray;
-        return (props ?? []).OfType<JsonObject>().Where(prop => Word(prop, "kind") == "fluid").ToList().Count(Changed) > 0 ? Encoding.UTF8.GetBytes(root!.ToJsonString(Plain)) : null;
+        var fluids = (props ?? []).OfType<JsonObject>().Where(prop => Word(prop, "kind") == "fluid").ToList();
+        var dry = fluids.Where(DrawsNothing).ToList();
+        foreach (var fluid in dry) props!.Remove(fluid);
+        return fluids.Except(dry).Count(Changed) + dry.Count > 0 ? Encoding.UTF8.GetBytes(root!.ToJsonString(Plain)) : null;
     }
 
     private static bool Lies(JsonObject fluid) => Word(fluid, "shape") is "pool" or "basin";
 
+    private static bool DrawsNothing(JsonObject fluid) =>
+        !Lies(fluid) && !fluid.ContainsKey("outline") && (Points(fluid).Count < 2 || Number(fluid, "radius") is <= 0);
+
     private static bool Changed(JsonObject fluid)
     {
-        var radius = fluid["radius"] is JsonValue stated && stated.TryGetValue<double>(out var number) ? number : (double?)null;
+        var radius = Number(fluid, "radius");
         var ends = Word(fluid, "ends");
         if (Lies(fluid))
         {
@@ -53,6 +59,8 @@ public sealed class M0141_ChannelsAreOutlines : Migration
 
     private static List<JsonNode> Points(JsonObject fluid) =>
         [.. (fluid["points"] as JsonArray ?? []).OfType<JsonArray>().Where(point => point.Count >= 2).Select(point => new JsonArray(point[0]?.DeepClone(), point[1]?.DeepClone()))];
+
+    private static double? Number(JsonObject held, string name) => held[name] is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;
 
     private static string? Word(JsonObject held, string name) => held[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text.ToLowerInvariant() : null;
 }

@@ -19,6 +19,21 @@ public sealed class ChannelsAreOutlinesMigrationTests
         await Assert.That((await Carried("sketch_layout_json", Stored(before)), await Carried("refinement_json", Stored(before)))).IsEqualTo((Stored(after), Stored(after)));
 
     [Test]
+    [Arguments(""" "points":[[0,0]],"radius":3 """)]
+    [Arguments(""" "points":[],"radius":3 """)]
+    [Arguments(""" "seed":4 """)]
+    [Arguments(""" "points":[[0,0],[9,0]],"radius":0 """)]
+    [Arguments(""" "points":[[0,0],[9,0]],"radius":-2 """)]
+    public async Task A_channel_that_drew_no_water_leaves_the_document_and_the_rest_stays(string dry)
+    {
+        const string rest = """{"kind":"tree","id":"oak","x":1,"z":2}]}}""";
+        var before = Stored(dry)[..^3] + "," + rest;
+        var after = "{\"dressing\":{\"props\":[" + rest;
+
+        await Assert.That((await Carried("sketch_layout_json", before), await Carried("refinement_json", before))).IsEqualTo((after, after));
+    }
+
+    [Test]
     public async Task A_document_without_an_old_water_keeps_every_byte()
     {
         const string current = """{ "dressing": { "props": [ { "kind": "fluid", "id": "beck", "outline": { "type": "polyline", "vertices": [[0, 0], [9, 0]], "radius": 3 } } ] } }""";
