@@ -50,7 +50,7 @@ public sealed class RuledGround
         smoothed = new SmoothedGround(columns.ToDictionary(column => column.Key, column => column.Value.Top + 1));
     }
 
-    /// <summary>The ground of a site as it stands now, caves and water included.</summary>
+    /// <summary>The ground of a site as it stands now, caves and water included and drawn objects left out.</summary>
     /// <param name="site">The site.</param>
     /// <param name="depth">How many courses of a column any rule reaches.</param>
     public static RuledGround Of(BuildSite site, int depth)
@@ -123,8 +123,8 @@ public sealed class RuledGround
         BlockRead At(int y) => BlockRead.Of(site.World, cell.X, y, cell.Z);
         PieceId? PaintAt(int y) => site.Log.BlockAt(cell.X, y, cell.Z)?.Coloured?.Piece is { Kind: PieceKinds.Paint } paint ? paint : null;
         bool Stands(int y) => At(y) is { IsAir: false } block && !block.Is(BlockTag.Liquid) && (block.Is(BlockTag.Full) || PaintAt(y) is not null);
-        if (ground.IsEmpty) return null;
-        var top = ground.Highest;
+        if (ground.IsEmpty || !site.Terrain.Ground.TryGetValue(cell, out var over)) return null;
+        var top = Math.Min(ground.Highest, over - 1);
         while (top > 0 && !(ground.Contains(top) && Stands(top))) top--;
         if (top < 1 || At(top).Id == Blocks.Bedrock) return null;
 
