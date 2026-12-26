@@ -13,7 +13,7 @@ public sealed record PaintRule(TerrainMaterial Material, IReadOnlyList<Mask> Mas
     public int PatchFloor { get; init; }
 
     /// <summary>How many top courses the rule lays, at least one.</summary>
-    public int Depth => Math.Max(1, Masks.OfType<DepthMask>().Select(mask => mask.Courses).DefaultIfEmpty(int.MaxValue).Min());
+    public int Depth => Math.Max(1, Masks.OfType<DepthMask>().Select(mask => mask.To ?? int.MaxValue).DefaultIfEmpty(int.MaxValue).Min());
 }
 
 /// <summary>The paint rules of a map, laid one after the other.</summary>

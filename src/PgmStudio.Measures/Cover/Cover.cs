@@ -54,33 +54,29 @@ public static class Cover
     /// <summary>The faces of block x, y, z a player can see: those whose neighbour does not stop sight.</summary>
     public static IReadOnlyList<BlockStep> Seen(IBlockSource world, int x, int y, int z) => Faces(world, x, y, z, beside => !beside.StopsSight);
 
-    /// <summary>The block that lies directly over x, y, z.</summary>
-    public static BlockRead BlockOver(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y + 1, z);
-
-    /// <summary>The block that lies directly under x, y, z.</summary>
-    public static BlockRead BlockUnder(IBlockSource world, int x, int y, int z) => BlockRead.Of(world, x, y - 1, z);
-
-    /// <summary>The free courses over a cell; for the lowest block of a column ask BlockRead.Bottom.</summary>
-    /// <param name="free">The blocks that count as free, or null for air alone.</param>
-    public static FreeCourses FreeOver(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null)
+    /// <summary>The courses over a cell up to the first block that ends them; for the lowest block of a column ask BlockRead.Bottom.</summary>
+    /// <param name="passes">The blocks that end nothing, or null for air alone.</param>
+    /// <param name="within">How many courses are looked at.</param>
+    public static FreeCourses Above(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? passes = null, int within = VoxelWorld.MaxHeight)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(y);
-        return Free(world, x, y, z, new(0, 1, 0), free);
+        return Free(world, x, y, z, new(0, 1, 0), passes, within);
     }
+
+    /// <summary>The courses under a cell down to the first block that ends them.</summary>
+    /// <param name="passes">The blocks that end nothing, or null for air alone.</param>
+    /// <param name="within">How many courses are looked at.</param>
+    public static FreeCourses Below(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? passes = null, int within = VoxelWorld.MaxHeight) =>
+        Free(world, x, y, z, new(0, -1, 0), passes, within);
 
     /// <summary>The lowest course of a column where a player stands with room for the whole body, or null.</summary>
     public static int? LowestStanding(IBlockSource world, int x, int z)
     {
         for (var y = 0; y + Walk.Headroom < VoxelWorld.MaxHeight; y++)
             if (BlockRead.Of(world, x, y, z) is { IsAir: false } floor && !floor.Is(BlockTag.Liquid | BlockTag.OnGround)
-                && Free(world, x, y, z, new(0, 1, 0), over => !over.InTheWay, Walk.Headroom).Count == Walk.Headroom) return y + 1;
+                && Above(world, x, y, z, over => !over.InTheWay, Walk.Headroom).Count == Walk.Headroom) return y + 1;
         return null;
     }
-
-    /// <summary>The free courses under a cell.</summary>
-    /// <param name="free">The blocks that count as free, or null for air alone.</param>
-    public static FreeCourses FreeUnder(IBlockSource world, int x, int y, int z, Func<BlockRead, bool>? free = null) =>
-        Free(world, x, y, z, new(0, -1, 0), free);
 
     /// <summary>The columns of a subject that have no ground under them.</summary>
     /// <param name="surface">Each column of ground.</param>

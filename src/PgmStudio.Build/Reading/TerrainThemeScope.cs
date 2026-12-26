@@ -114,7 +114,7 @@ public static class TerrainThemeScope
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
-            List<Mask> masks = [new DepthMask(Math.Max(1, rule.Depth ?? 1))];
+            List<Mask> masks = [new DepthMask(To: Math.Max(1, rule.Depth ?? 1))];
             if (rule.Slope is { Length: > 0 } slope) masks.Add(new SlopeMask(slope[0], slope.Length > 1 ? slope[1] : null));
             if (rule.Y is { Length: > 0 } heights) masks.Add(new HeightMask(heights[0], heights.Length > 1 ? heights[1] : null));
             var water = rule.Near is { Fluid: { Length: > 0 } fluid } held ? (fluid, Math.Max(0, held.Width)) : ((string, double)?)null;

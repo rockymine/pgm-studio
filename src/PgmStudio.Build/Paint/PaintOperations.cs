@@ -54,7 +54,7 @@ public static class PaintOperations
     }
 
     private static LaidBlock Lies(VoxelWorld world, LaidBlock block) =>
-        Blocks.Is(block.Id, block.Data, BlockTag.Surfacing) && Cover.BlockOver(world, block.X, block.Y, block.Z).Is(BlockTag.Liquid)
+        Blocks.Is(block.Id, block.Data, BlockTag.Surfacing) && Cover.Above(world, block.X, block.Y, block.Z, within: 1).Until?.Is(BlockTag.Liquid) == true
             ? SoilOperations.Covered(world, block.X, block.Y, block.Z, byFluid: true) : block;
 
     private static HashSet<Column> Wet(BuildSite site, string water, double reach)

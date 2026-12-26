@@ -134,7 +134,7 @@ public static class Transect
     private static (int? Top, int? Fluid) TopAndFluid(VoxelWorld world, int x, int z)
     {
         if (BlockRead.Top(world, x, z) is not { } top) return (null, null);
-        var fluid = top.Is(BlockTag.Liquid) ? top : Cover.FreeUnder(world, x, top.At.Y, z, block => !block.Is(BlockTag.Liquid)).Until;
+        var fluid = top.Is(BlockTag.Liquid) ? top : Cover.Below(world, x, top.At.Y, z, block => !block.Is(BlockTag.Liquid)).Until;
         return (top.At.Y + 1, fluid?.At.Y + 1);
     }
 

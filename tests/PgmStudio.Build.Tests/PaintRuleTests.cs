@@ -29,7 +29,7 @@ public sealed class PaintRuleTests
     [Test]
     public async Task A_rule_lays_as_many_top_courses_as_it_states()
     {
-        var laid = Laid(new Dictionary<Column, int> { [(0, 0)] = 20 }, Rule(new DepthMask(2)));
+        var laid = Laid(new Dictionary<Column, int> { [(0, 0)] = 20 }, Rule(new DepthMask(To: 2)));
 
         await Assert.That(laid).IsEquivalentTo([new BlockPlace(0, 20, 0), new BlockPlace(0, 19, 0)]);
     }
@@ -38,7 +38,7 @@ public sealed class PaintRuleTests
     public async Task Every_mask_of_a_rule_must_hold()
     {
         var terraces = Ground(30, x => x < 15 ? 10 : 20);
-        var rule = Rule(new DepthMask(1), new HeightMask(15, 25), new SlopeMask(UpTo: 30), new CellsMask(new HashSet<Column> { (2, 4), (16, 4), (25, 4) }));
+        var rule = Rule(new DepthMask(To: 1), new HeightMask(15, 25), new SlopeMask(UpTo: 30), new CellsMask(new HashSet<Column> { (2, 4), (16, 4), (25, 4) }));
 
         await Assert.That(Laid(terraces, rule)).IsEquivalentTo([new BlockPlace(25, 20, 4)])
             .Because("x 2 stands too low and x 16 lies on the face");
@@ -49,7 +49,7 @@ public sealed class PaintRuleTests
     {
         var hill = Ground(30, x => x < 10 ? 10 : x < 20 ? 10 + 2 * (x - 9) : 30);
 
-        var laid = Laid(hill, Rule(new DepthMask(1), new SlopeMask(Above: 40))).Select(block => block.X).ToHashSet();
+        var laid = Laid(hill, Rule(new DepthMask(To: 1), new SlopeMask(Above: 40))).Select(block => block.X).ToHashSet();
 
         await Assert.That(laid).Contains(15);
         await Assert.That(laid.Any(x => x is < 7 or > 22)).IsFalse();
@@ -60,7 +60,7 @@ public sealed class PaintRuleTests
     {
         var plain = ColumnRect.FromSize(0, 0, 20, 9).Cells().ToDictionary(cell => cell, _ => 20);
         var cells = ColumnRect.FromSize(1, 1, 4, 4).Cells().Where(cell => cell != (2, 2)).Append((10, 5)).Append((11, 6)).ToHashSet();
-        var rule = Rule(new DepthMask(2), new CellsMask(cells));
+        var rule = Rule(new DepthMask(To: 2), new CellsMask(cells));
 
         await Assert.That(Laid(plain, rule).Count).IsEqualTo(34);
         var laid = Laid(plain, rule with { PatchFloor = 15 });
@@ -72,7 +72,7 @@ public sealed class PaintRuleTests
     [Test]
     public async Task Covered_ground_takes_no_rule()
     {
-        await Assert.That(Laid(Ground(3, _ => 10), Rule(new DepthMask(1)), open: cell => cell.X == 1).All(block => block.X == 1)).IsTrue();
+        await Assert.That(Laid(Ground(3, _ => 10), Rule(new DepthMask(To: 1)), open: cell => cell.X == 1).All(block => block.X == 1)).IsTrue();
     }
 
     [Test]
@@ -80,7 +80,7 @@ public sealed class PaintRuleTests
     {
         var plain = ColumnRect.FromSize(0, 0, 40, 40).Cells().ToDictionary(cell => cell, _ => 20);
 
-        var laid = Laid(plain, Rule(new DepthMask(1), new NoiseMask(6, 0.5, 3)), sampleOf: (x, z) => (Math.Min(x, 39 - x), z))
+        var laid = Laid(plain, Rule(new DepthMask(To: 1), new NoiseMask(6, 0.5, 3)), sampleOf: (x, z) => (Math.Min(x, 39 - x), z))
             .Select(block => new Column(block.X, block.Z)).ToHashSet();
 
         await Assert.That(laid.Count).IsGreaterThan(200).And.IsLessThan(1400).Because("about half the ground, in patches");

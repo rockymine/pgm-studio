@@ -282,7 +282,7 @@ public static class WorldViews
     private static int Rise(VoxelWorld world, int x, int z, int ground)
     {
         var top = ground;
-        while (Cover.FreeOver(world, x, top, z) is { Count: <= DoorwayGap, Until: { } next }) top = next.At.Y;
+        while (Cover.Above(world, x, top, z) is { Count: <= DoorwayGap, Until: { } next }) top = next.At.Y;
         return top;
     }
 

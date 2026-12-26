@@ -34,7 +34,7 @@ public static class SoilOperations
         var smothered = log.Every.Where(entry => !entry.Held.Piece.OfTheGround)
             .SelectMany(entry => entry.Held.Courses.Runs().Where(run => run.Floor > 0)
                 .Select(run => (entry.Held.Piece, entry.Cell.X, Y: run.Floor - 1, entry.Cell.Z)))
-            .Where(at => Blocks.Smothers(Cover.BlockOver(world, at.X, at.Y, at.Z).Id)
+            .Where(at => Cover.Above(world, at.X, at.Y, at.Z, within: 1).Until is { } over && Blocks.Smothers(over.Id)
                 && BlockRead.Of(world, at.X, at.Y, at.Z).Is(BlockTag.Surfacing)
                 && Extent.OfTheGround(log, at.X, at.Y, at.Z))
             .ToLookup(at => at.Piece, at => Covered(world, at.X, at.Y, at.Z, byFluid: false));

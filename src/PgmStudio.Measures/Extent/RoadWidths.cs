@@ -69,6 +69,6 @@ public static class RoadWidths
             .Select(held => (PieceId?)held.Piece).LastOrDefault();
 
         bool Walked(int floor) => BlockRead.Of(space.World!, cell.X, floor, cell.Z).InTheWay
-            && Cover.FreeOver(space.World!, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Walk.Headroom;
+            && Cover.Above(space.World!, cell.X, floor, cell.Z, over => !over.InTheWay).Count >= Walk.Headroom;
     }
 }

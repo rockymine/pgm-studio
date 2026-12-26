@@ -83,7 +83,7 @@ public static class Relations
         var wanted = over!.Value;
         var own = goal.BlocksIn(space.Record);
         var air = own.ToDictionary(column => column.Key, column =>
-            Cover.FreeUnder(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.IsAir || block.Id == Blocks.Chest || Blocks.IsGroundCover(block.Id)).Count);
+            Cover.Below(world, column.Key.X, column.Value.Lowest, column.Key.Z, block => block.IsAir || block.Id == Blocks.Chest || Blocks.IsGroundCover(block.Id)).Count);
         var least = air.Values.Min();
         return new Reading(least >= wanted, Where: [.. air.Where(column => column.Value == least).Select(column => (column.Key.X, own[column.Key].Lowest, column.Key.Z)).Order()],
             Says: $"{least} blocks of air under it, it is stated {wanted} over the ground");
@@ -125,7 +125,7 @@ public static class Relations
             {
                 var beside = face.From((x, y, z));
                 return !Extent.Void(space, (beside.X, beside.Z))
-                    && (face.Y < 0 || !Cover.BlockUnder(world, beside.X, y, beside.Z).Is(BlockTag.Liquid));
+                    && (face.Y < 0 || Cover.Below(world, beside.X, y, beside.Z, within: 1).Until?.Is(BlockTag.Liquid) != true);
             }));
 
     /// <summary>Whether every fluid block meets another fluid block along a face.</summary>
@@ -153,7 +153,7 @@ public static class Relations
     public static Reading? SurfaceOneCourse(Space space, Subject map)
     {
         var read = Sweep(space, block => Blocks.Is(block.Id, block.Data, BlockTag.Surfacing), (world, x, y, z) =>
-            Cover.BlockOver(world, x, y, z) is var over && !over.Is(BlockTag.Surfacing)
+            Cover.Above(world, x, y, z, within: 1).Until is not { } over || !over.Is(BlockTag.Surfacing)
             && !(Blocks.Smothers(over.Id) && Extent.OfTheGround(space.Record, x, y, z)));
         var themes = (read?.Where ?? []).Select(at => space.Record.BlockAt(at.X, at.Y, at.Z)?.Coloured?.Piece.Unit)
             .OfType<string>().Distinct().Order(StringComparer.Ordinal).ToList();
@@ -163,7 +163,7 @@ public static class Relations
     /// <summary>Whether no side of the ground shows a block of ice and snow under it.</summary>
     public static Reading? IceOffSnow(Space space, Subject map) =>
         Sweep(space, block => Ice.Holds(block.Id, block.Data) && Extent.OfTheGround(space.Record, block.X, block.Y, block.Z), (world, x, y, z) =>
-            !Cover.BlockUnder(world, x, y, z).Is(Snow)
+            Cover.Below(world, x, y, z, within: 1).Until?.Is(Snow) != true
             || !Cover.Seen(world, x, y, z).Intersect(Cover.Seen(world, x, y - 1, z)).Any(face => face.Y == 0));
 
     /// <summary>Whether half the ice of the ground lies in patches of a course with more blocks than stone beside them.</summary>

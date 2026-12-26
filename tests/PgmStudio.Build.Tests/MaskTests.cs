@@ -1,10 +1,12 @@
 using PgmStudio.Build.Paint;
 using PgmStudio.Geom;
+using PgmStudio.Measures;
 using PgmStudio.Minecraft.Anvil;
 using PgmStudio.Minecraft.Palette;
 using PgmStudio.Tests;
 using PgmStudio.Vocabulary;
 using PgmStudio.World;
+using TUnit.Assertions.Enums;
 
 namespace PgmStudio.Build.Tests;
 
@@ -19,9 +21,9 @@ public sealed class MaskTests
     {
         var slope = new SlopeMask(10, 30);
         await Assert.That(new[] { 10, 11, 30, 31 }.Select(degrees => slope.Holds(At(slope: degrees))))
-            .IsEquivalentTo([false, true, true, false]);
+            .IsEquivalentTo([false, true, true, false], CollectionOrdering.Matching);
         var height = new HeightMask(15, 25);
-        await Assert.That(new[] { 14, 15, 25, 26 }.Select(top => height.Holds(At(top)))).IsEquivalentTo([false, true, true, false]);
+        await Assert.That(new[] { 14, 15, 25, 26 }.Select(top => height.Holds(At(top)))).IsEquivalentTo([false, true, true, false], CollectionOrdering.Matching);
     }
 
     [Test]
@@ -34,8 +36,10 @@ public sealed class MaskTests
     [Test]
     public async Task A_depth_takes_that_many_courses_from_the_top()
     {
-        var depth = new DepthMask(2);
-        await Assert.That(new[] { 0, 1, 2 }.Select(under => depth.Holds(At(depth: under)))).IsEquivalentTo([true, true, false]);
+        var depth = new DepthMask(To: 2);
+        await Assert.That(new[] { 0, 1, 2 }.Select(under => depth.Holds(At(depth: under)))).IsEquivalentTo([true, true, false], CollectionOrdering.Matching);
+        await Assert.That(new[] { 0, 1, 2, 3 }.Select(under => new DepthMask(2, 3).Holds(At(depth: under)))).IsEquivalentTo([false, true, true, false], CollectionOrdering.Matching);
+        await Assert.That(new HeightMask(To: 18).Holds(At(top: 20, depth: 2))).IsTrue();
     }
 
     [Test]
@@ -103,5 +107,71 @@ public sealed class MaskTests
         await Assert.That(new OwnerMask([PieceKinds.House, null], Below: true).Holds(over)).IsFalse();
         await Assert.That(new OwnerMask([null]).Holds(over)).IsTrue();
         await Assert.That(new OwnerMask([null]).Holds(over.At(19))).IsFalse();
+    }
+
+    private static MaskPosition In(VoxelWorld world, int x, int y, int z, IReadOnlyDictionary<Column, CourseSet>? cave = null) =>
+        new MaskPosition((x, z), (x, z), 30, Around: new MaskSurroundings(world, (atX, atZ) => (atX, atZ), PlacesOf: id => id == "adit" ? cave! : new Dictionary<Column, CourseSet>())).At(y);
+
+    [Test]
+    public async Task A_block_is_found_on_the_side_the_mask_names_and_no_further_than_it_says()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(10, 10, 10, Blocks.Obsidian);
+        bool Finds(MaskSide side, double within, int x, int y, int z) =>
+            new NearMask([(Blocks.Obsidian, null)], Side: side, Within: within).Holds(In(world, x, y, z));
+
+        await Assert.That(Finds(MaskSide.At, 1, 10, 10, 10)).IsTrue();
+        await Assert.That(new[] { 10, 9, 8, 7, 11 }.Select(y => Finds(MaskSide.Above, 2, 10, y, 10))).IsEquivalentTo([false, true, true, false, false], CollectionOrdering.Matching);
+        await Assert.That(new[] { 10, 11, 12, 13, 9 }.Select(y => Finds(MaskSide.Below, 2, 10, y, 10))).IsEquivalentTo([false, true, true, false, false], CollectionOrdering.Matching);
+        await Assert.That(Finds(MaskSide.Beside, 2, 12, 10, 10)).IsTrue();
+        await Assert.That(Finds(MaskSide.Beside, 2, 12, 11, 10)).IsFalse();
+        await Assert.That(Finds(MaskSide.Around, 2, 10, 12, 10)).IsTrue();
+        await Assert.That(Finds(MaskSide.Around, 2, 12, 10, 10)).IsTrue();
+        await Assert.That(Finds(MaskSide.Around, 2, 12, 10, 12)).IsFalse();
+        await Assert.That(Finds(MaskSide.Around, 2, 11, 11, 11)).IsTrue();
+        await Assert.That(new NearMask([(Blocks.Obsidian, null)], Side: MaskSide.Around, Within: 2, Not: true).Holds(In(world, 12, 10, 12))).IsTrue();
+    }
+
+    [Test]
+    public async Task The_blocks_of_a_cave_find_its_floor_its_roof_its_walls_and_its_hull()
+    {
+        var world = new VoxelWorld();
+        var cave = new Dictionary<Column, CourseSet>();
+        foreach (var x in Enumerable.Range(0, 9))
+            foreach (var y in Enumerable.Range(1, 12))
+                if (x is >= 3 and <= 5 && y is >= 5 and <= 7) cave[(x, 0)] = cave.GetValueOrDefault((x, 0)).With(y);
+                else world.SetBlock(x, y, 0, Blocks.Stone);
+        List<(int X, int Y)> Found(MaskSide side) =>
+            [.. from x in Enumerable.Range(0, 9) from y in Enumerable.Range(1, 12)
+                where BlockRead.Of(world, x, y, 0).Id == Blocks.Stone && new NearMask([], "adit", side).Holds(In(world, x, y, 0, cave))
+                select (x, y)];
+
+        await Assert.That(Found(MaskSide.Above)).IsEquivalentTo([(3, 4), (4, 4), (5, 4)]);
+        await Assert.That(Found(MaskSide.Below)).IsEquivalentTo([(3, 8), (4, 8), (5, 8)]);
+        await Assert.That(Found(MaskSide.Beside)).IsEquivalentTo([(2, 5), (2, 6), (2, 7), (6, 5), (6, 6), (6, 7)]);
+        await Assert.That(Found(MaskSide.Around).Count).IsEqualTo(12);
+    }
+
+    [Test]
+    public async Task A_mask_read_once_keeps_its_answer_while_its_own_block_is_laid()
+    {
+        var world = new VoxelWorld();
+        world.SetBlock(0, 5, 0, Blocks.Gravel);
+        var beside = new NearMask([(Blocks.Gravel, null)], Side: MaskSide.Beside);
+        var read = beside.Read(In(world, 0, 5, 0).Around!);
+        await Assert.That(read.Holds(In(world, 1, 5, 0))).IsTrue();
+        await Assert.That(read.Holds(In(world, 2, 5, 0))).IsFalse();
+
+        world.SetBlock(1, 5, 0, Blocks.Gravel);
+
+        await Assert.That(read.Holds(In(world, 2, 5, 0))).IsFalse();
+        await Assert.That(beside.Holds(In(world, 2, 5, 0))).IsTrue();
+    }
+
+    [Test]
+    public async Task A_field_mask_takes_both_ends_of_its_span()
+    {
+        var mask = new FieldMask((x, _, _) => x / 10.0, 0.2, 0.4);
+        await Assert.That(new[] { 1, 2, 4, 5 }.Select(x => mask.Holds(new MaskPosition((x, 0), (x, 0), 20)))).IsEquivalentTo([false, true, true, false], CollectionOrdering.Matching);
     }
 }

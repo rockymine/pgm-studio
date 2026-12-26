@@ -670,7 +670,7 @@ public sealed class TerrainThemeScopeTests
         var rules = TerrainThemeScope.RulesOf(layout);
 
         await Assert.That(rules.Count).IsEqualTo(3);
-        await Assert.That(rules[0].Masks).IsEquivalentTo(new Mask[] { new DepthMask(1), new SlopeMask(Above: 40), new HeightMask(From: 70) });
+        await Assert.That(rules[0].Masks).IsEquivalentTo(new Mask[] { new DepthMask(To: 1), new SlopeMask(Above: 40), new HeightMask(From: 70) });
         await Assert.That(rules[1].Depth).IsEqualTo(2);
         await Assert.That(rules[1].Masks.OfType<CellsMask>().Count()).IsEqualTo(1);
         await Assert.That(rules[2].Masks).Contains(new NoiseMask(8, 0.6, 2));
