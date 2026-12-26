@@ -2242,7 +2242,8 @@ the finish stamped where a room stands.
 **The paint rules are a list in the sidebar, under the groups, and the picked one is the inspector.** The list
 (`SketchPaintRuleList`) holds the board's `paint[]`, a lower row over a higher one, each row a rule's name with
 the same tools a modifier row carries — *Move up*, *Move down* and the eye that switches it — shown on hover or when
-picked; under each name stands what the last paint gave it, *claims 1,240 columns*, or in the complaint colour *claims
+picked; under each name stands what the rule paints, *ground, houses left out* or *house mill: wall*, and for a rule on the
+ground what the last paint gave it, *claims 1,240 columns*, or in the complaint colour *claims
 none* and *claims none: a later rule lies over it* where the rules under it in the list cover all it lays; hovering a row tints its
 columns on the canvas. *+* adds a rule at the end and opens it, and how the rules lie over each other is the section's help, behind
 the `?` beside its heading, as the glossary's *mask* is behind the inspector's *Mask* heading.
@@ -2299,7 +2300,31 @@ and `lava` stand for still and flowing. `of` takes the id of a ground shape, a m
 dug as well as what it laid. So `of` a cave finds its air, and `of` a river its whole valley.
 
 **Names beside `of` narrow it.** `"blocks": ["water"], "of": "beck"` finds the water of `beck` alone, which is what a shore
-is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id of a house, a tree or a thing is refused, and so is one that two things have.
+is measured from. With the `side` `above` it is the bed alone, and with `around` the bed and the shore. An id of a tree or a thing is refused, and so is one that two things have.
+
+**`of` a house, with no `side`, paints the house's own blocks.** `parts` keeps it to some of them, the words of the build
+record: `foundation`, `floor`, `wall`, `door`, `window`, `postAndBeam`, `roof`, `gable`, `porch` and `wayUp`. A rule that
+names no house leaves every house out by itself. With a `side` the mask looks at the house from outside, so a yard of
+gravel is `of` the house, `around`, `within` 3 and `depth` 1.
+
+```json layout.paint[]
+[{"id": "moss", "material": {"kind": "solid", "id": 48},
+  "masks": [{"kind": "blocks", "of": "mill", "parts": ["wall"]}, {"kind": "height", "to": 9}]},
+ {"id": "yard", "material": {"kind": "solid", "id": 13},
+  "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3}, {"kind": "depth", "to": 1}]},
+ {"id": "sand", "material": {"kind": "solid", "id": 12},
+  "masks": [{"kind": "blocks", "of": "mill", "side": "around", "within": 3, "not": true}, {"kind": "depth", "to": 1}]}]
+```
+
+**A rule on a house is laid after the houses, and so is every rule below it.** Houses stand after the paint because they
+read where the roads are, so a `label` of `path` has to stand above the first rule that names a house. Whole blocks take
+the material; a stair or a slab takes the same form of it and stays where there is none. A rule on a house states no
+`slope` and no `depth`, and the bans of a house style hold for its material.
+
+**`of` a hall with `parts` paints those parts of it.** The hall's floor is `{"kind": "blocks", "of": "<hall shape>",
+"parts": ["floor"]}`. A hall is ground, so such a rule is laid where it stands in the list. It takes `treads`,
+`plates`, `floor`, `roof` and `cheeks`, each part from its own top, and paints a hall that states its own `material`
+too. `roof` is the ground over the slab. Without `parts` the rule takes all five.
 
 **The `side` is where that block stands, seen from the painted one.** `at` is the place itself and the default. `above`
 finds the floor of a cave, `below` its roof, `beside` its walls and `around` the whole hull. `within` is the distance in

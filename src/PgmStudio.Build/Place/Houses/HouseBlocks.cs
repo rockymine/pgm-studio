@@ -49,6 +49,12 @@ public sealed class HouseBlocks(HouseDesign house)
     /// <summary>The block a material answers at a column away from any wall.</summary>
     public BlockState Resolve(TerrainMaterial material, Column at, int y) => material.Resolve(Context(at, y, 0));
 
+    /// <summary>Gives the block laid at a cell to another part, leaving the block as it is.</summary>
+    public void Reassign(string part, Column at, int y)
+    {
+        if (laid.TryGetValue((at, y), out var set)) laid[(at, y)] = set with { Part = part };
+    }
+
     /// <summary>Whether the house has laid nothing at the block.</summary>
     public bool IsClear(Column at, int y) => !laid.TryGetValue((at, y), out var set) || set.Block.Id == Blocks.Air;
 

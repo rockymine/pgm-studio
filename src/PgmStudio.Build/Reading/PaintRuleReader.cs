@@ -18,11 +18,16 @@ public static class PaintRuleReader
     public static IReadOnlyList<PaintRule> Of(SketchLayout? layout, IReadOnlyDictionary<string, MaskArea>? places = null)
     {
         var rules = new List<PaintRule>();
+        var houses = layout is null ? [] : PaintRuleFields.Houses(layout);
+        var halls = layout is null ? [] : PaintRuleFields.Halls(layout);
+        var late = false;
         var sketch = new Lazy<SketchImages>(() => new SketchImages(layout));
         var ground = new Lazy<HashSet<Column>>(() => [.. SketchRasterizer.RasterizeColumns(sketch.Value).Select(segment => segment.Cell)]);
         foreach (var rule in layout?.Paint ?? [])
         {
-            if (rule.Off || rule.Material is not { } json) continue;
+            if (rule.Off) continue;
+            late |= (rule.Masks ?? []).Any(mask => mask?.Of is { } named && houses.Contains(named));
+            if (rule.Material is not { } json) continue;
             TerrainMaterial material;
             try { material = TerrainThemeJson.DeserializeMaterial(json.GetRawText()); }
             catch (System.Text.Json.JsonException) { continue; }
@@ -32,7 +37,8 @@ public static class PaintRuleReader
             if (rule.Outline is { Of: null or "" }) masks.Insert(0, new CellsMask(areas.SelectMany(area => area.Ground).ToHashSet()));
             rules.Add(new PaintRule(material, masks, rule.Id)
             {
-                PatchFloor = rule.PatchFloor ?? 0, Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                PatchFloor = rule.PatchFloor ?? 0, Late = late, House = PaintRuleFields.PaintedHouse(rule, houses), Hall = PaintRuleFields.PaintedHall(rule, halls), Outlined = rule.Outline is not null, Areas = areas, KeepClear = rule.KeepClear,
+                Paints = PaintRuleFields.PaintsOf(rule, houses, halls),
                 Label = PaintLabels.All.Contains(rule.Label) ? rule.Label : null,
             });
         }
@@ -64,7 +70,7 @@ public static class PaintRuleReader
             case MaskKinds.Slope: return new SlopeMask(from, to);
             case MaskKinds.Blocks:
                 return new BlockMask([.. (mask.Blocks ?? []).SelectMany(BlocksNamed), .. (mask.Groups ?? []).SelectMany(group => BlockGroups.Named(group)?.Blocks ?? [])],
-                    mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not);
+                    mask.Of, mask.Side ?? MaskSides.At, mask.Within ?? 1, mask.Not, mask.Parts);
             case MaskKinds.Cell: return new FieldMask(new CellField(seed, cellSize, mask.Jitter ?? 100, mask.Warp ?? 0, rise).At, mask.From, mask.To);
             case MaskKinds.Voronoi: return new FieldMask(new VoronoiField(seed, cellSize, rise).At, mask.From, mask.To);
             case MaskKinds.Noise: return Noise(PatternNoise.NoiseShape.Plain);

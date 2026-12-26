@@ -177,6 +177,9 @@ public static class StampParts
     /// <summary>The ore in the walls and the roof of a cave.</summary>
     public const string Ore = "ore";
 
+    /// <summary>The parts a house built from a style lays blocks under, each recorded under <see cref="House"/>.</summary>
+    public static readonly string[] OfHouse = [Foundation, Floor, Wall, Door, Window, PostAndBeam, Roof, Gable, Porch, WayUp];
+
     /// <summary>The name of the stamp <paramref name="part"/> was set in under, or null for a part of the piece itself.</summary>
     public static string? Outer(string part) => part.IndexOf('/') is var end and > 0 ? part[..end] : null;
 

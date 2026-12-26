@@ -31,11 +31,19 @@ public static class PaintOperations
     public static void Rules(BuildSite site, IReadOnlyList<Piece> pieces)
     {
         var rules = ((PaintRules)pieces[0].Settings!).Rules;
-        var depth = rules.Max(rule => rule.Depth);
+        var depth = rules.Where(rule => rule.House is null).Select(rule => rule.Depth).DefaultIfEmpty(1).Max();
         var ground = RuledGround.Of(site, depth);
         foreach (var rule in rules)
         {
-            var laid = ground.Laid(rule);
+            if (rule.House is { } house)
+            {
+                if (HousePaint.Lay(site, rule, house)) ground = RuledGround.Of(site, depth);
+                continue;
+            }
+            var laid = rule.Hall is { } hall ? OnParts(site, rule, hall, depth) : ground.Laid(rule);
+            if (rule.Hall is { } named && laid.Count == 0)
+                site.Answers.Add(new Finding(SketchRules.DrawsNothing,
+                    $"paint rule '{rule.Id}' paints nothing: hall '{named.Id}' has no block it can lay", Severity.Complaint, Subjects: [rule.Id]));
             if (rule.Label is not null) Label(site, rule, pieces, ground, laid);
             foreach (var image in laid)
                 Commit.Write(site.World, site.Log, BuildOperations.Paint, rule.PieceOn(image.Key), [],
@@ -43,6 +51,12 @@ public static class PaintOperations
             if (laid.Any(image => image.Any(block => block.Id == Blocks.Air || Blocks.Is(block.Id, BlockTag.Liquid)))) ground = RuledGround.Of(site, depth);
         }
     }
+
+    private static ILookup<int, LaidBlock> OnParts(BuildSite site, PaintRule rule, (string Id, IReadOnlyList<string> Parts) hall, int depth) =>
+        hall.Parts.SelectMany(part => RuledGround.Of(site, (hall.Id, [part]), depth).Laid(rule with { Outlined = true }))
+            .SelectMany(image => image.Select(block => (Image: image.Key, Block: block)))
+            .DistinctBy(entry => (entry.Block.X, entry.Block.Y, entry.Block.Z))
+            .ToLookup(entry => entry.Image, entry => entry.Block);
 
     /// <summary>Gives every column of every chunk its biome, the same on every side of the symmetry.</summary>
     /// <param name="site">The site.</param>

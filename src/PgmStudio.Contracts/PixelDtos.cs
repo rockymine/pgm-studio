@@ -30,13 +30,15 @@ public sealed record BlockPixelsDto(
 /// <param name="Rules">One entry per paint rule, a later one over an earlier one.</param>
 public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRuleClaimDto> Rules);
 
-/// <summary>One paint rule's ground, seen from above.</summary>
+/// <summary>One paint rule's claim.</summary>
 /// <param name="Rule">Which rule.</param>
 /// <param name="Columns">How many columns it takes.</param>
 /// <param name="Shadowed">How many a later rule lies over.</param>
 /// <param name="Runs">The taken columns as <c>[z, firstX, lastX, …]</c>.</param>
 /// <param name="Judged">False where the rule needs a block a mask looks for.</param>
-public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
+/// <param name="Paints">What it paints, such as <c>house mill: wall</c>.</param>
+public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true,
+    string Paints = "");
 
 /// <summary>
 /// A built world as the solid runs of every column holding anything, which is what the 3-D preview meshes.

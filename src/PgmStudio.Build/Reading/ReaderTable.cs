@@ -68,8 +68,9 @@ public static class ReaderTable
         Drawn("modifiers", true, [PieceKinds.Carve, PieceKinds.CaveDressing], map => map.Options.Carves),
         Drawn("modifiers", false, [PieceKinds.Fluid], StackWater),
         Prop(PieceKinds.Fluid),
-        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], PaintRules),
+        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, late: false)),
         Prop(PieceKinds.House),
+        Drawn("paint", true, [PieceKinds.Paint, PieceKinds.Path], map => PaintRules(map, late: true)),
         Prop(PieceKinds.Chest),
         Prop(PieceKinds.Boulder),
         Prop(PieceKinds.Tree),
@@ -119,10 +120,11 @@ public static class ReaderTable
         from image in map.Options.Paint.Images.Index()
         select new Piece(new PieceId(word, theme.Name, image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: map.Options.Paint);
 
-    private static IEnumerable<Piece> PaintRules(ReadMap map)
+    private static IEnumerable<Piece> PaintRules(ReadMap map, bool late)
     {
-        if (map.Options.Paint is not { Rules: { Count: > 0 } rules, Images: var images }) return [];
-        var settings = new PaintRules(rules);
+        if (map.Options.Paint is not { Rules: { Count: > 0 } all, Images: var images }) return [];
+        var rules = all.Where(rule => rule.Late == late).ToList();
+        var settings = new PaintRules(rules, late ? BuildStages.Populate : BuildStages.Fluids);
         return from rule in rules
                from image in images.Index()
                select new Piece(rule.PieceOn(image.Index), new Placement(image.Item, Height.OnGround, Writes.Yield), Settings: settings,

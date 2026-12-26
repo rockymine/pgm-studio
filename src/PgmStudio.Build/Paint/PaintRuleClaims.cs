@@ -8,7 +8,11 @@ namespace PgmStudio.Build.Paint;
 /// <param name="Shadowed">The columns a later rule lies over it.</param>
 /// <param name="Runs">Its columns as z, first x, last x.</param>
 /// <param name="Judged">Whether this read judged the rule.</param>
-public sealed record PaintRuleClaim(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true);
+public sealed record PaintRuleClaim(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true)
+{
+    /// <summary>What the rule paints, in words.</summary>
+    public string Paints { get; init; } = "";
+}
 
 /// <summary>What is left to see of each paint rule once every later one lies over it.</summary>
 public static class PaintRuleClaims
