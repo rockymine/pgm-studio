@@ -263,6 +263,15 @@ public static class BoulderForms
     };
 
     public static string Canonical(string? form) => All.Contains(form) ? form! : Round;
+
+    /// <summary>How rough each form is where a recipe states no <c>rough</c>, as a share of its size.</summary>
+    public static double Share(string? form) => Canonical(form) switch
+    {
+        Angular => 0.5,
+        Outcrop => 0.3,
+        Cairn => 0.15,
+        _ => 0.25,
+    };
 }
 
 /// <summary>What a flora cover sows on farmland — the wire words for <c>DressingPalette.Crops</c>.</summary>

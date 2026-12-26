@@ -112,11 +112,16 @@ public sealed class TreeStyleDraftPreviewEndpoint(BlockTextureStore textures)
 /// <summary>Answers the card of a prop style as posted, storing nothing.</summary>
 /// <param name="textures">Where the sprites come from.</param>
 /// <param name="card">What draws the card of a draft.</param>
-public abstract class PropDraftPreviewEndpoint<TDraft>(BlockTextureStore textures, Func<TDraft, PictureSprites, string> card)
+/// <param name="check">What a draft is refused for; absent, nothing.</param>
+public abstract class PropDraftPreviewEndpoint<TDraft>(
+    BlockTextureStore textures, Func<TDraft, PictureSprites, string> card, Func<TDraft, Findings>? check = null)
     : Endpoint<TDraft, StyleCardDto> where TDraft : notnull
 {
     public override async Task HandleAsync(TDraft req, CancellationToken ct)
-        => await Send.OkAsync(new StyleCardDto(card(req, await textures.ForPicturesAsync(ct))), ct);
+    {
+        if (await Refusals.StopAsync(HttpContext, 400, "invalid draft", check?.Invoke(req) ?? Findings.None, ct)) return;
+        await Send.OkAsync(new StyleCardDto(card(req, await textures.ForPicturesAsync(ct))), ct);
+    }
 }
 
 /// <summary>DELETE /api/tree-styles/{id}. No question is asked, because nothing binds a recipe: a placement
@@ -186,6 +191,7 @@ public sealed class BoulderStyleCreateEndpoint(PropStyleStore store)
     {
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, null,
             (await store.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
+        if (await Refusals.StopAsync(HttpContext, 400, "invalid boulder style", PropStyleLibrary.Check(req), ct)) return;
         var row = PropStyleLibrary.RowOf(req);
         row.Id = await store.CreateBoulderAsync(row, ct);
         await Send.OkAsync(PropStyleLibrary.ToDetail(row), ct);
@@ -204,6 +210,7 @@ public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
             return;
         if (await LibraryNaming.RefusedAsync(HttpContext, req.Name, Route<long>("id"),
             (await store.ListBouldersAsync(ct)).Select(row => (row.Id, row.Name)), ct)) return;
+        if (await Refusals.StopAsync(HttpContext, 400, "invalid boulder style", PropStyleLibrary.Check(req), ct)) return;
         var id = Route<long>("id");
         var row = PropStyleLibrary.RowOf(req);
         if (!await store.UpdateBoulderAsync(id, row, ct))
@@ -215,7 +222,7 @@ public sealed class BoulderStyleUpdateEndpoint(PropStyleStore store)
 
 [Operation(Area.Library, "Preview a draft boulder style without saving it")]
 public sealed class BoulderStyleDraftPreviewEndpoint(BlockTextureStore textures)
-    : PropDraftPreviewEndpoint<BoulderStyleSaveRequest>(textures, PropStyleLibrary.CardOf)
+    : PropDraftPreviewEndpoint<BoulderStyleSaveRequest>(textures, PropStyleLibrary.CardOf, PropStyleLibrary.Check)
 {
     public override void Configure() { Post("/boulder-styles/preview"); }
 }

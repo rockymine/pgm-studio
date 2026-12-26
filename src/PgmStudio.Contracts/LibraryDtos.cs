@@ -415,8 +415,8 @@ public sealed record BoulderStyleSummary(long Id, string Name, string Preview);
 /// <remarks><c>Seeded</c> says whether the seed folder states this row. A seeded row is rewritten on every start and
 /// refuses an edit or a delete (<c>LB6</c>); it is changed by saving a copy.</remarks>
 public sealed record BoulderStyleDetail(
-    long Id, string Name, string Form, double Size, string Rock, double Width, double Height, bool Seeded = false)
-    : BoulderStyleSaveRequest(Name, Form, Size, Rock, Width, Height);
+    long Id, string Name, string Form, double Size, string Rock, double Width, double Height, StatedRough? Rough = null, bool Seeded = false)
+    : BoulderStyleSaveRequest(Name, Form, Size, Rock, Width, Height, Rough);
 
 /// <summary>Create or replace a boulder recipe.</summary>
 /// <param name="Name">What the library lists it under.</param>
@@ -425,10 +425,11 @@ public sealed record BoulderStyleDetail(
 /// <param name="Rock">Its material as JSON, any kind a terrain style may be.</param>
 /// <param name="Width">Its width as a share of the form's own, 0.25 to 1.</param>
 /// <param name="Height">Its height as a share of the form's own, 0.25 to 3.</param>
+/// <param name="Rough">A <c>share</c> alone, 0 to 0.5; absent, as rough as its form.</param>
 public record BoulderStyleSaveRequest(
     string Name,
     [property: WordSet(typeof(BoulderForms))] string Form,
-    double Size, string Rock, double Width = 1, double Height = 1);
+    double Size, string Rock, double Width = 1, double Height = 1, StatedRough? Rough = null);
 
 /// <summary>One storey of a house: which storey style fills it, and the clear it takes <em>here</em> —
 /// 0 for the storey style's own. The position in the list is the position in the building, ground first, so

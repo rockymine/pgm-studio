@@ -198,6 +198,9 @@
         <Field Label="Height" Note="Against the shape's own. Lower makes a slab, higher a standing stone."><LabelEnd><strong>@($"{heightShareDraft ?? BoulderHeight:0%}")</strong></LabelEnd>
           <ChildContent><RangeField Min="0.25" Max="3" Step="0.05" Value="@(heightShareDraft ?? BoulderHeight)"
                  ValueChanged="value => heightShareDraft = value" OnCommit="SetBoulderHeight" /></ChildContent></Field>
+        <Field Label="Rough edge" Note="How far its corners move. Zero is a clean ball."><LabelEnd><strong>@($"{roughShareDraft ?? BoulderRough:0%}")</strong></LabelEnd>
+          <ChildContent><RangeField Min="0" Max="0.5" Step="0.05" Value="@(roughShareDraft ?? BoulderRough)"
+                 ValueChanged="value => roughShareDraft = value" OnCommit="SetBoulderRough" /></ChildContent></Field>
         <Field Label="Stone">
           <SlotSelect Styles="styles" Blocks="blocks" Value="@RockSlot.StyleId" Block="@RockSlot.Block"
                       Unbound="@(RockIsCustom ? "Custom" : "Default stone")" ValueChanged="FillRock" />

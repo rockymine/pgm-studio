@@ -1,5 +1,6 @@
 using PgmStudio.Geom;
 using PgmStudio.Build.Reading;
+using PgmStudio.Vocabulary;
 
 namespace PgmStudio.Build.Tests;
 
@@ -44,6 +45,22 @@ public sealed class BoulderShapesTests
             await Assert.That(Rock(new BoulderStyle { Form = form, Size = 5, Width = 1, Height = 1 }, 7).SetEquals(Rock(form, 5, 7)))
                 .IsTrue();
     }
+
+    [Test]
+    [Arguments(BoulderForm.Round, 0.25)]
+    [Arguments(BoulderForm.Angular, 0.5)]
+    [Arguments(BoulderForm.Outcrop, 0.3)]
+    [Arguments(BoulderForm.Cairn, 0.15)]
+    public async Task A_rock_without_a_rough_edge_is_as_rough_as_its_form(BoulderForm form, double share)
+    {
+        foreach (var seed in new uint[] { 3, 11, 29 })
+        {
+            await Assert.That(Rock(Rough(form, share), seed).SetEquals(Rock(form, 6, seed))).IsTrue();
+            await Assert.That(Rock(Rough(form, share + 0.1), seed).SetEquals(Rock(form, 6, seed))).IsFalse();
+        }
+    }
+
+    private static BoulderStyle Rough(BoulderForm form, double share) => new() { Form = form, Size = 6, Rough = new StatedRough { Share = share } };
 
     [Test]
     public async Task Narrow_rocks_lie_on_headings_of_their_own()

@@ -1104,6 +1104,8 @@ public sealed class BoulderStyleRow : ILibraryRow
     [Column("width")] public double Width { get; set; } = 1;
     /// <summary>The rock's height against its form's own (M0106).</summary>
     [Column("height")] public double Height { get; set; } = 1;
+    /// <summary>The share the rock's corners move by, or null for its form's own (M0148).</summary>
+    [Column("rough")] public double? Rough { get; set; }
     [Column("rock"), NotNull] public string Rock { get; set; } = "{\"kind\":\"solid\",\"id\":1,\"data\":0}";
     [Column("created_at")] public DateTime CreatedAt { get; set; }
 }

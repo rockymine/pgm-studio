@@ -101,7 +101,7 @@ public partial class PropRecipeEditor
         seeded = rockDetail.Seeded;
         rock = JsonNode.Parse(rockDetail.Rock) as JsonObject ?? ThemeFields.Solid("Stone");
         boulder = new BoulderStyleSaveRequest(
-            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Rock, rockDetail.Width, rockDetail.Height);
+            rockDetail.Name, rockDetail.Form, rockDetail.Size, rockDetail.Rock, rockDetail.Width, rockDetail.Height, rockDetail.Rough);
     }
 
     private Task Choose(string part) { selected = part; return Task.CompletedTask; }
@@ -130,6 +130,8 @@ public partial class PropRecipeEditor
         boulder = edit(boulder);
         return Preview();
     }
+
+    private static double RoughShare(BoulderStyleSaveRequest rock) => rock.Rough?.Share ?? BoulderForms.Share(rock.Form);
 
     private Task RockChanged() => Boulder(b => b with { Rock = rock.ToJsonString() });
 

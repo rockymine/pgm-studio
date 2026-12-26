@@ -2046,7 +2046,7 @@ centre and a radius that the mask supplies as its centroid and `scale`:
 | `coast` | Coast | in an area, the sea: the floor falls from the shore `slope` blocks a block to `depth` under the surface; outside, the land within `shelf` blocks eases down to a beach one over the sea, low land beside it lifted to the beach; **makes water** | `level` (absent: one under the ground a tenth of the rim stands at or below), `shelf` 10, `depth` 6, `slope` 0.35 |
 | `lumps` | Lumps | in an area: strews up to `count` lumps whose middles fall inside it, each a hill on an ellipse `across` blocks long, its short axis `stretch` of that, turned at random or within 25° of `angle`, its foot as `rough` as the modifier states, `heights` blocks high and falling as `1 − e^power`; overlapping lumps add; only lifts | `count` 12, `across` [6, 16], `heights` [2, 5], `stretch` [0.5, 1], `power` 1.8 |
 | `shatter` | Shatter | breaks the ground inside into pieces about `cell` blocks across, their seams bent up to `wander` blocks; each piece is lifted or dropped up to `amount` and tilted up to `tilt` blocks a block, and within `gap` blocks of a seam the ground is cut up to `depth` into a cleft | `cell` 10, `amount` 3, `tilt` 0.25, `gap` 1, `depth` 4, `wander` 3 |
-| `tunnel` | Tunnel | on a `polyline`: **carves** a passage twice the line's `radius` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle, as wide at each place as the `rough` of the line says. `undulation` raises and lowers the floor that many blocks on a wave 17 long, fading in between 3 and 11 blocks from each end. The line itself bends with a `bend`, like any other. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each end level at its floor, over `mouth` blocks, or 4 where no mouth above 0 is stated. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `sag` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
+| `tunnel` | Tunnel | on a `polyline`: **carves** a passage twice the line's `radius` across over a floor that lies level between the ends — each end's floor the ground there, a point's own third number `[x, z, y]` where it states one, a straight run between — dipped `sag` at the middle, as wide at each place as the `rough` of the line says. `undulation` raises and lowers the floor that many blocks on a wave 17 long, fading in between 3 and 11 blocks from each end. The line itself bends with a `bend`, like any other. `max_climb` holds the floor to that rise a block, and `level_mouths` lays each end level at its floor, over `mouth` blocks, or 4 where no mouth above 0 is stated. The default `brush: boulder` cuts the passage as a boulder of air every block along the line, each its width and its corners moved by up to a quarter, so its walls and roof are lumpy; `tube` cuts a smooth tube whose axis runs 0.45 of its radius over the floor. Where the roof would be thinner than `cover` blocks it is cut open to the sky: `tube` judges each column by its own roof, and `boulder` opens a column only where its boulder is thin at the middle and the column is thin too. So it enters a rising hill as a cutting and is never shut, and within `mouth` blocks of an end it is open whatever its roof, so a tunnel that ends under a hill stays roofed unless a mouth is stated | `cover` 3, `mouth` 0, `sag` 0, `undulation` 0, no `max_climb`, `level_mouths` false, `brush` boulder, `dress` true |
 | `chamber` | Chamber | in an area: **carves** a dome `height` high over its `floor`, falling to the rim, its wall as `rough` as the outline, never nearer the surface than `cover` | `floor` (absent: `height` and `cover` under the lowest ground inside), `height` 6, `cover` 3, `dress` true |
 | `shaft` | Shaft | in an area: **carves** a well from its `floor` up to the sky, a `ladder` up the south wall of the drawn shaft, which every copy turns with it | `floor` (absent: 16 under the lowest ground inside), `ladder` true, `dress` true |
 
@@ -2529,7 +2529,7 @@ by 20 with a share of 0.2 moves its shore about 2 blocks on every side. The bed 
 **A tree and a boulder are recipes in the document, tuned in the sidebar.** What is placed is a point plus a
 `style` key; what stands there is a recipe in the document's own registry. The sidebar writes that recipe: picking
 a tree's card pulls the library row in under a key read off its name (`docs/tools/library.md`), and moving a
-generated tree's **Height** or a boulder's **Shape**, **Size**, **Width**, **Height**, **Rock** or **Moss** pulls the tuned recipe and
+generated tree's **Height** or a boulder's **Shape**, **Size**, **Width**, **Height**, **Rough edge** or **Stone** pulls the tuned recipe and
 names it on the placement. A pull of a recipe the registry already holds answers that key, so forty oaks of one
 height are forty positions and one recipe.
 
@@ -2546,12 +2546,16 @@ knobs: its card names who built it, and it shows no Height and no Seed.
 
 **A boulder** is a glacial erratic: a mass standing on the ground, bedded a quarter of its height into it and
 laid at the ground's angle up to 45 degrees. Every form is parts of the one boulder brush, an icosphere with a
-size, a stretch per axis and a lump amount, where no lumps is a clean ball, egg or disc.
+size, a stretch per axis and a share its corners move by, where 0 is a clean ball, egg or disc.
 
 A boulder takes a `form`:
-`round` (one lumpy erratic), `angular` (the same rock twice as lumpy), `outcrop` (two wide flat parts with their
+`round` (one lumpy erratic), `angular` (the same rock twice as rough), `outcrop` (two wide flat parts with their
 middle at the surface, a low shelf) or `cairn` (three shrinking stones stacked). It also takes a `size` from 2 to 10 blocks of reach, default 4, and `rock`, a full terrain
 material like a paint rule's. All of these are the recipe's.
+
+**`"rough": {"share": 0.25}` says how far a boulder's corners move**, as a share of its size from 0 to 0.5. Absent, a `round` rock
+has 0.25, an `angular` one 0.5, an `outcrop` 0.3 and a `cairn` 0.15. `cell` is refused, since the bumps are as wide as the
+triangles of the rock, and so is `seed`, since each placement has its own.
 
 **A boulder's width and height reshape its form.** `width`, from 0.25 to 1, narrows every part of the form
 against its own width, and `height`, from 0.25 to 3, raises or lowers every part and the height its centre

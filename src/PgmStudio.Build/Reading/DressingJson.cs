@@ -186,6 +186,8 @@ public static class DressingJson
                 throw Fault($"recipe '{key}'", ex);
             }
             if (styles.GetValueOrDefault(key) is RecipeStyle stated) Check(stated, $"recipe '{key}'");
+            if (styles.GetValueOrDefault(key) is BoulderStyle { Rough: { } rough } && BoulderRoughFields.Check(rough, $"recipe '{key}'") is [var fault, ..])
+                throw new DressingParseException(fault);
         }
         return styles;
     }
