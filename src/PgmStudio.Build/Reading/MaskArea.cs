@@ -87,7 +87,9 @@ public sealed class MaskArea
     public PolylineHit Fix(double x, double z)
     {
         if (Line is not { } line) throw new InvalidOperationException("Only a line has a side and a run.");
-        return _turn == Turn.None ? Polyline.Nearest(line.Points, x, z) : Drawn.Fix(Back(x, z).X, Back(x, z).Z);
+        if (_turn == Turn.None) return Polyline.Nearest(line.Points, x, z);
+        var (drawnX, drawnZ) = Back(x, z);
+        return Drawn.Fix(drawnX, drawnZ);
     }
 
     /// <summary>A line as the <see cref="CatmullRom"/> curve through its points, sampled every <paramref name="step"/> blocks;
@@ -107,7 +109,11 @@ public sealed class MaskArea
     public double E(double x, double z)
     {
         if (_shape is null) return 0;
-        if (_turn != Turn.None) return Drawn.E(Back(x, z).X, Back(x, z).Z);
+        if (_turn != Turn.None)
+        {
+            var (drawnX, drawnZ) = Back(x, z);
+            return Drawn.E(drawnX, drawnZ);
+        }
         if (Kind == ShapeKind.Line) return Fix(x, z).Distance / Scale;
         if (_shape.Axes is { } axes) return axes.Out(x, z);
         var edge = Polyline.Nearest(_rim ??= Rim(_shape), x, z).Distance / Scale;
@@ -125,7 +131,11 @@ public sealed class MaskArea
     /// <summary>Whether the area holds the point, its rim counted where <paramref name="edge"/> is true.</summary>
     public bool Holds(double x, double z, bool edge = true)
     {
-        if (_turn != Turn.None) return Drawn.Holds(Back(x, z).X, Back(x, z).Z, edge);
+        if (_turn != Turn.None)
+        {
+            var (drawnX, drawnZ) = Back(x, z);
+            return Drawn.Holds(drawnX, drawnZ, edge);
+        }
         return _shape?.Axes is { } axes ? (axes with { Edge = edge }).Contains(x, z) : edge ? E(x, z) <= 1 : E(x, z) < 1;
     }
 
