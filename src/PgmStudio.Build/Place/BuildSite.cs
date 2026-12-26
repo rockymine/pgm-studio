@@ -89,7 +89,7 @@ public sealed class BuildSite
 
     /// <summary>The blocks of an id, on every image.</summary>
     /// <param name="id">The id of a shape, a modifier, a fluid or a house.</param>
-    /// <param name="parts">The parts of a house or a hall that count, or null for all of it.</param>
+    /// <param name="parts">Parts of a house or hall, or null for all.</param>
     public IReadOnlyDictionary<Column, CourseSet> PlacesOf(string id, IReadOnlyList<string>? parts = null)
     {
         var places = new Dictionary<Column, CourseSet>();

@@ -21,7 +21,7 @@ internal static class SketchTerraform
     /// <param name="floors">Per hall shape, its id, tops as y and starting y.</param>
     /// <param name="held">The columns that keep their stated top.</param>
     /// <param name="changed">Takes each modifier's changed columns, in list order.</param>
-    /// <param name="moved">Takes each column a modifier moves: its id, the column and the top before and after.</param>
+    /// <param name="moved">Takes a modifier's id, column, top before and after.</param>
     public static Dictionary<Column, int> ShapeFloors(SketchImages sketch,
         IReadOnlyList<(string Id, IReadOnlyDictionary<Column, int> Tops, int Bottom)> floors,
         IReadOnlySet<Column> held, List<int>? changed = null, Action<string, Column, int, int>? moved = null)

@@ -38,7 +38,7 @@ public readonly record struct MaskPosition(Column Cell, Column Sample, int Top, 
 /// <param name="SampleOf">The column whose noise a column shares.</param>
 /// <param name="Held">Whether a block stays as it is, or null for none.</param>
 /// <param name="Record">What each piece laid, or null where nobody owns a block.</param>
-/// <param name="PlacesOf">The blocks of an id, of the parts named or of all, or null.</param>
+/// <param name="PlacesOf">Blocks of an id and its named parts, or null.</param>
 public sealed record MaskSurroundings(IBlockSource World, Func<int, int, Column> SampleOf, Func<BlockPlace, bool>? Held = null, WorldProvenance? Record = null,
     Func<string, IReadOnlyList<string>?, IReadOnlyDictionary<Column, CourseSet>>? PlacesOf = null);
 

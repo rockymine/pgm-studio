@@ -36,7 +36,7 @@ public sealed record SketchPaintDto(BlockPixelsDto Pixels, IReadOnlyList<PaintRu
 /// <param name="Shadowed">How many a later rule lies over.</param>
 /// <param name="Runs">The taken columns as <c>[z, firstX, lastX, …]</c>.</param>
 /// <param name="Judged">False where the rule needs a block a mask looks for.</param>
-/// <param name="Paints">What it paints, in words: <c>ground, houses left out</c> or <c>house mill: wall</c>.</param>
+/// <param name="Paints">What it paints, such as <c>house mill: wall</c>.</param>
 public sealed record PaintRuleClaimDto(string Rule, int Columns, int Shadowed, IReadOnlyList<int> Runs, bool Judged = true,
     string Paints = "");
 
