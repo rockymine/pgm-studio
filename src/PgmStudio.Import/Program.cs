@@ -41,10 +41,19 @@ Console.WriteLine($"Database: {Mask(connectionString)}  (source: {source})");
 
 // Read the schema state before applying so pending migrations can be summarised (MigrateUp itself
 // only logs each migration as it runs; the summary line below makes "did nothing" unambiguous).
-var stateBefore = SchemaMigrator.GetSchemaState(connectionString);
-Console.WriteLine($"Ensuring schema (applied version {stateBefore.AppliedVersion}, " +
-                  $"{stateBefore.Pending.Count} pending) …");
-SchemaMigrator.MigrateUp(connectionString);
+SchemaState stateBefore;
+try
+{
+    stateBefore = SchemaMigrator.GetSchemaState(connectionString);
+    Console.WriteLine($"Ensuring schema (applied version {stateBefore.AppliedVersion}, " +
+                      $"{stateBefore.Pending.Count} pending) …");
+    SchemaMigrator.MigrateUp(connectionString);
+}
+catch (Exception error) when (args.Contains("--migrate-only"))
+{
+    Console.Error.WriteLine($"the migration failed: {error.Message}");
+    return 1;
+}
 
 // --migrate-only: apply pending migrations and exit (no import) — e.g. to add a new table to a live DB.
 if (args.Contains("--migrate-only"))
